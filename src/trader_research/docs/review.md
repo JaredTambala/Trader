@@ -246,3 +246,65 @@ plan. A known adverse stress retains the measured value and `not_met`. If this c
 attack is missing, preserve both the completed finding and `unsupported_required_review_check`; the report remains
 blocked. The first producer implements only this check. New attack engines, statistical estimators, fold planners and
 model-backed critique need separate atomic work before implementation.
+
+## Next bounded inference claim and evidence standard
+
+The next statistical procedure is a **paired stationary-bootstrap lower confidence bound for mean net daily excess
+return**, under a prospectively fixed single-candidate protocol. This is a design decision for subsequent work, not an
+implemented producer, an accepted Evaluation Agent architecture, or evidence that any current strategy works. The
+Evaluation Agent architecture remains separately governed by its standard architecture record; the existing
+[Robustness & Walk-Forward design](../../../plans/agent_designs/robustness_walk_forward.md) retains plan and attack
+ownership. A manual exploratory run cannot acquire a confirmatory label by being passed to this future procedure.
+
+### Existing capability audit
+
+| Existing surface | What it establishes | What remains missing for this claim |
+| --- | --- | --- |
+| Observed-return floor and fixed-path fee profiles above | A declared observation or arithmetic sensitivity on one retained path | A sampling distribution, dependence-aware uncertainty and a protected prospective test |
+| `generate_parameter_optimization_report` | Exact selected specification, sealed holdout association and required risk telemetry | A statistical rejection rule; its `passed` status is a lineage verdict, not significance |
+| Parameter optimization plan and complete trial ledger | Selection/holdout separation, selected child lineage and disclosed search | Selection-adjusted inference, leakage-free repeated holdout use and uncertainty |
+| `run_multiple_testing_report` | Benjamini–Hochberg adjustment of supplied, family-aligned p-values under an approved method contract | Valid upstream p-values, their assumptions, and a complete search family; adjustment cannot repair invalid inputs |
+| Evidence join and Console decision basis | Exact producer/run/approval lineage and explicit `not_assessed` blockers | A genuine statistical producer and its authorized evidence-access record |
+
+### Claim, assumptions and decisions
+
+The unit is a predeclared UTC daily observation for one continuously traded crypto portfolio and a separately pinned
+benchmark backtest over exactly the same dates, currency and cost convention. Define `d[t]` as the candidate's net
+simple return less the benchmark's net simple return. The estimand is the mean of this difference under the declared
+stationary data-generating regime. The one-sided null is `mean(d) <= delta`, where `delta` is an approved economically
+meaningful daily excess-return threshold. The threshold, benchmark, implementation parameters, dates, alpha, seed,
+resample count, expected block length, minimum sample size and sensitivity block lengths must be fixed before protected
+outcomes are accessed. There are no inferential defaults chosen after looking at returns.
+
+The procedure assumes weak dependence, stationarity and sufficient finite moments for the mean; it does not establish
+those assumptions from a profitable curve. Resample paired daily differences in geometrically distributed contiguous
+blocks, preserving their joint timing. Retain the exact algorithm version and random generator. For each replicate,
+calculate the mean minus the observed mean; the basic one-sided lower bound is the observed mean minus the
+`1-alpha` quantile of those centered replicates. Reject the null only when that bound exceeds `delta`, all predeclared
+sensitivity checks satisfy their acceptance rule, and the evidence contract is eligible. Otherwise report `not_rejected`
+or `not_assessed` with reasons; neither means the strategy has been proved ineffective. This method choice follows
+[Politis and Romano, The Stationary Bootstrap (1994)](https://www.tandfonline.com/doi/abs/10.1080/01621459.1994.10476870),
+whose stationary, weak-dependence setting is an assumption to review, not a universal model of markets.
+
+The first profile permits exactly one prospectively registered candidate/benchmark hypothesis with disclosed prior
+research. Optimized winners, repeated testing on the same holdout, an incomplete search ledger, or multiple candidate
+claims are unsupported and must block this profile. Benjamini–Hochberg availability alone does not authorize a wider
+family. Prior selection or exploratory result access requires a new protected stage and a separately reviewed selection
+policy; do not relabel the old observations. Only the protocol-authorized protected-data reader may release the pinned
+outcomes, recording the access before computing the report.
+
+### Required evidence and qualification
+
+A canonical paired-return input must pin both runs, specifications, Data snapshots, equity interval boundaries,
+transaction costs, currency, daily calendar, external cash flows, sampling rules and source digests. Missing days,
+unexplained cash flows, zero/non-finite equity, changed data, incompatible calendars, unreconciled fees or ambiguous
+return conventions block calculation. No interpolation or silent dropping of observations is allowed. The first profile
+excludes equities with trading-calendar complications, leverage-changing cash flows, Sharpe-ratio claims, tail-risk
+claims, regime extrapolation, capacity, live profitability and general robustness/WFO conclusions.
+
+Qualification must cover exact arithmetic and seeded reproducibility, correlated synthetic processes with predeclared
+coverage tolerances, short/degenerate series, invalid protected access, selection contamination, hash drift and negative
+findings. Simulation validates the implementation against its stated assumptions; it cannot validate those assumptions
+for a market dataset. Keep separate atomic delivery for the paired-return evidence producer, inference producer,
+role-scoped MCP adapter, and Console projection. Only a completed genuine producer may replace `not_assessed` for this
+named claim. No implementation or agent-architecture acceptance is implied by this specification.

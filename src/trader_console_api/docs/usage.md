@@ -82,6 +82,117 @@ uv run python -m trader_console_api.openapi --output contracts/trader-console/op
 uv run python -m trader_console_api.openapi --output contracts/trader-console/openapi.json --check
 ```
 
+## Human hypothesis and candidate evidence
+
+These routes require an injected `AuthenticationProvider` returning the exact `human:` or `operator:` principal.
+The local synthetic demo supplies its named demo operator; the default API without an authentication provider fails
+closed. This is not a remotely deployed authentication qualification.
+
+| Endpoint | Outcome |
+| --- | --- |
+| `POST /api/hypothesis-briefs` | Append an explicit `draft`, `proposed` or `accepted` immutable revision; an exact retry returns the existing record. |
+| `GET /api/hypothesis-briefs?limit=20&offset=0` | Bounded latest revisions belonging to the current human and server scope. |
+| `GET /api/hypothesis-briefs/{brief_id}?revision=1` | Exact historical revision and its digest-pinned downstream handoff; omit revision for latest. |
+| `GET /api/strategy-candidates/{candidate_id}` | Exact candidate, brief, implementation/specification validation and compatibility evidence. |
+
+Brief requests contain the question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
+intent, expected evidence, assumptions and decision rules. The client preserves `brief_id` and `revision` for retries;
+a successor increments the revision and names the prior canonical `artifact_id` in `supersedes_id`. The API derives
+actor and requester from authentication. Acceptance must be explicit and does not approve an experiment. Responses
+carry `hypothesis_brief`, `downstream_handoff` and `idempotent_replay`. A changed retry or invalid lineage returns 409;
+invalid scientific intent returns 422; missing ownership does not reveal another person's private brief.
+
+Install `trader_console_api.repositories.hypothesis_briefs_schema` explicitly using its `install` command and the
+server-owned `TRADER_CONSOLE_DATABASE_URL`, after the Research owner has installed canonical artifact storage. Its
+`status` command checks the binding shape. PostgreSQL installation, rollback and reopened handoffs are verified by
+`tests/trader_console_api/repositories/test_hypothesis_briefs_postgres.py`.
+
+## Candidate construction and prospective design
+
+`GET /api/strategy-candidates/implementations?kind=strategy&limit=20&offset=0` discovers bounded admitted strategy
+versions; use `kind=risk_manager` for risk controls. Each selectable entry includes exact source/validation digests,
+parameters and declared capabilities. Unavailable admission remains visible with blockers. No source code executes
+from discovery. The browser supports scalar declared parameters and ordered risk managers; unsupported parameter
+shapes require a separately supported authoring surface.
+
+`POST /api/strategy-candidates/comparisons` takes the exact accepted `brief_handoff`, saved `data_scope`, admitted
+strategy and risk selections, and explicit strategy/risk compatibility requirements. Unknown capabilities or portfolio
+mode cannot pass. The immutable comparison ID/hash and inputs are retained under the current human and Console scope.
+`GET /api/strategy-candidates/comparisons/{comparison_id}` revalidates the same evidence on reopening. Creating a
+candidate is a separate `POST /api/strategy-candidates` carrying `comparison_id`, `comparison_payload_sha256` and
+`next_decision`. The command rechecks all inputs and atomically persists canonical specifications, independent
+validation and the candidate. Exact retries retain its identity. This path implements exact reuse of admitted
+versions; it does not generate or adapt code. Canonical reads still preserve other construction decisions.
+
+The first manual candidate supports one exact accepted single-symbol Data requirement and an active saved Data scope. Successful
+producer evidence maps to active; partial/stale evidence remains stale, and absent or unsupported evidence is
+unavailable with a reason. The scope fingerprint is immutable. Candidate references pin both the Data manifest and
+quality report; neither metadata similarity nor the newest available snapshot can substitute for them.
+
+`POST /api/strategy-candidates/{candidate_id}/protocol-proposals` creates an unapproved prospective design. Supply the
+shown candidate and brief hashes, the exact saved Data handoff, stable idempotency key, initial cash/currency,
+commission per order, slippage basis points, maximum bars, deterministic seed, `max_runs=1` and explicit
+`claim_scope=exploratory_single_backtest`. Question, falsifier, strategy and risk parameters derive from accepted
+canonical inputs. The response returns the proposal ID, design digest and review path. Source-filtered Data is rejected
+because the canonical replay runner cannot yet honor that filter; select and qualify an explicitly unfiltered scope
+instead of silently widening an existing selection. No optimization, holdout or confirmatory inference is claimed.
+
+Install `candidate_authoring_schema` and `protocol_proposals_schema` from
+`trader_console_api.repositories` explicitly before these commands. They create only Console comparison/idempotency
+bindings; canonical Research artifact storage remains separately owned. API startup performs no migration.
+
+## Prospective protocol approval
+
+`GET /api/protocol-proposals/{proposal_id}` returns the prospective design, owner, exact `pins`, permitted decisions
+and any retained decision. `POST /api/protocol-proposals/{proposal_id}/decisions` takes those exact pins, an
+`idempotency_key`, `decision` (`approve`, `deny` or `revise`) and human `rationale`. Reusing a key with changed content
+conflicts. Approval records the canonical approved protocol, denial records a blocked protocol, and revision requests
+retain only a request for a new proposal. None executes an experiment. Changing the design requires a new proposal
+and new approval; neither a generic session resume nor an old receipt authorizes it.
+
+The explicit `trader_console_api.repositories.protocol_reviews_schema` installer owns only the Console ledger;
+canonical Research storage remains a prerequisite. PostgreSQL/API replay, linked-session ownership and atomic
+protocol/receipt rollback are checked in `tests/trader_console_api/repositories/test_protocol_reviews_postgres.py`.
+These human APIs return `Cache-Control: no-store`; missing authentication is 401, denied authority 403, absent records
+404, changed or incompatible evidence 409, and unavailable storage 503.
+
+## Execute the exact approved candidate
+
+`POST /api/strategy-candidates/{candidate_id}/executions` requires the displayed candidate hash, proposal ID/hash and
+approved protocol ID/hash. The server supplies the authenticated human and trusted deployment identities. Configure
+`TRADER_CONSOLE_RESEARCH_CODE_IDENTITY` and `TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY` in the API composition and
+pass the identical nonempty identities to `ApprovedExperimentBacktestExecutor`. Missing pins return 503; a worker with
+different pins rejects the request. Install `candidate_executions_schema` explicitly. No browser can choose these pins.
+
+Admission atomically retains the canonical `experiment_job_request`, existing durable `ResearchJob`, and scope/owner
+binding. A new admission returns 201, an exact replay 200. Approval does not submit a job, and submission does not start
+an in-process worker. `GET /api/strategy-candidates/{candidate_id}/executions/{job_id}` returns its exact lifecycle,
+attempt, warnings/blockers and produced artifact references. Review the linked canonical run only when it exists;
+queued, partial, failed, ambiguous and reconciliation-required states are not successful research conclusions. The
+worker revalidates the candidate, approval, Data and admission before invoking the actual maintained backtest producer.
+The maintained-catalogue `/api/backtests/executions` path remains a separate supported user journey.
+
+The maintained worker entry point is `trader_console_api.research_worker_entrypoint`. It uses the same explicit Console
+configuration and trusted Research identities as the API, canonical artifact/job stores and the actual BacktestRunner
+producer. It composes no external broker or feed and does not install Console or Research schemas. The core event
+store retains its existing owned-schema initialization behavior. The worker supports bounded one-claim execution:
+
+<!-- verified: integration:console tests/cross_package/workflows/test_candidate_execution_worker.py -->
+```bash
+PYTHONPATH=src uv run python -m trader_console_api.research_worker_entrypoint --once
+```
+
+Omit `--once` for the separate polling process. `TRADER_CONSOLE_WORKER_ID`, `TRADER_CONSOLE_WORKER_LEASE_SECONDS`,
+`TRADER_CONSOLE_WORKER_POLL_SECONDS` and `TRADER_CONSOLE_WORKER_MAX_ATTEMPTS` configure its lease/poll bounds.
+The human protocol's `max_runs=1` limits the experiment count to one job; the approved `max_bars` bounds replay.
+The worker must compile these distinct budgets without truncating a multi-bar experiment to one cycle.
+
+A genuinely produced manual run additionally publishes a canonical workflow plan and outcome with explicit missing
+Evaluation/Adversarial blockers. Scientific review remains `not_assessed`; the existing human decision boundary allows
+reject or bounded refine on that exact blocked basis. It does not fabricate independent reports, imply scientific
+approval, or authorize paper trading. Failed/partial execution cannot be relabelled a completed research result.
+
+
 ## Health endpoints
 
 | Endpoint | Success | Failure meaning |

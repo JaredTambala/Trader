@@ -39,6 +39,26 @@ The connection, market-data, backtest-review, backtest-authoring and comparison 
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
 screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
 
+`/research` records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
+intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
+intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
+in place. The owner can reopen the latest or an exact revision, and interrupted saves retain the same payload and
+identity for deliberate retry. The form preserves every Data requirement and custom decision rule on revision. It
+consumes the generated hypothesis contracts and does not invent an authenticated actor or qualify the requested data.
+
+`/research/protocols/{proposal_id}` displays a prospective experiment for the exact human owner. Approve, deny and
+request-revision commands carry the displayed pins and a rationale. Missing or changed evidence blocks a decision;
+ambiguous responses can be recovered with the same request. A revised design requires a new proposal and approval.
+This screen never executes the experiment or grants broker authority.
+
+`/research/candidates/new` selects an exact accepted brief, saved Data and admitted strategy/risk versions. Compatibility
+is retained before candidate creation. `/research/candidates/{candidate_id}` shows pinned lineage and authors one
+exploratory proposal with explicit costs and budget, links to human approval, and submits the exact approved candidate
+to a separately running Research worker. The URL retains proposal/job identity; queued and failed jobs remain explicit,
+and the canonical run link appears only when produced. This path supports exact reuse, one single-symbol Data requirement and
+unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
+`tests/cross_package/workflows/test_console_manual_research_journey.py`.
+
 ## Start the screen
 
 First start the [dedicated demo database and API](../../examples/console_demo/README.md). Use Node **24.20.0** and
@@ -71,7 +91,7 @@ artifact, not application code or a runtime process. The Python package build do
 `TRADER_CONSOLE_API_ORIGIN` is a **server-only** HTTP(S) origin, default `http://127.0.0.1:8001` (see `.env.example`).
 Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
 its saved-scope/revalidation routes, the experiment/run review, next-decision,
-and comparison-view resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
+and comparison-view resources, hypothesis, candidate/comparison/proposal/execution and protocol-decision resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
 the production app, after changing it. No browser-supplied upstream, wildcard proxy, extra gateway or CORS policy exists.
 This unauthenticated setup is for local development, not remote exposure.
 
@@ -167,3 +187,10 @@ attempt. The dedicated `specialist-evidence.spec.ts` is driven by the real
 PostgreSQL/API campaign in `test_specialist_console_postgres_browser.py`; it does
 not intercept browser requests. Its deterministic branch fixtures qualify the
 persisted presentation seam, not model choice or construction-path behavior.
+
+The maintained-catalogue outcome matrix is
+`tests/cross_package/workflows/test_console_backtest_qualification.py`, enabled with
+`BACKTEST_QUALIFICATION_REQUIRED=1` and guarded `PG_TEST_*` settings. It includes actual browser authoring, invalid
+preflight, queued polling, eight worker outcomes and API/browser restart. Risk transformation/early rejection use
+declared core-pipeline fixtures; known partial/failed adapters retain no fabricated run. Synthetic/internal-broker
+evidence does not qualify external Alpaca or full-window live BTC/USD comparability.

@@ -167,7 +167,8 @@ class SavedDataScopeSession:
             "SELECT evidence_status, evidence_reason, manifest_artifact_id, quality_artifact_id "
             "FROM console_read.data_scope_evidence "
             "WHERE manifest_artifact_id = %s AND quality_artifact_id = %s "
-            "AND asset_class = %s AND timeframe = %s AND interval = %s "
+            "AND CASE WHEN asset_class IN ('stock','stocks','equity','equities') THEN 'stock' ELSE asset_class END = %s "
+            "AND timeframe = %s AND interval = %s "
             "AND requested_start = %s AND requested_end = %s",
             [
                 scope.manifest_artifact_id,
@@ -182,13 +183,21 @@ class SavedDataScopeSession:
         rows = await cursor.fetchall()
         if not rows:
             return None
+        if len(rows) != 1:
+            return DataScopeEvidenceStatus.UNAVAILABLE, "The exact Data evidence pair is ambiguous."
         values = _row_dicts(cursor, rows)[0]
         if (
             values.get("manifest_artifact_id") != scope.manifest_artifact_id
             or values.get("quality_artifact_id") != scope.quality_artifact_id
         ):
             return None
-        return DataScopeEvidenceStatus(str(values.get("evidence_status"))), values.get("evidence_reason")
+        producer_status = str(values.get("evidence_status") or "")
+        if producer_status == "complete":
+            return DataScopeEvidenceStatus.ACTIVE, None
+        reason = str(values.get("evidence_reason") or f"Producer Data evidence is {producer_status or 'unknown'}.")
+        if producer_status in {"partial", "warning", "empty", "stale"}:
+            return DataScopeEvidenceStatus.STALE, reason
+        return DataScopeEvidenceStatus.UNAVAILABLE, reason
 
     async def update_evidence(
         self,

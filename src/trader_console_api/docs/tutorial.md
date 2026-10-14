@@ -5,6 +5,49 @@ and performs no schema migration. For the first Console screen, start with the d
 [demo walkthrough](../../../examples/console_demo/README.md), then the
 [frontend instructions](../../../apps/trader-console/README.md). The steps below cover independent API configuration.
 
+## Start a research question in Console
+
+With the authenticated local demo running, open **Research** at `/research`. Record a question, expected mechanism
+and falsifier, then state the intended universe, UTC window and explicit Data requirements. Preserve strategy/risk
+intent, assumptions, expected evidence and the action you would take for supporting, falsified and inconclusive
+results. Saving creates a proposed immutable revision. Review it before choosing **Accept saved hypothesis**;
+acceptance creates a separately attributable revision and does not approve an experiment.
+
+Use **Your hypotheses** to reopen current research, or **Link to this revision** to return to an exact historical
+version. Historical versions are read-only; open the latest before revising. A revised accepted hypothesis is proposed
+again until explicitly accepted. If a save response is lost, **Retry same save** uses the exact original request and
+identity rather than creating another revision. Missing falsifiers and contradictory scope remain actionable errors.
+The full browser/API/PostgreSQL/restart check is
+`tests/cross_package/workflows/test_console_hypothesis_journey.py`.
+
+## Turn the accepted question into an exploratory experiment
+
+Choose **Create candidate from this revision**. Select one active saved Data scope matching the accepted requirement,
+then exact admitted strategy and ordered risk versions. Declare required portfolio mode/capabilities and enter the
+supported parameters. **Compare exact selections** retains the compatibility evidence. Read its matches, unknowns
+and blockers, explain what decision the experiment should inform, then **Create reviewed candidate**. Changing a
+selection invalidates the displayed comparison. An interrupted creation retries the exact request.
+
+The candidate view preserves accepted intent, Data, source/admission and specification identities. Specify initial
+cash, commission per order, slippage, seed and maximum bars. Acknowledge the single exploratory claim before choosing
+**Create prospective proposal**. The current path requires one single-symbol Data requirement and explicitly unfiltered Data;
+source-filtered replay, optimization, protected holdout and scientific confirmation are outside this path.
+
+Choose **Review and decide on this proposal** to inspect question, inputs, assumptions, costs and budget. Supply a
+rationale, then approve, deny or request revision. A changed proposal requires a new approval. Return to the candidate,
+refresh approval, then deliberately choose **Run this approved candidate**. A separately configured Research worker
+must claim the queued job. Refresh the receipt and follow **Review this exact backtest run** when that artifact exists.
+The URL retains candidate, proposal and job identities for reopening; an interrupted submission retries those exact pins.
+After the actual run, the decision panel keeps independent scientific review **Not assessed** and names the missing
+producers. Record **Reject** or a bounded **Refine** successor against this exact basis; reopen the receipt to preserve
+what you decided and why. Missing scientific evidence cannot become an implicit approval.
+
+The browser proves manual interaction, deterministic admission and actual execution. Independent scientific review
+and controlled model qualification are separate evidence boundaries. A positive backtest is not authorization to trade.
+The actual PostgreSQL/API/worker/production-browser check is
+`tests/cross_package/workflows/test_console_manual_research_journey.py`; the focused approval/restart check is
+`tests/cross_package/workflows/test_console_protocol_review_journey.py`.
+
 ## 1. Describe the isolated scope
 
 The safe scope contract contains presentation and evidence-binding metadata, never database connection details:
@@ -325,3 +368,17 @@ window, maximum runs and success criteria. Enter a rationale and limitations, th
 The resulting persisted receipt includes the operator, time and exact source run. Refresh or reopen the run to
 load its decision history. A failed or stale submission requires **Refresh persisted evidence** before another
 attempt. Recording a decision does not approve deployment or execute the successor experiment.
+
+## Maintained-catalogue failure and recovery qualification
+
+`tests/cross_package/workflows/test_console_backtest_qualification.py` exercises the existing `/backtests/new` journey
+through actual PostgreSQL, API, a separate worker and production Chromium. The browser authors a maintained Bollinger
+definition with the currently required typed lineage inputs, rejects invalid parameters, submits and observes its
+queued state. The retained matrix distinguishes no-trade, risk block, internal broker rejection, transformed orders,
+ordered early risk rejection and explicit partial/failed adapter outcomes. The latter produce no invented run summary.
+API restart, fresh browsers and an empty worker restart preserve the exact identities and SQL reconciliation.
+
+Risk transformation and early-block scenarios use declared real core-pipeline fixtures; they are not additional
+selectable catalogue profiles. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
+external Alpaca behavior. Existing full-window/cycle-identity release prerequisites remain required for that separate
+real-data claim. This matrix complements the manual Research journey rather than asserting model or scientific maturity.

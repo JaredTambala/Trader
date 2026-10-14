@@ -43,6 +43,11 @@ Governance also owns the human next-decision artifact. An agent-session decision
 identity and named review revisions; canonical review hashes and session/revision metadata are checked before its
 immutable revision is recorded.
 
+The manual Console adapter uses the same canonical services for accepted briefs, exact admitted candidates, unapproved
+exploratory proposals and durable job admission. It preserves real human attribution and separate approval authority.
+A genuine run with missing independent review produces an explicit blocked scientific outcome usable for a bounded
+human next decision. See [Experiments](docs/experiments.md) and the [tutorial](docs/tutorial.md).
+
 ## Bounded contexts
 
 Each context has one job and a public facade. The facade is the supported import boundary; implementation modules and

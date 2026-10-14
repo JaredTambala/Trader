@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
 
 from trader.config import Config
 from trader.event_store import EventStore
+from trader.runtime.operator_control import is_human_operator_principal
+from trader_research.experiments.job_handoff import validate_candidate_protocol
+
 from trader_research.experiments import (
     ExperimentJobRequest,
     create_backtest_specification,
@@ -291,7 +294,7 @@ def _compile_backtest(
                 for item in protocol.initial_portfolio.positions
             ],
             deterministic_seed=protocol.deterministic_seed,
-            max_runs=protocol.max_runs,
+            max_runs=_replay_cycle_limit(request, protocol),
             log_cycle_details=protocol.log_cycle_details,
             runtime_limits={
                 **protocol.runtime_limits,
@@ -311,6 +314,18 @@ def _compile_backtest(
         "backtest_specification_validation_report",
     )
     return str(validated["validation_id"])
+
+
+def _replay_cycle_limit(request: ExperimentJobRequest, protocol: ExperimentProtocol) -> int | None:
+    """Translate one human experiment budget into its explicitly approved bar cap."""
+    if not is_human_operator_principal(request.actor):
+        return protocol.max_runs
+    max_bars = protocol.runtime_limits.get("max_bars")
+    if (protocol.max_runs != 1 or type(max_bars) is not int or not 1 <= max_bars <= 1_000_000
+            or len(protocol.datasets) != 1 or len(protocol.datasets[0].requirement.symbols) != 1):
+        raise ValueError("Human execution requires one single-symbol experiment and an explicit bounded max_bars")
+    # Core's historical max_runs limits replay cycles, not experiment count.
+    return max_bars
 
 
 def _primary_dataset(datasets: Sequence[ProtocolDataset]) -> ProtocolDataset:
@@ -357,10 +372,14 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
     Attributes:
         artifact_store: Canonical store used for fresh request and protocol reads.
         producer: Operation-specific adapter that invokes ``BacktestRunner``.
+        code_identity: Trusted deployed build pin required for human jobs.
+        environment_identity: Trusted runtime pin required for human jobs.
     """
 
     artifact_store: ResearchArtifactStore
     producer: ApprovedExperimentBacktestProducer
+    code_identity: str | None = None
+    environment_identity: str | None = None
 
     async def execute(
         self,
@@ -382,6 +401,11 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
             expected_type=EXPERIMENT_JOB_REQUEST,
         )
         request = ExperimentJobRequest.from_dict(request_record.payload)
+        if (request_record.actor != request.actor or request_record.requested_by != request.requested_by
+                or request_record.schema_version != "1" or request_record.status != request.status
+                or request_record.producer_tool != "research_submit_approved_experiment_job"
+                or request_record.source_hash != json_payload_hash(request.to_dict())):
+            raise ValueError("experiment job request attribution or provenance drifted")
         if request.request_id != request_record.artifact_id:
             raise ValueError("experiment job request artifact identity drifted")
         if json_payload_hash(request.to_dict()) != job.request_digest:
@@ -394,6 +418,13 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
             raise ValueError("research job code identity drifted")
         if request.environment_identity != job.environment_identity:
             raise ValueError("research job environment identity drifted")
+
+        if is_human_operator_principal(request.actor) and (
+            self.code_identity is None or self.environment_identity is None
+            or request.code_identity != self.code_identity
+            or request.environment_identity != self.environment_identity
+        ):
+            raise ValueError("human job execution requires the matching trusted worker code/environment pins")
 
         proposal_record = _load_pinned_record(
             self.artifact_store,
@@ -419,6 +450,9 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
             proposal,
             artifact_store=self.artifact_store,
         )
+
+        if request.candidate_ref is not None:
+            validate_candidate_protocol(request.candidate_ref, proposal, self.artifact_store, request.requested_by)
 
         outcome = await self.producer.execute(
             request,
@@ -447,6 +481,15 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
                     ),
                 ),
             )
+        if outcome.status == "succeeded" and is_human_operator_principal(request.actor):
+            from trader_research.experiments.manual_outcomes import publish_manual_experiment_outcome
+            run_ref = next(ref for ref in outcome.produced_artifact_refs if ref.artifact_type == BACKTEST_RUN)
+            try:
+                terminal_ref = publish_manual_experiment_outcome(job=job, request=request, protocol=protocol,
+                    run_ref=run_ref, artifact_store=self.artifact_store)
+            except (ValueError, ResearchArtifactStoreError) as exc:
+                raise AmbiguousExecutionError(f"Completed manual run has no trustworthy terminal research outcome: {exc}") from exc
+            outcome = replace(outcome, produced_artifact_refs=(*outcome.produced_artifact_refs, terminal_ref))
         return outcome
 
 

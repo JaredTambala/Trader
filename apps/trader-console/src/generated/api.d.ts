@@ -423,6 +423,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hypothesis-briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Hypothesis Briefs
+         * @description List the authenticated owner's latest revisions in the configured scope.
+         */
+        get: operations["list_hypothesis_briefs_api_hypothesis_briefs_get"];
+        put?: never;
+        /**
+         * Create Hypothesis Brief
+         * @description Create or append one immutable revision; exact retries return the original.
+         */
+        post: operations["create_hypothesis_brief_api_hypothesis_briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/hypothesis-briefs/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Hypothesis Brief
+         * @description Reopen one exact immutable revision or the latest owner-visible revision.
+         */
+        get: operations["get_hypothesis_brief_api_hypothesis_briefs__brief_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/bars": {
         parameters: {
             query?: never;
@@ -547,6 +591,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/protocol-proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Protocol Review
+         * @description Read one exact owner proposal without expanding protected artifact payloads.
+         */
+        get: operations["get_protocol_review_api_protocol_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/protocol-proposals/{proposal_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Protocol
+         * @description Retain an explicit approve, deny or revision request; never start execution.
+         */
+        post: operations["decide_protocol_api_protocol_proposals__proposal_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}": {
         parameters: {
             query?: never;
@@ -645,6 +729,166 @@ export interface paths {
         get: operations["risk_decisions_api_runs__run_id__risk_decisions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Candidate
+         * @description Create an inspectable candidate from a reviewed comparison without executing it.
+         */
+        post: operations["create_candidate_api_strategy_candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare Candidate
+         * @description Retain bounded compatibility evidence for the exact human-selected inputs.
+         */
+        post: operations["compare_candidate_api_strategy_candidates_comparisons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/comparisons/{comparison_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Candidate Comparison
+         * @description Reopen one retained comparison and refuse stale or substituted evidence.
+         */
+        get: operations["get_candidate_comparison_api_strategy_candidates_comparisons__comparison_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/implementations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Candidate Implementations
+         * @description Discover exact admitted choices; excluded versions remain explicit and unselectable.
+         */
+        get: operations["get_candidate_implementations_api_strategy_candidates_implementations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/{candidate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Strategy Candidate
+         * @description Inspect one exact candidate; missing or altered lineage never grants authority.
+         */
+        get: operations["get_strategy_candidate_api_strategy_candidates__candidate_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/{candidate_id}/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Candidate Execution
+         * @description Admit one exact approved proposal; retries retain the canonical job identity.
+         */
+        post: operations["submit_candidate_execution_api_strategy_candidates__candidate_id__executions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/{candidate_id}/executions/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Candidate Execution
+         * @description Read the existing canonical lifecycle without admitting another job.
+         */
+        get: operations["get_candidate_execution_api_strategy_candidates__candidate_id__executions__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strategy-candidates/{candidate_id}/protocol-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Human Protocol Proposal
+         * @description Create only an unapproved exploratory protocol from exact accepted candidate evidence.
+         */
+        post: operations["create_human_protocol_proposal_api_strategy_candidates__candidate_id__protocol_proposals_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1632,6 +1876,282 @@ export interface components {
          */
         BrokerAccountBinding: "configured" | "not_applicable";
         /**
+         * CandidateArtifactEvidence
+         * @description One canonical artifact identity, digest and bounded public payload.
+         */
+        CandidateArtifactEvidence: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Artifact Type */
+            artifact_type: string;
+            /** Domain Owner */
+            domain_owner: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Payload Sha256 */
+            payload_sha256: string;
+            /** Source Hash */
+            source_hash?: string | null;
+            /** Uri */
+            uri: string;
+        };
+        /**
+         * CandidateComparisonRequest
+         * @description Reviewed intent, Data and exact implementation choices to compare and retain.
+         */
+        "CandidateComparisonRequest-Input": {
+            brief_handoff: components["schemas"]["HypothesisBriefHandoffContract"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            requirements: components["schemas"]["CandidateCompatibilityRequirements"];
+            /** Risk Managers */
+            risk_managers: components["schemas"]["CandidateImplementationSelection"][];
+            /** Risk Requirements */
+            risk_requirements: components["schemas"]["CandidateCompatibilityRequirements"][];
+            strategy: components["schemas"]["CandidateImplementationSelection"];
+        };
+        /**
+         * CandidateComparisonRequest
+         * @description Reviewed intent, Data and exact implementation choices to compare and retain.
+         */
+        "CandidateComparisonRequest-Output": {
+            brief_handoff: components["schemas"]["HypothesisBriefHandoffContract"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            requirements: components["schemas"]["CandidateCompatibilityRequirements"];
+            /** Risk Managers */
+            risk_managers: components["schemas"]["CandidateImplementationSelection"][];
+            /** Risk Requirements */
+            risk_requirements: components["schemas"]["CandidateCompatibilityRequirements"][];
+            strategy: components["schemas"]["CandidateImplementationSelection"];
+        };
+        /**
+         * CandidateComparisonResponse
+         * @description Immutable comparison and exact inputs for one later human candidate command.
+         */
+        CandidateComparisonResponse: {
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: string[];
+            /** Comparison */
+            comparison: {
+                [key: string]: unknown;
+            };
+            /** Comparison Id */
+            comparison_id: string;
+            /** Data Refs */
+            data_refs: components["schemas"]["NextDecisionArtifactReference"][];
+            /** Eligible */
+            eligible: boolean;
+            inputs: components["schemas"]["CandidateComparisonRequest-Output"];
+            /**
+             * Limitations
+             * @default [
+             *       "Compatibility checks declared fields; it does not establish semantic equivalence or efficacy",
+             *       "This authoring path requires one exact Data requirement and existing independently admitted versions",
+             *       "Candidate creation uses exact reuse; source generation and adaptation require separate admission"
+             *     ]
+             */
+            limitations: string[];
+            /** Payload Sha256 */
+            payload_sha256: string;
+            /** Risk Comparisons */
+            risk_comparisons: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
+         * CandidateCompatibilityRequirements
+         * @description Human-declared build requirements; missing requirements remain unknown.
+         */
+        CandidateCompatibilityRequirements: {
+            /** Portfolio Mode */
+            portfolio_mode?: string | null;
+            /**
+             * Required Capabilities
+             * @default []
+             */
+            required_capabilities: string[];
+        };
+        /**
+         * CandidateCreateRequest
+         * @description Create only from an exact, owner-retained compatible comparison.
+         */
+        CandidateCreateRequest: {
+            /** Comparison Id */
+            comparison_id: string;
+            /** Comparison Payload Sha256 */
+            comparison_payload_sha256: string;
+            /** Next Decision */
+            next_decision: string;
+        };
+        /**
+         * CandidateCreateResponse
+         * @description The immutable canonical candidate and exact retry result.
+         */
+        CandidateCreateResponse: {
+            candidate: components["schemas"]["StrategyCandidateResponse"];
+            /** Idempotent Replay */
+            idempotent_replay: boolean;
+        };
+        /**
+         * CandidateExecutionRequest
+         * @description Pins displayed candidate and the explicitly approved prospective design.
+         */
+        CandidateExecutionRequest: {
+            /** Approved Protocol Id */
+            approved_protocol_id: string;
+            /** Approved Protocol Sha256 */
+            approved_protocol_sha256: string;
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Proposal Id */
+            proposal_id: string;
+            /** Proposal Sha256 */
+            proposal_sha256: string;
+        };
+        /**
+         * CandidateExecutionResponse
+         * @description The existing ResearchJob lifecycle, bound to the human-reviewed candidate.
+         */
+        CandidateExecutionResponse: {
+            /** Actor */
+            actor: string;
+            /** Attempt */
+            attempt: number;
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: components["schemas"]["CandidateJobIssue"][];
+            /** Candidate Id */
+            candidate_id: string;
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Code Identity */
+            code_identity: string;
+            /** Environment Identity */
+            environment_identity: string;
+            /**
+             * Idempotent Replay
+             * @default false
+             */
+            idempotent_replay: boolean;
+            /** Job Id */
+            job_id: string;
+            /** Lease Expires At */
+            lease_expires_at?: string | null;
+            /**
+             * Produced Artifact Refs
+             * @default []
+             */
+            produced_artifact_refs: components["schemas"]["NextDecisionArtifactReference"][];
+            /** Proposal Id */
+            proposal_id: string;
+            /** Request Digest */
+            request_digest: string;
+            /** Request Ref */
+            request_ref: string;
+            /** Requested By */
+            requested_by: string;
+            /** Retryable */
+            retryable: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "partial" | "succeeded" | "failed" | "cancelled" | "ambiguous" | "reconciliation_required";
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: components["schemas"]["CandidateJobIssue"][];
+        };
+        /**
+         * CandidateImplementationOption
+         * @description Source-free discovery result; unavailable admission has no selectable identity.
+         */
+        CandidateImplementationOption: {
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: string[];
+            /**
+             * Capabilities
+             * @default []
+             */
+            capabilities: string[];
+            /**
+             * Implementation Kind
+             * @enum {string}
+             */
+            implementation_kind: "strategy" | "risk_manager";
+            /** Implementation Version Id */
+            implementation_version_id: string;
+            /** Name */
+            name: string;
+            /** Parameter Schema */
+            parameter_schema?: {
+                [key: string]: unknown;
+            };
+            /** Portfolio Mode */
+            portfolio_mode?: string | null;
+            /** Runtime Contract */
+            runtime_contract?: string | null;
+            selection?: components["schemas"]["CandidateImplementationSelection"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "admitted" | "unavailable";
+        };
+        /**
+         * CandidateImplementationSelection
+         * @description An exact admitted version and report, with both displayed payloads pinned.
+         */
+        CandidateImplementationSelection: {
+            /** Implementation Payload Sha256 */
+            implementation_payload_sha256: string;
+            /** Implementation Validation Id */
+            implementation_validation_id: string;
+            /** Implementation Version Id */
+            implementation_version_id: string;
+            /** Parameters */
+            parameters?: {
+                [key: string]: unknown;
+            };
+            /** Source Hash */
+            source_hash: string;
+            /** Validation Payload Sha256 */
+            validation_payload_sha256: string;
+        };
+        /**
+         * CandidateImplementationsResponse
+         * @description A bounded page of exact versions with honest admission availability.
+         */
+        CandidateImplementationsResponse: {
+            /** Items */
+            items: components["schemas"]["CandidateImplementationOption"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * CandidateJobIssue
+         * @description Bounded canonical warning or blocker without hidden execution traces.
+         */
+        CandidateJobIssue: {
+            /** Code */
+            code: string;
+            /** Details */
+            details?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Message */
+            message: string;
+        };
+        /**
          * CatalogueParameter
          * @description Public typed parameter metadata for one allowlisted profile.
          */
@@ -2200,6 +2720,255 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HumanProtocolProposalRequest
+         * @description Bounded exploratory choices; candidate parameters and accepted question stay pinned.
+         */
+        HumanProtocolProposalRequest: {
+            /** Brief Payload Sha256 */
+            brief_payload_sha256: string;
+            /** Candidate Payload Sha256 */
+            candidate_payload_sha256: string;
+            /**
+             * Claim Scope
+             * @constant
+             */
+            claim_scope: "exploratory_single_backtest";
+            /** Commission Per Order */
+            commission_per_order: number;
+            /**
+             * Currency
+             * @constant
+             */
+            currency: "USD";
+            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            /** Deterministic Seed */
+            deterministic_seed: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Initial Cash */
+            initial_cash: number;
+            /** Max Bars */
+            max_bars: number;
+            /**
+             * Max Runs
+             * @constant
+             */
+            max_runs: 1;
+            /** Slippage Bps */
+            slippage_bps: number;
+        };
+        /**
+         * HumanProtocolProposalResponse
+         * @description Immutable unapproved proposal identity for the separate human review surface.
+         */
+        HumanProtocolProposalResponse: {
+            /** Candidate Id */
+            candidate_id: string;
+            /** Design Digest */
+            design_digest: string;
+            /** Idempotent Replay */
+            idempotent_replay: boolean;
+            /**
+             * Limitations
+             * @default [
+             *       "One single-symbol exploratory baseline backtest; no independent confirmation, optimization or training/test split is claimed.",
+             *       "The proposal is unapproved. Human protocol approval and job submission are separate commands."
+             *     ]
+             */
+            limitations: string[];
+            /** Objective Id */
+            objective_id: string;
+            /** Proposal Id */
+            proposal_id: string;
+            /** Proposal Sha256 */
+            proposal_sha256: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Review Path */
+            review_path: string;
+            /**
+             * Status
+             * @default proposed
+             * @constant
+             */
+            status: "proposed";
+        };
+        /**
+         * HypothesisBriefHandoffContract
+         * @description Digest-pinned canonical handoff for the three registered downstream roles.
+         */
+        HypothesisBriefHandoffContract: {
+            /** Brief Id */
+            brief_id: string;
+            brief_ref: components["schemas"]["NextDecisionArtifactReference"];
+            /** Decision Rules */
+            decision_rules: {
+                [key: string]: string;
+            };
+            /** Revision */
+            revision: number;
+            /** Target Roles */
+            target_roles: ("Data Agent" | "Strategy Engineering Agent" | "Evaluation Agent")[];
+        };
+        /**
+         * HypothesisBriefListResponse
+         * @description Bounded latest revisions belonging to the authenticated scope owner.
+         */
+        HypothesisBriefListResponse: {
+            /** Items */
+            items: components["schemas"]["HypothesisBriefResponse"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * HypothesisBriefRecord
+         * @description Canonical revision with immutable identity and authenticated attribution.
+         */
+        HypothesisBriefRecord: {
+            /** Actor */
+            actor: string;
+            /** Artifact Id */
+            artifact_id: string;
+            /**
+             * Artifact Type
+             * @constant
+             */
+            artifact_type: "hypothesis_card";
+            /** Assumptions */
+            assumptions: string[];
+            /** Brief Id */
+            brief_id: string;
+            /** Data Requirements */
+            data_requirements: components["schemas"]["HypothesisDataRequirementContract"][];
+            /** Decision Rules */
+            decision_rules: {
+                [key: string]: string;
+            };
+            /** Expected Evidence */
+            expected_evidence: string[];
+            /** Falsifier */
+            falsifier: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Question */
+            question: string;
+            /** Requested By */
+            requested_by: string;
+            /** Revision */
+            revision: number;
+            /** Risk Intent */
+            risk_intent: string;
+            scope: components["schemas"]["HypothesisScopeContract"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "proposed" | "accepted";
+            /** Strategy Intent */
+            strategy_intent: string;
+            /** Supersedes Id */
+            supersedes_id?: string | null;
+        };
+        /**
+         * HypothesisBriefRequest
+         * @description One explicit immutable revision; the server supplies human attribution.
+         *
+         *     A stable client-generated brief ID and revision identify retries. Acceptance
+         *     requires the explicit accepted status and never authorizes an experiment.
+         */
+        HypothesisBriefRequest: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Brief Id */
+            brief_id: string;
+            /** Data Requirements */
+            data_requirements: components["schemas"]["HypothesisDataRequirementContract"][];
+            /** Decision Rules */
+            decision_rules: {
+                [key: string]: string;
+            };
+            /** Expected Evidence */
+            expected_evidence: string[];
+            /** Falsifier */
+            falsifier: string;
+            /** Mechanism */
+            mechanism: string;
+            /** Question */
+            question: string;
+            /** Revision */
+            revision: number;
+            /** Risk Intent */
+            risk_intent: string;
+            scope: components["schemas"]["HypothesisScopeContract"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "proposed" | "accepted";
+            /** Strategy Intent */
+            strategy_intent: string;
+            /** Supersedes Id */
+            supersedes_id?: string | null;
+        };
+        /**
+         * HypothesisBriefResponse
+         * @description Persisted revision and canonical handoff; no execution authority is implied.
+         */
+        HypothesisBriefResponse: {
+            downstream_handoff: components["schemas"]["HypothesisBriefHandoffContract"];
+            hypothesis_brief: components["schemas"]["HypothesisBriefRecord"];
+            /**
+             * Idempotent Replay
+             * @default false
+             */
+            idempotent_replay: boolean;
+        };
+        /**
+         * HypothesisDataRequirementContract
+         * @description Bounded requirement for downstream Data, without claiming Data evidence.
+         */
+        HypothesisDataRequirementContract: {
+            /** Asset Class */
+            asset_class: string;
+            /** End */
+            end: string;
+            /** Source */
+            source?: string | null;
+            /** Start */
+            start: string;
+            /** Symbols */
+            symbols: string[];
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * HypothesisScopeContract
+         * @description Transport projection of the Research-owned intended universe and window.
+         */
+        HypothesisScopeContract: {
+            /** Asset Class */
+            asset_class?: string | null;
+            /** End */
+            end: string;
+            /**
+             * Excluded Symbols
+             * @default []
+             */
+            excluded_symbols: string[];
+            /** Source Policy */
+            source_policy?: string | null;
+            /** Start */
+            start: string;
+            /**
+             * Symbols
+             * @default []
+             */
+            symbols: string[];
+            /** Timeframe */
+            timeframe: string;
+            /** Universe */
+            universe: string;
+        };
+        /**
          * ImplementationLineage
          * @description Exact admitted implementation and specification lineage for authoring.
          */
@@ -2325,6 +3094,7 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        JsonValue: unknown;
         /**
          * LivenessResponse
          * @description Process-liveness response that makes no database or trading claim.
@@ -3002,6 +3772,105 @@ export interface components {
             severity: "error" | "warning";
         };
         /**
+         * ProtocolDecisionReceipt
+         * @description Durable decision on exactly one proposal without execution authority.
+         */
+        ProtocolDecisionReceipt: {
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "deny" | "revise";
+            /** Decision Id */
+            decision_id: string;
+            /** Operator Id */
+            operator_id: string;
+            pins: components["schemas"]["ProtocolReviewPins"];
+            /** Proposal Id */
+            proposal_id: string;
+            /** Protocol Id */
+            protocol_id: string | null;
+            /** Protocol Sha256 */
+            protocol_sha256: string | null;
+            /** Rationale */
+            rationale: string;
+        };
+        /**
+         * ProtocolDecisionRequest
+         * @description An explicit owner decision; revision requests never carry replacement design.
+         */
+        ProtocolDecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "deny" | "revise";
+            /** Design Digest */
+            design_digest: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Proposal Sha256 */
+            proposal_sha256: string;
+            /** Rationale */
+            rationale: string;
+            /** Session Digest */
+            session_digest?: string | null;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /**
+         * ProtocolReviewPins
+         * @description Exact proposal and optional canonical session identity seen by the human.
+         */
+        ProtocolReviewPins: {
+            /** Design Digest */
+            design_digest: string;
+            /** Proposal Sha256 */
+            proposal_sha256: string;
+            /** Session Digest */
+            session_digest?: string | null;
+            /** Session Id */
+            session_id?: string | null;
+        };
+        /**
+         * ProtocolReviewResponse
+         * @description Prospective design and immutable decision; referenced artifact bodies stay sealed.
+         */
+        ProtocolReviewResponse: {
+            decision?: components["schemas"]["ProtocolDecisionReceipt"] | null;
+            /** Design */
+            design: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Limitations
+             * @default [
+             *       "Approval does not execute an experiment or establish scientific validity.",
+             *       "A revision request requires a new proposal and a separate human approval."
+             *     ]
+             */
+            limitations: string[];
+            /** Objective Id */
+            objective_id: string;
+            /** Owner Id */
+            owner_id: string;
+            /**
+             * Permitted Decisions
+             * @default []
+             */
+            permitted_decisions: ("approve" | "deny" | "revise")[];
+            pins: components["schemas"]["ProtocolReviewPins"];
+            /** Proposal Id */
+            proposal_id: string;
+            /** Protocol Id */
+            protocol_id: string;
+        };
+        /**
          * ReadinessResponse
          * @description Database readiness without trading-health or IAM claims.
          */
@@ -3521,6 +4390,61 @@ export interface components {
             symbol: string;
             /** Target Qty */
             target_qty?: number | null;
+        };
+        /**
+         * StrategyCandidateResponse
+         * @description Verified candidate lineage without execution or promotion authority.
+         */
+        StrategyCandidateResponse: {
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: string[];
+            brief: components["schemas"]["CandidateArtifactEvidence"];
+            candidate: components["schemas"]["CandidateArtifactEvidence"];
+            /** Candidate Id */
+            candidate_id: string;
+            /** Catalogue Comparison */
+            catalogue_comparison: {
+                [key: string]: unknown;
+            };
+            /**
+             * Construction Decision
+             * @enum {string}
+             */
+            construction_decision: "exact_reuse" | "bounded_adaptation" | "new_authorship";
+            /** Data Evidence */
+            data_evidence: components["schemas"]["CandidateArtifactEvidence"][];
+            /**
+             * Execution Authorized
+             * @default false
+             * @constant
+             */
+            execution_authorized: false;
+            /** Implementation Validations */
+            implementation_validations: components["schemas"]["CandidateArtifactEvidence"][];
+            /** Implementations */
+            implementations: components["schemas"]["CandidateArtifactEvidence"][];
+            /**
+             * Limitations
+             * @default [
+             *       "Implementation admission is not experimental evidence or permission to execute",
+             *       "Candidate creation, protocol approval and execution require separate commands"
+             *     ]
+             */
+            limitations: string[];
+            /** Next Decision */
+            next_decision: string;
+            risk_stack_specification: components["schemas"]["CandidateArtifactEvidence"];
+            risk_validation: components["schemas"]["CandidateArtifactEvidence"];
+            /**
+             * Status
+             * @constant
+             */
+            status: "admitted";
+            strategy_specification: components["schemas"]["CandidateArtifactEvidence"];
+            strategy_validation: components["schemas"]["CandidateArtifactEvidence"];
         };
         /** ValidationError */
         ValidationError: {
@@ -4839,6 +5763,239 @@ export interface operations {
             };
         };
     };
+    list_hypothesis_briefs_api_hypothesis_briefs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HypothesisBriefListResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_hypothesis_brief_api_hypothesis_briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HypothesisBriefRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HypothesisBriefResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_hypothesis_brief_api_hypothesis_briefs__brief_id__get: {
+        parameters: {
+            query?: {
+                revision?: number | null;
+            };
+            header?: never;
+            path: {
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HypothesisBriefResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     market_data_bars_api_market_data_bars_get: {
         parameters: {
             query: {
@@ -5186,6 +6343,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaperRuntimeOperations"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_protocol_review_api_protocol_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolReviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    decide_protocol_api_protocol_proposals__proposal_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtocolDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolDecisionReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Service Unavailable */
@@ -5553,6 +6866,611 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_candidate_api_strategy_candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateCreateResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    compare_candidate_api_strategy_candidates_comparisons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateComparisonRequest-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateComparisonResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_candidate_comparison_api_strategy_candidates_comparisons__comparison_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comparison_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateComparisonResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_candidate_implementations_api_strategy_candidates_implementations_get: {
+        parameters: {
+            query?: {
+                kind?: "strategy" | "risk_manager";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateImplementationsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_strategy_candidate_api_strategy_candidates__candidate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyCandidateResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    submit_candidate_execution_api_strategy_candidates__candidate_id__executions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateExecutionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateExecutionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_candidate_execution_api_strategy_candidates__candidate_id__executions__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateExecutionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_human_protocol_proposal_api_strategy_candidates__candidate_id__protocol_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HumanProtocolProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HumanProtocolProposalResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Service Unavailable */

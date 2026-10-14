@@ -218,6 +218,56 @@ the separate graph composition must verify that digest before submitting the com
 
 ## IAM extension points
 
+### Human research intent and prospective decisions
+
+`routers.hypothesis_briefs` → `services.HypothesisBriefService` →
+`repositories.HypothesisBriefRepository` adapts the canonical Research `HypothesisBrief` service. The request cannot
+choose its actor or owner: both come from the authenticated human principal. A repeatable-read command transaction
+checks the current brief stream, loads the exact canonical history, invokes Research validation, and atomically persists the
+canonical artifact and `console_app.hypothesis_brief_revisions` ownership/digest binding. The explicit installer creates
+only that Console binding; Research storage is a prerequisite and startup never migrates either schema. Old exact
+revision retries are stable, changed retries conflict, and append operations must extend the current revision.
+Unique revision identities reject concurrent conflicting writes without retaining a partial artifact.
+Reads require the configured scope and owner and revalidate the canonical payload, producer, metadata and retained
+digest. An existing Research artifact without a Console ownership binding cannot be silently adopted.
+
+`routers.strategy_candidates` → `services.StrategyCandidateService` →
+`repositories.StrategyCandidateRepository` reopens exact candidate evidence through Research's canonical resolver.
+Ownership comes from the pinned hypothesis brief. Passed specification and implementation validators recheck the
+source hashes and admission chain; the projection exposes inspectable identities and parameters, never arbitrary
+source execution. The candidate's content identity and every referenced payload must remain valid. Prediction-bound
+implementations need their configured canonical readers; absent readers are blockers rather than an admission bypass.
+
+`routers.protocol_reviews` → `services.ProtocolReviewService` → `repositories.ProtocolReviewRepository` separates
+prospective human approval from execution. Reads pin the proposal and design digest, validate its input references
+and optional canonical session, and expose prospective settings without expanding protected evidence. The exact
+human owner may approve, deny or request revision with an idempotency key and rationale. Canonical Research approval
+semantics produce an approved or blocked protocol; the same transaction persists it with the immutable
+`console_app.protocol_decisions` receipt. A revision request grants no approval and requires a new proposal and human
+decision. Replays verify both the decision and retained protocol. The approval routes create no ResearchJob and start no worker.
+The ledger's explicit installer is separate from Research schema installation and API startup.
+
+Candidate authoring adds `CandidateAuthoringRepository` to the candidate service. Its transaction-local snapshot
+feeds canonical comparison, specification validation and candidate creation; only validated staged artifacts and their
+projections commit. An immutable `console_app.candidate_comparisons` binding records scope, human and complete input
+hash. Exact Data and admission refs are re-read at comparison, creation and proposal boundaries. Saved producer
+statuses are normalized to saved-scope qualification states at the repository boundary.
+
+`HumanProtocolProposalService` composes `HumanProtocolProposalRepository` over the same scope-owned candidate
+repository. The Research `experiments.human_proposals` service preserves the authenticated human actor and derives
+accepted intent and candidate parameters. It uses canonical governance design/pin helpers without impersonating an
+Experiment Design Agent or relaxing that agent entry point. The Console idempotency binding and canonical objective/
+unapproved proposal commit together. Approval remains the independent decision-ledger command above.
+
+`CandidateExecutionService` and `CandidateExecutionRepository` adapt the existing canonical approved-experiment job
+handoff. They bind the owner, candidate, proposal, approved protocol and trusted deployment pins in one admission
+transaction. Scope/owner receipt reads inspect the existing ResearchJob lifecycle. The separately composed
+`ApprovedExperimentBacktestExecutor` requires matching code/environment pins for human jobs and rechecks the exact
+candidate/protocol/implementation/Data seam before calling the real backtest producer. The maintained `research_worker_entrypoint` composes that worker separately; API startup never launches it. A successful
+manual run publishes a canonical one-step workflow and an honest blocked scientific outcome through Research-owned
+services, retaining the real human provenance. The existing decision-basis adapter consumes this output for reject/refine
+with `not_assessed` science. Failed execution supplies no positive review. No client-selected source, deployment identity or synthetic scientific review enters this path.
+
 Local development supplies `TRADER_CONSOLE_DATABASE_URL`. The app factory accepts a pool factory so later deployment
 composition can resolve credentials through a secret manager, managed identity, database proxy, or another IAM
 mechanism without changing repositories. It also accepts an `AuthenticationProvider` for future Trader-principal

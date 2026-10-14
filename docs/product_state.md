@@ -33,11 +33,15 @@ the implementation is part of the last controlled release. These distinctions ar
 
 The current Console agent routes read and control an existing session; their command set is inspect, interrupt,
 resume and cancel. Canonical session creation/start exists below the Console but has no human Console creation/start
-surface. Research hypothesis briefs and candidate handoffs have canonical services and deterministic evidence, but
-the Console does not yet expose their authoring and candidate-to-experiment workflow. Its maintained-catalogue
-backtest executor is a distinct path. Prospective experiment approval and paper-admission creation also lack their
-human Console entry points; paper controls require an admission ID supplied from elsewhere. These missing entry and
-handoff boundaries prevent treating the component proofs as complete human journeys.
+surface. Human Console research now has immutable hypothesis authoring/acceptance, exact admitted implementation
+selection, retained compatibility review, candidate construction, prospective exploratory proposal creation, separate
+human approval and durable candidate-job submission/read surfaces. These use the real canonical Research contracts;
+the maintained-catalogue backtest executor remains a distinct supported path. The actual manual PostgreSQL/API/production-browser campaign
+joins the worker, full bounded replay, persisted run and human next decision, including a fresh-process/browser reopen.
+It supports one symbol, one unfiltered Data requirement and exact reuse selected through the UI; the canonical worker
+also verifies an independently admitted bounded adaptation. It does not qualify model-backed research or independent scientific review. Paper controls still
+require an externally supplied admission ID; Console paper-admission creation and external Alpaca qualification remain
+separate product gaps.
 
 The retained paper incident campaign uses internal paper and bounded broker collaborators; it does not qualify the
 external Alpaca paper service. The bounded single-backtest Evaluation and robustness contracts keep statistical

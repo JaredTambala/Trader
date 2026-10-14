@@ -293,3 +293,13 @@ Timeframes are normalized, so `1h`, `1Hour`, and `1H` are treated the same.
 - API/UI-triggered backtests exist as a compatibility path and use the shared serializer, but the primary research
   workflow is either injected Python wrappers or the `trader_standard` research CLI. The API request shape does not
   expose the full backtest assumptions surface yet, so API-triggered backtests use default assumptions.
+
+## Console workflow qualification
+
+The maintained Console backtest campaign in
+`tests/cross_package/workflows/test_console_backtest_qualification.py` joins actual browser definition/submission,
+API, separate worker, runtime and PostgreSQL review. Its synthetic eight-cycle cases reconcile definition fingerprint,
+execution ID, deterministic run ID, unique cycle timestamps and unique per-manager decisions after restart. Real core
+risk-pipeline fixtures distinguish transformation and early rejection from the actual internal broker's rejection;
+explicit partial/failed adapter cases require absence of a fabricated run. These tests do not establish full-window
+BTC/USD comparability, external Alpaca execution or strategy efficacy.

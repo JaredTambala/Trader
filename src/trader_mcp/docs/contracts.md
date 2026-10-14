@@ -494,6 +494,12 @@ executor made the research-design decision.
 | `research_record_workflow_outcome` | Terminal `WorkflowOutcome`, requester and actor; its ready plan and matching objective/protocol must resolve, every produced/review ref must resolve under its declared authority and pinned hash, and review refs must be a subset of produced refs. | Orchestration-owned `workflow_outcome` ref. |
 | `research_submit_approved_experiment_job` | Digest-pinned proposal/protocol refs, requester, authorized workflow executor or supervisor actor, code identity, and environment identity; canonical approval and all upstream implementation/Data evidence are re-read before admission. | Immutable `experiment_job_request` ref plus idempotent queued `ResearchJob` projection. |
 
+The shared deterministic job service also accepts a separately authenticated human candidate path through Console.
+That path requires the exact owner-bound candidate reference and matching worker deployment pins. It does not change
+this MCP tool's registered supervisor authority, accept human identity from an MCP argument, or expose a new agent
+approval capability. Candidate artifacts now require pinned manifest and quality references on creation and resolve;
+callers must supply the complete canonical Data lineage.
+
 ## Side Effects
 
 | Class | Meaning | Allowed examples |

@@ -558,7 +558,13 @@ def _validate_data_scope(
         ("timeframe", requirement.timeframe),
         ("source_filter", requirement.source),
     ):
-        if payload.get(key) != expected:
+        observed = payload.get(key)
+        if key == "asset_class":
+            # Data publishes plural stock labels; the human intent keeps its supplied label.
+            stock_labels = {"stock", "stocks", "equity", "equities"}
+            observed = "stocks" if observed in stock_labels else observed
+            expected = "stocks" if expected in stock_labels else expected
+        if observed != expected:
             raise ValueError(f"experiment design Data {key} does not match requirement")
     window = payload.get("requested_window")
     if not isinstance(window, Mapping):

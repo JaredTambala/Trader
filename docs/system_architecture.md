@@ -120,6 +120,13 @@ partitioning. Its approved baseline is Node 24.20.0 LTS, npm 11.19.0, Next.js 16
 Turbopack. It owns an app-local `package-lock.json`; CI installs with `npm ci`. The repository does not gain a
 JavaScript workspace until more than one JavaScript package requires shared workspace management.
 
+The manual research route crosses these boundaries explicitly: Console human brief/selection → Research candidate and
+unapproved prospective design → Console human approval → canonical ResearchJob → separately composed backtest worker
+→ canonical run and honest blocked scientific outcome → human next decision. Scope-owned Console bindings retain
+idempotency and ownership; Research owns semantic identities, admission and approval. The browser cannot supply actor
+or trusted deployment pins. This single-symbol exploratory path does not grant agents new authority, imply scientific
+confirmation, or start paper trading.
+
 The API owns the checked OpenAPI artifact at `contracts/trader-console/openapi.json`. The frontend owns generated code
 under `apps/trader-console/src/generated/`; generated files are not hand-edited. Offline API schema export and artifact
 drift tests, generated frontend types and full-stack CI checks are implemented. The first screen's API contract uses
