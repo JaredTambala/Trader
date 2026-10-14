@@ -280,3 +280,14 @@ UJ09_REQUIRED=1 uv run pytest tests/cross_package/qualification/test_uj09_postgr
 
 This architecture governs ownership and verification structure. It does not change product behavior, public APIs, or
 the meaning of test assertions.
+
+
+The persisted specialist Console campaign in
+`tests/cross_package/qualification/test_specialist_console_postgres_browser.py`
+uses an explicit `SPECIALIST_CONSOLE_PG_*` disposable database profile, creates its
+own unique database, and launches real API, Next.js and Chromium processes. With
+`SPECIALIST_CONSOLE_REQUIRED=1`, missing inputs fail instead of skipping. Its
+verifier retains complete source-file hashes including untracked sources, the
+canonical identity-tamper matrix, and fresh-process/browser reopen evidence.
+The `uj09-qualification` CI job also runs this separate specialist seam and retains
+its verifier. No live-model or scientific qualification is implied.

@@ -128,3 +128,10 @@ or starting the successor. Reopen the exact revision to inspect its unchanged ev
 The producer-shaped executable example in `tests/trader_research/governance/support/blocked_decisions.py` is exercised
 by `tests/trader_research/governance/test_blocked_next_decisions.py`; PostgreSQL and fresh-process recovery are verified
 by `tests/trader_console_api/repositories/test_postgres_blocked_decisions.py`.
+
+For a session-associated experiment, first create and read the immutable session through the public session services.
+Obtain the canonical reference and both payload/session digests, then pass it as `session_ref` when creating the
+protocol proposal. Set the workflow requester to the session ID and route material approvals to its operator. Approve
+that proposal, register it, and submit its exact refs normally. Carry the protocol's reference unchanged into the
+terminal outcome; the worker supplies it in canonical run provenance. Leave it null for deliberately sessionless
+research. See [Experiments](experiments.md#session-associated-experiment-execution) for the exact persisted paths.

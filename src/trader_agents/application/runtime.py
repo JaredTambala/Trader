@@ -14,6 +14,7 @@ from typing import Any, overload
 from uuid import uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.types import Command
 
 from trader_research.foundation import stable_research_id
@@ -29,6 +30,7 @@ from trader_agents.checkpointing import (
     open_postgres_checkpointer,
     validate_agent_checkpoint_state,
 )
+from trader_agents.checkpointing.postgres import SessionPostgresSaver
 from trader_agents.contracts.domain import (
     AgentPhase,
     AgentRole,
@@ -367,6 +369,15 @@ class AgenticResearchRuntime:
             active_task.cancel()
             with suppress(asyncio.CancelledError):
                 await active_task
+        async with self._active_session(session.session_id):
+            return await self._cancel_owned(session, cancellation)
+
+    async def _cancel_owned(
+        self,
+        session: ResearchSession,
+        cancellation: OperatorCancellation,
+    ) -> AgenticSliceResult:
+        """Persist cancellation only while holding exclusive writer ownership."""
         graph = self.coordinator.build_graph(
             session=session,
             checkpointer=self.checkpointer,
@@ -618,7 +629,13 @@ class AgenticResearchRuntime:
         self,
         session_id: str,
     ) -> AsyncIterator[None]:
-        """Enforce one in-process writer task for a research session."""
+        """Own one local task and, for Postgres, one non-reconnecting backend."""
+        if isinstance(self.checkpointer, AsyncPostgresSaver) and not isinstance(
+            self.checkpointer, SessionPostgresSaver
+        ):
+            raise RuntimeError(
+                "Postgres runtime requires open_postgres_checkpointer for session writer ownership"
+            )
         task = asyncio.current_task()
         if task is None:
             raise RuntimeError("agent runtime requires an active asyncio task")
@@ -627,7 +644,11 @@ class AgenticResearchRuntime:
             raise RuntimeError("research session already has an active runtime task")
         self._active_tasks[session_id] = task
         try:
-            yield
+            if isinstance(self.checkpointer, SessionPostgresSaver):
+                async with self.checkpointer.session_writer(session_id):
+                    yield
+            else:
+                yield
         finally:
             if self._active_tasks.get(session_id) is task:
                 self._active_tasks.pop(session_id, None)

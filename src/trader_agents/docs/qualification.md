@@ -67,8 +67,15 @@ root-branch identity is rejected before inspection or terminal replay. The
 in-process tests use static model and MCP collaborators. A guarded Postgres
 test opens a new operating-system process after a lost cancellation response,
 inspects the exact persisted terminal state, and proves start/cancel retries
-execute no model call, decision write, or terminal event. Neither test claims
-cross-process writer exclusion or promotes the gated model.
+execute no model call, decision write, or terminal event.
+
+`tests/trader_agents/application_runtime/test_postgres_session_writer.py` separately qualifies process writer
+ownership against isolated PostgreSQL. Independent processes contend through real runtime start/resume/interrupt/
+cancel calls while another session completes. Crash recovery uses a verified committed checkpoint. Terminating the
+actual lock backend while its process remains alive proves that obsolete tool admission, checkpoint writes and a
+delayed model result cannot continue after replacement. The fixture records accepted MCP-double calls in SQL without
+deduplication and verifies one terminal receipt across retries. It does not prove exactly-once effects already in
+flight or qualify a third-party model; those remain governed by service journals and the controlled model gates.
 
 The UJ-07 handoff-lineage qualification uses the public two-specialist fixture to exercise the coordinator's actual
 join and checkpoint validators. It rejects run/session, task scope/branch, role, delegation, attempt, and artifact
@@ -136,3 +143,19 @@ job remains a separate durable operation, so pausing the session does not
 suspend an executing backtest. This evidence qualifies lifecycle mechanics and
 blocked-evidence handling, not an admitted third-party model or an implemented
 Experiment Design/Evaluation/Adversarial agent loop.
+
+## Persisted specialist Console seam
+
+`tests/cross_package/qualification/test_specialist_console_postgres_browser.py`
+qualifies real Data snapshot and implementation-admission artifacts, canonical
+public branch receipts, API reads and Chromium rendering through fresh-process
+recovery. The seven deterministic receipt cases preserve ready, partial, blocked,
+reused, adapted, authored and failed-admission distinctions. Canonical owner,
+producer, requester, actor, type, identity, source hash and payload hash mutations
+fail closed; altered branch/attempt receipt projections are rejected. Nullable
+artifact attribution/source hashes stay explicitly absent and are never invented.
+The verifier identifies the checkout plus every tracked and untracked source hash
+when the checkout is dirty. Five browser phases cover available, stale, missing and incompatible
+evidence and reopening after API restart. These deterministic receipt fixtures do
+not qualify model scheduling, autonomous construction choices, scientific judgment
+or deployment authentication. Existing model campaigns retain those gates.

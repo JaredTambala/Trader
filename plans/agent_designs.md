@@ -141,7 +141,8 @@ patterns are accepted for that slice and are now bound to the measured LangGraph
   concurrency, idempotency and termination before state changes.
 - **Single-writer coordination:** only one coordinator transition writes shared session, agenda and branch state.
   Specialist invocations and safe deterministic operations may run concurrently, but every return is incorporated
-  atomically by the coordinator.
+  atomically by the coordinator. Process ownership must cover lifecycle commands as well as graph execution; a
+  recovered writer must fence the obsolete process rather than relying on an in-process task map.
 - **Specialist-owned reconciliation:** repeated Data or Strategy invocations may investigate disjoint work. Their
   returns first rejoin the coordinator, which delegates any required domain synthesis back to the owning specialist.
 - **Coding workspace plus independent admission:** Strategy Engineering receives a model/tool coding loop over one

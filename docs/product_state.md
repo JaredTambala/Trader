@@ -234,6 +234,15 @@ intervention, experiment handoff, and the unified evidence-review surface remain
 specialist branches in the Console with typed outcome states, owner/digest handoffs, blockers, and exact artifact
 revision/status identity. Browser refresh preserves concurrent branch attribution and keeps stale or unavailable
 evidence explicit; it does not infer a qualified artifact when its revision is missing.
+
+The persisted UJ-07 specialist-to-Console seam now has a real PostgreSQL/API/Chromium
+qualification over canonical Data and implementation artifacts and explicitly
+deterministic branch receipts. Canonical rereads enforce receipt and artifact
+identity/provenance/hash consistency, retain mixed outcomes and construction labels,
+and preserve exact presentation after API and canonical-reader restart. This is
+persisted presentation/recovery evidence; autonomous specialist choice, construction
+behavior, scientific validity and deployment authentication remain unqualified.
+
 UJ-05 has conservative core paper-runtime and operator-CLI safety behavior. Human paper admission, the Console's
 read-only paper-operations projection, and an admission-validated, human-only audited command queue for
 start/pause/stop/halt/reconcile are implemented. Runtime consumption records terminal or ambiguous outcomes; the
@@ -285,18 +294,32 @@ qualification over the actual Coordinator runtime: exact checkpoint pins are che
 lost terminal responses recover without duplicate terminal events or decision receipts, and concurrent sessions retain
 separate checkpoint and decision lineage. A guarded Postgres test proves terminal inspection and retry across a fresh
 operating-system process. The Console command/worker surface and retained public-trajectory verifier are delivered;
-cross-process writer-race qualification and the failed real-model gate remain open. UJ-07 also remains gated by that
+cross-process writer exclusion and connection-loss fencing now have isolated PostgreSQL multi-process proofs.
+The failed real-model gate remains open. UJ-07 also remains gated by that
 model campaign. UJ-08 has deterministic proposal/approval and exact evidence-join qualifiers plus an accepted
 durable-job contract and a real validated backtest producer. Model-backed Experiment Design handoff and
 independent Evaluation/Robustness producers for a single-backtest protocol remain open. Replay identity is delivered. UJ-09 has the Console evidence/decision surface
 and retained deterministic qualification, while independent review and controlled-model evidence remain open. No agent
 journey is treated as controlled merely because deterministic component tests pass.
 
+Canonical experiment producers now support explicit session association before protocol approval. Payload/session
+digests remain pinned through the approved job request, actual run specification provenance and terminal outcome;
+missing association stays sessionless. This producer seam does not publish a product evidence graph or qualify
+independent scientific review. Its retained PostgreSQL qualification is
+`tests/cross_package/qualification/test_postgres_experiment_session_lineage.py`.
+
+The first bounded single-backtest Evaluation and robustness contracts are specified in
+[Independent Review](../src/trader_research/docs/review.md#bounded-single-backtest-review-contracts), with executable
+observed-return and fixed-path fee-sensitivity examples. These are reviewed contract specifications; the actual
+independent producers remain unavailable and their workflow blockers are unchanged.
+
 The Console UJ-04 authority slice now projects a state-specific command set from the exact public runtime inspection
 and enforces it again at the HTTP service. Browser controls show identity and runtime pins, agenda, budgets, blockers,
 recovery checkpoint, and coordinator terminal lineage; mismatched session, model, or program receipts fail closed.
 The retained deterministic verifier joins the Console's terminal identity to the public trajectory fixture. This
-does not close the failed real-model gate or cross-process writer-race qualification.
+does not close the failed real-model gate or the full Console-to-runtime lifecycle integration qualification.
+Runtime writer ownership is separately verified with real PostgreSQL and static model/MCP collaborators; remote
+mutations already in flight still rely on their owning service's operation journal and reconciliation.
 
 TRD-315 now records the UJ-04 qualification boundary as immutable evidence revision 1. It joins the deterministic
 retained-session verifier to exact fixture and contract identities, command, checkout commit, environment, and admitted

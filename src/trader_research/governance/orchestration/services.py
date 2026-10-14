@@ -53,6 +53,7 @@ from .proposals import (
 )
 from .protocols import ExperimentProtocol, ProtocolDataset, ResearchObjective
 from .workflows import WorkflowOutcome, WorkflowPlan
+from .session_lineage import parse_session_ref, resolve_session_lineage, session_lineage_metadata
 
 
 RESEARCH_CREATE_EXPERIMENT_PROTOCOL_PROPOSAL = (
@@ -70,6 +71,7 @@ def create_experiment_protocol_proposal(
     requested_by: str,
     actor: str,
     artifact_store: ResearchArtifactStore | None,
+    session_ref: Mapping[str, Any] | None = None,
 ) -> ApplicationResult:
     """Validate, pin, and persist one immutable experiment protocol proposal.
 
@@ -85,6 +87,8 @@ def create_experiment_protocol_proposal(
         requested_by: Composition or workflow request identity.
         actor: Registered Experiment Design actor invoking the operation.
         artifact_store: Canonical store used for reads and proposal persistence.
+        session_ref: Optional exact canonical session pins; requester must be its ID
+            and the requested approver must be its operator.
 
     Returns:
         Application result containing the proposal payload and canonical ref, or
@@ -110,6 +114,9 @@ def create_experiment_protocol_proposal(
                 "experiment protocol proposals require the registered "
                 "Experiment Design actor"
             )
+        parsed_session = parse_session_ref(session_ref)
+        resolve_session_lineage(parsed_session, requested_by=normalized_requester,
+                                artifact_store=artifact_store, approvers=(parsed_design.requested_approver,))
         _validate_objective_implementation_scope(parsed_objective, parsed_design)
         pinned = _pin_experiment_design(parsed_design, artifact_store)
         proposal = build_experiment_protocol_proposal(
@@ -119,6 +126,7 @@ def create_experiment_protocol_proposal(
             requested_by=normalized_requester,
             proposed_by=normalized_actor,
             input_refs=pinned.input_refs,
+            session_ref=parsed_session,
         )
         record = _save_proposal_idempotently(
             artifact_store,
@@ -175,6 +183,8 @@ def register_experiment_workflow(
             raise ValueError("experiment protocol must be approved")
         if parsed_plan.status is not WorkflowPlanStatus.READY:
             raise ValueError("workflow plan must be ready")
+        if parsed_protocol.requested_by != parsed_plan.requested_by:
+            raise ValueError("protocol requester does not match workflow plan")
         if parsed_protocol.objective_id != parsed_objective.objective_id:
             raise ValueError("protocol objective_id does not match objective")
         if parsed_plan.objective_ref.artifact_id != parsed_objective.objective_id:
@@ -183,6 +193,10 @@ def register_experiment_workflow(
             raise ValueError("workflow plan protocol ref is required")
         if parsed_plan.protocol_ref.artifact_id != parsed_protocol.protocol_id:
             raise ValueError("workflow plan protocol ref does not match protocol")
+        resolve_session_lineage(parsed_protocol.session_ref, requested_by=parsed_protocol.requested_by,
+                                artifact_store=artifact_store,
+                                approvers=tuple(actor for item in parsed_protocol.approvals
+                                                for actor in (item.requested_from, item.decided_by or "")))
         records = (
             _save_contract(
                 artifact_store,
@@ -275,7 +289,17 @@ def record_workflow_outcome(
         if parsed.actor != plan.get("actor"):
             raise ValueError("workflow outcome actor does not match registered plan")
         _resolve_ref(parsed.objective_ref, artifact_store)
-        _resolve_ref(parsed.protocol_ref, artifact_store)
+        protocol_record = _resolve_ref(parsed.protocol_ref, artifact_store)
+        protocol = ExperimentProtocol.from_dict(protocol_record.payload)
+        if parsed.session_ref != protocol.session_ref:
+            raise ValueError("workflow outcome session does not match its approved protocol")
+        if protocol.status is not ExperimentProtocolStatus.APPROVED:
+            raise ValueError("workflow outcome protocol must remain approved")
+        resolve_session_lineage(
+            protocol.session_ref, requested_by=parsed.requested_by, artifact_store=artifact_store,
+            approvers=tuple(actor for item in protocol.approvals
+                            for actor in (item.requested_from, item.decided_by or "")),
+        )
         produced_uris = {reference.uri for reference in parsed.produced_artifact_refs}
         unknown_reviews = sorted(
             reference.uri
@@ -288,7 +312,9 @@ def record_workflow_outcome(
                 + ", ".join(unknown_reviews)
             )
         for reference in parsed.produced_artifact_refs:
-            _resolve_ref(reference, artifact_store)
+            produced = _resolve_ref(reference, artifact_store)
+            if reference.artifact_type == "backtest_run":
+                _validate_run_session_lineage(produced, protocol_record, artifact_store)
         record = _save_contract(
             artifact_store,
             command=command,
@@ -310,6 +336,34 @@ def record_workflow_outcome(
     )
 
 
+
+def _validate_run_session_lineage(
+    run: ResearchArtifactRecord, protocol: ResearchArtifactRecord, store: ResearchArtifactStore
+) -> None:
+    """Reject run/session swaps against the exact approved execution request."""
+    expected = protocol.payload.get("session_ref")
+    provenance = _mapping(_mapping(run.payload.get("bundle")).get("provenance"))
+    specification = _mapping(provenance.get("backtest_specification"))
+    limits = _mapping(specification.get("runtime_limits"))
+    if limits.get("session_ref") != expected:
+        raise ValueError("workflow run session does not match its protocol")
+    if expected is None:
+        return
+    from trader_research.foundation import parse_research_artifact_uri
+
+    artifact_type, artifact_id = parse_research_artifact_uri(str(limits.get("experiment_job_request_ref") or ""))
+    if artifact_type != "experiment_job_request":
+        raise ValueError("session-linked run requires an approved experiment request")
+    request = store.load_artifact_record(artifact_type, artifact_id)
+    if json_payload_hash(request.payload) != limits.get("experiment_job_request_sha256"):
+        raise ValueError("session-linked run request digest has changed")
+    reference = ArtifactReportRef.from_dict(request.payload["approved_protocol_ref"])
+    if (reference.artifact_id != protocol.artifact_id or reference.uri != protocol.uri
+            or reference.metadata.get("payload_sha256") != json_payload_hash(protocol.payload)
+            or request.payload.get("session_ref") != expected):
+        raise ValueError("session-linked run belongs to another approved protocol")
+
+
 def _save_contract(
     artifact_store: ResearchArtifactStore,
     *,
@@ -326,6 +380,8 @@ def _save_contract(
         producer_tool=command,
         payload=payload,
         status=status,
+        metadata=(session_lineage_metadata(parse_session_ref(payload.get("session_ref")))
+                  if artifact_type in {EXPERIMENT_PROTOCOL, WORKFLOW_OUTCOME} else None),
     )
 
 
@@ -363,6 +419,9 @@ def revalidate_experiment_protocol_inputs(
         ValueError: If refs, payloads, producers, status, or Data scope drifted.
         ResearchArtifactStoreError: If a canonical input cannot be resolved.
     """
+    resolve_session_lineage(proposal.protocol.session_ref, requested_by=proposal.requested_by,
+                            artifact_store=artifact_store,
+                            approvers=tuple(item.requested_from for item in proposal.protocol.approvals))
     _resolve_experiment_inputs(proposal.protocol, proposal.input_refs, artifact_store)
 
 

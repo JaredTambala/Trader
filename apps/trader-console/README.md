@@ -158,3 +158,12 @@ API. It removes its own processes, container and volume afterward. It rebuilds `
 run `npm run build` again before subsequently using `npm start` against your normal local API. `npm run dev` is unaffected.
 Screenshots/traces under `test-results/` are ignored and supplement, rather than replace, assertions. CI runs this
 workflow and the explicit database workflow in addition to lint, type checking, unit tests and contract checks.
+
+The `/agents/{session_id}` workspace retains each persisted specialist handoff's
+construction mode and exact payload hash. Availability is checked against canonical
+records on each refresh. Missing, stale and incompatible evidence remains visible;
+an inspected running delegation cannot erase a completed handoff for the same
+attempt. The dedicated `specialist-evidence.spec.ts` is driven by the real
+PostgreSQL/API campaign in `test_specialist_console_postgres_browser.py`; it does
+not intercept browser requests. Its deterministic branch fixtures qualify the
+persisted presentation seam, not model choice or construction-path behavior.

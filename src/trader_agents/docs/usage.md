@@ -13,6 +13,26 @@ need an internal extension seam should use its canonical responsibility path—f
 `trader_agents.model_runtime.client.LlmClient` or `trader_agents.mcp.client.McpToolClient`. Flat implementation-module
 imports are intentionally unsupported; source moves do not leave aliases behind.
 
+### Competing workers and connection loss
+
+Use `open_postgres_checkpointer()` when composing a PostgreSQL runtime yourself. `runtime_from_environment()`
+already uses it. Each mutating call holds process ownership until the invocation finishes or reaches an operator
+interrupt. `SessionWriterBusyError` means another process still owns the session: inspect it and wait for that owner
+to stop. `SessionWriterLostError` means this invocation cannot continue; inspect from a new runtime before recovery.
+Neither error grants permission to repeat an ambiguous provider mutation. A remote cancel/interrupt fails busy while
+another process owns the session; it does not force ownership away from that process.
+
+The public error types can be handled explicitly:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import SessionWriterBusyError, SessionWriterLostError
+>>> issubclass(SessionWriterBusyError, RuntimeError)
+True
+>>> issubclass(SessionWriterLostError, RuntimeError)
+True
+```
+
 ## CLI
 
 <!-- verified: offline-shell tests/cross_package/documentation/test_package_documentation.py::test_declared_shell_examples -->

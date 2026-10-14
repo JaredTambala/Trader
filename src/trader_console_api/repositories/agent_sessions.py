@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from ..contracts import AgentSessionCommandRecord, AgentSessionCommandRequest
+from .agent_session_evidence import resolve_receipts
 from .agent_sessions_schema import (
     CATALOG_SQL,
     COMMAND_COLUMNS,
@@ -125,7 +126,7 @@ class AgentSessionRepositorySession:
         state_rows = _row_dicts(state_cursor, await state_cursor.fetchall())
         return AgentSessionSource(
             session=session_rows[0],
-            receipts=tuple(receipt_rows),
+            receipts=await resolve_receipts(self._connection, receipt_rows),
             commands=tuple(_stored_command(row) for row in command_rows),
             public_state=state_rows[0] if state_rows else None,
         )
@@ -224,7 +225,7 @@ class AgentSessionRepository:
     @asynccontextmanager
     async def session(self, *, write: bool = False) -> AsyncIterator[AgentSessionRepositorySession]:
         """Yield one transaction and translate database failures consistently."""
-        context = self._database.command_transaction() if write else self._database.transaction()
+        context = self._database.command_transaction() if write else self._database.transaction(repeatable_read=True)
         async with context as connection:
             yield AgentSessionRepositorySession(connection, self.scope_id)
 

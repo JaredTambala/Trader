@@ -181,6 +181,12 @@ the exact `ResearchSession`, calls the agent-owned runtime command boundary, and
 snapshot. It marks a lost runtime response `ambiguous` and never replays an accepted side effect automatically. The
 Console still labels a queued receipt as an intent until the worker records `completed`.
 
+The agent runtime also acquires process ownership for the whole session invocation. This is separate from the
+Console command lease: a concurrent remote lifecycle command fails busy instead of racing checkpoint advancement.
+The checkpoint writer's PostgreSQL connection holds its non-expiring advisory lock and performs its checkpoint SQL;
+backend loss fences further writes and MCP admission. Inspect and reconcile an ambiguous command before recovery;
+renewing a Console lease does not restore an obsolete runtime writer.
+
 ## Capability growth
 
 Read-only is a property of the currently implemented schema queries, not the API's identity. Future operational
@@ -451,3 +457,15 @@ hashes and references atomically, so a concurrent change cannot authorize stale 
 or extra persistence projection is introduced. The UI renders canonical blockers, exact references, available
 session/graph identity, permitted outcomes and the server-persisted receipt/history. Missing session or graph links
 remain explicitly unavailable; workflow/requester labels are never substituted for retained identities.
+
+The specialist session read resolves each projected receipt against its canonical
+`agent_decision_receipt` in the same read-only repeatable-read transaction. Row
+identity, full public payload, decision digest, producer, requester and actor must
+match before projection. Cited artifacts are reopened by exact type and ID; owner,
+URI, producer, requester, actor, payload SHA-256 and the explicitly pinned nullable
+source hash must match. Missing artifacts, changed hashes and incompatible lineage
+produce distinct unavailable/stale/blocked branch states. Producer status remains
+separate from record availability; a negative report stays readable while a ready
+branch claim is blocked, and unknown producer statuses are incompatible. This read does not infer
+scientific validity from artifact availability. Inspected runtime delegations do
+not replace a persisted handoff for the same branch, delegation and attempt.

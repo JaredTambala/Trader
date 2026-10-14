@@ -82,6 +82,8 @@ class AgentSessionEvidenceReference(BaseModel):
         "unavailable",
         "incompatible",
     ] = "available"
+    producer_status: str | None = Field(default=None, max_length=100)
+    payload_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     source_hash: str | None = Field(
         default=None,
         min_length=64,
@@ -122,6 +124,7 @@ class AgentSessionHandoff(BaseModel):
     digest: str | None = Field(
         default=None, min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$"
     )
+    construction_mode: Literal["reused", "adapted", "authored", "failed_admission"] | None = None
     artifact_refs: tuple[AgentSessionEvidenceReference, ...] = ()
     blockers: tuple[str, ...] = ()
 

@@ -38,3 +38,24 @@ The human Console workspace reads the public session and decision projections ra
 operator actions are durable command intents, scoped to the session owner and idempotency key; runtime composition
 consumes those intents and applies the same interrupt, resume, or cancellation checks described above. Missing or
 incompatible producer projections fail closed, and a Console command never grants an agent additional authority.
+
+## Cross-process writer ownership
+
+`open_postgres_checkpointer` supplies the session-aware saver required by the application runtime. Each `start`,
+`resume`, `interrupt`, or `cancel` invocation acquires a fail-fast PostgreSQL session advisory lock for the checkpoint
+table and session ID on a dedicated connection. Alternate search paths resolving the same checkpoint table share
+the same lock. All coordinator and specialist checkpoint SQL in that invocation
+uses that same connection. Different sessions use separate connections and may progress concurrently. A raw
+third-party Postgres saver is rejected at the runtime mutation boundary; in-memory component fixtures remain local.
+
+The lock has no timeout, lease expiry or automatic takeover. Another process receives `SessionWriterBusyError`;
+it may inspect public state but cannot cancel a remote task or steal ownership. A pause or cancellation can stop
+an active task owned by the same runtime instance, wait for its connection to close, then acquire ownership itself.
+A worker intent lease does not replace this checkpoint ownership boundary.
+
+Backend loss or context exit irrevocably invalidates the invocation. `SessionWriterLostError` stops subsequent MCP
+admission and rejects a late response; checkpoint SQL cannot reconnect through the base inspection connection.
+Closing or crashing the owning process releases its lock. Recover in a new runtime invocation after inspecting the
+last committed checkpoint. An external mutation dispatched before connection loss may already have been accepted;
+its owning service's stable operation journal and reconciliation remain authoritative. This is not an exactly-once
+network transport guarantee.

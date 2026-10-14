@@ -99,6 +99,11 @@ branch preflights retain typed blockers in the canonical terminal outcome rather
 than writing simulated review artifacts. Model-backed handoff and scientific
 review remain separate feature limits.
 
+The [bounded single-backtest review contracts](review.md#bounded-single-backtest-review-contracts) specify a first
+observed-return criterion and fixed-path fee sensitivity, with explicit evidence prerequisites and arithmetic oracles.
+They do not register independent producers or clear the current workflow blockers. A successful deterministic run
+cannot substitute for those reports, and a completed adverse finding must remain distinct from missing evidence.
+
 The worker producer uses the same canonical specification and execution services
 as other research backtests. It records real strategy/risk/backtest artifacts,
 seals the approved request reference and digest in specification runtime limits,
@@ -142,3 +147,26 @@ fails closed when a report is missing, blocked, stale, or points to an
 incompatible specification. This deterministic boundary is qualified by
 `tests/cross_package/workflows/test_candidate_handoff.py`; the controlled
 third-party-model and Console/browser variants remain separate work in TRD-288.
+
+## Session-associated experiment execution
+
+An experiment may explicitly associate with an existing canonical `research_session`. Pass `session_ref` to
+`create_experiment_protocol_proposal` (or its MCP tool), with both `metadata.payload_sha256` for the full canonical
+payload and `metadata.session_digest` for immutable session content. The service re-reads the record and verifies
+its producer, authority, payload hash and session digest. For this path, `requested_by` is the session ID and every
+requested protocol approver and actual approval decision actor must be the session operator. Registration and terminal
+outcome rereads both check this authority; an approved protocol cannot carry another actor's decision. This association
+is evidence; it does not grant execution rights.
+
+The reference participates in protocol/proposal identity before approval. Approval preserves it; job admission and
+the worker re-read it. `ExperimentJobRequest.session_ref` retains the exact association, and `ResearchJob.request_ref`
+and `request_digest` bind that request. The canonical run retains it under
+`bundle.provenance.backtest_specification.runtime_limits.session_ref`, beside its exact experiment-job request pins.
+`WorkflowOutcome.session_ref` must match the approved protocol and every produced backtest; outcome recording checks
+the run's exact approved request and publishes session ID/digest metadata for existing read projections. Removing or
+swapping any link fails closed. A null reference remains explicitly sessionless even if a session exists nearby.
+
+`tests/cross_package/qualification/test_postgres_experiment_session_lineage.py` verifies public MCP proposal, approval
+registration, job admission, actual BacktestRunner execution, outcome recording and fresh-process canonical recovery
+for both linked and sessionless execution. It uses the explicit disposable `UJ08_PG_*` profile; `UJ08_REQUIRED=1`
+fails rather than skips missing configuration. This does not publish a graph or qualify model/scientific review.

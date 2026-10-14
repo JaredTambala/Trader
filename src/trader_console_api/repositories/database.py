@@ -69,18 +69,19 @@ class ConsoleDatabase:
         self._settings = settings
 
     @asynccontextmanager
-    async def transaction(self) -> AsyncIterator[Any]:
+    async def transaction(self, *, repeatable_read: bool = False) -> AsyncIterator[Any]:
         """Yield one connection inside the current bounded transaction policy.
 
-        Query repositories use PostgreSQL ``READ ONLY`` enforcement. Command
-        repositories use :meth:`command_transaction` with their explicit write
+        Query repositories use PostgreSQL ``READ ONLY`` enforcement.
+        Callers that reread canonical evidence may request a repeatable snapshot.
+        Command repositories use :meth:`command_transaction` with their explicit write
         and isolation policy.
 
         Raises:
             ConsoleDatabaseUnavailable: If Psycopg cannot acquire or use a
                 database connection.
         """
-        async with self._transaction(command=False) as connection:
+        async with self._transaction(command=False, repeatable_read=repeatable_read) as connection:
             yield connection
 
     @asynccontextmanager
@@ -94,7 +95,7 @@ class ConsoleDatabase:
             yield connection
 
     @asynccontextmanager
-    async def _transaction(self, *, command: bool) -> AsyncIterator[Any]:
+    async def _transaction(self, *, command: bool, repeatable_read: bool = False) -> AsyncIterator[Any]:
         try:
             async with self._pool.connection(
                 timeout=self._settings.pool_timeout_seconds
@@ -102,7 +103,10 @@ class ConsoleDatabase:
                 async with connection.transaction():
                     await connection.execute(
                         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ WRITE"
-                        if command else "SET TRANSACTION READ ONLY"
+                        if command else (
+                            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+                            if repeatable_read else "SET TRANSACTION READ ONLY"
+                        )
                     )
                     await connection.execute(
                         "SELECT set_config('statement_timeout', %s, true)",

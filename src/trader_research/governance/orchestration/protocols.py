@@ -38,6 +38,7 @@ from ._validation import (
     _validate_payload_artifact_type,
     _validate_ref_type,
 )
+from .session_lineage import parse_session_ref, validate_session_ref_shape
 from .enums import (
     ApprovalStatus,
     DatasetRole,
@@ -853,11 +854,13 @@ class ExperimentProtocol:
     optimizer_profile: str = "builtin_random"
     approvals: tuple[Approval, ...] = ()
     status: ExperimentProtocolStatus = ExperimentProtocolStatus.PROPOSED
+    session_ref: ArtifactReportRef | None = None
 
     artifact_type = EXPERIMENT_PROTOCOL
 
     def __post_init__(self) -> None:
         """Validate complete protocol structure and approval integrity."""
+        validate_session_ref_shape(self.session_ref)
         _required_text(self.protocol_id, "protocol_id")
         _required_text(self.objective_id, "protocol objective_id")
         _required_text(self.requested_by, "protocol requested_by")
@@ -1025,6 +1028,7 @@ class ExperimentProtocol:
         return {
             "artifact_type": self.artifact_type,
             "protocol_id": self.protocol_id,
+            "session_ref": self.session_ref.to_dict() if self.session_ref else None,
             "objective_id": self.objective_id,
             "strategy": self.strategy.to_dict(),
             "risk_managers": [
@@ -1069,6 +1073,7 @@ class ExperimentProtocol:
         optimization_payload = payload.get("optimization")
         return cls(
             protocol_id=str(payload.get("protocol_id") or ""),
+            session_ref=parse_session_ref(payload.get("session_ref")),
             objective_id=str(payload.get("objective_id") or ""),
             strategy=ProtocolStrategy.from_dict(
                 _mapping(payload.get("strategy"))

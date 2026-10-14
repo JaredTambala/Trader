@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from trader_research.foundation import json_payload_hash, stable_research_id
 
+from trader_agents.checkpointing.session_writer import check_session_writer
+
 from .catalogue import ToolCatalogue, ToolDefinition
 from trader_agents.contracts.domain import (
     CanonicalEvidenceRef,
@@ -213,10 +215,12 @@ class RoleScopedMcpRuntime:
                     },
                 ),
             ):
+                await check_session_writer(context.session.session_id)
                 response = await self.client.call_tool(
                     proposal.tool_name,
                     proposal.arguments,
                 )
+                await check_session_writer(context.session.session_id)
             stage = "envelope"
             observation = _normalize_response(
                 response,

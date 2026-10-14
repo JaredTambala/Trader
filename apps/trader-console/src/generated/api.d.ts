@@ -919,6 +919,10 @@ export interface components {
             artifact_type: string;
             /** Domain Owner */
             domain_owner: string;
+            /** Payload Sha256 */
+            payload_sha256?: string | null;
+            /** Producer Status */
+            producer_status?: string | null;
             /** Revision */
             revision?: number | null;
             /** Source Hash */
@@ -951,6 +955,8 @@ export interface components {
             blockers: string[];
             /** Branch Id */
             branch_id: string;
+            /** Construction Mode */
+            construction_mode?: ("reused" | "adapted" | "authored" | "failed_admission") | null;
             /** Delegation Id */
             delegation_id: string;
             /** Digest */

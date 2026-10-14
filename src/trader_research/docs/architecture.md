@@ -330,3 +330,10 @@ exclusive with substantive review refs and `SessionReviewLink`; genuine review e
 domain case. Optional session refs require an explicit canonical outcome metadata link and a valid immutable session
 digest. A blocked outcome with no retained graph has no invented graph digest; the genuine session-review case retains
 its existing graph identity contract. No research-to-agent dependency is introduced.
+
+Canonical experiment session association is owned by Research governance. Optional digest-pinned `session_ref` enters
+at proposal creation before approval; the workflow requester must identify that session and its approver must be the
+session operator. The approved protocol, source-free job request, canonical run specification provenance and terminal
+outcome preserve the same reference. Admission, worker execution and outcome recording reread canonical identities.
+The Console worker adapter transports the approved pins; it cannot select a replacement session. Artifact metadata
+projects session ID/digest for existing readers. No agent runtime, checkpoint or graph-persistence dependency is added.

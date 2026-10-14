@@ -38,6 +38,7 @@ from ._validation import (
     _validate_ref_type,
     _validate_text_mapping,
 )
+from .session_lineage import parse_session_ref, validate_session_ref_shape
 from .enums import (
     ApprovalStatus,
     ArtifactCardinality,
@@ -847,12 +848,14 @@ class WorkflowOutcome:
     warnings: tuple[ResearchIssue, ...] = ()
     blockers: tuple[ResearchIssue, ...] = ()
     errors: tuple[ResearchIssue, ...] = ()
+    session_ref: ArtifactReportRef | None = None
 
     artifact_type = WORKFLOW_OUTCOME
     domain_owner = ORCHESTRATION_DOMAIN_OWNER
 
     def __post_init__(self) -> None:
         """Validate terminal identity, refs, issues, and permitted actions."""
+        validate_session_ref_shape(self.session_ref)
         _required_text(self.outcome_id, "workflow outcome_id")
         _required_text(self.workflow_id, "workflow outcome workflow_id")
         _required_text(self.plan_id, "workflow outcome plan_id")
@@ -906,6 +909,7 @@ class WorkflowOutcome:
         return {
             "artifact_type": self.artifact_type,
             "outcome_id": self.outcome_id,
+            "session_ref": self.session_ref.to_dict() if self.session_ref else None,
             "workflow_id": self.workflow_id,
             "plan_id": self.plan_id,
             "objective_ref": self.objective_ref.to_dict(),
@@ -937,6 +941,7 @@ class WorkflowOutcome:
         _validate_payload_artifact_type(payload, WORKFLOW_OUTCOME)
         return cls(
             outcome_id=str(payload.get("outcome_id") or ""),
+            session_ref=parse_session_ref(payload.get("session_ref")),
             workflow_id=str(payload.get("workflow_id") or ""),
             plan_id=str(payload.get("plan_id") or ""),
             objective_ref=ArtifactReportRef.from_dict(
