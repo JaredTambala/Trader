@@ -387,6 +387,7 @@ def build_experiment_protocol_proposal(
     requested_by: str,
     proposed_by: str,
     input_refs: Sequence[ArtifactReportRef],
+    session_ref: ArtifactReportRef | None = None,
 ) -> ExperimentProtocolProposal:
     """Build a content-derived proposal from normalized, already-pinned inputs.
 
@@ -397,6 +398,7 @@ def build_experiment_protocol_proposal(
         requested_by: Composition or workflow request identity.
         proposed_by: Registered Experiment Design actor.
         input_refs: Canonical input refs with payload hashes resolved by a service.
+        session_ref: Optional canonical session association retained in design identity.
 
     Returns:
         Immutable proposal with requested approvals for every assumption.
@@ -419,6 +421,7 @@ def build_experiment_protocol_proposal(
         "experiment_protocol",
         {
             "objective_id": objective.objective_id,
+            "session_ref": session_ref.to_dict() if session_ref else None,
             "design": design.to_dict(),
             "requested_by": requested_by,
             "proposed_by": proposed_by,
@@ -452,6 +455,7 @@ def build_experiment_protocol_proposal(
         approvals=approvals,
         status=ExperimentProtocolStatus.PROPOSED,
     )
+    protocol = replace(protocol, session_ref=session_ref)
     design_digest = experiment_protocol_design_digest(protocol)
     objective_digest = json_payload_hash(objective.to_dict())
     proposal_id = stable_research_id(

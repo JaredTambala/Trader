@@ -591,3 +591,22 @@ def test_invalid_state_and_uninspected_commands_are_rejected_before_persistence(
         )
         with pytest.raises(AgentSessionCommandConflict):
             asyncio.run(service.command("session-1", request, principal))
+
+
+def test_runtime_delegations_preserve_exact_completed_receipt_handoffs() -> None:
+    """An inspected running delegation cannot erase its persisted terminal handoff."""
+    source = _source()
+    receipt = dict(source.receipts[0]["payload"])
+    receipt.update(delegation_id="delegation-1", attempt_id="attempt-1")
+    receipt["metadata"] = {"role": "strategy_engineering", "specialist_status": "partial", "construction_mode": "adapted"}
+    source = replace(source, receipts=({"payload": receipt},), public_state={
+        "session_id": "session-1", "session_digest": "a" * 64, "operator_id": "human:jared",
+        "public_state": {"status": "running", "delegations": [{
+            "delegation_id": "delegation-1", "attempt_id": "attempt-1", "branch_id": receipt["branch_id"],
+            "task": {"role": "strategy_engineering", "question": "Inspect admitted candidate."},
+        }]},
+    })
+    projection = _build_projection(source)
+    assert len(projection.delegations) == 1
+    assert projection.delegations[0].specialist_status == "partial"
+    assert projection.delegations[0].handoff.construction_mode == "adapted"

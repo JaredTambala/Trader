@@ -40,6 +40,7 @@ from trader_research.governance import (
     revalidate_experiment_protocol_inputs,
 )
 from trader_research.governance.handoffs import ArtifactReportRef
+from trader_research.governance.orchestration.session_lineage import parse_session_ref, validate_session_ref_shape
 
 
 RESEARCH_SUBMIT_APPROVED_EXPERIMENT_JOB = "research_submit_approved_experiment_job"
@@ -60,6 +61,7 @@ _REQUEST_FIELDS = frozenset(
         "environment_identity",
         "operation_kind",
         "status",
+        "session_ref",
     }
 )
 
@@ -73,6 +75,7 @@ class ExperimentJobRequest:
         proposal_ref: Exact specialist proposal and payload hash.
         approved_protocol_ref: Exact approved protocol and payload hash.
         input_refs: Digest-pinned canonical implementation and Data evidence.
+        session_ref: Exact session association inherited from the approved protocol.
         requested_by: Workflow requester retained from the proposal.
         actor: Trusted composition's execution actor.
         code_identity: Checkout or executable build selected for the job.
@@ -91,6 +94,7 @@ class ExperimentJobRequest:
     environment_identity: str
     operation_kind: ResearchOperationKind = ResearchOperationKind.BACKTEST
     status: str = "approved"
+    session_ref: ArtifactReportRef | None = None
 
     artifact_type = EXPERIMENT_JOB_REQUEST
 
@@ -112,6 +116,7 @@ class ExperimentJobRequest:
             raise ValueError("experiment job requests must be approved")
         if self.operation_kind is not ResearchOperationKind.BACKTEST:
             raise ValueError("experiment job requests support backtest only")
+        validate_session_ref_shape(self.session_ref)
         _validate_ref(self.proposal_ref, EXPERIMENT_PROTOCOL_PROPOSAL)
         _validate_ref(self.approved_protocol_ref, EXPERIMENT_PROTOCOL)
         if not self.input_refs:
@@ -128,6 +133,7 @@ class ExperimentJobRequest:
         return {
             "artifact_type": self.artifact_type,
             "request_id": self.request_id,
+            "session_ref": self.session_ref.to_dict() if self.session_ref else None,
             "proposal_ref": self.proposal_ref.to_dict(),
             "approved_protocol_ref": self.approved_protocol_ref.to_dict(),
             "input_refs": [item.to_dict() for item in self.input_refs],
@@ -161,6 +167,7 @@ class ExperimentJobRequest:
             raise ValueError("input_refs must be a sequence of references")
         return cls(
             request_id=_required_text(payload["request_id"], "request_id"),
+            session_ref=parse_session_ref(payload["session_ref"]),
             proposal_ref=ArtifactReportRef.from_dict(
                 _mapping(payload["proposal_ref"], "proposal_ref")
             ),
@@ -307,6 +314,7 @@ def _build_request(
     proposal_reference = _report_ref(proposal_record)
     protocol_reference = _report_ref(protocol_record)
     seed = {
+        "session_ref": proposal.protocol.session_ref.to_dict() if proposal.protocol.session_ref else None,
         "proposal_ref": proposal_reference.to_dict(),
         "approved_protocol_ref": protocol_reference.to_dict(),
         "input_refs": [item.to_dict() for item in proposal.input_refs],
@@ -318,6 +326,7 @@ def _build_request(
     }
     return ExperimentJobRequest(
         request_id=_request_id(seed),
+        session_ref=proposal.protocol.session_ref,
         proposal_ref=proposal_reference,
         approved_protocol_ref=protocol_reference,
         input_refs=proposal.input_refs,

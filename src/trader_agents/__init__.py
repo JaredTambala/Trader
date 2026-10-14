@@ -5,6 +5,11 @@ policy, LangGraph wiring, and operational checkpointing. It does not own
 research evidence, deterministic domain services, or live-trading authority.
 """
 
+from trader_agents.checkpointing.session_writer import (
+    SessionWriterBusyError,
+    SessionWriterLostError,
+)
+
 from .mcp.catalogue import ToolCatalogue, ToolDefinition, first_slice_tool_catalogue
 from .checkpointing import (
     CHECKPOINT_DSN_ENV,
@@ -187,6 +192,8 @@ from .observability.tracing import (
 )
 
 __all__ = [
+    "SessionWriterBusyError",
+    "SessionWriterLostError",
     "CHECKPOINT_DSN_ENV",
     "AgentCheckpointState",
     "AgentConsoleConfig",

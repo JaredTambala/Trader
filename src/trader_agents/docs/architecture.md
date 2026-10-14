@@ -41,7 +41,7 @@ and no source directory is named after a delivery checkpoint.
 - one `RoleScopedMcpRuntime` per agent identity
 - the Data and Strategy specialist graphs
 - the Research Coordinator graph
-- a dedicated Postgres LangGraph checkpointer
+- a dedicated Postgres LangGraph checkpointer with per-session process ownership
 - an optional redacted MLflow trace sink
 - one process-scoped semantic event emitter and configurable `stderr` console sink
 
@@ -93,6 +93,12 @@ ownership, joins, and available budgets. `dispatch_ready_specialists` computes t
 tasks concurrently. `review_evidence` receives all joined specialist returns, re-reads their exact canonical references,
 and asks the coordinator model for a `CoordinatorDecision`. `commit_decision` checkpoints the validated decision before
 recording its append-only canonical receipt, then applies only that accepted transition.
+
+The runtime enforces process ownership before every mutating lifecycle operation. A non-expiring advisory lock
+and all checkpoint writes share one dedicated PostgreSQL backend for that invocation; its loss fences later writes
+and MCP dispatch, without reconnecting the obsolete writer. Independent sessions retain separate connections. See
+[checkpointing and recovery](checkpointing_and_recovery.md#cross-process-writer-ownership) for busy/lost outcomes
+and the boundary for already dispatched remote effects.
 
 The Coordinator remains the single writer of shared graph state: agenda, branch, and terminal state. Specialists write only their isolated
 thread state and domain-owned artifacts through MCP.
@@ -224,3 +230,9 @@ interrupt. A fresh process can resume from public checkpoint state without repla
 
 PostgreSQL checkpoints contain bounded operational state only. Canonical research artifacts and append-only decision
 receipts remain in the separate research store.
+
+Research governance can explicitly link an approved experiment to a canonical session before execution. The public
+proposal tool receives the exact session ref and its payload/session digests; session ID supplies workflow requester
+identity and its operator owns material approvals. Research producers propagate and revalidate that link through job,
+run and outcome. This does not alter agent session state, model/tool authority or checkpoint ownership, and it does not
+create a product graph. See [Research experiment lineage](../../trader_research/docs/experiments.md#session-associated-experiment-execution).

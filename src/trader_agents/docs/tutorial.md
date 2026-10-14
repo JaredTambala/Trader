@@ -76,7 +76,9 @@ trader-agent --log-level INFO --log-format human --help
 
 Use the subcommands documented by `--help` to start an exact session reference, inspect its public state, resume an
 operator interrupt, or cancel as the owning operator. A new process may perform those lifecycle operations against the
-same checkpoints.
+same checkpoints. Only one process may mutate a session at a time. If another process is active, inspect the public
+state and allow that owner to stop before retrying a control operation. A lost writer connection cannot be reused;
+open a new runtime and recover the last committed checkpoint. Independent sessions may still run concurrently.
 
 ## 6. Read a run as it happens
 

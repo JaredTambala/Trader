@@ -64,6 +64,13 @@ parameter optimisation, explicit tracking projection, sealed-holdout Evaluation,
 registered. ML deployment/runtime strategy integration is registered; ML feature/training/evaluation/registry and drift
 tools plus broader robustness remain planned.
 
+The [single-backtest Review specifications](../../trader_research/docs/review.md#bounded-single-backtest-review-contracts)
+define bounded observed-return and fixed-path fee-sensitivity evidence, including exact canonical pins, role authority,
+protected-data limits, completed adverse findings and missing-evidence blockers. They are not registered MCP tools.
+Future adapters must consume those Research-owned semantics and cannot reinterpret transport success as a scientific
+verdict. Existing single-backtest unavailable-producer blockers remain in force until actual producer delivery and
+public-boundary qualification.
+
 Canonical loaders recompute content-addressed IDs and validation lineage at use time. Optimisation startup rechecks the
 pinned base specification, implementation hashes, dataset/quality snapshots, objective source, and provider profile;
 payload or configuration drift blocks before a trial executes. Optimisation result reads, tracking projection,
@@ -1132,3 +1139,14 @@ as role/run-attributed blockers in the canonical `WorkflowOutcome`; optimisation
 review tools are not invoked with unrelated inputs. Scientific review and
 model-backed handoff therefore remain unqualified. This campaign adds no MCP
 operation, agent authority, event schema, or compatibility path.
+
+### Canonical experiment session association
+
+`research_create_experiment_protocol_proposal` accepts optional `session_ref`, an Orchestration-owned
+`research_session` reference with required `payload_sha256` and `session_digest` metadata pins. A session-linked
+requester must equal that session ID, and requested protocol approval must belong to its operator. Research validates
+the canonical producer, identity and both digests before creating the proposal. The same ref is retained in protocol
+design identity, approved job request, run specification provenance and `WorkflowOutcome.session_ref`. Workflow
+registration and execution revalidate it; outcome recording rejects an unrelated protocol/run/session chain. Null
+means sessionless and is never populated by searching for a nearby session. Existing tools, owners, mutation classes
+and approval requirements are unchanged; no graph or scientific report is manufactured by the association.

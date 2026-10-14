@@ -551,3 +551,23 @@ The worker claims with `SKIP LOCKED`, renews its lease while the runtime is acti
 automatically; inspect the session before taking a new action. `resume` requires both `approved` and
 `operator_answer`, and all commands re-check the immutable owner. Agent/MCP principals, non-owners, terminal-session
 mutations, and material idempotency replays fail closed.
+
+Persisted specialist handoffs display their exact payload SHA-256 and optional
+source hash, with `reused`, `adapted`, `authored` or `failed_admission` construction
+mode when the canonical receipt publishes it. These labels describe the producer's
+retained outcome; artifact availability is not a scientific qualification. A
+missing provenance pin or incompatible canonical record cannot be shown as
+available. The owning operator can refresh after evidence changes; missing, stale
+and incompatible artifacts remain explicit, and corrupted receipt projections fail
+closed with a storage-unavailable response.
+
+The non-skipping persisted specialist campaign is
+`tests/cross_package/qualification/test_specialist_console_postgres_browser.py`.
+It requires `SPECIALIST_CONSOLE_REQUIRED=1` and all `SPECIALIST_CONSOLE_PG_*`
+connection settings naming an exclusively disposable `_test` database whose role
+can create a fresh database. It runs actual canonical producers, the API and
+Chromium, retains mixed branch outcomes, rejects identity tampering, and reopens
+exact evidence after process restart. `SPECIALIST_CONSOLE_EVIDENCE_PATH` chooses
+the retained verifier destination. Authentication and public branch decisions are
+explicit test composition; no real-model or deployment-authentication acceptance
+is claimed.

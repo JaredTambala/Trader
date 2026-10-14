@@ -647,6 +647,30 @@
             "title": "Domain Owner",
             "type": "string"
           },
+          "payload_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload Sha256"
+          },
+          "producer_status": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Status"
+          },
           "revision": {
             "anyOf": [
               {
@@ -732,6 +756,23 @@
             "minLength": 1,
             "title": "Branch Id",
             "type": "string"
+          },
+          "construction_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "reused",
+                  "adapted",
+                  "authored",
+                  "failed_admission"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Construction Mode"
           },
           "delegation_id": {
             "maxLength": 200,

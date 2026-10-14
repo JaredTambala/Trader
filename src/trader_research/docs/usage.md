@@ -173,3 +173,21 @@ must both admit their side effects.
 - Missing protected evidence or authority blocks the workflow; it is never converted to a warning-only success.
 - If a mutating response is lost, reconcile by stable operation or artifact identity before retrying.
 - A provider or Postgres failure that leaves terminal state unknown returns a reconciliation-required outcome.
+
+`create_experiment_protocol_proposal(..., session_ref=...)` accepts an optional canonical session reference. Its
+`metadata` must contain both `payload_sha256` and `session_digest`; requester and approver must match the session ID
+and operator respectively. The reference is approved as part of the immutable protocol design. The following
+serialization example is verified by `tests/cross_package/documentation/test_package_documentation.py`:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance import ArtifactReportRef
+>>> session_ref = ArtifactReportRef("session-example", "research_session", "Orchestration",
+...     "research://postgres/research_session/session-example",
+...     metadata={"payload_sha256": "a" * 64, "session_digest": "b" * 64})
+>>> session_ref.to_dict()["metadata"]["session_digest"] == "b" * 64
+True
+```
+
+These example digests illustrate shape only; actual calls must use canonical session evidence. The public-producer
+PostgreSQL qualification in [Experiments](experiments.md#session-associated-experiment-execution) verifies resolution.

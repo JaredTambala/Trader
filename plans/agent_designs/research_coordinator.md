@@ -169,7 +169,10 @@ Specialist delegations may run concurrently only when:
 - partition, multiplicity, evaluation-independence, and branch policy permit concurrency.
 
 The coordinator remains the single writer of agenda and branch state. It never runs competing coordinator decisions
-against the same session. Each specialist invocation is isolated and carries its own delegation, branch/attempt,
+against the same session. Mutating lifecycle calls also share that process ownership boundary. The implemented
+PostgreSQL adapter binds the lock and checkpoint SQL to one non-reconnecting backend; ownership loss prevents
+subsequent tool admission and state writes. Already dispatched effects remain subject to service-owned operation
+journals and reconciliation. Each specialist invocation is isolated and carries its own delegation, branch/attempt,
 checkpoint, idempotency, model/tool budget, and trace identity.
 
 Safe parallel work includes:

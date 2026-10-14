@@ -69,11 +69,13 @@ def register_orchestration_tools(
         task_id: str,
         requested_by: str,
         actor: str,
+        session_ref: dict[str, Any] | None = None,
     ) -> CallToolResult:
         """Persist one proposal after canonical input and identity validation."""
         result = create_experiment_protocol_proposal(
             objective=objective,
             design_request=design_request,
+            session_ref=session_ref,
             task_id=task_id,
             requested_by=requested_by,
             actor=actor,

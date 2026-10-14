@@ -165,6 +165,8 @@ def _reference(value: object) -> AgentSessionEvidenceReference:
                 raw_status,
             ),
             source_hash=str(source_hash) if source_hash is not None else None,
+            payload_sha256=metadata_mapping.get("payload_sha256"),
+            producer_status=metadata_mapping.get("producer_status"),
         )
     except Exception as exc:
         raise AgentSessionStorageUnavailable("agent evidence reference is incompatible") from exc
@@ -195,6 +197,15 @@ def _specialist_status(value: object) -> AgentSessionSpecialistStatus:
     if candidate in {"partial", "failed", "blocked", "stale", "unavailable", "running"}:
         return candidate  # type: ignore[return-value]
     raise AgentSessionStorageUnavailable("agent specialist status is incompatible")
+
+
+def _construction_mode(value: object) -> Literal["reused", "adapted", "authored", "failed_admission"] | None:
+    """Reject malformed public construction labels at the persisted read boundary."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or value not in {"reused", "adapted", "authored", "failed_admission"}:
+        raise AgentSessionStorageUnavailable("agent construction mode is incompatible")
+    return cast(Literal["reused", "adapted", "authored", "failed_admission"], value)
 
 
 def _scope_summary(value: object) -> dict[str, Any]:
@@ -394,15 +405,17 @@ def _build_projection(source: AgentSessionSource) -> AgentSessionProjection:
             digest_value = metadata.get("handoff_digest") or metadata.get("return_digest")
             if digest_value is not None and (
                 not isinstance(digest_value, str) or len(digest_value) != 64
+                or any(char not in "0123456789abcdef" for char in digest_value)
             ):
                 raise AgentSessionStorageUnavailable("agent handoff digest is incompatible")
             handoff = AgentSessionHandoff(
                 branch_id=branch_id,
                 delegation_id=str(receipt["delegation_id"]),
                 attempt_id=str(receipt["attempt_id"]),
-                owner=str(metadata.get("owner") or role),
+                owner=_text(metadata.get("owner") or role, "handoff owner", maximum=200),
                 status=specialist_status,
                 digest=digest_value,
+                construction_mode=_construction_mode(metadata.get("construction_mode")),
                 artifact_refs=refs,
                 blockers=blockers,
             )
@@ -495,7 +508,10 @@ def _build_projection(source: AgentSessionSource) -> AgentSessionProjection:
             sequence=checkpoint_sequence or 1,
         )
         if runtime_delegations:
-            delegations_projection = runtime_delegations
+            receipt_by_attempt = {(item.branch_id, item.delegation_id, item.attempt_id): item for item in delegations if item.handoff is not None}
+            for item in runtime_delegations:
+                receipt_by_attempt.setdefault((item.branch_id, item.delegation_id, item.attempt_id), item)
+            delegations_projection = tuple(receipt_by_attempt.values())
         if pending_from_runtime is not None:
             pending_interrupt = pending_from_runtime
         if terminal is not None:

@@ -142,7 +142,8 @@ def isolated_store(settings: dict[str, Any]) -> Iterator[CampaignStore]:
 
 
 async def prepare_protocol(
-    campaign: CampaignStore, client: Any, *, unsupported_cost: bool = False
+    campaign: CampaignStore, client: Any, *, unsupported_cost: bool = False,
+    session_ref: dict[str, Any] | None = None
 ) -> tuple[Any, Any, Any, Any]:
     """Create a real MCP proposal and register its operator-approved workflow."""
     fixture = build_realistic_optimization_fixture()
@@ -160,6 +161,7 @@ async def prepare_protocol(
             "objective": objective.to_dict(),
             "design_request": design.to_dict(),
             "task_id": "uj08-real-proposal",
+            "session_ref": session_ref,
             "requested_by": "workflow-uj08-real",
             "actor": "Experiment Design Agent",
         },

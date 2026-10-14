@@ -22,6 +22,10 @@ credentials, code execution, live trading, or scientific truth.
 Its retained UJ-09 review graph can now be cited by a human next-decision artifact through an exact graph digest and
 named review revisions; an isolated PostgreSQL verifier reopens that decision in a fresh process.
 
+Mutating lifecycle calls use one PostgreSQL writer connection per session invocation. Competing processes fail busy;
+backend loss fences subsequent tools and checkpoint writes. See [recovery](docs/checkpointing_and_recovery.md) for
+operator handling and the limits around already dispatched external mutations.
+
 The runtime emits a versioned public event stream to `stderr`. INFO gives an operator-readable narrative of sessions,
 model calls, tool execution, delegations, evidence review, decisions, and terminal outcomes; DEBUG adds schema,
 scheduling, checkpoint, and budget detail. Human-readable and JSON-lines formats use the same safe projections and

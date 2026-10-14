@@ -339,3 +339,8 @@ The optimiser records procedural evidence but does not evaluate its own robustne
 consume the immutable run independently, cannot rewrite selections, and cannot promote a strategy/model. Chronological
 walk-forward validation used for ML correctness is not deferred; repeated optimisation and its independent audit remain
 planned capabilities.
+
+The existing protocol-proposal tool can receive a canonical `session_ref` with full
+payload and immutable session digests. `requested_by` then names the session and its operator owns material approval.
+Registration, approved job admission and terminal-outcome tools preserve/revalidate this explicit association; the
+capability gates and role ownership are unchanged. See [contracts](contracts.md#canonical-experiment-session-association).

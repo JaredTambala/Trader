@@ -295,6 +295,7 @@ def _compile_backtest(
             log_cycle_details=protocol.log_cycle_details,
             runtime_limits={
                 **protocol.runtime_limits,
+                "session_ref": protocol.session_ref.to_dict() if protocol.session_ref else None,
                 "experiment_job_request_ref": f"research://postgres/experiment_job_request/{request.request_id}",
                 "experiment_job_request_sha256": json_payload_hash(request.to_dict()),
             },
@@ -406,6 +407,8 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
         )
         proposal = ExperimentProtocolProposal.from_dict(proposal_record.payload)
         protocol = ExperimentProtocol.from_dict(protocol_record.payload)
+        if request.session_ref != protocol.session_ref:
+            raise ValueError("experiment job session does not match its approved protocol")
         expected_protocol = apply_experiment_protocol_approvals(
             proposal,
             protocol.approvals,
@@ -424,7 +427,7 @@ class ApprovedExperimentBacktestExecutor(ResearchJobExecutor):
             progress=progress,
         )
         try:
-            _validate_producer_outcome(self.artifact_store, outcome, run_id=run_id)
+            _validate_producer_outcome(self.artifact_store, outcome, run_id=run_id, session_ref=request.session_ref)
         except (ValueError, ResearchArtifactStoreError) as exc:
             raise AmbiguousExecutionError(
                 "Producer returned evidence that cannot be independently resolved"
@@ -490,6 +493,7 @@ def _validate_producer_outcome(
     outcome: ResearchJobExecutionOutcome,
     *,
     run_id: str,
+    session_ref: ArtifactReportRef | None,
 ) -> None:
     """Reject child references that do not resolve to canonical records."""
     for reference in outcome.produced_artifact_refs:
@@ -506,6 +510,10 @@ def _validate_producer_outcome(
             record.payload
         ):
             raise ValueError("producer artifact payload drifted")
+        if reference.artifact_type == BACKTEST_RUN:
+            limits = record.payload.get("bundle", {}).get("provenance", {}).get("backtest_specification", {}).get("runtime_limits", {})
+            if limits.get("session_ref") != (session_ref.to_dict() if session_ref else None):
+                raise ValueError("producer run session lineage drifted")
         if reference.artifact_type == BACKTEST_RUN and (
             record.payload.get("run_id") != run_id or record.artifact_id != run_id
         ):
