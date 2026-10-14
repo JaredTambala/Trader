@@ -6,6 +6,9 @@ server-configured `ConsoleScope` and owns one bounded Psycopg connection pool.
 
 The current application provides:
 
+- authenticated human hypothesis authoring, immutable revisions and exact downstream brief handoffs;
+- source-free, owner-authorized candidate reads with revalidated implementation and admission lineage;
+- explicit prospective protocol reads and human approve, deny or revision-request receipts, without execution;
 - immutable scope and process configuration;
 - injectable database-connection and request-principal composition points;
 - read-only transactions for the currently implemented schema queries;
@@ -38,6 +41,11 @@ The current application provides:
   research decision, while checking canonical review session/revision metadata and pinned hashes; and
 - dependency checks keep resource/read paths free of Trader execution, broker, research, MCP, Agent, and MLflow code;
   the paper-command adapter imports only the typed core operator-control boundary and never constructs a broker.
+
+The manual research path additionally discovers exact admitted versions, retains scoped compatibility comparisons,
+creates candidates and unapproved exploratory proposals, and admits an explicitly approved candidate to the existing
+durable ResearchJob service. The browser cannot supply actor, deployment identity or approval. A separately composed
+worker executes the pinned request. See the tutorial for this complete sequence and its supported scope.
 
 Request handling follows an explicit `routers` → `services` → `repositories` direction. Routers translate HTTP,
 services orchestrate application outcomes, and repositories own persistence and transaction policy.

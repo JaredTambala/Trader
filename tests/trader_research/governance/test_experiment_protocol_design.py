@@ -219,6 +219,24 @@ def test_proposal_rejects_canonical_input_producer_drift() -> None:
     assert "wrong producer" in result.errors[0]["message"]
 
 
+@pytest.mark.parametrize("label", ["stock", "stocks", "equity", "equities"])
+def test_stock_data_labels_preserve_exact_human_requirement(label) -> None:
+    """Canonical stock evidence admits equivalent intent labels without rewriting the proposal."""
+    from trader_research.governance.orchestration.services import _validate_data_scope
+    _, _, design = _prepared_design()
+    dataset = replace(design.datasets[0], requirement=replace(design.datasets[0].requirement, asset_class=label))
+    requirement = dataset.requirement
+    payload = {"symbols": list(requirement.symbols), "asset_class": "stocks", "timeframe": requirement.timeframe,
+               "source_filter": requirement.source, "requested_window": {"start": requirement.start, "end": requirement.end}}
+    original_hash = json_payload_hash(payload)
+    _validate_data_scope(payload, dataset)
+    assert dataset.requirement.asset_class == label
+    assert json_payload_hash(payload) == original_hash
+    for incompatible in ("crypto", "unknown"):
+        with pytest.raises(ValueError, match="asset_class"):
+            _validate_data_scope({**payload, "asset_class": incompatible}, dataset)
+
+
 def _prepared_design() -> tuple[
     InMemoryResearchArtifactStore,
     ResearchObjective,

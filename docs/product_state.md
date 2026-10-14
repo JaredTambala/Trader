@@ -29,6 +29,28 @@ the implementation is part of the last controlled release. These distinctions ar
 
 ## Executive State
 
+### Human workflow qualification boundary
+
+The current Console agent routes read and control an existing session; their command set is inspect, interrupt,
+resume and cancel. Canonical session creation/start exists below the Console but has no human Console creation/start
+surface. Human Console research now has immutable hypothesis authoring/acceptance, exact admitted implementation
+selection, retained compatibility review, candidate construction, prospective exploratory proposal creation, separate
+human approval and durable candidate-job submission/read surfaces. These use the real canonical Research contracts;
+the maintained-catalogue backtest executor remains a distinct supported path. The actual manual PostgreSQL/API/production-browser campaign
+joins the worker, full bounded replay, persisted run and human next decision, including a fresh-process/browser reopen.
+It supports one symbol, one unfiltered Data requirement and exact reuse selected through the UI; the canonical worker
+also verifies an independently admitted bounded adaptation. It does not qualify model-backed research or independent scientific review. Paper controls still
+require an externally supplied admission ID; Console paper-admission creation and external Alpaca qualification remain
+separate product gaps.
+
+The retained paper incident campaign uses internal paper and bounded broker collaborators; it does not qualify the
+external Alpaca paper service. The bounded single-backtest Evaluation and robustness contracts keep statistical
+assessment unavailable. Product-journey acceptance therefore requires explicit human workflow evidence, the applicable
+real-model gates, and claim-appropriate scientific evidence. The
+[journey-completion audit](https://app.notion.com/p/3f9e5fade831815ea79df1ce000e5871) owns the remaining Notion task map.
+
+### Implemented research foundation
+
 Trader currently provides a strong deterministic research control plane:
 
 ```text

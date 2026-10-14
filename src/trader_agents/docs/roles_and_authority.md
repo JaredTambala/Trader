@@ -35,6 +35,12 @@ Quantitative-Methods-allowlisted tools can produce either Knowledge/Methodology 
 implementations. The MCP `agent_owner` label records intended tool stewardship, not artifact authority or actual caller
 identity.
 
+The explicit human Console path may author an accepted hypothesis and derive a bounded unapproved exploratory protocol
+through `trader_research.experiments.human_proposals`. It retains the authenticated human actor and exact candidate,
+brief and Data pins. Human approval and job submission remain separate commands. This adapter neither impersonates
+Experiment Design nor grants an agent new tools, approval authority or access to protected evidence. The existing
+agent-owned proposal entry point and allowlists are unchanged.
+
 ## Approved Decision Boundaries
 
 The governance registry approves the smallest set of target roles with distinct research decisions. The executable registry is

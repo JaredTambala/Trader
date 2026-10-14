@@ -135,3 +135,17 @@ protocol proposal. Set the workflow requester to the session ID and route materi
 that proposal, register it, and submit its exact refs normally. Carry the protocol's reference unchanged into the
 terminal outcome; the worker supplies it in canonical run provenance. Leave it null for deliberately sessionless
 research. See [Experiments](experiments.md#session-associated-experiment-execution) for the exact persisted paths.
+
+## 8. Complete a manual exploratory question without a model
+
+Start with the [Console research tutorial](../../trader_console_api/docs/tutorial.md). The human authors and accepts
+a falsifiable brief, selects qualified Data and admitted implementations, reviews retained compatibility, then creates
+a candidate. Exact refs flow into a prospective single-symbol exploratory proposal. Human approval and job submission
+are separate actions; a separately configured Research worker revalidates all pins and executes the maintained runner.
+One experiment does not mean one replay bar: the approved bar budget controls the bounded replay.
+
+The real run publishes an explicit blocked scientific outcome when Evaluation/Adversarial producers are unavailable.
+The Console offers reject or bounded refine on that basis and reopens the exact decision after restart. No model,
+positive review fixture or paper authority is required or implied. The executable full-stack example is
+`tests/cross_package/workflows/test_console_manual_research_journey.py`; it uses real admission/Data producers and
+market bars as initial ingredients, while the browser creates every human research artifact.

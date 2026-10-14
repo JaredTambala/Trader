@@ -26,6 +26,15 @@ from trader_console_api.repositories.backtest_executions_schema import (
 from trader_console_api.repositories.saved_data_scopes_schema import (
     install_saved_data_scope_schema,
 )
+from trader_console_api.repositories.hypothesis_briefs_schema import (
+    install_hypothesis_briefs_schema,
+)
+from trader_console_api.repositories.protocol_reviews_schema import (
+    install_protocol_review_schema,
+)
+from trader_console_api.repositories.candidate_authoring_schema import install_candidate_authoring_schema
+from trader_console_api.repositories.protocol_proposals_schema import install_protocol_proposals_schema
+from trader_console_api.repositories.candidate_executions_schema import install_candidate_executions_schema
 
 
 DATABASE_NAME = "trader_console_demo"
@@ -84,6 +93,11 @@ def bootstrap(port: int = 55432) -> None:
         install_saved_data_scope_schema(connection)  # type: ignore[arg-type]
         install_backtest_definition_schema(connection)  # type: ignore[arg-type]
         install_backtest_execution_schema(connection)  # type: ignore[arg-type]
+        install_hypothesis_briefs_schema(connection)
+        install_protocol_review_schema(connection)
+        install_candidate_authoring_schema(connection)
+        install_protocol_proposals_schema(connection)
+        install_candidate_executions_schema(connection)
 
 
 def break_schema(port: int = 55432) -> None:

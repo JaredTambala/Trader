@@ -28,6 +28,9 @@ class ConsoleApiSettings(BaseModel):
         pool_close_timeout_seconds: Maximum graceful pool-close wait.
         statement_timeout_ms: PostgreSQL statement timeout applied locally to
             every repository transaction.
+        research_code_identity: Trusted source identity shared with the Research worker.
+        research_environment_identity: Trusted execution environment identity shared
+            with the Research worker. Both identities are required for human execution.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -40,6 +43,8 @@ class ConsoleApiSettings(BaseModel):
     pool_open_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
     pool_close_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
     statement_timeout_ms: int = Field(default=10_000, ge=100, le=60_000)
+    research_code_identity: str | None = Field(default=None, min_length=1, max_length=500)
+    research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
 
     @model_validator(mode="after")
     def validate_pool_bounds(self) -> ConsoleApiSettings:
@@ -91,6 +96,8 @@ class ConsoleApiSettings(BaseModel):
         return cls(
             database_url=SecretStr(database_url),
             scope=scope,
+            research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
+            research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
             pool_min_size=_integer(values, "TRADER_CONSOLE_POOL_MIN_SIZE", 1),
             pool_max_size=_integer(values, "TRADER_CONSOLE_POOL_MAX_SIZE", 4),
             pool_timeout_seconds=_number(

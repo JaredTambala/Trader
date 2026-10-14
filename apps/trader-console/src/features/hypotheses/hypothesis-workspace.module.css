@@ -1,0 +1,25 @@
+.main { width: min(1100px, calc(100% - 40px)); margin: auto; padding: 48px 0 70px; }
+.header { margin-bottom: 30px; }
+.header h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.03em; margin: 8px 0; }
+.eyebrow { font-size: 11px; letter-spacing: .16em; color: var(--accent); }
+.muted { color: var(--muted); line-height: 1.6; }
+.panel { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 24px; margin: 20px 0; min-width: 0; }
+.panel h2 { margin-top: 0; font-size: 20px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; color: var(--muted); font-size: 13px; min-width: 0; }
+.field input, .field textarea { padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); font: inherit; width: 100%; }
+.field textarea { min-height: 84px; resize: vertical; }
+.field input:focus, .field textarea:focus { outline: 2px solid var(--accent); }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+.main button, .link { border: 1px solid var(--accent); border-radius: 6px; background: transparent; color: var(--accent); padding: 9px 13px; cursor: pointer; font-size: 13px; text-decoration: none; }
+.main button:disabled { opacity: .45; cursor: not-allowed; }
+.primary { background: var(--accent) !important; color: var(--background) !important; }
+.error { border-left: 3px solid var(--danger); padding: 14px; color: var(--danger); background: #261b20; overflow-wrap: anywhere; }
+.success { border-left: 3px solid var(--success); padding: 14px; color: var(--success); }
+.main fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.identity { overflow-wrap: anywhere; font-size: 12px; }
+.saved { list-style: none; padding: 0; }
+.saved li { border-top: 1px solid var(--border); padding: 14px 0; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.saved span { overflow-wrap: anywhere; }
+.requirements { border-top: 1px solid var(--border); padding-top: 14px; }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } .panel { padding: 18px; } .main { width: calc(100% - 28px); } .saved li { flex-direction: column; align-items: flex-start; } }

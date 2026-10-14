@@ -23,6 +23,13 @@ Bootstrap is repeatable: it installs the core schema, research artifact projecti
 Console command tables without inserting/truncating trading data. It still does not start a worker or mutate a broker.
 The API command never bootstraps or repairs a schema.
 
+The explicit bootstrap also installs hypothesis ownership, candidate comparison, proposal idempotency, execution
+bindings and the prospective protocol decision ledger.
+The named local demo human can open **Research**, author and accept a hypothesis, and reopen its immutable history.
+The demo does not invent Data readiness or implementation admission. Once those canonical inputs exist, the human
+can select a candidate and author a prospective proposal through Console. Execution additionally requires explicit
+trusted API/worker identities and a separately composed Research worker; the empty connection demo starts none. Default API composition without an authentication provider cannot issue human decisions.
+
 The database binds only to `127.0.0.1:55432`, database `trader_console_demo`, user `console_demo`, password
 `console_demo_local`. These are public local-fixture credentials, not production credentials. Helpers hard-code the
 loopback host and demo identity, verify the connected database/user before changes, and ignore `PG_*` and

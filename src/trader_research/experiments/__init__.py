@@ -78,8 +78,13 @@ from .specifications import (
     validate_strategy_specification,
 )
 from .tracking import ExperimentTrackingSinkRegistry, project_experiment_tracking
+from .human_proposals import HumanProtocolAssumptions, create_human_experiment_protocol_proposal
+from .manual_outcomes import publish_manual_experiment_outcome
 
 __all__ = [
+    "HumanProtocolAssumptions",
+    "create_human_experiment_protocol_proposal",
+    "publish_manual_experiment_outcome",
     "BacktestOptimizationTrialExecutor",
     "StrategyCandidateHandoff",
     "create_strategy_candidate_handoff",

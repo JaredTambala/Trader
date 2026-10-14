@@ -48,6 +48,26 @@ deterministic evidence already delivered.
 
 ## Candidate user journeys
 
+The 14 October 2026 [journey-completion audit](https://app.notion.com/p/3f9e5fade831815ea79df1ce000e5871)
+maps the remaining acceptance to atomic Notion work items, including prerequisites outside the agent integration
+tranche. The dated audits below retain their narrower evidence boundaries; a delivered service or test fixture does
+not establish that Jared can complete the corresponding journey through the Console.
+
+The Console operates an existing research session but cannot yet create or start one. Manual research now exposes
+immutable hypothesis capture/acceptance, admitted-version selection and retained comparison, exact candidate creation,
+prospective exploratory proposal authoring, separate human approval and canonical candidate-job submission. The actual
+worker/browser/restart qualification is required for the joined manual journey; these surfaces do not establish
+controlled model behavior or scientific validity. The maintained-catalogue backtest authoring path remains separately
+supported. Paper controls consume an existing admission ID; Console admission creation and broker/runtime qualification
+remain separate.
+
+The bounded single-backtest review contracts assess an observed-return floor and fixed-path fee sensitivity. Both
+retain statistical status as `not_assessed`; they do not satisfy a claim about significance, general robustness or
+walk-forward performance. The next bounded inference design is a paired stationary-bootstrap lower confidence bound for mean net daily excess return against a pinned benchmark, with prospective single-candidate selection and protected-data prerequisites. The canonical specification is in `src/trader_research/docs/review.md`; its producer and integrations are not implemented, and current runs remain `not_assessed`.
+The failed real-model gate, external broker qualification and the professional case-study outcome likewise remain
+distinct from deterministic integration. Notion owns the task inventory, dependencies and delivery status; this
+document continues to own the intended human outcomes. The audit does not constitute human acceptance of this draft.
+
 The UJ records below are product features expressed as user journeys. Each feature defines an actor, trigger, behavior,
 outcome, failure path, and evidence needed to judge whether the product serves the human purpose. Delivery slices implement
 these features, but their planning records and status do not redefine the product intent.
@@ -295,7 +315,7 @@ at an admitted strategy/risk candidate rather than designing or executing an exp
 
 | Acceptance point | Evidence coverage | Repository evidence |
 | --- | --- | --- |
-| Hypothesis and falsifier record | Partial in Experiment Design contracts; no complete Console authoring path | `src/trader_research/governance`, `src/trader_agents/docs/roles_and_authority.md` |
+| Hypothesis and falsifier record | Canonical immutable brief plus actual human Console authoring/acceptance and historical reopen | `src/trader_research/governance`, `src/trader_agents/docs/roles_and_authority.md` |
 | Catalogue search and compatibility | Implemented and focused-tested | `src/trader_research/experiments/implementations/catalog.py`, `tests/trader_research/experiments/test_implementation_catalog.py` |
 | Isolated authoring and admission | Implemented and controlled at deterministic boundary | `src/trader_research/docs/coding.md`, `src/trader_research/experiments/implementations` |
 | Immutable strategy/risk specs | Implemented and controlled | `src/trader_research/experiments/specifications/strategy.py`, `src/trader_research/experiments/specifications/risk.py` |
@@ -303,15 +323,16 @@ at an admitted strategy/risk candidate rather than designing or executing an exp
 
 ### Capability evidence and remaining behavior
 
-- **GAP-02-01 — Hypothesis and experiment brief:** settle the Experiment Design boundary and persist a typed,
-  falsifiable brief that can be handed to Data, Strategy, and later Evaluation without losing the intended decision.
+- **GAP-02-01 — Hypothesis and experiment brief:** the human path now persists and reopens an explicitly accepted,
+  revisioned falsifiable brief with exact downstream handoffs. Model-backed Experiment Design qualification remains separate.
 - **GAP-02-02 — Console implementation lineage:** delivered through the typed authoring projection, source/admission
   lineage checks, explicit reuse/adapt/author choice, and fail-closed preflight blockers.
 - **GAP-02-03 — Controlled Strategy Engineering qualification:** execute the real MCP/model matrix against the pinned
   third-party model profile, including exact reuse, adaptation, new authorship, failed admission, repair, interruption,
   and restart evidence. Existing IMP-07 and the agentic implementation slice are design and implementation context, not controlled acceptance.
-- **GAP-02-04 — Hypothesis-to-candidate handoff:** qualify one integrated path from a brief through catalogue
-  comparison, isolated authoring or reuse, admission, and a reviewable candidate record.
+- **GAP-02-04 — Hypothesis-to-candidate handoff:** the manual exact-reuse path joins accepted intent, qualified Data,
+  admitted selections, retained comparison, candidate, prospective approval and actual execution. Controlled model
+  adaptation/new-authorship variants remain separate.
 
 ## Detailed story audit — UJ-03 / US-03-01
 
@@ -757,7 +778,7 @@ qualification. The size includes implementation, documentation, and verification
 | --- | --- | --- | --- |
 | FR-01 — Data identity and provenance | **L** | Data, Console, authoring, replay, and research persistence now carry exact scope, evidence, and bar-content identity; a unified lifecycle reconstruction remains. | Delivered GAP-01-02, GAP-06-01/02/03/04 provide saved scope, quality/provenance, authoring continuity, replay identity, and integrated qualification. |
 | FR-02 — Data exploration and fitness | **M** | Data services, Console evidence, and bounded saved-scope comparison are delivered; broader provider and universe workflows remain bounded. | Delivered GAP-01-01/03/04 and GAP-06-01; future work must preserve independent alternative evidence. |
-| FR-03 — Versioned strategy construction | **L** | Deterministic admission and Console implementation lineage are delivered; hypothesis capture, controlled model behavior, and integrated handoff remain separate boundaries. | Delivered GAP-02-02 provides admission/version/source lineage; **GAP-02-01/03/04** remain for brief, model qualification, and candidate handoff. |
+| FR-03 — Versioned strategy construction | **L** | Deterministic admission and Console implementation lineage are delivered; human brief/candidate/proposal surfaces are implemented; controlled model behavior and full journey qualification remain separate boundaries. | Delivered GAP-02-02 provides admission/version/source lineage; Manual brief and exact-reuse handoff are delivered; **GAP-02-03** and model-backed variants remain. |
 | FR-04 — Reproducible backtest execution | **L** | Core/research execution, exact data handoff, replay identity, and successful Console worker/review qualification are delivered; failure-state campaigns remain. | Delivered GAP-06-02/03/04 and GAP-03-04 provide identity continuity and the successful path; **GAP-03-01** remains for broader lifecycle outcomes. |
 | FR-05 — Backtest evidence and limits | **L** | Rich run evidence, Evaluation/Adversarial projection, next-decision capture, and the successful Console lifecycle are delivered; independent producer maturity and failure campaigns remain. | Delivered GAP-03-02/03/04; **GAP-03-01** and independent robustness/inference producers remain. |
 | FR-06 — Fair comparison and inference | **M** | Compatibility rules and review evidence projection are delivered; general inference, robustness, and walk-forward producers remain incomplete. | Delivered GAP-03-02/03; independent producer paths remain larger roadmap capabilities. |
@@ -872,6 +893,11 @@ preferred provider.
 
 #### GAP-02-01 — Hypothesis and experiment brief (M)
 
+**Delivered human boundary:** Console authors, accepts and revises a canonical brief without overwriting prior intent.
+The actual PostgreSQL/API/browser campaign reopens exact revisions after restart; canonical handoffs preserve typed
+Data requirements and decision rules. This does not accept a model-backed Experiment Design architecture or qualify
+that model. The contract/ownership checklist below remains the reference for that separate agent surface.
+
 1. **Contract and flow:** settle the Experiment Design owner and define a typed brief containing question, mechanism,
    falsifier, intended universe/timeframe, bounded data requirements, strategy intent, risk intent, assumptions,
    expected evidence, and outcome-to-decision rules. Persist a revisioned brief and expose references that Data,
@@ -909,6 +935,13 @@ controlled model qualification, and integrated candidate handoff remain separate
    mandatory phase.
 
 #### GAP-02-04 — Hypothesis-to-candidate handoff (L)
+
+**Delivered manual boundary:** the actual Console journey authors an accepted question, selects exact admitted versions,
+retains compatibility and Data hashes, creates a candidate and prospective proposal, obtains explicit human approval,
+executes the maintained backtest, and records a human decision with honest missing-science blockers. It supports one
+symbol and one unfiltered Data requirement. Independent admitted adaptations can execute through the canonical boundary;
+model-generated adaptation/authorship and broader Data scope remain separately qualified variants. The deterministic
+producer/browser evidence is `tests/cross_package/workflows/test_console_manual_research_journey.py`.
 
 1. **Scenario and flow:** compose a fixture from brief revision to catalogue search, compatibility decision, isolated
    Coding Workspace or maintained reuse, independent admission, strategy/risk specs, and a candidate record. Preserve

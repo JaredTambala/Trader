@@ -191,3 +191,26 @@ True
 
 These example digests illustrate shape only; actual calls must use canonical session evidence. The public-producer
 PostgreSQL qualification in [Experiments](experiments.md#session-associated-experiment-execution) verifies resolution.
+
+## Human candidate and experiment adapter
+
+The Experiments facade exposes `create_strategy_candidate_handoff`, `create_human_experiment_protocol_proposal`,
+`submit_approved_experiment_job` and `publish_manual_experiment_outcome`. Candidate creation requires the accepted brief,
+independent specification/admission checks, retained comparison and pinned manifest/quality references. The human
+proposal accepts explicit assumptions, preserves human attribution and derives the question and parameters from the
+canonical candidate. Approval remains a separate governance action.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments import HumanProtocolAssumptions
+>>> assumptions = HumanProtocolAssumptions(10000, "USD", 1, 2, 1000, 7, 1, "exploratory_single_backtest")
+>>> (assumptions.max_runs, assumptions.max_bars, assumptions.claim_scope)
+(1, 1000, 'exploratory_single_backtest')
+```
+
+These values are explicit example assumptions, not inferred economic defaults. The canonical service requires exact
+owner-bound candidate/Data refs and rejects unsupported claims, source-filtered replay and multi-symbol human baselines.
+Actual persisted creation, approval and execution examples are exercised in
+`tests/trader_console_api/repositories/test_protocol_proposals_postgres.py` and
+`tests/cross_package/workflows/test_candidate_execution_worker.py`. See [Experiments](experiments.md) for lineage and
+[the Console tutorial](../../trader_console_api/docs/tutorial.md) for the human workflow.

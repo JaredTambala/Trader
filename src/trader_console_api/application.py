@@ -55,6 +55,22 @@ from .services.agent_sessions import AgentSessionService
 from .repositories.decision_basis import DecisionBasisRepository
 from .services.decision_basis import DecisionBasisService
 from .routers.decision_basis import router as decision_basis_router
+from .repositories.hypothesis_briefs import HypothesisBriefRepository
+from .repositories.strategy_candidates import StrategyCandidateRepository
+from .repositories.candidate_authoring import CandidateAuthoringRepository
+from .repositories.protocol_proposals import HumanProtocolProposalRepository
+from .services.protocol_proposals import HumanProtocolProposalService
+from .routers.protocol_proposals import router as protocol_proposals_router
+from .repositories.candidate_executions import CandidateExecutionRepository
+from .services.candidate_executions import CandidateExecutionService
+from .routers.candidate_executions import router as candidate_executions_router
+from .repositories.protocol_reviews import ProtocolReviewRepository
+from .services.hypothesis_briefs import HypothesisBriefService
+from .services.strategy_candidates import StrategyCandidateService
+from .services.protocol_reviews import ProtocolReviewService
+from .routers.hypothesis_briefs import router as hypothesis_brief_router
+from .routers.strategy_candidates import router as strategy_candidate_router
+from .routers.protocol_reviews import router as protocol_review_router
 
 
 class AuthenticationProvider(Protocol):
@@ -168,6 +184,24 @@ def create_app(
         app.state.decision_basis_service = DecisionBasisService(
             DecisionBasisRepository(database, configured_settings.scope.scope_id)
         )
+        app.state.hypothesis_brief_service = HypothesisBriefService(
+            HypothesisBriefRepository(database, configured_settings.scope.scope_id)
+        )
+        app.state.strategy_candidate_service = StrategyCandidateService(
+            StrategyCandidateRepository(database),
+            CandidateAuthoringRepository(database, configured_settings.scope.scope_id),
+        )
+        app.state.protocol_review_service = ProtocolReviewService(
+            ProtocolReviewRepository(database, configured_settings.scope.scope_id)
+        )
+        app.state.human_protocol_proposal_service = HumanProtocolProposalService(
+            HumanProtocolProposalRepository(CandidateAuthoringRepository(database, configured_settings.scope.scope_id))
+        )
+        app.state.candidate_execution_service = CandidateExecutionService(
+            CandidateExecutionRepository(database, configured_settings.scope.scope_id),
+            code_identity=configured_settings.research_code_identity,
+            environment_identity=configured_settings.research_environment_identity,
+        )
         try:
             try:
                 await pool.open(
@@ -213,6 +247,11 @@ def create_app(
     app.include_router(next_research_decision_router)
     app.include_router(decision_basis_router)
     app.include_router(agent_session_router)
+    app.include_router(hypothesis_brief_router)
+    app.include_router(strategy_candidate_router)
+    app.include_router(protocol_review_router)
+    app.include_router(protocol_proposals_router)
+    app.include_router(candidate_executions_router)
     from .routers.comparison_views import router as comparison_view_router
 
     app.include_router(comparison_view_router)

@@ -34,6 +34,18 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
     schema = json.loads(rendered)
     assert set(schema["paths"]) == {
         "/api/context",
+        "/api/hypothesis-briefs",
+        "/api/hypothesis-briefs/{brief_id}",
+        "/api/strategy-candidates",
+        "/api/strategy-candidates/implementations",
+        "/api/strategy-candidates/comparisons",
+        "/api/strategy-candidates/comparisons/{comparison_id}",
+        "/api/strategy-candidates/{candidate_id}",
+        "/api/strategy-candidates/{candidate_id}/protocol-proposals",
+        "/api/strategy-candidates/{candidate_id}/executions",
+        "/api/strategy-candidates/{candidate_id}/executions/{job_id}",
+        "/api/protocol-proposals/{proposal_id}",
+        "/api/protocol-proposals/{proposal_id}/decisions",
         "/api/backtests/catalogue",
         "/api/backtests/preflight",
         "/api/backtests/definitions",

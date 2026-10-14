@@ -24,7 +24,7 @@ from trader_research.experiments import (
     validate_strategy_implementation,
     validate_strategy_specification,
 )
-from trader_research.foundation import InMemoryResearchArtifactStore
+from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
 from trader_research.governance import (
     DataRequirement,
     HYPOTHESIS_AGENT_OWNER,
@@ -87,6 +87,7 @@ def test_reconstructable_reuse_handoff_preserves_all_lineage() -> None:
         risk_validation_ref=_validated_specifications(store, strategy_validation, risk_validation)[1],
         next_decision="Submit the candidate for independent evaluation.",
         artifact_store=store,
+        data_refs=_data_refs(store),
     )
     assert result.ok, result.errors
     candidate = result.data["candidate"]
@@ -122,6 +123,7 @@ def test_handoff_fails_closed_for_blocked_validation_and_ineligible_reuse() -> N
         risk_validation_ref=str(risk_spec_ref) + "-missing",
         next_decision="Repair the missing risk evidence.",
         artifact_store=store,
+        data_refs=_data_refs(store),
     )
     assert blocked.ok is False
     assert "directly reusable" in blocked.errors[0]["message"]
@@ -138,6 +140,7 @@ def test_handoff_fails_closed_for_blocked_validation_and_ineligible_reuse() -> N
         risk_validation_ref=str(risk_spec_ref) + "-missing",
         next_decision="Repair the missing risk evidence.",
         artifact_store=store,
+        data_refs=_data_refs(store),
     )
     assert missing_validation.ok is False
     assert "unknown research artifact" in missing_validation.errors[0]["message"]
@@ -210,3 +213,13 @@ def _brief() -> HypothesisBrief:
         strategy_intent="Use the admitted candidate.", risk_intent="Bound exposure.", expected_evidence=("holdout return",), assumptions=("bars are complete",),
         decision_rules={"supports": "Submit for evaluation", "falsified": "Reject"}, requested_by="operator:jared", actor=HYPOTHESIS_AGENT_OWNER,
     )
+
+
+def _data_refs(store):
+    references = []
+    for kind in ("dataset_manifest", "data_quality_report"):
+        record = store.save_artifact(artifact_type=kind, artifact_id=f"candidate-{kind}", domain_owner="Data",
+                                     producer_tool="candidate_fixture", payload={"artifact_type": kind, "status": "captured", "dataset_id": "candidate-dataset"}, status="captured")
+        references.append({"artifact_type": kind, "artifact_id": record.artifact_id, "domain_owner": "Data", "uri": record.uri,
+                           "metadata": {"payload_sha256": json_payload_hash(record.payload), "source_hash": record.source_hash}})
+    return references

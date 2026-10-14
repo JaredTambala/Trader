@@ -77,8 +77,10 @@ persists one source-free `experiment_job_request` containing the exact
 proposal, protocol, implementation, and Data evidence references before
 admitting one `ResearchJob` through the durable lifecycle service.
 
-The handoff accepts only the workflow executor or Quant Research Supervisor
-actor. Exact repeats return the same request and job; changed proposal,
+The handoff accepts the workflow executor or Quant Research Supervisor actor. The explicit human path additionally
+requires a candidate reference owned by that same human and bound to the approved design; it retains the real human
+actor instead of impersonating a research agent. Existing supported MCP submissions keep their original authority
+contract. Human execution requires matching trusted code/environment pins at both admission and the worker. Exact repeats return the same request and job; changed proposal,
 approval, scope, code, environment, or actor identity fails closed. A repeat
 with changed execution pins cannot create another attempt for the same proposal;
 an already-terminal job is returned for reconciliation or review. This boundary
@@ -137,7 +139,7 @@ independent evaluation.
 
 `create_strategy_candidate_handoff` is the research-owned handoff from a resolved
 `HypothesisBriefHandoff` to one reviewable strategy/risk candidate. It re-reads
-the canonical brief, requires a catalogue comparison whose decision authority is
+the canonical accepted brief and required digest-pinned Data manifest/quality references, requires a catalogue comparison whose decision authority is
 Strategy Engineering, and requires independent passed validation reports for the
 strategy implementation, strategy specification, and ordered risk stack. The
 persisted `strategy_candidate_handoff` contains references and decisions only:
@@ -146,7 +148,9 @@ acceptance claim. `resolve_strategy_candidate_handoff` revalidates every edge an
 fails closed when a report is missing, blocked, stale, or points to an
 incompatible specification. This deterministic boundary is qualified by
 `tests/cross_package/workflows/test_candidate_handoff.py`; the controlled
-third-party-model and Console/browser variants remain separate work in TRD-288.
+third-party-model qualification remains distinct from the manual Console workflow. The Console adapter retains a
+human-reviewed comparison identity, exact admitted versions and one saved Data scope before invoking this creator.
+Data references are required in every candidate creation and resolution; there is no fallback for old unpinned input.
 
 ## Session-associated experiment execution
 
@@ -170,3 +174,20 @@ swapping any link fails closed. A null reference remains explicitly sessionless 
 registration, job admission, actual BacktestRunner execution, outcome recording and fresh-process canonical recovery
 for both linked and sessionless execution. It uses the explicit disposable `UJ08_PG_*` profile; `UJ08_REQUIRED=1`
 fails rather than skips missing configuration. This does not publish a graph or qualify model/scientific review.
+
+## Human-authored prospective experiment
+
+`experiments.human_proposals.create_human_experiment_protocol_proposal` derives an exploratory single-backtest design
+from the human-owned accepted brief, exact candidate, Data and explicit execution assumptions. It preserves the human
+actor, pins canonical objective/input identities, and reuses governance validation and immutable proposal persistence.
+It never approves or executes the design. The agent-owned proposal entry point keeps its existing authority. The
+first manual path supports one single-symbol Data requirement, unfiltered replay and exact reuse; filtered-source replay, selection,
+optimization and protected holdout need separately supported contracts. Console presents the proposal for an explicit
+human decision before its canonical job admission.
+
+`publish_manual_experiment_outcome` retains a one-step canonical workflow and an explicit blocked scientific outcome
+for a genuinely produced manual run. It pins the request, proposal, approval, candidate, Data and run; independent
+Evaluation and Adversarial reports remain missing. Idempotent publication never rewrites prior human intent or approval.
+This supplies the canonical basis for a human reject/refine decision without manufacturing scientific acceptance.
+The human experiment count (`max_runs=1`) and replay bar budget (`runtime_limits.max_bars`) are distinct; the worker
+compiler preserves both instead of interpreting one experiment as one replay cycle.

@@ -2413,6 +2413,669 @@
         "title": "BrokerAccountBinding",
         "type": "string"
       },
+      "CandidateArtifactEvidence": {
+        "additionalProperties": false,
+        "description": "One canonical artifact identity, digest and bounded public payload.",
+        "properties": {
+          "artifact_id": {
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "artifact_type": {
+            "title": "Artifact Type",
+            "type": "string"
+          },
+          "domain_owner": {
+            "title": "Domain Owner",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "payload_sha256": {
+            "title": "Payload Sha256",
+            "type": "string"
+          },
+          "source_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Hash"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "artifact_type",
+          "artifact_id",
+          "uri",
+          "domain_owner",
+          "payload_sha256",
+          "payload"
+        ],
+        "title": "CandidateArtifactEvidence",
+        "type": "object"
+      },
+      "CandidateComparisonRequest-Input": {
+        "additionalProperties": false,
+        "description": "Reviewed intent, Data and exact implementation choices to compare and retain.",
+        "properties": {
+          "brief_handoff": {
+            "$ref": "#/components/schemas/HypothesisBriefHandoffContract"
+          },
+          "data_scope": {
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
+          },
+          "risk_managers": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateImplementationSelection"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Risk Managers",
+            "type": "array"
+          },
+          "risk_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Risk Requirements",
+            "type": "array"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/CandidateImplementationSelection"
+          }
+        },
+        "required": [
+          "brief_handoff",
+          "data_scope",
+          "strategy",
+          "risk_managers",
+          "requirements",
+          "risk_requirements"
+        ],
+        "title": "CandidateComparisonRequest",
+        "type": "object"
+      },
+      "CandidateComparisonRequest-Output": {
+        "additionalProperties": false,
+        "description": "Reviewed intent, Data and exact implementation choices to compare and retain.",
+        "properties": {
+          "brief_handoff": {
+            "$ref": "#/components/schemas/HypothesisBriefHandoffContract"
+          },
+          "data_scope": {
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
+          },
+          "risk_managers": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateImplementationSelection"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Risk Managers",
+            "type": "array"
+          },
+          "risk_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Risk Requirements",
+            "type": "array"
+          },
+          "strategy": {
+            "$ref": "#/components/schemas/CandidateImplementationSelection"
+          }
+        },
+        "required": [
+          "brief_handoff",
+          "data_scope",
+          "strategy",
+          "risk_managers",
+          "requirements",
+          "risk_requirements"
+        ],
+        "title": "CandidateComparisonRequest",
+        "type": "object"
+      },
+      "CandidateComparisonResponse": {
+        "additionalProperties": false,
+        "description": "Immutable comparison and exact inputs for one later human candidate command.",
+        "properties": {
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "comparison": {
+            "additionalProperties": true,
+            "title": "Comparison",
+            "type": "object"
+          },
+          "comparison_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Comparison Id",
+            "type": "string"
+          },
+          "data_refs": {
+            "items": {
+              "$ref": "#/components/schemas/NextDecisionArtifactReference"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Data Refs",
+            "type": "array"
+          },
+          "eligible": {
+            "title": "Eligible",
+            "type": "boolean"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/CandidateComparisonRequest-Output"
+          },
+          "limitations": {
+            "default": [
+              "Compatibility checks declared fields; it does not establish semantic equivalence or efficacy",
+              "This authoring path requires one exact Data requirement and existing independently admitted versions",
+              "Candidate creation uses exact reuse; source generation and adaptation require separate admission"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Payload Sha256",
+            "type": "string"
+          },
+          "risk_comparisons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Risk Comparisons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "comparison_id",
+          "payload_sha256",
+          "inputs",
+          "data_refs",
+          "comparison",
+          "risk_comparisons",
+          "eligible"
+        ],
+        "title": "CandidateComparisonResponse",
+        "type": "object"
+      },
+      "CandidateCompatibilityRequirements": {
+        "additionalProperties": false,
+        "description": "Human-declared build requirements; missing requirements remain unknown.",
+        "properties": {
+          "portfolio_mode": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Mode"
+          },
+          "required_capabilities": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Required Capabilities",
+            "type": "array"
+          }
+        },
+        "title": "CandidateCompatibilityRequirements",
+        "type": "object"
+      },
+      "CandidateCreateRequest": {
+        "additionalProperties": false,
+        "description": "Create only from an exact, owner-retained compatible comparison.",
+        "properties": {
+          "comparison_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Comparison Id",
+            "type": "string"
+          },
+          "comparison_payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Comparison Payload Sha256",
+            "type": "string"
+          },
+          "next_decision": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Next Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "comparison_id",
+          "comparison_payload_sha256",
+          "next_decision"
+        ],
+        "title": "CandidateCreateRequest",
+        "type": "object"
+      },
+      "CandidateCreateResponse": {
+        "additionalProperties": false,
+        "description": "The immutable canonical candidate and exact retry result.",
+        "properties": {
+          "candidate": {
+            "$ref": "#/components/schemas/StrategyCandidateResponse"
+          },
+          "idempotent_replay": {
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidate",
+          "idempotent_replay"
+        ],
+        "title": "CandidateCreateResponse",
+        "type": "object"
+      },
+      "CandidateExecutionRequest": {
+        "additionalProperties": false,
+        "description": "Pins displayed candidate and the explicitly approved prospective design.",
+        "properties": {
+          "approved_protocol_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Approved Protocol Id",
+            "type": "string"
+          },
+          "approved_protocol_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Approved Protocol Sha256",
+            "type": "string"
+          },
+          "candidate_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candidate Sha256",
+            "type": "string"
+          },
+          "proposal_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "proposal_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Proposal Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_sha256",
+          "proposal_id",
+          "proposal_sha256",
+          "approved_protocol_id",
+          "approved_protocol_sha256"
+        ],
+        "title": "CandidateExecutionRequest",
+        "type": "object"
+      },
+      "CandidateExecutionResponse": {
+        "additionalProperties": false,
+        "description": "The existing ResearchJob lifecycle, bound to the human-reviewed candidate.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "blockers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CandidateJobIssue"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candidate Sha256",
+            "type": "string"
+          },
+          "code_identity": {
+            "title": "Code Identity",
+            "type": "string"
+          },
+          "environment_identity": {
+            "title": "Environment Identity",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "lease_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lease Expires At"
+          },
+          "produced_artifact_refs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NextDecisionArtifactReference"
+            },
+            "title": "Produced Artifact Refs",
+            "type": "array"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "request_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Request Digest",
+            "type": "string"
+          },
+          "request_ref": {
+            "title": "Request Ref",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "partial",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "ambiguous",
+              "reconciliation_required"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CandidateJobIssue"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "candidate_sha256",
+          "proposal_id",
+          "job_id",
+          "request_ref",
+          "request_digest",
+          "status",
+          "attempt",
+          "requested_by",
+          "actor",
+          "code_identity",
+          "environment_identity",
+          "retryable"
+        ],
+        "title": "CandidateExecutionResponse",
+        "type": "object"
+      },
+      "CandidateImplementationOption": {
+        "additionalProperties": false,
+        "description": "Source-free discovery result; unavailable admission has no selectable identity.",
+        "properties": {
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "capabilities": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "implementation_kind": {
+            "enum": [
+              "strategy",
+              "risk_manager"
+            ],
+            "title": "Implementation Kind",
+            "type": "string"
+          },
+          "implementation_version_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Implementation Version Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameter_schema": {
+            "additionalProperties": true,
+            "title": "Parameter Schema",
+            "type": "object"
+          },
+          "portfolio_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Mode"
+          },
+          "runtime_contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Contract"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateImplementationSelection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "admitted",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "implementation_version_id",
+          "name",
+          "implementation_kind",
+          "status"
+        ],
+        "title": "CandidateImplementationOption",
+        "type": "object"
+      },
+      "CandidateImplementationSelection": {
+        "additionalProperties": false,
+        "description": "An exact admitted version and report, with both displayed payloads pinned.",
+        "properties": {
+          "implementation_payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Implementation Payload Sha256",
+            "type": "string"
+          },
+          "implementation_validation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Implementation Validation Id",
+            "type": "string"
+          },
+          "implementation_version_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Implementation Version Id",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "maxProperties": 50,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "source_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Hash",
+            "type": "string"
+          },
+          "validation_payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Validation Payload Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "implementation_version_id",
+          "implementation_validation_id",
+          "source_hash",
+          "implementation_payload_sha256",
+          "validation_payload_sha256"
+        ],
+        "title": "CandidateImplementationSelection",
+        "type": "object"
+      },
+      "CandidateImplementationsResponse": {
+        "additionalProperties": false,
+        "description": "A bounded page of exact versions with honest admission availability.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateImplementationOption"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "CandidateImplementationsResponse",
+        "type": "object"
+      },
+      "CandidateJobIssue": {
+        "additionalProperties": false,
+        "description": "Bounded canonical warning or blocker without hidden execution traces.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Details",
+            "type": "object"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "CandidateJobIssue",
+        "type": "object"
+      },
       "CatalogueParameter": {
         "additionalProperties": false,
         "description": "Public typed parameter metadata for one allowlisted profile.",
@@ -3824,6 +4487,696 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HumanProtocolProposalRequest": {
+        "additionalProperties": false,
+        "description": "Bounded exploratory choices; candidate parameters and accepted question stay pinned.",
+        "properties": {
+          "brief_payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Brief Payload Sha256",
+            "type": "string"
+          },
+          "candidate_payload_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Candidate Payload Sha256",
+            "type": "string"
+          },
+          "claim_scope": {
+            "const": "exploratory_single_backtest",
+            "title": "Claim Scope",
+            "type": "string"
+          },
+          "commission_per_order": {
+            "minimum": 0.0,
+            "title": "Commission Per Order",
+            "type": "number"
+          },
+          "currency": {
+            "const": "USD",
+            "title": "Currency",
+            "type": "string"
+          },
+          "data_scope": {
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+          },
+          "deterministic_seed": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Deterministic Seed",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "initial_cash": {
+            "exclusiveMinimum": 0.0,
+            "title": "Initial Cash",
+            "type": "number"
+          },
+          "max_bars": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Max Bars",
+            "type": "integer"
+          },
+          "max_runs": {
+            "const": 1,
+            "title": "Max Runs",
+            "type": "integer"
+          },
+          "slippage_bps": {
+            "minimum": 0.0,
+            "title": "Slippage Bps",
+            "type": "number"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "candidate_payload_sha256",
+          "brief_payload_sha256",
+          "data_scope",
+          "initial_cash",
+          "currency",
+          "commission_per_order",
+          "slippage_bps",
+          "max_bars",
+          "deterministic_seed",
+          "max_runs",
+          "claim_scope"
+        ],
+        "title": "HumanProtocolProposalRequest",
+        "type": "object"
+      },
+      "HumanProtocolProposalResponse": {
+        "additionalProperties": false,
+        "description": "Immutable unapproved proposal identity for the separate human review surface.",
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "design_digest": {
+            "title": "Design Digest",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "limitations": {
+            "default": [
+              "One single-symbol exploratory baseline backtest; no independent confirmation, optimization or training/test split is claimed.",
+              "The proposal is unapproved. Human protocol approval and job submission are separate commands."
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "objective_id": {
+            "title": "Objective Id",
+            "type": "string"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "proposal_sha256": {
+            "title": "Proposal Sha256",
+            "type": "string"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "review_path": {
+            "title": "Review Path",
+            "type": "string"
+          },
+          "status": {
+            "const": "proposed",
+            "default": "proposed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "proposal_id",
+          "objective_id",
+          "proposal_sha256",
+          "design_digest",
+          "proposed_by",
+          "review_path",
+          "idempotent_replay"
+        ],
+        "title": "HumanProtocolProposalResponse",
+        "type": "object"
+      },
+      "HypothesisBriefHandoffContract": {
+        "additionalProperties": false,
+        "description": "Digest-pinned canonical handoff for the three registered downstream roles.",
+        "properties": {
+          "brief_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "brief_ref": {
+            "$ref": "#/components/schemas/NextDecisionArtifactReference"
+          },
+          "decision_rules": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Decision Rules",
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "target_roles": {
+            "items": {
+              "enum": [
+                "Data Agent",
+                "Strategy Engineering Agent",
+                "Evaluation Agent"
+              ],
+              "type": "string"
+            },
+            "title": "Target Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "brief_ref",
+          "brief_id",
+          "revision",
+          "target_roles",
+          "decision_rules"
+        ],
+        "title": "HypothesisBriefHandoffContract",
+        "type": "object"
+      },
+      "HypothesisBriefListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded latest revisions belonging to the authenticated scope owner.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisBriefResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "HypothesisBriefListResponse",
+        "type": "object"
+      },
+      "HypothesisBriefRecord": {
+        "additionalProperties": false,
+        "description": "Canonical revision with immutable identity and authenticated attribution.",
+        "properties": {
+          "actor": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Actor",
+            "type": "string"
+          },
+          "artifact_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "artifact_type": {
+            "const": "hypothesis_card",
+            "title": "Artifact Type",
+            "type": "string"
+          },
+          "assumptions": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "brief_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "data_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisDataRequirementContract"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Data Requirements",
+            "type": "array"
+          },
+          "decision_rules": {
+            "additionalProperties": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxProperties": 30,
+            "minProperties": 1,
+            "propertyNames": {
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "title": "Decision Rules",
+            "type": "object"
+          },
+          "expected_evidence": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Expected Evidence",
+            "type": "array"
+          },
+          "falsifier": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Falsifier",
+            "type": "string"
+          },
+          "mechanism": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Mechanism",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "requested_by": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Requested By",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "risk_intent": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Risk Intent",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/HypothesisScopeContract"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "proposed",
+              "accepted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy_intent": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Strategy Intent",
+            "type": "string"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "required": [
+          "brief_id",
+          "revision",
+          "question",
+          "mechanism",
+          "falsifier",
+          "scope",
+          "data_requirements",
+          "strategy_intent",
+          "risk_intent",
+          "expected_evidence",
+          "assumptions",
+          "decision_rules",
+          "status",
+          "artifact_type",
+          "artifact_id",
+          "requested_by",
+          "actor"
+        ],
+        "title": "HypothesisBriefRecord",
+        "type": "object"
+      },
+      "HypothesisBriefRequest": {
+        "additionalProperties": false,
+        "description": "One explicit immutable revision; the server supplies human attribution.\n\nA stable client-generated brief ID and revision identify retries. Acceptance\nrequires the explicit accepted status and never authorizes an experiment.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "brief_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Brief Id",
+            "type": "string"
+          },
+          "data_requirements": {
+            "items": {
+              "$ref": "#/components/schemas/HypothesisDataRequirementContract"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Data Requirements",
+            "type": "array"
+          },
+          "decision_rules": {
+            "additionalProperties": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxProperties": 30,
+            "minProperties": 1,
+            "propertyNames": {
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "title": "Decision Rules",
+            "type": "object"
+          },
+          "expected_evidence": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Expected Evidence",
+            "type": "array"
+          },
+          "falsifier": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Falsifier",
+            "type": "string"
+          },
+          "mechanism": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Mechanism",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "risk_intent": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Risk Intent",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/HypothesisScopeContract"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "proposed",
+              "accepted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy_intent": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Strategy Intent",
+            "type": "string"
+          },
+          "supersedes_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Id"
+          }
+        },
+        "required": [
+          "brief_id",
+          "revision",
+          "question",
+          "mechanism",
+          "falsifier",
+          "scope",
+          "data_requirements",
+          "strategy_intent",
+          "risk_intent",
+          "expected_evidence",
+          "assumptions",
+          "decision_rules",
+          "status"
+        ],
+        "title": "HypothesisBriefRequest",
+        "type": "object"
+      },
+      "HypothesisBriefResponse": {
+        "additionalProperties": false,
+        "description": "Persisted revision and canonical handoff; no execution authority is implied.",
+        "properties": {
+          "downstream_handoff": {
+            "$ref": "#/components/schemas/HypothesisBriefHandoffContract"
+          },
+          "hypothesis_brief": {
+            "$ref": "#/components/schemas/HypothesisBriefRecord"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hypothesis_brief",
+          "downstream_handoff"
+        ],
+        "title": "HypothesisBriefResponse",
+        "type": "object"
+      },
+      "HypothesisDataRequirementContract": {
+        "additionalProperties": false,
+        "description": "Bounded requirement for downstream Data, without claiming Data evidence.",
+        "properties": {
+          "asset_class": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Asset Class",
+            "type": "string"
+          },
+          "end": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "End",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "start": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbols",
+          "asset_class",
+          "timeframe",
+          "start",
+          "end"
+        ],
+        "title": "HypothesisDataRequirementContract",
+        "type": "object"
+      },
+      "HypothesisScopeContract": {
+        "additionalProperties": false,
+        "description": "Transport projection of the Research-owned intended universe and window.",
+        "properties": {
+          "asset_class": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "end": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "End",
+            "type": "string"
+          },
+          "excluded_symbols": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Excluded Symbols",
+            "type": "array"
+          },
+          "source_policy": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Policy"
+          },
+          "start": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "universe": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Universe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "universe",
+          "timeframe",
+          "start",
+          "end"
+        ],
+        "title": "HypothesisScopeContract",
+        "type": "object"
+      },
       "ImplementationLineage": {
         "additionalProperties": false,
         "description": "Exact admitted implementation and specification lineage for authoring.",
@@ -4183,6 +5536,7 @@
         "title": "InitialPositionInput",
         "type": "object"
       },
+      "JsonValue": {},
       "LivenessResponse": {
         "additionalProperties": false,
         "description": "Process-liveness response that makes no database or trading claim.",
@@ -5946,6 +7300,272 @@
         "title": "PreflightIssue",
         "type": "object"
       },
+      "ProtocolDecisionReceipt": {
+        "additionalProperties": false,
+        "description": "Durable decision on exactly one proposal without execution authority.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "approve",
+              "deny",
+              "revise"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_id": {
+            "title": "Decision Id",
+            "type": "string"
+          },
+          "operator_id": {
+            "title": "Operator Id",
+            "type": "string"
+          },
+          "pins": {
+            "$ref": "#/components/schemas/ProtocolReviewPins"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "protocol_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Id"
+          },
+          "protocol_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Sha256"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision_id",
+          "proposal_id",
+          "pins",
+          "decision",
+          "rationale",
+          "operator_id",
+          "decided_at",
+          "protocol_id",
+          "protocol_sha256"
+        ],
+        "title": "ProtocolDecisionReceipt",
+        "type": "object"
+      },
+      "ProtocolDecisionRequest": {
+        "additionalProperties": false,
+        "description": "An explicit owner decision; revision requests never carry replacement design.",
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "deny",
+              "revise"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "design_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Design Digest",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "proposal_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Proposal Sha256",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Rationale",
+            "type": "string"
+          },
+          "session_digest": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Digest"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "proposal_sha256",
+          "design_digest",
+          "idempotency_key",
+          "decision",
+          "rationale"
+        ],
+        "title": "ProtocolDecisionRequest",
+        "type": "object"
+      },
+      "ProtocolReviewPins": {
+        "additionalProperties": false,
+        "description": "Exact proposal and optional canonical session identity seen by the human.",
+        "properties": {
+          "design_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Design Digest",
+            "type": "string"
+          },
+          "proposal_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Proposal Sha256",
+            "type": "string"
+          },
+          "session_digest": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Digest"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "required": [
+          "proposal_sha256",
+          "design_digest"
+        ],
+        "title": "ProtocolReviewPins",
+        "type": "object"
+      },
+      "ProtocolReviewResponse": {
+        "additionalProperties": false,
+        "description": "Prospective design and immutable decision; referenced artifact bodies stay sealed.",
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProtocolDecisionReceipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "design": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Design",
+            "type": "object"
+          },
+          "limitations": {
+            "default": [
+              "Approval does not execute an experiment or establish scientific validity.",
+              "A revision request requires a new proposal and a separate human approval."
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "objective_id": {
+            "title": "Objective Id",
+            "type": "string"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "permitted_decisions": {
+            "default": [],
+            "items": {
+              "enum": [
+                "approve",
+                "deny",
+                "revise"
+              ],
+              "type": "string"
+            },
+            "title": "Permitted Decisions",
+            "type": "array"
+          },
+          "pins": {
+            "$ref": "#/components/schemas/ProtocolReviewPins"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "protocol_id": {
+            "title": "Protocol Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "objective_id",
+          "owner_id",
+          "pins",
+          "protocol_id",
+          "design"
+        ],
+        "title": "ProtocolReviewResponse",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "additionalProperties": false,
         "description": "Database readiness without trading-health or IAM claims.",
@@ -7273,6 +8893,127 @@
           "signal_name"
         ],
         "title": "SignalMarker",
+        "type": "object"
+      },
+      "StrategyCandidateResponse": {
+        "additionalProperties": false,
+        "description": "Verified candidate lineage without execution or promotion authority.",
+        "properties": {
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "brief": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "catalogue_comparison": {
+            "additionalProperties": true,
+            "title": "Catalogue Comparison",
+            "type": "object"
+          },
+          "construction_decision": {
+            "enum": [
+              "exact_reuse",
+              "bounded_adaptation",
+              "new_authorship"
+            ],
+            "title": "Construction Decision",
+            "type": "string"
+          },
+          "data_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateArtifactEvidence"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Data Evidence",
+            "type": "array"
+          },
+          "execution_authorized": {
+            "const": false,
+            "default": false,
+            "title": "Execution Authorized",
+            "type": "boolean"
+          },
+          "implementation_validations": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateArtifactEvidence"
+            },
+            "maxItems": 33,
+            "minItems": 1,
+            "title": "Implementation Validations",
+            "type": "array"
+          },
+          "implementations": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateArtifactEvidence"
+            },
+            "maxItems": 33,
+            "minItems": 1,
+            "title": "Implementations",
+            "type": "array"
+          },
+          "limitations": {
+            "default": [
+              "Implementation admission is not experimental evidence or permission to execute",
+              "Candidate creation, protocol approval and execution require separate commands"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "next_decision": {
+            "title": "Next Decision",
+            "type": "string"
+          },
+          "risk_stack_specification": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          },
+          "risk_validation": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          },
+          "status": {
+            "const": "admitted",
+            "title": "Status",
+            "type": "string"
+          },
+          "strategy_specification": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          },
+          "strategy_validation": {
+            "$ref": "#/components/schemas/CandidateArtifactEvidence"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "status",
+          "candidate",
+          "brief",
+          "data_evidence",
+          "strategy_specification",
+          "strategy_validation",
+          "risk_stack_specification",
+          "risk_validation",
+          "implementations",
+          "implementation_validations",
+          "catalogue_comparison",
+          "construction_decision",
+          "next_decision"
+        ],
+        "title": "StrategyCandidateResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -9140,6 +10881,315 @@
         ]
       }
     },
+    "/api/hypothesis-briefs": {
+      "get": {
+        "description": "List the authenticated owner's latest revisions in the configured scope.",
+        "operationId": "list_hypothesis_briefs_api_hypothesis_briefs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HypothesisBriefListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Hypothesis Briefs",
+        "tags": [
+          "hypothesis-briefs"
+        ]
+      },
+      "post": {
+        "description": "Create or append one immutable revision; exact retries return the original.",
+        "operationId": "create_hypothesis_brief_api_hypothesis_briefs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HypothesisBriefRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HypothesisBriefResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Hypothesis Brief",
+        "tags": [
+          "hypothesis-briefs"
+        ]
+      }
+    },
+    "/api/hypothesis-briefs/{brief_id}": {
+      "get": {
+        "description": "Reopen one exact immutable revision or the latest owner-visible revision.",
+        "operationId": "get_hypothesis_brief_api_hypothesis_briefs__brief_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brief_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Brief Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HypothesisBriefResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Hypothesis Brief",
+        "tags": [
+          "hypothesis-briefs"
+        ]
+      }
+    },
     "/api/market-data/bars": {
       "get": {
         "description": "Return bounded OHLCV observations ordered from earliest to latest.",
@@ -9823,6 +11873,206 @@
         ]
       }
     },
+    "/api/protocol-proposals/{proposal_id}": {
+      "get": {
+        "description": "Read one exact owner proposal without expanding protected artifact payloads.",
+        "operationId": "get_protocol_review_api_protocol_proposals__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolReviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Protocol Review",
+        "tags": [
+          "protocol-review"
+        ]
+      }
+    },
+    "/api/protocol-proposals/{proposal_id}/decisions": {
+      "post": {
+        "description": "Retain an explicit approve, deny or revision request; never start execution.",
+        "operationId": "decide_protocol_api_protocol_proposals__proposal_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtocolDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProtocolDecisionReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Decide Protocol",
+        "tags": [
+          "protocol-review"
+        ]
+      }
+    },
     "/api/runs/{run_id}": {
       "get": {
         "description": "Return a backtest run and its published evidence sections.",
@@ -10435,6 +12685,797 @@
         "summary": "Risk Decisions",
         "tags": [
           "resources"
+        ]
+      }
+    },
+    "/api/strategy-candidates": {
+      "post": {
+        "description": "Create an inspectable candidate from a reviewed comparison without executing it.",
+        "operationId": "create_candidate_api_strategy_candidates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateCreateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Candidate",
+        "tags": [
+          "strategy-candidates"
+        ]
+      }
+    },
+    "/api/strategy-candidates/comparisons": {
+      "post": {
+        "description": "Retain bounded compatibility evidence for the exact human-selected inputs.",
+        "operationId": "compare_candidate_api_strategy_candidates_comparisons_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateComparisonRequest-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateComparisonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Compare Candidate",
+        "tags": [
+          "strategy-candidates"
+        ]
+      }
+    },
+    "/api/strategy-candidates/comparisons/{comparison_id}": {
+      "get": {
+        "description": "Reopen one retained comparison and refuse stale or substituted evidence.",
+        "operationId": "get_candidate_comparison_api_strategy_candidates_comparisons__comparison_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comparison_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Comparison Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateComparisonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Candidate Comparison",
+        "tags": [
+          "strategy-candidates"
+        ]
+      }
+    },
+    "/api/strategy-candidates/implementations": {
+      "get": {
+        "description": "Discover exact admitted choices; excluded versions remain explicit and unselectable.",
+        "operationId": "get_candidate_implementations_api_strategy_candidates_implementations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "strategy",
+              "enum": [
+                "strategy",
+                "risk_manager"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateImplementationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Candidate Implementations",
+        "tags": [
+          "strategy-candidates"
+        ]
+      }
+    },
+    "/api/strategy-candidates/{candidate_id}": {
+      "get": {
+        "description": "Inspect one exact candidate; missing or altered lineage never grants authority.",
+        "operationId": "get_strategy_candidate_api_strategy_candidates__candidate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyCandidateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Strategy Candidate",
+        "tags": [
+          "strategy-candidates"
+        ]
+      }
+    },
+    "/api/strategy-candidates/{candidate_id}/executions": {
+      "post": {
+        "description": "Admit one exact approved proposal; retries retain the canonical job identity.",
+        "operationId": "submit_candidate_execution_api_strategy_candidates__candidate_id__executions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateExecutionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateExecutionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Submit Candidate Execution",
+        "tags": [
+          "candidate-execution"
+        ]
+      }
+    },
+    "/api/strategy-candidates/{candidate_id}/executions/{job_id}": {
+      "get": {
+        "description": "Read the existing canonical lifecycle without admitting another job.",
+        "operationId": "get_candidate_execution_api_strategy_candidates__candidate_id__executions__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateExecutionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Candidate Execution",
+        "tags": [
+          "candidate-execution"
+        ]
+      }
+    },
+    "/api/strategy-candidates/{candidate_id}/protocol-proposals": {
+      "post": {
+        "description": "Create only an unapproved exploratory protocol from exact accepted candidate evidence.",
+        "operationId": "create_human_protocol_proposal_api_strategy_candidates__candidate_id__protocol_proposals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HumanProtocolProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HumanProtocolProposalResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Human Protocol Proposal",
+        "tags": [
+          "protocol-proposals"
         ]
       }
     },

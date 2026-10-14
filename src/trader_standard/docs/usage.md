@@ -45,3 +45,10 @@ material defaults or parameter interpretation is a versioned strategy change; do
 Application-owned custom implementations may depend on `trader` interfaces directly. Agent-authored candidates use the
 isolated coding and admission boundary documented by `trader_research` and exposed by `trader_mcp`. Code retrieved from
 the implementation catalogue remains untrusted until its exact version is admitted.
+
+The maintained Bollinger path is exercised through actual Console browser authoring, a separate worker and persisted
+runtime evidence by `tests/cross_package/workflows/test_console_backtest_qualification.py`. Synthetic eight-cycle runs
+cover normal orders, no trades and risk blocks; additional declared core-pipeline fixtures verify transformation and
+ordered early rejection. Those fixtures do not add selectable catalogue profiles. Internal broker rejection remains
+a distinct outcome. The separate manual Research campaign admits a wrapper around the maintained Bollinger factory,
+then creates the human question/candidate/proposal/approval through the UI before executing it.
