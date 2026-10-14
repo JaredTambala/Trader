@@ -29,6 +29,24 @@ the implementation is part of the last controlled release. These distinctions ar
 
 ## Executive State
 
+### Human workflow qualification boundary
+
+The current Console agent routes read and control an existing session; their command set is inspect, interrupt,
+resume and cancel. Canonical session creation/start exists below the Console but has no human Console creation/start
+surface. Research hypothesis briefs and candidate handoffs have canonical services and deterministic evidence, but
+the Console does not yet expose their authoring and candidate-to-experiment workflow. Its maintained-catalogue
+backtest executor is a distinct path. Prospective experiment approval and paper-admission creation also lack their
+human Console entry points; paper controls require an admission ID supplied from elsewhere. These missing entry and
+handoff boundaries prevent treating the component proofs as complete human journeys.
+
+The retained paper incident campaign uses internal paper and bounded broker collaborators; it does not qualify the
+external Alpaca paper service. The bounded single-backtest Evaluation and robustness contracts keep statistical
+assessment unavailable. Product-journey acceptance therefore requires explicit human workflow evidence, the applicable
+real-model gates, and claim-appropriate scientific evidence. The
+[journey-completion audit](https://app.notion.com/p/3f9e5fade831815ea79df1ce000e5871) owns the remaining Notion task map.
+
+### Implemented research foundation
+
 Trader currently provides a strong deterministic research control plane:
 
 ```text

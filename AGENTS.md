@@ -203,6 +203,11 @@ Use the narrowest checks that prove the change, then broaden when shared surface
 
 ## Before Final Response
 
+Lead completion reports with the product outcome for Jared as Product Owner: name the user journey or requirement,
+explain what the work now enables him to do or trust, and identify the remaining limitation. For foundational work,
+name the downstream user outcome it unlocks. Test counts and closed tickets support that explanation; they are not
+a substitute for product value. If the work has no defensible connection to a user outcome, flag that before starting.
+
 Confirm and report:
 
 - The Notion work item and roadmap initiative were checked and updated, or why that was not applicable or possible.

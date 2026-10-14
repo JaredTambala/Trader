@@ -48,6 +48,25 @@ deterministic evidence already delivered.
 
 ## Candidate user journeys
 
+The 14 October 2026 [journey-completion audit](https://app.notion.com/p/3f9e5fade831815ea79df1ce000e5871)
+maps the remaining acceptance to atomic Notion work items, including prerequisites outside the agent integration
+tranche. The dated audits below retain their narrower evidence boundaries; a delivered service or test fixture does
+not establish that Jared can complete the corresponding journey through the Console.
+
+At the audited implementation, the Console operates an existing research session but cannot create or start one.
+Canonical hypothesis briefs and strategy candidate handoffs exist in Research, while Console brief authoring,
+candidate construction/review and candidate-to-approved-experiment commands remain missing. The maintained-catalogue
+backtest authoring path must not be mistaken for execution of an arbitrary admitted candidate. Prospective protocol
+review and approval also need an explicit human Console surface. Paper controls consume an existing admission ID;
+creating that admission through the Console and qualifying the actual browser/worker/runtime path remain separate.
+
+The bounded single-backtest review contracts assess an observed-return floor and fixed-path fee sensitivity. Both
+retain statistical status as `not_assessed`; they do not satisfy a claim about significance, general robustness or
+walk-forward performance. The next statistical claim and its evidence standard require an explicit bounded decision.
+The failed real-model gate, external broker qualification and the professional case-study outcome likewise remain
+distinct from deterministic integration. Notion owns the task inventory, dependencies and delivery status; this
+document continues to own the intended human outcomes. The audit does not constitute human acceptance of this draft.
+
 The UJ records below are product features expressed as user journeys. Each feature defines an actor, trigger, behavior,
 outcome, failure path, and evidence needed to judge whether the product serves the human purpose. Delivery slices implement
 these features, but their planning records and status do not redefine the product intent.

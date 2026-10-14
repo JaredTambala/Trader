@@ -79,6 +79,11 @@ the report show the reason.
 
 ## Track contract
 
+Completion reports begin with the user outcome and explain what Jared can now do or trust as Product Owner. Name the
+journey and requirement, the evidence supporting the change, and the remaining limitation. Foundational work names
+the next user-facing capability it enables. Passing tests, commits and closed tickets support the explanation; they
+do not by themselves establish product value or completion of a journey.
+
 Every work item records seven things:
 
 - **User outcome** — what the human should be able to do or decide.
