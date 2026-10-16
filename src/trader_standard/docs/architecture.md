@@ -53,10 +53,11 @@ under `tests/trader/` even when a standard implementation is a convenient collab
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
-`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
-execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
-history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. Completed-information cutoffs are enforced; programme-specific session eligibility still belongs to the supplied study.
+`FeatureProvider.build(context=...)` receives a closed `DecisionContext`. The host binding materializes the declared
+lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
+or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
+The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
+the study's responsibility; custom providers must migrate to the context signature.
 
 The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
 PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,

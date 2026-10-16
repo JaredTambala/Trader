@@ -8,6 +8,7 @@ execution, or persistence side effects.
 from __future__ import annotations
 
 from trader_research.foundation.artifacts import SCHEMA_VERSION
+from .bundles import PythonSourceBundle
 
 from collections.abc import Mapping as MappingABC, Sequence as SequenceABC
 from dataclasses import dataclass, field
@@ -352,12 +353,17 @@ def _normalize_runtime_requirements(
     value: Mapping[str, Any],
 ) -> dict[str, Any]:
     payload = _mapping(value, "runtime_requirements")
-    unknown = sorted(set(payload).difference({"prediction_requirements"}))
+    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle"}))
     if unknown:
         raise ValueError(f"unknown runtime_requirements fields: {unknown}")
+    bundle = payload.get("python_bundle")
+    if bundle is not None:
+        if implementation_kind not in {"strategy", "risk_manager"}:
+            raise ValueError("Python bundles are supported for strategy and risk_manager implementations")
+        payload["python_bundle"] = PythonSourceBundle.from_dict(bundle).to_dict()
     raw_requirements = payload.get("prediction_requirements")
     if raw_requirements is None:
-        return {}
+        return payload
     if implementation_kind != "strategy":
         raise ValueError("prediction_requirements are only valid for strategy implementations")
     if not isinstance(raw_requirements, SequenceABC) or isinstance(raw_requirements, (str, bytes)):
@@ -406,7 +412,7 @@ def _normalize_runtime_requirements(
         )
     if not requirements:
         raise ValueError("prediction_requirements cannot be empty when supplied")
-    return {"prediction_requirements": sorted(requirements, key=lambda item: item["name"])}
+    return {**payload, "prediction_requirements": sorted(requirements, key=lambda item: item["name"])}
 
 
 def _required_strings(value: Any, label: str) -> tuple[str, ...]:

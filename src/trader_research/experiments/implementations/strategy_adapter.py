@@ -1,0 +1,170 @@
+"""Host-owned bridge from closed research decisions to core execution.
+
+The adapter alone receives the mutable account/store. User callbacks receive
+materialized values; no store facade or compatibility translation is exposed.
+"""
+
+from datetime import datetime
+from typing import Mapping, Sequence
+
+from trader.event_store import EventStore
+from trader.market_data import RecentBarReader
+from trader.market_data.recent_bars import StoredRecentBarReader
+from trader.portfolio import Portfolio, PortfolioState
+from trader.strategies import DecisionStrategy, Strategy, materialize_decision_context
+
+
+class ResearchStrategyAdapter(Strategy):
+    """Own one freshly constructed decision strategy for exactly one run."""
+
+    def __init__(
+        self,
+        strategy: DecisionStrategy,
+        *,
+        symbols: Sequence[str],
+        asset_class: str,
+        timeframe: str,
+    ) -> None:
+        """Bind fixed scope; reject implicit reuse or restored object state."""
+        self._strategy = strategy
+        self._symbols = tuple(str(symbol).strip().upper() for symbol in symbols)
+        if (
+            not self._symbols
+            or any(not symbol for symbol in self._symbols)
+            or len(set(self._symbols)) != len(self._symbols)
+        ):
+            raise ValueError("Research symbols must be nonempty and unique")
+        self._asset_class = asset_class
+        self._timeframe = timeframe
+        self._run_id: str | None = None
+        if strategy.decision_scope not in {"per_symbol", "universe_snapshot"}:
+            raise ValueError("Unsupported research decision scope")
+
+    @property
+    def strategy_id(self) -> str:
+        """Return the user-defined identity."""
+        return self._strategy.strategy_id
+
+    @property
+    def decision_scope(self) -> str:
+        """Return the declared decision scope."""
+        return self._strategy.decision_scope
+
+    @property
+    def required_lookback(self) -> int:
+        """Return the declared materialized window size."""
+        return self._strategy.required_lookback
+
+    def generate_orders(
+        self,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+    ) -> Sequence[Mapping[str, object]]:
+        """Use the host's stored completed-bar adapter outside retained replay."""
+        return self.generate_orders_with_recent_bar_reader(
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+            recent_bar_reader=None,
+        )
+
+    def generate_orders_with_recent_bar_reader(
+        self,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+        recent_bar_reader: RecentBarReader | None,
+    ) -> Sequence[Mapping[str, object]]:
+        """Evaluate the complete configured scope through closed user inputs."""
+        return self._decide(
+            run_id,
+            decision_ts,
+            event_store,
+            portfolio,
+            recent_bar_reader,
+            self._symbols,
+        )
+
+    def generate_orders_for_symbol(
+        self,
+        symbol: str,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+    ) -> Sequence[Mapping[str, object]]:
+        """Keep stored-data calls scoped before evaluation, not after it."""
+        return self.generate_orders_for_symbol_with_recent_bar_reader(
+            symbol,
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+            recent_bar_reader=None,
+        )
+
+    def generate_orders_for_symbol_with_recent_bar_reader(
+        self,
+        symbol: str,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+        recent_bar_reader: RecentBarReader | None,
+    ) -> Sequence[Mapping[str, object]]:
+        """Evaluate only the requested symbol, not a batch followed by filtering."""
+        if self.decision_scope != "per_symbol":
+            raise ValueError("Universe research decisions require the complete scope")
+        symbol = str(symbol).strip().upper()
+        if symbol not in self._symbols:
+            raise ValueError("Symbol is outside the research strategy scope")
+        return self._decide(
+            run_id, decision_ts, event_store, portfolio, recent_bar_reader, (symbol,)
+        )
+
+    def _decide(
+        self,
+        run_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+        reader: RecentBarReader | None,
+        symbols: Sequence[str],
+    ) -> Sequence[Mapping[str, object]]:
+        if self._run_id is not None and self._run_id != run_id:
+            raise ValueError(
+                "Research strategy instance cannot cross runs; construct a fresh instance and replay"
+            )
+        self._run_id = run_id
+        context = materialize_decision_context(
+            decision_ts=decision_ts,
+            symbols=symbols,
+            asset_class=self._asset_class,
+            timeframe=self._timeframe,
+            lookback=self.required_lookback,
+            reader=reader or StoredRecentBarReader(event_store),
+            account=PortfolioState(portfolio.positions, portfolio.cash_balance),
+        )
+        orders = tuple(dict(order) for order in self._strategy.decide(context))
+        if any(
+            str(order.get("symbol", "")).strip().upper() not in context.symbols
+            for order in orders
+        ):
+            raise ValueError(
+                "Research strategy returned an order outside its decision scope"
+            )
+        return orders

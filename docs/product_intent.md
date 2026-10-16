@@ -101,7 +101,11 @@ and reconcile its costs and subsequent account return using computed evidence.
 He can then run the declared robustness comparisons, inspect forecast quality and portfolio economics with their
 uncertainty, record a supported reject/refine/continue decision, and reopen or reproduce the study. The workflow must
 not require temporary execution scripts, seeded research approvals, handwritten artifact-lineage JSON or assistant-only
-preparation. Rejection, economic unviability and unresolved evidence are legitimate conclusions. These acceptance
+preparation. Researcher-authored Python modules and notebooks using supported APIs are first-class product inputs,
+not prohibited preparation. A researcher may author strategy, feature, risk and allocator code in an IDE with qualified
+scientific libraries; novel ideas must not require catalogue registration, an LLM or core-platform changes. Trader owns
+bounded point-in-time inputs, validated outputs, reproducible code/environment identity and inspectable execution.
+The Console must select and review those admitted revisions; it need not be the code editor. Rejection, economic unviability and unresolved evidence are legitimate conclusions. These acceptance
 conditions describe the intended product; [Product State](product_state.md#equity-programme-qualification-boundary)
 records what is currently available and what remains unqualified.
 

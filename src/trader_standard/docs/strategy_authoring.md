@@ -105,3 +105,11 @@ SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying
 The event writer rejects tuple observations before any write. Custom observations without display metadata are
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
+
+## Researcher-written modules through admission
+
+Trusted local wrappers remain useful. For canonical custom-code admission, implement core `DecisionStrategy.decide`
+with closed `DecisionContext` inputs, rather than a raw-store `Strategy` subclass. The
+[research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
+Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
+Maintained strategies remain host adapters; their availability does not grant custom code storage authority.

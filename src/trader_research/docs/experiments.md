@@ -226,3 +226,22 @@ E5→E6 and E8 comparisons can now replay the same forecast stream through diffe
 can reuse it for forecast studies, and E4 only for calibrated return forecasts. E2/E3 do not need invented forecasts.
 A target producer can read its exact decision batch and return contributions to `TargetRebalanceStrategy`; account
 netting/risk/execution remain in that normal runtime. No new agent, model trainer or alternate execution engine exists.
+
+## Reproducible custom Python modules
+
+Use `PythonSourceBundle` and `capture_python_environment` from `trader_research.experiments.implementations` for
+researcher-written strategies and risk managers. Register through the existing kind-specific service with
+`runtime_requirements={"python_bundle": bundle.to_dict()}` and `source_code` equal to the declared entry module.
+The existing `factory_name`, parameter schema and specification parameters remain authoritative; the bundle also pins
+named random seeds. Strategies receive a `seeds` factory argument when declared. No catalogue entry or platform edit
+is needed for each idea. Supply scientific packages in the execution environment before capture; Trader never installs
+dependencies during a run. This qualified profile uses NumPy, pandas and SciPy and records all installed versions.
+
+Validation checks every module and exercises the normal kind-specific fixture. Execution verifies the same environment
+and code identity before importing any bundle source. Modified helper source or dependency locks produce new identities;
+a missing/changed installed environment fails explicitly. Reopen canonical implementation and validation references,
+not a mutable source directory. Helper module state is fresh for each constructed run/trial. Fresh-process source and
+numerical execution checks live in `tests/trader_research/experiments/test_python_bundles.py`.
+
+Admission fixtures are engineering checks, not E1 scientific acceptance. Follow the [custom Python tutorial](tutorial.md#author-a-custom-python-strategy)
+for the user-code boundary; managed isolation and the complete E1 study are not yet qualified.

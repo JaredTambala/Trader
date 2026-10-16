@@ -25,9 +25,9 @@ from trader_research.experiments import (
 from trader_research.foundation.artifacts import InMemoryResearchArtifactStore
 
 STRATEGY_SOURCE = """
-from trader.strategies import Strategy
+from trader.strategies import DecisionStrategy
 
-class EmptyStrategy(Strategy):
+class EmptyStrategy(DecisionStrategy):
     def __init__(self, period=2):
         self.period = period
 
@@ -35,7 +35,7 @@ class EmptyStrategy(Strategy):
     def strategy_id(self):
         return "empty"
 
-    def generate_orders(self, **kwargs):
+    def decide(self, context):
         return ()
 
 def build_strategy(period=2, **kwargs):

@@ -5,6 +5,7 @@ objective admission. Registration records supplied source; validation performs
 the safety, interface, and bounded fixture checks required before execution.
 """
 
+from .bundles import PythonSourceBundle, capture_python_environment
 from .domain import (
     ImplementationVersion,
     build_implementation_version,
@@ -39,6 +40,7 @@ from .templates import (
 )
 
 __all__ = [
+    "PythonSourceBundle", "capture_python_environment",
     "ImplementationVersion",
     "ImplementationComparisonRequest",
     "ImplementationSearchRequest",

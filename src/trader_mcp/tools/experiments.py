@@ -393,6 +393,11 @@ def register_research_tools(
                 "Supply exactly one of source_code or candidate_package_id.",
                 SideEffect.LOCAL_MUTATING,
             )
+        if package_id and (runtime_requirements or {}).get("python_bundle") is not None:
+            return _blocked(command, "candidate_bundle_not_supported",
+                            "Retained candidate packages currently bind one source file; "
+                            "additional Python bundle modules require direct human registration.",
+                            SideEffect.LOCAL_MUTATING)
         resolved_metadata = dict(metadata or {})
         if package_id:
             if coding_workspace_service_provider is None:

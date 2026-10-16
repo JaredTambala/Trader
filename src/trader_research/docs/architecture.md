@@ -385,3 +385,27 @@ The E1–E8 extension campaign composes these Data/Experiments services with cor
 strategies. It verifies real PostgreSQL/fresh-process evidence without adding Research dependencies to core or routing
 human library consumers through agents. Generic data/model service availability and fitted scientific qualification
 remain distinct dimensions.
+
+## Custom Python input and source boundary
+
+Core owns `DecisionContext` and `DecisionStrategy`. Research's `ResearchStrategyAdapter` owns invocation against one
+run, materializes immutable account/history values and returns candidate intents to the ordinary core risk/execution
+path. Custom raw-store Strategy subclasses are rejected at admission. Exact maintained host adapters are a separate
+trusted implementation path. Features use the same closed context; core never imports research.
+
+`implementations.PythonSourceBundle` extends canonical `runtime_requirements.python_bundle` with plain sibling Python
+modules, an explicit entry module, environment lock and named seeds. The ordinary source field must equal the entry
+module. All modules enter the canonical implementation identity and static admission checks; the loader uses a fresh
+private import cache per instantiation. No helper modules are installed or left in `sys.modules`. Validation and
+execution both verify the exact environment. Registration itself only retains code; it does not execute it.
+
+The lock records all installed distributions, Python/platform identity and a digest of installed Trader Python source,
+including editable checkouts. Consequently even a Trader code change requires deliberate readmission. This bounded
+profile supports NumPy, pandas and SciPy with absolute sibling-module imports; nested packages and runtime dependency
+installation are unsupported. Seeds are passed to strategy factories explicitly; authors must use local seeded random
+generators. Pinning a seed is not a claim that arbitrary user code is deterministic.
+
+This is still in-process execution, with no OS isolation or resource supervisor claim. The future isolated worker must
+consume these same closed inputs and retained identities. Research-agent retained packages still authorize one source
+file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
+a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.

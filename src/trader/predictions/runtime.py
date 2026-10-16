@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 import json
 from typing import Mapping, Protocol, Sequence
 
 from trader.event_store import EventStore
-from trader.market_data.recent_bars import RecentBarReader
+from trader.market_data.recent_bars import RecentBarReader, StoredRecentBarReader
+from trader.strategies.decision import materialize_decision_context
 
 from .domain import (
     DECISION_SCOPES,
@@ -98,17 +99,23 @@ class RuntimePredictionBinding:
         recent_bar_reader: RecentBarReader | None = None,
     ) -> PredictionDecision:
         """Build features, predict, record bounded evidence, and map strategy inputs."""
+        decision_ts = (
+            decision_ts.replace(tzinfo=timezone.utc)
+            if decision_ts.tzinfo is None
+            else decision_ts.astimezone(timezone.utc)
+        )
         requested_symbols = tuple(str(item).strip().upper() for item in (symbols or self.symbols) if str(item).strip())
         if self.decision_scope == "universe_snapshot" and requested_symbols != self.symbols:
             raise PredictionRuntimeError("universe_snapshot inference requires the complete ordered symbol universe")
-        feature_batch = self.feature_provider.build(
+        context = materialize_decision_context(
             decision_ts=decision_ts,
             symbols=requested_symbols,
             asset_class=self.asset_class,
             timeframe=self.timeframe,
-            event_store=event_store,
-            recent_bar_reader=recent_bar_reader,
+            reader=recent_bar_reader or StoredRecentBarReader(event_store),
+            lookback=self.required_lookback,
         )
+        feature_batch = self.feature_provider.build(context=context)
         request = PredictionRequest(
             run_id=run_id,
             cycle_id=cycle_id,
@@ -118,7 +125,7 @@ class RuntimePredictionBinding:
         )
         prediction_batch: PredictionBatch | None = None
         try:
-            self._validate_feature_batch(feature_batch, requested_symbols)
+            self._validate_feature_batch(feature_batch, requested_symbols, decision_ts)
             prediction_batch = self.predictor.predict(request)
             self._validate_prediction_batch(prediction_batch, feature_batch)
         except Exception as exc:
@@ -152,13 +159,20 @@ class RuntimePredictionBinding:
             mapper_parameters=dict(self.mapper.parameters),
         )
 
-    def _validate_feature_batch(self, batch: FeatureBatch, symbols: Sequence[str]) -> None:
+    def _validate_feature_batch(
+        self, batch: FeatureBatch, symbols: Sequence[str], decision_ts: datetime
+    ) -> None:
         if batch.feature_set_id != self.feature_provider.feature_set_id:
             raise PredictionRuntimeError("feature provider returned a different feature_set_id")
         if batch.feature_set_digest != self.feature_provider.feature_set_digest:
             raise PredictionRuntimeError("feature provider returned a different feature_set_digest")
         if batch.decision_ts is None:
             raise PredictionRuntimeError("feature batch decision timestamp is missing")
+        if batch.decision_ts != decision_ts:
+            raise PredictionRuntimeError(
+                "feature batch decision timestamp does not match requested decision: "
+                f"requested={decision_ts.isoformat()}, returned={batch.decision_ts.isoformat()}"
+            )
         if self.policy.require_complete_universe and tuple(batch.symbols) != tuple(symbols):
             raise PredictionRuntimeError("feature batch does not cover the complete requested universe")
         if batch.missing_features:

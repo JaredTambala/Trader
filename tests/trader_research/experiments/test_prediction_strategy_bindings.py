@@ -24,10 +24,10 @@ from trader_standard.predictions import MaintainedPredictionMapperCatalog
 
 
 MODEL_STRATEGY_SOURCE = """
-from trader.strategies import Strategy
+from trader.strategies import DecisionStrategy
 
 
-class FixtureModelStrategy(Strategy):
+class FixtureModelStrategy(DecisionStrategy):
     def __init__(self, *, prediction_bindings):
         self.prediction_bindings = tuple(prediction_bindings)
 
@@ -35,7 +35,7 @@ class FixtureModelStrategy(Strategy):
     def strategy_id(self):
         return "fixture_model_strategy:1"
 
-    def generate_orders(self, **kwargs):
+    def decide(self, context):
         return []
 
 

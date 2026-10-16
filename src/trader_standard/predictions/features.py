@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 import math
 from typing import Any, Mapping, Sequence
 
-from trader.event_store import EventStore
-from trader.market_data.recent_bars import RecentBarReader
+from trader.market_data import RecentBarRequest
+from trader.strategies.decision import DecisionContext
 from trader.predictions import FeatureBatch, FeatureColumn, FeatureRow
 from trader.signals import Bar
-from trader_standard.bar_signals import fetch_recent_bars
 
 
 class BarFeatureProvider:
@@ -34,29 +32,16 @@ class BarFeatureProvider:
         self._schema = tuple(_normalize_feature(item) for item in raw_schema)
         self.required_lookback = max(_feature_lookback(item) for item in self._schema)
 
-    def build(
-        self,
-        *,
-        decision_ts: datetime,
-        symbols: Sequence[str],
-        asset_class: str,
-        timeframe: str,
-        event_store: EventStore,
-        recent_bar_reader: RecentBarReader | None = None,
-    ) -> FeatureBatch:
-        """Read only bars available by the decision timestamp and build one row per symbol."""
+    def build(self, *, context: DecisionContext) -> FeatureBatch:
+        """Build rows from the host-materialized completed-information windows."""
+        decision_ts = context.decision_ts
+        symbols = context.symbols
         rows: list[FeatureRow] = []
         missing: list[str] = []
         for symbol in symbols:
-            bars = fetch_recent_bars(
-                event_store,
-                asset_class=asset_class,
-                symbol=symbol,
-                timeframe=timeframe,
-                limit=self.required_lookback,
-                as_of_ts=decision_ts,
-                recent_bar_reader=recent_bar_reader,
-            )
+            bars = context.read(RecentBarRequest(
+                symbol, context.asset_class, context.timeframe, decision_ts, self.required_lookback,
+            ))
             if len(bars) < self.required_lookback:
                 missing.extend(f"{symbol}:{item['name']}" for item in self._schema)
                 continue

@@ -117,11 +117,12 @@ summary metrics from the same run evidence.
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
-`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
-execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
-history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. This does not yet
-change timestamp-based availability into programme-specific completed-bar/session eligibility.
+`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
+adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
+to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
+symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
+instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.
 
 The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
 PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,

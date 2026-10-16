@@ -122,3 +122,7 @@ pretending engineering fixtures are validated forecasters.
 The integrated [E1–E8 profile matrix](../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) demonstrates
 these services with actual runtime and retained/replayed PostgreSQL evidence. Study-specific estimators, historical
 readiness, scientific robustness and Console authoring remain explicit subsequent work.
+
+Custom Python is a first-class research authoring interface. The [authoring tutorial](docs/tutorial.md#author-a-custom-python-strategy)
+covers closed decision inputs and immutable multi-module bundles with pinned numerical environments. These engineering
+contracts support the E1 author–validate–run journey; OS isolation and the complete scientific campaign remain separate.

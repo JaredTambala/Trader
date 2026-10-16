@@ -9,12 +9,14 @@ Non-goals: Loading MLflow models, feature engineering, strategy profitability, p
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
 import pytest
 
 from trader.event_store import EventStore
+from trader.strategies import DecisionContext
 from trader.predictions import (
     FeatureBatch,
     FeatureColumn,
@@ -51,17 +53,9 @@ class FixtureFeatureProvider:
     required_lookback = 2
     decision_scope = "universe_snapshot"
 
-    def build(
-        self,
-        *,
-        decision_ts: datetime,
-        symbols: Sequence[str],
-        asset_class: str,
-        timeframe: str,
-        event_store: EventStore,
-        recent_bar_reader=None,
-    ) -> FeatureBatch:
-        del asset_class, timeframe, event_store
+    def build(self, *, context) -> FeatureBatch:
+        decision_ts = context.decision_ts
+        symbols = context.symbols
         return FeatureBatch.build(
             feature_set_id=self.feature_set_id,
             feature_set_digest=self.feature_set_digest,
@@ -236,20 +230,9 @@ def test_feature_batch_hash_covers_ordered_point_in_time_values() -> None:
     """Ensure feature identity changes with ordered values, timing, or availability evidence."""
     provider = FixtureFeatureProvider()
 
-    first = provider.build(
-        decision_ts=NOW,
-        symbols=("AAA", "BBB"),
-        asset_class="stocks",
-        timeframe="1Min",
-        event_store=RecordingStore(),
-    )
-    second = provider.build(
-        decision_ts=NOW,
-        symbols=("BBB", "AAA"),
-        asset_class="stocks",
-        timeframe="1Min",
-        event_store=RecordingStore(),
-    )
+    context = DecisionContext(NOW, ("AAA", "BBB"), "stocks", "1Min", None, {}, 2)
+    first = provider.build(context=context)
+    second = provider.build(context=replace(context, symbols=("BBB", "AAA")))
 
     assert first.input_hash.startswith("sha256:")
     assert first.input_hash != second.input_hash

@@ -1319,3 +1319,17 @@ Independent account qualification now checks eleven manual long/short/action/net
 liquidation examples using a separate Decimal ledger reconstruction. Actual PostgreSQL journals and snapshots are
 reopened in a fresh process, with deterministic reexecution checked against economic identities. This supplies an
 accounting foundation for E1–E8; it does not qualify their estimators, full historical datasets or Console workflows.
+
+### Custom Python authoring boundary
+
+Custom feature providers now consume closed decision contexts with materialized completed-bar windows; returned
+feature clocks must equal the requested decision instant. Admitted custom strategies implement `DecisionStrategy`,
+receive immutable account/history values and use fresh instances per run. Raw-store custom Strategy callbacks are
+rejected in admission; trusted local host interfaces and exact maintained strategies remain available. Arbitrary target
+producer callbacks remain on the trusted local path pending a qualified portfolio bridge.
+
+Research registration accepts immutable sibling-module Python bundles and a captured numerical environment. Validation
+and execution check the same code/environment identity; helper imports use fresh per-trial module state. NumPy, pandas
+and SciPy are supported when installed and pinned; no runtime installation occurs. These are in-process contracts,
+not OS isolation or resource enforcement. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
+its scientific evaluation, or the complete Console journey.

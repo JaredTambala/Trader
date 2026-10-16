@@ -36,14 +36,14 @@ from trader_research.governance import (
 
 
 STRATEGY_SOURCE = """
-from trader.strategies import Strategy
+from trader.strategies import DecisionStrategy
 
-class CandidateStrategy(Strategy):
+class CandidateStrategy(DecisionStrategy):
     @property
     def strategy_id(self):
         return "candidate:1"
 
-    def generate_orders(self, **kwargs):
+    def decide(self, context):
         return ()
 
 def build_strategy(period=2, **kwargs):

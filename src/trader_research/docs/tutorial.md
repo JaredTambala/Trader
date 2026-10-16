@@ -194,3 +194,49 @@ Use its retained source and artifact examples to build the experiment producer. 
 within the declared temporal partition. For E6/E8, pin the forecast sequence across policy comparisons. For E3, retain
 descriptive event responses without inventing forecast or trading claims. Scientific acceptance still needs the
 programme's nulls, dependence-aware uncertainty, full trial history and robustness reruns.
+
+## Author a custom Python strategy
+
+Write a `DecisionStrategy` in your editor. Its `decide` method receives closed inputs; the host retains storage, risk
+and broker authority. This example deliberately returns no orders so authoring mechanics do not imply a useful signal.
+The host provides `context.account`, `context.symbols` and bounded `context.read(...)` history for a real idea.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import DecisionStrategy
+>>> class MyIdea(DecisionStrategy):
+...     strategy_id = "my-idea-v1"
+...     def decide(self, context):
+...         return ()
+...
+>>> MyIdea().strategy_id
+'my-idea-v1'
+```
+
+For multi-file work, use plain sibling module names and absolute imports, for example `from helper import score`.
+The numerical profile requires NumPy, pandas and SciPy already installed. Capture the environment only when ready to
+register: any change to Trader source or the installed environment requires deliberate readmission. Use explicit local
+random generators with the supplied seeds; never rely on process-global random state.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
+>>> source = "from trader.strategies import DecisionStrategy\nfrom helper import identity\nclass Idea(DecisionStrategy):\n    strategy_id = identity\n    def decide(self, context):\n        return ()\ndef build_strategy(seeds):\n    return Idea()\n"
+>>> bundle = PythonSourceBundle({"idea": source, "helper": 'identity = "my-idea-v1"\n'}, "idea", capture_python_environment(), {"fit": 7})
+>>> from trader_research.foundation import InMemoryResearchArtifactStore
+>>> from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
+>>> store = InMemoryResearchArtifactStore()
+>>> registered = register_strategy_implementation(name="My idea", version="1", source_code=source, factory_name="build_strategy", runtime_requirements={"python_bundle": bundle.to_dict()}, artifact_store=store)
+>>> registered.ok
+True
+>>> admitted = validate_strategy_implementation(implementation_version_id=registered.data["implementation_version"]["implementation_version_id"], artifact_store=store)
+>>> admitted.ok
+True
+```
+
+Use the returned canonical validation reference in the existing strategy and backtest specification workflow. For a
+durable study, use the Postgres artifact store. Registration/admission does not itself run the research experiment.
+Edit a helper or parameter schema and register a new immutable version; do not replace the old source. Execution
+constructs fresh module and strategy state per trial. Restart reconstructs and replays, rather than deserializing an
+arbitrary Python object. The numerical execution, tampering and fresh-process checks are in
+`tests/trader_research/experiments/test_python_bundles.py`; the ordinary documentation suite executes these examples.

@@ -146,7 +146,7 @@ def test_missing_opening_cost_basis_cannot_borrow_future_close(tmp_path):
 
 def test_feature_rows_report_completion_and_publication_clocks():
     """Feature provenance uses the completed interval and actual availability, not its label."""
-    from trader.event_store import NoOpEventStore
+    from trader.strategies import materialize_decision_context
     from trader_standard.predictions.features import BarFeatureProvider
 
     timing = BarTiming(BOUNDARY - MINUTE, BOUNDARY, BOUNDARY + MINUTE)
@@ -156,9 +156,9 @@ def test_feature_rows_report_completion_and_publication_clocks():
         "feature_set_id": "clock-oracle", "feature_set_digest": "clock-oracle-v1",
         "schema": [{"name": "close", "transform": {"kind": "bar_field", "field": "close"}}],
     }, decision_scope="per_symbol")
-    batch = provider.build(decision_ts=BOUNDARY + MINUTE, symbols=["SPY"],
-                           asset_class="stocks", timeframe="1Min", event_store=NoOpEventStore(),
-                           recent_bar_reader=reader.at_cutoff(BOUNDARY + MINUTE))
+    batch = provider.build(context=materialize_decision_context(
+        decision_ts=BOUNDARY + MINUTE, symbols=["SPY"], asset_class="stocks", timeframe="1Min",
+        lookback=provider.required_lookback, reader=reader.at_cutoff(BOUNDARY + MINUTE)))
     assert batch.rows[0].as_of_ts == BOUNDARY
     assert batch.rows[0].availability_ts == BOUNDARY + MINUTE
     assert batch.rows[0].values == {"close": 100}

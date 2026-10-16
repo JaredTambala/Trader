@@ -99,11 +99,12 @@ research agents SQL authority or place live orders.
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
-`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
-execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
-history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. This does not yet
-change timestamp-based availability into programme-specific completed-bar/session eligibility.
+`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
+adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
+to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
+symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
+instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.
 
 The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
 PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
@@ -432,3 +433,12 @@ fixtures as evidence that a strategy or full dataset is qualified.
 Use `deterministic_session_id` for session identity and `deterministic_cycle_id` for a strategy decision cycle.
 The former `deterministic_run_id` alias for cycle identity has been removed; it was not an independent run ID.
 Construct snapshots with `Portfolio.snapshot` so starting cash and lineage remain explicit.
+
+## Feature producer decision-clock integrity
+
+`RuntimePredictionBinding` requires the returned `FeatureBatch.decision_ts` to equal the caller's requested
+decision instant, before invoking the predictor. Internally consistent rows under a shifted clock are rejected,
+with requested/returned timestamps in failure evidence. Existing fail-closed, skip and validated-fallback policies
+still apply; the invalid batch never reaches inference. Naive request timestamps retain the existing UTC convention.
+This closes a custom-provider look-ahead route for E1, but does not establish correctness of arbitrary training data.
+Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.

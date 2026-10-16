@@ -1164,3 +1164,12 @@ Research Data may persist `session_observation_grid` artifacts containing exact 
 Research Data also owns the library-produced `equity_return_series` artifact, containing raw and statistical observations with pinned action evidence and knowledge mode. No MCP producer is registered by this addition; existing transport inputs, mutation gates and tool allowlists are unchanged.
 
 The library-produced `data_quality_report` variant `equity_observation_eligibility` nests explicit candidate findings and policy. It is not the existing `data_summarize_quality` admission shape and adds no registered tool or mutation permission. Captured status may contain failed data eligibility; consumers must inspect its findings.
+
+### Human Python bundle registration
+
+Direct-source strategy/risk registration also accepts `runtime_requirements.python_bundle`, containing the canonical
+`PythonSourceBundle` payload documented by Research. The top-level source must equal its entry module. All sibling
+modules and environment identity participate in admission; numerical imports require the pinned qualified environment.
+The retained `candidate_package_id` selector still binds one source file and rejects additional bundle modules with
+`candidate_bundle_not_supported`; this does not expand agent authoring or execution authority. Default implementation
+catalogue projections omit bundle source as well as top-level source; explicit source retrieval includes both.

@@ -271,3 +271,12 @@ and PostgreSQL in `tests/cross_package/qualification/test_equity_programme_exten
 [profile matrix](../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) maps every example to E1–E8,
 its public service and its explicit data/scientific limits. No Research service silently upgrades captured evidence to
 programme scientific acceptance.
+
+## Custom Python authoring
+
+`trader_research.experiments.implementations` exports `PythonSourceBundle` and `capture_python_environment` alongside
+ordinary registration, validation and instantiation services. Bundle sources use plain sibling module identifiers;
+`entry_module` selects the module containing the existing declared factory. Supply the bundle under
+`runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
+[tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
+Custom strategies implement `trader.strategies.DecisionStrategy`; host storage and execution remain behind the adapter.
