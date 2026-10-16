@@ -126,6 +126,6 @@ readiness, scientific robustness and Console authoring remain explicit subsequen
 Custom Python is a first-class research authoring interface. The [authoring tutorial](docs/tutorial.md#author-a-custom-python-strategy)
 covers closed decision inputs and immutable multi-module bundles with pinned numerical environments. These engineering
 contracts support the E1 author–validate–run journey. The explicit Linux Bubblewrap profile isolates strategy/risk
-execution; resource supervision and the complete scientific campaign remain separate.
+execution with pinned wall/output and per-process memory/CPU supervision; the complete scientific campaign remains separate.
 The callback returns `DecisionResult`; typed observations and finite diagnostics are retained by the host even when
 there are no trades. The tutorial demonstrates source/fit provenance and explicit score/return semantics.

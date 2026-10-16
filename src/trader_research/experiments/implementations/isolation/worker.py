@@ -74,6 +74,7 @@ def main() -> None:
             if len(encoded.encode()) > MAX_FRAME_BYTES:
                 raise ValueError("Managed worker output exceeds frame limit")
         except Exception as exc:
-            encoded = json.dumps({"ok": False, "value": f"{type(exc).__name__}: {exc}"[:2000]})
+            code = "memory_limit" if isinstance(exc, MemoryError) else "user_exception"
+            encoded = json.dumps({"ok": False, "value": {"code": code, "message": f"{type(exc).__name__}: {exc}"[:1024]}})
         outgoing.write(encoded + "\n")
         outgoing.flush()

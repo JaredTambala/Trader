@@ -216,16 +216,7 @@ def run_backtest_specification(
             if prediction_runtime_resolver is not None
             else ()
         )
-        strategy = instantiate_strategy(
-            strategy_implementation,
-            symbols=list(dataset["symbols"]),
-            asset_class=str(dataset["asset_class"]),
-            timeframe=str(dataset["timeframe"]),
-            parameters=dict(strategy_specification.get("parameters") or {}),
-            sizing=dict(strategy_specification.get("sizing") or {}),
-            prediction_bindings=runtime_bindings if binding_evidence else None,
-        )
-        risk_manager, risk_lineage = _build_risk_pipeline(artifact_store, specification)
+        risk_components, risk_lineage = _load_risk_components(artifact_store, specification)
         positions = [
             Position(symbol=str(row["symbol"]), qty=float(row["qty"]), avg_price=row.get("avg_price"))
             for row in specification.get("initial_positions", [])
@@ -259,6 +250,24 @@ def run_backtest_specification(
                 payload=persisted.payload,
                 artifact_reference=persisted.reference().to_dict(),
             )
+        existing = event_store.connection().execute(
+            "SELECT status FROM runs WHERE run_id=%s", [run_id]
+        ).fetchone()
+        if existing is not None:
+            raise BacktestExecutionInterrupted(
+                f"Run {run_id} already has {existing[0]} execution evidence without a complete result; "
+                "inspect retained partial evidence and explicitly choose a new run_id to retry"
+            )
+        strategy = instantiate_strategy(
+            strategy_implementation,
+            symbols=list(dataset["symbols"]),
+            asset_class=str(dataset["asset_class"]),
+            timeframe=str(dataset["timeframe"]),
+            parameters=dict(strategy_specification.get("parameters") or {}),
+            sizing=dict(strategy_specification.get("sizing") or {}),
+            prediction_bindings=runtime_bindings if binding_evidence else None,
+        )
+        risk_manager = _build_risk_pipeline(risk_components)
         window = dataset["time_range"]
         request = ResolvedBacktest(
             spec=BacktestSpec(
@@ -700,41 +709,41 @@ def compare_backtest_results(
     )
 
 
-def _build_risk_pipeline(
+def _load_risk_components(
     store: ResearchArtifactStore,
     specification: Mapping[str, Any],
-) -> tuple[RiskManager, list[dict[str, Any]]]:
+) -> tuple[list[tuple[ImplementationVersion, dict[str, Any]]], list[dict[str, Any]]]:
     validation_id = specification.get("risk_stack_specification_validation_id")
     if not validation_id:
-        return NoOpRiskManager(), []
+        return [], []
     risk_specification, _ = load_passed_risk_stack_specification(store, str(validation_id))
+    components = []
+    lineage = []
+    for row in risk_specification.get("risk_managers", []):
+        implementation = ImplementationVersion.from_dict(
+            load_artifact_ref(store, IMPLEMENTATION_VERSION, str(row["implementation_version_id"]))
+        )
+        parameters = dict(row.get("parameters") or {})
+        components.append((implementation, parameters))
+        lineage.append({"order": row["order"], "implementation_version_id": implementation.implementation_version_id,
+            "implementation_validation_id": row["implementation_validation_id"],
+            "source_hash": implementation.source_hash, "parameters": parameters})
+    return components, lineage
+
+
+def _build_risk_pipeline(components: Sequence[tuple[ImplementationVersion, dict[str, Any]]]) -> RiskManager:
+    if not components:
+        return NoOpRiskManager()
     managers: list[tuple[str, RiskManager]] = []
-    lineage: list[dict[str, Any]] = []
     try:
-        for row in risk_specification.get("risk_managers", []):
-            implementation = ImplementationVersion.from_dict(
-                load_artifact_ref(store, IMPLEMENTATION_VERSION, str(row["implementation_version_id"]))
-            )
-            managers.append(
-                (
-                    implementation.implementation_version_id,
-                    instantiate_risk_manager(implementation, parameters=dict(row.get("parameters") or {})),
-                )
-            )
-            lineage.append(
-                {
-                    "order": row["order"],
-                    "implementation_version_id": implementation.implementation_version_id,
-                    "implementation_validation_id": row["implementation_validation_id"],
-                    "source_hash": implementation.source_hash,
-                    "parameters": dict(row.get("parameters") or {}),
-                }
-            )
+        for implementation, parameters in components:
+            managers.append((implementation.implementation_version_id,
+                             instantiate_risk_manager(implementation, parameters=parameters)))
     except Exception:
         for _, manager in managers:
             close_runtime_instance(manager)
         raise
-    return RecordingRiskPipeline(managers), lineage
+    return RecordingRiskPipeline(managers)
 
 
 def _result_summary(result: BacktestResult) -> dict[str, Any]:

@@ -1183,3 +1183,12 @@ Implementation runtime requirements now pin `execution_profile`: `trusted_local`
 identity; managed import/factory/callback failure never falls back to local execution. No tool registration or agent
 allowlist changes. Profile-less retained implementations require deliberate readmission. The managed profile rejects
 host prediction binding objects and arbitrary raw Strategy factories rather than serializing their authority.
+
+
+For `linux_bwrap` implementation registration, `resource_bounds` now normalizes and pins the managed execution budgets
+(request/lifetime wall time, per-process address-space/CPU, reply size and cumulative diagnostics). Unknown or invalid
+managed budget keys fail admission. Defaults and allowed ranges are owned by the research usage/architecture docs.
+Trusted-local declarations are not represented as OS enforcement. Terminal worker failures return bounded attempt
+identity and cause through existing validation/runtime error evidence; they never fabricate a completed result.
+Backtest calls reject a run_id with partial execution events and no completed artifact; explicit retry needs a new
+identity. No new MCP tool or Console cancellation command is added.

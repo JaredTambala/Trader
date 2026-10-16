@@ -260,6 +260,9 @@ def _implementation_identity(
     provenance_refs: Sequence[Mapping[str, Any]],
     metadata: Mapping[str, Any],
 ) -> dict[str, Any]:
+    if runtime_requirements.get("execution_profile") == "linux_bwrap":
+        from .isolation.supervision import ExecutionLimits
+        resource_bounds = ExecutionLimits.from_dict(resource_bounds).to_dict()
     return {
         "implementation_kind": implementation_kind,
         "name": name,

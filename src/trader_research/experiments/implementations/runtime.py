@@ -488,3 +488,10 @@ def close_runtime_instance(instance: object) -> None:
     from .isolation.adapters import ManagedRiskManager
     if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
         instance.close()
+
+
+def cancel_runtime_instance(instance: object) -> None:
+    """Interrupt a managed strategy/risk worker; never invoke trusted user hooks."""
+    from .isolation.adapters import ManagedRiskManager
+    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+        instance.cancel()

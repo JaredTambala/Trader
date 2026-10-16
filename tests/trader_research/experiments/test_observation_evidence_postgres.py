@@ -5,7 +5,7 @@ Level: PostgreSQL/subprocess integration.
 Collaborators: Real implementation admission, artifact store and core event store.
 Guarantees: An admitted producer writes evidence without orders and a fresh process
 reopens exactly its uncertainty, input/fit references and diagnostics.
-Non-goals: Scientific calibration, Console projection or OS sandboxing.
+Non-goals: Scientific calibration, Console projection or general multi-tenant security.
 """
 
 import json
@@ -104,4 +104,36 @@ finally:
                 events.close()
             if artifacts is not None:
                 artifacts.close()
+            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.postgres
+def test_supervised_failure_reopens_with_partial_evidence(postgres_settings, tmp_path):
+    """A fresh process sees failed worker identity and earlier fills without fabricated completion."""
+    from tests.trader_research.experiments.test_managed_supervision_linux import verify_failed_supervised_replay
+    from tests.cross_package.workflows.test_model_backtest_integration import _config
+    schema = "supervision_" + uuid4().hex
+    with psycopg.connect(**postgres_settings, autocommit=True) as connection:
+        connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        events = None
+        try:
+            dsn = make_conninfo(**postgres_settings, options=f"-c search_path={schema}")
+            events = PostgresEventStore(dsn=dsn)
+            receipt = verify_failed_supervised_replay(events, _config(tmp_path / "unused.db"))
+            code = """import json, sys, psycopg
+request=json.load(sys.stdin)
+with psycopg.connect(request['dsn']) as connection:
+    status, message = connection.execute("SELECT status,error_message FROM runs WHERE run_id='failed-research-attempt'").fetchone()
+    assert status == 'failed'
+    assert json.loads(message) == request['receipt']
+    assert connection.execute('SELECT count(*) FROM fill_events').fetchone()[0] == 1
+    print('PASS: failed worker receipt and partial fills reopen')
+"""
+            reopened = subprocess.run([sys.executable, "-c", code], input=json.dumps({"dsn": dsn, "receipt": receipt}),
+                                      text=True, capture_output=True, timeout=30)
+            assert reopened.returncode == 0, reopened.stderr
+            assert "PASS:" in reopened.stdout
+        finally:
+            if events is not None:
+                events.close()
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))

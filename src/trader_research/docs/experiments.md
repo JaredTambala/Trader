@@ -244,7 +244,7 @@ not a mutable source directory. Helper module state is fresh for each constructe
 numerical execution checks live in `tests/trader_research/experiments/test_python_bundles.py`.
 
 Admission fixtures are engineering checks, not E1 scientific acceptance. Follow the [custom Python tutorial](tutorial.md#author-a-custom-python-strategy)
-for the user-code boundary and Linux managed-isolation profile; resource supervision and the complete E1 study are not yet qualified.
+for the user-code boundary and Linux managed-isolation profile; resource-failure qualification is covered by `test_managed_supervision_linux.py`; the complete E1 study is not yet qualified.
 
 ## Custom producer observations and diagnostics
 
@@ -274,4 +274,4 @@ Actual OS integration tests in `tests/trader_research/experiments/test_managed_p
 files, future-data files, inherited descriptors, runtime writes, database/external network access and worker lifetime.
 The adversarial fixture intentionally bypasses AST admission. Numerical bundles run inside the same boundary with
 NumPy/pandas/SciPy and environment verification. This enables the E1–E8 researcher-code authority boundary, while
-resource supervision, experiment science and full Console acceptance remain separate.
+managed workers enforce pinned budgets and retain terminal failures; experiment science and full Console acceptance remain separate.

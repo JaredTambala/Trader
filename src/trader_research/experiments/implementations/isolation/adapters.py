@@ -37,6 +37,10 @@ class ManagedDecisionStrategy(DecisionStrategy):
         """Send only pre-materialized values and revalidate returned evidence."""
         return DecisionResult.from_dict(self._worker.request({"operation": "decide", "context": decision_payload(context)}))
 
+    def cancel(self) -> None:
+        """Interrupt managed work and retain a terminal cancellation receipt."""
+        self._worker.cancel()
+
     def close(self) -> None:
         """End the isolated strategy instance and release its snapshot."""
         self._worker.close()
@@ -72,6 +76,10 @@ class ManagedRiskManager(RiskManager):
                for key in ("approved", "rejected")):
             raise ValueError("Managed risk decisions must be lists of order mappings")
         return tuple(reply["approved"]), tuple(reply["rejected"])
+
+    def cancel(self) -> None:
+        """Interrupt managed work and retain a terminal cancellation receipt."""
+        self._worker.cancel()
 
     def close(self) -> None:
         """End this risk instance and release its runtime snapshot."""

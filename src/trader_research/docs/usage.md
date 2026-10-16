@@ -287,3 +287,13 @@ raw host loader. Use ordinary registration, validation and instantiation; profil
 Direct instances must be released with `close_runtime_instance(instance)` in `finally`; canonical services close them
 automatically. See [worker architecture](architecture.md#custom-python-input-and-source-boundary) for platform, mount
 and deadline limits. Profile changes require a new implementation and admission, not a runtime override.
+
+
+Managed `resource_bounds` accepts integer `request_timeout_seconds` (1–300), `wall_time_seconds` (1–3600),
+`memory_bytes` (256 MiB–16 GiB), `cpu_seconds` (1–3600), `max_output_bytes` (1,024–8,000,000) and
+`max_diagnostic_bytes` (1,024–1,048,576). Defaults and enforcement semantics are in the
+[worker architecture](architecture.md#custom-python-input-and-source-boundary). Changing a budget requires registration
+and admission of a new implementation. Memory is a hard per-process address-space limit, not aggregate RSS.
+`cancel_runtime_instance(instance)` interrupts managed work and preserves a terminal failure receipt; always close in
+`finally`. Inspect the run/cycle error receipt and previously accepted events after failure. Do not retry an incomplete
+backtest under its old run_id; explicit replay uses a new run identity and fresh worker state.

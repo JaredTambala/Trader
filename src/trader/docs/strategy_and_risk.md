@@ -301,3 +301,8 @@ identities in mapped metadata, and reject semantic, horizon or unit drift even w
 Research can execute these closed callbacks under its explicit `linux_bwrap` profile. Core value contracts themselves
 remain independent of OS enforcement; the research host owns workers, JSON transport and cleanup. Trusted local Strategy
 composition remains useful and is not relabelled as isolated execution.
+
+
+Managed research worker failures propagate through the existing cycle and replay exception path. Core records a failed
+cycle/run and preserves earlier accepted events; research owns the bounded worker receipt, cancellation and resource
+budgets. Core does not turn partial fills into a completed research result or automatically retry the callback.

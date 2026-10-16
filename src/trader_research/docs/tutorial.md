@@ -295,4 +295,33 @@ function deliberately calls only known host cleanup hooks. This import example i
 
 The isolated worker receives the same bounded inputs and returns the same DecisionResult. It cannot read your data
 files or database directly. Supply model inputs through the supported host context, and keep fitting within the current
-protocol deadline; CPU/memory supervision and the complete fit–run–review campaign are still separate work.
+pinned request/lifetime, per-process memory/CPU and output budgets. The complete scientific fit–run–review campaign still requires integrated qualification.
+
+
+### Bound and stop an unsuccessful idea
+
+Managed defaults allow 30 seconds per callback and 300 seconds for the worker lifetime, with 2 GiB per-process virtual
+address space. Dependencies count against that memory limit. A longer fit requires deliberately registering a larger
+budget and readmitting it; changing limits changes implementation identity. These limits do not certify scientific
+validity or provide aggregate memory isolation for arbitrary subprocess trees.
+
+The normal registration call above accepts `resource_bounds`. For example, the following values are validated before
+any researcher source executes. This example is checked by the package documentation doctest.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations.isolation.supervision import ExecutionLimits
+>>> limits = ExecutionLimits.from_dict({"request_timeout_seconds": 60, "wall_time_seconds": 600})
+>>> limits.memory_bytes
+2147483648
+>>> from trader_research.experiments.implementations import cancel_runtime_instance
+>>> cancel_runtime_instance(None)
+```
+
+For an actual running managed instance, call `cancel_runtime_instance(instance)` from the controlling thread and keep
+`close_runtime_instance(instance)` in `finally`. Cancellation marks that worker attempt terminal; it cannot be resumed.
+A timeout, excessive allocation, output flood or exception also stops the worker. Read the bounded error receipt in the
+existing run/cycle evidence: it identifies the attempt and failed operation. Earlier accepted fills remain partial
+research evidence, not a completed backtest result. Inspect them before deliberately submitting a new run_id. The
+service rejects reuse of an incomplete run identity and never automatically reexecutes the failed callback. Console
+cancellation UX and the complete E1 acceptance journey are not introduced by this library primitive.

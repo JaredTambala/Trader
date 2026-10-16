@@ -434,6 +434,33 @@ admission checks and are deliberately bypassed by adversarial OS qualification t
 
 The worker preserves state within one run and is closed explicitly after admission and canonical backtest execution,
 including failure/cached-result paths. Direct library consumers call `close_runtime_instance` in `finally`. Finalization
-is a secondary cleanup guard. A protocol deadline (30 seconds), 8 MB frame bound and 200,000-bar declared lookback cap
-protect transport/materialization. This does not qualify CPU, memory, child-process budgets or full resource supervision;
-that remains separate work. Missing Bubblewrap, denied namespaces, import or protocol failure never causes local retry.
+is a secondary cleanup guard. `resource_bounds` pins normalized managed budgets into implementation identity:
+30 seconds per request, 300 seconds total worker lifetime, 2 GiB virtual address space per process, 300 CPU seconds
+per process, 8,000,000 bytes per reply and 65,536 cumulative diagnostic-output bytes. The 8 MB input frame and
+200,000-bar lookback bounds remain. Registration validates all overrides; profile-less or budget-less old managed
+identities must be registered/readmitted. There is no reinterpretation of an old retained identity.
+
+Before importing Trader or researcher code, the trusted bootstrap installs hard Linux RLIMIT_AS/RLIMIT_CPU limits
+and disables core dumps. Descendants inherit those hard limits. Address-space limits include scientific dependencies
+and are not aggregate process-tree RSS quotas; arbitrary multiprocessing is not a supported researcher API. A host
+lifetime watchdog operates during idle periods as well as callbacks. The worker is PID 1 of its private namespace;
+cancellation, timeout, failure and explicit close kill/reap that namespace, including children that create new sessions.
+No cgroup-wide memory quota or multi-tenant workload isolation is claimed.
+
+`ManagedExecutionError` carries a `WorkerFailure`: unique worker attempt ID, request index, operation, terminal code,
+status, bounded message/diagnostics and exit code. Explicit cancellation is `cancelled`; budget failures, user exceptions,
+protocol errors and worker loss are `failed`. Unknown exits stay `worker_lost`, not an invented OOM diagnosis. The host
+retains at most 2 KiB of diagnostics and 1,024 message characters. Raw successful callback output is never diagnostics.
+The existing core cycle/run failure path persists the serialized receipt in error_message. Failure after earlier cycles
+preserves their accepted events; it produces no completed research result or fabricated summary.
+
+There is no automatic retry or restored Python object state. Further calls to a terminal worker return the same failure
+identity. An explicit retry constructs a fresh worker attempt. Canonical backtest retrieval checks its retained result
+before strategy/risk factory construction. If run events exist without a complete result, the service refuses that run
+identity and requires inspection plus an explicit new run_id. Durable job admission continues to own single-writer
+execution; the direct library API is not a concurrent job-claim service. A failed research envelope can remain ambiguous
+about partial replay effects even when the retained core run is truthfully failed.
+
+Direct callers may invoke `cancel_runtime_instance` from another thread; it never calls arbitrary trusted user hooks.
+This is a library cancellation primitive, not a new Console command. Missing Bubblewrap, denied namespaces, import or
+protocol failure never causes a local fallback or duplicate execution.

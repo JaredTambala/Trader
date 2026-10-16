@@ -15,10 +15,13 @@ import subprocess
 import sys
 import tempfile
 import time
+import threading
+from uuid import uuid4
 import weakref
 from typing import Any, Mapping
 
 from .codec import json_default
+from .supervision import ExecutionLimits, ManagedExecutionError, WorkerFailure
 
 MAX_FRAME_BYTES = 8_000_000
 
@@ -31,7 +34,7 @@ def _cleanup(process: subprocess.Popen, snapshot: tempfile.TemporaryDirectory) -
     if process.poll() is None:
         process.kill()
     process.wait(timeout=5)
-    for stream in (process.stdin, process.stdout):
+    for stream in (process.stdin, process.stdout, process.stderr):
         if stream is not None:
             stream.close()
     snapshot.cleanup()
@@ -40,17 +43,27 @@ def _cleanup(process: subprocess.Popen, snapshot: tempfile.TemporaryDirectory) -
 class ManagedProcess:
     """One isolated, stateful worker with an explicit close lifecycle.
 
-    A 30-second protocol deadline and frame bound prevent a stuck pipe from
-    hanging the host. Full CPU/memory/trial supervision belongs to the separate
-    resource-supervision contract; this is not a multi-tenant security service.
+    Pinned wall, per-process address-space/CPU, protocol and diagnostic budgets
+    constrain each attempt. Failures retain bounded evidence and never retry.
+    This is not an aggregate process-tree memory or multi-tenant security service.
     """
 
-    def __init__(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any], *, timeout: float = 30) -> None:
+    def __init__(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any]) -> None:
         """Start isolation before any researcher source or factory is evaluated."""
         executable = shutil.which("bwrap")
         if sys.platform != "linux" or executable is None:
             raise IsolationUnavailable("linux_bwrap requires Linux and Bubblewrap with enabled user namespaces")
-        self._timeout = timeout
+        self.limits = ExecutionLimits.from_dict(implementation["resource_bounds"])
+        self._timeout = self.limits.request_timeout_seconds
+        self.attempt_id = str(uuid4())
+        self.failure: WorkerFailure | None = None
+        self._request_index = 0
+        self._operation = "initialize"
+        self._diagnostics = bytearray()
+        self._diagnostic_count = 0
+        self._lock = threading.RLock()
+        self._cancelled = threading.Event()
+        self._cancel_code = "cancelled"
         self._closed = False
         snapshot = tempfile.TemporaryDirectory(prefix="trader-python-runtime-")
         root = Path(__file__).resolve().parents[4]
@@ -63,7 +76,7 @@ class ManagedProcess:
                     target = snapshot_root / source.relative_to(root)
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(source.read_bytes())
-        command = [executable, "--unshare-all", "--die-with-parent", "--new-session",
+        command = [executable, "--unshare-all", "--die-with-parent", "--new-session", "--as-pid-1",
                    "--cap-drop", "ALL", "--clearenv", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev"]
         runtime_paths = {Path(sys.base_prefix), Path(sys.prefix), Path("/usr/lib"), Path("/lib"), Path("/lib64")}
         for path in sorted(runtime_paths, key=lambda p: (len(p.parts), str(p))):
@@ -88,69 +101,165 @@ class ManagedProcess:
                     "--setenv", "PATH", "/usr/bin", "--setenv", "HOME", "/tmp",
                     "--setenv", "OPENBLAS_NUM_THREADS", "1", "--setenv", "OMP_NUM_THREADS", "1",
                     sys.executable, "-I", "-B", "-u", "-c",
+                    "import resource; "
+                    f"resource.setrlimit(resource.RLIMIT_AS, ({self.limits.memory_bytes}, {self.limits.memory_bytes})); "
+                    f"resource.setrlimit(resource.RLIMIT_CPU, ({self.limits.cpu_seconds}, {self.limits.cpu_seconds})); "
+                    "resource.setrlimit(resource.RLIMIT_CORE, (0, 0)); "
                     "import sys; sys.path.insert(0, " + repr(worker_source) + "); "
                     "from trader_research.experiments.implementations.isolation.worker import main; main()"]
         try:
             self._process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                              stderr=subprocess.DEVNULL, env={}, close_fds=True)
+                                              stderr=subprocess.PIPE, env={}, close_fds=True)
         except OSError as exc:
             snapshot.cleanup()
             raise IsolationUnavailable("Cannot launch linux_bwrap; no trusted-local fallback") from exc
-        assert self._process.stdin is not None and self._process.stdout is not None
-        self._input, self._output = self._process.stdin, self._process.stdout
+        assert self._process.stdin is not None and self._process.stdout is not None and self._process.stderr is not None
+        self._input, self._output, self._stderr = self._process.stdin, self._process.stdout, self._process.stderr
         self._finalizer = weakref.finalize(self, _cleanup, self._process, snapshot)
+        reference = weakref.ref(self)
+        def expire() -> None:
+            instance = reference()
+            if instance is not None:
+                instance.cancel(code="wall_time_exceeded")
+        self._timer = threading.Timer(self.limits.wall_time_seconds, expire)
+        self._timer.daemon = True
+        self._timer.start()
         try:
             os.set_blocking(self._input.fileno(), False)
             os.set_blocking(self._output.fileno(), False)
+            os.set_blocking(self._stderr.fileno(), False)
             self.descriptor = self.request({"operation": "initialize", "implementation": implementation,
                                             "arguments": arguments})
-        except Exception as exc:
+        except ManagedExecutionError as exc:
             self.close()
+            if exc.failure.code != "worker_lost":
+                raise
             raise IsolationUnavailable(f"Managed worker initialization failed: {exc}") from exc
 
     def request(self, payload: Mapping[str, Any]) -> Any:
-        """Exchange one bounded JSON frame; failure kills the worker, never retries code."""
-        if self._closed:
-            raise RuntimeError("Managed worker is closed")
+        """Execute once; a terminal attempt rejects all further work without retry."""
+        with self._lock:
+            if self.failure is not None:
+                raise ManagedExecutionError(self.failure)
+            if self._closed:
+                raise RuntimeError("Managed worker is closed")
+            self._request_index += 1
+            self._operation = str(payload.get("operation", "unknown"))[:32]
+            try:
+                return self._exchange(payload)
+            except ManagedExecutionError:
+                raise
+            except Exception as exc:
+                if self._cancelled.is_set():
+                    self._fail(self._cancel_code, "Managed execution cancelled by host")
+                if isinstance(exc, (BrokenPipeError, ConnectionResetError)):
+                    self._fail("worker_lost", "Managed worker lost before returning a result")
+                self._fail("protocol_error", str(exc))
+
+    def _exchange(self, payload: Mapping[str, Any]) -> Any:
         encoded = json.dumps(payload, default=json_default, allow_nan=False, separators=(",", ":")).encode() + b"\n"
         if len(encoded) > MAX_FRAME_BYTES:
-            raise ValueError("Managed worker input exceeds 8000000-byte frame limit")
+            self._fail("input_limit", "Managed worker input exceeds frame limit")
         output = bytearray()
         sent = 0
         deadline = time.monotonic() + self._timeout
-        try:
-            with selectors.DefaultSelector() as selector:
-                selector.register(self._input, selectors.EVENT_WRITE)
-                selector.register(self._output, selectors.EVENT_READ)
-                while True:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        raise RuntimeError("Managed worker protocol deadline exceeded")
-                    for key, _ in selector.select(remaining):
-                        if key.fileobj is self._input:
-                            sent += os.write(key.fd, encoded[sent:])
-                            if sent == len(encoded):
-                                selector.unregister(self._input)
-                        else:
-                            chunk = os.read(key.fd, 65536)
-                            if not chunk:
-                                raise RuntimeError("Managed worker exited before replying; check Bubblewrap, namespace policy and runtime-library installation")
-                            output.extend(chunk)
-                            if len(output) > MAX_FRAME_BYTES:
-                                raise RuntimeError("Managed worker output exceeds frame limit")
-                            if b"\n" in output:
-                                reply = json.loads(output)
-                                if not isinstance(reply, dict) or set(reply) != {"ok", "value"} or type(reply["ok"]) is not bool:
-                                    raise RuntimeError("Managed worker returned an invalid envelope")
-                                if not reply["ok"]:
-                                    raise RuntimeError("Managed worker rejected request: " + str(reply["value"])[:2000])
-                                return reply["value"]
-        except Exception:
-            self.close()
-            raise
+        with selectors.DefaultSelector() as selector:
+            selector.register(self._input, selectors.EVENT_WRITE)
+            selector.register(self._output, selectors.EVENT_READ)
+            selector.register(self._stderr, selectors.EVENT_READ)
+            while True:
+                if self._cancelled.is_set():
+                    self._fail(self._cancel_code, "Managed execution cancelled by host")
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self._fail("request_timeout", "Managed worker protocol deadline exceeded")
+                for key, _ in selector.select(min(remaining, 0.05)):
+                    if key.fileobj is self._input:
+                        sent += os.write(key.fd, encoded[sent:])
+                        if sent == len(encoded):
+                            selector.unregister(self._input)
+                    elif key.fileobj is self._stderr:
+                        chunk = os.read(key.fd, 65536)
+                        if not chunk:
+                            selector.unregister(self._stderr)
+                            continue
+                        self._retain_diagnostics(chunk)
+                        if self._diagnostic_count > self.limits.max_diagnostic_bytes:
+                            self._fail("output_limit", "Managed worker diagnostic output exceeds lifetime budget")
+                    else:
+                        chunk = os.read(key.fd, 65536)
+                        if not chunk:
+                            if self._cancelled.is_set():
+                                self._fail(self._cancel_code, "Managed execution cancelled by host")
+                            self._fail("worker_lost", "Managed worker exited before replying; no result accepted")
+                        output.extend(chunk)
+                        if len(output) > self.limits.max_output_bytes:
+                            self._fail("output_limit", "Managed worker output exceeds frame budget")
+                        if b"\n" in output:
+                            self._drain_diagnostics()
+                            if self._diagnostic_count > self.limits.max_diagnostic_bytes:
+                                self._fail("output_limit", "Managed worker diagnostic output exceeds lifetime budget")
+                            reply = json.loads(output)
+                            if not isinstance(reply, dict) or set(reply) != {"ok", "value"} or type(reply["ok"]) is not bool:
+                                self._fail("protocol_error", "Managed worker returned an invalid envelope")
+                            if not reply["ok"]:
+                                failure = reply["value"]
+                                if not isinstance(failure, dict) or set(failure) != {"code", "message"}:
+                                    self._fail("protocol_error", "Invalid worker failure envelope")
+                                code = failure["code"]
+                                if code not in {"memory_limit", "user_exception", "output_limit"}:
+                                    self._fail("protocol_error", "Unknown worker failure code")
+                                self._fail(code, str(failure["message"]))
+                            if self._cancelled.is_set():
+                                self._fail(self._cancel_code, "Managed execution cancelled by host")
+                            if time.monotonic() >= deadline:
+                                self._fail("request_timeout", "Managed worker protocol deadline exceeded")
+                            return reply["value"]
+
+    def _retain_diagnostics(self, chunk: bytes) -> None:
+        self._diagnostic_count += len(chunk)
+        self._diagnostics.extend(chunk[:max(0, 2048 - len(self._diagnostics))])
+
+    def _drain_diagnostics(self) -> None:
+        while self._diagnostic_count <= self.limits.max_diagnostic_bytes:
+            try:
+                chunk = os.read(self._stderr.fileno(), 65536)
+            except (BlockingIOError, OSError, ValueError):
+                return
+            if not chunk:
+                return
+            self._retain_diagnostics(chunk)
+
+    def _fail(self, code: str, message: str) -> Any:
+        self._drain_diagnostics()
+        self.close()
+        if self.failure is None:
+            self.failure = WorkerFailure(self.attempt_id, code, self._operation, self._request_index,
+                message[:1024], bytes(self._diagnostics).decode("utf-8", errors="replace"),
+                self._process.returncode, "cancelled" if code == "cancelled" else "failed")
+        raise ManagedExecutionError(self.failure)
+
+    def cancel(self, *, code: str = "cancelled") -> None:
+        """Interrupt an active or idle attempt and reap its PID namespace, without retry."""
+        self._cancel_code = code
+        self._cancelled.set()
+        if self._process.poll() is None:
+            try:
+                self._process.kill()
+            except ProcessLookupError:
+                pass
+        with self._lock:
+            if self._closed:
+                return
+            try:
+                self._fail(code, "Managed execution cancelled by host")
+            except ManagedExecutionError:
+                pass
 
     def close(self) -> None:
-        """Terminate the worker namespace and remove only its owned runtime snapshot."""
-        if not self._closed:
-            self._closed = True
-            self._finalizer()
+        """Reap the namespace and release owned files; preserve any failure receipt."""
+        with self._lock:
+            if not self._closed:
+                self._closed = True
+                self._timer.cancel()
+                self._finalizer()
