@@ -13,7 +13,7 @@ import json
 from typing import Any
 
 from trader.event_store import EventStore
-from trader.market_data.queries import (
+from trader.market_data.queries.stored import (
     BarQuery,
     EventStoreConnectionUnavailable,
     count_bar_rows,

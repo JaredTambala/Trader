@@ -263,7 +263,25 @@ fingerprints. Legacy result snapshots return null comparison fields and are not 
 The `console_read.backtest_comparison_runs` and `console_read.backtest_comparison_curves` views expose the bounded
 cohort rows and independently normalized strategy/benchmark curves used by comparison consumers.
 
+### `portfolio_snapshots`
+
+- `snapshot_id` (TEXT primary key), `snapshot_sequence` (BIGSERIAL unique)
+- `asof_ts` (TIMESTAMPTZ), `position_count` (nonnegative integer), `cash_balance` (DOUBLE PRECISION)
+- nullable `run_id`, `cycle_id`, `session_id` (TEXT)
+
+This completion header identifies all holdings in one account. Order by timestamp and sequence, then join only its
+position rows. An empty header is authoritative. Legacy unidentified position rows are unavailable for recovery.
+
+### `account_action_events`
+
+A unique `(run_id, action_id)` records source capture, action-evidence and policy identities, effective timestamp,
+security/symbol, action kind/value and explicit cash timing. Signed quantities, average costs and cash before/after,
+plus cash delta, reconcile splits, long distribution receipts and short distribution liabilities. It commits with the
+resulting complete account snapshot; it is not a broker fill or a statistical total-return observation.
+
 ### `position_snapshots`
+
+- `snapshot_id` (TEXT, nullable only for pre-cutover audit history)
 
 - `asof_ts` (TIMESTAMPTZ)
 - `symbol` (TEXT)
@@ -382,21 +400,16 @@ ORDER BY finished_at DESC NULLS LAST, started_at DESC
 LIMIT 1;
 ```
 
-Latest position per symbol:
+Latest complete account (a null symbol represents cash-only state):
 
 ```sql
-SELECT symbol, qty, avg_price, cash_balance, asof_ts
-FROM (
-    SELECT
-        symbol,
-        qty,
-        avg_price,
-        cash_balance,
-        asof_ts,
-        ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY asof_ts DESC) AS rn
-    FROM position_snapshots
-) ranked
-WHERE rn = 1;
+WITH latest AS (
+    SELECT * FROM portfolio_snapshots
+    ORDER BY asof_ts DESC, snapshot_sequence DESC LIMIT 1
+)
+SELECT p.symbol, p.qty, p.avg_price, h.cash_balance, h.asof_ts
+FROM latest AS h
+LEFT JOIN position_snapshots AS p ON p.snapshot_id = h.snapshot_id;
 ```
 
 Latest stock bar per symbol and timeframe:
@@ -453,3 +466,64 @@ LIMIT 20;
 
 - Review schema changes alongside the owning `src/trader/` module, this package documentation, and Postgres integration tests.
 - Keep docs aligned with the runtime schema rather than historical DuckDB-first descriptions.
+
+## Equity snapshot retention tables
+
+These tables are installed explicitly by `PostgresEquitySnapshotStore.install_schema()` in the connection's current schema; ordinary event-store initialization does not install them.
+
+| Table | Key | Contents |
+| --- | --- | --- |
+| `equity_snapshot_manifests` | `snapshot_id` | JSONB source/scope metadata and positive row count |
+| `equity_snapshot_bars` | `(snapshot_id, ordinal)` | normalized JSONB observation; foreign key to manifest |
+
+A transaction inserts the manifest and all observations. Identical saves verify the existing capture, while corrections produce another ID. Reads reconstruct and hash the entire capture before returning it. Retention is append-only through this adapter, not enforced against privileged SQL edits. No automatic retention/deletion policy or production migration is performed.
+
+## Retained rebalance plans
+
+`rebalance_plans` has primary key `(run_id, cycle_id)`, `plan_id`, `decision_at` (TIMESTAMPTZ), `netting_policy` and
+`plan` (JSONB). The bounded plan contains typed target and contribution arrays from `RebalancePlan.to_dict`; it contains
+no hidden reasoning or model message trace. Inserts are immutable and duplicate decisions fail explicitly. The
+cycle's signal logging retains these plans; the maintained target adapter requires both target and order evidence.
+
+## Cash financing evidence
+
+- `cash_financing_policies`: one row per `run_id`, with `policy_id` and the complete source/coverage/rate/convention
+  document in `policy` (JSONB). A different policy cannot replace it within a run.
+- `cash_accrual_events`: `event_id` primary key; `run_id`, `policy_id`, `start_at`, `end_at` (TIMESTAMPTZ),
+  `cash_before`, `cash_after`, signed `amount` and `kind` (`cash_interest` or `financing_charge`). Interval identity
+  is unique per run; sequential application requires contiguous bounds. Each charge commits with the resulting
+  complete portfolio snapshot. Zero-rate intervals retain explicit zero evidence.
+
+These core research-account relations add no Console read projection or agent write authority.
+
+
+`rebalance_plans.plan.mandate_assessment` retains supplied limits/model inputs and whole-account measures or rejection
+reasons. It is null when the caller did not request a mandate check. No separate table or inferred default mandate
+is introduced; see [strategy and risk](strategy_and_risk.md#validate-the-aggregate-mandate).
+
+`backtest_account_boundaries` stores `(run_id, kind)` as its primary key, `occurred_at TIMESTAMPTZ` and `evidence JSONB`.
+The `funded` boundary retains initial NAV/marks/cash/holdings and terminal policy. The `terminal` boundary retains
+actual final cash/holdings, outcome, missing references and used exit references. Successful terminal closures and
+this record are atomic with their fill and complete account snapshot writes. A failed missing-exit policy is visible
+as a failed run; it does not create a false successful terminal boundary.
+
+`daily_account_series(series_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, payload JSONB NOT NULL)` retains canonical
+same-clock account evidence. Its content hash covers the complete payload. Multiple policies may derive separate
+series from one run; exact publication retries reuse the existing identity. See
+[the observation contract](results_and_metrics.md#common-exchange-session-account-observations).
+
+`rebalance_executions` retains `(run_id, cycle_id)` as primary key, nullable `plan_id`, `execution_at TIMESTAMPTZ`,
+`outcome` and `evidence JSONB`. Evidence records reference exclusions or raw marks, actual costs, execution-time
+mandate assessment and submitted securities. Its transaction includes all corresponding fills and complete account
+snapshots. All-risk-rejected groups produce ordinary risk evidence without reaching this broker table.
+
+`short_borrow_policies(run_id PRIMARY KEY, policy_id, policy JSONB)` binds one immutable conditional loan model to a
+run. `borrow_charge_events` retains event/run/policy IDs, start/end timestamps, cash before/after the fee, positive
+`borrow_fee`, reserved `collateral` and JSON mark/source evidence, unique per run/interval. The preceding interest
+entry is in `cash_accrual_events`; both ledgers and the resulting complete snapshot share one transaction. Committed
+retries do not double-charge. Existing policies cannot silently change within a run.
+
+
+`matched_account_comparisons` has `comparison_id TEXT PRIMARY KEY` and `payload JSONB NOT NULL`. The content-hashed
+payload retains actual run results, daily series, plans/executions, matched input scope and paired comparison decisions.
+It is written only after all replays and matching checks succeed; reread verifies its identity.

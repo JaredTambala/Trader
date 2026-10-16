@@ -16,9 +16,8 @@ __all__ = [
     "PositionSnapshotEvent",
     "build_cash_neutral_snapshot",
     "build_portfolio_snapshot",
-    "build_position_snapshot_events",
-    "latest_cash_query_plan",
-    "latest_positions_query_plan",
+    "build_portfolio_snapshot_events",
+    "latest_portfolio_snapshot_query_plan",
 ]
 
 
@@ -32,10 +31,10 @@ class PositionSnapshotInput(Protocol):
 
 @dataclass(frozen=True)
 class PortfolioSnapshot:
-    """Portfolio state persisted as one row per position at a timestamp.
+    """Complete account state persisted as identified position rows and one header.
 
-    An empty portfolio is represented by a single row with `symbol=None` so cash
-    can still be reconstructed from the event store.
+    The header records cash, membership count and ordering, including an empty
+    account. A cash-only position sentinel remains part of the audit projection.
     """
 
     asof_ts: datetime
@@ -113,121 +112,56 @@ def build_cash_neutral_snapshot(
     )
 
 
-def build_position_snapshot_events(
-    *,
-    asof_ts: datetime,
-    positions: Sequence[PositionSnapshotInput],
-    cash_balance: float,
-    run_id: str | None,
-    cycle_id: str | None,
-    session_id: str | None,
+def build_portfolio_snapshot_events(
+    *, snapshot_id: str, asof_ts: datetime, positions: Sequence[PositionSnapshotInput],
+    cash_balance: float, run_id: str | None, cycle_id: str | None, session_id: str | None,
 ) -> tuple[PositionSnapshotEvent, ...]:
-    """Return event-store records for one portfolio snapshot.
+    """Build one complete snapshot group, publishing its counted header last.
 
-    Empty portfolios emit a sentinel row with `symbol=None` so cash-only state
-    remains reconstructable from the append-only event stream.
+    The identity is supplied by the persistence boundary. A cash-only sentinel
+    remains in position history, while the header explicitly records zero holdings.
+    Readers never assemble holdings from independently selected historical rows.
     """
+    if not snapshot_id or len({position.symbol for position in positions}) != len(positions):
+        raise ValueError("Portfolio snapshots require an identity and unique position symbols")
     resolved_session_id = session_id or run_id
-    if not positions:
-        return (
-            PositionSnapshotEvent(
-                "position_snapshots",
-                _position_snapshot_payload(
-                    asof_ts=asof_ts,
-                    symbol=None,
-                    qty=0.0,
-                    avg_price=None,
-                    cash_balance=cash_balance,
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                    session_id=resolved_session_id,
-                ),
-            ),
-        )
-    return tuple(
-        PositionSnapshotEvent(
-            "position_snapshots",
-            _position_snapshot_payload(
-                asof_ts=asof_ts,
-                symbol=position.symbol,
-                qty=position.qty,
-                avg_price=position.avg_price,
-                cash_balance=cash_balance,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                session_id=resolved_session_id,
-            ),
-        )
+    payloads = [
+        _position_snapshot_payload(asof_ts=asof_ts, symbol=position.symbol, qty=position.qty,
+                                   avg_price=position.avg_price, cash_balance=cash_balance,
+                                   run_id=run_id, cycle_id=cycle_id, session_id=resolved_session_id)
         for position in positions
-    )
+    ]
+    if not payloads:
+        payloads = [_position_snapshot_payload(asof_ts=asof_ts, symbol=None, qty=0.0,
+                    avg_price=None, cash_balance=cash_balance, run_id=run_id,
+                    cycle_id=cycle_id, session_id=resolved_session_id)]
+    events = [PositionSnapshotEvent("position_snapshots", {**payload, "snapshot_id": snapshot_id})
+              for payload in payloads]
+    events.append(PositionSnapshotEvent("portfolio_snapshots", {
+        "snapshot_id": snapshot_id, "asof_ts": asof_ts, "position_count": len(positions),
+        "cash_balance": cash_balance, "run_id": run_id, "cycle_id": cycle_id,
+        "session_id": resolved_session_id,
+    }))
+    return tuple(events)
 
 
-def latest_positions_query_plan(
-    connection: object,
-    *,
-    asof_ts: datetime | None = None,
+def latest_portfolio_snapshot_query_plan(
+    connection: object, *, asof_ts: datetime | None = None,
 ) -> PortfolioQueryPlan:
-    """Return the query plan for latest non-empty position snapshots."""
-    if asof_ts is None:
-        return PortfolioQueryPlan(
-            """
-                    SELECT symbol, qty, avg_price
-                    FROM (
-                        SELECT
-                            symbol,
-                            qty,
-                            avg_price,
-                            ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY asof_ts DESC) AS rn
-                        FROM position_snapshots
-                        WHERE symbol IS NOT NULL AND symbol <> ''
-                    ) AS ranked
-                    WHERE rn = 1
-                    """
-        )
-    placeholder = _param_placeholder(connection)
+    """Select one complete account with a deterministic same-time publication order."""
+    bound = f"WHERE asof_ts <= {_param_placeholder(connection)}" if asof_ts is not None else ""
     return PortfolioQueryPlan(
-        f"""
-                    SELECT symbol, qty, avg_price
-                    FROM (
-                        SELECT
-                            symbol,
-                            qty,
-                            avg_price,
-                            ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY asof_ts DESC) AS rn
-                        FROM position_snapshots
-                        WHERE asof_ts <= {placeholder} AND symbol IS NOT NULL AND symbol <> ''
-                    ) AS ranked
-                    WHERE rn = 1
-                    """,
-        (asof_ts,),
-    )
-
-
-def latest_cash_query_plan(
-    connection: object,
-    *,
-    asof_ts: datetime | None = None,
-) -> PortfolioQueryPlan:
-    """Return the query plan for latest portfolio cash balance."""
-    if asof_ts is None:
-        return PortfolioQueryPlan(
-            """
-                    SELECT cash_balance
-                    FROM position_snapshots
-                    ORDER BY asof_ts DESC
-                    LIMIT 1
-                    """
+        f"""WITH latest AS (
+            SELECT snapshot_id, cash_balance, position_count
+            FROM portfolio_snapshots {bound}
+            ORDER BY asof_ts DESC, snapshot_sequence DESC LIMIT 1
         )
-    placeholder = _param_placeholder(connection)
-    return PortfolioQueryPlan(
-        f"""
-                    SELECT cash_balance
-                    FROM position_snapshots
-                    WHERE asof_ts <= {placeholder}
-                    ORDER BY asof_ts DESC
-                    LIMIT 1
-                    """,
-        (asof_ts,),
+        SELECT latest.snapshot_id, latest.cash_balance, latest.position_count,
+               positions.symbol, positions.qty, positions.avg_price
+        FROM latest LEFT JOIN position_snapshots AS positions
+          ON positions.snapshot_id = latest.snapshot_id AND positions.symbol IS NOT NULL
+        ORDER BY positions.symbol""",
+        (asof_ts,) if asof_ts is not None else (),
     )
 
 

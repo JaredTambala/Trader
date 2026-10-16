@@ -10,8 +10,8 @@ from __future__ import annotations
 from typing import Any
 
 from trader.event_store import EventStore
-from trader.market_data.quality import summarize_bar_quality
-from trader.market_data.queries import EventStoreConnectionUnavailable
+from trader.market_data.quality.stored import summarize_bar_quality
+from trader.market_data.queries.stored import EventStoreConnectionUnavailable
 
 from trader_research.foundation import ApplicationResult, error_result, success_result
 

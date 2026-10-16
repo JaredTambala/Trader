@@ -27,3 +27,14 @@ and the prediction-driven strategy live under `trader_standard.predictions` and 
 For engine lifecycle and persistence, use the [`trader` documentation](../trader/README.md). For implementation
 catalogue search and candidate admission exposed to agents, use [`trader_research`](../trader_research/README.md) and
 [`trader_mcp`](../trader_mcp/README.md).
+
+For overlapping ideas, `trader_standard.strategies.TargetRebalanceStrategy` converts a supplied target book into net
+security trades against actual holdings. See the [target tutorial](docs/tutorial.md#combine-overlapping-ideas-in-one-account).
+
+
+The supplied-target adapter accepts an optional paired `mandate` and `exposure_provider`. It rejects an infeasible
+whole target book before orders and retains the full assessment. See [usage](docs/usage.md#supplied-mandate-checks).
+
+
+Maintained cash/passive target producers support [charged baseline comparisons](docs/usage.md#cash-and-passive-target-producers)
+through the same strategy/risk/account path as supplied research targets.

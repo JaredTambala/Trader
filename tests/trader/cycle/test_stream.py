@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.cycle.factories import (
@@ -141,7 +141,7 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
         StockBarEvent(
             symbol=symbol,
             timeframe="1Min",
-            ts=decision_ts,
+            ts=decision_ts - timedelta(minutes=1),
             ingested_at=decision_ts,
             open=price,
             high=price,

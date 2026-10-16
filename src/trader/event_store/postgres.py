@@ -21,7 +21,7 @@ from .records import (
     trading_session_start_parameters,
     upsert_experiment_parameters,
 )
-from .schema import POSTGRES_SCHEMA_STATEMENTS
+from .schema import POSTGRES_SCHEMA_STATEMENTS, POSTGRES_EVENT_TABLES
 from .statements import (
     CYCLE_FINISH_SQL,
     CYCLE_START_SQL,
@@ -117,6 +117,10 @@ class PostgresEventStore(EventStore):
         with self.transaction():
             for statement in POSTGRES_SCHEMA_STATEMENTS:
                 self._connection.execute(statement)
+
+    def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
+        """Confirm supported events participate in the explicit SQL transaction."""
+        return all(event_type in POSTGRES_EVENT_TABLES for event_type in event_types)
 
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Insert one append-only event payload into a known table.
@@ -454,19 +458,11 @@ class PostgresEventStore(EventStore):
         """Run enclosed operations in one explicit Postgres transaction.
 
         The store normally uses autocommit for single-event writes. This context
-        temporarily disables autocommit, commits on success, rolls back on any
-        exception, and restores the previous connection setting before returning.
+        uses psycopg transaction scopes, including savepoints for nested writers,
+        and rolls back grouped events on failure.
         """
-        previous_autocommit = self._connection.autocommit
-        self._connection.autocommit = False
-        try:
+        with self._connection.transaction():
             yield
-            self._connection.commit()
-        except Exception:
-            self._connection.rollback()
-            raise
-        finally:
-            self._connection.autocommit = previous_autocommit
 
     def connection(self) -> Any:
         """Expose the raw Postgres connection for bounded read/query helpers.

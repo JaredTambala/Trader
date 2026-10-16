@@ -337,3 +337,43 @@ session operator. The approved protocol, source-free job request, canonical run 
 outcome preserve the same reference. Admission, worker execution and outcome recording reread canonical identities.
 The Console worker adapter transports the approved pins; it cannot select a replacement session. Artifact metadata
 projects session ID/digest for existing readers. No agent runtime, checkpoint or graph-persistence dependency is added.
+
+## Qualified retained equity execution
+
+Data services bind qualified evidence to core-owned equity captures. Experiments accepts an explicit snapshot repository, reloads the pinned capture and validates provenance/content before runner construction. Core remains independent of research. This library composition is optional; requesting a retained dataset without the repository fails rather than using mutable ingestion.
+
+## Session-grid producer
+
+Data loads retained core inputs and calls core's pure session-grid construction. It owns the resulting `session_observation_grid` research artifact and digest-checked reread. This adds no agent identity, SQL authority, broker operation or MCP registration. Models and execution consumers remain responsible for eligibility and horizon rules.
+
+## Action-aware return producer
+
+Research Data composes retained core snapshots, calendar grids and explicit action evidence into a persisted `equity_return_series`. Core owns the arithmetic; Data owns artifact identity/revalidation. Actual account mutations remain outside this producer. A successful retrospective series cannot be promoted to point-in-time evidence by changing its label: the knowledge mode is part of the content identity and validation.
+
+## Observation-quality producer
+
+Data composes the core candidate assessment with canonical artifact persistence. Bad rows remain evidence in the report rather than being silently removed to create a clean-looking snapshot. The library service neither fetches data nor changes execution authority. Its quality variant is distinct from the existing inventory/quality admission payload.
+
+## Executable label producer
+
+The Data facade exposes `ExecutableLabelRequest` and build/create/load executable-label services. The dependency-neutral `foundation.executable_windows`
+owns the shared request value; `data.labels.derivation` composes core recorded-open selection and pure account action transformations,
+and `data.labels.service` owns source loading and immutable research-artifact retention. Core remains independent of research.
+The artifact retains full calendar/action policies, source identity, computed outcomes and exclusion/maturity clocks;
+reload verifies its content hash. No schema change, new MCP registration, agent identity or Console command is needed.
+
+## Supplied forecast replay
+
+`experiments.forecasts.models` owns immutable supplied observations, complete decision requests and deterministic
+replay into existing core prediction contracts. `experiments.forecasts.service` owns retention/reload through the
+foundation artifact port. Application-owned target producers consume batches through the existing Strategy seam;
+core and `trader_standard` do not import research. This is bounded supplied-input retention, not model deployment or
+training governance. No core schema or MCP/agent registration changes are introduced.
+
+The shared executable-window value belongs to Foundation, so Experiments forecast replay does not import Data services.
+
+
+The E1–E8 extension campaign composes these Data/Experiments services with core retained replay and maintained target
+strategies. It verifies real PostgreSQL/fresh-process evidence without adding Research dependencies to core or routing
+human library consumers through agents. Generic data/model service availability and fitted scientific qualification
+remain distinct dimensions.

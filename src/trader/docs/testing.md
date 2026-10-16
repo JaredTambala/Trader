@@ -135,3 +135,39 @@ uv run ruff check src tests examples run_*.py external_strategy_demo.py
 uv run mypy
 uv run pytest -m 'not postgres'
 ```
+
+## Independent equity account qualification
+
+`tests/trader/backtest/fixtures/account_oracles.json` is the inspectable hand-calculation authority for eleven bounded
+engineering cases. `account_qualification.py` reconstructs cash and signed shares with Decimal arithmetic directly
+from actual fill/action/charge journals and checks the latest complete snapshot without calling production portfolio
+arithmetic or recovery helpers. It covers long/short split-dividend cash, conditional one-day borrow, unavailable
+borrow, overlapping names, missing legs, gap rejection, funded liquidation, successive target rebalances and positive/
+negative idle cash financing. A deliberately changed fill charge must fail the independent audit.
+
+`test_account_qualification_postgres.py` runs every case in an owned schema, starts a fresh interpreter, rechecks each
+retained ledger, reruns each fixture and compares economic digests independent of generated run/order IDs. This is
+account correctness qualification; isolated netting fixtures without borrowing policy do not qualify short economics.
+No experiment estimator, alpha conclusion or full-cohort data readiness is implied.
+
+<!-- verified: integration:postgres tests/trader/backtest/test_account_qualification_postgres.py -->
+```bash
+uv run pytest tests/trader/backtest/test_account_qualification.py tests/trader/backtest/test_account_qualification_postgres.py -q
+```
+
+Set `TRADER_ACCOUNT_QUALIFICATION_OUTPUT` to a local JSON path when retaining the actual campaign report. It contains
+manual calculations, observed economics, run IDs, recovery/replay results and economic digests; it contains no credentials.
+The operator database is not a test target. The E1–E8 public-extension campaign is a separate acceptance gate.
+
+## Equity programme extension campaign
+
+The [per-profile matrix](backtesting.md#qualified-e1e8-public-extension-profiles) identifies each public seam, exact
+known-answer input, observed result, negative case, data boundary and future scientific work. The campaign includes
+sixteen positive/negative in-process cases and one real PostgreSQL campaign for all eight profiles. PostgreSQL retains
+and reloads source captures and actual producer output, then reruns the canonical runtime in a fresh process. A skipped
+PostgreSQL test cannot satisfy this gate. Set `TRADER_EQUITY_QUALIFICATION_OUTPUT` to retain the real JSON report.
+
+<!-- verified: integration:postgres tests/cross_package/qualification/test_equity_programme_extension_points.py tests/trader/backtest/test_account_qualification_postgres.py -->
+```bash
+uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py tests/trader/backtest/test_account_qualification.py tests/trader/backtest/test_account_qualification_postgres.py -q
+```

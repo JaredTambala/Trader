@@ -1362,14 +1362,15 @@ export interface components {
             /**
              * Fill Model
              * @default full_fill
-             * @enum {string}
+             * @constant
              */
-            fill_model: "full_fill" | "next_bar";
+            fill_model: "full_fill";
             /**
              * Latency Ms
              * @default 0
+             * @constant
              */
-            latency_ms: number;
+            latency_ms: 0;
             /**
              * Slippage Bps
              * @default 0

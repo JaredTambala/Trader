@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from trader.config import Config
 from trader.market_data import StockBarEvent
+from trader.signals import BarTiming
 
 
 def build_cycle_config(db_path: str) -> Config:
@@ -49,11 +50,13 @@ def build_cycle_config(db_path: str) -> Config:
 
 
 def stock_event(*, ts: datetime, close: float = 100.0) -> StockBarEvent:
-    """Return a normalized stock bar event for one deterministic test symbol."""
+    """Return an explicitly end-labelled minute completed at ts for one test symbol."""
     return StockBarEvent(
         symbol="AAPL",
         timeframe="1Min",
         ts=ts,
+        timing=BarTiming(ts.replace(tzinfo=timezone.utc) - timedelta(minutes=1),
+                         ts.replace(tzinfo=timezone.utc), ts.replace(tzinfo=timezone.utc)),
         ingested_at=ts,
         open=close,
         high=close,

@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from trader.market_data import CryptoBarEvent, StockBarEvent
-from trader.market_data.stream import StreamContext, _build_bar_event
+from trader.market_data.ingestion.stream import StreamContext, _build_bar_event
 
 
 def test_core_and_stream_module_imports_are_warning_clean_and_lazy() -> None:
@@ -28,7 +28,7 @@ def test_core_and_stream_module_imports_are_warning_clean_and_lazy() -> None:
             (
                 "import sys; import trader; "
                 "assert 'alpaca.data.live' not in sys.modules; "
-                "import trader.market_data.stream; "
+                "import trader.market_data.ingestion.stream; "
                 "assert 'alpaca.data.live' not in sys.modules"
             ),
         ],
@@ -48,7 +48,7 @@ def test_alpaca_live_adapter_import_scopes_upstream_deprecation() -> None:
             "error",
             "-c",
             (
-                "from trader.market_data.stream import _load_alpaca_live_types; "
+                "from trader.market_data.ingestion.stream import _load_alpaca_live_types; "
                 "assert len(_load_alpaca_live_types()) == 4"
             ),
         ],

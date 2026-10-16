@@ -187,3 +187,69 @@ and paper trading, but it is still an in-process execution model.
 - No YAML/code loader exists for arbitrary custom indicators or signals.
 - The runtime does not yet enforce data-quality gates before every strategy decision.
 - The engine can make strategy decisions explainable, but it cannot make a weak strategy predictive.
+
+## Completed-information inputs
+
+During replay, implement the appropriate `generate_orders_with_recent_bar_reader` or
+`generate_orders_for_symbol_with_recent_bar_reader` extension and pass the supplied reader through to feature
+providers. The reader is bound to the current decision cutoff and rejects future requests. `Bar.ts` is the source
+label; `Bar.timing` retains interval start, interval end and availability. The latest completed close can precede the
+decision clock when information is sparse. Do not infer a new observation from a carried valuation mark.
+
+For E1–E8 this prevents a strategy, forecast feature or risk input from consuming the close of an unfinished interval.
+It does not validate an arbitrary strategy's SQL queries, model training data or future-label construction. Those need
+their own research-method validation. The executable timing example is in [usage](usage.md#completed-information-reads).
+
+## Shared-account target composition
+
+`trader.portfolio.targets.net_rebalance_targets` accepts a complete book of absolute signed share targets, an explicit
+security-ID to symbol mapping and actual current holdings. Sum contributions per security first, then subtract held
+quantity once. The result emits at most one candidate market order per security. Missing contributions mean a zero
+target inside the declared scope; positions outside that scope are untouched. Duplicate contributor/security pairs,
+unknown securities, ambiguous mappings and nonfinite quantities fail. Quantities/deltas below 1e-12 use the same
+zero tolerance as core portfolio transitions. This is numerical tolerance, not venue lot-size rounding.
+
+For opposing contributors, aggregate net exposure is attributed proportionally to contributions on the surviving side.
+A +10/-4 target records desired exposures +10/-4, surviving contributions +6/0 and signed internal offsets +4/-4.
+This is target attribution; risk transformations, actual fills and realised signal P&L remain separate evidence.
+The declared `proportional_surviving_side_v1` policy and all zero/blocked contributions are retained.
+
+The maintained `trader_standard.strategies.TargetRebalanceStrategy` calls a supplied producer once per synchronized
+universe decision with `TargetContext`: actual immutable account state and the bounded replay reader. It persists one
+`rebalance_plans` record before emitting net intents through normal risk and broker stages. Securities with an
+outstanding account order retain their new target but emit no duplicate until that order resolves. The strategy
+requires synchronous target and order logging; signal logging controls target-plan retention. A duplicate decision
+requires explicit recovery rather than silently re-emitting orders.
+
+This supports overlapping pairs, combined forecasts and allocator targets for E4–E8. It does not implement a signal or optimizer. The optional supplied mandate below checks aggregate target
+constraints; all-or-none basket execution remains separate. A risk rejection can leave an unachieved target; compare
+its plan with ordinary risk/fill evidence. Select the explicit complete-basket policy described below when whole-book execution is required.
+
+## Validate the aggregate mandate
+
+`portfolio.targets.PortfolioMandate` declares gross, signed net, absolute per-name, signed sector and beta-weighted
+NAV limits, plus an optional signed cash floor. `ExposureInputs` supplies positive marks, sectors, betas, source
+identity, observation/availability timestamps and a nonnegative cost reserve. The mandate sets maximum input age.
+All held and targeted securities need supplied model coverage and a declared sector, including positions outside
+the target scope. No beta estimation, optimizer or default limit selection is hidden in this API.
+
+`assess_rebalance_mandate` evaluates the already-netted complete target. NAV equals signed current cash plus marked
+current holdings minus the cost reserve. Projected cash subtracts target trade notionals and the same reserve.
+Gross is the sum of absolute position weights; net and sector exposures are signed sums; beta is the signed
+weight/beta dot product. Limits are inclusive with 1e-12 numerical tolerance. Nonpositive NAV, absent/stale/future
+inputs, changed holdings and pending target legs explicitly reject the whole book. No sequential resizing occurs.
+
+Supply both `mandate` and `exposure_provider` to `TargetRebalanceStrategy`. The provider receives the same completed-
+information `TargetContext` as the target producer. Each retained `rebalance_plans.plan` includes `mandate_assessment`
+with the complete limits, source/model/marks, measures and violation codes. Assessment content enters the plan ID;
+limits enter strategy metadata. Rejected assessments emit no orders; proposals are retained unchanged for inspection.
+
+This checks intended portfolio feasibility for E4–E8. It is a decision-price assessment, not proof of feasibility at
+future execution prices. Cost reserves are supplied estimates, not actual fee calculations. Downstream per-order risk
+can still reject or transform legs, and fills can be incomplete. The optional complete-basket policy below adds execution-time admission; independent-leg execution does not. Core tests are `tests/trader/portfolio/test_portfolio_mandate.py`; the PostgreSQL
+fresh-process check is in `tests/trader/portfolio/test_target_netting_postgres.py`.
+
+For a supplied mandate, select the [complete research basket policy](backtesting.md#complete-research-rebalance-baskets)
+when partial or resized risk outcomes would invalidate the tested portfolio. It checks unchanged leg membership and
+reassesses at actual recorded opens and costs. The independent-leg policy still requires interpreting downstream
+risk/fill differences; target feasibility alone does not prove execution feasibility.

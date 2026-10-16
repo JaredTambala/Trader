@@ -7,7 +7,7 @@ Guarantees: An existing open buy does not create an undocumented pre-risk veto.
 Non-goals: Broker submission, persistence recovery, and live market-data behavior.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import trader.cycle.state as cycle_state
 from trader.config import Config
@@ -52,7 +52,7 @@ def test_run_cycle_does_not_apply_hidden_open_buy_order_guard(monkeypatch) -> No
     """Allow strategy orders through the cycle without an undocumented open-order veto."""
     store = RecordingEventStore()
     decision_ts = datetime.now(timezone.utc)
-    market_data = StaticMarketDataSource([StockBarEvent(symbol='AAPL', timeframe='1Min', ts=decision_ts, ingested_at=decision_ts, open=100.0, high=101.0, low=99.0, close=100.5, volume=10.0, trade_count=None, vwap=None, source='test')])
+    market_data = StaticMarketDataSource([StockBarEvent(symbol='AAPL', timeframe='1Min', ts=decision_ts - timedelta(minutes=1), ingested_at=decision_ts, open=100.0, high=101.0, low=99.0, close=100.5, volume=10.0, trade_count=None, vwap=None, source='test')])
     existing_open_order = {'client_order_id': 'existing_open_buy', 'run_id': 'run_existing', 'cycle_id': 'cycle_existing', 'symbol': 'AAPL', 'side': 'buy', 'qty': 1.0, 'order_type': 'market', 'status': 'submitted', 'broker_order_id': None, 'created_at': decision_ts}
     monkeypatch.setattr(cycle_state, '_load_latest_order_events', lambda event_store: [existing_open_order])
     monkeypatch.setattr(cycle_state, '_load_halt_flag', lambda event_store: False)

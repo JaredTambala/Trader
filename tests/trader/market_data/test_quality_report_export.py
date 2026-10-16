@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from trader.market_data.quality import run_data_quality, write_data_quality_report
+from trader.market_data.quality.stored import run_data_quality, write_data_quality_report
 
 
 def test_data_quality_returns_stable_report_id(tmp_path: Path) -> None:

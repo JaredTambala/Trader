@@ -24,7 +24,7 @@ from .data import (
     _fetch_first_prices,
     _fetch_latest_prices,
 )
-from .benchmark import _first_prices_from_bars
+from ..market_data.availability import bar_available_at
 from .models import PortfolioSummary
 from .replay import _latest_prices_from_bars
 
@@ -56,6 +56,7 @@ def _build_portfolio_summary(
     *,
     portfolio: Portfolio | None = None,
     bars_by_symbol: Mapping[str, Sequence[Bar]] | None = None,
+    valuation_prices: Mapping[str, tuple[datetime, float]] | None = None,
 ) -> PortfolioSummary:
     """Build final position and notional metrics for a backtest result.
 
@@ -66,7 +67,9 @@ def _build_portfolio_summary(
     """
     portfolio = portfolio or Portfolio.from_event_store(event_store)
     positions = list(portfolio.positions.values())
-    if bars_by_symbol is not None:
+    if valuation_prices is not None:
+        latest_prices = dict(valuation_prices)
+    elif bars_by_symbol is not None:
         latest_prices = _latest_prices_from_bars(bars_by_symbol)
     else:
         latest_prices = _fetch_latest_prices(
@@ -102,7 +105,14 @@ def _fill_initial_avg_prices(
     if not missing:
         return list(positions)
     if bars_by_symbol is not None:
-        first_prices = _first_prices_from_bars(bars_by_symbol, start)
+        first_prices = {
+            symbol: float(eligible[-1].close)
+            for symbol, bars in bars_by_symbol.items()
+            if (eligible := [bar for bar in bars if bar_available_at(bar) <= start])
+        }
+        unavailable = sorted(set(missing) - first_prices.keys())
+        if unavailable:
+            raise ValueError(f"Initial positions require explicit average prices or completed pre-start bars: {unavailable}")
     else:
         first_prices = _fetch_first_prices(event_store, asset_class, missing, timeframe, start)
     fill_result = _fill_missing_initial_avg_prices(positions, first_prices)

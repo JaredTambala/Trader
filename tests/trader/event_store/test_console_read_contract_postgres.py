@@ -13,6 +13,7 @@ import json
 from typing import Iterator
 
 import pytest
+from psycopg.types.json import Jsonb
 
 from trader.event_store import PostgresEventStore
 from trader.event_store.console_read_contract import (
@@ -107,7 +108,7 @@ def test_console_contract_derives_backtest_evidence_without_metrics_snapshot(
                           mode, symbols, timeframe, start_ts, end_ts)
         VALUES (%s, 'backtest', %s, %s, 'success', %s, 'backtest', %s, '1Min', %s, %s)
         """,
-        [run_id, ts, fill_ts, config, ["AAPL"], ts, fill_ts],
+        [run_id, ts, fill_ts, Jsonb(config), ["AAPL"], ts, fill_ts],
     )
     connection.execute(
         """
@@ -126,13 +127,11 @@ def test_console_contract_derives_backtest_evidence_without_metrics_snapshot(
         """,
         [ts, fill_ts],
     )
-    connection.execute(
-        """
-        INSERT INTO position_snapshots (asof_ts, symbol, qty, avg_price, cash_balance, run_id, cycle_id)
-        VALUES (%s, 'AAPL', 0, NULL, 1000, %s, NULL)
-        """,
-        [ts, run_id],
-    )
+    from datetime import datetime
+    from trader.portfolio import PortfolioSnapshot, Position
+
+    PortfolioSnapshot(datetime.fromisoformat(ts), (Position("AAPL", 0, None),), 1000,
+                      run_id=run_id).persist(installed_console_read_contract)
     connection.execute(
         """
         INSERT INTO order_events (order_event_id, client_order_id, run_id, cycle_id, symbol, side, qty, status, created_at)
@@ -206,7 +205,7 @@ def test_console_contract_projects_standalone_result_identity_and_warnings(
                           config_snapshot, mode, symbols, timeframe, start_ts, end_ts)
         VALUES (%s, 'backtest', %s, %s, 'success', %s, 'backtest', %s, '1Min', %s, %s)
         """,
-        [run_id, ts, end_ts, snapshot, ["AAPL"], ts, end_ts],
+        [run_id, ts, end_ts, Jsonb(snapshot), ["AAPL"], ts, end_ts],
     )
     connection.execute(
         "INSERT INTO metrics_snapshots (run_id, session_id, ts, payload) VALUES (%s, %s, %s, %s)",

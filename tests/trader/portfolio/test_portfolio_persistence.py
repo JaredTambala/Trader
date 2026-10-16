@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Mapping
 
+from trader.event_store import NoOpEventStore
 from trader.portfolio import PortfolioSnapshot, Position, persist_portfolio_snapshot
 from trader.portfolio.core import load_latest_cash as core_load_latest_cash
 from trader.portfolio.core import (
@@ -27,7 +28,7 @@ from trader.portfolio.persistence import (
 
 
 @dataclass
-class RecordingEventStore:
+class RecordingEventStore(NoOpEventStore):
     """Minimal event-store test double for snapshot persistence."""
 
     events: list[tuple[str, Mapping[str, object]]]
@@ -51,10 +52,14 @@ def test_persist_portfolio_snapshot_records_position_events() -> None:
 
     persist_portfolio_snapshot(snapshot, store)
 
-    assert store.events == [
+    assert store.events[1][0] == "portfolio_snapshots"
+    assert store.events[1][1]["position_count"] == 1
+    assert store.events[1][1]["snapshot_id"] == store.events[0][1]["snapshot_id"]
+    assert store.events[:1] == [
         (
             "position_snapshots",
             {
+                "snapshot_id": store.events[0][1]["snapshot_id"],
                 "asof_ts": asof_ts,
                 "symbol": "AAPL",
                 "qty": 2.0,

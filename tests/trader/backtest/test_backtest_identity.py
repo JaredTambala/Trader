@@ -54,7 +54,7 @@ def _run_twice(store: EventStore) -> None:
     previous_rows = None
     for run_id in ("replay-first", "replay-second"):
         result = BacktestRunner(
-            config, BacktestSpec(start=start, end=start + timedelta(minutes=2), timeframe="1Min"),
+            config, BacktestSpec(start=start, end=start + timedelta(minutes=3), timeframe="1Min"),
             strategy=BuyEachSymbol(), risk_manager=NoOpRiskManager(),
             event_store=store, run_id=run_id, initial_cash=10000.0,
         ).run()

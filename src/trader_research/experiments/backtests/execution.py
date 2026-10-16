@@ -29,7 +29,9 @@ from trader.backtest import BacktestResult, BacktestRunner, BacktestSpec, build_
 from trader.backtest.export_payloads import _build_equity_curve_csv_rows, _build_trade_csv_rows, serialize_backtest_result
 from trader.config import Config
 from trader.event_store import EventStore
-from trader.market_data.queries import BarQuery, fetch_all_bars
+from trader.market_data.queries.stored import BarQuery, fetch_all_bars
+from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
+from trader.market_data.equity.snapshots import EquitySnapshot
 from trader.predictions import PredictionRuntimeResolver
 from trader.portfolio import Position
 from trader.risk import RiskContext, RiskManager
@@ -131,6 +133,7 @@ def run_backtest_specification(
     prediction_runtime_resolver: PredictionRuntimeResolver | None = None,
     run_id: str | None = None,
     progress_callback: Callable[[int, int, datetime | None], None] | None = None,
+    snapshot_store: PostgresEquitySnapshotStore | None = None,
 ) -> ApplicationResult:
     """Execute a passed backtest specification and persist its complete result.
 
@@ -146,6 +149,8 @@ def run_backtest_specification(
             The persisted specification lineage is checked before identity reuse.
         progress_callback: Optional synchronous lease/progress callback invoked
             by the core runner; a callback failure makes execution uncertain.
+        snapshot_store: Retained equity input repository, required when the
+            dataset manifest pins an equity snapshot. Missing retention fails closed.
 
     Returns:
         A result containing the canonical run and summary. ``ok`` is false when
@@ -178,9 +183,15 @@ def run_backtest_specification(
             )
         )
         dataset = dict(specification["dataset"]["payload"])
+        retained_snapshot = None
+        if dataset.get("equity_snapshot_id") is not None:
+            if snapshot_store is None:
+                raise ValueError("Retained equity snapshot repository is required")
+            retained_snapshot = snapshot_store.load(str(dataset["equity_snapshot_id"]))
         replay_identity, replay_validation = _validate_replay_data_identity(
             event_store,
             dataset,
+            retained_snapshot=retained_snapshot,
         )
         binding_evidence = list(strategy_specification.get("prediction_bindings") or [])
         if binding_evidence and prediction_runtime_resolver is None:
@@ -261,6 +272,7 @@ def run_backtest_specification(
             assumptions=build_backtest_assumptions(dict(specification.get("assumptions") or {})),
             run_id=run_id,
             started_at=parse_datetime(window["start"], "dataset.start"),
+            data_snapshot=retained_snapshot,
         )
         execution_started = True
         backtest_result = runner.run(
@@ -367,10 +379,14 @@ def run_backtest_specification(
 def _validate_replay_data_identity(
     event_store: EventStore,
     dataset: Mapping[str, Any],
+    *,
+    retained_snapshot: EquitySnapshot | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Re-read qualified bars and return the execution receipt identity pair."""
     raw_expected = dataset.get("replay_data_identity")
     if raw_expected is None:
+        if dataset.get("equity_snapshot_id") is not None:
+            raise ValueError("Retained equity inputs require qualified replay identity")
         return None, None
     if not isinstance(raw_expected, Mapping):
         raise ReplayDataIdentityMismatch("identity_malformed", "qualified replay identity is not an object")
@@ -380,16 +396,30 @@ def _validate_replay_data_identity(
     window = dataset.get("time_range") or dataset.get("requested_window")
     if not isinstance(window, Mapping):
         raise ReplayDataIdentityMismatch("identity_scope_mismatch", "qualified replay identity has no replay window")
-    records = fetch_all_bars(
-        event_store,
-        BarQuery(
-            symbols=tuple(str(symbol) for symbol in dataset.get("symbols", ())),
-            asset_class=str(dataset.get("asset_class") or ""),
-            timeframe=str(dataset.get("timeframe") or ""),
-            start=parse_datetime(window.get("start"), "dataset.start"),
-            end=parse_datetime(window.get("end"), "dataset.end"),
-        ),
-    )
+    if retained_snapshot is not None:
+        if retained_snapshot.snapshot_id != dataset.get("equity_snapshot_id"):
+            raise ValueError("Retained equity snapshot does not match the dataset manifest")
+        if retained_snapshot.source.to_dict() != dataset.get("equity_snapshot_source"):
+            raise ValueError("Retained equity source does not match the dataset manifest")
+        start = parse_datetime(window.get("start"), "dataset.start")
+        end = parse_datetime(window.get("end"), "dataset.end")
+        retained_snapshot.replay_bars(symbols=dataset["symbols"], timeframe=dataset["timeframe"],
+                                      start=start, end=end)
+        records = [row for row in retained_snapshot.bars
+                   if row.symbol in dataset["symbols"] and start <= row.ts <= end]
+    elif dataset.get("equity_snapshot_id") is not None:
+        raise ValueError("Retained equity snapshot is required; mutable data cannot substitute")
+    else:
+        records = fetch_all_bars(
+            event_store,
+            BarQuery(
+                symbols=tuple(str(symbol) for symbol in dataset.get("symbols", ())),
+                asset_class=str(dataset.get("asset_class") or ""),
+                timeframe=str(dataset.get("timeframe") or ""),
+                start=parse_datetime(window.get("start"), "dataset.start"),
+                end=parse_datetime(window.get("end"), "dataset.end"),
+            ),
+        )
     actual = validate_replay_data_identity(
         raw_expected,
         records,

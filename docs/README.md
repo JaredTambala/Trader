@@ -53,3 +53,10 @@ A topic has one canonical owner. Root pages link to package details instead of c
 until its owning usage guide and executable examples are updated, its tutorial reflects changes to the normal user
 journey, and its architecture records changes to boundaries, dependencies, state, persistence, or control flow.
 Architectural elements are named by responsibility, never by delivery checkpoint codes.
+
+For each platform work item, name the owning documentation sections before implementation and review them alongside
+the code. Completion evidence must identify the changed reference and executable examples, the tutorial changes for
+any new normal workflow, and the architecture/schema changes for new boundaries or persisted state. If a category is
+unaffected, record the specific reason. Run the documentation and example checks required by `AGENTS.md` and record
+their exact commands and results on the work item before marking it Done. Documentation is part of the feature's
+acceptance, not deferred cleanup. Keep implemented behaviour, known limitations and proposed capabilities distinct.

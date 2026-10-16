@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from trader.market_data.quality_gaps import (
+from trader.market_data.quality.gaps import (
     AssetLifecycle,
     BarObservation,
     CompletenessContext,
@@ -24,7 +24,7 @@ from trader.market_data.quality_gaps import (
     ProviderCoverageWindow,
     analyze_gaps,
 )
-from trader.market_data.quality_reports import build_quality_report
+from trader.market_data.quality.reports import build_quality_report
 
 
 def test_analyze_gaps_classifies_stock_overnight_gap_as_expected() -> None:

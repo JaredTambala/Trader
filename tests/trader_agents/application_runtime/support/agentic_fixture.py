@@ -23,7 +23,7 @@ from psycopg.rows import dict_row
 
 from trader.event_store import EventStore, PostgresEventStore
 from trader.market_data.domain import CryptoBarEvent, StockBarEvent
-from trader.market_data.queries import BarQuery, fetch_bar_timestamps
+from trader.market_data.queries.stored import BarQuery, fetch_bar_timestamps
 from trader.timeframes import parse_timeframe
 from trader_agents.contracts.inputs import composite_data_scope_from_session
 from trader_mcp.catalogue.definitions import (

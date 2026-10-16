@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
 from ..market_data import RecentBarReader, RecentBarRequest
+from ..market_data.availability import completed_bar, bar_available_at
 from ..market_data.recent_bars import normalize_asset_class
 from ..signals import Bar
 from ..timeframes import normalize_timeframe
@@ -36,18 +37,25 @@ class InMemoryRecentBarReader(RecentBarReader):
         asset_class: str,
         timeframe: str,
     ) -> None:
-        """Index existing chronological bars without copying the bar objects."""
+        """Normalize interval timing and index bars in availability order."""
         self._bars_by_symbol = {
-            str(symbol).strip().upper(): bars for symbol, bars in bars_by_symbol.items()
+            str(symbol).strip().upper(): tuple(completed_bar(bar, timeframe) for bar in bars)
+            for symbol, bars in bars_by_symbol.items()
         }
         self._asset_class = normalize_asset_class(asset_class)
         self._timeframe = normalize_timeframe(str(timeframe).strip())
         self._timestamps_by_symbol = {
-            str(symbol).strip().upper(): tuple(_normalize_timestamp(bar.ts) for bar in bars)
-            for symbol, bars in bars_by_symbol.items()
+            str(symbol).strip().upper(): tuple(bar_available_at(bar) for bar in bars)
+            for symbol, bars in self._bars_by_symbol.items()
         }
+        if any(tuple(sorted(times)) != times for times in self._timestamps_by_symbol.values()):
+            raise ValueError("Replay bars must be ordered by availability")
         self._request_count = 0
         self._bars_returned = 0
+
+    def at_cutoff(self, cutoff: datetime) -> RecentBarReader:
+        """Bind the strategy-facing reader to one decision; future requests fail."""
+        return _DecisionBarReader(self, _normalize_timestamp(cutoff))
 
     @property
     def stats(self) -> RecentBarReadStats:
@@ -82,6 +90,18 @@ class InMemoryRecentBarReader(RecentBarReader):
         window = tuple(reversed(bars[start_index:end_index]))
         self._bars_returned += len(window)
         return window
+
+
+@dataclass(frozen=True)
+class _DecisionBarReader:
+    reader: InMemoryRecentBarReader
+    cutoff: datetime
+
+    def read(self, request: RecentBarRequest) -> Sequence[Bar]:
+        """Reject a request beyond the decision's information boundary."""
+        if request.as_of_ts > self.cutoff:
+            raise ValueError("Recent-bar request exceeds the decision cutoff")
+        return self.reader.read(request)
 
 
 def _normalize_timestamp(value: datetime) -> datetime:

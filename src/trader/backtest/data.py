@@ -9,6 +9,7 @@ from typing import Mapping, Sequence
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent, MarketDataSource
 from ..signals import Bar
+from ..market_data.availability import completed_bar, bar_available_at
 from .data_queries import (
     _bar_event_table_name,
     _build_symbol_schedule,
@@ -62,10 +63,11 @@ class BacktestMarketDataSource(MarketDataSource):
         """
         if symbols is not None:
             bars_by_symbol = {symbol: bars_by_symbol.get(symbol, []) for symbol in symbols}
-        self._bars_by_symbol = {symbol: list(bars) for symbol, bars in bars_by_symbol.items()}
+        self._bars_by_symbol = {symbol: [completed_bar(bar, timeframe) for bar in bars]
+                                for symbol, bars in bars_by_symbol.items()}
         self._timestamps_by_symbol = {
-            symbol: [_normalize_timestamp(bar.ts) for bar in bars]
-            for symbol, bars in bars_by_symbol.items()
+            symbol: [bar_available_at(bar) for bar in bars]
+            for symbol, bars in self._bars_by_symbol.items()
         }
         self._asset_class = asset_class.lower()
         self._timeframe = timeframe

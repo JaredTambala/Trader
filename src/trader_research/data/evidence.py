@@ -12,6 +12,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from trader.event_store import EventStore
+from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
+from trader.market_data.equity.snapshots import EquitySnapshot
 
 from trader_research.foundation import (
     ApplicationResult,
@@ -57,6 +59,8 @@ def create_data_research_snapshot(
     requested_by: str,
     actor: str,
     artifact_store: ResearchArtifactStore | None,
+    retained_snapshot: EquitySnapshot | None = None,
+    snapshot_store: PostgresEquitySnapshotStore | None = None,
 ) -> ApplicationResult:
     """Persist one exact inventory and quality pair as canonical Data evidence.
 
@@ -65,6 +69,10 @@ def create_data_research_snapshot(
     and saves two content-derived artifacts whose identity and payload record
     ``requested_by`` and ``actor``. Neither artifact is written when an upstream
     service fails.
+
+    An optional retained_snapshot must match the qualified observations exactly.
+    Its source-aware identity is pinned into the manifest after retention in the
+    explicitly supplied snapshot_store. Retention does not promote quality status.
 
     Returns:
         A successful result containing both payloads and canonical references,
@@ -94,6 +102,11 @@ def create_data_research_snapshot(
             raise ValueError("actor is required")
         _validate_matching_requests(inventory_request, quality_request)
         _validate_matching_snapshot(manifest, report)
+        if retained_snapshot is not None:
+            if snapshot_store is None:
+                raise ValueError("Retained equity inputs require a snapshot repository")
+            manifest = bind_retained_equity_snapshot(manifest, retained_snapshot)
+            snapshot_store.save(retained_snapshot)
         dataset_id = str(manifest["dataset_id"])
         manifest_id = stable_research_id(
             "dataset_manifest_snapshot",
@@ -174,6 +187,47 @@ def create_data_research_snapshot(
         },
         warnings=(*inventory.warnings, *quality.warnings),
     )
+
+
+def bind_retained_equity_snapshot(
+    manifest: Mapping[str, Any], snapshot: EquitySnapshot,
+) -> dict[str, Any]:
+    """Bind existing qualified observations to an exact retained equity capture.
+
+    This does not create quality evidence or infer source facts from ingestion
+    rows. The caller supplies source provenance and retains the resulting capture.
+    """
+    from datetime import datetime
+
+    if manifest.get("asset_class") != "stocks":
+        raise ValueError("Retained equity inputs require a stocks manifest")
+    expected = manifest.get("replay_data_identity")
+    if not isinstance(expected, Mapping):
+        raise ValueError("Qualified replay identity is required to bind retained inputs")
+    semantics = expected.get("source_semantics")
+    if not isinstance(semantics, Mapping):
+        raise ValueError("Qualified source semantics are required")
+    window = manifest.get("time_range") or manifest.get("requested_window")
+    if not isinstance(window, Mapping):
+        raise ValueError("Qualified replay window is required")
+    start = datetime.fromisoformat(str(window["start"]))
+    end = datetime.fromisoformat(str(window["end"]))
+    symbols = tuple(manifest["symbols"])
+    snapshot.replay_bars(symbols=symbols, timeframe=str(manifest["timeframe"]), start=start, end=end)
+    records = [row for row in snapshot.bars if row.symbol in symbols and start <= row.ts <= end]
+    _validate_replay_data_identity(
+        expected, records, provider=semantics.get("provider"),
+        source_policy=semantics.get("source_policy"), asset_class="stocks",
+        symbols=symbols, timeframe=str(manifest["timeframe"]),
+        bar_type=str(semantics.get("bar_type") or "trade_bar"),
+    )
+    dataset_id = stable_research_id("retained_equity_dataset", {
+        "snapshot_id": snapshot.snapshot_id, "symbols": symbols,
+        "timeframe": manifest["timeframe"], "start": start.isoformat(), "end": end.isoformat(),
+    })
+    return {**manifest, "dataset_id": dataset_id,
+            "equity_snapshot_id": snapshot.snapshot_id,
+            "equity_snapshot_source": snapshot.source.to_dict()}
 
 
 def _validate_matching_requests(

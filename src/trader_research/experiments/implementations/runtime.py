@@ -77,7 +77,7 @@ _FORBIDDEN_IMPORT_PREFIXES = (
     "trader.broker",
     "trader.config",
     "trader.event_store",
-    "trader.market_data.alpaca",
+    "trader.market_data.ingestion.alpaca",
     "trader.operator",
     "trader.runtime",
     "trader.web",

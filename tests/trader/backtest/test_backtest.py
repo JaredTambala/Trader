@@ -84,6 +84,37 @@ def _config(tmp_path: Path) -> Config:
     )
 
 
+def test_retained_snapshot_replays_without_mutable_bar_reads(monkeypatch, tmp_path: Path) -> None:
+    """Run actual cycles from retained inputs and distinguish equal-valued source feeds."""
+    from dataclasses import replace
+    from tests.trader.market_data.test_snapshots import capture
+
+    snapshot = capture()
+
+    def reject_mutable_read(*args, **kwargs):
+        raise AssertionError("Retained replay must not read current ingestion bars")
+
+    monkeypatch.setattr("trader.backtest.core._load_bars", reject_mutable_read)
+    results = []
+    for index, feed in enumerate(("sip", "iex")):
+        store = DuckDBEventStore(str(tmp_path / f"snapshot-{index}.duckdb"))
+        try:
+            retained = replace(snapshot, source=replace(snapshot.source, feed=feed))
+            result = BacktestRunner(
+                _config(tmp_path), BacktestSpec(snapshot.start, snapshot.end, "1Min"),
+                symbols=["SPY"], event_store=store, strategy=NoOpStrategy(),
+                risk_manager=NoOpRiskManager(), initial_cash=1000,
+                data_snapshot=retained,
+            ).run()
+            assert result.review_scope.data_snapshot_id == retained.snapshot_id
+            assert result.warnings == ()
+            results.append(result)
+        finally:
+            store.close()
+    assert results[0].review_scope.data_scope_id != results[1].review_scope.data_scope_id
+    assert results[0].review_scope.scope_fingerprint != results[1].review_scope.scope_fingerprint
+
+
 def test_backtest_runner_replays_timestamps(monkeypatch, tmp_path: Path) -> None:
     """Replay each stored timestamp once and retain explicit default assumptions."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
@@ -123,10 +154,9 @@ def test_backtest_runner_replays_timestamps(monkeypatch, tmp_path: Path) -> None
     )
     result = runner.run()
 
-    assert recorder.decision_times == timestamps
-    assert len(recorder.recent_bar_readers) == len(timestamps)
-    assert recorder.recent_bar_readers[0] is recorder.recent_bar_readers[-1]
-    assert recorder.recent_bar_readers[0].stats.request_count == 0
+    assert recorder.decision_times == timestamps[1:]
+    assert len(recorder.recent_bar_readers) == len(timestamps) - 1
+    assert recorder.recent_bar_readers[0] is not recorder.recent_bar_readers[-1]
     assert result.assumptions == BacktestAssumptions()
     assert result.warnings == ()
     assert result.total_fees == 0.0
@@ -224,7 +254,7 @@ def test_universe_backtest_runs_once_only_at_complete_aligned_timestamps(
     monkeypatch.setattr("trader.backtest.core.run_cycle", record_cycle)
     runner = BacktestRunner(
         _config(tmp_path),
-        BacktestSpec(start=base, end=complete, timeframe="1Min"),
+        BacktestSpec(start=base, end=complete + timedelta(minutes=1), timeframe="1Min"),
         symbols=["AAPL", "MSFT"],
         asset_class="stocks",
         event_store=store,
@@ -234,7 +264,7 @@ def test_universe_backtest_runs_once_only_at_complete_aligned_timestamps(
 
     result = runner.run()
 
-    assert [call["decision_ts"] for call in calls] == [complete]
+    assert [call["decision_ts"] for call in calls] == [complete + timedelta(minutes=1)]
     assert calls[0]["config"].market_data_symbols == ("AAPL", "MSFT")
     assert result.total_runs == 1
     assert result.warnings == (

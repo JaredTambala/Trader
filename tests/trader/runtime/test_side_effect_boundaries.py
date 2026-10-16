@@ -62,7 +62,7 @@ def test_broker_pure_modules_do_not_use_runtime_side_effects() -> None:
 
 def test_market_data_pure_modules_do_not_use_runtime_side_effects() -> None:
     """Keep market-data query and quality calculations separate from I/O shells."""
-    pure_modules = [PROJECT_ROOT / 'src/trader/market_data/alpaca_payloads.py', PROJECT_ROOT / 'src/trader/market_data/backfill_payloads.py', PROJECT_ROOT / 'src/trader/market_data/query_domain.py', PROJECT_ROOT / 'src/trader/market_data/query_sql.py', PROJECT_ROOT / 'src/trader/market_data/quality_config.py', PROJECT_ROOT / 'src/trader/market_data/quality_gaps.py', PROJECT_ROOT / 'src/trader/market_data/quality_reports.py', PROJECT_ROOT / 'src/trader/market_data/quality_summary.py']
+    pure_modules = [PROJECT_ROOT / 'src/trader/market_data/ingestion/alpaca_payloads.py', PROJECT_ROOT / 'src/trader/market_data/ingestion/backfill_payloads.py', PROJECT_ROOT / 'src/trader/market_data/queries/domain.py', PROJECT_ROOT / 'src/trader/market_data/queries/sql.py', PROJECT_ROOT / 'src/trader/market_data/quality/config.py', PROJECT_ROOT / 'src/trader/market_data/quality/gaps.py', PROJECT_ROOT / 'src/trader/market_data/quality/reports.py', PROJECT_ROOT / 'src/trader/market_data/quality/summary.py']
     forbidden_snippets = ('import logging', 'datetime.now', 'record_event(', '.cursor(', 'connection(', '.open(', 'write_text(', 'build_event_store', 'fetch_bar_timestamps(')
     offenders: list[str] = []
     for path in pure_modules:

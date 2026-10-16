@@ -81,7 +81,12 @@ from .tracking import ExperimentTrackingSinkRegistry, project_experiment_trackin
 from .human_proposals import HumanProtocolAssumptions, create_human_experiment_protocol_proposal
 from .manual_outcomes import publish_manual_experiment_outcome
 
+from .forecasts import (ForecastReplayRequest, SuppliedForecast, SuppliedForecastSequence,
+                        retain_forecast_sequence, load_forecast_sequence)
+
 __all__ = [
+    "ForecastReplayRequest", "SuppliedForecast", "SuppliedForecastSequence",
+    "retain_forecast_sequence", "load_forecast_sequence",
     "HumanProtocolAssumptions",
     "create_human_experiment_protocol_proposal",
     "publish_manual_experiment_outcome",

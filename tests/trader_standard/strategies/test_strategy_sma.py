@@ -81,7 +81,7 @@ def test_sma_strategy_emits_signal_when_sufficient_bars(tmp_path: Path) -> None:
             {
                 "symbol": "AAPL",
                 "timeframe": "1Min",
-                "ts": ts,
+                "ts": ts - timedelta(minutes=1),
                 "ingested_at": now,
                 "open": close,
                 "high": close,
@@ -137,7 +137,7 @@ def test_cycle_persists_sma_signals(tmp_path: Path) -> None:
             {
                 "symbol": "AAPL",
                 "timeframe": "1Min",
-                "ts": now - timedelta(minutes=minutes_ago),
+                "ts": now - timedelta(minutes=minutes_ago + 1),
                 "ingested_at": now,
                 "open": close,
                 "high": close,
@@ -154,7 +154,7 @@ def test_cycle_persists_sma_signals(tmp_path: Path) -> None:
         StockBarEvent(
             symbol="AAPL",
             timeframe="1Min",
-            ts=now,
+            ts=now - timedelta(minutes=1),
             ingested_at=now,
             open=12.0,
             high=12.0,
@@ -216,7 +216,7 @@ def test_simple_strategy_emits_sell_order_on_negative_signal(tmp_path: Path) -> 
             {
                 "symbol": "AAPL",
                 "timeframe": "1Min",
-                "ts": ts,
+                "ts": ts - timedelta(minutes=1),
                 "ingested_at": now,
                 "open": close,
                 "high": close,

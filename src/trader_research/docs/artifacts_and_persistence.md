@@ -120,3 +120,29 @@ empty and `session_review` is absent. Every cited input and nested protocol refe
 the resolver verifies canonical content, source run Data/strategy/risk lineage, and full blocker equality. The complete
 basis contributes to the immutable decision digest and survives exact replay and fresh-process recovery. Canonical
 protocol hashes retain source assumptions, while decision assumptions and rationale record the human interpretation.
+
+## Equity capture references
+
+A qualified dataset manifest may carry `equity_snapshot_id` and `equity_snapshot_source`. Its dataset identity binds the capture and qualified subset scope, while `replay_data_identity` still verifies the qualified replay subset. The corresponding quality artifact is bound to that dataset ID. Actual observations reside in core equity snapshot tables, not in the research artifact JSON. Capture retention precedes artifact writes; a failed later artifact write can leave an unreferenced capture, never a successful manifest pointing at an uncommitted capture. These two repositories are not one transaction.
+
+## Session observation grid artifact
+
+`session_observation_grid` belongs to Data. Its content-derived ID pins actual minute-derived observations, the source capture ID, a full bounded calendar, interval alignment and availability. The payload retains grid/content identities and complete/missing/partial interval counts. It uses the existing PostgreSQL research artifact store; no new operational projection or schema is required. Fresh-process reads verify the content-derived ID. Captured partial bins are not automatically eligible research samples.
+
+## Equity return series artifact
+
+`equity_return_series` is Data-owned. It stores actual raw/statistical observations, source capture/grid IDs, full grid/action evidence, the action knowledge mode and reinvestment convention. Its content-derived ID is recomputed on read. It uses the existing research artifact table without a new schema or projection. Captured status denotes producer output, not scientific approval or an account equity curve.
+
+## Equity eligibility report variant
+
+The Data-owned `data_quality_report` variant `equity_observation_eligibility` retains an `assessment` with raw candidate identity, source/calendar/policy, actual defects and separate session/decision findings. Its report ID hashes the complete assessment and is recomputed on read. It uses existing artifact persistence without a new projection. A captured report may show unsuitable data; status is not an eligibility approval.
+
+## Executable outcomes and supplied forecasts
+
+The ownership registry identifies `executable_label_series` as Data and `supplied_forecast_sequence` as Experiments.
+Labels retain actual gross outcomes and maturity; forecast sequences retain supplied expected values and availability.
+Neither artifact grants agent permissions. Both use the existing research artifact store and content-derived IDs;
+loaders revalidate complete payload identity. A revised value/policy creates a new ID, never a mutable alias. Forecast
+replay reconstructs fresh core prediction batches so one policy cannot mutate another's retained inputs. Isolated
+PostgreSQL/restart checks are `tests/trader_research/data/test_executable_labels_postgres.py` and
+`tests/trader_research/experiments/test_supplied_forecasts_postgres.py`.

@@ -76,7 +76,7 @@ def test_trader_mcp_does_not_import_agent_package() -> None:
 
 def test_trader_agents_do_not_import_data_platform_or_mcp_server_boundaries() -> None:
     """Keep Agents above data persistence and MCP server implementation boundaries."""
-    forbidden = {'trader.event_store', 'trader.market_data.queries', 'trader_research.data', 'trader_mcp.runtime.server'}
+    forbidden = {'trader.event_store', 'trader.market_data.queries.stored', 'trader_research.data', 'trader_mcp.runtime.server'}
     offenders: list[str] = []
     for path in Path('src/trader_agents').rglob('*.py'):
         for imported in _imported_modules(path):

@@ -115,3 +115,135 @@ metrics; unequal scopes or assumptions are not silently treated as equivalent ev
 
 Continue with [Backtesting](backtesting.md), [Runtime](runtime.md), and
 [Runtime hot path and reconciliation](runtime_hot_path_and_reconciliation.md).
+
+## Keep an experiment's original inputs
+
+After acquiring bars with explicit source facts, construct an `EquitySnapshot` using the example in [Usage](usage.md#immutable-equity-inputs). Retain it with `PostgresEquitySnapshotStore` on an explicitly configured connection. Reopen the connection, load the returned ID and pass that capture as `data_snapshot` to the normal backtest runner. A later provider correction belongs in a new capture. Compare strategy variants using one pinned capture; do not treat two capture IDs as an unchanged-data comparison. Retention alone does not qualify the experiment's sessions or economics.
+
+## Establish the research clock
+
+After retaining minute inputs, normalize a complete provider calendar response with `ExchangeCalendar.from_local_records`. Build a session grid and inspect missing/partial intervals before selecting observations. Ask `completed_price_at` for 11:30 to require an exact completed reference. Keep the final partial hour out of a full-hour E3 sample, and keep early-close coverage separate for normal-session E1. Persist the derived output through the Research Data service described in its [data reference](../../trader_research/docs/data.md). This constructs observations, not a model or trading result.
+
+## Separate research returns from executable prices
+
+After constructing complete session observations, supply versioned action evidence with stable security identities and a justified effective-date coverage assertion. Build the statistical total-return series and retain its knowledge mode. Inspect raw closes alongside the index around a split/dividend; a mechanically explained price drop must not become alpha. Keep using the raw capture for execution. If action availability is only retrospective, explicitly select that mode and retain the limitation; do not label it point-in-time evidence.
+
+## Inspect exclusions before accepting inputs
+
+Run `assess_equity_observations` on the source-labelled candidate records with a calendar bounded to the intended assessment range. Inspect counts and exact findings before creating a strict capture. Select the experiment's declared clock/history/normal-session policy explicitly. Read whole-session sample suitability separately from the completed decision-window finding; neither report field authorizes orders or supplies a missing fill. Persist the assessment through Research Data so exclusions remain reviewable.
+
+## Set decision windows from information availability
+
+When constructing a replay, interpret `BacktestSpec.start` and `end` as decision cutoffs. A source minute labelled
+10:00 is usable at 10:01. To include its completed close, the replay must extend through 10:01. Retained snapshots
+carry their source convention; ordinary stored bars use interval-start labels. Use the
+[completed-information example](usage.md#completed-information-reads) to inspect the three clocks before writing
+features. Keep future labels in offline research artifacts. This is the shared timing foundation for E1–E8; later
+execution prices, funded-account economics and statistical acceptance still require their own platform gates.
+
+## Hold an equity position across a corporate action
+
+After retaining raw equity inputs, supply complete `CorporateActionEvidence` and construct `EquityAccountActions`
+with the explicit effective-time distribution cash convention described in [Usage](usage.md). Pass it with the same
+capture to the runner. Inspect the action journal alongside fills: share/cost-basis changes and dividend cash explain
+account value without pretending they are trades. Reopen the persisted account to confirm cash and holdings survive
+restart. Use the long/short public-runner example in `tests/trader/portfolio/test_account_corporate_actions.py`, verified
+by that test and its PostgreSQL companion. Complete-snapshot recovery is checked independently in
+`tests/trader/portfolio/test_complete_snapshot_recovery.py`. This is a Python workflow; Console authoring and the
+remaining financed/matched-baseline programme gates are not delivered by these examples.
+
+## Test the cost of waiting before entry
+
+Choose an execution policy before scoring. Run the same strategy with `RecordedOpenPolicy("full_minute_delay")`,
+then with two intervals, keeping the data and costs fixed. Inspect actual fill timestamps/raw prices and rejection
+warnings, not just the delay field. Use the separately labelled optimistic policy only as a sensitivity. In the
+maintained runner oracle, these three cases buy at 120, 130 and 110 respectively; cash stays unchanged until each
+fill. Reopen the PostgreSQL result/account using the companion test to check that policy and economics persist.
+See [Usage](usage.md) for the executed policy example and [Backtesting](backtesting.md) for normal-session,
+terminal-order and account limitations. Experiment forecasts, financing and matched baselines are later steps.
+
+## Rebalance supplied signals without duplicate security trades
+
+Follow the maintained [target strategy tutorial](../../trader_standard/docs/tutorial.md#combine-overlapping-ideas-in-one-account)
+to supply complete absolute target contributions. Review each plan's desired and surviving exposures, then verify the
+aggregate trades and actual cash/holdings. The first-party adapter uses the ordinary universe Strategy/risk/broker
+path, including the recorded-open broker when configured. The four-leg known-answer example and PostgreSQL restart
+check are `tests/trader/portfolio/test_target_netting.py` and `test_target_netting_postgres.py` in that directory.
+
+## Include the economics of cash
+
+Create an explicitly sourced rate schedule and choose the supported compounding/settlement conventions, then pass
+it as `cash_financing` alongside a recorded-open execution policy and declared starting cash. Run a no-trade case
+first: its account growth should equal the independently calculated cash benchmark for the supplied rates. Next
+inspect a trade: cash must earn interest until its actual entry, and the remaining balance accrues afterwards.
+
+The maintained example in `tests/trader/portfolio/test_cash_financing.py` exercises idle days, borrowed cash, a
+delayed purchase and distribution timing. Its PostgreSQL companion reopens policy, charges and the complete account
+and injects a transaction failure. These engineering oracles precede strategy development; they do not qualify
+historical rates, financing limits, short borrowing, settlement lags or a matched daily performance report.
+
+### Check the whole account before requesting a rebalance
+
+After supplying target contributions, declare a `PortfolioMandate` and a point-in-time `ExposureInputs` provider.
+Use the [executable mandate example](usage.md#assess-a-supplied-portfolio-mandate), then inspect the retained
+`mandate_assessment` for the actual account. Missing holdings/model coverage and nonpositive NAV are rejections.
+Choose limits and estimate betas in your programme; the platform checks those supplied assumptions. Do not interpret
+a passed target check as evidence that every leg filled or the executed account remained neutral.
+
+### Preserve capital and choose the final account state
+
+Before running a funded experiment, choose the [terminal position policy](usage.md#declare-funded-terminal-handling).
+Inspect the initial funded boundary and final terminal outcome alongside fills. A no-price-change round trip should
+still lose both transaction costs; an already-flat intraday strategy should not pay another exit fee. If the required
+end reference is unavailable, inspect the declared fail/retain outcome instead of interpreting a carried mark as a fill.
+
+### Use a common daily account series for later research
+
+After replay, publish [daily account evidence](usage.md#choose-the-daily-account-clock). Inspect exclusions and input
+identity before comparing returns. Use adjacent eligible `daily` observations for daily research; retain inception
+and terminal stubs separately so both entry and exit costs still reconcile to original capital. A missing observation
+is not a zero return, and a return spanning an excluded session is not a one-day observation.
+
+### Preserve the proposed portfolio through execution
+
+For multi-leg research, enable [complete baskets](usage.md#require-complete-research-baskets) after supplying a
+mandate. Check that accepted intent became a filled basket at the expected clock. A missing quote proxy, changed
+risk leg or execution-cost constraint must produce a rejected basket with no partial holdings. This makes the
+portfolio you evaluate match the stated research assumption, while remaining explicitly a simulation convention.
+
+### Make a short strategy economically interpretable
+
+Before testing a short extension, supply [conditional loan evidence](usage.md#declare-a-conditional-short-account)
+and inspect reserved cash, rejected availability, fee ledger and funded NAV. Verify a hand-calculated holding period
+before estimating alpha. A same-price one-day 1000 short costing 1 should reduce funded NAV from 1000 to 999, whether
+retained or closed. Keep assumed availability labelled conditional and do not interpret it as broker deployability.
+
+## Compare against a baseline that pays the same costs
+
+Construct one `MatchedAccountSetup`, then independent strategy factories for the reference and cash/passive/exposure
+policies. Use `TargetRebalanceStrategy` with the common mandate and exposure provider. Run `run_matched_accounts`, inspect
+each policy's actual fills, daily NAV, admissibility and paired intervals, and reload its comparison ID. A cash case can
+be economically informative yet fail a positive minimum-exposure mandate; do not describe that case as admissible.
+The executable known-answer workflow in `tests/trader/backtest/test_matched_accounts.py` buys at delayed 110 and exits
+at 120 with one-dollar fees: two shares finish at 1018, passive five shares at 1048, one share at 1008 and cash at 1000.
+The PostgreSQL companion verifies all retained streams after producer exit. These are engineering arithmetic examples.
+
+## Check the account before interpreting the model
+
+Read the [independent account qualification](testing.md#independent-equity-account-qualification) hand calculations.
+Run the direct suite, then the PostgreSQL campaign in an isolated database. Inspect the expected signed cash/share
+arithmetic alongside actual journals and complete snapshots. A fresh process independently reconstructs and replays
+each case. The check separates trustworthy account mechanics from the still-unanswered question of whether a research
+model predicts useful returns. Different scientific experiments can reuse these qualified mechanics.
+
+## Build an experiment on the qualified platform
+
+Start from the [E1–E8 extension matrix](backtesting.md#qualified-e1e8-public-extension-profiles), select the relevant
+fixture, and read its supplied inputs before replacing any model logic. Retain a real source/calendar/action set and
+pass its study-specific data gate first. Build features through the cutoff-bound reader, choose matching executable
+labels and freeze the execution convention. Supply forecasts or absolute targets through the existing prediction/
+strategy seams, declare the aggregate mandate and cash/loan assumptions, then run the actual funded account.
+Inspect plans, rejections, fills, distributions/charges, daily NAV and charged baselines together. Finally implement
+the programme's fitting, temporal splits, uncertainty and robustness requirements; passing this platform campaign
+cannot substitute for that work. This is a Python research extension journey. The Console does not yet author these
+programme models or batch robustness studies.

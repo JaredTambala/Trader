@@ -214,3 +214,60 @@ Actual persisted creation, approval and execution examples are exercised in
 `tests/trader_console_api/repositories/test_protocol_proposals_postgres.py` and
 `tests/cross_package/workflows/test_candidate_execution_worker.py`. See [Experiments](experiments.md) for lineage and
 [the Console tutorial](../../trader_console_api/docs/tutorial.md) for the human workflow.
+
+## Retained equity datasets
+
+Import `bind_retained_equity_snapshot` from `trader_research.data` to bind a qualified manifest to a supplied capture. The normal evidence service also accepts `retained_snapshot` and `snapshot_store`, and the backtest execution service accepts `snapshot_store`. Use these together when constructing library-based studies. The repository's schema must be explicitly installed; neither service performs hidden schema migration. A pinned manifest requires retention on every execution. See [Data](data.md#bind-qualified-evidence-to-retained-equity-inputs) for provenance and quality boundaries.
+
+## Session observation services
+
+Import `create_session_observation_grid` and `load_session_observation_grid` from `trader_research.data`. Creation requires `snapshot_id`, `snapshot_store`, a complete `calendar`, and `artifact_store`; `interval_minutes` is 1 or 60. It returns the captured grid payload and canonical artifact reference. Reload by `grid_id` using the artifact store to verify identity. Actual PostgreSQL persistence/restart is exercised by `tests/trader_research/data/test_session_grids_postgres.py`.
+
+## Action-aware series services
+
+Import `create_equity_return_series` and `load_equity_return_series` from `trader_research.data`. Creation takes a retained `snapshot_id`/`snapshot_store`, `calendar`, explicit `actions`, `artifact_store`, optional minute/hour interval and knowledge mode. The default knowledge mode requires known-at evidence; retrospective use must be explicit. Creation returns actual series data and a canonical reference. Reload with `series_id` to verify identity. The PostgreSQL restart example/check is `tests/trader_research/data/test_equity_returns_postgres.py`.
+
+## Candidate equity quality services
+
+Import `create_equity_observation_quality` and `load_equity_observation_quality` from `trader_research.data`. Creation takes `rows`, `source`, `calendar`, `policy` and `artifact_store`, returning a captured report and canonical reference. The calendar's covered sessions define the assessment range. Reload by `report_id` to verify exact findings. The executable PostgreSQL/restart check is `tests/trader_research/data/test_equity_quality_postgres.py`; it also proves that changing an eligibility flag is rejected on reread.
+
+## Executable label services
+
+Import `ExecutableLabelRequest`, `build_executable_label_series`, `create_executable_label_series` and
+`load_executable_label_series` from `trader_research.data`. Build takes a raw `snapshot`, `calendar`, complete `actions`,
+`requests`, `execution_policy` and explicit `normal_sessions_only`. Create instead accepts `snapshot_id`/`snapshot_store`
+and `artifact_store`, returning `series` and `artifact_reference`. Load accepts the resulting `series_id` and store.
+The following window calculation is checked by the package documentation doctest; the actual label/replay producer
+example is verified by `uv run pytest tests/trader_research/data/test_executable_labels.py -q`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime
+>>> from zoneinfo import ZoneInfo
+>>> from trader.backtest import RecordedOpenPolicy
+>>> from trader_research.data import ExecutableLabelRequest
+>>> ny = ZoneInfo("America/New_York")
+>>> request = ExecutableLabelRequest("E1-SPY-2023-03-13", "stable-spy", datetime(2023, 3, 13, 15, 30, tzinfo=ny), datetime(2023, 3, 13, 15, 59, tzinfo=ny))
+>>> entry = RecordedOpenPolicy("full_minute_delay").target_at(request.decision_at)
+>>> entry.astimezone(ny).strftime("%H:%M")
+'15:31'
+>>> (request.exit_at - entry).total_seconds() / 60
+28.0
+```
+
+## Supplied forecast services
+
+Import `SuppliedForecast`, `SuppliedForecastSequence`, `ForecastReplayRequest`, `retain_forecast_sequence` and
+`load_forecast_sequence` from `trader_research.experiments`. Supply an immutable core `ModelIdentity` for the estimator
+revision and an explicit `RecordedOpenPolicy`; each forecast binds one `ExecutableLabelRequest` to its known scalar
+return. Retain with `sequence`/`artifact_store`, reload by `sequence_id`, then call `sequence.read(request)` for each exact
+complete decision cut. Its result is a core `PredictionBatch`; no MLflow dependency or model fitting is required.
+Executable examples are checked by `uv run pytest tests/trader_research/experiments/test_supplied_forecasts.py -q`.
+The persistence/restart example is the adjacent `test_supplied_forecasts_postgres.py` and requires isolated PostgreSQL.
+
+
+The integrated executable-label, statistical-return and supplied-forecast examples are exercised through real runtime
+and PostgreSQL in `tests/cross_package/qualification/test_equity_programme_extension_points.py`. The core
+[profile matrix](../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) maps every example to E1–E8,
+its public service and its explicit data/scientific limits. No Research service silently upgrades captured evidence to
+programme scientific acceptance.

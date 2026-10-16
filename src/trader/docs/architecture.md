@@ -88,7 +88,12 @@ belief changed.
 
 ### 1. Market-Data Ingestion and Replay
 
-This subsystem is responsible for producing bar events and triggers for runtime execution.
+This subsystem supplies inspectable market inputs for runtime and research. `market_data.ingestion` owns provider
+adapters and replay triggers; `market_data.queries` owns stored-bar reads; `market_data.quality` owns coverage reports;
+`market_data.equity` owns retained equity snapshots and deterministic session/action/eligibility transformations.
+Shared source/event and recent-bar contracts remain at the package boundary. PostgreSQL snapshot storage is an
+explicit adapter; pure transformations do not depend on providers, research artifacts, MCP or agents.
+See [market data](market_data.md) for the responsibility map and public import locations.
 
 Primary responsibilities:
 
@@ -107,8 +112,10 @@ Representative runtime objects:
 
 Backtest replay constructs a typed `RecentBarReader` over the runner's loaded bars and passes it through the strategy
 cycle boundary. The reader carries symbol, asset class, timeframe, as-of timestamp, and lookback limit, and returns
-latest-first windows without database access. The ordinary runtime leaves this optional reader unset and retains its
-event-store history reads.
+latest-first windows without database access. Each replay call receives a cutoff-bound reader over completed intervals. Source labels remain separate from
+interval completion and information availability. The valuation cursor also indexes availability, but its carry policy
+does not synthesize decision inputs. Ordinary maintained event-store history reads enforce completion by bounding
+interval-start labels before the decision cutoff. Streaming and batch admission exclude future information.
 
 Backtest cycle identifiers include the run session and the configured decision symbol subset. This prevents two
 overlapping replays from updating one another's lifecycle rows while keeping retries within a run deterministic.
@@ -386,3 +393,110 @@ execution so operators can reason about state repair without implicitly sending 
 
 The current phase proves engine correctness, safety, and auditability. Human-facing control surfaces are later-phase
 consumers of the engine, not part of its core architectural boundary.
+
+## Retained research inputs
+
+Core market data owns immutable equity capture validation and its PostgreSQL adapter. Backtesting consumes an injected capture and continues to own scheduling and runtime execution. Research services bind qualified manifests to capture IDs; core has no dependency on research. Capture storage is separate from mutable ingestion tables and from research artifact persistence.
+
+## Prediction features during retained replay
+
+`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
+`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
+execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
+history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. This does not yet
+change timestamp-based availability into programme-specific completed-bar/session eligibility.
+
+The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
+PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
+signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
+
+## Calendar and derived observation ownership
+
+Core market data owns pure calendar normalization, source-minute aggregation and completed-boundary lookup. Callers supply complete provider calendar evidence; the core performs no hidden calendar network request. Research Data persists the actual derived grid and calendar evidence through its existing artifact store, pinning the source snapshot identity. No interval crosses a regular-session boundary.
+
+## Statistical action treatment
+
+Core market data owns deterministic split/dividend transformations over retained raw observations. Research Data owns durable derived-series artifacts and input lineage. Neither producer mutates runtime positions or cash; payable-date distributions, share-ledger adjustments and financing remain portfolio-accounting concerns. Point-in-time versus retrospective knowledge is an explicit calculation input, not an inferred property of historical retrieval.
+
+## Pre-retention assessment
+
+Core equity quality assesses raw candidate records independently of strict capture construction, preserving evidence that would otherwise be rejected by retention. Research Data persists this assessment as a typed `data_quality_report` variant. The report does not modify bars or runtime authorization. Calendar coverage and the policy are explicit inputs; no source query or policy relaxation occurs inside the deterministic assessment.
+
+## Equity account state and persistence
+
+Core `portfolio.corporate_actions` owns pure signed share/cash transformations and the raw-source action policy.
+`portfolio.action_persistence` owns atomic action journal plus complete account snapshots; `backtest.account_actions`
+owns effective-time scheduling and post-action price eligibility. Market-data action evidence remains independent of
+account mutation. Research and transports consume the core contract rather than reimplementing dividend arithmetic.
+Snapshots have completion headers, position counts and database sequence ordering. All recovery consumers replace
+whole accounts; unidentified historical rows cannot be inferred into a valid account. See [Broker and Portfolio](broker_and_portfolio.md).
+
+## Research execution policy boundary
+
+`backtest.execution.policy` owns exact recorded-open selection and exclusion semantics shared by execution and offline
+labels. `backtest.execution.pending` owns approved-intent queuing and atomic fill/account publication. The runner
+owns the merged chronological timeline and bounded strategy context. The pending broker does not generate strategy
+signals, bypass risk approval, interpolate missing prices, or call an external broker. This boundary lets E1–E8
+consumers test a declared execution delay without embedding future-price lookup in their strategies. Standard
+immediate paper-broker behavior remains a different explicit simulation convention.
+
+## Target book composition boundary
+
+`portfolio.targets.models` owns pure netting, actual-holding deltas and contributor attribution. Its persistence module
+owns retained decision writes and current-run outstanding-order reads. The maintained `TargetRebalanceStrategy` in
+`trader_standard` adapts a supplied target producer to the existing universe Strategy interface. Core never imports
+the maintained adapter; the existing risk/broker/account path handles its net orders. Target generation and numerical
+optimisation remain research/application responsibilities. There is one account, not a separate synthetic account
+for each contributing pair or forecast.
+
+## Cash financing chronology
+
+`portfolio.financing.models` owns pure covered-rate integration and account admissibility; its persistence module
+owns immutable policy retention and atomic charge/account publication. `backtest.cash_financing` owns the replay
+clock and idle daily boundaries. The runner advances financing before actions and fills, while the pending broker
+checks resulting account admissibility before committing execution. This makes cash economics depend on actual
+holding time rather than strategy evaluation frequency. No provider calls, broker mutations or research dependencies
+enter the deterministic core.
+
+
+Aggregate mandate calculation belongs to `portfolio.targets.mandate`: pure whole-account arithmetic over an already
+netted plan, explicit account and supplied exposure model. The maintained strategy composes this function with its
+input provider and persists the assessment in the existing immutable plan before order emission. Transport, model
+estimation, future-price admission and complete-basket execution are separate responsibilities.
+
+`backtest.execution.terminal` owns the predeclared end-of-run position policy and funded boundary evidence. It reuses
+the recorded-open index and pending broker's fee/fill/account publication, enclosing terminal closures and outcome
+in one transaction. The runner captures capital before the first cycle and places actual terminal cash after the
+last cycle in the result. Ordinary rebalance basket admission remains a separate execution responsibility.
+
+`backtest.accounts` separates pure same-clock mark/NAV/return calculation (`daily`) from bounded ledger reads and
+artifact publication (`persistence`). It consumes core retained raw captures and calendar contracts; it does not call
+research, agents, MCP or brokers. It reads complete run-specific account snapshots and declared financing, while the
+execution runner remains the only owner of fills and posted charges. Research statistics consume its eligible
+observation outputs and retain their own methodology.
+
+`backtest.execution.baskets` owns complete research group admission and transaction publication; the pending broker
+routes queued run/cycle groups through it under an explicit policy. Core `portfolio.targets` remains the sole mandate
+arithmetic owner. The cycle's ordinary risk stage is unchanged; complete execution checks its surviving legs against
+the retained original plan. Account guards evaluate the proposed final state, not intermediate leg order.
+
+`portfolio.financing.shorts` owns pure loan/collateral/continuous-fee arithmetic; `short_persistence` atomically posts
+interest, stock-loan charges and complete accounts. `backtest.short_financing` advances known marks/rates independently
+of strategy dispatch and supplies admission checks to the pending broker. Complete baskets and terminal closures
+check the final account rather than intermediate leg order. Source-known split ratios only reconcile mark/share units;
+provider acquisition, broker margin and forced liquidation remain outside this research-account boundary.
+
+## Matched account composition
+
+`backtest.comparisons.models` owns common replay configuration and policy-case factories. Its service constructs
+independent canonical runners, verifies retained scope/mandate/risk/model equality, composes daily evidence and
+persists one content-addressed comparison. It imports only core interfaces. Maintained cash/passive target producers
+live in `trader_standard`; callers compose those with the normal target strategy. No alternate executor or benchmark
+cash arithmetic exists. Individual runs persist before comparison admission, so a mismatch never conceals their audit.
+
+
+The E1–E8 qualification campaign crosses these existing public boundaries: retained equity data → cutoff-bound
+features/executable labels → supplied core prediction values or target contributions → maintained strategy adapter →
+ordinary risk/complete-basket broker → one funded account → daily/matched evidence. Stateful application producers may
+consume successive completed contexts and select the first supplied planned action. The platform supplies no hidden
+optimizer, training loop or agent authority. The campaign adds no production execution layer.

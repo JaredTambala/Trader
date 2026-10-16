@@ -10,6 +10,7 @@ from ..broker import Broker
 from ..config import Config
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent, MarketDataIngestor, MarketDataSource, RecentBarReader
+from ..market_data.availability import event_available_at
 from ..portfolio import Portfolio
 from ..risk import RiskManager
 from ..strategies import Strategy
@@ -213,6 +214,8 @@ def _run_market_data_events_pipeline(
         decision_ts=decision_ts,
         current_ts=datetime.now(timezone.utc),
     )
+    market_data_events = tuple(event for event in market_data_events
+                               if event_available_at(event) <= decision_ts)
     readiness = assess_market_data_readiness(
         market_data_events,
         now=freshness_ts,
@@ -220,7 +223,7 @@ def _run_market_data_events_pipeline(
     )
     _log_market_data_readiness(readiness)
     if readiness.should_skip:
-        logger.warning("Skipping trading due to missing or stale market data")
+        logger.warning("Skipping trading due to missing, incomplete or stale market data")
         return CycleMarketDataPipelineResult(
             processed_orders=(),
             market_data_events=market_data_events,

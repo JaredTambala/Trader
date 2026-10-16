@@ -250,3 +250,14 @@ and release qualification live under the cross-package test boundary.
 
 The complete placement rules, narrative contract, dependency exceptions, and staged migration protocol are defined in
 [Repository and Test Architecture](test_architecture.md).
+
+
+## Qualified equity research extension path
+
+The public library path now composes retained raw equity captures/session/action evidence, cutoff-bound inputs,
+execution-consistent labels and supplied forecast retention with maintained target strategies and one core funded
+account. Core owns netting, mandates, exact recorded-open/basket execution, actions, financing/conditional loans,
+terminal handling and daily/matched results. Research owns deterministic label/forecast artifacts; their shared
+window value lives in Foundation. The [E1–E8 matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles)
+records bounded PostgreSQL extension qualification. Fitted study producers and Console authoring remain separate;
+no new agent identity or alternate execution engine is required by this path.

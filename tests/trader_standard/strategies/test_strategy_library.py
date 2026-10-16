@@ -75,7 +75,7 @@ def _seed_stock_bars(
         payload = {
             "symbol": symbol,
             "timeframe": "1Min",
-            "ts": ts,
+            "ts": ts - timedelta(minutes=1),
             "ingested_at": ts,
             "open": close,
             "high": close,
@@ -467,7 +467,7 @@ def test_run_cycle_persists_signal_and_indicator_events_for_library_strategy(
         strategy=strategy,
         risk_manager=NoOpRiskManager(),
         config=config,
-        decision_ts=events[-1].ts,
+        decision_ts=events[-1].ts + timedelta(minutes=1),
         market_data_source=StaticMarketDataSource([events[-1]]),
         ingest_market_data=False,
         portfolio=Portfolio.from_event_store(store, asof_ts=events[-1].ts),

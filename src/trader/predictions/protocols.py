@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Mapping, Protocol, Sequence, runtime_checkable
 
 from trader.event_store import EventStore
+from trader.market_data.recent_bars import RecentBarReader
 
 from .domain import (
     FeatureBatch,
@@ -44,6 +45,7 @@ class FeatureProvider(Protocol):
         asset_class: str,
         timeframe: str,
         event_store: EventStore,
+        recent_bar_reader: RecentBarReader | None = None,
     ) -> FeatureBatch:
         """Build one point-in-time feature batch from declared runtime state."""
 

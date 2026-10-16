@@ -194,3 +194,9 @@ The maintained-catalogue outcome matrix is
 preflight, queued polling, eight worker outcomes and API/browser restart. Risk transformation/early rejection use
 declared core-pipeline fixtures; known partial/failed adapters retain no fabricated run. Synthetic/internal-broker
 evidence does not qualify external Alpaca or full-window live BTC/USD comparability.
+
+New Console backtest definitions use the completed-bar close with no execution delay. The unimplemented `next_bar`
+selection and timestamp-only latency control have been removed; request validation accepts only `full_fill` and
+zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
+assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
+policies are available through the core Python runner, not yet through this authoring form.

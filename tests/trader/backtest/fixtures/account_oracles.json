@@ -1,0 +1,16 @@
+{
+  "classification": "independent_hand_calculations_not_research_performance",
+  "cases": {
+    "long_actions": {"calculation": "1000 + 20 dividend + 20*52 exit = 2060", "initial_cash": 1000, "initial_positions": {"SPY": 10}, "cash": 2060, "positions": {}, "nav": 2060, "fees": 0, "borrow_fees": 0, "distributions": 20, "fills": 1},
+    "short_actions": {"calculation": "3000 - 20 dividend - 20*52 cover = 1940; loan economics are a separate fixture", "initial_cash": 3000, "initial_positions": {"SPY": -10}, "cash": 1940, "positions": {}, "nav": 1940, "fees": 0, "borrow_fees": 0, "distributions": -20, "fills": 1},
+    "short_loan": {"calculation": "1000 + 1000 sale - (1000*.365/365) - 1000 cover = 999", "initial_cash": 1000, "initial_positions": {}, "cash": 999, "positions": {}, "nav": 999, "fees": 0, "borrow_fees": 1, "distributions": 0, "fills": 2},
+    "borrow_reject": {"calculation": "Zero supplied availability rejects the sale; cash stays 1000", "initial_cash": 1000, "initial_positions": {}, "cash": 1000, "positions": {}, "nav": 1000, "fees": 0, "borrow_fees": 0, "distributions": 0, "fills": 0},
+    "shared_names": {"calculation": "A=10-4=6, B=-5, C=3; cash=1000-600+500-300-3=597; NAV=597+600-500+300=997. Isolated netting fixture, not short-economics qualification.", "initial_cash": 1000, "initial_positions": {}, "cash": 597, "positions": {"A": 6, "B": -5, "C": 3}, "nav": 997, "fees": 3, "borrow_fees": 0, "distributions": 0, "fills": 3},
+    "missing_leg": {"calculation": "Missing B raw open rejects every leg; no cost or exposure", "initial_cash": 1000, "initial_positions": {}, "cash": 1000, "positions": {}, "nav": 1000, "fees": 0, "borrow_fees": 0, "distributions": 0, "fills": 0},
+    "gap_reject": {"calculation": "A gaps to 200 and violates actual-price mandate; no leg fills", "initial_cash": 1000, "initial_positions": {}, "cash": 1000, "positions": {}, "nav": 1000, "fees": 0, "borrow_fees": 0, "distributions": 0, "fills": 0},
+    "funded_liquidation": {"calculation": "1000 - 100 entry - 2 fee + 100 exit - 2 fee = 996", "initial_cash": 1000, "initial_positions": {}, "cash": 996, "positions": {}, "nav": 996, "fees": 4, "borrow_fees": 0, "distributions": 0, "fills": 2},
+    "rebalance": {"calculation": "Targets 2,3,1 cause deltas +2,+1,-2: cash=1000-200-1-100-1+200-1=897; one remaining share gives NAV997", "initial_cash": 1000, "initial_positions": {}, "cash": 897, "positions": {"SPY": 1}, "nav": 997, "fees": 3, "borrow_fees": 0, "distributions": 0, "fills": 3},
+    "cash_interest": {"calculation": "1000*(1.10)^(2/365), no positions or trading", "initial_cash": 1000, "initial_positions": {}, "principal": 1000, "annual_factor": 1.10, "days": 2, "positions": {}, "fees": 0, "borrow_fees": 0, "distributions": 0, "fills": 0},
+    "debit_financing": {"calculation": "cash=-1000*(1.21)^(2/365); 20 shares at 100 add 2000 to NAV", "initial_cash": -1000, "initial_positions": {"SPY": 20}, "principal": -1000, "annual_factor": 1.21, "days": 2, "positions": {"SPY": 20}, "fees": 0, "borrow_fees": 0, "distributions": 0, "fills": 0}
+  }
+}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Sequence
 
 from trader.event_store import EventStore
@@ -12,6 +12,7 @@ from trader.indicators import IndicatorObservation
 from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader, RecentBarRequest
 from trader.signals import Bar, Signal
+from trader.market_data.availability import completed_bar, fixed_bar_duration
 
 
 logger = logging.getLogger(__name__)
@@ -45,8 +46,9 @@ def fetch_recent_bars(
 ) -> list[Bar]:
     """Fetch recent OHLCV bars for a symbol/timeframe in latest-first order.
 
-    `as_of_ts` bounds historical/backtest reads so signals do not see bars after
-    the decision timestamp.
+    Stored/provider bars are interval-start labelled. Only intervals completed by
+    `as_of_ts` (or the current UTC clock when omitted) are returned. A supplied
+    reader owns explicit interval timing, including retained end-labelled data.
     """
     if recent_bar_reader is not None:
         if as_of_ts is None:
@@ -61,6 +63,7 @@ def fetch_recent_bars(
         )
         return list(recent_bar_reader.read(request))
 
+    cutoff = (as_of_ts or datetime.now(timezone.utc)) - fixed_bar_duration(timeframe)
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None:
         return []
@@ -71,24 +74,15 @@ def fetch_recent_bars(
             query = f"""
                     SELECT ts, open, high, low, close, volume, vwap, trade_count
                     FROM {table}
-                    WHERE symbol = {placeholder} AND COALESCE(timeframe, '1Min') = {placeholder}
+                    WHERE symbol = {placeholder}
+                      AND COALESCE(timeframe, '1Min') = {placeholder}
+                      AND ts <= {placeholder}
                     ORDER BY ts DESC
                     LIMIT {placeholder}
                 """
-            params = [symbol.upper(), timeframe, limit]
-            if as_of_ts is not None:
-                query = f"""
-                        SELECT ts, open, high, low, close, volume, vwap, trade_count
-                        FROM {table}
-                        WHERE symbol = {placeholder}
-                          AND COALESCE(timeframe, '1Min') = {placeholder}
-                          AND ts <= {placeholder}
-                        ORDER BY ts DESC
-                        LIMIT {placeholder}
-                    """
-                params = [symbol.upper(), timeframe, as_of_ts, limit]
+            params = [symbol.upper(), timeframe, cutoff, limit]
             cursor.execute(query, params)
-            return [_row_to_bar(row) for row in cursor.fetchall()]
+            return [completed_bar(_row_to_bar(row), timeframe) for row in cursor.fetchall()]
 
     logger.warning("Bar fetch skipped; unsupported connection type")
     return []

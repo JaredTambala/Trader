@@ -7,6 +7,8 @@ from typing import Sequence
 
 from ..config import Config
 from ..event_store import EventStore, build_event_store
+from ..portfolio.models import Position
+from ..portfolio.action_persistence import load_account_splits
 from .models import BacktestResult, EquityPoint, TradeStats as _TradeStats
 from .persistence_payloads import build_backtest_metrics_snapshot_payload
 from .trade_accounting import (
@@ -20,6 +22,9 @@ def _compute_trade_stats(
     event_store: EventStore,
     run_id: str,
     equity_curve: Sequence[EquityPoint],
+    *,
+    initial_positions: Sequence[Position] = (),
+    include_account_actions: bool = False,
 ) -> _TradeStats | None:
     """Load fill evidence and compute trade-level statistics."""
     connection = getattr(event_store, "connection", lambda: None)()
@@ -52,6 +57,8 @@ def _compute_trade_stats(
         order_events=_normalize_order_accounting_events(order_rows),
         fill_events=_normalize_fill_accounting_events(fill_rows),
         equity_curve=equity_curve,
+        initial_positions=initial_positions,
+        splits=load_account_splits(event_store, run_id) if include_account_actions else (),
     )
 
 

@@ -17,7 +17,7 @@ import anyio
 
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.event_store import NoOpEventStore
-from trader.market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_mcp.catalogue.definitions import (
     CAPABILITY_REGISTRATION_FLAGS,
     DATA_CREATE_RESEARCH_SNAPSHOT_TOOL,

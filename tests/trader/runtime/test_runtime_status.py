@@ -148,19 +148,10 @@ def test_runtime_status_healthy_store(tmp_path) -> None:
             "source": "test",
         },
     )
-    store.record_event(
-        "position_snapshots",
-        {
-            "asof_ts": now,
-            "symbol": "AAPL",
-            "qty": 2.0,
-            "avg_price": 100.0,
-            "cash_balance": 1000.0,
-            "run_id": "run_1",
-            "session_id": "run_1",
-            "cycle_id": "cycle_1",
-        },
-    )
+    from trader.portfolio import PortfolioSnapshot, Position
+
+    PortfolioSnapshot(now, (Position("AAPL", 2.0, 100.0),), 1000.0,
+                      run_id="run_1", cycle_id="cycle_1").persist(store)
 
     status = runtime_status(store, _config(), now=now + timedelta(seconds=10))
 

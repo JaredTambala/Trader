@@ -10,6 +10,7 @@ from ..broker import Broker
 from ..config import Config
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent
+from ..market_data.availability import event_available_at
 from ..market_data import RecentBarReader
 from ..portfolio import Portfolio
 from ..risk import RiskManager
@@ -98,9 +99,9 @@ def _plan_cycle_stream_market_event(
     )
     return CycleStreamMarketEventPlan(
         symbol=event.symbol,
-        decision_ts=freshness.ts,
+        decision_ts=event_available_at(event),
         close_price=float(event.close),
-        should_skip=enforce_staleness and freshness.is_stale,
+        should_skip=enforce_staleness and (freshness.is_stale or event_available_at(event) > now),
         freshness=freshness,
     )
 

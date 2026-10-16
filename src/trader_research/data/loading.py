@@ -13,8 +13,8 @@ from typing import Any
 
 from trader.config import build_config, load_yaml_config
 from trader.event_store import EventStore
-from trader.market_data.backfill import BackfillSpec, MarketDataBackfillRunner
-from trader.market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.backfill import BackfillSpec, MarketDataBackfillRunner
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader.timeframes import parse_timeframe
 
 from trader_research.foundation import (

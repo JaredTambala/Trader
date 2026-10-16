@@ -1156,3 +1156,11 @@ design identity, approved job request, run specification provenance and `Workflo
 registration and execution revalidate it; outcome recording rejects an unrelated protocol/run/session chain. Null
 means sessionless and is never populated by searching for a nearby session. Existing tools, owners, mutation classes
 and approval requirements are unchanged; no graph or scientific report is manufactured by the association.
+
+## Library-produced session evidence
+
+Research Data may persist `session_observation_grid` artifacts containing exact session-aligned observations and pinned calendar/source evidence. This is a library producer, not a newly registered MCP tool. Existing tool inputs and agent mutation permissions do not change. Captured grid status does not imply eligibility, execution availability enforcement or a qualified experiment.
+
+Research Data also owns the library-produced `equity_return_series` artifact, containing raw and statistical observations with pinned action evidence and knowledge mode. No MCP producer is registered by this addition; existing transport inputs, mutation gates and tool allowlists are unchanged.
+
+The library-produced `data_quality_report` variant `equity_observation_eligibility` nests explicit candidate findings and policy. It is not the existing `data_summarize_quality` admission shape and adds no registered tool or mutation permission. Captured status may contain failed data eligibility; consumers must inspect its findings.

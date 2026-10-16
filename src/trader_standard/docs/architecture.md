@@ -49,3 +49,38 @@ Package tests live under `tests/trader_standard/` by extension family: predictio
 strategies. A test remains owned here when core contracts are used to prove the behavior or composability of a
 maintained implementation. Tests whose subject is the core runtime, prediction protocol, or portfolio behavior live
 under `tests/trader/` even when a standard implementation is a convenient collaborator.
+
+## Prediction features during retained replay
+
+`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
+`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
+execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
+history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. Completed-information cutoffs are enforced; programme-specific session eligibility still belongs to the supplied study.
+
+The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
+PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
+signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
+
+Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
+bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
+labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
+why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
+training labels and arbitrary custom data access remain outside this runtime guarantee.
+
+## Supplied target strategy
+
+`TargetRebalanceStrategy` implements the existing universe decision interface. It supplies immutable actual holdings
+and the cutoff-bound reader to an application-owned producer, calls core target netting, persists the complete plan
+and emits aggregate candidate orders. Core owns netting and persistence semantics; this package owns the maintained
+adapter. The producer identity, security scope and lookback enter strategy metadata. No estimator or optimizer is
+hidden in the adapter. Pending account orders block repeated target deltas for their security.
+
+
+When a mandate is supplied, the target adapter calls its application-owned exposure provider at the same decision
+cutoff, delegates all constraint arithmetic to core, includes the assessment in plan identity and persists it before
+emitting orders. No exposure arithmetic or model estimation is duplicated in the maintained adapter.
+
+
+`strategies.baselines` owns maintained cash/passive target behavior only. The passive producer carries one in-run
+initial-offer flag and otherwise consumes actual holdings; it owns no persistence or comparison orchestration.
+Core `backtest.comparisons` owns paired account execution, with factories injected by the caller.

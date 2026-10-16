@@ -382,3 +382,9 @@ Risk transformation and early-block scenarios use declared real core-pipeline fi
 selectable catalogue profiles. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
 external Alpaca behavior. Existing full-window/cycle-identity release prerequisites remain required for that separate
 real-data claim. This matrix complements the manual Research journey rather than asserting model or scientific maturity.
+
+New Console backtest definitions use the completed-bar close with no execution delay. The unimplemented `next_bar`
+selection and timestamp-only latency control have been removed; request validation accepts only `full_fill` and
+zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
+assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
+policies are available through the core Python runner, not yet through this authoring form.

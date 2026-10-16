@@ -638,11 +638,14 @@ def _clear_position_snapshots(event_store: EventStore) -> None:
         logger.warning("Position snapshot reset skipped; event store has no connection")
         return
     try:
-        if hasattr(connection, "cursor"):
-            with connection.cursor() as cursor:
-                cursor.execute("DELETE FROM position_snapshots")
-        else:
-            connection.execute("DELETE FROM position_snapshots")
+        with event_store.transaction():
+            if hasattr(connection, "cursor"):
+                with connection.cursor() as cursor:
+                    cursor.execute("DELETE FROM position_snapshots")
+                    cursor.execute("DELETE FROM portfolio_snapshots")
+            else:
+                connection.execute("DELETE FROM position_snapshots")
+                connection.execute("DELETE FROM portfolio_snapshots")
     except Exception as exc:  # pragma: no cover - depends on storage
         logger.warning("Failed to clear position snapshots: %s", exc)
 

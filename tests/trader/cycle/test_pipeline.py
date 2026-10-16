@@ -8,7 +8,7 @@ Non-goals: Postgres behavior, live provider calls, service-loop scheduling, reco
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from trader.cycle import run_cycle
 from trader.config import Config
@@ -145,7 +145,7 @@ def test_run_cycle_uses_event_store_market_data(tmp_path) -> None:
         {
             "symbol": "AAPL",
             "timeframe": "1Min",
-            "ts": now,
+            "ts": now - timedelta(minutes=1),
             "ingested_at": now,
             "open": 100.0,
             "high": 101.0,
@@ -266,7 +266,7 @@ def test_run_cycle_logs_risk_rejections(tmp_path, caplog) -> None:
                 StockBarEvent(
                     symbol="AAPL",
                     timeframe="1Min",
-                    ts=now,
+                    ts=now - timedelta(minutes=1),
                     ingested_at=now,
                     open=100.0,
                     high=101.0,
@@ -343,7 +343,7 @@ def test_run_cycle_global_halt_skips_strategy_and_broker(tmp_path) -> None:
                 StockBarEvent(
                     symbol="AAPL",
                     timeframe="1Min",
-                    ts=now,
+                    ts=now - timedelta(minutes=1),
                     ingested_at=now,
                     open=100.0,
                     high=101.0,

@@ -8,7 +8,7 @@ from ..broker import AlpacaPaperBroker, Broker, InternalPaperBroker, NoOpBroker
 from ..config import Config
 from ..event_store import EventStore, FilteredEventStore
 from ..market_data import MarketDataSource, NoOpMarketDataSource
-from ..market_data.alpaca import AlpacaMarketDataSource
+from trader.market_data.ingestion.alpaca import AlpacaMarketDataSource
 from .filters import _allowed_cycle_event_types
 
 

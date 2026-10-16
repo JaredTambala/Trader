@@ -52,7 +52,7 @@ A single cycle performs:
 5) Ingest market data (polling or streaming-lite) and persist bar events.
    - If ingestion yields no new events, the cycle loads the latest bars from the event store.
    - For streamer/backfill workflows, set `market_data.source: noop` and rely on the event store lookup.
-6) Skip trading if market data is missing or stale.
+6) Skip trading if market data is missing, incomplete or stale.
 7) Generate signals (Strategy).
 8) Validate signals (RiskManager).
 9) Submit orders (Broker).
@@ -68,10 +68,10 @@ store. It does **not** ingest or mutate bar data during the run.
 1) Load bars for the requested symbols/timeframe into memory (including indicator lookback bars).
 2) Optionally seed `initial_positions` into `position_snapshots` at `backtest.start`.
 3) Build an in-memory market data source.
-4) For each timestamp in the window:
-   - Run `run_cycle` **per symbol that has a bar at that timestamp** with `decision_ts=ts`,
+4) For each completed-bar availability timestamp in the decision window:
+   - Run `run_cycle` **per symbol with newly available information** with `decision_ts=ts`,
      `ingest_market_data=false`, an in-memory portfolio, and the injected strategy/risk manager.
-   - Fetch the bar for that symbol/timestamp from memory (not from Alpaca or Postgres).
+   - Fetch the completed bar and provide a history reader bound to that cutoff. Source labels stay unchanged.
    - Generate signals for that symbol and execute approved orders through a deterministic internal broker.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist trading events (`run_events`, `signal_events`, `order_events`, `fill_events`,
@@ -368,3 +368,22 @@ values per symbol. It does not decide trades; it only computes signal values.
 1) Keep extending the direct-injection library workflow.
 2) Finish the retained execution/runtime safety work.
 3) Keep deferred UI and deployment concerns out of the active core-runtime path.
+
+## Chronological recorded-open replay
+
+The optional recorded-open broker acknowledges approved intents as pending. The backtest timeline then merges
+completed-information decisions with scheduled execution boundaries and corporate-action events. At a boundary,
+actions apply first and cancel incompatible pre-action intents; due orders then select their exact raw open and
+commit terminal order, fill and complete account state before a later strategy decision can see them. Optimistic
+same-boundary intents execute after their creating decision. Missing/zero-activity references reject, and a replay
+boundary cancels remaining intents. Fill timestamps remain the recorded price time; microsecond lifecycle ordering
+is retained only on the order audit event. See [Backtesting](backtesting.md) for policy and limitations.
+
+## Research basket execution boundary
+
+The optional recorded-open `complete_basket` policy collects the risk-approved legs of one retained target decision.
+It compares them with the full original target book before any fill, selects all exact references, computes actual
+costs and reassesses aggregate feasibility. The cycle still owns per-order risk decisions; the research broker owns
+all-or-reject simulation and atomic publication. This prevents a per-order rejection/resize from silently creating
+a different portfolio. It does not change Alpaca execution or claim atomic fills at a real venue. See
+[complete-basket backtesting](backtesting.md#complete-research-rebalance-baskets).

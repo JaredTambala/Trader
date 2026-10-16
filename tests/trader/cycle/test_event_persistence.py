@@ -88,7 +88,7 @@ def test_indicator_events_persisted(tmp_path) -> None:
             trade_count=None,
         ),
         Bar(
-            ts=base_ts,
+            ts=base_ts - timedelta(minutes=1),
             open=103,
             high=104,
             low=102,
@@ -111,7 +111,7 @@ def test_indicator_events_persisted(tmp_path) -> None:
     event = StockBarEvent(
         symbol="AAPL",
         timeframe="1Min",
-        ts=base_ts,
+        ts=base_ts - timedelta(minutes=1),
         ingested_at=base_ts,
         open=103,
         high=104,
@@ -150,7 +150,7 @@ def test_order_lifecycle_and_fill_events(tmp_path) -> None:
     event = StockBarEvent(
         symbol="AAPL",
         timeframe="1Min",
-        ts=now,
+        ts=now - timedelta(minutes=1),
         ingested_at=now,
         open=100,
         high=101,

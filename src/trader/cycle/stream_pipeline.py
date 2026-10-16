@@ -147,7 +147,7 @@ async def _generate_stream_orders(
             max_age_seconds=runtime.max_age_seconds,
         )
         if plan.should_skip:
-            logger.warning("Skipping stale market data symbol=%s ts=%s", event.symbol, event.ts.isoformat())
+            logger.warning("Skipping unavailable or stale market data symbol=%s ts=%s", event.symbol, event.ts.isoformat())
             continue
         symbol = plan.symbol
         decision_ts = plan.decision_ts
@@ -202,7 +202,7 @@ async def _generate_universe_snapshot_orders(
         )
         if plan.should_skip:
             raise RuntimeError(
-                f"universe_snapshot contains stale market data for {plan.symbol} at {plan.decision_ts.isoformat()}"
+                f"universe_snapshot contains unavailable or stale market data for {plan.symbol} at {plan.decision_ts.isoformat()}"
             )
         plans.append(plan)
     expected = tuple(str(item).strip().upper() for item in runtime.config.market_data_symbols)

@@ -17,7 +17,7 @@ paper qualification verdict without joining unrelated test modules.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone, tzinfo
+from datetime import datetime, timedelta, timezone, tzinfo
 import json
 from pathlib import Path
 from typing import Literal, Mapping, Sequence
@@ -932,7 +932,7 @@ def _market_data(ts: datetime) -> StaticMarketDataSource:
             StockBarEvent(
                 symbol="AAPL",
                 timeframe="1Min",
-                ts=ts,
+                ts=ts - timedelta(minutes=1),
                 ingested_at=ts,
                 open=100.0,
                 high=101.0,

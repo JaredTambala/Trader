@@ -8,8 +8,8 @@ import logging
 from dotenv import load_dotenv
 
 from trader.config import load_yaml_config, resolve_log_level
-from trader.market_data.quality import run_data_quality, write_data_quality_report
-from trader.market_data.quality_cli import render_data_quality_cli_json
+from trader.market_data.quality.stored import run_data_quality, write_data_quality_report
+from trader.market_data.quality.cli import render_data_quality_cli_json
 
 
 logger = logging.getLogger(__name__)
