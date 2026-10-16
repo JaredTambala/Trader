@@ -1333,3 +1333,11 @@ and execution check the same code/environment identity; helper imports use fresh
 and SciPy are supported when installed and pinned; no runtime installation occurs. These are in-process contracts,
 not OS isolation or resource enforcement. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
 its scientific evaluation, or the complete Console journey.
+
+Custom strategies return `DecisionResult` with orders, typed observations and bounded scalar diagnostics. The host
+retains producer evidence in existing prediction events even for no-trade or diagnostics-only decisions. Explicit
+subject, clock, availability, units, horizon, fit/input identity and uncertainty remain inspectable; maintained mappings
+preserve raw evidence and reject incompatible meanings. This enables E1 forecast inspection and downstream E2–E8
+producer reuse. Reference declarations are not scientific calibration or verified arbitrary reference resolution.
+Pair lifecycle, portfolio allocation contracts and multi-horizon planning remain separate; isolation and resource
+supervision still gate managed execution. The executable research authoring tutorial demonstrates the result contract.

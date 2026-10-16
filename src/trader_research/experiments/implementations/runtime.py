@@ -281,7 +281,8 @@ def instantiate_strategy(
         kwargs["prediction_bindings"] = tuple(prediction_bindings or ())
     instance = _call_supported(factory, kwargs)
     if isinstance(instance, DecisionStrategy):
-        return ResearchStrategyAdapter(instance, symbols=symbols, asset_class=asset_class, timeframe=timeframe)
+        return ResearchStrategyAdapter(instance, symbols=symbols, asset_class=asset_class, timeframe=timeframe,
+                                       implementation_ref=implementation.implementation_version_id)
     from trader_standard import strategies as maintained
 
     trusted_types = tuple(value for name in maintained.__all__

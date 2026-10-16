@@ -279,4 +279,4 @@ ordinary registration, validation and instantiation services. Bundle sources use
 `entry_module` selects the module containing the existing declared factory. Supply the bundle under
 `runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
 [tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
-Custom strategies implement `trader.strategies.DecisionStrategy`; host storage and execution remain behind the adapter.
+Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter.

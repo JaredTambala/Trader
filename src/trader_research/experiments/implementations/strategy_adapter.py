@@ -5,13 +5,17 @@ materialized values; no store facade or compatibility translation is exposed.
 """
 
 from datetime import datetime
+import json
+
 from typing import Mapping, Sequence
+
+from trader.predictions.domain import canonical_json_hash
 
 from trader.event_store import EventStore
 from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
-from trader.strategies import DecisionStrategy, Strategy, materialize_decision_context
+from trader.strategies import DecisionResult, DecisionStrategy, Strategy, materialize_decision_context
 
 
 class ResearchStrategyAdapter(Strategy):
@@ -24,9 +28,11 @@ class ResearchStrategyAdapter(Strategy):
         symbols: Sequence[str],
         asset_class: str,
         timeframe: str,
+        implementation_ref: str | None = None,
     ) -> None:
         """Bind fixed scope; reject implicit reuse or restored object state."""
         self._strategy = strategy
+        self._implementation_ref = implementation_ref
         self._symbols = tuple(str(symbol).strip().upper() for symbol in symbols)
         if (
             not self._symbols
@@ -87,6 +93,7 @@ class ResearchStrategyAdapter(Strategy):
         """Evaluate the complete configured scope through closed user inputs."""
         return self._decide(
             run_id,
+            cycle_id,
             decision_ts,
             event_store,
             portfolio,
@@ -133,12 +140,13 @@ class ResearchStrategyAdapter(Strategy):
         if symbol not in self._symbols:
             raise ValueError("Symbol is outside the research strategy scope")
         return self._decide(
-            run_id, decision_ts, event_store, portfolio, recent_bar_reader, (symbol,)
+            run_id, cycle_id, decision_ts, event_store, portfolio, recent_bar_reader, (symbol,)
         )
 
     def _decide(
         self,
         run_id: str,
+        cycle_id: str,
         decision_ts: datetime,
         event_store: EventStore,
         portfolio: Portfolio,
@@ -159,7 +167,16 @@ class ResearchStrategyAdapter(Strategy):
             reader=reader or StoredRecentBarReader(event_store),
             account=PortfolioState(portfolio.positions, portfolio.cash_balance),
         )
-        orders = tuple(dict(order) for order in self._strategy.decide(context))
+        returned = self._strategy.decide(context)
+        if not isinstance(returned, DecisionResult):
+            raise ValueError("Custom strategy must return DecisionResult")
+        # Reconstruct at the trust boundary: frozen dataclasses may contain mutable
+        # nested producer values and must not bypass validation after construction.
+        result = DecisionResult.from_dict(returned.to_dict())
+        for observation in result.observations:
+            if observation.provenance is None or observation.provenance.decision_ts != context.decision_ts:
+                raise ValueError("observation decision differs from requested clock")
+        orders = tuple(dict(order) for order in result.orders)
         if any(
             str(order.get("symbol", "")).strip().upper() not in context.symbols
             for order in orders
@@ -167,4 +184,31 @@ class ResearchStrategyAdapter(Strategy):
             raise ValueError(
                 "Research strategy returned an order outside its decision scope"
             )
+        self._record_result(event_store, run_id, cycle_id, context.decision_ts, result)
         return orders
+
+    def _record_result(
+        self, event_store: EventStore, run_id: str, cycle_id: str,
+        decision_ts: datetime, result: DecisionResult,
+    ) -> None:
+        if not result.observations and not result.diagnostics:
+            return
+        evidence = {
+            "producer_kind": "custom_strategy", "strategy_id": self.strategy_id,
+            "implementation_ref": self._implementation_ref,
+            "diagnostics": [d.to_dict() for d in result.diagnostics],
+        }
+        for observation in result.observations or (None,):
+            identity = {"run_id": run_id, "cycle_id": cycle_id, "producer": evidence,
+                        "observation": observation.to_dict() if observation else None}
+            event_store.record_event("prediction_events", {
+                "prediction_event_id": "prediction_event_" + canonical_json_hash(identity)[:24],
+                "run_id": run_id, "session_id": run_id, "cycle_id": cycle_id,
+                "decision_ts": decision_ts,
+                "symbol": observation.symbol if observation else None,
+                "output_name": observation.output_name if observation else None,
+                "semantics": observation.semantics if observation else None,
+                "horizon": observation.horizon if observation else None,
+                "value_payload": json.dumps(observation.to_dict(), sort_keys=True) if observation else None,
+                "status": "success", "payload": json.dumps(evidence, sort_keys=True),
+            })

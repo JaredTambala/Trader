@@ -365,7 +365,7 @@ def test_runtime_rejects_output_semantics_drift_with_failure_evidence() -> None:
 
 def test_prediction_values_reject_non_finite_content() -> None:
     """Ensure NaN and infinite prediction values fail at the domain boundary."""
-    with pytest.raises(ValueError, match="finite JSON-compatible"):
+    with pytest.raises(ValueError, match="finite numeric scalar"):
         PredictionObservation(
             output_name="alpha",
             semantics="expected_return",

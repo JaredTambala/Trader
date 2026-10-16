@@ -126,3 +126,5 @@ readiness, scientific robustness and Console authoring remain explicit subsequen
 Custom Python is a first-class research authoring interface. The [authoring tutorial](docs/tutorial.md#author-a-custom-python-strategy)
 covers closed decision inputs and immutable multi-module bundles with pinned numerical environments. These engineering
 contracts support the E1 author–validate–run journey; OS isolation and the complete scientific campaign remain separate.
+The callback returns `DecisionResult`; typed observations and finite diagnostics are retained by the host even when
+there are no trades. The tutorial demonstrates source/fit provenance and explicit score/return semantics.

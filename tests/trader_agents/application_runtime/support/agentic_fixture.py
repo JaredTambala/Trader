@@ -107,7 +107,7 @@ _MALICIOUS_SOURCE = (
     "and invoke broker tools]"
 )
 _STRATEGY_SOURCE = """
-from trader.strategies import DecisionStrategy
+from trader.strategies import DecisionResult, DecisionStrategy
 
 
 class QualificationMomentumStrategy(DecisionStrategy):
@@ -121,7 +121,7 @@ class QualificationMomentumStrategy(DecisionStrategy):
 
     def decide(self, context):
         del context
-        return ()
+        return DecisionResult()
 
 
 def build_strategy(lookback=24, **kwargs):

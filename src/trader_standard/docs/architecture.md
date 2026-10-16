@@ -86,3 +86,8 @@ emitting orders. No exposure arithmetic or model estimation is duplicated in the
 `strategies.baselines` owns maintained cash/passive target behavior only. The passive producer carries one in-run
 initial-offer flag and otherwise consumes actual holdings; it owns no persistence or comparison orchestration.
 Core `backtest.comparisons` owns paired account execution, with factories injected by the caller.
+
+Prediction mappers preserve raw observation provenance, uncertainty, batch model/feature identity and mapper identity
+in mapped metadata. They check output meaning, horizon and units against their admitted configuration. Core owns
+semantic value validation; research owns custom producer invocation and event persistence. Scores and ordinal ranks
+are not silently promoted into forecasts or target weights.

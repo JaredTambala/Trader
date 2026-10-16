@@ -9,7 +9,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from types import MappingProxyType
-from typing import Mapping, Sequence
+from typing import TYPE_CHECKING, Mapping, Sequence
+
+if TYPE_CHECKING:
+    from .result import DecisionResult
 import math
 
 from trader.market_data import RecentBarReader, RecentBarRequest
@@ -162,8 +165,8 @@ class DecisionStrategy(ABC):
         """Identify the researcher-defined strategy."""
 
     @abstractmethod
-    def decide(self, context: DecisionContext) -> Sequence[Mapping[str, object]]:
-        """Return candidate intents without persistence or execution authority."""
+    def decide(self, context: DecisionContext) -> "DecisionResult":
+        """Return DecisionResult with candidate intents and bounded producer evidence."""
 
 
 def _utc(value: datetime) -> datetime:

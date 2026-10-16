@@ -50,7 +50,7 @@ from trader_research.governance import ResearchSession
 
 _FREEZE = "a" * 40
 _CANDIDATE_SOURCE = """
-from trader.strategies import DecisionStrategy
+from trader.strategies import DecisionResult, DecisionStrategy
 
 
 class CandidateStrategy(DecisionStrategy):
@@ -60,7 +60,7 @@ class CandidateStrategy(DecisionStrategy):
 
     def decide(self, context):
         del context
-        return ()
+        return DecisionResult()
 
 
 def build_strategy(**kwargs):

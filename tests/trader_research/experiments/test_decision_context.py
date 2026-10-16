@@ -18,7 +18,7 @@ from trader.event_store import NoOpEventStore
 from trader.market_data import RecentBarRequest
 from trader.portfolio import Portfolio, PortfolioState, Position
 from trader.signals import Bar
-from trader.strategies import DecisionStrategy, materialize_decision_context
+from trader.strategies import DecisionResult, DecisionStrategy, materialize_decision_context
 from trader_research.experiments.implementations.strategy_adapter import (
     ResearchStrategyAdapter,
 )
@@ -86,14 +86,14 @@ class StatefulIdea(DecisionStrategy):
     def decide(self, context):
         self.calls += 1
         assert context.account.cash_balance == 100
-        return [
+        return DecisionResult(orders=[
             {
                 "symbol": context.symbols[0],
                 "side": "buy",
                 "qty": self.calls,
                 "order_type": "market",
             }
-        ]
+        ])
 
 
 def test_fresh_strategy_instances_isolate_trials_and_reuse_is_rejected():
@@ -156,7 +156,7 @@ def test_single_symbol_scope_is_applied_before_custom_decision():
 
         def decide(self, context):
             assert context.symbols == ("SPY",)
-            return ()
+            return DecisionResult()
 
     strategy = ResearchStrategyAdapter(
         ScopeIdea(), symbols=["SPY", "QQQ"], asset_class="stocks", timeframe="1Min"

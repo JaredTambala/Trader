@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import math
 from typing import Any, Mapping, Sequence
 
-from trader.predictions import PredictionBatch, PredictionMapper, StrategyPrediction, canonical_json_hash
+from trader.predictions import PredictionObservation, PredictionBatch, PredictionMapper, StrategyPrediction, canonical_json_hash
 
 
 @dataclass(frozen=True)
@@ -21,22 +21,22 @@ _DEFINITIONS = {
     "identity_numeric:v1": _MapperDefinition(
         mapper_id="identity_numeric:v1",
         consumer_kinds=("directional", "ranking"),
-        implementation_digest="sha256:identity-numeric-v1",
+        implementation_digest="sha256:identity-numeric-evidence-v2",
     ),
     "probability_threshold:v1": _MapperDefinition(
         mapper_id="probability_threshold:v1",
         consumer_kinds=("directional", "gating"),
-        implementation_digest="sha256:probability-threshold-v1",
+        implementation_digest="sha256:probability-threshold-evidence-v2",
     ),
     "target_weight:v1": _MapperDefinition(
         mapper_id="target_weight:v1",
         consumer_kinds=("allocation",),
-        implementation_digest="sha256:target-weight-v1",
+        implementation_digest="sha256:target-weight-evidence-v2",
     ),
     "categorical_regime:v1": _MapperDefinition(
         mapper_id="categorical_regime:v1",
         consumer_kinds=("regime", "gating"),
-        implementation_digest="sha256:categorical-regime-v1",
+        implementation_digest="sha256:categorical-regime-evidence-v2",
     ),
 }
 
@@ -114,7 +114,22 @@ class _BaseMapper:
         return str(self.parameters["target_name"])
 
     def _matching(self, batch: PredictionBatch):
-        return tuple(item for item in batch.observations if item.output_name == self._output_name)
+        if batch.status != "success":
+            raise ValueError("mapper requires successful prediction evidence")
+        items = tuple(PredictionObservation.from_dict(item.to_dict())
+                      for item in batch.observations if item.output_name == self._output_name)
+        if not items:
+            raise ValueError("mapper selected output is missing")
+        contract = self._snapshot["output_contract"][0]
+        for item in items:
+            if any(getattr(item, key) != contract[key] for key in ("semantics", "horizon", "units")):
+                raise ValueError("mapper observation semantics, horizon or units drifted")
+        return items
+
+    def _evidence(self, batch, item):
+        return {"source_observation": item.to_dict(), "decision_ts": batch.decision_ts.isoformat(),
+                "model_identity": batch.model_identity.to_dict(), "feature_batch_hash": batch.feature_batch_hash,
+                "mapper_id": self.mapper_id, "configuration_digest": self._snapshot["configuration_digest"]}
 
 
 class _IdentityNumericMapper(_BaseMapper):
@@ -125,6 +140,7 @@ class _IdentityNumericMapper(_BaseMapper):
                 value=_finite_number(item.value, self._output_name),
                 symbol=item.symbol,
                 source_output_names=(item.output_name,),
+                metadata=self._evidence(batch, item),
             )
             for item in self._matching(batch)
         )
@@ -144,7 +160,7 @@ class _ProbabilityThresholdMapper(_BaseMapper):
                     value=direction,
                     symbol=item.symbol,
                     source_output_names=(item.output_name,),
-                    metadata={"raw_probability": value},
+                    metadata={**self._evidence(batch, item), "raw_probability": value},
                 )
             )
         return tuple(output)
@@ -165,6 +181,7 @@ class _TargetWeightMapper(_BaseMapper):
                     value=value,
                     symbol=item.symbol,
                     source_output_names=(item.output_name,),
+                    metadata=self._evidence(batch, item),
                 )
             )
         return tuple(output)
@@ -178,6 +195,7 @@ class _CategoricalRegimeMapper(_BaseMapper):
                 value=item.value,
                 symbol=item.symbol,
                 source_output_names=(item.output_name,),
+                metadata=self._evidence(batch, item),
             )
             for item in self._matching(batch)
         )
@@ -245,6 +263,10 @@ def _normalize_parameters(mapper_id: str, value: Mapping[str, Any]) -> dict[str,
 
 def _validate_semantics(mapper_id: str, contract: Mapping[str, Any]) -> None:
     semantics = str(contract["semantics"])
+    if mapper_id == "identity_numeric:v1":
+        allowed = {"score", "rank_score", "expected_return", "expected_gross_return", "expected_residual_return"}
+        if semantics not in allowed:
+            raise ValueError("identity_numeric:v1 requires score or return semantics; ordinal rank needs an explicit rank policy")
     if mapper_id == "probability_threshold:v1" and semantics not in {
         "probability",
         "class_probability",

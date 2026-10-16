@@ -203,11 +203,11 @@ The host provides `context.account`, `context.symbols` and bounded `context.read
 
 <!-- verified: doctest -->
 ```pycon
->>> from trader.strategies import DecisionStrategy
+>>> from trader.strategies import DecisionResult, DecisionStrategy
 >>> class MyIdea(DecisionStrategy):
 ...     strategy_id = "my-idea-v1"
 ...     def decide(self, context):
-...         return ()
+...         return DecisionResult()
 ...
 >>> MyIdea().strategy_id
 'my-idea-v1'
@@ -221,7 +221,7 @@ random generators with the supplied seeds; never rely on process-global random s
 <!-- verified: doctest -->
 ```pycon
 >>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
->>> source = "from trader.strategies import DecisionStrategy\nfrom helper import identity\nclass Idea(DecisionStrategy):\n    strategy_id = identity\n    def decide(self, context):\n        return ()\ndef build_strategy(seeds):\n    return Idea()\n"
+>>> source = "from trader.strategies import DecisionResult, DecisionStrategy\nfrom helper import identity\nclass Idea(DecisionStrategy):\n    strategy_id = identity\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy(seeds):\n    return Idea()\n"
 >>> bundle = PythonSourceBundle({"idea": source, "helper": 'identity = "my-idea-v1"\n'}, "idea", capture_python_environment(), {"fit": 7})
 >>> from trader_research.foundation import InMemoryResearchArtifactStore
 >>> from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
@@ -240,3 +240,37 @@ Edit a helper or parameter schema and register a new immutable version; do not r
 constructs fresh module and strategy state per trial. Restart reconstructs and replays, rather than deserializing an
 arbitrary Python object. The numerical execution, tampering and fresh-process checks are in
 `tests/trader_research/experiments/test_python_bundles.py`; the ordinary documentation suite executes these examples.
+
+
+### Retain a forecast even when the decision is not to trade
+
+Return `DecisionResult`, with candidate orders, observations and diagnostics as separate collections. The former
+bare order-sequence return is rejected. This engineering example records declared fixture identities, not a fitted E1
+model. Real research must retain the referenced fit and inputs through the appropriate research artifact services.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.predictions import ObservationProvenance, PredictionObservation
+>>> from trader.strategies import DecisionDiagnostic, DecisionResult
+>>> clock = datetime(2026, 1, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("SPY",), clock, clock, ("fixture-input-v1",), "fixture-fit-v1")
+>>> forecast = PredictionObservation("alpha", "expected_return", 0.002, "28min", symbol="SPY", units="simple_return", uncertainty={"standard_error": 0.001}, provenance=provenance)
+>>> result = DecisionResult(observations=(forecast,), diagnostics=(DecisionDiagnostic("training_rows", 60, "count", "alpha"),))
+>>> result.orders
+()
+>>> DecisionResult.from_dict(result.to_dict()) == result
+True
+```
+
+Inside `decide`, use the actual `context.decision_ts` and the producer's information availability. The host rejects
+shifted clocks, future information, missing units and expected returns without a fit reference before any evidence
+write. A no-trade result still writes `prediction_events`; a diagnostics-only result uses a null observation. The row's
+payload names the custom producer and admitted implementation; it does not invent an ML deployment. Predictions carry
+subject, horizon, units, uncertainty and input/fit references in `value_payload`. Read these ordinary event records
+alongside the run/cycle identity. Orders continue through the normal risk/execution path.
+
+Use `score` or `rank_score` for uncalibrated scores, `rank` with `ordinal` units for positive integer ranks, and
+`expected_return` with explicit return units and fit identity for forecasts. A reference records a producer declaration;
+this boundary does not certify the estimator, resolve arbitrary references, or demonstrate calibration. E1 still needs
+its scientific implementation, OS isolation and supervised execution before managed qualification.

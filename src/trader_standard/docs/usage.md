@@ -136,3 +136,16 @@ The event writer supplies series identity and signal correlation. Tuple returns 
 >>> observation.to_payload()["metadata"]["display"]["unit"]
 'ratio'
 ```
+
+### Prediction meaning and producer evidence
+
+Maintained mappers validate actual output semantics, horizon and units against the admitted contract even outside a
+runtime binding. `identity_numeric:v1` accepts score/return semantics for directional and ranking use.
+It rejects ordinal ranks (the ranking consumer assumes larger is better), target weights, probabilities and arbitrary
+descriptive values. Retain ordinal ranks as observations or consume them through an explicit custom Python rank policy. Probability, target-weight and
+regime consumers retain their dedicated mappers. No mapper silently calibrates a score or converts a forecast into a
+portfolio target. Mapped metadata retains `source_observation`, decision clock, model identity, feature hash and mapper
+configuration digest; source uncertainty and explicit provenance survive unchanged. Contract tests are in
+`tests/trader_standard/predictions/test_prediction_mappers.py`.
+Mapper implementation digests changed with these rules; previously retained mapper snapshots fail drift checks and
+must be deliberately resolved/readmitted. Mapper selector names remain stable; old snapshots are not translated.

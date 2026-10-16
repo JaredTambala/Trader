@@ -527,3 +527,9 @@ retries do not double-charge. Existing policies cannot silently change within a 
 `matched_account_comparisons` has `comparison_id TEXT PRIMARY KEY` and `payload JSONB NOT NULL`. The content-hashed
 payload retains actual run results, daily series, plans/executions, matched input scope and paired comparison decisions.
 It is written only after all replays and matching checks succeed; reread verifies its identity.
+
+Custom research producers also use `prediction_events`. Their `value_payload` is the complete `PredictionObservation`,
+including optional `provenance` (subject, decision/availability times, source references and fit reference). `payload`
+identifies `producer_kind=custom_strategy`, strategy ID, admitted implementation reference and typed diagnostics.
+Deployment/model/feature IDs are null for these rows. Diagnostics-only decisions have null `value_payload`, symbol,
+output, semantics and horizon; no-trade evidence does not require an order row. No schema change is required.

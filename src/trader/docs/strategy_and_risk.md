@@ -265,7 +265,7 @@ indicator rows are rewritten. Numeric signal calculations and event/series ident
 
 ## Closed custom research decisions
 
-Admitted custom strategies implement `trader.strategies.DecisionStrategy.decide(context)` and return order intents.
+Admitted custom strategies implement `trader.strategies.DecisionStrategy.decide(context)` and return `DecisionResult` containing order intents, typed observations and bounded diagnostics.
 `DecisionContext` holds the actual decision clock, declared symbols/timeframe, immutable account snapshot and bounded
 completed-bar windows. It contains no EventStore, broker, mutable portfolio or full-history reader. Host materialization
 checks returned bar availability as well as requests. Supplied `TrainingLabel` values must have matured by this clock;
@@ -284,3 +284,16 @@ materialization, not query a database from the callback.
 
 These are in-process capability contracts. OS isolation, resource enforcement and protection from malicious Python
 introspection remain separate requirements; this API must not be described as a sandbox.
+
+`DecisionResult` is the sole custom callback return shape: `orders`, `observations` and `diagnostics`. Use the existing
+`PredictionObservation` with `ObservationProvenance` for scalar or descriptive outputs. Provenance records an explicit
+subject, decision/availability clocks, input references and optional fit reference. Custom expected-return observations
+require the fit reference; all custom observations require units. Known meanings distinguish score, ordinal rank,
+expected return, probability and target weight; unknown descriptive semantics remain possible without orders.
+Diagnostics are named finite scalars with units and optional observation-name links. Limits are 256 observations,
+128 diagnostics, 1,024 order intents and 100,000 serialized bytes per result. These are contract limits, not CPU/memory
+supervision. The host revalidates the result before any write and persists producer evidence in `prediction_events`
+even without trades. Reference declarations do not themselves prove calibration or resolve arbitrary external IDs.
+Generic model outputs may omit explicit provenance; their batch retains model/feature identities and decision time,
+while unreported availability stays unknown. Maintained mappers preserve the complete raw observation and batch
+identities in mapped metadata, and reject semantic, horizon or unit drift even when called directly.

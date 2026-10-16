@@ -111,3 +111,57 @@ def test_specialized_mappers_reject_incompatible_semantics(
             output_contract=_contract(semantics),
             parameters={},
         )
+
+
+@pytest.mark.parametrize("semantics", ["target_weight", "probability", "regime", "rank"])
+def test_numeric_direction_mapper_rejects_other_meanings(semantics):
+    """A positive rank or target cannot silently become a directional forecast."""
+    with pytest.raises(ValueError, match="score or return"):
+        MaintainedPredictionMapperCatalog().resolve_configuration(
+            mapper_id="identity_numeric:v1", consumer_kind="directional",
+            output_contract=_contract(semantics), parameters={})
+
+
+def test_mapping_preserves_complete_raw_producer_evidence():
+    """Mapped inputs retain original units, uncertainty, clocks and model/fit provenance."""
+    from dataclasses import replace
+    from trader.predictions import ObservationProvenance
+    batch = _batch(semantics="score", value=0.2)
+    raw = replace(batch.observations[0], uncertainty={"sd": 0.1},
+                  provenance=ObservationProvenance(("AAA",), batch.decision_ts, batch.decision_ts,
+                                                   ("input-v1",), "fit-v1"))
+    batch = replace(batch, observations=(raw,))
+    catalog = MaintainedPredictionMapperCatalog()
+    snapshot = catalog.resolve_configuration(mapper_id="identity_numeric:v1", consumer_kind="ranking",
+                                             output_contract=_contract("score"), parameters={})
+    mapper = catalog.build_mapper(snapshot)
+    mapped = mapper.map_predictions(batch)[0]
+    assert mapped.metadata["source_observation"] == raw.to_dict()
+    assert mapped.metadata["feature_batch_hash"] == batch.feature_batch_hash
+    assert mapped.metadata["model_identity"] == batch.model_identity.to_dict()
+    assert mapped.metadata["configuration_digest"] == snapshot["configuration_digest"]
+    for changed in (replace(raw, semantics="expected_return"), replace(raw, horizon="2bar"),
+                    replace(raw, units="different")):
+        with pytest.raises(ValueError, match="drifted"):
+            mapper.map_predictions(replace(batch, observations=(changed,)))
+
+
+
+def test_structured_forecast_remains_available_but_scalar_mapper_rejects_it():
+    """Structured research outputs remain useful without pretending they are scalar inputs."""
+    batch = _batch(semantics="expected_return", value={"near": 0.01, "far": 0.02})
+    catalog = MaintainedPredictionMapperCatalog()
+    mapper = catalog.build_mapper(catalog.resolve_configuration(
+        mapper_id="identity_numeric:v1", consumer_kind="directional",
+        output_contract=_contract("expected_return"), parameters={}))
+    with pytest.raises(ValueError, match="finite numeric"):
+        mapper.map_predictions(batch)
+
+
+
+def test_ordinal_rank_cannot_enter_higher_is_better_ranking_consumer():
+    """Ordinal rank one must never accidentally become the worst-ranked instrument."""
+    with pytest.raises(ValueError, match="explicit rank policy"):
+        MaintainedPredictionMapperCatalog().resolve_configuration(
+            mapper_id="identity_numeric:v1", consumer_kind="ranking",
+            output_contract=_contract("rank"), parameters={})

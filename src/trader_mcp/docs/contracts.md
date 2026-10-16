@@ -1173,3 +1173,7 @@ modules and environment identity participate in admission; numerical imports req
 The retained `candidate_package_id` selector still binds one source file and rejects additional bundle modules with
 `candidate_bundle_not_supported`; this does not expand agent authoring or execution authority. Default implementation
 catalogue projections omit bundle source as well as top-level source; explicit source retrieval includes both.
+
+Custom strategy source admitted through existing implementation tools must return core `DecisionResult` from `decide`.
+Its bounded observations and scalar diagnostics are persisted by the host in prediction events, independently of orders;
+source code gains no event-store access. Tool request/response envelopes and registration allowlists are unchanged.

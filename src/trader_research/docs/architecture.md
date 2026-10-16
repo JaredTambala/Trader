@@ -388,7 +388,7 @@ remain distinct dimensions.
 
 ## Custom Python input and source boundary
 
-Core owns `DecisionContext` and `DecisionStrategy`. Research's `ResearchStrategyAdapter` owns invocation against one
+Core owns `DecisionContext`, `DecisionStrategy`, `DecisionResult`, `DecisionDiagnostic` and prediction `ObservationProvenance`. Research's `ResearchStrategyAdapter` owns invocation against one
 run, materializes immutable account/history values and returns candidate intents to the ordinary core risk/execution
 path. Custom raw-store Strategy subclasses are rejected at admission. Exact maintained host adapters are a separate
 trusted implementation path. Features use the same closed context; core never imports research.
@@ -409,3 +409,9 @@ This is still in-process execution, with no OS isolation or resource supervisor 
 consume these same closed inputs and retained identities. Research-agent retained packages still authorize one source
 file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
 a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.
+
+Custom callback outputs cross back through `DecisionResult` revalidation. The host adapter retains observations and
+finite diagnostics in existing `prediction_events`, with run/cycle and implementation identity; user code receives no
+writer. Diagnostic-only records have null observation fields. No database migration, new universal Signal abstraction,
+or execution DAG is introduced. Core owns observation meaning/provenance checks; maintained mappers preserve raw
+producer evidence and validate consumers. Research owns custom invocation and persistence, including no-trade results.

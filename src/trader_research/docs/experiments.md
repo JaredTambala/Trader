@@ -245,3 +245,17 @@ numerical execution checks live in `tests/trader_research/experiments/test_pytho
 
 Admission fixtures are engineering checks, not E1 scientific acceptance. Follow the [custom Python tutorial](tutorial.md#author-a-custom-python-strategy)
 for the user-code boundary; managed isolation and the complete E1 study are not yet qualified.
+
+## Custom producer observations and diagnostics
+
+Custom `decide(context)` returns `DecisionResult`, including independent `PredictionObservation` values with
+`ObservationProvenance` and finite `DecisionDiagnostic` scalars. Bare order sequences are rejected. The host checks
+result bounds, semantic value/unit validity, exact decision clock, availability and expected-return fit identity before
+writing any evidence. The existing `prediction_events` table retains the admitted implementation reference, complete
+observation payload and diagnostics whether or not orders are generated. Custom rows have no fictitious model or
+deployment ID. Scientific fit validity and arbitrary reference resolution remain the producer/study's responsibility.
+
+This enables E1 forecast/fit inspection, E2 explicit scores/ranks, E3 descriptive no-trade observations, E4 named pair
+subjects without claiming pair lifecycle, and E5–E8 preservation of calibrated-input declarations for later allocators.
+It does not implement those estimators, calibration checks or the portfolio/multi-horizon contracts. Follow the
+[executable authoring tutorial](tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).

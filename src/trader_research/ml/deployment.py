@@ -11,7 +11,7 @@ from collections.abc import Mapping as MappingABC, Sequence as SequenceABC
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from trader.predictions import InferencePolicy, canonical_json_hash
+from trader.predictions import PredictionObservation, InferencePolicy, canonical_json_hash
 from trader_research.foundation import (
     ApplicationResult,
     error_result,
@@ -477,7 +477,7 @@ def _normalize_parity_fixture(
         if "value" not in item:
             raise ValueError("parity output value is required")
         normalized_expected.append(
-            {
+            PredictionObservation.from_dict({
                 "symbol": str(item.get("symbol") or "").strip().upper() or None,
                 "output_name": output_name,
                 "semantics": str(item.get("semantics") or contract["semantics"]),
@@ -486,7 +486,8 @@ def _normalize_parity_fixture(
                 "units": item.get("units", contract.get("units")),
                 "uncertainty": item.get("uncertainty"),
                 "metadata": dict(_mapping(item.get("metadata") or {}, "parity output metadata")),
-            }
+                "provenance": item.get("provenance"),
+            }).to_dict()
         )
     expected_names = {item["output_name"] for item in normalized_expected}
     if expected_names != {str(item["name"]) for item in outputs}:

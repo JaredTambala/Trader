@@ -511,3 +511,8 @@ with requested/returned timestamps in failure evidence. Existing fail-closed, sk
 still apply; the invalid batch never reaches inference. Naive request timestamps retain the existing UTC convention.
 This closes a custom-provider look-ahead route for E1, but does not establish correctness of arbitrary training data.
 Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.
+
+Core prediction values own observation meaning and `ObservationProvenance`; core strategy values own the bounded
+`DecisionResult` return contract. The research host adapter materializes inputs and persists producer evidence, while
+maintained mappers validate consumer meaning and carry raw lineage forward. No research import enters core, and custom
+callbacks never receive an event writer. See [strategy and risk](strategy_and_risk.md#closed-custom-research-decisions).

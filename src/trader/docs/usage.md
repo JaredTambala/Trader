@@ -442,3 +442,8 @@ with requested/returned timestamps in failure evidence. Existing fail-closed, sk
 still apply; the invalid batch never reaches inference. Naive request timestamps retain the existing UTC convention.
 This closes a custom-provider look-ahead route for E1, but does not establish correctness of arbitrary training data.
 Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.
+
+Custom research callbacks return `trader.strategies.DecisionResult`. Import `DecisionDiagnostic` from the same facade
+and `PredictionObservation`/`ObservationProvenance` from `trader.predictions` to return bounded producer evidence
+independently of orders. See [closed decisions](strategy_and_risk.md#closed-custom-research-decisions) and the
+[executable researcher tutorial](../../trader_research/docs/tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).

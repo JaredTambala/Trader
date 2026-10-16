@@ -10,6 +10,8 @@ import json
 import math
 from typing import Any, Mapping, Sequence
 
+from .observations import ObservationProvenance, validate_observation_semantics
+
 
 DECISION_SCOPES = frozenset({"per_symbol", "universe_snapshot"})
 PREDICTION_STATUSES = frozenset({"success", "stale", "timeout", "error", "skipped"})
@@ -289,6 +291,7 @@ class PredictionObservation:
     units: str | None = None
     uncertainty: object | None = None
     metadata: Mapping[str, object] = field(default_factory=dict)
+    provenance: ObservationProvenance | None = None
 
     def __post_init__(self) -> None:
         """Validate the output without imposing a closed methodology vocabulary."""
@@ -301,6 +304,9 @@ class PredictionObservation:
                 "prediction output_name, semantics, and horizon are required"
             )
         object.__setattr__(self, "symbol", _optional_symbol(self.symbol))
+        validate_observation_semantics(self.semantics, self.value, self.units)
+        if self.provenance is not None and not isinstance(self.provenance, ObservationProvenance):
+            raise ValueError("prediction provenance must be ObservationProvenance")
         _json_value(self.value, "prediction value")
         _json_value(self.uncertainty, "prediction uncertainty")
         _json_value(dict(self.metadata), "prediction metadata")
@@ -316,7 +322,15 @@ class PredictionObservation:
             "units": self.units,
             "uncertainty": _jsonable(self.uncertainty),
             "metadata": _jsonable(dict(self.metadata)),
+            "provenance": self.provenance.to_dict() if self.provenance is not None else None,
         }
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any]) -> "PredictionObservation":
+        """Reconstruct host-retained evidence through the same semantic checks."""
+        fields = dict(value)
+        provenance = fields.pop("provenance")
+        return cls(**fields, provenance=ObservationProvenance.from_dict(provenance) if provenance is not None else None)
 
 
 @dataclass(frozen=True)
@@ -342,6 +356,9 @@ class PredictionBatch:
         object.__setattr__(self, "decision_ts", _utc(self.decision_ts))
         if not math.isfinite(float(self.latency_ms)) or self.latency_ms < 0:
             raise ValueError("prediction latency_ms must be finite and non-negative")
+        for item in self.observations:
+            if item.provenance is not None and item.provenance.decision_ts != self.decision_ts:
+                raise ValueError("observation provenance decision differs from batch")
         keys = [(item.symbol, item.output_name) for item in self.observations]
         if len(set(keys)) != len(keys):
             raise ValueError(
