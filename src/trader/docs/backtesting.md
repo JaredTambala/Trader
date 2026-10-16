@@ -8,7 +8,8 @@ A backtest replays the trading cycle over historical bar timestamps that already
 not call Alpaca during the run and it does not write new bar data. Backtests force the internal broker path, even if
 the input YAML references Alpaca. Bars are loaded once into memory and treated as immutable inputs for the strategy
 and signal generator. Bar-backed strategies receive a typed replay reader over those loaded bars, so strategy history
-does not issue a database query for every decision.
+does not issue a database query for every decision. Core market-data `queries.runtime` owns the initial stored
+window, warmup and valuation reads; the backtest package owns replay selection and scheduling.
 
 ## Preconditions
 
@@ -259,7 +260,7 @@ callback, or publication step. External database consumers may inspect the persi
 views when those surfaces have been explicitly populated; any consumer-specific connection, dataset registration, or
 visualisation setup belongs outside the backtest runtime.
 
-<!-- verified: integration:postgres tests/trader/backtest/test_backtest.py tests/trader/backtest/test_backtest_api.py -->
+<!-- verified: integration:postgres tests/trader/backtest/test_backtest.py -->
 ```bash
 uv run python examples/run_injected_backtest.py
 uv run python examples/run_library_backtest.py
@@ -267,7 +268,7 @@ uv run python examples/run_library_backtest.py
 
 To exercise the checked-in deterministic sample workflow:
 
-<!-- verified: integration:postgres tests/trader/backtest/test_backtest.py tests/trader/backtest/test_backtest_api.py -->
+<!-- verified: integration:postgres tests/trader/backtest/test_backtest.py -->
 ```bash
 docker compose -f docker-compose.postgres.yml up -d
 uv run python examples/load_sample_market_data.py
@@ -538,3 +539,17 @@ Actual local campaign output is `artifacts/qualification/equity_programme_extens
 account output is `artifacts/qualification/independent_account_qualification.json`. Both are reproducible evidence
 exports, not live planning trackers. They include source IDs, real run IDs and fresh-process economic identities.
 Full-cohort historical/action/borrow suitability remains a per-study gate; fixture completeness cannot satisfy it.
+
+## Resolved application invocation
+
+Saved Console definitions and validated Research specifications resolve their own admitted strategy/risk objects,
+then call `trader.backtest.invocation.execute_resolved_backtest` with a frozen `ResolvedBacktest`. This core boundary
+owns runner construction, exact policy propagation and invocation. It accepts the retained snapshot, corporate-action,
+financing, recorded-open, basket, terminal and short-borrow policies already supported by the engine; it grants no
+research approval and performs no catalogue loading. Application receipt persistence stays with its caller.
+
+Construction errors remain ordinary failures. `BacktestExecutionInterrupted` means execution began without a
+trustworthy returned result; workers must reconcile possible durable effects rather than automatically replay.
+`tests/trader/backtest/test_resolved_invocation.py` verifies the funded account through this path against direct replay
+and an independent 1018 terminal-NAV expectation, plus the failure-phase distinction. Direct Python `BacktestRunner`
+composition remains supported; the ordinary tutorial does not require application admission machinery.

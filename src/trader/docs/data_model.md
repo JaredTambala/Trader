@@ -134,3 +134,12 @@ short evidence requires an exact charged snapshot and preserves the loan policy'
 Matched economic comparisons retain actual counterfactual execution/account streams in `matched_account_comparisons`.
 The identity covers every policy result, daily observation, scope constraint and pairing. Runtime ledgers remain the
 underlying execution authority; the comparison is immutable derived evidence, not a replacement account state.
+
+### Typed signal evidence
+
+`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
+SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
+The event writer rejects tuple observations before any write. Custom observations without display metadata are
+retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
+indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.

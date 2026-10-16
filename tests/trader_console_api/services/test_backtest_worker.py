@@ -96,7 +96,7 @@ class _Session:
         self.calls.append("load")
         return _definition()
 
-    async def reserve_run_id(self, execution_id, *, worker_id, run_id):
+    async def reserve_run_id(self, execution_id, *, worker_id, attempt, run_id):
         """Record deterministic run reservation."""
         self.calls.append(f"reserve:{run_id}")
         return True

@@ -16,7 +16,6 @@ from trader_research.foundation import (
 )
 
 from .domain import (
-    EvidenceReference,
     MethodCard,
     MethodCardSet,
     default_method_card_set_id,
@@ -42,28 +41,6 @@ def _resolve_method_card_set_id(
         family=family,
         source_fingerprint=source_fingerprint,
     )
-
-
-def _source_fingerprint_from_refs(store: KnowledgeStore, refs: Sequence[EvidenceReference]) -> str | None:
-    source_ids = sorted({str(ref.source_id) for ref in refs if ref.source_id})
-    if not source_ids:
-        return None
-    source_rows = []
-    for source_id in source_ids:
-        source = store.load_source(source_id)
-        if source is None:
-            continue
-        source_rows.append(
-            {
-                "source_id": source.source_id,
-                "file_hash": source.file_hash,
-                "title": source.title,
-                "source_type": source.source_type,
-            }
-        )
-    if not source_rows:
-        return None
-    return stable_research_id("source_fingerprint", {"sources": source_rows})
 
 
 def _source_fingerprint_from_sources(sources: Mapping[str, Any]) -> str | None:

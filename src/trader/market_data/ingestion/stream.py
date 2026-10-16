@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import logging
 import signal
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Sequence
 import warnings
 
+from .alpaca_payloads import _bar_value, build_alpaca_bar_event
 from trader.config import Config
 from trader.event_store import EventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
@@ -235,102 +236,12 @@ def _build_bar_event(
         StockBarEvent or CryptoBarEvent, or None if data is incomplete.
     """
     symbol = _bar_value(bar, "symbol", ("symbol", "S", "s"))
-    ts_value = _bar_value(bar, "t", ("t", "timestamp", "time"))
-    open_value = _bar_value(bar, "o", ("o", "open"))
-    high_value = _bar_value(bar, "h", ("h", "high"))
-    low_value = _bar_value(bar, "l", ("l", "low"))
-    close_value = _bar_value(bar, "c", ("c", "close", "price"))
-    volume_value = _bar_value(bar, "v", ("v", "volume"))
-    if None in (
-        symbol,
-        ts_value,
-        open_value,
-        high_value,
-        low_value,
-        close_value,
-        volume_value,
-    ):
+    if symbol is None:
         return None
-
-    trade_count = _optional_float(_bar_value(bar, "n", ("n", "trade_count")))
-    vwap = _optional_float(_bar_value(bar, "vw", ("vw", "vwap")))
-    common = dict(
-        symbol=str(symbol),
-        ts=_coerce_timestamp(ts_value),
-        ingested_at=datetime.now(timezone.utc),
-        open=float(open_value),
-        high=float(high_value),
-        low=float(low_value),
-        close=float(close_value),
-        volume=float(volume_value),
-        trade_count=trade_count,
-        vwap=vwap,
-        source=context.source,
+    return build_alpaca_bar_event(
+        asset_class=context.asset_class, symbol=str(symbol), bar=bar,
+        ingested_at=datetime.now(timezone.utc), source=context.source, timeframe=context.timeframe,
     )
-    if context.asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoBarEvent(timeframe=context.timeframe, **common)
-    return StockBarEvent(timeframe=context.timeframe, **common)
-
-
-def _bar_value(bar: object, attr: str, keys: tuple[str, ...]) -> object | None:
-    """Extract a value from bar objects or mappings.
-
-    Args:
-        bar: Alpaca bar object or mapping.
-        attr: Attribute name to check on objects.
-        keys: Mapping keys to check if bar is a dict.
-
-    Returns:
-        Extracted value or None.
-    """
-    if hasattr(bar, attr):
-        return getattr(bar, attr)
-    for key in keys:
-        if hasattr(bar, key):
-            return getattr(bar, key)
-    if isinstance(bar, Mapping):
-        for key in keys:
-            if key in bar:
-                return bar[key]
-    return None
-
-
-def _coerce_timestamp(value: object) -> datetime:
-    """Convert Alpaca timestamp values into UTC datetimes.
-
-    Args:
-        value: Timestamp value from Alpaca response.
-
-    Returns:
-        UTC-aware datetime.
-
-    Raises:
-        ValueError: If the value cannot be converted.
-    """
-    if isinstance(value, datetime):
-        ts = value
-    elif isinstance(value, str):
-        ts = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    else:
-        raise ValueError("Unsupported timestamp value")
-
-    if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
-    return ts.astimezone(timezone.utc)
-
-
-def _optional_float(value: object) -> float | None:
-    """Convert numeric values to float when present.
-
-    Args:
-        value: Value to convert.
-
-    Returns:
-        Float value or None.
-    """
-    if value is None:
-        return None
-    return float(value)
 
 
 def _normalize_stock_feed(feed: str | None, data_feed_type: Any) -> DataFeed:

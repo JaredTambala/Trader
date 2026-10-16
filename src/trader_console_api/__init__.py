@@ -1,5 +1,11 @@
 """Public package surface for the Trader Console API."""
 
+from importlib.util import find_spec as _find_spec
+
+if any(_find_spec(module) is None for module in ['fastapi', 'uvicorn']):
+    raise ImportError("Install trader[console] to use this optional integration")
+
+
 from .application import AuthenticationProvider, ConsoleStartupError, create_app
 from .configuration import (
     ConsoleApiSettings,

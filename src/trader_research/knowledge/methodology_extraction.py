@@ -609,14 +609,6 @@ def _field_ref(
     )
 
 
-def _first_role_chunk(
-    role_chunks_by_id: Mapping[str, Sequence[KnowledgeChunk]],
-    role_id: str,
-) -> KnowledgeChunk | None:
-    chunks = role_chunks_by_id.get(role_id, ())
-    return chunks[0] if chunks else None
-
-
 def _role_field_value(
     role_id: str,
     family: str,

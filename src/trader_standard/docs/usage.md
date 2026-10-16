@@ -27,7 +27,9 @@ subpackage when needed.
 ## Runtime expectations
 
 Bar-backed maintained strategies expect the event store to contain normalized bars for their asset class, symbols,
-timeframe, and decision window. They emit plain candidate-order mappings and may record signal evidence. The core
+timeframe, and decision window. Stored reads use core `StoredRecentBarReader`; custom callers of
+`bar_signals.fetch_recent_bars` supply `asset_class`, not a table name. Injected replay readers still require an
+explicit `as_of_ts` and never open a stored-data connection. They emit plain candidate-order mappings and may record signal evidence. The core
 runtime owns risk evaluation, submission/simulation, portfolio accounting, and lifecycle evidence.
 
 Backtests also publish the composed risk profile and per-manager decision trace when order evidence is enabled. Use
@@ -116,3 +118,20 @@ For integrated target-adapter examples, use
 `tests/cross_package/qualification/test_equity_programme_extension_points.py`: E4 nets supplied overlapping pairs;
 E5/E6 consume supplied core prediction batches; E7 uses scheduled ranks and completed statistical inputs; E8 keeps
 producer state and selects only the first planned action. Its marked PostgreSQL case reopens and reexecutes all profiles.
+
+## Emit typed indicator evidence
+
+A custom signal returns observations from `indicator_values`; declare the display meaning at the producer.
+The event writer supplies series identity and signal correlation. Tuple returns are no longer accepted.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.indicators import IndicatorObservation
+>>> observation = IndicatorObservation("research_ratio", datetime(2026, 1, 1, tzinfo=timezone.utc), 0.02,
+...     payload={"display": {"pane": "secondary", "scale_group": "stretch", "unit": "ratio", "series_kind": "line"}})
+>>> observation.scalar_value
+0.02
+>>> observation.to_payload()["metadata"]["display"]["unit"]
+'ratio'
+```

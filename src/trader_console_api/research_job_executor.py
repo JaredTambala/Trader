@@ -56,6 +56,7 @@ from trader_research.governance import (
     revalidate_experiment_protocol_inputs,
 )
 
+from .execution_progress import thread_progress_sink
 from .worker import (
     AmbiguousExecutionError,
     ResearchJobExecutionOutcome,
@@ -108,16 +109,11 @@ class BacktestRunnerResearchProducer:
             _compile_backtest, store, request, protocol
         )
         await progress(None)
-        loop = asyncio.get_running_loop()
+        async def renew_progress(processed: int, total: int | None, last_ts: datetime | None) -> None:
+            """Research leases consume decision time without Console cycle counters."""
+            await progress(last_ts)
 
-        def emit_progress(processed: int, total: int, last_ts: datetime | None) -> None:
-            """Renew the durable lease from the synchronous runner thread."""
-            del processed, total
-
-            async def notify() -> None:
-                await progress(last_ts)
-
-            asyncio.run_coroutine_threadsafe(notify(), loop).result()
+        emit_progress = thread_progress_sink(renew_progress)
 
         try:
             result = await asyncio.to_thread(

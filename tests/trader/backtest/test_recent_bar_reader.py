@@ -160,7 +160,7 @@ def test_reader_matches_database_window_order_and_cutoff(tmp_path: Path) -> None
 
     database_window = fetch_recent_bars(
         store,
-        table="crypto_bar_events",
+        asset_class="crypto",
         symbol="BTC/USD",
         timeframe="1Min",
         limit=5,

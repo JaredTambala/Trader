@@ -15,12 +15,9 @@ from trader.event_store import EventStore, PostgresEventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
 from trader.market_data.domain import CryptoBarEvent, StockBarEvent
 from trader.market_data.ingestion.backfill_payloads import (
-    _bar_value as _bar_value,
     _build_bar_event as _build_bar_event,
-    _coerce_timestamp as _coerce_timestamp,
     _normalize_bars as _normalize_bars,
     _normalize_stock_feed as _normalize_stock_feed,
-    _optional_float as _optional_float,
     _parse_datetime as _parse_datetime,
     _parse_symbols_value as _parse_symbols_value,
     _parse_timeframe as _parse_timeframe,

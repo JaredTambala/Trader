@@ -64,12 +64,12 @@ class EmaCrossoverSignal(Signal):
                 indicator_name=f"ema_fast_{self.fast.period}",
                 ts=bar_ts,
                 value=float(fast_series[0]),
-                payload={"base_indicator": "ema", "period": self.fast.period, "role": "fast"},
+                payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "ema", "period": self.fast.period, "role": "fast"},
             ),
             IndicatorObservation(
                 indicator_name=f"ema_slow_{self.slow.period}",
                 ts=bar_ts,
                 value=float(slow_series[0]),
-                payload={"base_indicator": "ema", "period": self.slow.period, "role": "slow"},
+                payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "ema", "period": self.slow.period, "role": "slow"},
             ),
         )

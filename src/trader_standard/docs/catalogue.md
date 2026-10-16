@@ -55,3 +55,12 @@ acceptance or rejection and suppresses all candidate legs for a rejected assessm
 Cash and passive controls: `cash_targets` requests a flat security book; `PassiveTargets` sizes a single declared long
 allocation from completed prices and then preserves actual holdings. Both compose with `TargetRebalanceStrategy` and
 the core funded matched-account workflow. They contain no estimator or frictionless performance calculation.
+
+### Typed signal evidence
+
+`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
+SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
+The event writer rejects tuple observations before any write. Custom observations without display metadata are
+retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
+indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.

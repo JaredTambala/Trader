@@ -141,7 +141,7 @@ class BacktestExecutionSession:
             "SET status = 'running', worker_id = %s, attempt = command.attempt + 1, "
             "started_at = COALESCE(command.started_at, transaction_timestamp()), "
             "heartbeat_at = transaction_timestamp(), "
-            "lease_expires_at = transaction_timestamp() + (%s * interval '1 second') "
+            "lease_expires_at = clock_timestamp() + (%s * interval '1 second') "
             "FROM candidate WHERE command.scope_id = %s AND command.execution_id = candidate.execution_id "
             "RETURNING command.*",
             [self._scope_id, max_attempts, worker_id, lease_seconds, self._scope_id],
@@ -171,14 +171,16 @@ class BacktestExecutionSession:
         execution_id: UUID,
         *,
         worker_id: str,
+        attempt: int,
         run_id: str,
     ) -> bool:
         """Persist the deterministic producer run identity while the lease is held."""
         cursor = await self._connection.execute(
             "UPDATE console_app.backtest_executions SET run_id = %s "
             "WHERE scope_id = %s AND execution_id = %s AND status = 'running' AND worker_id = %s "
+            "AND attempt = %s AND lease_expires_at > clock_timestamp() "
             "AND run_id IS NULL RETURNING execution_id",
-            [run_id, self._scope_id, execution_id, worker_id],
+            [run_id, self._scope_id, execution_id, worker_id, attempt],
         )
         return bool(await cursor.fetchall())
 
@@ -187,6 +189,7 @@ class BacktestExecutionSession:
         execution_id: UUID,
         *,
         worker_id: str,
+        attempt: int,
         processed_cycles: int,
         total_cycles: int | None,
         last_decision_at: datetime | None,
@@ -196,10 +199,11 @@ class BacktestExecutionSession:
         cursor = await self._connection.execute(
             "UPDATE console_app.backtest_executions SET processed_cycles = %s, total_cycles = %s, "
             "last_decision_at = %s, heartbeat_at = transaction_timestamp(), "
-            "lease_expires_at = transaction_timestamp() + (%s * interval '1 second') "
+            "lease_expires_at = clock_timestamp() + (%s * interval '1 second') "
             "WHERE scope_id = %s AND execution_id = %s AND status = 'running' AND worker_id = %s "
+            "AND attempt = %s AND lease_expires_at > clock_timestamp() "
             "RETURNING execution_id",
-            [processed_cycles, total_cycles, last_decision_at, lease_seconds, self._scope_id, execution_id, worker_id],
+            [processed_cycles, total_cycles, last_decision_at, lease_seconds, self._scope_id, execution_id, worker_id, attempt],
         )
         return bool(await cursor.fetchall())
 
@@ -208,6 +212,7 @@ class BacktestExecutionSession:
         execution_id: UUID,
         *,
         worker_id: str,
+        attempt: int,
         status: str,
         run_id: str | None,
         processed_cycles: int,
@@ -223,10 +228,11 @@ class BacktestExecutionSession:
             "terminal_error_code = %s, terminal_error_message = %s, finished_at = transaction_timestamp(), "
             "heartbeat_at = transaction_timestamp(), lease_expires_at = NULL "
             "WHERE scope_id = %s AND execution_id = %s AND status = 'running' AND worker_id = %s "
+            "AND attempt = %s AND lease_expires_at > clock_timestamp() "
             "RETURNING execution_id",
             [
                 status, run_id, processed_cycles, total_cycles, Jsonb(warning_summary),
-                error_code, error_message, self._scope_id, execution_id, worker_id,
+                error_code, error_message, self._scope_id, execution_id, worker_id, attempt,
             ],
         )
         return bool(await cursor.fetchall())

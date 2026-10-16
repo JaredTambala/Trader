@@ -128,6 +128,7 @@ def test_terminal_warning_summary_is_bound_as_json_array() -> None:
         session.finish(
             execution_id,
             worker_id="worker-a",
+            attempt=1,
             status="completed",
             run_id="run-a",
             processed_cycles=2,

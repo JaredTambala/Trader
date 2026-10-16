@@ -177,7 +177,8 @@ def test_worker_executes_exact_candidate_or_blocks_drift(authoring_inputs, drift
                 assert connection.execute("SELECT count(*) FROM runs WHERE run_id=%s", [run_id]).fetchone()[0] == 1
                 payload = connection.execute("SELECT payload FROM research_artifacts WHERE artifact_type='backtest_run' AND artifact_id=%s", [run_id]).fetchone()[0]
                 assert payload["status"] == "passed", payload
-                assert payload["bundle"]["result"]["total_runs"] == (5 if drift == "capped" else 32)
+                # The final interval-start daily bar completes after the inclusive window end.
+                assert payload["bundle"]["result"]["total_runs"] == (5 if drift == "capped" else 31)
                 outcome_ref = next(ref for ref in terminal["produced_artifact_refs"] if ref["artifact_type"] == "workflow_outcome")
                 outcome = connection.execute("SELECT payload FROM research_artifacts WHERE artifact_type='workflow_outcome' AND artifact_id=%s", [outcome_ref["artifact_id"]]).fetchone()[0]
                 assert outcome["status"] == "blocked" and outcome["review_verdict_refs"] == []

@@ -1,5 +1,7 @@
 # `trader_research`
 
+Deterministic research services are included in the base installation. PDF extraction additionally requires the `knowledge` extra; text/Markdown ingestion does not.
+
 `trader_research` is Trader's deterministic research capability layer. It turns a bounded request into normalized
 service results and canonical, inspectable evidence. It owns the research domain values, artifact contracts, persistence
 ports and adapters, data readiness, knowledge evidence, computational methodology, implementation admission,

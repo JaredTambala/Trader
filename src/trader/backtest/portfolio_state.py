@@ -20,10 +20,7 @@ from .portfolio_core import (
     _select_positions_for_symbols,
     _summarize_portfolio_positions,
 )
-from .data import (
-    _fetch_first_prices,
-    _fetch_latest_prices,
-)
+from ..market_data.queries.runtime import fetch_first_prices, fetch_latest_prices
 from ..market_data.availability import bar_available_at
 from .models import PortfolioSummary
 from .replay import _latest_prices_from_bars
@@ -72,7 +69,7 @@ def _build_portfolio_summary(
     elif bars_by_symbol is not None:
         latest_prices = _latest_prices_from_bars(bars_by_symbol)
     else:
-        latest_prices = _fetch_latest_prices(
+        latest_prices = fetch_latest_prices(
             event_store,
             asset_class,
             [position.symbol for position in positions],
@@ -114,7 +111,7 @@ def _fill_initial_avg_prices(
         if unavailable:
             raise ValueError(f"Initial positions require explicit average prices or completed pre-start bars: {unavailable}")
     else:
-        first_prices = _fetch_first_prices(event_store, asset_class, missing, timeframe, start)
+        first_prices = fetch_first_prices(event_store, asset_class, missing, timeframe, start)
     fill_result = _fill_missing_initial_avg_prices(positions, first_prices)
     for symbol in fill_result.missing_price_symbols:
         logger.warning(

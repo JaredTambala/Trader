@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from trader.indicators import IndicatorObservation
 from typing import Sequence
 
 from trader.signals import Bar, Signal
@@ -54,12 +54,13 @@ class RsiThresholdSignal(Signal):
             return -1.0
         return 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[tuple[str, float, datetime]]:
-        """Return the current RSI value as a timestamped legacy audit tuple for events."""
+    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
+        """Return the current RSI value as a typed observation for events."""
         series = self.indicator.compute_series(bars)
         if not series:
             raise ValueError("Insufficient bars for RSI indicator values")
-        return ((f"rsi_{self.indicator.period}", float(series[0]), bars[0].ts),)
+        return (IndicatorObservation(f"rsi_{self.indicator.period}", bars[0].ts, float(series[0]),
+                                     payload={"display": {'pane': 'secondary', 'scale_group': 'momentum', 'unit': 'index', 'series_kind': 'line'}}),)
 
 
 def _format_threshold(value: float) -> str:

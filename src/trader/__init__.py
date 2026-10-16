@@ -13,7 +13,6 @@ from .event_store import EventStore, NoOpEventStore, PostgresEventStore
 from .identifiers import (
     deterministic_client_order_id,
     deterministic_cycle_id,
-    deterministic_run_id,
     deterministic_run_session_id,
 )
 from .market_data import (
@@ -65,7 +64,6 @@ __all__ = [
     "PostgresEventStore",
     "deterministic_client_order_id",
     "deterministic_cycle_id",
-    "deterministic_run_id",
     "deterministic_run_session_id",
     "CryptoBarEvent",
     "MarketDataEvent",

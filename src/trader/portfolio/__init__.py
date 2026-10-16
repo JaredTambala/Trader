@@ -4,7 +4,6 @@ from .action_persistence import persist_equity_account_action
 from .corporate_actions import EquityAccountActions, apply_equity_account_action
 from .core import (
     Portfolio,
-    snapshot_now,
 )
 from .models import PortfolioOrder, PortfolioOrderApplication, PortfolioState, Position
 from .persistence import (
@@ -32,5 +31,4 @@ __all__ = [
     "load_latest_portfolio_state",
     "load_latest_positions",
     "persist_portfolio_snapshot",
-    "snapshot_now",
 ]

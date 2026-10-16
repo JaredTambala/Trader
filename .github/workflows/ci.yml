@@ -18,7 +18,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
 
       - name: Install dependencies
-        run: uv sync --dev --extra ml --group docs
+        run: uv sync --dev --extra full --group docs
 
       - name: Ruff
         run: uv run ruff check src tests examples run_*.py external_strategy_demo.py
@@ -32,6 +32,9 @@ jobs:
       - name: Build distribution
         run: uv build --out-dir /tmp/trader-dist
 
+      - name: Verify isolated installation profiles
+        run: uv run python tests/cross_package/documentation/support/verify_installation_profiles.py /tmp/trader-dist/*.whl
+
       - name: Verify packaged documentation
         run: uv run python tests/cross_package/documentation/support/verify_wheel_documentation.py /tmp/trader-dist/*.whl
 
@@ -43,7 +46,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --dev
+      - run: uv sync --dev --extra full
       - uses: actions/setup-node@v4
         with:
           node-version-file: apps/trader-console/.nvmrc
@@ -92,7 +95,7 @@ jobs:
           PGPASSWORD: traderpass
         run: psql --host 127.0.0.1 --port 5432 --username trader --dbname trader --command 'CREATE DATABASE trader_uj08_test'
       - name: Install dependencies
-        run: uv sync --dev --extra ml --group docs
+        run: uv sync --dev --extra full --group docs
       - name: Run retained UJ-08 campaign
         env:
           UJ08_PG_HOST: 127.0.0.1
@@ -133,7 +136,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --dev --extra ml --group docs
+      - run: uv sync --dev --extra full --group docs
       - uses: actions/setup-node@v4
         with:
           node-version-file: apps/trader-console/.nvmrc

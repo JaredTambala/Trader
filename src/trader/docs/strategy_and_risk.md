@@ -253,3 +253,12 @@ For a supplied mandate, select the [complete research basket policy](backtesting
 when partial or resized risk outcomes would invalidate the tested portfolio. It checks unchanged leg membership and
 reassesses at actual recorded opens and costs. The independent-leg policy still requires interpreting downstream
 risk/fill differences; target feasibility alone does not prove execution feasibility.
+
+### Typed signal evidence
+
+`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
+SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
+The event writer rejects tuple observations before any write. Custom observations without display metadata are
+retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
+indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.

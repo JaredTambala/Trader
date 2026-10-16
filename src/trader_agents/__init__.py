@@ -5,6 +5,12 @@ policy, LangGraph wiring, and operational checkpointing. It does not own
 research evidence, deterministic domain services, or live-trading authority.
 """
 
+from importlib.util import find_spec as _find_spec
+
+if any(_find_spec(module) is None for module in ['langgraph', 'mcp']):
+    raise ImportError("Install trader[agents] to use this optional integration")
+
+
 from trader_agents.checkpointing.session_writer import (
     SessionWriterBusyError,
     SessionWriterLostError,

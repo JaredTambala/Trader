@@ -1,5 +1,7 @@
 # `trader_mcp`
 
+Install the `mcp` extra for this integration (`uv sync --extra mcp`), or `full` for the complete development/runtime toolset.
+
 `trader_mcp` is the Model Context Protocol transport and policy adapter for Trader research capabilities. It gives a
 role-scoped client a discoverable, JSON-safe route into deterministic `trader_research` services:
 

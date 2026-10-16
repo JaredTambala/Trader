@@ -62,12 +62,12 @@ class SmaCrossoverSignal(Signal):
                 indicator_name=f"sma_short_{self.short.period}",
                 ts=bar_ts,
                 value=float(short_series[0]),
-                payload={"base_indicator": "sma", "period": self.short.period, "role": "short"},
+                payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "sma", "period": self.short.period, "role": "short"},
             ),
             IndicatorObservation(
                 indicator_name=f"sma_long_{self.long.period}",
                 ts=bar_ts,
                 value=float(long_series[0]),
-                payload={"base_indicator": "sma", "period": self.long.period, "role": "long"},
+                payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "sma", "period": self.long.period, "role": "long"},
             ),
         )

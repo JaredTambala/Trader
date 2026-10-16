@@ -21,7 +21,7 @@ Python 3.12 and `uv` are required.
 
 <!-- verified: integration:postgres tests/cross_package/documentation/test_package_documentation.py tests/trader/event_store/test_postgres_event_store_schema.py -->
 ```bash
-uv sync --dev --group docs
+uv sync --dev --extra full --group docs
 docker compose -f docker-compose.postgres.yml up -d
 ```
 

@@ -94,7 +94,7 @@ def test_retained_snapshot_replays_without_mutable_bar_reads(monkeypatch, tmp_pa
     def reject_mutable_read(*args, **kwargs):
         raise AssertionError("Retained replay must not read current ingestion bars")
 
-    monkeypatch.setattr("trader.backtest.core._load_bars", reject_mutable_read)
+    monkeypatch.setattr("trader.backtest.core.load_bar_window", reject_mutable_read)
     results = []
     for index, feed in enumerate(("sip", "iex")):
         store = DuckDBEventStore(str(tmp_path / f"snapshot-{index}.duckdb"))

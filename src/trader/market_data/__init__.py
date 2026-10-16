@@ -9,7 +9,7 @@ from .domain import (
     StaticMarketDataSource,
     StockBarEvent,
 )
-from .recent_bars import RecentBarReader, RecentBarRequest, normalize_asset_class
+from .recent_bars import RecentBarReader, RecentBarRequest, StoredRecentBarReader, normalize_asset_class
 
 __all__ = [
     "CryptoBarEvent",
@@ -21,5 +21,6 @@ __all__ = [
     "StockBarEvent",
     "RecentBarReader",
     "RecentBarRequest",
+    "StoredRecentBarReader",
     "normalize_asset_class",
 ]

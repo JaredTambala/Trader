@@ -39,7 +39,6 @@ from .handoffs import ArtifactReportRef, DataRequirement
 
 RESEARCH_PERSIST_HYPOTHESIS_BRIEF = "research_persist_hypothesis_brief"
 # Keep a descriptive alias for callers that use the create vocabulary.
-RESEARCH_CREATE_HYPOTHESIS_BRIEF = RESEARCH_PERSIST_HYPOTHESIS_BRIEF
 RESEARCH_RESOLVE_HYPOTHESIS_BRIEF_HANDOFF = "research_resolve_hypothesis_brief_handoff"
 HYPOTHESIS_BRIEF_STATUS_VALUES = frozenset({"draft", "proposed", "accepted"})
 HYPOTHESIS_BRIEF_DOWNSTREAM_ROLES = (

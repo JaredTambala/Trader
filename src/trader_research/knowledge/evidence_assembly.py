@@ -17,7 +17,6 @@ from typing import Any, Mapping, Sequence
 from trader_research.foundation.artifacts import (
     ResearchArtifactStore,
     ResearchArtifactStoreError,
-    load_artifact_ref,
 )
 from trader_research.foundation import stable_research_id
 from trader_research.governance.artifacts import (
@@ -27,6 +26,7 @@ from trader_research.governance.artifacts import (
 )
 
 from .claim_spans import detect_local_method_labels, select_role_claim_spans
+from .candidate_evidence import resolve_candidate, expand_neighbors
 from .domain import KnowledgeChunk, MethodologyCandidate, MethodologyEvidencePacket
 from .evidence_profiles import (
     EvidenceRoleProfile,
@@ -79,7 +79,7 @@ def assemble_methodology_evidence(
         return _validation_error("max_chunks_per_role must be between 1 and 25")
 
     try:
-        candidate = _resolve_candidate(
+        candidate = resolve_candidate(
             artifact_store,
             methodology_candidate_id=methodology_candidate_id,
             methodology_candidate_uri=methodology_candidate_uri,
@@ -234,33 +234,6 @@ def assemble_methodology_evidence(
     )
 
 
-def _resolve_candidate(
-    artifact_store: ResearchArtifactStore,
-    *,
-    methodology_candidate_id: str | None,
-    methodology_candidate_uri: str | None,
-    methodology_candidate: Mapping[str, Any] | None,
-) -> MethodologyCandidate:
-    supplied = [
-        bool(methodology_candidate_id),
-        bool(methodology_candidate_uri),
-        methodology_candidate is not None,
-    ]
-    if sum(supplied) != 1:
-        raise ValueError(
-            "exactly one of methodology_candidate_id, methodology_candidate_uri, or methodology_candidate is required"
-        )
-    if methodology_candidate is not None:
-        payload = methodology_candidate
-    elif methodology_candidate_uri:
-        payload = load_artifact_ref(artifact_store, METHODOLOGY_CANDIDATE, methodology_candidate_uri)
-    else:
-        payload = artifact_store.load_artifact(METHODOLOGY_CANDIDATE, str(methodology_candidate_id))
-    if payload.get("artifact_type") != METHODOLOGY_CANDIDATE:
-        raise ValueError("methodology candidate artifact_type must be methodology_candidate")
-    return MethodologyCandidate.from_dict(payload)
-
-
 def _load_candidate_chunks(store: KnowledgeStore, candidate: MethodologyCandidate) -> tuple[KnowledgeChunk, ...]:
     if not candidate.chunk_ids:
         raise ValueError("methodology candidate has no chunk_ids")
@@ -311,7 +284,7 @@ def _chunks_for_role(
         score = role_score + (3 * method_score)
         if chunk.chunk_id in candidate.chunk_ids:
             score += 8
-        for expanded in _expand_neighbors(chunk, chunks_by_source.get(chunk.source_id, ()), neighbor_radius):
+        for expanded in expand_neighbors(chunk, chunks_by_source.get(chunk.source_id, ()), neighbor_radius):
             expanded_score = score if expanded.chunk_id == chunk.chunk_id else max(score - 1, 1)
             existing = scored.get(expanded.chunk_id)
             if existing is None or expanded_score > existing[1]:
@@ -338,20 +311,6 @@ def _candidate_terms(candidate: MethodologyCandidate) -> tuple[str, ...]:
         if len(word.strip()) > 2
     ]
     return tuple(dict.fromkeys(words))
-
-
-def _expand_neighbors(
-    chunk: KnowledgeChunk,
-    source_chunks: Sequence[KnowledgeChunk],
-    neighbor_radius: int,
-) -> tuple[KnowledgeChunk, ...]:
-    lower = chunk.ordinal - neighbor_radius
-    upper = chunk.ordinal + neighbor_radius
-    return tuple(
-        item
-        for item in sorted(source_chunks, key=lambda candidate: (candidate.ordinal, candidate.chunk_id))
-        if lower <= item.ordinal <= upper
-    ) or (chunk,)
 
 
 def _chunk_ref(chunk: KnowledgeChunk, role: EvidenceRoleProfile) -> Mapping[str, Any]:

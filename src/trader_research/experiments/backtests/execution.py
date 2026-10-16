@@ -25,7 +25,8 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Any, Mapping, Sequence
 
-from trader.backtest import BacktestResult, BacktestRunner, BacktestSpec, build_backtest_assumptions
+from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumptions
+from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.export_payloads import _build_equity_curve_csv_rows, _build_trade_csv_rows, serialize_backtest_result
 from trader.config import Config
 from trader.event_store import EventStore
@@ -159,7 +160,6 @@ def run_backtest_specification(
         progress callback; retained specification provenance is still revalidated.
     """
     command = RESEARCH_RUN_BACKTEST_SPECIFICATION
-    execution_started = False
     if artifact_store is None:
         return _error(command, "research_artifact_store_required", "A ResearchArtifactStore is required.")
     try:
@@ -253,9 +253,8 @@ def run_backtest_specification(
                 artifact_reference=persisted.reference().to_dict(),
             )
         window = dataset["time_range"]
-        runner = BacktestRunner(
-            config,
-            BacktestSpec(
+        request = ResolvedBacktest(
+            spec=BacktestSpec(
                 start=parse_datetime(window["start"], "dataset.start"),
                 end=parse_datetime(window["end"], "dataset.end"),
                 timeframe=str(dataset["timeframe"]),
@@ -265,8 +264,7 @@ def run_backtest_specification(
             risk_manager=risk_manager,
             symbols=tuple(dataset["symbols"]),
             asset_class=str(dataset["asset_class"]),
-            event_store=event_store,
-            initial_positions=positions,
+            initial_positions=tuple(positions),
             initial_cash=float(specification["initial_cash"]),
             config_snapshot=_config_snapshot(config),
             assumptions=build_backtest_assumptions(dict(specification.get("assumptions") or {})),
@@ -274,18 +272,20 @@ def run_backtest_specification(
             started_at=parse_datetime(window["start"], "dataset.start"),
             data_snapshot=retained_snapshot,
         )
-        execution_started = True
-        backtest_result = runner.run(
+        backtest_result = execute_resolved_backtest(
+            request, config=config, event_store=event_store,
             log_cycle_details=bool(specification.get("log_cycle_details")),
             progress_callback=progress_callback,
         )
+    except BacktestExecutionInterrupted as exc:
+        return _error(command, "backtest_specification_execution_ambiguous", str(exc))
     except ReplayDataIdentityMismatch as exc:
         return _error(command, f"replay_data_identity_{exc.code}", str(exc))
     except (ValueError, KeyError, ResearchArtifactStoreError, RuntimeError) as exc:
-        code = "backtest_specification_execution_ambiguous" if execution_started else "backtest_specification_execution_failed"
+        code = "backtest_specification_execution_failed"
         return _error(command, code, str(exc))
     except Exception as exc:
-        code = "backtest_specification_execution_ambiguous" if execution_started else "backtest_specification_execution_failed"
+        code = "backtest_specification_execution_failed"
         return _error(command, code, f"backtest failed: {exc}")
 
     status = (

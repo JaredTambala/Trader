@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from datetime import datetime
 from typing import Sequence
 
 from trader.indicators import IndicatorObservation
 
 from .bar import Bar
-
-
-IndicatorAuditValue = IndicatorObservation | tuple[str, float, datetime]
 
 
 class Signal(ABC):
@@ -41,13 +37,13 @@ class Signal(ABC):
             Scalar signal value.
         """
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorAuditValue]:
+    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
         """Return indicator values derived from a bar window.
 
         Args:
             bars: Bars in descending timestamp order (latest first).
 
         Returns:
-            Sequence of auditable indicator observations or legacy (indicator_name, value, bar_ts) tuples.
+            Typed auditable observations with producer-declared metadata.
         """
         return ()

@@ -27,10 +27,10 @@ from .execution.terminal import TerminalPositionPolicy, funded_nav, record_accou
 from ..strategies import Strategy
 from ..risk import RiskManager
 from ..strategy_metadata import resolve_strategy_info
+from ..market_data.queries.runtime import load_bar_window
 from .data import (
     BacktestMarketDataSource,
     _build_data_sources,
-    _load_bars,
 )
 from .execution import RecordedOpenIndex, RecordedOpenPolicy
 from .execution.pending import PendingRecordedOpenBroker
@@ -334,7 +334,7 @@ class BacktestRunner:
                 start=self._spec.start, end=load_end, lookback_bars=lookback,
             )
         else:
-            bars_by_symbol = _load_bars(
+            bars_by_symbol = load_bar_window(
                 self._event_store, self._asset_class, self._symbols,
                 self._spec.timeframe, self._spec.start - fixed_bar_duration(self._spec.timeframe), self._spec.end,
                 lookback_bars=lookback,
@@ -808,18 +808,6 @@ def _parse_symbols_value(value: object | None) -> Sequence[str] | None:
         symbols = [str(symbol).strip().upper() for symbol in value if str(symbol).strip()]
         return symbols or None
     raise ValueError("backtest.symbols must be a string or list")
-
-
-def _configure_logging(level_name: str | None = None) -> None:
-    """Configure console logging for standalone backtest helper commands."""
-    level_name = (level_name or "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    logger.info("Logging configured level=%s", level_name)
 
 
 def _parse_args() -> argparse.Namespace:

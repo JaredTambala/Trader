@@ -317,8 +317,7 @@ Backtest definition discovery is exposed through `GET /api/backtests/catalogue`;
 accepts an exact saved Data scope handoff and returns a normalized, content-fingerprinted definition plus coverage
 and field-level issues. The normalized definition retains the saved scope ID, fingerprint, provider/source policy,
 manifest and quality references, and evidence state. The service uses the maintained catalogue's explicit strategy
-and risk resolvers, including risk manager composition metadata and reason codes, while execution and durable command
-state remain a later application boundary.
+and risk resolvers, including risk manager composition metadata and reason codes, while the separately composed worker owns execution and durable command transitions.
 
 The durable command record extends this boundary through `routers.backtest_executions` →
 `services.backtest_executions` → `repositories.backtest_executions`. Submit uses an idempotency key and snapshots the
@@ -519,3 +518,81 @@ separate from record availability; a negative report stays readable while a read
 branch claim is blocked, and unknown producer statuses are incompatible. This read does not infer
 scientific validity from artifact availability. Inspected runtime delegations do
 not replace a persisted handoff for the same branch, delegation and attempt.
+
+## Execution consolidation design
+
+The resolved execution boundary and shared worker loop are implemented. Both operational entrypoints use these owners; complete journey and programme qualification exercise the shared path. The existing two entry modes remain supported. The goal is one implementation of shared execution and worker rules, with admission
+and evidence ownership still explicit.
+
+| Stage | Saved backtest | Approved research | Canonical owner |
+| --- | --- | --- | --- |
+| Admission | Scoped immutable definition, allowlisted profile lineage and preflight | Human approval, pinned request/protocol/code/environment and Data hashes | Existing distinct Console and Research admission services |
+| Implementation resolution | Maintained catalogue and its parameter validation | Admitted source loader, risk pipeline and prediction bindings | Existing Standard catalogue and Research implementation services; these are different authorities |
+| Runtime normalization | Definition scope, cash/positions, cost mapping | Validated specification scope, cash/positions, cost mapping and retained snapshot | Both adapters produce one core resolved execution request |
+| Invocation | Resolved core request from maintained definition | Resolved core request from validated specification | Core synchronous execution function; one Console async progress bridge |
+| Evidence | Core metrics snapshot and scoped command receipt | Canonical backtest_run with exact specification, Data and implementation lineage | Existing evidence owners; no synthetic protocol for a saved definition |
+| Claim/terminal lifecycle | Async scoped SQL, retry unreserved work, reserve run identity | Typed job store, unique lease token, no automatic retry of expired jobs | One Console backtest worker loop over two narrow persistence adapters |
+
+### Resolved execution boundary
+
+Core `trader.backtest.invocation.ResolvedBacktest` owns the frozen resolved execution request containing core `BacktestSpec`, constructed
+`Strategy`/`RiskManager`, symbols/asset class, initial portfolio, assumptions, run ID, config snapshot and optional
+retained data/account/execution policies already supported by `BacktestRunner`. It contains no Console definition,
+Research artifact or catalogue dependency. `execute_resolved_backtest` constructs and invokes the runner, wrapping only failures after execution begins as
+`BacktestExecutionInterrupted`.
+Adapters must pass exact resolved inputs rather than reinterpreting a request in the engine. Do not introduce a
+second strategy registry or a general workflow framework.
+
+Console retains definition-to-core translation and its allowlist checks; Research retains specification validation,
+source loading, source-hash revalidation and exact retained-run lookup before execution. Shared cost semantics use
+core `build_backtest_assumptions`; Console only maps its flattened HTTP fields. Research model bindings
+and core equity policies remain explicit values; unsupported authoring inputs must fail rather than silently drop
+policies. This does not expose every E1–E8 policy in Console or complete the scientific experiments.
+
+Core runtime event writing is unchanged. Saved-definition metrics persistence remains with its adapter; Research
+artifact writing remains with its service. Neither receipt is success until its required evidence can be reread.
+Once execution begins, an absent trustworthy result or failed durable write is ambiguous. Preserve public outcome
+vocabularies through explicit mappings (completed/succeeded, partial, failed, reconciliation-required), not aliases.
+
+### Durable lifecycle and fencing
+
+Keep both physical stores. Console definitions/revisions, scope-bound idempotency and progress are not Research
+approval/job artifacts; merging their tables would add migration risk without removing a shared domain invariant.
+The common backtest loop owns claim → prepare/reserve → execute with heartbeat → classify outcome → finish, including
+rejected heartbeat/finish handling. Adapters own transaction boundaries, exact IDs, authority checks, evidence mapping
+and the intentional retry distinction. Remove the duplicated try/except/terminal orchestration from the two workers
+and duplicated synchronous-to-async progress callbacks from the producers. Paper and agent-session workers are outside
+this consolidation.
+
+A claim must fence every reservation, renewal and finish by its current generation and unexpired deadline. Research checks a unique lease ID and expiry. Console now additionally fences reservation, heartbeat and finish
+by claim generation and the database clock, correcting its former worker-ID-only predicate.
+Console uses its existing monotonic `attempt` as the generation, together with scope, execution ID, worker ID and
+`lease_expires_at > clock_timestamp()`. This needs no new column or historical-row rewrite. Research retains its
+unique lease token and deadline. Old workers must be stopped before deploying changed internal repository signatures;
+there is no supported mixed-worker version window or fallback signature. Existing definitions and terminal results
+remain readable. Expired reserved Console work and all expired Research work require reconciliation; only expired
+unreserved Console claims can retry within the existing attempt limit. A lost terminal write is never success.
+
+### Exact retirement and verification
+
+Direct runner construction has been removed from `backtest_executor.py` and Research `experiments/backtests/execution.py`.
+Console `_core_assumptions` and both inline progress bridge bodies are removed; `execution_progress.thread_progress_sink`
+is shared. `worker._run_backtest_once` owns the common execution/exception/terminal sequence. Each worker prepares
+a narrow work item with its own claim, authority, heartbeat and outcome mapping.
+Retain the narrowly named admission adapters and the two stores; their differing lineage and persistence contracts
+are useful capabilities. Keep deterministic run-ID prefixes and existing API resource identities unchanged. Rewrite
+entrypoint wiring and current-state docs in the same cutover; do not leave old executable copies behind.
+
+Acceptance must compare equivalent admitted saved/research inputs through actual producers: fills, fees, positions,
+cash, terminal NAV, window/initial-state identity and partial outcomes. Extend real PostgreSQL coverage for concurrent
+claims, same worker ID reused across generations, expired reserve/renew/finish, process loss after reservation,
+rejected final writes, duplicate idempotency keys and fresh-process review. Existing recording-connection worker tests
+cannot prove these properties. Research denial cases must retain missing approval, stale source, wrong scope and
+code/environment rejection.
+
+Use `tests/cross_package/workflows/test_candidate_execution_worker.py`, the guarded ResearchJob store suite, and
+new Console PostgreSQL lease contracts alongside worker/producer unit tests. Complete the real browser journeys in
+`apps/trader-console/tests/e2e/maintained-backtest.spec.ts` and `manual-research.spec.ts` with actual workers and retained
+results. Finish with E1–E8 extension campaigns, independent account oracles, package boundaries, generated contracts,
+documentation and relevant installation checks. Tests based on seeded outcomes or fake executors remain unit checks,
+not cutover acceptance.

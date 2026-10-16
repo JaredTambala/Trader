@@ -21,6 +21,7 @@ from trader_research.governance.artifacts import (
     METHODOLOGY_FIELD_EXTRACTION_REPORT,
 )
 
+from .candidate_evidence import resolve_candidate
 from .domain import (
     EvidenceBackedField,
     KnowledgeChunk,
@@ -50,33 +51,6 @@ _FIELD_SEMANTIC_TERMS: Mapping[str, tuple[str, ...]] = {
 }
 
 
-def _resolve_candidate(
-    artifact_store: ResearchArtifactStore,
-    *,
-    methodology_candidate_id: str | None,
-    methodology_candidate_uri: str | None,
-    methodology_candidate: Mapping[str, Any] | None,
-) -> MethodologyCandidate:
-    supplied = [
-        bool(methodology_candidate_id),
-        bool(methodology_candidate_uri),
-        methodology_candidate is not None,
-    ]
-    if sum(supplied) != 1:
-        raise ValueError(
-            "exactly one of methodology_candidate_id, methodology_candidate_uri, or methodology_candidate is required"
-        )
-    if methodology_candidate is not None:
-        payload = methodology_candidate
-    elif methodology_candidate_uri:
-        payload = load_artifact_ref(artifact_store, METHODOLOGY_CANDIDATE, methodology_candidate_uri)
-    else:
-        payload = artifact_store.load_artifact(METHODOLOGY_CANDIDATE, str(methodology_candidate_id))
-    if payload.get("artifact_type") != METHODOLOGY_CANDIDATE:
-        raise ValueError("methodology candidate artifact_type must be methodology_candidate")
-    return MethodologyCandidate.from_dict(payload)
-
-
 def _resolve_candidate_or_packet(
     artifact_store: ResearchArtifactStore,
     *,
@@ -99,7 +73,7 @@ def _resolve_candidate_or_packet(
         )
     if not any(packet_inputs):
         return (
-            _resolve_candidate(
+            resolve_candidate(
                 artifact_store,
                 methodology_candidate_id=methodology_candidate_id,
                 methodology_candidate_uri=methodology_candidate_uri,
@@ -162,7 +136,7 @@ def _resolve_candidate_or_extraction(
         return MethodologyCandidate.from_dict(
             artifact_store.load_artifact(METHODOLOGY_CANDIDATE, report.methodology_candidate_id)
         )
-    return _resolve_candidate(
+    return resolve_candidate(
         artifact_store,
         methodology_candidate_id=methodology_candidate_id,
         methodology_candidate_uri=methodology_candidate_uri,

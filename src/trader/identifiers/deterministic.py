@@ -63,16 +63,6 @@ def deterministic_cycle_id(strategy_id: str, decision_ts: datetime) -> str:
     return f"cycle_{sha256(payload.encode('utf-8')).hexdigest()}"
 
 
-def deterministic_run_id(strategy_id: str, decision_ts: datetime) -> str:
-    """Return the legacy run ID value, now equivalent to the cycle ID.
-
-    Older callers used this helper for per-decision identifiers. Keeping the
-    alias avoids changing public imports while newer code distinguishes
-    run-session IDs from deterministic cycle IDs.
-    """
-    return deterministic_cycle_id(strategy_id, decision_ts)
-
-
 def deterministic_backtest_cycle_id(
     run_id: str,
     strategy_id: str,

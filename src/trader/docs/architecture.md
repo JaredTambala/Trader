@@ -89,7 +89,8 @@ belief changed.
 ### 1. Market-Data Ingestion and Replay
 
 This subsystem supplies inspectable market inputs for runtime and research. `market_data.ingestion` owns provider
-adapters and replay triggers; `market_data.queries` owns stored-bar reads; `market_data.quality` owns coverage reports;
+adapters and replay triggers; `market_data.queries` owns stored-bar reads, including runtime windows and bulk backtest loading;
+`StoredRecentBarReader` applies completed-information cutoffs while replay remains in memory; `market_data.quality` owns coverage reports;
 `market_data.equity` owns retained equity snapshots and deterministic session/action/eligibility transformations.
 Shared source/event and recent-bar contracts remain at the package boundary. PostgreSQL snapshot storage is an
 explicit adapter; pure transformations do not depend on providers, research artifacts, MCP or agents.

@@ -18,7 +18,7 @@ from trader.predictions import (
     canonical_json_hash,
 )
 from trader.strategies import Strategy
-from trader_standard.bar_signals import fetch_recent_bars, table_for_asset_class
+from trader_standard.bar_signals import fetch_recent_bars
 
 
 class PredictionDrivenStrategy(Strategy):
@@ -422,12 +422,11 @@ def _latest_prices(
     decision_ts: datetime,
     recent_bar_reader: RecentBarReader | None,
 ) -> dict[str, float]:
-    table = table_for_asset_class(asset_class)
     output: dict[str, float] = {}
     for symbol in symbols:
         bars = fetch_recent_bars(
             event_store,
-            table=table,
+            asset_class=asset_class,
             symbol=symbol,
             timeframe=timeframe,
             limit=1,

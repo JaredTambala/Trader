@@ -7,7 +7,6 @@ import math
 from statistics import median
 from typing import Sequence
 
-from ..timeframes import normalize_timeframe
 from .models import (
     EquityPoint,
     PerformanceSummary,
@@ -274,31 +273,6 @@ def _returns_from_curve(curve: Sequence[EquityPoint]) -> list[float]:
             continue
         returns.append((current.equity / prev.equity) - 1.0)
     return returns
-
-
-def _annualization_factor(timeframe: str) -> float:
-    """Return the annualization factor for the timeframe."""
-    tf = normalize_timeframe(timeframe)
-    amount, unit = _parse_timeframe_parts(tf)
-    if unit == "month":
-        return 12.0 / amount
-    if unit == "week":
-        return 52.0 / amount
-    if unit == "day":
-        return 365.0 / amount
-    if unit == "hour":
-        return (365.0 * 24.0) / amount
-    return (365.0 * 24.0 * 60.0) / amount
-
-
-def _parse_timeframe_parts(timeframe: str) -> tuple[int, str]:
-    """Return numeric amount and lowercase unit from a normalized timeframe."""
-    tf = normalize_timeframe(timeframe)
-    for unit in ("Min", "Hour", "Day", "Week", "Month"):
-        if tf.endswith(unit):
-            amount = int(tf[: -len(unit)])
-            return amount, unit.lower()
-    raise ValueError(f"Unsupported timeframe: {timeframe}")
 
 
 def _mean(values: Sequence[float]) -> float:

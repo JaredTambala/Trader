@@ -351,10 +351,6 @@ def _append_lifecycle_note(existing_note: str | None, entry: Mapping[str, Any]) 
     return lifecycle_note
 
 
-def _clean_tuple(values: Sequence[str]) -> tuple[str, ...]:
-    return tuple(str(value).strip() for value in values if str(value).strip())
-
-
 def _lifecycle_error(message: str) -> ApplicationResult:
     return error_result(
         command=KNOWLEDGE_UPDATE_METHOD_CARD_STATUS,

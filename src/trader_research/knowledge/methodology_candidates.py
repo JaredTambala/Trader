@@ -21,6 +21,7 @@ from trader_research.governance.artifacts import (
     METHODOLOGY_CANDIDATE,
 )
 
+from .candidate_evidence import expand_neighbors
 from .domain import KnowledgeChunk, KnowledgeSourceManifest, MethodologyCandidate
 from .embeddings import EmbeddingProvider
 from .index import search_chunks
@@ -318,7 +319,7 @@ def _build_candidates(
     headings: dict[tuple[str, str, tuple[str, ...]], str] = {}
     for chunk in seed_chunks:
         source_chunks = chunks_by_source.get(chunk.source_id, ())
-        expanded = _expand_neighbors(chunk, source_chunks, neighbor_radius)
+        expanded = expand_neighbors(chunk, source_chunks, neighbor_radius)
         discovered_identities = _discover_method_identities(chunk, expanded, query=query)
         families_for_expanded = _candidate_families(expanded, sources.get(chunk.source_id), method_families)
         if not discovered_identities or not families_for_expanded:
@@ -404,20 +405,6 @@ def _build_candidates(
         if len(candidates) >= max_candidates:
             break
     return tuple(candidates)
-
-
-def _expand_neighbors(
-    chunk: KnowledgeChunk,
-    source_chunks: Sequence[KnowledgeChunk],
-    neighbor_radius: int,
-) -> tuple[KnowledgeChunk, ...]:
-    lower = chunk.ordinal - neighbor_radius
-    upper = chunk.ordinal + neighbor_radius
-    return tuple(
-        item
-        for item in sorted(source_chunks, key=lambda candidate: (candidate.ordinal, candidate.chunk_id))
-        if lower <= item.ordinal <= upper
-    ) or (chunk,)
 
 
 def _candidate_families(
