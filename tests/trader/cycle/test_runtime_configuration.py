@@ -27,6 +27,7 @@ def test_allowed_cycle_event_types_respects_logging_flags(tmp_path) -> None:
         "crypto_bar_events",
         "config_kv",
         "signal_events",
+        "rebalance_plans",
         "indicator_events",
         "prediction_events",
         "risk_compositions",
@@ -34,6 +35,7 @@ def test_allowed_cycle_event_types_respects_logging_flags(tmp_path) -> None:
         "order_events",
         "fill_events",
         "position_snapshots",
+        "portfolio_snapshots",
     }
 
     quiet = replace(

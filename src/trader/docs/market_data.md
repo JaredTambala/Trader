@@ -1,17 +1,23 @@
 # Market Data
 
-The market-data component gets bars into the event store and supplies bars to strategy execution. It includes backfill,
-streaming, replay, sample-data loading, and data-quality checks.
+`trader.market_data` owns the journey from provider bars to inputs that execution and research can inspect.
+It does not own trading ideas, experiment orchestration or account economics. Choose the subpackage by the operation:
 
-## Component responsibilities
+| Subpackage | Responsibility | Starting point |
+| --- | --- | --- |
+| `ingestion` | Provider adapters, backfill, streaming, sample loading and replay notifications | `backfill`, `stream`, `sample`, `replay` |
+| `queries` | Typed reads from mutable event-store bar tables | `domain.BarQuery`, `stored.fetch_all_bars` |
+| `quality` | Stored-data coverage, gap reports and command output | `stored`, `gaps`, `reports` |
+| `equity` | Retained source-aware inputs, exchange sessions, corporate-action return inputs and observation eligibility | `snapshots`, `snapshot_store`, `sessions`, `corporate_actions`, `quality` |
 
-- Fetch or receive bars from an external provider.
-- Normalize bars into stock or crypto bar event records.
-- Persist bars idempotently.
-- Emit realtime notifications when new bars arrive.
-- Supply stored bars to backtests and live cycles.
-- Provide deterministic sample data for reproducible smoke tests.
-- Check stored data for gaps and session coverage.
+Shared normalized event/source contracts stay in `domain`; bounded strategy-history contracts stay in `recent_bars`.
+Provider and PostgreSQL adapters own I/O. Session construction, corporate-action statistical returns and eligibility
+assessment are deterministic calculations. Research persists their derived artifacts in `trader_research.data`.
+Account-level corporate actions belong to the portfolio/broker boundary, not the statistical return builder.
+
+These are the canonical import locations. The former flat implementation modules have been removed; repository
+callers and executable examples use the new locations directly. The grouping changes navigation, not data identities,
+provider entitlements or experiment qualification.
 
 ## Backtest operation
 
@@ -45,6 +51,10 @@ Research qualification adds a read-only `fetch_all_bars` query for one bounded s
 research execution preflight recomputes the identity and refuses to replay when rows, coverage, or source semantics
 changed after inspection; ordinary chart reads remain bounded by their pagination limit.
 
+This content check detects drift against the inspected rows; it does not retain a versioned copy from which an older
+dataset can be restored. In-memory stability is likewise limited to the loaded run. Neither establishes historical
+provider-correction versions, adjustment provenance or point-in-time universe membership.
+
 ## Live operation
 
 Realtime operation normally uses a separate market-data stream process:
@@ -65,6 +75,10 @@ Flow:
 The inserted bar row is the durable fact. The notification is only a wake-up signal for the service. Bar tables are
 idempotent on `(symbol, timeframe, ts, source)`, so retrying a loader or backfill should not create duplicate input
 facts.
+
+Stock ingestion selects a configured feed such as IEX or SIP, but the current ingestion paths persist the generic
+`alpaca` source. That source value alone cannot distinguish the feed, adjustment convention or stable security
+identity. Those distinctions must not be inferred from the row key or its content hash.
 
 Historical backfill:
 
@@ -168,10 +182,77 @@ and execution. Realtime notification avoids constant polling by the trading serv
 
 ## Current limits
 
+The 15 October 2026 read-only equity access audit found 659,270 local stock bars across 69 symbols in
+`trader-postgres`, but none for the frozen programme's 38 instruments. Authenticated provider requests separately
+established SIP access for the 2023-01-03 through 2025-12-31 window: SPY returned 611,283 minute bars and QQQ 640,204,
+covering all 752 provider-calendar sessions. Both requests exhausted pagination; neither returned nonpositive or
+inconsistent OHLC or zero-volume bars. These counts include extended hours and are not counts of eligible research
+observations. Session construction and full quality qualification remain necessary.
+
+All 38 instruments returned 752 daily bars each, and a six-minute SIP access probe returned all 228 requested bars.
+Raw and adjusted-price requests succeeded; the action endpoint returned 428 cash dividends, seven forward splits,
+seven cash mergers and two stock mergers for the queried symbols, with pagination exhausted. Those retrospective
+records do not establish when an action was historically known. Current asset UUIDs were available for all 38 names;
+current shortable/easy-to-borrow flags do not establish historical borrow availability or fees.
+
+The hourly access audit stopped at its declared 55-page limit with pagination unfinished; it is not a complete
+cohort-coverage finding. Provider clock-hour bars cannot supply the missing 11:30 boundary by interpolation. The
+minute-data route remains required for session-aligned inputs. The audit did not load provider bars into the runtime
+tables or buy data. See the [research data guide](../../trader_research/docs/data.md#equity-feasibility-scope) for
+the frozen cohort, independent study dispositions and retained evidence.
+
 - No partitioned market-data storage.
 - No retention policy.
-- No first-class versioned datasets.
+- Explicit immutable equity captures are available; automatic versioned capture during general ingestion is not.
 - No distributed data ingestion coordinator.
-- Provider corrections are not versioned.
+- Corrections create new identities when explicitly retained; mutable ingestion rows do not retain revision history.
 - Exchange calendars are not universally enforced in the runtime.
-- Corporate actions and split/dividend adjustment are not first-class yet.
+- Supplied USD split/dividend evidence supports statistical returns and account actions; provider procurement and unsupported action types remain outside that contract.
+
+The equity programme requires exchange-session boundaries, early closes, partial-hour eligibility and separately
+identified raw execution and total-return modelling series. The retained equity producers below supply those derived datasets; older general gap/session checks alone do not establish them. A suitable historical cohort and feed must be verified per study; synthetic sample bars establish
+engineering behaviour only. See [backtesting](backtesting.md#replay-bar-read-boundary) for the separate limitation
+on when a stored bar's full OHLCV is available to a strategy.
+
+## Immutable equity capture retention
+
+`trader.market_data.equity.snapshots.EquitySnapshotSource` records provider, credential-free endpoint, feed, adjustment, extraction time, timestamp convention, UTC storage, stable security IDs with observation time, symbol-mapping as-of date and corporate-action policy. `EquitySnapshot` validates and freezes normalized observations. Its content-derived identity includes those source facts; a correction, new extraction or feed change creates a distinct capture. Retention does not certify session eligibility, historical universe membership, action availability or completeness.
+
+`PostgresEquitySnapshotStore` in `trader.market_data.equity.snapshot_store` accepts a caller-owned psycopg connection. Install its schema explicitly, save a capture, then load its exact ID. Save is atomic and idempotent for an identical capture. Loading verifies row count and content digest; missing or altered data fails instead of consulting ingestion tables. The adapter exposes no update/delete operation; database administrators can still mutate storage, which read verification detects.
+
+Pass the loaded capture as `BacktestRunner(data_snapshot=...)`. Replay and warmup use only retained observations within the declared capture; symbols/timeframes/windows outside it fail. Capture sufficient pre-window history for the strategy's warmup. This is a library capability; provider ingestion does not automatically retain captures or infer feed facts for older rows.
+
+## Exchange-session observation grids
+
+`ExchangeCalendar.from_local_records` normalizes a complete, explicitly bounded provider calendar response into New York session dates and UTC opens/closes using `zoneinfo`. The calendar identity retains source, extraction time, covered dates and every session boundary. Missing dates mean closure only inside that complete declared coverage; the producer does not guess holidays from weekdays.
+
+`build_session_observation_grid(snapshot, calendar, interval_minutes=60)` requires retained one-minute bars. It accepts declared interval-start or interval-end labels, excludes extended hours, and aggregates bins anchored at the regular-session open. A 09:30–16:00 session yields six complete hours and a marked 30-minute final interval; a 09:30–13:00 early close yields three hours and a marked 30-minute interval. `interval_minutes=1` produces the minute grid. `available_at` is the interval end. Provider clock-hour aggregates are rejected as insufficient to reconstruct session-hour OHLC.
+
+Every missing constituent minute is retained as exclusion evidence and the affected bin has no OHLCV values. A complete partial interval is distinct from an incomplete full interval. `completed_price_at` requires an exactly matching completed boundary: 11:30 uses information ending at 11:30, not the close of the bar beginning then. Missing/closed/out-of-session boundaries fail without stale substitution. Grids never combine close-to-open movement into an hourly observation; overnight and same-clock return construction remains separate.
+
+## Raw prices and action-aware statistical returns
+
+`EquityCorporateAction` records stable action/security IDs, effective time, split ratio or cash amount, currency and separately observed `known_at`. `CorporateActionEvidence` pins the source/version, extraction time, securities and complete effective-date coverage. Pagination success alone is not this coverage assertion. Duplicate action IDs, invalid amounts and inconsistent coverage are rejected.
+
+`build_total_return_series` consumes a raw retained snapshot, its complete session grid and action evidence. It preserves `raw_close` and produces a separate forward total-return index starting at 100. Between observations, begin with one share, apply split ratios to shares, accrue dividends per then-current share, and value shares plus cash at the next observed close. The index assumes reinvestment at that observation. Simultaneous dividends use the explicitly declared post-split share basis; splits are applied first. Actions effective exactly at an interval-end boundary apply to the following observation, because the completed close precedes that boundary.
+
+This is a statistical reinvestment convention, not a payable-date account ledger or executable adjusted price. Already-adjusted inputs are rejected to avoid double adjustment. Missing effective-date coverage, unsupported actions (including mergers/spin-offs) and currency mismatches block production. Default `point_in_time` mode also blocks unknown or late knowledge timestamps; explicit `retrospective` mode retains that limitation in the output and identity. No future action is used to back-adjust earlier index observations.
+
+[Alpaca's action API](https://docs.alpaca.markets/us/reference/corporateactions-1) filters by processing dates and does not guarantee immediate action availability. The retained feasibility response therefore cannot automatically establish complete effective-date coverage or historical announcement knowledge. No automatic adapter silently makes those assertions.
+
+## Equity observation exclusions and data readiness
+
+`assess_equity_observations` assesses candidate `BarRecord` observations before strict immutable retention, because malformed/duplicate inputs cannot enter a valid capture. A supplied complete `ExchangeCalendar` defines the requested session range; `EquitySnapshotSource` defines source/security semantics. The report pins all candidate content, calendar and an explicit `EquityQualityPolicy`. It preserves per-symbol/session missing, duplicate, conflicting, invalid OHLC/volume/auxiliary, zero-volume and source-mismatch findings. Non-finite values remain explicit invalid-numeric evidence rather than JSON NaNs. Unscoped records and extended-hours/closed-date observations are reported separately. No repair, overwrite, forward fill or order submission occurs.
+
+`research_sample_eligible` is a retrospective whole-session finding. `decision.new_trade_data_eligible` examines only the policy's completed trailing minute window at its New York clock, with explicit latest-valid age and exclusions. A later afternoon defect does not change the earlier morning window. This is data readiness, not order/risk authorization or proof that a later fill exists. Ambiguous unscoped rows block whole-sample acceptance; decision-window findings describe only the successfully scoped observations.
+
+The default policy requests 60 completed minutes ending at 11:30, maximum age 60 seconds, normal sessions and positive volume. These are explicit configurable platform defaults, not a silent selection of every experiment's policy. Early-close or zero-volume allowances require a changed policy, remain visible in findings, and change report identity. Missing required history is never excused by a permissive staleness bound.
+
+## Completed information at the execution boundary
+
+Stored/provider bars use interval-start labels. Replay normalizes them into explicit interval/availability clocks;
+retained equity captures supply their own start/end convention. A close is readable only at or after availability.
+The [backtesting guide](backtesting.md#replay-bar-read-boundary) documents decision, history and valuation behavior.
+Historical query APIs remain raw data inspection tools; they are not strategy readers. Use the runtime-injected reader
+for features and decisions. Session and action producers remain offline transformations and may see later data when
+constructing explicitly labelled research outputs; they do not grant runtime access to those outputs.

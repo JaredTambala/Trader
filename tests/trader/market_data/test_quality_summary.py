@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from trader.market_data.queries import BarQuery
-from trader.market_data.quality_summary import summarize_bar_quality_from_timestamps
+from trader.market_data.queries.stored import BarQuery
+from trader.market_data.quality.summary import summarize_bar_quality_from_timestamps
 
 
 def test_summarize_bar_quality_from_timestamps_reports_missing_gaps_and_symbols() -> (

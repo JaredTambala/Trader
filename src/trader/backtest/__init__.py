@@ -5,6 +5,7 @@ from .core import (
     main,
     run_cycle,
 )
+from .execution import RecordedOpenIndex, RecordedOpenPolicy, RecordedOpenReference
 from .data import BacktestMarketDataSource
 from .recent_bars import InMemoryRecentBarReader, RecentBarReadStats
 from .exports import (
@@ -39,7 +40,15 @@ from .review_scope import (
     build_data_scope_id,
 )
 
+from .execution.terminal import TerminalPositionPolicy
+from .comparisons import AccountPolicyCase, MatchedAccountSetup, run_matched_accounts, load_matched_accounts
+
 __all__ = [
+    "TerminalPositionPolicy",
+    "AccountPolicyCase", "MatchedAccountSetup", "run_matched_accounts", "load_matched_accounts",
+    "RecordedOpenIndex",
+    "RecordedOpenPolicy",
+    "RecordedOpenReference",
     "BacktestAssumptions",
     "BacktestEvidenceCoverage",
     "BacktestMarketDataSource",

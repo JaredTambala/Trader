@@ -191,3 +191,38 @@ Evaluation and Adversarial reports remain missing. Idempotent publication never 
 This supplies the canonical basis for a human reject/refine decision without manufacturing scientific acceptance.
 The human experiment count (`max_runs=1`) and replay bar budget (`runtime_limits.max_bars`) are distinct; the worker
 compiler preserves both instead of interpreting one experiment as one replay cycle.
+
+Backtest-specification validation rejects unsupported fill-model labels (including the former `next_bar`) and nonzero
+`latency_ms`: timestamps alone do not establish later-price execution. The core `RecordedOpenPolicy` is an explicit
+Python extension; these research specification adapters do not yet transport it. Historical artifact reads are
+unchanged, and an unsupported saved specification needs a new explicit revision before execution.
+
+## Match forecasting targets to execution
+
+Use Data's executable label series for a supplied decision/entry/exit policy. Its raw entry and exit follow the same
+selector as replay, and its gross holding outcome applies the same split/dividend share arithmetic. Freeze the policy
+before scoring, retain excluded windows and gate training by each label's `available_at`. An optimistic zero-delay
+label is a different policy from a full-minute or intervening-hour label. Multi-period requests must declare each
+exit; the service does not choose the best horizon. Statistical event-study responses remain descriptive evidence.
+Net costs, financing, portfolio mandates and actual order outcomes belong to the funded backtest, not this label.
+
+## Replay supplied forecasts across policies
+
+`SuppliedForecastSequence` retains actual supplied scalar forecasts under a core `ModelIdentity`, exact recorded-open
+policy, `simple_return` units and either expected gross or expected residual return semantics. Each `SuppliedForecast`
+pins its `ExecutableLabelRequest`, symbol/security, observation cutoff, availability, value and input/risk identities.
+Cutoff must precede availability, and availability must be no later than the decision. Duplicate security/date/horizon
+entries, inconsistent mappings or mixed input cuts reject before retention. Classification is explicitly
+`engineering_fixture` or `supplied_unvalidated_forecast`; retention cannot validate an estimator.
+
+`retain_forecast_sequence` persists a content-addressed Experiments artifact. `load_forecast_sequence` revalidates all
+values and identity. Its `read(ForecastReplayRequest)` returns fresh core `PredictionBatch`/`PredictionObservation`
+values at an exact decision, requiring the complete requested security/horizon set, execution/return semantics and
+input/risk identities to match. Missing decisions do not carry forward; revised forecasts receive a different sequence
+ID. Consumer mutation of one batch cannot change another consumer's input. Supplied windows are targets, not realised
+future returns. The source asserts provenance; this service does not inspect an estimator's hidden training process.
+
+E5→E6 and E8 comparisons can now replay the same forecast stream through different supplied target policies; E1/E7
+can reuse it for forecast studies, and E4 only for calibrated return forecasts. E2/E3 do not need invented forecasts.
+A target producer can read its exact decision batch and return contributions to `TargetRebalanceStrategy`; account
+netting/risk/execution remain in that normal runtime. No new agent, model trainer or alternate execution engine exists.

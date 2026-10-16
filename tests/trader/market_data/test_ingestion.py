@@ -14,8 +14,8 @@ from pathlib import Path
 
 import duckdb
 
-from trader.market_data.alpaca import AlpacaMarketDataSource, AlpacaRequestSpec
-from trader.market_data.alpaca_payloads import build_alpaca_bar_event
+from trader.market_data.ingestion.alpaca import AlpacaMarketDataSource, AlpacaRequestSpec
+from trader.market_data.ingestion.alpaca_payloads import build_alpaca_bar_event
 from trader.config import Config
 from trader.cycle import run_cycle
 from trader.event_store import EventStore
@@ -149,7 +149,7 @@ def test_market_data_ingested_before_strategy(tmp_path: Path) -> None:
         StockBarEvent(
             symbol="AAPL",
             timeframe="1Min",
-            ts=now,
+            ts=now - timedelta(minutes=1),
             ingested_at=now,
             open=149.0,
             high=151.0,
@@ -228,7 +228,7 @@ def test_market_data_persisted_to_duckdb(tmp_path: Path) -> None:
         StockBarEvent(
             symbol="MSFT",
             timeframe="1Min",
-            ts=now,
+            ts=now - timedelta(minutes=1),
             ingested_at=now,
             open=299.0,
             high=301.0,
@@ -381,7 +381,7 @@ def test_crypto_bar_event_persists(tmp_path: Path) -> None:
     event = CryptoBarEvent(
         symbol="BTC/USD",
         timeframe="1Min",
-        ts=now,
+        ts=now - timedelta(minutes=1),
         ingested_at=now,
         open=1.0,
         high=2.0,

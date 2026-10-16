@@ -59,6 +59,7 @@ class FixtureFeatureProvider:
         asset_class: str,
         timeframe: str,
         event_store: EventStore,
+        recent_bar_reader=None,
     ) -> FeatureBatch:
         del asset_class, timeframe, event_store
         return FeatureBatch.build(

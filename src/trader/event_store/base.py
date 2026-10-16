@@ -26,6 +26,14 @@ class EventStore(ABC):
     records so runtime orchestration does not need backend-specific SQL.
     """
 
+    def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
+        """Whether writes to every named event are synchronous and commit together.
+
+        Buffered or nonpersistent stores must return False. Mutation services
+        use this capability before coupling account state to durable evidence.
+        """
+        return False
+
     @abstractmethod
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Record a single event with a typed payload.

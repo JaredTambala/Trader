@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Sequence
 
 from ..market_data import MarketDataEvent
+from ..market_data.availability import event_available_at
 
 
 @dataclass(frozen=True)
@@ -62,16 +63,16 @@ def assess_market_data_readiness(
             reason="missing_market_data",
         )
     normalized_now = _normalize_timestamp(now)
-    latest_ts = max(_normalize_timestamp(event.ts) for event in market_data_events)
+    latest_ts = max(event_available_at(event) for event in market_data_events)
     age_seconds = (normalized_now - latest_ts).total_seconds()
     is_stale = age_seconds > max_age_seconds
     return MarketDataReadiness(
-        should_skip=is_stale,
+        should_skip=is_stale or age_seconds < 0,
         max_age_seconds=max_age_seconds,
         latest_ts=latest_ts,
         age_seconds=age_seconds,
         is_stale=is_stale,
-        reason="stale_market_data" if is_stale else None,
+        reason="incomplete_market_data" if age_seconds < 0 else "stale_market_data" if is_stale else None,
     )
 
 
@@ -96,7 +97,7 @@ def assess_market_data_event_freshness(
     """
     if max_age_seconds < 0:
         raise ValueError("max_age_seconds must be non-negative")
-    ts = _normalize_timestamp(event.ts)
+    ts = event_available_at(event)
     age_seconds = (_normalize_timestamp(now) - ts).total_seconds()
     is_stale = age_seconds > max_age_seconds
     return MarketDataEventFreshness(

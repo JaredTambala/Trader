@@ -59,6 +59,9 @@ describe("backtest authoring workflow", () => {
     render(<BacktestAuthoringWorkspace />);
     expect(await screen.findByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Strategy profile" })).toBeVisible();
+    expect(screen.getByText("Execution price: completed-bar close, with no execution delay.")).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: "Fill model" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton", { name: "Latency milliseconds" })).not.toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: "period" })).toHaveValue(20);
 
     fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));

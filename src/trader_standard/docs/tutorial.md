@@ -114,3 +114,53 @@ the strategy's as-of and warmup behavior identical to the database path while re
 SQL. The runner logs the number of replay reader requests and returned bars for performance qualification. The
 reproducible wrapper persists the completed aggregate result as one metrics snapshot so the Console can assemble
 summary metrics from the same run evidence.
+
+## Prediction features during retained replay
+
+`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
+`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
+execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
+history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. This does not yet
+change timestamp-based availability into programme-specific completed-bar/session eligibility.
+
+The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
+PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
+signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
+
+Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
+bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
+labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
+why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
+training labels and arbitrary custom data access remain outside this runtime guarantee.
+
+## Combine overlapping ideas in one account
+
+Supply `TargetContribution` values through `TargetRebalanceStrategy`, imported from `trader_standard.strategies`.
+Each call supplies the complete absolute target book for the declared security scope; an omitted security becomes
+flat. Give the producer a versioned identity and declare its completed-bar lookback. Pass the maintained adapter to
+`BacktestRunner` with a universe covering that scope and, for economic research, an explicit recorded-open policy.
+
+The actual public-runner example is `tests/trader/portfolio/test_target_netting.py`: two supplied pairs sharing A
+produce A6/B-5/C3, three fills and three $1 fees, even when contribution order reverses. A longer execution delay
+retains pending-blocked targets without submitting duplicate exposure. Its PostgreSQL companion verifies reopening
+the account and attribution. Inspect `rebalance_plans`, risk decisions and fills separately: a desired target is not
+a guarantee of execution, a successful pair model or a complete-basket risk policy.
+
+
+For E4–E8 portfolio construction, add the [supplied mandate check](usage.md#supplied-mandate-checks) after target
+composition. Inspect rejected plans before changing a model or allocation rule. A retained gross/net/name/sector/beta
+violation explains why a proposed book could not be requested; it is not evidence of an optimizer failure or fill.
+
+## Start with charged cash and passive controls
+
+Use `cash_targets` to request no security exposure. Use a fresh `PassiveTargets` instance for declared long weights,
+then wrap it in `TargetRebalanceStrategy` with the same mandate/exposure provider as the strategy. Compare through the
+core matched-account workflow, not a frictionless price curve. Inspect failed entry offers and actual share holdings;
+a split should change held shares without a synthetic rebalance. Numerical examples and checks are in the
+[usage reference](usage.md#cash-and-passive-target-producers).
+
+
+The core [E1–E8 profile matrix](../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) demonstrates
+supplied pair legs, forecast-to-target policies, scheduled ranks and stateful first-action plans through the maintained
+target adapter. It preserves actual holdings between declared decisions, including action-adjusted share quantities.
+The experiment author supplies the model, schedule and numerical acceptance; no model is hidden in the adapter.

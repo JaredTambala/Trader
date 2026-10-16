@@ -7,6 +7,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 from trader.event_store import EventStore
+from trader.market_data.recent_bars import RecentBarReader
 from trader.predictions import FeatureBatch, FeatureColumn, FeatureRow
 from trader.signals import Bar
 from trader_standard.bar_signals import fetch_recent_bars, table_for_asset_class
@@ -41,6 +42,7 @@ class BarFeatureProvider:
         asset_class: str,
         timeframe: str,
         event_store: EventStore,
+        recent_bar_reader: RecentBarReader | None = None,
     ) -> FeatureBatch:
         """Read only bars available by the decision timestamp and build one row per symbol."""
         rows: list[FeatureRow] = []
@@ -54,6 +56,7 @@ class BarFeatureProvider:
                 timeframe=timeframe,
                 limit=self.required_lookback,
                 as_of_ts=decision_ts,
+                recent_bar_reader=recent_bar_reader,
             )
             if len(bars) < self.required_lookback:
                 missing.extend(f"{symbol}:{item['name']}" for item in self._schema)
@@ -63,12 +66,14 @@ class BarFeatureProvider:
             if unavailable:
                 missing.extend(f"{symbol}:{name}" for name in unavailable)
                 continue
-            latest_ts = bars[0].ts
+            timing = bars[0].timing
+            if timing is None:
+                raise ValueError("Bar feature inputs require interval and availability timing")
             rows.append(
                 FeatureRow(
                     symbol=symbol,
-                    as_of_ts=latest_ts,
-                    availability_ts=latest_ts,
+                    as_of_ts=timing.interval_end,
+                    availability_ts=timing.available_at,
                     values=values,
                 )
             )

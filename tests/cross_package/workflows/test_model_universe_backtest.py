@@ -159,8 +159,8 @@ def test_model_backtest_runs_once_per_complete_universe_timestamp(
     result = BacktestRunner(
         config,
         BacktestSpec(
-            start=start,
-            end=start + timedelta(minutes=1),
+            start=start + timedelta(minutes=1),
+            end=start + timedelta(minutes=2),
             timeframe="1Min",
         ),
         strategy=strategy,
@@ -177,5 +177,5 @@ def test_model_backtest_runs_once_per_complete_universe_timestamp(
     assert any("Skipped 1 incomplete universe timestamps" in item for item in result.warnings)
     assert event_store.connection().execute(
         "SELECT COUNT(*) FROM prediction_events WHERE decision_ts = ?",
-        [start],
+        [start + timedelta(minutes=1)],
     ).fetchone()[0] == 2

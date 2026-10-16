@@ -11,6 +11,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
+from ..portfolio.models import Position
+from ..portfolio.corporate_actions import AccountSplit
+
 from .models import (
     EquityPoint,
     FillAccountingEvent as _FillAccountingEvent,
@@ -106,6 +109,8 @@ def _compute_trade_stats_from_events(
     order_events: Sequence[_OrderAccountingEvent],
     fill_events: Sequence[_FillAccountingEvent],
     equity_curve: Sequence[EquityPoint],
+    initial_positions: Sequence[Position] = (),
+    splits: Sequence[AccountSplit] = (),
 ) -> _TradeStats:
     """Compute trade-level statistics from normalized order and fill events."""
     if not fill_events:
@@ -123,6 +128,8 @@ def _compute_trade_stats_from_events(
         order_lookup=order_lookup,
         fill_events=fill_events,
         equity_curve=equity_curve,
+        initial_positions=initial_positions,
+        splits=splits,
     )
 
 
@@ -131,19 +138,33 @@ def _compute_trade_accounting(
     order_lookup: Mapping[str, _OrderAccountingEvent],
     fill_events: Sequence[_FillAccountingEvent],
     equity_curve: Sequence[EquityPoint],
+    initial_positions: Sequence[Position] = (),
+    splits: Sequence[AccountSplit] = (),
 ) -> _TradeStats:
     """Apply deterministic position accounting over normalized fills."""
     if not fill_events:
         return _empty_trade_stats()
 
-    positions: dict[str, _PositionAccountingState] = {}
+    positions = {position.symbol: _PositionAccountingState(position.qty, position.avg_price)
+                 for position in initial_positions}
+    ordered_splits = sorted(splits, key=lambda item: _normalize_timestamp(item.effective_at))
+    split_index = 0
     trades: list[TradeRecord] = []
     realized_pnls: list[float] = []
     traded_notional = 0.0
     total_fees = 0.0
     total_slippage = 0.0
 
-    for fill_event in fill_events:
+    for fill_event in sorted(fill_events, key=lambda item: item.fill_ts):
+        while split_index < len(ordered_splits) and _normalize_timestamp(ordered_splits[split_index].effective_at) <= fill_event.fill_ts:
+            split = ordered_splits[split_index]
+            position = positions.get(split.symbol)
+            if position is not None:
+                positions[split.symbol] = _PositionAccountingState(
+                    position.qty * split.ratio,
+                    None if position.avg_price is None else position.avg_price / split.ratio,
+                )
+            split_index += 1
         if fill_event.client_order_id is None:
             continue
         order = order_lookup.get(fill_event.client_order_id)

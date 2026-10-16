@@ -9,7 +9,7 @@ Non-goals: Strategy execution, portfolio accounting, database queries, or extern
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from trader.backtest.benchmark import _first_price_from_bars
 from trader.backtest.data_queries import _bar_event_table_name, _build_symbol_schedule
@@ -20,7 +20,7 @@ from trader.backtest.replay import (
     _select_backtest_bar,
 )
 from trader.market_data import CryptoBarEvent, StockBarEvent
-from trader.signals import Bar
+from trader.signals import Bar, BarTiming
 
 
 def test_bar_event_table_name_selects_asset_specific_storage_table() -> None:
@@ -331,6 +331,8 @@ def _bar(
 ) -> Bar:
     return Bar(
         ts=ts,
+        timing=BarTiming(ts.replace(tzinfo=timezone.utc) - timedelta(minutes=1),
+                         ts.replace(tzinfo=timezone.utc), ts.replace(tzinfo=timezone.utc)),
         open=close,
         high=close,
         low=close,

@@ -41,6 +41,7 @@ from .replay_identity import (
 )
 
 __all__ = [
+    "ExecutableLabelRequest",
     "ApplicationResult",
     "DATA_DOMAIN_OWNER",
     "EXPERIMENTS_DOMAIN_OWNER",
@@ -79,3 +80,5 @@ __all__ = [
     "success_result",
     "validate_replay_data_identity",
 ]
+
+from .executable_windows import ExecutableLabelRequest

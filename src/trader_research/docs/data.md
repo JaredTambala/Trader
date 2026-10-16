@@ -66,6 +66,52 @@ changed row, partial reload, source substitution, malformed identity, or scope m
 failure and prevents execution. The inspection timestamp is evidence of when the rows were qualified; it is not folded
 into the content digest, so equivalent reads remain deterministic.
 
+## Equity feasibility scope
+
+The [equity feasibility spike](https://app.notion.com/p/3fae5fade8318195a95dccd741a94aea) froze the following
+availability-only scope before strategy performance was computed: 2023-01-03 through 2025-12-31 inclusive, SIP
+preferred, SPY development and QQQ external check. The E5 cohort has 25 names in three declared groups:
+
+- Technology / XLK: AAPL, MSFT, NVDA, AVGO, ORCL, CRM, AMD, ADBE, CSCO.
+- Financials / XLF: JPM, BAC, GS, MS, WFC, C, SCHW, BLK.
+- Healthcare / XLV: UNH, JNJ, MRK, ABBV, PFE, TMO, ABT, AMGN.
+
+E4/E7 and forecast-driven E6/E8 may reuse that fixed cohort; pair formation and modelling are separate research.
+E6A uses XLB, XLC, XLE, XLF, XLI, XLK, XLP, XLRE, XLU, XLV and XLY. The combined audit has 38 instruments.
+These are present-selected, conditional cohorts and declared sector groupings, not historical market-wide membership
+or survivor-bias-free evidence. The broad initial cohort draft was corrected to three sectors before its data were
+requested. No model or strategy returns were used to choose the names or dates.
+
+| Study | Data-access finding | Remaining data qualification |
+| --- | --- | --- |
+| E1 | Selected first feasibility route: full SPY/QQQ minute request completed over all 752 calendar sessions. | Retain exact inputs; derive normal-session eligibility, prior close, last completed boundary prices and executable entry/exit references. Extended-hours bars on early closes are not regular-session evidence. |
+| E2 | SPY/QQQ minute data include 11:29 and 11:30 on all 752 dates. | Construct session-aligned completed observations; qualify delayed fills and overnight treatment. Do not substitute clock-hour aggregates. |
+| E3 | Same minute access can support session-hour construction. | Qualify complete time-of-day windows, early-close exclusions and sufficient prior sessions before event detection. |
+| E4 | All 25 cohort names have daily coverage; minute access and current security IDs are available. | Retain aligned history and actions; historical borrow/fees remain unavailable, so short cases stay conditional. |
+| E5 | Three-sector cohort plus SPY/sector benchmarks has complete daily date coverage and minute access. | Full cohort intraday coverage, same-clock observations, actions and source identity need snapshot/quality qualification before fitting. |
+| E6 | All 11 sector ETFs have daily date coverage; E5 supplies the forecast-comparison cohort. | Qualify consistent total returns and common-clock risk inputs; short variants retain the borrow limitation. |
+| E7 | The fixed equity cohort has daily date coverage and minute access. | Retain total-return history, weekly execution references and exclusions; no broader universe claim. |
+| E8 | No separate access blocker beyond its chosen E5/E6 cohort was found. | Same-clock history and execution qualification remain required; decay evidence and the dynamic model are later scientific work. |
+
+Access was verified by authenticated read-only requests, not inferred from advertised subscriptions. No upgrade or
+purchase was needed for the successful historical requests. This establishes observed endpoint access, not a promise
+of future entitlement, redistribution rights or complete intraday coverage for the portfolio cohort. The capped hourly
+request remained incomplete and is explicitly excluded from full-coverage claims. Raw/adjusted bars and retrospective
+corporate-action records were accessible; historical announcement/availability completeness and borrow history were
+not established. Current asset UUIDs are observed identity evidence, not a point-in-time security master.
+
+The spike retains its exact window, request parameters, HTTP outcomes, response hashes, counts, cohort and blockers
+in Notion. The local diagnostic report is `artifacts/qualification/equity_data_feasibility/provider_access.json`;
+its SHA-256 is `55514cf06ad7fa2c842e34925b25d490af0ff607866bd39d915145cd3ac7719e`.
+This diagnostic is not a canonical research dataset or a replayable snapshot, and the temporary inventory process is
+not an experiment-execution interface. No source bars or research approvals were written to the operator database.
+The next platform capability must retain exact source-aware inputs for ordinary replay.
+
+Provider semantics: [historical bars](https://docs.alpaca.markets/us/reference/stockbars) distinguish feeds,
+adjustments, symbol-as-of mapping and pagination; [corporate actions](https://docs.alpaca.markets/us/reference/corporateactions-1)
+are queried by processing date and carry no guarantee of immediate announcement availability. Those distinctions
+must remain visible in retained data identity and later interpretation.
+
 ## Failure and recovery
 
 Malformed scope, unsupported provider capabilities, over-limit or over-cost requests, stale data, and incomplete
@@ -87,3 +133,70 @@ provider network calls. The Postgres recovery contract is separately marked and 
 Core event-store behavior and core quality-report file export remain under `tests/trader/`, even when research services
 consume those lower-level capabilities. Test ownership follows the asserted production contract, not a generic
 historical filename or the presence of a lower-level collaborator.
+
+## Bind qualified evidence to retained equity inputs
+
+`bind_retained_equity_snapshot(manifest, snapshot)` verifies that the capture contains the exact qualified observations and pins `equity_snapshot_id` and `equity_snapshot_source` into a copied manifest. It does not manufacture a quality report or promote completeness. `create_data_research_snapshot` accepts optional `retained_snapshot` and `snapshot_store`: it first computes existing inventory/quality evidence, verifies matching content, retains the capture, and then saves the manifest/report artifacts. Source provenance must be supplied explicitly; it cannot be reconstructed from the older ingestion table's provider string.
+
+`run_backtest_specification(..., snapshot_store=...)` loads the pinned capture, verifies its digest/source and qualified observation identity, then passes it to the core runner. Missing retention or altered source fails closed. Library callers must inject the repository; current Console/MCP composition does not yet supply this optional repository. Existing query bounds still apply to initial inventory/quality creation.
+
+For E1–E3 this preserves the exact minute observations used to construct clock-specific studies. For E4–E8 it preserves cohort source/security/adjustment identity across corrections. Session grids, actions, quality eligibility and short economics remain separate platform requirements.
+
+## Retained session observation grids
+
+`create_session_observation_grid` loads an exact equity snapshot from the supplied repository, applies a complete `ExchangeCalendar`, and persists actual derived values as a Data-owned `session_observation_grid` artifact. It records the full calendar, source snapshot ID, interval conventions, missing constituents and partial-interval counts. `load_session_observation_grid` rechecks the retained grid identity and content digest. Status `captured` means retained producer output, not programme qualification. Both are library services; no new MCP or Console command is registered.
+
+E1 gains explicit minute boundaries and normal-session classification. E2 and E4–E8 gain exact 11:30 completed-reference observability. E3 gains session-aligned full-hour observations with partial/missing bins clearly distinguishable. Cross-session total returns, eligibility policy, runtime availability enforcement and delayed fills remain separate producers.
+
+Bounded provider verification retained four SPY/QQQ SIP sessions (2023-03-10, 2023-03-13, 2023-07-03 and
+2023-07-05) in an isolated test database. The producer emitted 50 complete bins, including eight explicitly partial
+final bins, and no missing bins; all eight symbol/session 11:30 references were observed. The calendar retains
+752 sessions, 744 normal and eight early closes, and excludes 4 July 2023. Evidence and the reproducible bounded
+probe are under `artifacts/qualification/equity_session_grids/`; the report names exact capture/grid IDs. This is
+bounded integration evidence, not full-cohort/full-window study qualification or an operator-database migration.
+
+## Persist action-aware return observations
+
+`create_equity_return_series` loads a retained raw snapshot, builds its complete session grid, applies explicit `CorporateActionEvidence`, and persists actual observations as `equity_return_series`. Its content-derived ID includes raw source/grid evidence, action source/version and knowledge mode. `load_equity_return_series` recomputes that identity after reread. The artifact retains the source grid and complete action evidence, so corrections create distinct series rather than rewriting an earlier interpretation.
+
+E1–E3 gain statistical inputs in which supported splits/dividends are not artificial shocks. E4–E8 gain action-aware multi-session return construction with raw execution prices preserved. This does not qualify the programme's actual action coverage or support merger/spin-off economics. Portfolio cash distributions use the separate core account-action policy; this producer only constructs statistical observations. The service is library-only and adds no agent permission.
+
+## Persist explicit equity eligibility findings
+
+`create_equity_observation_quality` accepts candidate rows, explicit source/calendar/policy and an artifact store. It persists actual assessment findings as `data_quality_report` with `report_kind=equity_observation_eligibility`. `load_equity_observation_quality` recomputes the assessment identity. This variant nests the assessment and does not masquerade as an older inventory quality report or automatically satisfy backtest-specification admission. It adds no MCP/Console tool.
+
+Across E1–E8, researchers can see which symbol/session observations fail, why, and whether defects affect the declared decision window or only retrospective sample suitability. Normal-session and volume requirements can differ by study but must be explicit. Whole-session results must not be used as advance knowledge at a morning decision. The retained report is data evidence; runtime fill eligibility and experiment-specific windows are separate consumers.
+
+The retained four-session SPY/QQQ sample was assessed under both normal-session-only and early-close-allowed
+policies. Eight persisted reports contain 16 symbol/session assessments: 14 decision windows are data-eligible;
+the two July 3 symbol windows are explicitly excluded only under the normal-session rule. The report retains
+post-session boundary bars as outside-session observations. Evidence is
+`artifacts/qualification/equity_session_grids/quality_evidence.json`, with its bounded replay script alongside.
+This proves explicit policy/exclusion behavior on the retained sample, not complete E1–E8 eligibility qualification.
+
+## Executable holding-return labels
+
+`ExecutableLabelRequest` names a stable security, decision cutoff and exact scheduled exit. The public
+`build_executable_label_series` derives the entry with the simulator's `RecordedOpenPolicy` and selects both
+raw opens using `RecordedOpenIndex`. `create_executable_label_series` loads a retained capture and persists
+actual results; `load_executable_label_series` verifies the complete content identity. The implementation lives
+in `data.labels`, separating pure derivation and artifact persistence. Its shared executable-window value lives in Foundation.
+
+Every row records planned entry/exit, selected prices/times, elapsed horizon, gross return and exclusions. Missing,
+zero-activity, outside-session and disallowed early-close references remain excluded; they never shift to a later
+bar or use a stale valuation. Requests require distinct keys, aware times and positive post-delay horizons.
+Calendar coverage, raw source identity, full effective-date corporate-action evidence and normal-session policy
+are retained. This uses the account's supported USD split/effective-time dividend rules: a hypothetical initial
+long share changes quantity on splits and accumulates cash distributions without reinvestment. Unknown/late action
+knowledge, unsupported actions and incomplete action coverage fail closed as they do for the account policy.
+
+`available_at` is the later completion time of the qualifying entry/exit reference bars. Historical volume is only
+a retrospective bar-activity proxy; neither this clock nor the retained capture proves contemporaneous provider
+revision availability or quoted liquidity. Training must not consume a label before this clock or across a protected
+evaluation boundary. Label returns exclude fees, financing and portfolio constraints; use funded account evidence
+for net strategy performance. This is an eligible hypothetical holding window, not an assertion that orders filled.
+
+For E1, a 15:30 decision with full-minute delay and 15:59 exit yields the 15:31–15:59 outcome. E2/E4–E8 can supply
+same-execution-clock next-session or multiple future exits, including overnight holding and DST. E3's descriptive
+statistical series remains `equity_return_series`; an executable adaptation has its own `executable_label_series`
+identity. The producer does not fit a model, select horizons or qualify the full programme data.

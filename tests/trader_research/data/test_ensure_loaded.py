@@ -15,7 +15,7 @@ from typing import Any, Mapping
 
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.event_store import EventStore, NoOpEventStore
-from trader.market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_research.data import (
     DataEnsureLoadedPolicy,
     DataEnsureLoadedRequest,

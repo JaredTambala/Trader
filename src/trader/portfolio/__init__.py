@@ -1,5 +1,7 @@
 """Portfolio shell, pure value objects, state transitions, and persistence helpers."""
 
+from .action_persistence import persist_equity_account_action
+from .corporate_actions import EquityAccountActions, apply_equity_account_action
 from .core import (
     Portfolio,
     snapshot_now,
@@ -15,6 +17,9 @@ from .snapshots import PortfolioSnapshot
 from .transitions import apply_portfolio_order, apply_portfolio_orders
 
 __all__ = [
+    "EquityAccountActions",
+    "apply_equity_account_action",
+    "persist_equity_account_action",
     "Portfolio",
     "PortfolioOrder",
     "PortfolioOrderApplication",

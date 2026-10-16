@@ -22,7 +22,7 @@ Backtests always use a deterministic `InternalPaperBroker` constructed by `Backt
 Backtest fill model:
 
 - Defaults preserve historical behavior: full fills, zero fees, zero slippage, no effective latency.
-- `raw_fill_price` is the unadjusted bar-close reference.
+- `raw_fill_price` is the submitted order's unadjusted price reference, normally the bar close in the standard path.
 - `fill_price` is the adjusted accounting price after slippage.
 - Buy slippage: `adjusted_price = raw_price * (1 + bps / 10000)`.
 - Sell slippage: `adjusted_price = raw_price * (1 - bps / 10000)`.
@@ -41,7 +41,8 @@ Portfolio accounting:
 - The accounting decision logic lives in pure portfolio state-transition helpers; the mutable `Portfolio` object is the
   imperative shell that applies those returned values and handles logging/persistence.
 
-Latency is recorded as an assumption. It does not sleep the process or change bar selection.
+Nonzero timestamp-only backtest latency is rejected. Select an explicit recorded-open policy to measure later prices.
+Without that policy the internal simulation uses the submitted completed-close reference with no execution delay.
 
 Backtest fills are written with enough fields to reconstruct modeled execution: `raw_fill_price`, `fill_price`,
 `slippage_amount`, and `fee_amount`. The accounting is deterministic and cost-aware, but it remains bar-based rather
@@ -177,3 +178,159 @@ per-cycle when configured, and after confirmed Alpaca fills. Refresh logs includ
 - Paper Alpaca behavior is not a substitute for production venue execution.
 - Backtests do not simulate queue position, intrabar liquidity, stochastic slippage, borrow costs, or exchange
   microstructure.
+- Signed positions and short-sale cash arithmetic do not establish historical borrow availability, segregated short
+  proceeds, margin, financing or cash-interest treatment.
+- Raw-price retained equity replay supports explicit split/share adjustments and signed distribution cash at effectiveness.
+  Payable-date receivables, tax, settlement lags and dividend reinvestment remain unsupported.
+- Shared portfolio state alone does not define targets. Use the explicit target strategy for netting; it does not
+  guarantee that all rebalance legs are accepted together. Select the explicit complete-basket policy for whole-book research execution.
+
+## Complete account snapshots and recovery
+
+`PortfolioSnapshot.persist` and `persist_portfolio_snapshot` assign a new snapshot identity, write its position rows,
+and publish one `portfolio_snapshots` header last. The header carries cash, position count, correlation IDs and a
+monotonic database sequence. Recovery selects one account ordered by `(asof_ts, snapshot_sequence)`, validates its
+membership count, and loads cash and holdings together. A later empty account replaces all earlier holdings; a
+same-time split/distribution sequence has deterministic ordering. Runtime status uses the same account grouping.
+
+Old rows without snapshot identity remain audit history. They cannot establish a complete account and recovery
+raises an actionable error until a new complete snapshot is explicitly published. No rows are guessed into groups.
+Broker resynchronization clears both snapshot relations as one transaction before recording broker truth. This is
+an existing operator recovery action, not a research-agent permission.
+
+## Equity account actions
+
+`EquityAccountActions.for_snapshot` binds complete action evidence to a retained raw USD capture and requires an
+explicit `distribution_cash_timing="effective_at"`. Splits multiply signed shares and divide average cost; cash
+dividends credit longs and debit shorts using shares after any same-time split. Cash stays cash. The runner applies
+these events before the next eligible decision and waits for a completed post-action raw price; it never values
+split-adjusted holdings against a pre-split mark. Actions inside a retained bar require finer input and fail preflight.
+
+`persist_equity_account_action` writes the action journal and resulting complete account snapshot in a synchronous
+transaction, then changes memory. Its run/action key prevents double application; conflicting evidence fails.
+Filtered stores must retain every journal/snapshot relation. Buffered and nonpersistent stores cannot establish this
+atomicity and are rejected. PostgreSQL supports nested snapshot transactions through savepoints. Recovery restores
+account state; it does not itself resume an interrupted strategy or its pending orders.
+
+Long/short account oracles live in `tests/trader/portfolio/test_account_corporate_actions.py`; real PostgreSQL restart
+and rollback evidence is in `tests/trader/portfolio/test_corporate_actions_postgres.py`. These support funded E2 and
+E4–E8 policies without claiming research efficacy, borrow availability, financing, or matched benchmark qualification.
+
+## Pending recorded-open research broker
+
+`backtest.execution` separates immutable open-selection policy from the pending broker's queue and persistence.
+The adapter reuses internal fee/slippage arithmetic only after replay reaches the selected raw open. It atomically
+persists the actual fill and complete account snapshot, then mutates memory. The synchronous transaction requirement
+rejects buffered/no-op stores or filtered-out order/fill/account streams. Positions and cash never anticipate fills.
+Pending intents crossing a corporate action are explicitly cancelled, not silently reinterpreted in new share units.
+Replay-end cancellation leaves the account as actually filled; it is not terminal liquidation or strategy resumption.
+
+## Net targets before execution
+
+A target book is desired account holdings, not a stream of independent pair-leg orders. The target planner nets by
+stable security, subtracts actual holdings once, and retains desired/surviving/internal-offset exposure per contributor.
+Thus shared legs consume cash and incur costs through one net security trade. A pending account order blocks a new
+delta for that security, preventing repeated rebalance decisions from doubling exposure during a delayed fill.
+Holdings may drift between decisions; the next delta is always measured from actual holdings.
+
+`rebalance_plans` is immutable pre-risk intent evidence. It is not a holdings ledger or proof that every target filled.
+The normal risk, order, fill and complete account records remain authoritative for execution. The executable pairs
+oracle uses four supplied legs, nets them to A6/B-5/C3 and charges three $1 fees; PostgreSQL restart recovers both
+that account and its target attribution. Short borrowing/financing remain separate; complete-basket execution is an explicit optional policy described below.
+
+## Explicit cash interest and financing
+
+`portfolio.financing.CashFinancingPolicy` requires a covered schedule of `CashRatePoint` records, each with effective
+and available timestamps, effective annual cash/borrowing rates and a source reference. Select
+`effective_annual_actual_365` accrual and `immediate` settlement explicitly. An annual rate r grows a constant cash
+balance by `(1+r) ** (elapsed_seconds / (365*86400))`; rate changes split the interval. This includes weekends and
+is independent of how many decision timestamps divide the period. Positive cash uses the cash rate (which may be
+negative but must exceed -1); negative cash uses a nonnegative borrowing rate. Both rates must be supplied, including
+explicit zero-rate scenarios. Missing coverage, duplicate effective times, late-known rates and unsupported
+settlement conventions fail rather than substituting zero. Source references distinguish declared scenario rates
+from supplied historical rate evidence; the engine does not procure or certify those rates.
+
+Pass `cash_financing=policy` with declared `initial_cash` and a `RecordedOpenPolicy` to `BacktestRunner`. Accrue on the
+preceding cash balance before a corporate action or due fill changes it. Add UTC midnight observations across idle
+periods, and accrue to the bounded replay end. A truncated run accrues only to its actual cutoff. Interest settles
+into cash immediately under this convention; no receivable or settlement-lag subledger is implied.
+
+The policy is retained once in `cash_financing_policies`; each contiguous interval writes `cash_accrual_events` and
+a complete account snapshot in one transaction before updating memory. Committed interval retries cannot charge
+twice. Policy conflicts within a run fail. This is single-writer bounded replay/recovery evidence, not automatic
+strategy resumption. The initial slice admits long-only holdings with positive or negative cash. A resulting short
+position is rejected before its fill commits: short proceeds, segregated collateral, borrow availability and stock
+loan charges require the separate short-account policy.
+
+Independent annual/rate-change/frequency oracles, idle-day and actual-fill timing tests are in
+`tests/trader/portfolio/test_cash_financing.py`; PostgreSQL rollback/restart is in `test_cash_financing_postgres.py`
+in that directory. This supplies cash economics for funded E1–E8 policies; pure descriptive E3 has no funded account.
+
+## Mandate denominator and complete target book
+
+Whole-account mandate validation uses signed cash plus all marked holdings, including unmanaged holdings, as NAV.
+It subtracts the declared cost reserve from both NAV and projected cash. Short-sale cash is not additional capital:
+for cash -1000 and long holdings worth 2000, NAV is 1000 and gross exposure is 2. Portfolio targets are netted before
+limits are checked. A failed mandate assessment retains all original targets and emits no leg orders. See
+[the strategy reference](strategy_and_risk.md#validate-the-aggregate-mandate) for supplied model coverage, timing and
+complete-basket limitations. This establishes intended exposure checks, not borrow approval or execution atomicity.
+
+## Predeclared terminal liquidation
+
+A funded replay can retain final holdings or close them at the exact end open with `TerminalPositionPolicy`.
+All remaining securities need eligible recorded references before any closing fill. Missing references follow the
+predeclared fail/retain-all policy. The terminal transaction includes all fills, costs, complete snapshots and its
+account boundary; failure cannot publish a partly closed terminal account. This bounded end-of-run operation does
+not supply complete-basket admission for ordinary strategy rebalances. See [backtesting](backtesting.md#funded-capital-and-declared-terminal-positions).
+
+## Actual-price basket feasibility
+
+Complete research baskets assess one final shared account before committing any leg. NAV and signed cash include
+actual execution fees/slippage; supplied decision-time cost reserves are replaced by these actual costs for the
+execution check. A book passing a 1.4 gross limit at NAV 1000 can fail after three dollars of fees reduce NAV to 997.
+The whole proposal then remains unfilled. Publication is atomic across all fills, snapshots and execution outcome;
+the latest complete snapshot is the final basket account. See [basket policy](backtesting.md#complete-research-rebalance-baskets).
+
+## Conditional stock borrowing and collateral
+
+`portfolio.financing.ShortBorrowPolicy` supplies bounded stock-loan evidence and an explicit cash-secured margin
+convention. `BorrowRatePoint` identifies a stable security, effective/available timestamps, available share quantity,
+simple annual loan rate and source reference. Missing evidence never means zero-cost unlimited borrowing; available
+quantity zero explicitly rejects a proposed short. Borrow quantities refer to current share units: supply revised
+availability at a split when the limit needs to change. Source/knowledge clocks and security mappings are validated.
+
+Declare `availability_assumption="assumed_available"` or `"supplied_evidence"`, collateral ratio at least 1, maximum
+mark age, `fee_convention="simple_actual_365_continuous"` and `collateral_interest="zero"`. Both availability modes
+remain **conditional research, not historical deployability**. A supplied historical source is evidence, not proof
+that a specific broker would have lent those shares to this account. No hidden borrow procurement or zero-rate
+fallback occurs.
+
+Reserve `collateral_ratio * marked_short_liability` from account cash. With 1000 funded capital and a 1000 short,
+cash becomes 2000; a 1.5 ratio reserves 1500 and leaves only 500 spendable. A 600 long purchase is rejected. Cash
+below the reserve cannot support an admitted short; this is an explicit cash-secured research model, not a generic
+broker margin/portfolio-margin implementation. Only cash above the reserve earns the declared cash rate; collateral
+earns zero. Without a short liability, the ordinary signed-cash credit/debit convention applies.
+
+Stock-loan fees are simple annual rate times marked liability times elapsed seconds/(365*86400), including weekends.
+They settle continuously. Cash interest and fee deductions are integrated together, so adding strategy decisions
+cannot alter cash growth through fee timing. Marks and rates are held constant only between their explicit boundaries.
+The runner advances at every completed price, loan/cash-rate boundary, actual fill and UTC day boundary, independently
+of strategy decision frequency. Eligible positive-activity completed marks and actual filled raw opens supply loan
+valuation; age is bounded. Known splits adjust an older mark's share units for collateral/fee arithmetic only, without
+inventing an execution price. Dividends remain signed account cash liabilities under the declared action policy.
+
+Pass `short_borrow_policy=...` with explicit `cash_financing`, funded terminal policy and raw capture. Proposed
+unavailable or insufficiently collateralized fills are rejected before any account mutation. Complete baskets validate
+the final aggregate account; terminal closure also validates its final state. Existing loans losing availability or
+collateral cause an explicit failed continuation unless a due closing action resolves the position at that boundary;
+no unrequested margin call/forced liquidation is invented.
+
+`short_borrow_policies` freezes assumptions for the run. Each interval atomically publishes cash interest,
+`borrow_charge_events` with prices/mark provenance/reserve/fee, and the complete account. Failure changes no balance;
+a committed interval cannot charge twice. Source/rate/policy and cash/holdings survive a fresh PostgreSQL process.
+This remains single-writer replay, not interrupted-strategy resumption.
+
+Pure finance oracles are `tests/trader/portfolio/test_short_financing.py`; actual loan admission, buying power,
+holding/closing costs and corporate actions are in `tests/trader/backtest/test_short_account_execution.py`;
+PostgreSQL rollback/retry/reopen is in `tests/trader/portfolio/test_short_financing_postgres.py`. This directly supports
+E4/E5 and short E6/E8 mandates, conditionally short E1/E3/E7 extensions, and is unnecessary for long-only variants.

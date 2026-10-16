@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 
 from trader.config import Config
 from trader.event_store import EventStore
-from trader.market_data.queries import BarQuery, fetch_bars
+from trader.market_data.queries.stored import BarQuery, fetch_bars
 from trader_research.data import (
     DataInventoryRequest,
     DataQualityRequest,

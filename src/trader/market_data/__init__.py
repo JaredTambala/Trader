@@ -1,4 +1,4 @@
-"""Market-data domain types and ingestion interfaces."""
+"""Shared market-input contracts; implementations live in ingestion, queries, quality and equity."""
 
 from .domain import (
     CryptoBarEvent,

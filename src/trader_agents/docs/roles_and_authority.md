@@ -302,3 +302,9 @@ Agent display names, allowlists, produced outputs, approved decision authorities
 executable metadata. Update this document when
 `src/trader_research/governance/ownership.py` or `src/trader_research/governance/artifacts.py` changes, and update the
 documentation consistency test so every agent remains covered.
+
+## Session evidence ownership
+
+The Data domain owns `session_observation_grid` producer artifacts. Their library service does not add an agent tool or permission: agents must continue to use registered MCP tools and cannot call PostgreSQL retention or artifact adapters directly. A captured grid is evidence of derived observations, not authority to approve an experiment or trade.
+
+Data ownership also covers `equity_return_series` statistical producer artifacts. This adds no direct agent call or SQL permission. Retrospective action knowledge and captured status do not authorize a point-in-time research conclusion or portfolio mutation.

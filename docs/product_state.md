@@ -12,7 +12,89 @@ dependencies, and delivery progress. Use the repository
 [capability roadmap](../plans/research_capability_roadmap.md) only for its retained architecture, dependency,
 acceptance, and migration context.
 
-Last reviewed: 2026-10-11.
+Last reviewed: 2026-10-16.
+
+## Equity programme qualification boundary
+
+Jared's **Trader Equity Research Programme and Experiment Models**, dated 14 October 2026, is the accepted source
+for the bounded equity research requirements recorded in
+[Product Intent](product_intent.md#accepted-equity-research-programme). Source file:
+`Trader_Equity_Research_Programme_and_Experiment_Models.docx`; SHA-256
+`ab66863c60f324cc19cf36ea159d9cad00b37076741cb107f7a12e60a9d389c8`.
+The [equity programme initiative](https://app.notion.com/p/3fae5fade83181ddad5efb16318a3f32) and its
+[capability audit](https://app.notion.com/p/3fae5fade831816bb310f6a85ec84f3d) own the detailed gap plan and delivery
+status. The acceptance target is a researcher constructing strategy/risk behaviour, freezing a study, executing it,
+inspecting forecast-to-allocation-to-account evidence, challenging its result and retaining a supported decision.
+
+**No programme-compliant E1–E8 experiment is currently qualified.** Existing BTC demonstrations, deterministic
+fixtures, agent contracts and interface validation establish narrower capabilities. They do not establish a usable
+equity research workbench or the scientific conclusions of any proposed experiment. The primary programme case is E5
+with a simple E6 allocation baseline and then a fixed-forecast cost-aware comparison. E1 is the small first case when
+minute data permit, otherwise E2; E4 is conditional, E3/E7 are later studies and E8 follows static E6. All eight are not
+required for the first release.
+
+The [platform readiness initiative](https://app.notion.com/p/3fae5fade831815b9abdfc5e4f4a8339) now separates the
+shared E1–E8 prerequisites from experiment implementation and Console delivery. Its completed bounded qualification exercises documented strategy/risk/prediction interfaces with known-answer inputs, actual replay and persisted account evidence. Research estimators and optimisers remain
+separate work; supplied forecasts do not qualify the model that will eventually produce them.
+
+Report readiness independently: **platform behaviour qualified**, **historical data suitable**, **experiment model
+implemented**, **scientific evaluation complete**, and **Console journey available**. A pass in one dimension does
+not establish the others. The public Python platform gate is qualified on bounded engineering inputs: all eight profiles execute canonical services, with real PostgreSQL source/artifact retention and fresh-process reexecution. See the [per-profile evidence matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) for exact entrypoints, results, negative cases, data limits and remaining model work. The read-only equity feasibility audit established
+provider access and bounded coverage findings. Core and research library paths now retain source-aware equity
+snapshots in PostgreSQL and replay exact inputs after corrections or removal of mutable ingestion rows. Capture
+identity includes feed, adjustment, timestamp convention and observed security mapping; model features consume
+the same injected replay reader. A session-grid producer now pins complete calendar evidence, aligns retained minute
+observations to regular sessions, marks partial/missing intervals and exposes exact completed-boundary prices.
+DST/early-close and 11:30 references were also exercised on bounded real SPY/QQQ data. A raw-versus-statistical return
+producer now handles explicitly evidenced splits/dividends, retaining action revisions and blocking unsupported or
+unknown point-in-time interpretations. An equity candidate-quality producer now retains per-session defects and
+separates retrospective sample suitability from completed decision-window data readiness. Full study eligibility,
+actual effective-date action coverage and Console/MCP composition remain unqualified. Core library account actions, delayed recorded opens, shared targets/mandates, complete baskets, explicit financing/conditional borrowing, funded terminal treatment, daily accounts and charged counterfactuals now have independent numerical and PostgreSQL evidence. Executable labels and immutable supplied-forecast replay are implemented in research services.
+
+| Requirement | Reusable foundation | Remaining programme capability or evidence |
+| --- | --- | --- |
+| Equity data fitness | Source-aware retained captures, minute-derived session grids and completed-boundary references, action-aware statistical returns, and explicit candidate exclusions; bounded real SPY/QQQ checks | Qualify the complete cohort/window, effective-date action coverage and historical knowledge; apply each study's declared eligibility and modelling conventions. Library producer evidence is not full study or Console qualification. |
+| Information and execution timing | Completed-information replay, cutoff-bound history, exact delayed recorded-open fills and matching executable labels with outcome maturity | Apply the declared clocks/eligibility to each study; qualify actual provider corrections and historical data availability. No historical quote or venue-fill guarantee. |
+| Strategy and risk construction | Typed strategy/risk specifications, content-addressed implementation admission, isolated validation and maintained implementations | A human workflow to author/edit programme model and risk behaviour, inspect intended behaviour, and revise it; selecting admitted catalogue entries alone does not satisfy construction. |
+| One shared equity account | Complete snapshots; net target/attribution and aggregate mandates; complete baskets; action, cash and conditional short economics; funded exits, daily accounts and actual charged baselines; independent ledger/restart qualification | Supply and qualify study-specific action/rate/borrow evidence and mandates. Conditional simulated borrowing is not historical deployability; payable-date settlement, forced liquidation and venue partial fills remain unsupported. |
+| E1–E8 models and allocators | Indicators, executable labels, immutable supplied forecast replay, prediction contracts, optional model loading and parameter-optimisation primitives | Programme-specific fitting, forecast calibration, pairs/factor residual models, covariance estimators, constrained and cost-aware solvers and their numerical qualification are absent as complete programme producers. |
+| Research design and robustness | Immutable protocols, held-out-data authority, durable jobs, optimisation-specific audits and bounded review contracts | Programme-wide date partitions and label purging, complete trial history, general policy reruns, estimation/parameter/concentration challenges, equity daily-return uncertainty and the required forecast/allocation diagnostics are not delivered as an integrated workflow. Fixed-path fee arithmetic is not a policy stress rerun. |
+| Human research workspace | Hypotheses, exact candidates, prospective approval, durable execution, run review, risk traces, saved comparisons and human decisions | The candidate path supports one symbol, one Data requirement and one exploratory run. It has no programme study, forecast/allocator authoring or batch-robustness workspace; review does not yet explain the complete forecast-to-weight-to-account chain. |
+
+The existing stationary-bootstrap inference design is specifically a paired UTC-crypto daily-return profile; its
+producer is not implemented. It must not be relabelled as qualified equity-calendar inference or used to imply that
+forecast-error and allocator-risk claims are covered. Existing market calendar utilities, generic portfolio mechanics
+and prediction interfaces likewise remain useful without being counted as complete programme implementations.
+
+The 15 October authenticated data audit found no programme-cohort bars in the local operator database, but retrieved
+1,251,487 SIP minute bars for SPY/QQQ across the frozen 2023–2025 window and daily bars for all 38 selected instruments
+on all 752 exchange sessions. Current asset identities, adjusted-price access and retrospective action records were
+available. E1 is the first feasible acquisition route; E2 need not be substituted merely because minute history was
+previously unknown. Exact eligibility, source-aware retention, session construction and corporate-action accounting
+remain unqualified; portfolio intraday coverage was not fully certified. Detailed independent E1–E8 dispositions and
+cohort limitations are in the [research data guide](../src/trader_research/docs/data.md#equity-feasibility-scope).
+Long-short results remain conditional research scenarios when borrow and margin assumptions lack historical evidence.
+No profitability or deployability claim follows from implementing the programme. A reproducible rejection can satisfy
+the product outcome when the workflow and evidence are complete.
+
+## Human research entry boundary
+
+The manual Console campaign starts with prepared Data qualification and admitted implementation artifacts. It proves
+the bounded question, candidate, approval, execution and decision chain after those prerequisites exist; it does not
+prove an independent user can start with stored market data and reach a decision. The data screen currently consumes
+manifest/quality references produced elsewhere. Maintained backtest authoring currently asks for implementation-lineage
+JSON, while candidate discovery consumes already-admitted implementations. These are user-entry gaps, despite the
+underlying services and consumer contracts being implemented.
+The candidate proposal form supports fixed commission and slippage, but not the notional fee rate used in the real
+BTC experiment. Reproducing that experiment through this path also requires carrying the same cost model through
+proposal, approval and execution.
+
+A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
+That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
+navigation and the entire existing-data-to-decision browser journey require their own acceptance evidence. The target
+manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
+JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
+when manual execution and review succeed. Notion owns the remaining atomic work and acceptance status.
 
 ## How To Read Capability State
 
@@ -1119,3 +1201,100 @@ trading and live trading. This evidence does not apply to the model-backed repla
 - Supported procedures: [Research Workflows](workflows/research.md)
 - Configuration and qualification: [Research And Agent Operations](workflows/research_operations.md)
 - Historical linear tracker: [deprecated tracker](../plans/mcp_trading_research_tools_plan.md)
+
+## Equity research library capabilities
+
+### Equity account action and recovery baseline
+
+The Python backtest path now accepts a raw-capture-bound action policy for USD splits and signed distributions booked
+at effectiveness. Long/short actual-runner oracles reconcile cost basis, cash and final NAV; PostgreSQL tests exercise
+rollback and fresh-process reconstruction. Complete account snapshots replace historical per-symbol recovery, so
+closed holdings do not reappear and same-time changes have deterministic order. Unidentified legacy rows remain
+audit-only until an explicit complete account is published. This supports E2/E4–E8 account policies and reliable
+reopening for all funded E1–E8 studies. It does not complete financing/borrow, matched benchmarks, experiment development or a Console research journey.
+
+### Delayed recorded-open execution baseline
+
+The public Python runner now supports pending market orders with full-minute, full-intervening-hour and separately
+labelled optimistic open policies. Longer delay selects different real retained opens; missing/zero-activity targets
+reject rather than carrying a price. Executable label producers can call the same selector. Actual fill/account
+publication is atomic and a fresh PostgreSQL process recovers the exact fill, policy and cash/holdings. This enables
+execution-delay sensitivity for all economic E1–E8 policies; E3's purely descriptive response does not require it.
+The capability is not a venue-liquidity model, a pending-strategy restart feature, a matched financed benchmark or
+Console policy authoring. Nonzero timestamp-only backtest latency is no longer supported.
+
+### Shared-account target netting baseline
+
+The maintained Python target strategy now nets supplied absolute share contributions at stable-security level, then
+subtracts actual holdings once. Overlapping pair legs produce one aggregate exposure and fee-bearing trade per
+security. Desired, surviving and internally offset contributions are retained before risk; pending orders block
+duplicate target submissions. A four-leg account oracle yields A6/B-5/C3 with three fees, and PostgreSQL restart
+recovers the account and attribution. This supports E4–E8 composition without implementing their estimators or
+optimizers. Separate implemented services supply portfolio constraints, complete-basket admission and financing/borrow;
+actual per-signal realised P&L attribution remains outside the target-attribution contract. The adapter is a Python extension, not a new Console catalogue profile or MCP command.
+
+### Explicit cash-financing baseline
+
+The Python recorded-open runner now accepts a fully declared, source-identified cash/borrowing rate schedule with
+coverage, effective-annual ACT/365 accrual and immediate settlement. Idle days accrue; actual trades/actions change
+the interest base at their execution/effective time; changing decision frequency leaves growth unchanged. Policy,
+charges and complete account snapshots survive PostgreSQL restart, and rollback/retry tests prevent partial or
+double charges. This supports cash economics for funded E1–E8 policies, excluding purely descriptive E3. The initial
+cash policy rejects short holdings unless the explicit short-account policy is supplied. Funded denominators, session
+daily evidence and charged baselines are implemented separately below; Console authoring remains open.
+
+
+Aggregate target mandate validation is implemented for supplied E4–E8 portfolios: NAV-based gross/net/name/sector/beta
+checks, signed cash, unchanged outside holdings, timed model coverage and explicit whole-book rejection. The normal
+target strategy persists complete assessment evidence before order emission. This does not qualify execution-time
+basket feasibility, borrow economics or any scientific E4–E8 strategy.
+
+Funded initial-capital and terminal-position handling is implemented through explicit Python `TerminalPositionPolicy`.
+Pre-entry NAV remains the return denominator; declared end-open liquidation includes all remaining quantities/costs,
+missing exits fail or retain all, already-flat accounts avoid duplicate costs, and PostgreSQL recovery/rollback retain
+the boundary evidence. This supports funded E1–E8 policies, not a daily-return/matched-benchmark or Console qualification.
+
+Common daily account evidence is implemented as a Python post-replay producer over actual complete account
+snapshots, the exact raw capture, a complete exchange calendar and retained cash-rate/terminal policies. It keeps
+same-clock NAV, adjacent net returns, stale/zero/early-close exclusions, initial capital and terminal charge stubs.
+Cash-only DST/weekend and held-account numerical oracles plus fresh PostgreSQL reread qualify this long-only slice.
+Short-account daily evidence now requires exact charged boundaries and the retained conditional-loan policy; matched
+baselines are implemented below. Research statistics and Console publication remain separate gates.
+
+Complete research rebalance baskets now validate original leg membership after ordinary risk, require every exact
+recorded execution reference, recheck the supplied aggregate mandate with actual prices/costs, and publish all fills
+or reject all with retained reasons. Corporate-action cancellation affects the whole pending basket; PostgreSQL
+restart and rollback qualify atomic local publication. This supports E4–E8 portfolio mechanics and does not establish
+live venue atomicity or any profitable research model. Short baskets additionally require the explicit loan policy.
+
+Conditional short-account economics is implemented with explicit available-share/rate/source evidence, a declared
+cash-secured collateral ratio, zero collateral interest and continuous simple ACT/365 loan charges. Actual-runner
+fixtures reject unavailable/unfunded shorts, constrain spending of proceeds, reconcile one-day fees and split/dividend
+liabilities, and recover charges/accounts in PostgreSQL with rollback/retry protection. Exact-boundary daily short
+observations retain the conditional policy. This supports short research variants, not historical broker deployability,
+portfolio-margin simulation, automated margin liquidation or a scientific E1–E8 result.
+
+
+Executable label library services now derive source-pinned decision/entry/exit outcomes using the actual recorded-open
+selector and account split/dividend rules. They retain gross returns, horizons, exclusions and completion-based maturity;
+PostgreSQL reread checks identity. E1's delayed final-session window and E2/E4–E8 daily/multi-period windows are supported;
+E3 descriptive returns remain separately typed. No fitted forecast, net performance or Console label editor is implied.
+
+
+Supplied forecast retention/replay now pins values, executable windows, availability, estimator revision and input/risk
+identity, returning existing core prediction batches for exact consumer requests. Two deterministic policy consumers
+are verified against identical retained inputs across PostgreSQL restart. This enables E5→E6/E8 policy comparisons
+and reusable E1/E7 forecast studies; it does not deliver calibrated research models or new Console authoring.
+
+
+Matched-account library replay now executes reference/cash/passive/supplied-exposure policies with common raw inputs,
+funding, costs, delayed complete-basket execution, financing, actions, mandate and daily valuation. It retains actual
+trades/curves and excludes incompatible or mandate-inadmissible comparisons. This enables E1–E8 economic controls;
+E3 matched non-event selection and all fitted causal/forecast/allocator models remain programme work. No Console
+comparison-authoring surface or scientific performance claim is delivered by these engineering fixtures.
+
+
+Independent account qualification now checks eleven manual long/short/action/netting/rebalance/rejection/gap/financing/
+liquidation examples using a separate Decimal ledger reconstruction. Actual PostgreSQL journals and snapshots are
+reopened in a fresh process, with deterministic reexecution checked against economic identities. This supplies an
+accounting foundation for E1–E8; it does not qualify their estimators, full historical datasets or Console workflows.

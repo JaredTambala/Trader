@@ -18,9 +18,20 @@ POSTGRES_EVENT_TABLES: Final[frozenset[str]] = frozenset(
         "prediction_events",
         "order_events",
         "fill_events",
+        "account_action_events",
+        "rebalance_plans",
+        "cash_financing_policies",
+        "cash_accrual_events",
+        "backtest_account_boundaries",
+        "daily_account_series",
+        "matched_account_comparisons",
+        "rebalance_executions",
+        "short_borrow_policies",
+        "borrow_charge_events",
         "risk_compositions",
         "risk_decisions",
         "position_snapshots",
+        "portfolio_snapshots",
         "config_kv",
         "metrics_snapshots",
         "experiments",
@@ -33,6 +44,64 @@ BAR_EVENT_TABLES: Final[frozenset[str]] = frozenset({"stock_bar_events", "crypto
 
 # Idempotent schema creation and migration statements for the event store.
 POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
+    """CREATE TABLE IF NOT EXISTS matched_account_comparisons (
+        comparison_id TEXT PRIMARY KEY, payload JSONB NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS short_borrow_policies (
+        run_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, policy JSONB NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS borrow_charge_events (
+        event_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+        start_at TIMESTAMPTZ NOT NULL, end_at TIMESTAMPTZ NOT NULL,
+        cash_before DOUBLE PRECISION NOT NULL, cash_after DOUBLE PRECISION NOT NULL,
+        borrow_fee DOUBLE PRECISION NOT NULL, collateral DOUBLE PRECISION NOT NULL, evidence JSONB NOT NULL,
+        UNIQUE (run_id,start_at,end_at)
+    )""",
+    """CREATE TABLE IF NOT EXISTS rebalance_executions (
+        run_id TEXT NOT NULL, cycle_id TEXT NOT NULL, plan_id TEXT, execution_at TIMESTAMPTZ NOT NULL,
+        outcome TEXT NOT NULL, evidence JSONB NOT NULL, PRIMARY KEY (run_id, cycle_id)
+    )""",
+    """CREATE TABLE IF NOT EXISTS daily_account_series (
+        series_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, payload JSONB NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS backtest_account_boundaries (
+        run_id TEXT NOT NULL, kind TEXT NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, evidence JSONB NOT NULL,
+        PRIMARY KEY (run_id, kind)
+    )""",
+    """CREATE TABLE IF NOT EXISTS cash_financing_policies (
+        run_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, policy JSONB NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS cash_accrual_events (
+        event_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+        start_at TIMESTAMPTZ NOT NULL, end_at TIMESTAMPTZ NOT NULL,
+        cash_before DOUBLE PRECISION NOT NULL, cash_after DOUBLE PRECISION NOT NULL,
+        amount DOUBLE PRECISION NOT NULL, kind TEXT NOT NULL,
+        UNIQUE (run_id, start_at, end_at)
+    )""",
+    """CREATE TABLE IF NOT EXISTS rebalance_plans (
+        run_id TEXT NOT NULL, cycle_id TEXT NOT NULL, plan_id TEXT NOT NULL,
+        decision_at TIMESTAMPTZ NOT NULL, netting_policy TEXT NOT NULL, plan JSONB NOT NULL,
+        PRIMARY KEY (run_id, cycle_id)
+    )""",
+            """CREATE TABLE IF NOT EXISTS portfolio_snapshots (
+                snapshot_id TEXT PRIMARY KEY, snapshot_sequence BIGSERIAL UNIQUE,
+                asof_ts TIMESTAMPTZ NOT NULL, position_count INTEGER NOT NULL CHECK (position_count >= 0),
+                cash_balance DOUBLE PRECISION NOT NULL, run_id TEXT, cycle_id TEXT, session_id TEXT
+            )""",
+
+            """CREATE TABLE IF NOT EXISTS account_action_events (
+                event_id TEXT PRIMARY KEY,
+                run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+                snapshot_id TEXT NOT NULL, evidence_id TEXT NOT NULL,
+                action_id TEXT NOT NULL, symbol TEXT NOT NULL, security_id TEXT NOT NULL,
+                effective_at TIMESTAMPTZ NOT NULL, kind TEXT NOT NULL, value DOUBLE PRECISION NOT NULL,
+                cash_timing TEXT NOT NULL,
+                qty_before DOUBLE PRECISION NOT NULL, qty_after DOUBLE PRECISION NOT NULL,
+                avg_price_before DOUBLE PRECISION, avg_price_after DOUBLE PRECISION,
+                cash_before DOUBLE PRECISION NOT NULL, cash_after DOUBLE PRECISION NOT NULL,
+                cash_delta DOUBLE PRECISION NOT NULL,
+                UNIQUE (run_id, action_id)
+            )""",
             """
             CREATE TABLE IF NOT EXISTS runs (
                 run_id TEXT PRIMARY KEY,
@@ -394,6 +463,8 @@ POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
                 cycle_id TEXT
             )
             """,
+            """ALTER TABLE position_snapshots ADD COLUMN IF NOT EXISTS snapshot_id TEXT""",
+            """CREATE INDEX IF NOT EXISTS position_snapshots_snapshot_id_idx ON position_snapshots(snapshot_id)""",
             """
             CREATE TABLE IF NOT EXISTS config_kv (
                 key TEXT PRIMARY KEY,

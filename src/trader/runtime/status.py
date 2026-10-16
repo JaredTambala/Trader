@@ -179,40 +179,23 @@ def latest_market_data_status(event_store: EventStore, config: Config, *, now: d
 
 
 def latest_portfolio_status(event_store: EventStore) -> dict[str, Any]:
-    """Return latest cash and one latest position snapshot per symbol.
-
-    Position rows are de-duplicated by symbol using the latest snapshot
-    timestamp, while cash comes from the newest snapshot row overall.
-    """
-    rows = _fetch_all(
-        event_store,
-        """
-        SELECT symbol, qty, avg_price, cash_balance, asof_ts
-        FROM (
-            SELECT
-                symbol,
-                qty,
-                avg_price,
-                cash_balance,
-                asof_ts,
-                ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY asof_ts DESC) AS rn
-            FROM position_snapshots
-            WHERE symbol IS NOT NULL
-        ) ranked
-        WHERE rn = 1
-        ORDER BY symbol
-        """,
-    )
-    cash_rows = _fetch_all(
-        event_store,
-        """
-        SELECT cash_balance, asof_ts
-        FROM position_snapshots
-        ORDER BY asof_ts DESC
-        LIMIT 1
-        """,
-    )
-    return build_portfolio_status(position_rows=rows, cash_rows=cash_rows)
+    """Return cash and holdings from the newest identified complete snapshot."""
+    rows = _fetch_all(event_store, """
+        WITH latest AS (
+            SELECT * FROM portfolio_snapshots
+            ORDER BY asof_ts DESC, snapshot_sequence DESC LIMIT 1
+        )
+        SELECT position.symbol, position.qty, position.avg_price,
+               latest.cash_balance, latest.asof_ts, latest.position_count
+        FROM latest LEFT JOIN position_snapshots AS position
+          ON position.snapshot_id = latest.snapshot_id AND position.symbol IS NOT NULL
+        ORDER BY position.symbol
+    """)
+    positions = [row[:5] for row in rows if row[0] is not None]
+    if rows and (len(positions) != rows[0][5] or len({row[0] for row in positions}) != rows[0][5]):
+        raise ValueError("Incomplete portfolio snapshot in runtime status")
+    cash = [(rows[0][3], rows[0][4])] if rows else []
+    return build_portfolio_status(position_rows=positions, cash_rows=cash)
 
 
 def latest_open_orders(

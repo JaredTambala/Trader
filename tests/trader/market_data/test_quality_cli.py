@@ -16,7 +16,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from trader.market_data.quality_cli import (
+from trader.market_data.quality.cli import (
     data_quality_cli_envelope,
     render_data_quality_cli_json,
 )

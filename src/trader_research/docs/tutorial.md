@@ -149,3 +149,48 @@ The Console offers reject or bounded refine on that basis and reopens the exact 
 positive review fixture or paper authority is required or implied. The executable full-stack example is
 `tests/cross_package/workflows/test_console_manual_research_journey.py`; it uses real admission/Data producers and
 market bars as initial ingredients, while the browser creates every human research artifact.
+
+## Preserve the qualified observations
+
+When creating Data evidence for a retained equity study, supply an explicitly sourced `EquitySnapshot` and installed `PostgresEquitySnapshotStore` to `create_data_research_snapshot`. The capture must match the inventory/quality observations. Use the resulting canonical manifest and quality references in the normal backtest specification, then inject the same repository into `run_backtest_specification`. Subsequent executions read the retained inputs even after ingestion corrections. Console/MCP dependency wiring and programme-specific qualification are separate capabilities.
+
+## Derive the session observations
+
+With a retained minute snapshot, normalize the complete calendar response and call `create_session_observation_grid`. Reload the returned grid ID before downstream use. Inspect complete, missing and partial interval counts; do not equate successful capture with sufficient research coverage. Use the exact boundary lookup on the core grid for the shared 11:30 clock, and retain early-close or missing-minute exclusions in the experiment's later eligibility report.
+
+## Retain action evidence with the statistical result
+
+Use `create_equity_return_series` after validating raw input and effective-date action coverage. Read the returned raw close, share multiplier, cash amount and statistical index around each action, then reload the artifact. Keep unsupported action types and missing historical knowledge as named blockers. A retained statistical series does not replace the separate raw capture used by backtests or the separate effective-time account ledger; payable-date settlement remains unsupported.
+
+## Keep the exclusion record
+
+Before accepting a source capture, create and reload its equity observation-quality report. Inspect per-session findings and decision-window age against the study's declared policy. Preserve excluded inputs and reasons when selecting an eligible sample. Do not discard failed quality trials or infer earlier decision permission from an eventually complete chart.
+
+## Define what a forecast is allowed to earn
+
+Before fitting E1, declare its 15:30 decision and 15:59 exit, select full-minute entry delay and derive the executable
+labels. Inspect the actual 15:31 entry, the 28-minute horizon, excluded windows and completion-based maturity clock.
+For daily studies, supply the next session's matching execution clock explicitly; do not approximate exchange sessions
+with 24-hour offsets. Retain and reload the series, then use only matured labels on the allowed side of a temporal
+split. Compare a fitted forecast through the actual funded account separately. The numerical and replay example is
+`tests/trader_research/data/test_executable_labels.py`; PostgreSQL restart and tamper detection are exercised by
+`tests/trader_research/data/test_executable_labels_postgres.py`.
+
+## Compare policies on one forecast stream
+
+Supply explicitly labelled known-answer forecasts first. Retain their exact sequence ID, then load that ID independently
+for each policy. At each decision construct `ForecastReplayRequest` with the expected windows, input/risk identities,
+execution policy and return semantics. Compare the consumed batch values before interpreting differences between target
+policies. Never replace missing dates with the nearest forecast or silently change horizon. The executable example in
+`tests/trader_research/experiments/test_supplied_forecasts.py` sends the same +1%/+2% forecasts to proportional and capped
+target rules, yielding different targets without changing inputs. The PostgreSQL companion repeats both consumers in a
+fresh process. These fixtures establish replay behavior, not estimator accuracy or research results.
+
+## Move from platform evidence to a scientific experiment
+
+The core [E1–E8 extension matrix](../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) links
+completed data/label/forecast services to actual account replay and states the missing per-study model/data work.
+Use its retained source and artifact examples to build the experiment producer. For E1/E5, fit only on matured labels
+within the declared temporal partition. For E6/E8, pin the forecast sequence across policy comparisons. For E3, retain
+descriptive event responses without inventing forecast or trading claims. Scientific acceptance still needs the
+programme's nulls, dependence-aware uncertainty, full trial history and robustness reruns.

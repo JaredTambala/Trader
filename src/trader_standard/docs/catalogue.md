@@ -18,6 +18,7 @@ and Bollinger-bandwidth/moving-average actions. `SimpleBarsSignalGenerator` read
 ## Strategies and policies
 
 - `NoOpStrategy`: deliberately emits no orders.
+- `TargetRebalanceStrategy`: nets supplied absolute targets and retains contributor evidence before ordinary risk/execution; Python composition only.
 - `RandomStrategy`: seeded probabilistic test behavior; not a research baseline.
 - `ToggleUnitStrategy`: deterministic alternating exposure for runtime and accounting tests.
 - `SimpleStrategy`: maps a primary scalar signal to fixed-quantity orders.
@@ -45,3 +46,12 @@ The Console's maintained backtest catalogue is the explicit resolver boundary fo
 publishes typed parameter bounds, supported data shapes, lookback/evidence requirements, and risk manager reason
 codes, then normalizes a draft into a deterministic definition fingerprint during preflight. Callers cannot resolve
 arbitrary Python import paths through this catalogue.
+
+
+`TargetRebalanceStrategy` can bind a supplied `PortfolioMandate` and `ExposureInputs` provider. It retains whole-book
+acceptance or rejection and suppresses all candidate legs for a rejected assessment. It is not a portfolio optimizer.
+
+
+Cash and passive controls: `cash_targets` requests a flat security book; `PassiveTargets` sizes a single declared long
+allocation from completed prices and then preserves actual holdings. Both compose with `TargetRebalanceStrategy` and
+the core funded matched-account workflow. They contain no estimator or frictionless performance calculation.

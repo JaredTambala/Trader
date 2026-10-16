@@ -48,3 +48,21 @@ variables and local Docker setup.
 Wrong root/section shapes, invalid symbol shapes, and invalid scalar conversions fail during loading or normalization.
 Runtime code may therefore assume the `Config` fields have stable Python types. Provider availability and credentials
 are separate startup checks; syntactically valid configuration does not prove an external dependency is reachable.
+
+## Research cash financing is an explicit Python input
+
+`BacktestRunner(cash_financing=CashFinancingPolicy(...))` accepts explicit rate evidence, coverage, accrual and
+settlement conventions. Supply both cash and borrowing rates, even for a zero-rate scenario, plus explicit initial
+cash and chronological recorded-open execution. No YAML/environment default silently enables a zero-rate financed
+account. The current policy uses effective annual rates over actual elapsed seconds with a 365-day year and
+immediate settlement. Rate points need source references and availability no later than effectiveness. This input
+is not yet exposed through Console/MCP specification adapters. See [Usage](usage.md) and
+[Broker and Portfolio](broker_and_portfolio.md#explicit-cash-interest-and-financing).
+
+## Conditional borrowing is explicit policy input
+
+`BacktestRunner(short_borrow_policy=ShortBorrowPolicy(...))` requires raw retained inputs, an explicit cash-financing
+policy and funded terminal policy. There is no implicit YAML/environment borrow availability, collateral ratio or
+loan rate. Supply source/knowledge times, bounded available shares, explicit rates, reserve ratio and mark age.
+Choose `simple_actual_365_continuous` fees and zero collateral interest explicitly. The current cash-secured model
+rejects spending reserved short proceeds; see [the account convention](broker_and_portfolio.md#conditional-stock-borrowing-and-collateral).

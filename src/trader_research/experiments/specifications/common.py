@@ -121,6 +121,18 @@ def normalized_dataset_manifest(payload: Mapping[str, Any]) -> dict[str, Any]:
     if manifest.get("source_filter") not in {None, ""}:
         raise ValueError("dataset_manifest.source_filter is not supported by canonical backtests")
     replay_identity = manifest.get("replay_data_identity")
+    retained_id = manifest.get("equity_snapshot_id")
+    if retained_id is not None:
+        from trader.market_data.equity.snapshots import EquitySnapshotSource
+
+        if asset_class != "stocks" or not str(retained_id).startswith("equity-snapshot-v1:"):
+            raise ValueError("dataset_manifest.equity_snapshot_id must identify an equity capture")
+        source = manifest.get("equity_snapshot_source")
+        if not isinstance(source, Mapping):
+            raise ValueError("dataset_manifest.equity_snapshot_source is required")
+        EquitySnapshotSource.from_dict(source)
+        if replay_identity is None:
+            raise ValueError("Retained equity inputs require qualified replay identity")
     if replay_identity is not None:
         if not isinstance(replay_identity, Mapping):
             raise ValueError("dataset_manifest.replay_data_identity must be an object")
@@ -203,8 +215,10 @@ def normalize_assumptions(payload: Mapping[str, Any] | None) -> dict[str, Any]:
         for field in fields:
             if field in section_payload and number(section_payload[field], f"assumptions.{section_name}.{field}") < 0:
                 raise ValueError(f"assumptions.{section_name}.{field} must be non-negative")
-    if "latency_ms" in assumptions and number(assumptions["latency_ms"], "assumptions.latency_ms") < 0:
-        raise ValueError("assumptions.latency_ms must be non-negative")
+    if assumptions.get("fill_model", "full_fill") != "full_fill":
+        raise ValueError("Unsupported fill_model; delayed recorded-open policies require an explicit core execution policy")
+    if "latency_ms" in assumptions and number(assumptions["latency_ms"], "assumptions.latency_ms") != 0:
+        raise ValueError("assumptions.latency_ms must be zero; timestamp offsets do not select delayed prices")
     return assumptions
 
 

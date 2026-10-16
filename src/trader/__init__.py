@@ -8,7 +8,7 @@ responsibility under subpackages such as ``broker``, ``event_store``,
 
 from .broker import AlpacaPaperBroker, Broker, InternalPaperBroker, NoOpBroker
 from .config import Config, build_config, load_yaml_config, resolve_log_level
-from .market_data.alpaca import AlpacaMarketDataSource
+from trader.market_data.ingestion.alpaca import AlpacaMarketDataSource
 from .event_store import EventStore, NoOpEventStore, PostgresEventStore
 from .identifiers import (
     deterministic_client_order_id,
@@ -25,7 +25,7 @@ from .market_data import (
     StockBarEvent,
     StaticMarketDataSource,
 )
-from .market_data.backfill import MarketDataBackfillRunner
+from trader.market_data.ingestion.backfill import MarketDataBackfillRunner
 from .backtest import (
     BacktestAssumptions,
     BacktestResult,
@@ -44,7 +44,7 @@ from .backtest import (
 from .indicators import Indicator, IndicatorObservation
 from .portfolio import Portfolio, PortfolioSnapshot, Position
 from .risk import RiskContext, RiskManager, RiskPipeline
-from .market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from .signal_generators import SignalGenerator
 from .signals import Bar, Signal
 from .strategies import Strategy
@@ -112,7 +112,7 @@ __all__ = [
 def __getattr__(name: str) -> object:
     """Load the optional live-stream adapter only when explicitly requested."""
     if name == "MarketDataStreamRunner":
-        from .market_data.stream import MarketDataStreamRunner
+        from trader.market_data.ingestion.stream import MarketDataStreamRunner
 
         return MarketDataStreamRunner
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

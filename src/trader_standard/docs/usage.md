@@ -52,3 +52,67 @@ cover normal orders, no trades and risk blocks; additional declared core-pipelin
 ordered early rejection. Those fixtures do not add selectable catalogue profiles. Internal broker rejection remains
 a distinct outcome. The separate manual Research campaign admits a wrapper around the maintained Bollinger factory,
 then creates the human question/candidate/proposal/approval through the UI before executing it.
+
+## Prediction features during retained replay
+
+`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
+`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
+execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
+history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. Completed-bar availability is enforced; each programme must still apply its session eligibility policy.
+
+The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
+PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
+signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
+
+Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
+bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
+labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
+why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
+training labels and arbitrary custom data access remain outside this runtime guarantee.
+
+## Supply a target book through the normal strategy interface
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_standard.strategies import TargetRebalanceStrategy
+>>> from trader.portfolio.targets import TargetContribution
+>>> strategy = TargetRebalanceStrategy(provider_id="fixed-pairs-v1", securities={"security-A": "A"},
+...     producer=lambda context: (TargetContribution("pair-1", "security-A", 10), TargetContribution("pair-2", "security-A", -4)))
+>>> strategy.decision_scope
+'universe_snapshot'
+>>> strategy.strategy_info.parameters["provider_id"]
+'fixed-pairs-v1'
+```
+
+Inject this strategy into `BacktestRunner`; supply matching symbols, ordinary risk, synchronous signal/order logging
+and the desired recorded-open execution policy. The producer receives `TargetContext.account` and
+`TargetContext.recent_bar_reader` at `decision_at`. It must supply all current contributions for its declared book;
+omissions flatten that security. This adapter does not fit a model or reserve an independently funded account for
+individual ideas. The executable full replay and persistence examples are
+`tests/trader/portfolio/test_target_netting.py` and `tests/trader/portfolio/test_target_netting_postgres.py`.
+
+## Supplied mandate checks
+
+Pass `mandate=PortfolioMandate(...)` and `exposure_provider=lambda context: ExposureInputs(...)` together to
+`TargetRebalanceStrategy`. Supply current marks, sector/beta model, evidence timestamps/source and estimated cost
+reserve. Core [executable usage](../../trader/docs/usage.md#assess-a-supplied-portfolio-mandate) defines the arithmetic.
+`tests/trader/portfolio/test_portfolio_mandate.py` executes accepted and rejected books through the real adapter and
+runner; `test_target_netting_postgres.py` in that directory reopens retained rejection/model evidence. Rejection
+emits no legs and does not resize targets. Subsequent risk changes and incomplete fills remain separate concerns.
+
+## Cash and passive target producers
+
+Import `cash_targets` and `PassiveTargets` from `trader_standard.strategies`. Supply either as the producer of
+`TargetRebalanceStrategy`. Cash returns an empty complete target book, requesting liquidation under the normal account
+rules. `PassiveTargets(securities=..., weights=..., timeframe=...)` sizes one initial long allocation from completed
+prices and funded NAV, then retains actual shares without rebalancing/reinvestment or retrying a rejected offer.
+Weights use stable security IDs, must be nonnegative and sum to at most one. Fees, gaps and mandate rejection are real
+account outcomes; the weight cap alone does not guarantee execution feasibility. Fresh instances are required per run.
+The executable check is `uv run pytest tests/trader_standard/strategies/test_baseline_targets.py -q`; the full paired
+account example is `tests/trader/backtest/test_matched_accounts.py`.
+
+
+For integrated target-adapter examples, use
+`tests/cross_package/qualification/test_equity_programme_extension_points.py`: E4 nets supplied overlapping pairs;
+E5/E6 consume supplied core prediction batches; E7 uses scheduled ranks and completed statistical inputs; E8 keeps
+producer state and selects only the first planned action. Its marked PostgreSQL case reopens and reexecutes all profiles.

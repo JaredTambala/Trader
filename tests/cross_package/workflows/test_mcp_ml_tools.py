@@ -51,6 +51,7 @@ def test_mcp_model_deployment_to_backtest_evidence_graph(tmp_path: Path) -> None
     registry = InferenceAdapterRegistry((_FixtureAdapter(),))
     event_store = DuckDBEventStore(str(tmp_path / "mcp-model-backtest.duckdb"))
     start = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
+    _record_bar(event_store, "EURUSD", start - timedelta(minutes=2), 100.0)
     _record_bar(event_store, "EURUSD", start - timedelta(minutes=1), 101.0)
     _record_bar(event_store, "EURUSD", start, 100.0)
     _record_bar(event_store, "EURUSD", start + timedelta(minutes=1), 102.0)

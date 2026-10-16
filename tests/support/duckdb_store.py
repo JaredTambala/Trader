@@ -32,10 +32,60 @@ class DuckDBEventStore(EventStore):
 
     def __init__(self, db_path: str) -> None:
         self._connection = duckdb.connect(db_path)
+        # The fixture stores naive UTC timestamps, matching core normalization.
+        self._connection.execute("SET TimeZone = 'UTC'")
         self._ensure_schema()
+        self._transaction_depth = 0
 
     def _ensure_schema(self) -> None:
+        self._connection.execute("CREATE SEQUENCE IF NOT EXISTS portfolio_snapshot_sequence")
         tables = (
+            SchemaTable(name="matched_account_comparisons", create_sql="""CREATE TABLE IF NOT EXISTS matched_account_comparisons (
+                comparison_id TEXT PRIMARY KEY, payload VARCHAR NOT NULL)"""),
+            SchemaTable(name="short_borrow_policies", create_sql="""CREATE TABLE IF NOT EXISTS short_borrow_policies (
+                run_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, policy VARCHAR NOT NULL)"""),
+            SchemaTable(name="borrow_charge_events", create_sql="""CREATE TABLE IF NOT EXISTS borrow_charge_events (
+                event_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+                start_at TIMESTAMP NOT NULL, end_at TIMESTAMP NOT NULL,
+                cash_before DOUBLE NOT NULL, cash_after DOUBLE NOT NULL,
+                borrow_fee DOUBLE NOT NULL, collateral DOUBLE NOT NULL, evidence VARCHAR NOT NULL,
+                UNIQUE (run_id,start_at,end_at))"""),
+            SchemaTable(name="rebalance_executions", create_sql="""CREATE TABLE IF NOT EXISTS rebalance_executions (
+                run_id TEXT NOT NULL, cycle_id TEXT NOT NULL, plan_id TEXT, execution_at TIMESTAMP NOT NULL,
+                outcome TEXT NOT NULL, evidence VARCHAR NOT NULL, PRIMARY KEY (run_id,cycle_id))"""),
+            SchemaTable(name="daily_account_series", create_sql="""CREATE TABLE IF NOT EXISTS daily_account_series (
+                series_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, payload VARCHAR NOT NULL)"""),
+            SchemaTable(name="backtest_account_boundaries", create_sql="""CREATE TABLE IF NOT EXISTS backtest_account_boundaries (
+                run_id TEXT NOT NULL, kind TEXT NOT NULL, occurred_at TIMESTAMP NOT NULL, evidence VARCHAR NOT NULL,
+                PRIMARY KEY (run_id, kind))"""),
+            SchemaTable(name="cash_financing_policies", create_sql="""CREATE TABLE IF NOT EXISTS cash_financing_policies (
+                run_id TEXT PRIMARY KEY, policy_id TEXT NOT NULL, policy VARCHAR NOT NULL)"""),
+            SchemaTable(name="cash_accrual_events", create_sql="""CREATE TABLE IF NOT EXISTS cash_accrual_events (
+                event_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+                start_at TIMESTAMP NOT NULL, end_at TIMESTAMP NOT NULL,
+                cash_before DOUBLE NOT NULL, cash_after DOUBLE NOT NULL, amount DOUBLE NOT NULL, kind TEXT NOT NULL,
+                UNIQUE (run_id, start_at, end_at))"""),
+            SchemaTable(name="rebalance_plans", create_sql="""CREATE TABLE IF NOT EXISTS rebalance_plans (
+                run_id TEXT NOT NULL, cycle_id TEXT NOT NULL, plan_id TEXT NOT NULL,
+                decision_at TIMESTAMP NOT NULL, netting_policy TEXT NOT NULL, plan VARCHAR NOT NULL,
+                PRIMARY KEY (run_id, cycle_id))"""),
+            SchemaTable(name="portfolio_snapshots", create_sql="""CREATE TABLE IF NOT EXISTS portfolio_snapshots (
+                snapshot_id TEXT PRIMARY KEY, snapshot_sequence BIGINT DEFAULT nextval('portfolio_snapshot_sequence'),
+                asof_ts TIMESTAMP NOT NULL, position_count INTEGER NOT NULL, cash_balance DOUBLE NOT NULL,
+                run_id TEXT, cycle_id TEXT, session_id TEXT)"""),
+            SchemaTable(name="account_action_events", create_sql="""CREATE TABLE IF NOT EXISTS account_action_events (
+                event_id TEXT PRIMARY KEY,
+                run_id TEXT NOT NULL, policy_id TEXT NOT NULL,
+                snapshot_id TEXT NOT NULL, evidence_id TEXT NOT NULL,
+                action_id TEXT NOT NULL, symbol TEXT NOT NULL, security_id TEXT NOT NULL,
+                effective_at TIMESTAMP NOT NULL, kind TEXT NOT NULL, value DOUBLE PRECISION NOT NULL,
+                cash_timing TEXT NOT NULL,
+                qty_before DOUBLE PRECISION NOT NULL, qty_after DOUBLE PRECISION NOT NULL,
+                avg_price_before DOUBLE PRECISION, avg_price_after DOUBLE PRECISION,
+                cash_before DOUBLE PRECISION NOT NULL, cash_after DOUBLE PRECISION NOT NULL,
+                cash_delta DOUBLE PRECISION NOT NULL,
+                UNIQUE (run_id, action_id)
+            )"""),
             SchemaTable(
                 name="runs",
                 create_sql="""
@@ -313,6 +363,7 @@ class DuckDBEventStore(EventStore):
                 name="position_snapshots",
                 create_sql="""
                 CREATE TABLE IF NOT EXISTS position_snapshots (
+                    snapshot_id TEXT,
                     asof_ts TIMESTAMP,
                     symbol TEXT,
                     qty DOUBLE,
@@ -387,6 +438,10 @@ class DuckDBEventStore(EventStore):
             """
         )
 
+    def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
+        """Exercise synchronous ledger/snapshot transactions in the SQL fixture."""
+        return all(event_type in {"account_action_events", "position_snapshots", "portfolio_snapshots", "order_events", "fill_events", "rebalance_plans", "cash_financing_policies", "cash_accrual_events", "backtest_account_boundaries", "daily_account_series", "matched_account_comparisons", "rebalance_executions", "short_borrow_policies", "borrow_charge_events"} for event_type in event_types)
+
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         if event_type not in {
             "runs",
@@ -398,7 +453,17 @@ class DuckDBEventStore(EventStore):
             "prediction_events",
             "order_events",
             "fill_events",
+            "account_action_events",
+            "rebalance_plans",
+            "cash_financing_policies",
+            "cash_accrual_events",
+            "backtest_account_boundaries",
+            "daily_account_series", "matched_account_comparisons",
+            "rebalance_executions",
+            "short_borrow_policies",
+            "borrow_charge_events",
             "position_snapshots",
+            "portfolio_snapshots",
             "config_kv",
             "metrics_snapshots",
             "trading_sessions",
@@ -921,7 +986,21 @@ class DuckDBEventStore(EventStore):
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        yield
+        """Commit grouped fixture writes together and roll back on failure."""
+        outer = self._transaction_depth == 0
+        if outer:
+            self._connection.execute("BEGIN TRANSACTION")
+        self._transaction_depth += 1
+        try:
+            yield
+            if outer:
+                self._connection.execute("COMMIT")
+        except Exception:
+            if outer:
+                self._connection.execute("ROLLBACK")
+            raise
+        finally:
+            self._transaction_depth -= 1
 
     def connection(self) -> "DuckDBConnectionAdapter":
         return DuckDBConnectionAdapter(self._connection)

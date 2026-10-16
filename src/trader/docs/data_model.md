@@ -53,3 +53,84 @@ trading_sessions (session_id PK)
   idempotency key. It is a request/audit ledger, not a broker order table.
 
 For current column definitions and query examples, use [schema.md](schema.md).
+
+## Retained equity inputs
+
+An `EquitySnapshot` owns a normalized, sorted tuple of `BarRecord` observations and explicit `EquitySnapshotSource` provenance. Prices must be positive and finite, volume nonnegative, OHLC consistent, and symbol/timeframe/provider/window membership exact. Duplicate symbol/timestamp rows are rejected. The declared security mapping supports up to 64 securities; it is an observed identity mapping, not a point-in-time universe claim. Capture identity binds provenance and observations.
+
+## Session observations
+
+`ExchangeCalendar` records an explicit complete calendar range and immutable `ExchangeSession` boundaries. `SessionObservationGrid` binds it to an equity capture and contains `SessionObservation` values: symbol, local date, UTC interval boundaries/availability, normal-session and partial-interval flags, exact missing-minute timestamps and nullable OHLCV. Missing constituents make all OHLCV fields unavailable. Grid identity hashes both observations and calendar/source evidence.
+
+## Corporate-action evidence and statistical index
+
+`CorporateActionEvidence` contains immutable source/version, effective coverage, stable security IDs and typed `EquityCorporateAction` records. Split values mean new shares per old share; dividend values mean cash per share after a same-instant split. The derived series pins capture/grid/action identities and carries raw close, statistical index, interval total return, share multiplier, cash per initial share and applied action IDs. The initial observation is a base level with no interval return; prior actions are not applied twice to its already observed price.
+
+## Candidate equity quality evidence
+
+`EquityQualityPolicy` pins decision clock, trailing-history requirement, age threshold, normal-session requirement and zero-volume policy. Assessment outputs retain candidate-input identity, declared source/calendar/policy, per-session counts and row-level findings, and separate retrospective sample versus completed-window data-readiness exclusions. Candidate quality identity is not an accepted replay snapshot ID. Strict retention remains responsible for rejecting malformed bars.
+
+## Runtime information clocks
+
+`BarTiming` retains aware UTC `interval_start < interval_end <= available_at` on normalized replay `Bar` values and
+in-memory market events; `ts` remains the original source label. These clocks are included in the replay data identity.
+Retained snapshot rows plus their source convention reconstruct the same clocks after restart. Explicit timing can
+represent delayed arrival for an injected runtime input; it is not evidence of historical provider delay by itself.
+Mutable ingestion tables still store interval-start labels. Their event writer rejects nonstandard explicit timing
+rather than silently discarding it; use retained replay inputs for end-labelled data. No new bar-table columns are
+introduced by this change. Exchange-calendar session observations keep their separate persisted grid representation.
+
+## Account action and complete snapshot identities
+
+`EquityAccountActions` binds effective-date action evidence to an exact raw capture, stable security-to-symbol mapping
+and explicit effective-time distribution cash policy. Statistical total-return series remain modelling observations;
+`account_action_events` records signed share, cost-basis and cash transitions without adding fictitious trades.
+`portfolio_snapshots` identifies a complete resulting account, counts its holdings and orders same-time writes using a
+database sequence. Position rows carry this snapshot ID. Recovery joins one group, including cash-only state, and
+rejects unidentified legacy history or incomplete membership. See [Schema](schema.md) and
+[Broker and Portfolio](broker_and_portfolio.md) for persistence and supported action conventions.
+
+## Rebalance targets and contributor attribution
+
+`TargetContribution` identifies an idea, stable security, absolute signed share target and optional source reference.
+`RebalancePlan` records a decision cutoff, named netting policy, canonically ordered security targets/current holdings/
+deltas and desired/contributed/netted exposure per idea. Its content ID is independent of input order. It retains
+pending-order blockers and zero targets, so absence of an order does not erase the decision. Persisted identity is
+scoped by `(run_id, cycle_id)`; the content ID may be shared by identical plans in different runs. Each derived order
+links back through its existing decision-evidence field. Target attribution must not be presented as realised P&L.
+
+## Cash rate and charge semantics
+
+`CashRatePoint` keeps annual credit/debit rates separate from effective and available timestamps and a source ref.
+`CashFinancingPolicy` names covered bounds, effective-annual ACT/365 compounding and immediate settlement.
+`CashAccrual` contains the interval, cash principal, final balance, signed amount and interest/financing kind.
+Rate changes split accrual; absent coverage is an error. The state is posted into the existing complete cash/holdings
+account rather than a parallel model portfolio. Short-sale cash treatment remains separately gated.
+
+
+The `rebalance_plans.plan` JSON includes nullable `mandate_assessment`. A supplied mandate retains complete limits,
+point-in-time price/sector/beta inputs, cost reserve, source identity, calculated measures and explicit rejection
+codes. Rejected plans remain inspectable even when they produce no order. The assessment is part of plan identity.
+
+Funded replay boundaries are separate from trade P&L: `backtest_account_boundaries` identifies capital before entry
+and the actual terminal policy outcome. Complete account snapshots still own restart holdings/cash; boundary evidence
+owns the denominator and declared handling. Terminal policy also participates in backtest review-scope identity.
+
+Daily account evidence is distinct from the event-time equity curve and descriptive event labels. A series retains
+original funded capital, actual terminal outcome, source capture, calendar/rate/mark/flow conventions, complete
+account snapshot references, accepted marks, excluded sessions, adjacent net returns and separately labelled partial
+periods. Missing marks produce null NAV/returns rather than fabricated zero observations.
+
+Target intent (`rebalance_plans`) and actual complete-basket outcome (`rebalance_executions`) are distinct records.
+The latter binds the real execution clock/prices/costs and assessed final account; rejected outcomes contain no
+fills. The rebalance execution policy participates in review-scope identity so independent-leg and complete-basket
+runs are not silently treated as equivalent.
+
+Conditional short accounts keep trading cash in the ordinary portfolio while explicitly retaining a collateral
+reserve and stock-loan expense ledger. Reserve is not an external cash flow or separate capital contribution. Daily
+short evidence requires an exact charged snapshot and preserves the loan policy's conditional-research classification.
+
+
+Matched economic comparisons retain actual counterfactual execution/account streams in `matched_account_comparisons`.
+The identity covers every policy result, daily observation, scope constraint and pairing. Runtime ledgers remain the
+underlying execution authority; the comparison is immutable derived evidence, not a replacement account state.

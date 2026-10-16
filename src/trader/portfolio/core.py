@@ -64,8 +64,8 @@ class Portfolio:
             asof_ts: Optional upper timestamp bound for backtest-safe reads.
 
         Returns:
-            Portfolio containing the latest position per symbol and latest cash
-            balance at or before `asof_ts`.
+            Portfolio containing cash and holdings from the latest complete account
+            at or before `asof_ts`, ordered deterministically on timestamp ties.
         """
         state = load_latest_portfolio_state(event_store, asof_ts=asof_ts)
         return cls(positions=dict(state.positions), cash_balance=state.cash_balance)

@@ -76,7 +76,7 @@ def test_reader_returns_bounded_latest_first_as_of_window() -> None:
         )
     )
 
-    assert [bar.close for bar in window] == [110.0, 109.0, 108.0, 107.0]
+    assert [bar.close for bar in window] == [109.0, 108.0, 107.0, 106.0]
     assert reader.stats.request_count == 1
     assert reader.stats.query_count == 1
     assert reader.stats.bars_returned == 4

@@ -213,6 +213,7 @@ class PredictionDrivenStrategy(Strategy):
             decision_ts=decision_ts,
             event_store=event_store,
             symbols=symbols,
+            recent_bar_reader=recent_bar_reader,
         )
         inputs = tuple(item for item in decision.strategy_inputs if item.name == self._input_name)
         if not inputs:

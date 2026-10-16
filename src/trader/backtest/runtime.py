@@ -6,7 +6,7 @@ from contextlib import contextmanager
 import logging
 from typing import Iterator
 
-from ..broker import Broker, InternalPaperBroker
+from ..broker import InternalPaperBroker
 from .models import BacktestAssumptions
 from .runtime_planning import (
     _build_backtest_runtime_config,
@@ -27,11 +27,11 @@ __all__ = [
 ]
 
 
-def _build_backtest_broker(assumptions: BacktestAssumptions) -> Broker:
+def _build_backtest_broker(assumptions: BacktestAssumptions) -> InternalPaperBroker:
     """Create a deterministic internal broker for backtest execution."""
     return InternalPaperBroker(
         reject_probability=0.0,
-        fill_delay_ms_mean=max(0.0, assumptions.latency_ms),
+        fill_delay_ms_mean=0.0,
         fill_delay_ms_stddev=0.0,
         fill_qty_fraction_mean=1.0,
         fill_qty_fraction_stddev=0.0,

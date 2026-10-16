@@ -13,9 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from trader.portfolio.snapshots import (
-    build_position_snapshot_events,
-    latest_cash_query_plan,
-    latest_positions_query_plan,
+    build_portfolio_snapshot_events,
+    latest_portfolio_snapshot_query_plan,
 )
 
 
@@ -39,11 +38,12 @@ class PostgresConnection:
     """Connection fake with a non-DuckDB module for placeholder detection."""
 
 
-def test_build_position_snapshot_events_emits_cash_only_sentinel() -> None:
+def test_build_portfolio_snapshot_events_emits_cash_only_sentinel() -> None:
     """Ensure empty portfolios still persist reconstructable cash state."""
     timestamp = datetime(2026, 1, 21, 12, 0, tzinfo=timezone.utc)
 
-    events = build_position_snapshot_events(
+    events = build_portfolio_snapshot_events(
+        snapshot_id="snapshot-test",
         asof_ts=timestamp,
         positions=(),
         cash_balance=1000.0,
@@ -52,9 +52,11 @@ def test_build_position_snapshot_events_emits_cash_only_sentinel() -> None:
         session_id=None,
     )
 
-    assert len(events) == 1
+    assert len(events) == 2
+    assert events[-1].payload["position_count"] == 0
     assert events[0].event_type == "position_snapshots"
     assert events[0].payload == {
+        "snapshot_id": "snapshot-test",
         "asof_ts": timestamp,
         "symbol": None,
         "qty": 0.0,
@@ -66,11 +68,12 @@ def test_build_position_snapshot_events_emits_cash_only_sentinel() -> None:
     }
 
 
-def test_build_position_snapshot_events_emits_one_record_per_position() -> None:
+def test_build_portfolio_snapshot_events_emits_one_record_per_position() -> None:
     """Ensure each supplied position becomes one event with shared snapshot lineage."""
     timestamp = datetime(2026, 1, 21, 12, 0, tzinfo=timezone.utc)
 
-    events = build_position_snapshot_events(
+    events = build_portfolio_snapshot_events(
+        snapshot_id="snapshot-test",
         asof_ts=timestamp,
         positions=(
             PositionInput("AAPL", 2.0, 100.0),
@@ -85,6 +88,7 @@ def test_build_position_snapshot_events_emits_one_record_per_position() -> None:
     assert [event.event_type for event in events] == [
         "position_snapshots",
         "position_snapshots",
+        "portfolio_snapshots",
     ]
     assert events[0].payload["symbol"] == "AAPL"
     assert events[0].payload["qty"] == 2.0
@@ -97,8 +101,8 @@ def test_latest_positions_query_plan_uses_backend_placeholder() -> None:
     """Ensure bounded position queries choose the active DB-API placeholder."""
     timestamp = datetime(2026, 1, 21, 12, 0, tzinfo=timezone.utc)
 
-    duck_plan = latest_positions_query_plan(DuckConnection(), asof_ts=timestamp)
-    postgres_plan = latest_positions_query_plan(PostgresConnection(), asof_ts=timestamp)
+    duck_plan = latest_portfolio_snapshot_query_plan(DuckConnection(), asof_ts=timestamp)
+    postgres_plan = latest_portfolio_snapshot_query_plan(PostgresConnection(), asof_ts=timestamp)
 
     assert "asof_ts <= ?" in duck_plan.query
     assert duck_plan.parameters == (timestamp,)
@@ -108,8 +112,9 @@ def test_latest_positions_query_plan_uses_backend_placeholder() -> None:
 
 def test_latest_cash_query_plan_omits_params_when_unbounded() -> None:
     """Ensure unbounded latest-cash queries omit both timestamp predicates and parameters."""
-    plan = latest_cash_query_plan(PostgresConnection())
+    plan = latest_portfolio_snapshot_query_plan(PostgresConnection())
 
-    assert "SELECT cash_balance" in plan.query
+    assert "latest.cash_balance" in plan.query
+    assert "snapshot_sequence DESC" in plan.query
     assert "WHERE asof_ts" not in plan.query
     assert plan.parameters == ()

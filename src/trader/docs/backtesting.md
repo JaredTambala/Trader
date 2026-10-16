@@ -47,7 +47,7 @@ backtest:
       allow_latest_prior_bar: true
       allow_price_carry_forward: true
       latest_prior_max_age_seconds: 86400
-      decision_clock: observed_bar
+      decision_clock: completed_bar
       valuation_clock: observed_or_carry
       indicator_window: observed_bars
       fill_eligibility: priced_observed_bar
@@ -79,10 +79,12 @@ so a backtest review can explain why an interval was accepted, excluded, or repa
 3) Optionally seed `initial_positions` and `initial_cash` into `position_snapshots` at `backtest.start`.
 4) Build an in-memory market data source and signal generator.
 5) For each timestamp in the backtest window:
-   - Run a cycle **per symbol that has a bar at that timestamp**.
+   - In `per_symbol` scope, run a cycle **per symbol with a bar becoming available at that timestamp**.
+   - In `universe_snapshot` scope, run one strategy decision for the configured universe only at timestamps with
+     complete aligned symbol coverage. The account is shared across symbols.
    - Each cycle uses `decision_ts=ts` and `ingest_market_data=false`.
-   - Fetch the bar for that symbol/timestamp from the in-memory bar set.
-   - Generate signals for that symbol and execute them through a deterministic internal paper broker.
+   - Fetch the bars needed for the selected decision scope from the in-memory bar set.
+   - Generate signals for that scope and execute them through a deterministic internal paper broker.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist `runs` (session), `run_events` (cycles), `signal_events`, `order_events`,
      `fill_events`, `position_snapshots`, the ordered `risk_compositions` snapshot, and
@@ -91,14 +93,28 @@ so a backtest review can explain why an interval was accepted, excluded, or repa
 
 ## Replay bar-read boundary
 
-`BacktestRunner` builds one `InMemoryRecentBarReader` from the already-loaded bar window and passes it through the
-cycle strategy boundary. Each request is typed with the symbol, asset class, timeframe, decision timestamp, and
-positive lookback limit. Reads are inclusive of the decision timestamp, latest-first, and cannot expose future bars;
-warmup bars remain available without creating extra decision cycles. The reader reuses the loaded `Bar` objects and
-records request and returned-row counts for qualification logs.
+`BacktestRunner` normalizes each source-labelled bar to `BarTiming(interval_start, interval_end, available_at)`.
+Stored provider bars are interval-start labelled; a retained snapshot supplies its declared start/end convention.
+The source `Bar.ts` remains unchanged. Fixed minute/hour intervals become usable at their end; explicit timing can
+represent later publication. Daily inference is a conservative 24-hour source interval, not an exchange-session daily
+clock. Calendar-dependent intervals require explicit timing and cannot be guessed from a duration.
 
-Ordinary runtime cycles leave this reader unset. Maintained strategies then use their existing event-store query path,
-so the replay optimization does not alter production market-data behavior.
+The runner schedules only availability times within the inclusive decision window. A 10:00-start minute contributes
+its close at 10:01, never at 10:00. Warmup is selected by availability. Each cycle receives a cutoff-bound history
+reader: requesting a later as-of time raises `ValueError`. Predictions and maintained bar strategies consume that same
+reader. Latest-first reads return completed information only. Custom research strategies must use the injected reader;
+arbitrary Python with direct database access is not sandboxed by this contract. Future labels belong to offline
+research outputs, never to a runtime reader or strategy input.
+
+Valuation advances separately through available closes and applies its declared carry-forward policy. Carrying a mark
+does not create a new observation or decision. Opening positions require explicit cost bases or completed pre-start
+prices; a future close cannot silently supply a missing initial average price. The data review identity hashes timing
+alongside OHLCV, and `decision_clock` is now `completed_bar`; the obsolete `observed_bar` option is rejected.
+
+Ordinary maintained SQL history reads likewise subtract the interval duration from their decision cutoff. Cycle
+admission excludes incomplete batch events; streaming admission rejects future availability. These rules establish
+completed information, not historical provider publication latency: without supplied delay evidence the simulation
+assumes immediate availability at interval end. Actual later-open execution remains a separate capability.
 
 ## Output summary fields
 
@@ -217,6 +233,13 @@ data identity and query selection, but it is not treated as proof of a regular o
 
 - Backtests use the internal broker, not live venue execution.
 - The benchmark remains frictionless even when strategy fills include fees or slippage.
+- Delayed execution requires an explicit `RecordedOpenPolicy`. Timestamp-only latency and the unsupported `next_bar`
+  label are rejected; see [broker and portfolio](broker_and_portfolio.md#backtest-operation).
+- Synchronized decisions use explicit target composition when supplied; they do not establish complete-basket
+  rejection or programme-qualified financing. Explicit raw-price corporate-action accounting is a separate input.
+- Current summary returns use the first recorded equity point as their denominator. The programme's funded-capital,
+  daily-account and terminal-position conventions require separate qualification; see
+  [results and metrics](results_and_metrics.md#current-limits).
 - Fill behavior is deterministic and audit-friendly; stochastic slippage remains out of scope.
 - Results depend on the stored bars, their provider semantics, and the declared data policy; mismatched timeframes
   yield sparse signals.
@@ -303,3 +326,215 @@ execution ID, deterministic run ID, unique cycle timestamps and unique per-manag
 risk-pipeline fixtures distinguish transformation and early rejection from the actual internal broker's rejection;
 explicit partial/failed adapter cases require absence of a fabricated run. These tests do not establish full-window
 BTC/USD comparability, external Alpaca execution or strategy efficacy.
+
+## Replay an immutable equity capture
+
+Supply `data_snapshot` to `BacktestRunner` to replay retained equity inputs through the ordinary strategy/risk/runtime path. The runner bypasses mutable ingestion bar reads, uses retained warmup observations and rejects incompatible scope. `review_scope.data_snapshot_id` identifies the capture, and `data_scope_id` incorporates it alongside actual replay bars. Equal-valued SIP and IEX captures therefore have different comparison fingerprints. Existing unpinned runs retain their ordinary ingestion-data behavior; a requested retained capture never falls back to it.
+
+## Session grids and runtime availability
+
+The market-data session-grid producer exposes interval start/end, availability, normal-session status, partial intervals and missing minutes. Use its exact completed-boundary lookup to establish an E1/E2 observation clock; use complete full-hour bins for E3. The runner now enforces completed-bar availability independently of the grid producer. The grid still supplies session eligibility and exact boundary evidence; consumers must apply study exclusions. Neither component establishes later-open fills.
+
+## Do not execute on the statistical total-return index
+
+Action-aware `equity_return_series` observations retain raw close separately from the statistical index. Continue to supply the raw capture to the runner; the index is for feature/return relationships. Its theoretical observation-time reinvestment must not also be booked as portfolio cash. The statistical producer does not mutate holdings. Account actions are a separate explicit runner input; payable-date cash remains unsupported.
+
+## Account-aware equity replay
+
+Pass `account_actions=EquityAccountActions.for_snapshot(data_snapshot, action_evidence,
+distribution_cash_timing="effective_at")` alongside the same `data_snapshot` to `BacktestRunner`.
+Evidence must completely cover the replay window and retained securities, with knowledge no later than effectiveness.
+Only raw USD split and cash-dividend accounting is supported. The review scope retains the entire policy and includes
+it in comparison identity. The synchronous store must retain `account_action_events`, `position_snapshots` and
+`portfolio_snapshots` atomically. This Python extension is not yet exposed as a Console or MCP command.
+
+The account waits for completed post-action raw prices before evaluating again. Pre-action decisions and final
+valuation use only prices already consumed at their decision cutoff, including when `max_runs` stops replay early.
+Final holdings cannot acquire an unfinished bar's close merely because that bar was loaded as input.
+
+Trade P&L adjusts cost basis for splits; distributions are separate signed account cash and are not counted twice as
+trade profit. The ordinary frictionless buy-and-hold comparison is omitted with an explicit warning for action-aware
+runs; use the matched-account workflow below for charged baselines. Nonzero timestamp-only latency is rejected; select a `RecordedOpenPolicy` for chronological delayed execution. Explicit immediate-settlement cash interest and financing are described below; conditional short borrowing uses the explicit short-account policy below. See [Broker and Portfolio](broker_and_portfolio.md) for account/recovery semantics and oracle tests.
+
+## Execute pending orders at recorded opens
+
+`BacktestRunner(execution_policy=RecordedOpenPolicy(...))` keeps risk-approved market orders pending until their
+exact declared price boundary. Use `full_minute_delay` with a positive `delay_intervals` count for minute data,
+`intervening_hour_delay` for complete intervening hours, or explicitly select `optimistic_next_open` with zero
+intervals. An hourly signal may use minute history and a minute delay; a strategy using that grid still owns its
+hourly decision eligibility. The policy selects elapsed boundaries, not the next observed row or next trading session.
+A missing exact open, invalid price, zero volume or nonpositive supplied trade count rejects execution. A prior close,
+carried mark or later available row never substitutes. Session/study eligibility remains the caller's responsibility.
+
+This is a bar-reference research convention, not proof of a quoted opening price or opening liquidity. Bar activity
+qualifies the reference retrospectively. Costs apply to the chosen raw open through the existing deterministic fee
+and slippage model. Pending orders do not change holdings or cash before execution. Due fills precede subsequent
+strategy decisions; optimistic same-boundary fills follow the decision that created them. Completed-bar history stays
+bounded independently. Fill/account persistence is atomic and requires synchronous order, fill and snapshot logging.
+A recorded fill can supply a valuation mark before its interval closes, without exposing that interval's future close.
+
+`RecordedOpenIndex.select` is the shared public selector for offline executable labels. It returns the exact target,
+raw price or exclusion reason under the same policy used by the broker. The policy is included in
+`review_scope.execution_policy` and comparison identity; persist the result normally to retain it with fill evidence.
+The aggregate result exposes rejected/cancelled execution reasons as warnings. The ordinary immediate frictionless
+benchmark is omitted for these runs; use `run_matched_accounts` for actual charged counterfactuals.
+
+At normal replay end or `max_runs` truncation, pending intents are cancelled with `replay_boundary`. Corporate actions
+cancel pre-action pending share intents with `corporate_action_discontinuity`; automatic split adjustment of pending
+orders is not assumed. Interrupted-strategy resumption is not implemented by this queue. Non-market orders are
+rejected. Nonzero `latency_ms` now fails before replay; changing only a timestamp no longer represents backtest delay.
+Calls without an execution policy retain the explicit immediate completed-close simulation and cannot establish the
+E1–E8 delayed execution requirement. No Console editor or MCP policy argument is added by this Python capability.
+
+Acceptance oracles: `tests/trader/backtest/test_recorded_open_execution.py` and
+`tests/trader/backtest/test_recorded_open_postgres.py`. They compare genuinely different entry prices, test missing and
+zero-activity opens, early-stop cancellation, action discontinuities, rollback, final-open valuation and fresh-process
+retention. They do not establish a profitable strategy or a fully financed account.
+
+## Accrue explicit cash economics across replay
+
+An optional `cash_financing` policy requires explicit starting cash and the chronological recorded-open broker.
+The runner integrates elapsed-time rates before every cash-changing action/fill, adds idle UTC daily observations
+and retains rate-policy/charge/account evidence. Actual fill time determines how long cash remains invested or
+borrowed; decision cadence cannot change the rate's compounding. Initial and resulting short positions fail under
+this long-only cash baseline before fill publication. See [Broker and Portfolio](broker_and_portfolio.md).
+
+When a corporate action changes share units before a usable post-action mark exists, accrual evidence is retained
+but a valuation point is omitted with a warning. No stale pre-split close is multiplied by post-split shares. This
+keeps unpriced account state explicit until eligible raw-price information arrives.
+
+## Funded capital and declared terminal positions
+
+Pass `terminal_position_policy=TerminalPositionPolicy(mode, missing_exit)` alongside explicit `initial_cash` and a
+`RecordedOpenPolicy`. Initial account NAV is valued from eligible completed marks before the first strategy cycle
+or entry cost. It must be positive and cover every initial holding; unknown holdings cannot silently disappear from
+the denominator. The funded observation begins the equity curve, even when an optimistic same-clock trade follows
+it. Therefore the first entry cost remains in total return. `backtest_account_boundaries` retains initial cash,
+holdings, marks, NAV and the declared policy independently of subsequent strategy decisions.
+
+`mode="retain"` leaves final positions marked. `mode="liquidate_at_end_open"` schedules liquidation at the exact
+replay-end recorded open, independent of a last-minute strategy signal. It closes actual remaining quantities only,
+using the same fee/slippage broker arithmetic and recorded-open eligibility as normal fills. The predeclared
+scheduled exit does not add the ordinary signal-to-order delay a second time. It is a bar execution assumption,
+not a venue auction/quote guarantee. Already-flat accounts create no terminal trade or additional cost.
+
+For missing or zero-activity end references, `missing_exit="fail"` fails explicitly; `"retain_all"` leaves all
+terminal holdings untouched and records exclusions. Neither substitutes a carried close or next available open.
+Closing fills, complete snapshots and the terminal boundary commit together; publication failure restores memory
+and rolls back every closing fill. Outstanding strategy orders are cancelled before terminal handling. A `max_runs`
+cutoff before the declared end records `truncated_policy_not_applied` and retains the actual account rather than
+using a future exit. Terminal-policy settings enter review-scope identity.
+
+The actual-runner oracles in `tests/trader/backtest/test_funded_terminal_policy.py` prove pre-entry capital, both
+entry/exit fees, scheduled exit prices, already-flat handling and missing/truncated exits. The adjacent
+`test_funded_terminal_postgres.py` verifies fresh-process recovery and rollback. This supports funded E1–E8 policies;
+descriptive E3 is exempt. The daily-account and matched-counterfactual services below compose with this funded boundary.
+
+## Publish daily account evidence after replay
+
+Run with a retained raw capture, explicit cash-financing rates (including explicit zero), initial funding and a
+terminal position policy. Then call the public `backtest.accounts` producer with the run ID, same capture, calendar
+and same-clock observation policy. It reads actual run-scoped snapshots, never another run's latest account, and
+binds source identity to the funded boundary. Failed/truncated runs, missing boundaries/rates and changed source
+captures cannot pass. It adds no fills or charges. See [daily account semantics](results_and_metrics.md#common-exchange-session-account-observations).
+
+## Complete research rebalance baskets
+
+Set `rebalance_execution_policy="complete_basket"` with retained raw inputs, recorded-open execution and target-plan
+logging. Use a target strategy with a supplied accepted aggregate mandate. The independent-leg default remains a
+different declared simulation policy. This feature is a complete-fill research assumption, not live broker atomicity.
+
+The broker groups queued orders by run/cycle and verifies that every original net target leg survived ordinary risk
+unchanged. A dropped or resized leg rejects the entire submitted group. At the declared delayed open, every held or
+targeted security needs an exact eligible recorded reference; missing or zero-activity references reject all legs.
+There is no previous-price or next-observation substitution. The aggregate mandate is reassessed using actual raw
+open marks and actual fee/slippage costs, while retaining the supplied model's knowledge time and maximum age.
+The final account must also satisfy its declared account guard. No sequential resizing repairs a failed mandate.
+
+All lifecycle/fill/complete-account writes and one `rebalance_executions` outcome commit in one transaction. Failure
+restores the in-memory account and queue; the caller still owns explicit run recovery. A corporate-action cancellation
+of one leg cancels its whole pending basket. Already rejected risk legs retain their ordinary risk evidence; if every
+leg fails risk, no basket reaches the broker. Successful/rejected submitted groups retain actual reference/model
+assessment evidence and an explicit reason. Strategy intent remains in `rebalance_plans`.
+
+This supports E4–E8 portfolios whose economic interpretation depends on all proposed legs. Long/short examples prove
+basket mechanics, not stock-loan availability or financed short returns. Acceptance oracles are
+`tests/trader/backtest/test_complete_baskets.py`; real PostgreSQL restart/rollback is in
+`tests/trader/backtest/test_complete_baskets_postgres.py`.
+
+Universe-snapshot strategies run only at complete synchronized decision cuts. Pending fills, cash/rate boundaries
+and incomplete market timestamps may advance the account clock without invoking per-symbol strategy methods.
+`tests/trader/backtest/test_universe_account_clock.py` verifies this separation through actual replay.
+
+## Financed conditional short replay
+
+An explicit `ShortBorrowPolicy` extends the funded cash account with source-labelled loan availability, collateral
+and borrow charges. It adds all known market/rate boundaries to the account timeline while universe strategies still
+run only at complete synchronized decisions. Borrow-unavailable/insufficient-reserve candidates are rejected; an
+unresolved ongoing loan or collateral breach fails the replay explicitly. Review scope retains the complete short
+policy. The [account reference](broker_and_portfolio.md#conditional-stock-borrowing-and-collateral) defines the cash-
+secured convention, zero collateral interest, continuous simple fees and historical-deployability limitation.
+
+The shared `RecordedOpenReference` also exposes `eligibility_available_at`, the completion clock of its activity
+proxy bar. Research executable labels use this to retain outcome maturity independently of the actual open reference
+time. They share raw-open selection and account-action arithmetic with replay; a gross label is not net account P&L.
+
+## Matched economic counterfactuals
+
+`MatchedAccountSetup` freezes the common funded state, exact raw capture, window, costs, recorded-open delay,
+cash/short/action policies, terminal treatment, portfolio mandate, calendar and daily valuation convention.
+`run_matched_accounts` takes named `AccountPolicyCase` factories and a fresh risk factory. Each case executes the
+canonical `BacktestRunner` with complete-basket admission. It must declare and retain the same mandate, risk composition,
+decision schedule and exposure-model inputs. Differing source/window/cost/funding scope or model evidence rejects
+comparison publication. Completed individual runs remain inspectable on a later failure.
+
+The caller supplies exactly one reference plus cash, passive or supplied-exposure policy cases. Maintained
+`trader_standard.strategies.cash_targets` requests a flat book; `PassiveTargets` offers one long allocation sized from
+completed decision prices, then holds actual shares (including split changes) without reinvesting distributions or
+retrying a rejected initial offer. All fills pay ordinary costs and use actual delayed raw opens. A supplied exposure
+policy uses the same target producer seam; causal matching/estimation remains the experiment author's responsibility.
+
+The report retains actual trades/equity curves, target plans, basket outcomes, risk/model evidence and daily account
+series for every case. Positive minimum exposure can make cash inadmissible: this is explicit, and comparative returns
+remain absent. Pending-target blocks are normal chronology; substantive mandate violations disqualify comparative
+excess returns. Daily comparisons use only jointly eligible, same-start intervals; there is no stale-price substitution.
+A role label does not establish a statistical control or equal realised exposure. `load_matched_accounts` rechecks the
+complete retained report identity. Legacy frictionless benchmark curves are not used by this workflow.
+
+
+The independent account campaign checks eleven manual scenarios against actual runtime journals, then reconstructs
+and reruns them after PostgreSQL process restart. See [testing](testing.md#independent-equity-account-qualification).
+Its economic digest excludes generated run/order identities, preserving deterministic business evidence across replay.
+This qualification covers bounded mechanics; programme data coverage and each model's scientific acceptance remain separate.
+
+## Qualified E1–E8 public extension profiles
+
+The engineering campaign `tests/cross_package/qualification/test_equity_programme_extension_points.py` exercises
+canonical core/Standard/Research services with checked known-answer inputs. Its input definitions are
+`equity_extension_inputs.profile_inputs` and `supplied_sequence` in the same qualification directory; its composition
+is `equity_extension_campaign.run_profile`. The marked PostgreSQL campaign retains raw captures, actual run results,
+labels/return/forecast artifacts and daily accounts, then reloads and reexecutes every profile in a fresh interpreter.
+This is the platform gate. It is **not** implementation or scientific acceptance of the eight research models.
+
+| Profile | Documented public entrypoint | Exact fixture and observed outcome | Negative case | Data availability and remaining programme work |
+| --- | --- | --- | --- | --- |
+| E1 session momentum | `Strategy` cutoff-bound reader; `RecordedOpenPolicy`; Research executable labels | `profile_inputs("E1")`: prior-session close and completed 10:00/15:30 features; 15:31 entry 461, 15:59 exit 489; gross label 489/461−1, funded NAV 1026 after two fees | Missing 15:31 open excludes the label and leaves no trade | Two explicit synthetic sessions; real bounded SPY/QQQ minute checks exist separately. Qualify full source/actions, fit prior-close-based regression and frozen forecast/null evaluation. |
+| E2 continuation | `TargetRebalanceStrategy`; cash policy; daily accounts | `profile_inputs("E2")`: 11:30 long/cash decisions, two shares held overnight from 100 to 110; funded NAV 1018 after two fees | Zero-activity entry remains flat; future history request rejects | Sparse known-answer decision/fill observations. Qualify full same-clock history; implement continuation model, exposure-matched control and inference. |
+| E3 shock response | Session grids; `create_equity_return_series`; ordinary no-trade replay | `profile_inputs("E3")`: six full hours plus a flagged half-hour; event indices 1/2 have complete prior and three-hour response windows; descriptive artifact remains distinct, no invented trading | Missing constituent blocks statistical-series production; terminal partial hour cannot complete a three-hour response | One full synthetic session. Qualify aligned hourly inputs; implement shocks, activity groups, non-event matching and date-clustered evaluation. |
+| E4 pairs | Absolute `TargetContribution`; aggregate mandate; complete baskets; conditional short account | `profile_inputs("E4")`: overlapping 10/−4 A contributions net to A6/B−5/C3; one funded account, three fees, NAV1997 from2000 | Missing B rejects all legs; future input request rejects | Three-symbol fixture with explicit assumed zero-rate borrowing. Qualify historical pairs/action/loan evidence; implement formation/cointegration and fixed-entry hedge policies. |
+| E5 residual forecasts | `SuppliedForecastSequence.read` → core prediction batch → target strategy | `supplied_sequence("E5", ...)`: supplied +1%/+2% gives A1/B2, one constrained account, NAV998 after two fees | Forecast available after decision rejects | Two-symbol supplied fixture, no calibrated model. Implement factor exposures/residual calibration, shrinkage and frozen forecast diagnostics. |
+| E6 allocation | Exact forecast replay; actual-book target deltas; same account constraints | `supplied_sequence("E6", ...)`: two policies consume identical batches; drifted A2/B1 marked120/90 becomes target4/2 versus2/2; NAV1026 versus1027 reflects different trade costs | Missing requested forecast coverage rejects; future history request rejects | Two-date fixture with original A1 holding. Implement covariance/optimizer mathematics and estimation/calibration evaluation. |
+| E7 cross-sectional momentum | Retained total returns; scheduled target producer; action-aware account | `profile_inputs("E7")`: scheduled supplied ranks, A2 becomes A4 on split and receives4 cash; statistical indices122/90; subsequent rebalance finishes NAV1030 | Incomplete action coverage rejects; statistical inputs are filtered to the decision cutoff | Two full synthetic sessions. Qualify cohort and point-in-time membership; implement daily momentum features, weekly schedule, ranking and holding-period tests. |
+| E8 dynamic allocation | Stateful target producer through existing Strategy interface | `ScheduledTargets("E8", ...)`: two decisions use only each plan's first action; final NAV1026; changing unused future actions leaves identical economic digest | Poisoned future plan entries cannot create orders; future history request rejects | Supplied finite plans only. Implement signal-decay estimation, dynamic optimizer and paired static-policy research evaluation. |
+
+The independent [account campaign](testing.md#independent-equity-account-qualification) supplies separate manual
+ledger evidence. The [matched-account workflow](#matched-economic-counterfactuals) supplies charged cash/passive/
+exposure controls. The campaign uses ordinary `NoOpRiskManager` plus explicit aggregate mandates where applicable;
+it does not qualify every custom risk manager, optimiser, provider dataset or instrument type. E7 demonstrates the
+scheduled target seam at two fixture dates, not a fitted weekly momentum study. E8 demonstrates first-action/state
+consumption, not a receding-horizon solver.
+
+Actual local campaign output is `artifacts/qualification/equity_programme_extension_evidence.json`; independent
+account output is `artifacts/qualification/independent_account_qualification.json`. Both are reproducible evidence
+exports, not live planning trackers. They include source IDs, real run IDs and fresh-process economic identities.
+Full-cohort historical/action/borrow suitability remains a per-study gate; fixture completeness cannot satisfy it.

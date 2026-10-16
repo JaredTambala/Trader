@@ -201,7 +201,7 @@ def test_build_recent_market_data_query_shapes_sql_and_params() -> None:
     assert latest.params == ("AAPL", "1Min")
     assert "FROM crypto_bar_events" in bounded.sql
     assert "ts <= %s" in bounded.sql
-    assert bounded.params == ("BTC/USD", "5Min", as_of_ts)
+    assert bounded.params == ("BTC/USD", "5Min", as_of_ts - timedelta(minutes=5))
 
 
 def test_row_to_market_event_selects_stock_or_crypto_event() -> None:

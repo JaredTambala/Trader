@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from trader.market_data.query_domain import BarRecord
+from trader.market_data.queries.domain import BarRecord
 from trader_research.data import (
     ReplayDataIdentityMismatch,
     build_replay_data_identity,

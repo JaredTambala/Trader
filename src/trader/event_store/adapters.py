@@ -49,6 +49,11 @@ class FilteredEventStore(EventStore):
         self._inner = inner
         self._filter_policy: EventFilterPolicy = build_event_filter_policy(allowed_event_types)
 
+    def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
+        """Preserve atomicity only when every required event passes the filter."""
+        return (all(self._filter_policy.allows(event_type) for event_type in event_types)
+                and self._inner.supports_atomic_events(event_types))
+
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Persist an event only when its type is enabled.
 

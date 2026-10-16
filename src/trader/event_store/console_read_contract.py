@@ -1331,6 +1331,11 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
     SELECT snapshot.run_id, snapshot.asof_ts, snapshot.symbol, snapshot.qty
     FROM public.position_snapshots AS snapshot
     JOIN config AS meta ON meta.run_id = snapshot.run_id
+    JOIN LATERAL (
+        SELECT snapshot_id FROM public.portfolio_snapshots
+        WHERE run_id = meta.run_id
+        ORDER BY asof_ts, snapshot_sequence LIMIT 1
+    ) AS seed ON seed.snapshot_id = snapshot.snapshot_id
     WHERE snapshot.cycle_id IS NULL AND snapshot.symbol IS NOT NULL AND snapshot.symbol <> ''
     UNION ALL
     SELECT meta.run_id, meta.start_ts, item->>'symbol',
@@ -1343,10 +1348,8 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
     WHERE item->>'symbol' IS NOT NULL
       AND NOT EXISTS (
           SELECT 1
-          FROM public.position_snapshots AS snapshot
+          FROM public.portfolio_snapshots AS snapshot
           WHERE snapshot.run_id = meta.run_id
-            AND snapshot.cycle_id IS NULL
-            AND snapshot.symbol = item->>'symbol'
       )
 ), timeline AS (
     SELECT
@@ -1632,11 +1635,15 @@ CREATE OR REPLACE VIEW console_read.backtest_positions
 WITH (security_barrier=true, security_invoker=false) AS
 """ + _BACKTEST_DIRECT_RUN_META_CTE + """
 , latest_positions AS (
-    SELECT DISTINCT ON (snapshot.run_id, snapshot.symbol)
+    SELECT
         snapshot.run_id, snapshot.symbol, snapshot.qty, snapshot.avg_price, snapshot.asof_ts
-    FROM public.position_snapshots AS snapshot
+    FROM (
+        SELECT DISTINCT ON (run_id) snapshot_id
+        FROM public.portfolio_snapshots
+        ORDER BY run_id, asof_ts DESC, snapshot_sequence DESC
+    ) AS latest
+    JOIN public.position_snapshots AS snapshot USING (snapshot_id)
     WHERE snapshot.symbol IS NOT NULL AND snapshot.symbol <> ''
-    ORDER BY snapshot.run_id, snapshot.symbol, snapshot.asof_ts DESC, snapshot.cycle_id DESC NULLS LAST
 )
 SELECT
     meta.experiment_run_id, meta.experiment_id, position.run_id,
@@ -1686,7 +1693,7 @@ CROSS JOIN LATERAL jsonb_array_elements(
     END
 ) WITH ORDINALITY AS items(position, ordinality)
 WHERE NOT EXISTS (
-    SELECT 1 FROM latest_positions AS existing
+    SELECT 1 FROM public.portfolio_snapshots AS existing
     WHERE existing.run_id = meta.run_id
 )
 """,
@@ -1886,11 +1893,15 @@ WITH (security_barrier=true, security_invoker=false) AS
     FROM equity_points AS points
     GROUP BY points.run_id
 ), latest_positions AS (
-    SELECT DISTINCT ON (snapshot.run_id, snapshot.symbol)
+    SELECT
            snapshot.run_id, snapshot.symbol, snapshot.qty
-    FROM public.position_snapshots AS snapshot
+    FROM (
+        SELECT DISTINCT ON (run_id) snapshot_id
+        FROM public.portfolio_snapshots
+        ORDER BY run_id, asof_ts DESC, snapshot_sequence DESC
+    ) AS latest
+    JOIN public.position_snapshots AS snapshot USING (snapshot_id)
     WHERE snapshot.symbol IS NOT NULL AND snapshot.symbol <> ''
-    ORDER BY snapshot.run_id, snapshot.symbol, snapshot.asof_ts DESC, snapshot.cycle_id DESC NULLS LAST
 ), position_summary AS (
     SELECT positions.run_id,
            COUNT(*) FILTER (WHERE positions.qty IS NOT NULL AND positions.qty <> 0)::integer AS position_count,

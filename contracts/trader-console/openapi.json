@@ -1171,18 +1171,14 @@
             "type": "number"
           },
           "fill_model": {
+            "const": "full_fill",
             "default": "full_fill",
-            "enum": [
-              "full_fill",
-              "next_bar"
-            ],
             "title": "Fill Model",
             "type": "string"
           },
           "latency_ms": {
+            "const": 0,
             "default": 0,
-            "maximum": 60000.0,
-            "minimum": 0.0,
             "title": "Latency Ms",
             "type": "integer"
           },

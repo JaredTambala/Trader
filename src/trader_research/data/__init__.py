@@ -27,6 +27,7 @@ from .domain import (
 from .evidence import (
     DATA_CREATE_RESEARCH_SNAPSHOT,
     build_replay_data_identity,
+    bind_retained_equity_snapshot,
     create_data_research_snapshot,
     validate_replay_data_identity,
 )
@@ -38,8 +39,23 @@ from trader_research.foundation import (
 from .inventory import get_data_inventory
 from .loading import data_ensure_loaded
 from .quality import data_summarize_quality
+from .session_grids import create_session_observation_grid, load_session_observation_grid
+from .equity_returns import create_equity_return_series, load_equity_return_series
+from .equity_quality import create_equity_observation_quality, load_equity_observation_quality
+
+from .labels import (ExecutableLabelRequest, build_executable_label_series,
+                     create_executable_label_series, load_executable_label_series)
 
 __all__ = [
+    "ExecutableLabelRequest", "build_executable_label_series",
+    "create_executable_label_series", "load_executable_label_series",
+    "create_equity_observation_quality",
+    "load_equity_observation_quality",
+    "create_equity_return_series",
+    "load_equity_return_series",
+    "create_session_observation_grid",
+    "load_session_observation_grid",
+    "bind_retained_equity_snapshot",
     "DATA_DISCOVER_SYMBOLS",
     "DATA_CREATE_RESEARCH_SNAPSHOT",
     "DATA_ENSURE_LOADED",

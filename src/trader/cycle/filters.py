@@ -16,7 +16,7 @@ def _allowed_cycle_event_types(config: Config) -> set[str]:
         "prediction_events",
     }
     if config.log_signal_events:
-        allowed.add("signal_events")
+        allowed.update({"signal_events", "rebalance_plans"})
     if config.log_indicator_events:
         allowed.add("indicator_events")
     # Keep the composition snapshot even when detailed order events are disabled:
@@ -29,7 +29,7 @@ def _allowed_cycle_event_types(config: Config) -> set[str]:
     if config.log_fill_events:
         allowed.add("fill_events")
     if config.log_position_snapshots:
-        allowed.add("position_snapshots")
+        allowed.update({"position_snapshots", "portfolio_snapshots"})
     return allowed
 
 

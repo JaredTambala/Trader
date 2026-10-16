@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Mapping, Sequence
 
 from ..market_data import CryptoBarEvent, MarketDataEvent, StockBarEvent
+from ..market_data.availability import fixed_bar_duration
 from .readiness import _normalize_timestamp
 
 
@@ -64,7 +65,7 @@ def _build_recent_market_data_query(
     params: tuple[object, ...] = (symbol.upper(), timeframe)
     if as_of_ts is not None:
         where_clause = f"{where_clause} AND ts <= %s"
-        params = (*params, as_of_ts)
+        params = (*params, as_of_ts - fixed_bar_duration(timeframe))
     sql = f"""
             SELECT ts, ingested_at, open, high, low, close, volume, trade_count, vwap, source
             FROM {table}

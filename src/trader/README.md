@@ -20,7 +20,8 @@ The package root exposes the stable, commonly composed contracts:
 - deployment tooling: the explicit `trader-console-read-contract` installer/verifier for the versioned, read-only
   Console database boundary, plus its non-mutating `status --offline` impact report and connected status check
 - strategies and risk: `Strategy`, `RiskManager`, `RiskPipeline`, and `RiskContext`
-- market data: normalized bar events, sources, ingestion, streaming, backfill, sample loading, and typed replay reads
+- market data: shared bar/source contracts and focused `ingestion`, `queries`, `quality`, and `equity` subpackages
+  for provider loading, stored reads, coverage checks and retained session-aware inputs
 - execution state: `Broker`, portfolio value objects, and deterministic identifiers
 - backtesting: `BacktestRunner`, execution assumptions, results, serialization, aggregate metrics persistence, and exports
 - prediction integration: provider-neutral feature, predictor, model-identity, adapter-profile, and mapping contracts
@@ -36,6 +37,14 @@ Concrete first-party indicators, signals, strategies, and risk managers belong t
 Core backtesting and paper-trading primitives are implemented. Live operation is restricted to Alpaca paper trading;
 the research and agent packages cannot place orders or clear operational halts. A backtest is evidence about the
 declared data and simulation assumptions, not evidence of live profitability.
+
+These primitives do not yet qualify the accepted E1–E8 equity research programme. Completed-information replay, explicit delayed recorded-open execution, split/dividend account actions,
+net target composition and long-only cash financing are implemented. Complete-basket simulation is available as an explicit policy. Conditional short economics is also explicit; full programme
+qualification remains a separate requirement. The current boundaries are
+documented in [market data](docs/market_data.md), [backtesting](docs/backtesting.md),
+[broker and portfolio](docs/broker_and_portfolio.md), and [results and metrics](docs/results_and_metrics.md).
+Research models should consume these public interfaces; programme qualification is recorded in the repository's
+[product state](../../docs/product_state.md#equity-programme-qualification-boundary).
 
 ## Learning path
 
@@ -60,3 +69,36 @@ declared data and simulation assumptions, not evidence of live profitability.
 The repository-wide environment, product state, and cross-package flows are indexed in the
 [root documentation](../../docs/README.md). Package pages are shipped with the wheel and are the canonical source for
 `trader` internals.
+
+Equity replay can bind raw captures to explicit split/dividend account policies; complete identified account snapshots
+recover cash and holdings together, including liquidated accounts. See [account actions and recovery](docs/broker_and_portfolio.md).
+
+For economic research, select an explicit [recorded-open execution policy](docs/backtesting.md#execute-pending-orders-at-recorded-opens)
+to measure the actual price consequence of waiting; the default immediate-close simulation does not establish that delay.
+
+`trader.portfolio.targets` composes signed target contributions into one shared-account delta per security, with
+retained desired/netted attribution. See [Strategy and Risk](docs/strategy_and_risk.md#shared-account-target-composition).
+
+Explicit `portfolio.financing` rate schedules can accrue interest and negative-cash financing in chronological research
+accounts. See [cash economics](docs/broker_and_portfolio.md#explicit-cash-interest-and-financing).
+
+For funded returns, declare a [terminal position policy](docs/backtesting.md#funded-capital-and-declared-terminal-positions)
+to retain pre-entry capital and include actual scheduled liquidation costs without charging already-flat accounts again.
+
+`backtest.accounts` publishes [same-clock exchange-session NAV and net returns](docs/results_and_metrics.md#common-exchange-session-account-observations)
+from successful funded/financed replay evidence, with explicit exclusions and inception/terminal stubs.
+
+Use [complete research baskets](docs/backtesting.md#complete-research-rebalance-baskets) to preserve accepted multi-leg
+targets through exact-open admission and atomic local account publication.
+
+Explicit [conditional short policies](docs/broker_and_portfolio.md#conditional-stock-borrowing-and-collateral) add
+source-labelled borrowing, cash collateral and stock-loan costs without treating sale proceeds as free buying power.
+
+
+[Matched economic counterfactuals](docs/backtesting.md#matched-economic-counterfactuals) execute cash, passive and
+supplied-exposure policies through the same funded-account runner and constraints, retaining actual costs and outcomes.
+
+
+The [qualified E1–E8 extension profiles](docs/backtesting.md#qualified-e1e8-public-extension-profiles) show verified
+public starting points, known-answer results, negative cases and the research/data work still required. The examples
+prove platform mechanics through real PostgreSQL replay; they do not claim fitted experiments or a complete Console journey.

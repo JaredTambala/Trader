@@ -9,6 +9,8 @@ import logging
 from typing import AsyncIterator, Iterable, Sequence
 
 from ..event_store import EventStore
+from ..signals import BarTiming
+from .availability import fixed_bar_duration, utc_timestamp
 
 
 logger = logging.getLogger(__name__)
@@ -34,6 +36,7 @@ class StockBarEvent:
     trade_count: float | None
     vwap: float | None
     source: str
+    timing: BarTiming | None = None
 
     @property
     def table_name(self) -> str:
@@ -49,6 +52,13 @@ class StockBarEvent:
         Raises:
             None.
         """
+        if self.timing is not None:
+            start = utc_timestamp(self.ts)
+            expected = BarTiming(start, start + fixed_bar_duration(self.timeframe),
+                                 start + fixed_bar_duration(self.timeframe))
+            if self.timing != expected:
+                raise ValueError("Nonstandard event timing requires retained replay inputs; "
+                                 "mutable bar tables store interval-start labels")
         return {
             "symbol": self.symbol,
             "timeframe": self.timeframe,
@@ -85,6 +95,7 @@ class CryptoBarEvent:
     trade_count: float | None
     vwap: float | None
     source: str
+    timing: BarTiming | None = None
 
     @property
     def table_name(self) -> str:
@@ -100,6 +111,13 @@ class CryptoBarEvent:
         Raises:
             None.
         """
+        if self.timing is not None:
+            start = utc_timestamp(self.ts)
+            expected = BarTiming(start, start + fixed_bar_duration(self.timeframe),
+                                 start + fixed_bar_duration(self.timeframe))
+            if self.timing != expected:
+                raise ValueError("Nonstandard event timing requires retained replay inputs; "
+                                 "mutable bar tables store interval-start labels")
         return {
             "symbol": self.symbol,
             "timeframe": self.timeframe,

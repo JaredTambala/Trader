@@ -49,7 +49,7 @@ class RecentBarReader(Protocol):
     """Read latest-first bars without exposing a persistence implementation."""
 
     def read(self, request: RecentBarRequest) -> Sequence[Bar]:
-        """Return at most ``request.limit`` bars at or before ``request.as_of_ts``."""
+        """Return at most ``request.limit`` completed bars available by ``request.as_of_ts``."""
 
 
 def normalize_asset_class(value: str) -> str:

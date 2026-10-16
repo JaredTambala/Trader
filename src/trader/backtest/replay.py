@@ -9,6 +9,7 @@ from typing import Mapping, Sequence
 
 from ..market_data import CryptoBarEvent, MarketDataEvent, StockBarEvent
 from ..signals import Bar
+from ..market_data.availability import bar_available_at
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,14 @@ class _PriceState:
         """Normalize derived fields after initialization."""
         self._indices: dict[str, int] = {symbol: 0 for symbol in self.bars_by_symbol}
         self._last_prices: dict[str, float] = {}
+
+    @property
+    def marks(self) -> Mapping[str, tuple[datetime, float]]:
+        """Return only marks consumed by the valuation cursor, including their availability."""
+        return {
+            symbol: (bar_available_at(self.bars_by_symbol[symbol][self._indices[symbol] - 1]), price)
+            for symbol, price in self._last_prices.items()
+        }
 
     def advance(self, ts: datetime) -> Mapping[str, float]:
         """Advance internal price cursors to a replay timestamp.
@@ -132,6 +141,7 @@ def _build_market_event(
         trade_count=float(bar.trade_count) if bar.trade_count is not None else None,
         vwap=float(bar.vwap) if bar.vwap is not None else None,
         source=source,
+        timing=bar.timing,
     )
     if asset_class in {"crypto", "cryptocurrency"}:
         return CryptoBarEvent(**common)
@@ -191,9 +201,9 @@ def _advance_price_cursors_exact(
     current_prices: dict[str, float] = {}
     for symbol, bars in bars_by_symbol.items():
         idx = indices.get(symbol, 0)
-        while idx < len(bars) and _normalize_timestamp(bars[idx].ts) < target:
+        while idx < len(bars) and bar_available_at(bars[idx]) < target:
             idx += 1
-        if idx < len(bars) and _normalize_timestamp(bars[idx].ts) == target:
+        if idx < len(bars) and bar_available_at(bars[idx]) == target:
             current_prices[symbol] = float(bars[idx].close)
             idx += 1
         next_indices[symbol] = idx
@@ -212,7 +222,7 @@ def _advance_price_cursors_with_carry_forward(
     current_prices = dict(previous_prices)
     for symbol, bars in bars_by_symbol.items():
         idx = indices.get(symbol, 0)
-        while idx < len(bars) and _normalize_timestamp(bars[idx].ts) <= target:
+        while idx < len(bars) and bar_available_at(bars[idx]) <= target:
             current_prices[symbol] = float(bars[idx].close)
             idx += 1
         next_indices[symbol] = idx

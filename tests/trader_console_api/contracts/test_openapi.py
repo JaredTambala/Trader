@@ -178,3 +178,13 @@ def test_public_scope_json_rejects_secrets_and_verified_claims() -> None:
     ):
         with pytest.raises(ValidationError):
             ConsoleScope.model_validate_json(json.dumps(payload | extra))
+
+
+@pytest.mark.parametrize("unsupported", [{"fill_model": "next_bar"}, {"latency_ms": 60000}])
+def test_backtest_request_rejects_unimplemented_execution_claims(unsupported):
+    """Unsupported next-bar/latency requests cannot enter definition preflight as valid assumptions."""
+    from trader_console_api.contracts import BacktestAssumptions
+
+    with pytest.raises(ValidationError):
+        BacktestAssumptions(**unsupported)
+    assert BacktestAssumptions().model_dump()["latency_ms"] == 0

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from trader.market_data.query_domain import (
+from trader.market_data.queries.domain import (
     BarQuery,
     BarSymbolDiscoveryQuery,
     _bar_record_from_row,
@@ -19,7 +19,7 @@ from trader.market_data.query_domain import (
     normalize_bar_query,
     normalize_bar_symbol_discovery_query,
 )
-from trader.market_data.query_sql import (
+from trader.market_data.queries.sql import (
     _symbol_discovery_where_clause,
     _symbol_discovery_where_params,
     _where_clause,

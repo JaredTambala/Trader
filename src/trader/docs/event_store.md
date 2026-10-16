@@ -140,6 +140,13 @@ An empty selected cohort returns no rows; runs with a different scope fingerprin
 runs without scope metadata are omitted from the comparison projections while remaining available through the single-run
 views.
 
+Curve projection materializes only narrow run identity/timestamps for the per-point join, keeping the potentially
+large serialized result out of repeated metadata scans. Snapshot curves expand strategy and benchmark arrays once
+in positional lockstep; missing benchmark points stay null and benchmark-only trailing points are omitted. Direct
+runtime reconstruction retains precedence. The guarded PostgreSQL regression in
+`tests/trader/event_store/test_console_curve_scale_postgres.py` exercises both producers at 41,004 points under the
+normal ten-second statement budget, including absent/short/null benchmark evidence and scope exclusions.
+
 Contract version 6 adds `indicator_series` and `signal_markers` for backtest review. `indicator_series` is a typed,
 producer-owned projection of persisted indicator events: each point retains run/session/cycle lineage and declares its
 series identity, strategy/implementation lineage, parameter fingerprint, data-scope fingerprint, pane, scale group,
@@ -313,3 +320,54 @@ role belongs to data-quality tooling and future dataset/versioning work.
 - No warehouse/export pipeline beyond current result/research exports and SQL access.
 
 For exact columns and query examples, use [Schema](schema.md).
+
+## Complete account publication
+
+`portfolio_snapshots` is the completion header for identified `position_snapshots` rows. Readers choose one header
+by timestamp and database sequence; they never merge the latest row for each historical symbol. The writer publishes
+rows before the header in one transaction. `account_action_events` joins its resulting snapshot in the same transaction;
+`EventStore.supports_atomic_events` must explicitly confirm synchronous retention of all three event types. Postgres
+uses native nested transactions/savepoints. Filtered stores delegate only when every required event type survives;
+buffered/no-op stores do not qualify. Legacy unidentified rows remain audit history, not recoverable accounts.
+
+Console final-position/exposure membership now follows one complete account per run, including empty accounts.
+Its direct initial-position projection uses only the first account group, rather than replaying action snapshots as
+new seed positions. The full Console equity curve is not yet qualified for corporate-action research accounts.
+
+## Rebalance intent evidence
+
+`rebalance_plans` retains one complete typed plan per run/cycle before its net security orders are emitted. It includes
+zero and pending-blocked targets plus contributor attribution. It is enabled with signal evidence and the target
+adapter requires synchronous plan/order persistence. Order decision evidence links to the plan content ID. This
+relation adds no Console read contract or agent write permission. Execution success still requires actual fill and
+account evidence; a retained plan alone is not an executed rebalance.
+
+## Financed account publication
+
+The synchronous store retains `cash_financing_policies` once per run and commits each `cash_accrual_events` record
+with its resulting identified account snapshot. The capability check includes policy, accrual and both snapshot
+relations; unsupported stores fail preflight. The declared policy remains available when a charge transaction rolls
+back. No failed charge or partial account is published, and committed interval identities prevent duplicate accrual.
+
+Funded backtests require synchronous `backtest_account_boundaries` retention plus order/fill/complete-account writes.
+The terminal transaction publishes all closing legs and the outcome together. These records establish bounded
+end-of-run accounting and do not implement interrupted strategy resumption or multi-writer run ownership.
+
+`daily_account_series` is retained producer output over complete run-scoped account snapshots, funded/terminal
+boundaries, action evidence and cash-rate policy. The account is read at bounded timestamps; an unrelated later run
+cannot replace those holdings. Publication only writes the derived series artifact. Exact repeats reuse content
+identity; fresh-process reads validate that identity. This does not introduce a warehouse-wide metrics schema.
+
+Complete research baskets require synchronous `rebalance_plans` and `rebalance_executions` alongside ordinary
+order/fill/complete-account retention. The outer basket transaction encloses all leg publications and the outcome;
+rollback cannot leave a subset of fills committed. This is single-writer research simulation, not durable strategy
+resumption or a live broker transaction protocol.
+
+Conditional short replay requires synchronous loan-policy, borrow-charge, cash-accrual and complete-account writes.
+One interval transaction posts both economics and its account state before memory changes. The rate/source/model
+identity and mark provenance survive restart; this does not grant external broker borrowing or resume strategy state.
+
+
+The `matched_account_comparisons` event retains a successfully matched set of real funded runs and daily account
+observations. `comparison_id` is content-derived; `payload` contains full streams, matching assumptions and exclusions.
+A failed individual replay or scope match publishes no comparison, while its existing run evidence remains inspectable.

@@ -682,3 +682,9 @@ exact evidence after process restart. `SPECIALIST_CONSOLE_EVIDENCE_PATH` chooses
 the retained verifier destination. Authentication and public branch decisions are
 explicit test composition; no real-model or deployment-authentication acceptance
 is claimed.
+
+New Console backtest definitions use the completed-bar close with no execution delay. The unimplemented `next_bar`
+selection and timestamp-only latency control have been removed; request validation accepts only `full_fill` and
+zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
+assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
+policies are available through the core Python runner, not yet through this authoring form.

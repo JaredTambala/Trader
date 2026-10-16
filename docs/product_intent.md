@@ -6,6 +6,105 @@ already delivers. [Product State](product_state.md) records implemented and qual
 behavior. The synchronized Notion copy is [Trader Product
 Intent](https://app.notion.com/p/3ede5fad-e831-815a-a559-e89534eefe62).
 
+## Accepted equity research programme
+
+On 15 October 2026, Jared designated **Trader Equity Research Programme and Experiment Models**, dated
+14 October 2026, as the source of truth for the research capability Trader must support. The source file is
+`Trader_Equity_Research_Programme_and_Experiment_Models.docx`, SHA-256
+`ab66863c60f324cc19cf36ea159d9cad00b37076741cb107f7a12e60a9d389c8`.
+This is explicit requirements authority for the bounded equity programme below. It does not retroactively accept
+every interpretation in the older general product-intent draft, qualify an implementation, or establish the proposed
+experiments' profitability. Proposed parameters remain research choices to freeze before scoring, not fitted optima.
+The [equity programme initiative](https://app.notion.com/p/3fae5fade83181ddad5efb16318a3f32) owns the detailed delivery
+plan, atomic work, dependencies and acceptance progress; this section records the product outcome and scope.
+
+The purpose is to accelerate research from an idea to an inspectable strategy and risk policy, executable experiments,
+meaningful challenges and an evidence-based decision. Agent identities, MCP adapters and typed contracts support that
+cycle; their completion is not a substitute for a researcher completing it through the Console.
+
+### Scope and experiment priorities
+
+The initial programme concerns US equities and equity ETFs. A declared fixed cohort is acceptable with conclusions
+limited to that cohort. A market-wide claim requires point-in-time universe and eligibility evidence; present-day
+survivors cannot stand in for the historical opportunity set. Crypto, derivatives carry, market making, order-book
+strategies and broad cross-asset allocation are outside this initial programme. Useful existing capabilities remain
+available within their own qualified boundaries.
+
+| Experiment | Product role and scope |
+| --- | --- |
+| E1 — Equity session momentum | First small literature-based study when suitable minute history is available; separate the paper-association label from the delayed executable policy. |
+| E2 — Single asset continuation | First small study if E1 data are unavailable; fixed directional rules and lagged risk scaling, with exposure-matched passive comparisons. |
+| E3 — Conditional shock response | Separate later event study; a trading policy requires its own frozen extension. |
+| E4 — Portfolio of pairs | Conditional interpretable comparison after pair formation, borrow assumptions, overlapping-leg netting and shared-account economics are supported. |
+| E5 — Factor residual statistical arbitrage | Primary multi-asset research case: market-residual forecasts with one sector-factor alternative, initially using a transparent constrained score allocation. |
+| E6 — Portfolio allocation and estimation | Supply the simple allocation baseline for E5, then compare allocators using the same frozen forecast stream, including cost-aware allocation. The long-only covariance-estimation study is a distinct comparison. |
+| E7 — Cross sectional momentum | Separate later portfolio hypothesis using the same cohort where appropriate; complete its own forecast and portfolio conclusion before combination. |
+| E8 — Dynamic allocation with signal decay | Gated later extension after a completed static E6 comparison and evidence about signal decay. |
+
+Completing all eight experiments is not a first-release requirement. The first substantive portfolio outcome is E5
+with simple allocation, followed by the fixed-forecast E6 comparison. A small E1 or E2 case first establishes that the
+complete research workflow is usable; E4 adds a conditional comparison without silently expanding the release gate.
+
+### Platform readiness before experiment development
+
+The agreed delivery order first qualifies the shared platform improvements needed across E1–E8. The
+[platform readiness initiative](https://app.notion.com/p/3fae5fade831815b9abdfc5e4f4a8339) maps each improvement to
+the experiments it supports, its user value, dependencies and required documentation. This includes identifiable
+session/action data, information availability, executable timing, shared-account economics, executable-label inputs
+and replay of supplied forecasts. Existing strategy, risk and prediction interfaces are the starting point.
+
+Completion means a researcher can implement the programme's models against documented, tested platform behaviour.
+Small known-answer consumers must exercise the public interfaces and real persistence; they do not stand in for
+fitted research models or successful experiments. Suitable historical data remains a separate, per-study gate.
+The subsequent experiment-development work includes the rules, regressions, covariance estimates, allocators,
+study methodology and scientific evaluation. That work is central to the learning and research purpose of Trader.
+The complete Console journey remains a distinct product acceptance requirement.
+
+Each platform improvement includes its owning reference, executable examples, changed tutorial and architecture
+sections in its acceptance. Documentation must describe what the implementation actually supports when the item is
+closed; a later documentation cleanup is not the completion path. Notion owns the task inventory and sequencing.
+
+### Common research requirements
+
+- **Identifiable data and information timing:** retain feed, extraction, content identity, stable instrument identity,
+  adjustment and corporate-action conventions, coverage and quality findings. Use the New York exchange calendar with
+  UTC storage, explicit session mapping, early closes, partial hours and separate overnight treatment. Forecasts retain
+  observation cutoff, availability, execution reference and horizon; labels exclude returns earned before entry.
+- **Executable accounting:** distinguish total-return modelling series from executable prices, share adjustments and
+  cash distributions. All signals and pairs share one account. Net security orders while retaining signal attribution;
+  show cash, signed positions, NAV, gross/net exposure, costs, borrowing, financing and terminal liquidation. Missing or
+  stale prices block new fills. A complete-basket simulation assumption must not be presented as a broker guarantee.
+- **Fair comparisons:** freeze the null, universe, chronology, variants, primary statistic, costs and timing before
+  scoring. Hold allocation fixed when comparing signals, forecasts fixed when comparing allocators, and the selected
+  policy fixed for cost/timing sensitivities. Expose rejected and infeasible decisions instead of inventing positions.
+- **Time-respecting evaluation:** separate development, validation and frozen final periods; exclude labels crossing
+  evaluation boundaries while allowing legitimate historical warm-up. Retain all attempted configurations and failed
+  studies. Distinguish updating a predeclared estimator from selecting among procedures using evaluation outcomes.
+- **Meaningful challenges and interpretation:** run relevant cost, timing, parameter, concentration and estimation
+  sensitivity experiments; use daily portfolio observations and dependence-aware uncertainty for the stated claim.
+  Forecast diagnostics and portfolio economics are separate evidence. Record insufficient data and modelling limits
+  explicitly. A well-supported negative conclusion is a successful research outcome.
+
+Exact symbols, dates, feed, minute availability, session construction, corporate actions, short eligibility, cost base
+case, capital and margin assumptions remain choices to resolve from the data audit before executing a study. Their
+absence must be visible; a silent default is not an accepted experiment decision. The programme proposes a small
+declared research budget rather than a Cartesian search over every setting.
+
+### User acceptance of the programme
+
+Jared can start from an idea and stored equity data, construct and edit the strategy and risk behaviour, inspect
+representative cases and save a validated revision. He can freeze the study's inputs and comparisons, execute it,
+inspect progress and failures, and follow actual forecasts through allocation constraints, net orders, fills and the
+shared account. At least one nontrivial rebalance must explain why the final positions differ from the raw signals
+and reconcile its costs and subsequent account return using computed evidence.
+
+He can then run the declared robustness comparisons, inspect forecast quality and portfolio economics with their
+uncertainty, record a supported reject/refine/continue decision, and reopen or reproduce the study. The workflow must
+not require temporary execution scripts, seeded research approvals, handwritten artifact-lineage JSON or assistant-only
+preparation. Rejection, economic unviability and unresolved evidence are legitimate conclusions. These acceptance
+conditions describe the intended product; [Product State](product_state.md#equity-programme-qualification-boundary)
+records what is currently available and what remains unqualified.
+
 ## Human-authored vision
 
 > Trader is ultimately serving multiple purposes. It is supposed to be a functional, traceable, auditable, platform

@@ -107,3 +107,16 @@ surface is documented by [`trader_mcp`](../trader_mcp/README.md); the model-back
 Human decisions may instead cite `BlockedEvidenceBasis` when a canonical workflow outcome retains unresolved blockers
 and no scientific review reports. The basis pins the terminal outcome and protocol input chain; missing reviews remain
 `not_assessed`. Reject, refine and bounded continuation do not clear blockers or authorize execution.
+
+Data also derives and retains [executable holding-return labels](docs/data.md#executable-holding-return-labels)
+using the simulator's exact raw-open policy, action arithmetic, exclusions and explicit outcome maturity. This gives
+E1–E8 model authors an execution-consistent target while keeping descriptive responses and net account returns distinct.
+
+Experiments can [retain and replay supplied forecasts](docs/experiments.md#replay-supplied-forecasts-across-policies)
+so allocation policies consume identical immutable inputs. This supplies E5/E6/E8 comparison infrastructure without
+pretending engineering fixtures are validated forecasters.
+
+
+The integrated [E1–E8 profile matrix](../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) demonstrates
+these services with actual runtime and retained/replayed PostgreSQL evidence. Study-specific estimators, historical
+readiness, scientific robustness and Console authoring remain explicit subsequent work.

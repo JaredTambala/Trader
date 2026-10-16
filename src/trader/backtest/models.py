@@ -55,7 +55,7 @@ class DataAssumptions:
             most recent known price when the current timestamp has no bar.
         latest_prior_max_age_seconds: Maximum age of a fallback bar. This
             keeps a missing-bar carry explicit and bounded.
-        decision_clock: Decisions replay on observed provider bars.
+        decision_clock: Decisions replay when a completed bar becomes available.
         valuation_clock: Valuation may use an observed bar or an explicitly
             configured price carry-forward.
         indicator_window: Indicator history is measured in observed bars.
@@ -69,7 +69,7 @@ class DataAssumptions:
     allow_latest_prior_bar: bool = True
     allow_price_carry_forward: bool = True
     latest_prior_max_age_seconds: float = 86_400.0
-    decision_clock: Literal["observed_bar"] = "observed_bar"
+    decision_clock: Literal["completed_bar"] = "completed_bar"
     valuation_clock: Literal["observed_or_carry"] = "observed_or_carry"
     indicator_window: Literal["observed_bars"] = "observed_bars"
     fill_eligibility: Literal["priced_observed_bar"] = "priced_observed_bar"
@@ -83,7 +83,7 @@ class BacktestAssumptions:
 
     Attributes:
         fill_model: Human-readable label for the simulated fill model.
-        latency_ms: Intended broker latency assumption for provenance.
+        latency_ms: Must be zero for replay. Use RecordedOpenPolicy for real delayed prices.
         fees: Fee model passed to the internal paper broker.
         slippage: Slippage model passed to the internal paper broker.
         data: Missing-data and price-carry-forward rules.
@@ -361,8 +361,8 @@ def build_backtest_assumptions(data: Mapping[str, object] | None = None) -> Back
                 data_cfg.get("latest_prior_max_age_seconds"), 86_400.0
             ),
             decision_clock=cast(
-                Literal["observed_bar"],
-                _literal_value(data_cfg.get("decision_clock"), "observed_bar", ("observed_bar",)),
+                Literal["completed_bar"],
+                _literal_value(data_cfg.get("decision_clock"), "completed_bar", ("completed_bar",)),
             ),
             valuation_clock=cast(
                 Literal["observed_or_carry"],

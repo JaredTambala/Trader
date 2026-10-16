@@ -8,6 +8,7 @@ import json
 from typing import Mapping, Protocol, Sequence
 
 from trader.event_store import EventStore
+from trader.market_data.recent_bars import RecentBarReader
 
 from .domain import (
     DECISION_SCOPES,
@@ -94,6 +95,7 @@ class RuntimePredictionBinding:
         decision_ts: datetime,
         event_store: EventStore,
         symbols: Sequence[str] | None = None,
+        recent_bar_reader: RecentBarReader | None = None,
     ) -> PredictionDecision:
         """Build features, predict, record bounded evidence, and map strategy inputs."""
         requested_symbols = tuple(str(item).strip().upper() for item in (symbols or self.symbols) if str(item).strip())
@@ -105,6 +107,7 @@ class RuntimePredictionBinding:
             asset_class=self.asset_class,
             timeframe=self.timeframe,
             event_store=event_store,
+            recent_bar_reader=recent_bar_reader,
         )
         request = PredictionRequest(
             run_id=run_id,

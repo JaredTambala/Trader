@@ -46,6 +46,13 @@ class BacktestReviewScope:
     initial_positions: tuple[ReviewInitialPosition, ...]
     assumptions: BacktestAssumptions
     scope_fingerprint: str
+    data_snapshot_id: str | None = None
+    execution_policy: Mapping[str, object] | None = None
+    cash_financing_policy: Mapping[str, object] | None = None
+    terminal_position_policy: Mapping[str, object] | None = None
+    rebalance_execution_policy: str = "independent_legs"
+    short_borrow_policy: Mapping[str, object] | None = None
+    account_action_policy: Mapping[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -70,6 +77,13 @@ def build_backtest_review_scope(
     initial_cash: float,
     initial_positions: Sequence[Position],
     assumptions: BacktestAssumptions,
+    data_snapshot_id: str | None = None,
+    execution_policy: Mapping[str, object] | None = None,
+    cash_financing_policy: Mapping[str, object] | None = None,
+    terminal_position_policy: Mapping[str, object] | None = None,
+    rebalance_execution_policy: str = "independent_legs",
+    short_borrow_policy: Mapping[str, object] | None = None,
+    account_action_policy: Mapping[str, object] | None = None,
 ) -> BacktestReviewScope:
     """Build a canonical scope and hash the actual replay inputs.
 
@@ -94,6 +108,8 @@ def build_backtest_review_scope(
         )
     )
     data_scope_id = build_data_scope_id(bars_by_symbol)
+    if data_snapshot_id is not None:
+        data_scope_id = _fingerprint({"bars": data_scope_id, "snapshot": data_snapshot_id})
     scope_payload = {
         "asset_class": str(asset_class).strip().lower(),
         "symbols": normalized_symbols,
@@ -111,6 +127,12 @@ def build_backtest_review_scope(
             "positions": normalized_positions,
         },
         "assumptions": assumptions,
+        "account_action_policy": account_action_policy,
+        "execution_policy": execution_policy,
+        "cash_financing_policy": cash_financing_policy,
+        "terminal_position_policy": terminal_position_policy,
+        "rebalance_execution_policy": rebalance_execution_policy,
+        "short_borrow_policy": short_borrow_policy,
     }
     return BacktestReviewScope(
         asset_class=scope_payload["asset_class"],
@@ -126,6 +148,13 @@ def build_backtest_review_scope(
         initial_positions=normalized_positions,
         assumptions=assumptions,
         scope_fingerprint=_fingerprint(scope_payload),
+        data_snapshot_id=data_snapshot_id,
+        account_action_policy=account_action_policy,
+        execution_policy=execution_policy,
+        cash_financing_policy=cash_financing_policy,
+        terminal_position_policy=terminal_position_policy,
+        rebalance_execution_policy=rebalance_execution_policy,
+        short_borrow_policy=short_borrow_policy,
     )
 
 
@@ -183,6 +212,7 @@ def build_data_scope_id(bars_by_symbol: Mapping[str, Sequence[Bar]]) -> str:
                 {
                     "symbol": symbol,
                     "ts": _utc(bar.ts).isoformat(),
+                    "timing": bar.timing,
                     "open": bar.open,
                     "high": bar.high,
                     "low": bar.low,

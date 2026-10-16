@@ -18,7 +18,7 @@ import anyio
 
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.config import Config
-from trader.market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_mcp.catalogue.definitions import (
     ADVERSARIAL_CREATE_PARAMETER_OPTIMIZATION_AUDIT_PLAN_TOOL,
     ADVERSARIAL_GENERATE_PARAMETER_OPTIMIZATION_AUDIT_TOOL,

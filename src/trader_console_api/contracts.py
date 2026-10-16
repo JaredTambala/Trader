@@ -568,8 +568,8 @@ class BacktestAssumptions(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    fill_model: Literal["full_fill", "next_bar"] = "full_fill"
-    latency_ms: int = Field(default=0, ge=0, le=60_000)
+    fill_model: Literal["full_fill"] = "full_fill"
+    latency_ms: Literal[0] = 0
     fee_fixed_per_order: float = Field(default=0.0, ge=0, le=1_000_000)
     fee_bps: float = Field(default=0.0, ge=0, le=10_000)
     fee_minimum: float = Field(default=0.0, ge=0, le=1_000_000)

@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.market_data.sample import load_sample_market_data_csv
+from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_mcp.catalogue.policy import load_local_environment
 from trader_mcp.runtime.server import create_server
 

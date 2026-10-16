@@ -102,13 +102,13 @@ def test_data_policy_is_typed_and_part_of_scope_identity() -> None:
         {
             "data": {
                 "latest_prior_max_age_seconds": 300,
-                "decision_clock": "observed_bar",
+                "decision_clock": "completed_bar",
                 "performance_clock": "elapsed_time",
             }
         }
     )
     assert assumptions.data.latest_prior_max_age_seconds == 300.0
-    assert assumptions.data.decision_clock == "observed_bar"
+    assert assumptions.data.decision_clock == "completed_bar"
     assert assumptions.data.performance_clock == "elapsed_time"
     changed_scope = _scope(assumptions=BacktestAssumptions(data=DataAssumptions(latest_prior_max_age_seconds=300)))
     assert _scope().scope_fingerprint != changed_scope.scope_fingerprint

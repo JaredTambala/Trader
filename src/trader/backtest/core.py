@@ -14,9 +14,16 @@ from typing import Callable, Mapping, Sequence
 
 from ..config import Config
 from ..cycle import run_cycle
+from ..market_data.availability import completed_bar, fixed_bar_duration
 from ..event_store import EventStore, build_event_store
 from ..identifiers import deterministic_run_session_id
-from ..portfolio import Position
+from trader.market_data.equity.snapshots import EquitySnapshot
+from ..portfolio import EquityAccountActions, PortfolioState, Position
+from ..portfolio.financing import CashFinancingPolicy, retain_cash_financing_policy
+from .cash_financing import CashFinancingReplay
+from .short_financing import ShortFinancingReplay
+from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
+from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
 from ..strategies import Strategy
 from ..risk import RiskManager
 from ..strategy_metadata import resolve_strategy_info
@@ -25,7 +32,10 @@ from .data import (
     _build_data_sources,
     _load_bars,
 )
+from .execution import RecordedOpenIndex, RecordedOpenPolicy
+from .execution.pending import PendingRecordedOpenBroker
 from .recent_bars import InMemoryRecentBarReader
+from .account_actions import AccountActionReplay
 from .data_queries import _build_symbol_schedule
 from .benchmark import (
     _build_buy_hold_baseline,
@@ -106,6 +116,13 @@ class BacktestRunner:
         assumptions: BacktestAssumptions | None = None,
         run_id: str | None = None,
         started_at: datetime | None = None,
+        data_snapshot: EquitySnapshot | None = None,
+        account_actions: EquityAccountActions | None = None,
+        execution_policy: RecordedOpenPolicy | None = None,
+        cash_financing: CashFinancingPolicy | None = None,
+        terminal_position_policy: TerminalPositionPolicy | None = None,
+        rebalance_execution_policy: str = "independent_legs",
+        short_borrow_policy: ShortBorrowPolicy | None = None,
     ) -> None:
         """Configure a reproducible backtest run.
 
@@ -124,6 +141,13 @@ class BacktestRunner:
             assumptions: Execution/data assumptions for broker and pricing.
             run_id: Optional deterministic run ID supplied by a caller.
             started_at: Optional start timestamp for reproducible metadata.
+            data_snapshot: Exact retained equity inputs, replacing mutable bar reads.
+            account_actions: Explicit raw-price corporate-action account policy.
+            execution_policy: Optional exact recorded-open pending-order convention.
+            cash_financing: Explicit covered rates and settlement for cash/financing accrual.
+            terminal_position_policy: Explicit funded-capital and terminal exit convention.
+            rebalance_execution_policy: Independent legs or complete research baskets.
+            short_borrow_policy: Explicit conditional borrowing, collateral and fee assumptions.
 
         Raises:
             ValueError: If strategy or risk manager dependencies are missing.
@@ -134,12 +158,71 @@ class BacktestRunner:
             asset_class,
             config_asset_class=config.market_data_asset_class,
         )
+        if data_snapshot is not None and self._asset_class != "stocks":
+            raise ValueError("Equity snapshots require the stocks asset class")
+        if account_actions is not None and (data_snapshot is None
+                or data_snapshot.snapshot_id != account_actions.snapshot_id
+                or data_snapshot.source.adjustment != "raw"
+                or account_actions.security_symbols != tuple(sorted(
+                    (security, symbol) for symbol, security in data_snapshot.source.security_ids))):
+            raise ValueError("Account actions require their exact raw retained snapshot")
+        if execution_policy is not None and data_snapshot is not None and data_snapshot.source.adjustment != "raw":
+            raise ValueError("Recorded-open execution requires raw retained prices")
+        if execution_policy is not None and not (config.log_order_events and config.log_fill_events and config.log_position_snapshots):
+            raise ValueError("Recorded-open execution requires order, fill and complete account logging")
+        if cash_financing is not None:
+            if execution_policy is None or initial_cash is None:
+                raise ValueError("Cash financing requires declared initial cash and chronological recorded-open execution")
+            cash_financing.validate_window(spec.start, spec.end)
+            if short_borrow_policy is None:
+                cash_financing.validate_account(PortfolioState({p.symbol: p for p in (initial_positions or ())}, float(initial_cash)))
+        if terminal_position_policy is not None:
+            if initial_cash is None or execution_policy is None or not self._symbols:
+                raise ValueError("Terminal policy requires declared initial cash and recorded-open execution")
+            if any(p.symbol not in self._symbols for p in (initial_positions or ())):
+                raise ValueError("Funded account scope must include every initial holding")
+        if rebalance_execution_policy not in {"independent_legs", "complete_basket"}:
+            raise ValueError("Unknown rebalance execution policy")
+        if rebalance_execution_policy == "complete_basket" and (execution_policy is None
+                or data_snapshot is None or not config.log_signal_events):
+            raise ValueError("Complete baskets require recorded-open execution, retained inputs and target-plan logging")
+        self._rebalance_execution_policy = rebalance_execution_policy
+        self._terminal_position_policy = terminal_position_policy
+        if short_borrow_policy is not None:
+            if cash_financing is None or terminal_position_policy is None or data_snapshot is None:
+                raise ValueError("Short accounts require explicit cash financing, terminal policy and retained raw inputs")
+            short_borrow_policy.validate_window(spec.start, spec.end)
+            source_mapping = {(security, symbol) for symbol, security in data_snapshot.source.security_ids}
+            if not set(short_borrow_policy.security_symbols) <= source_mapping:
+                raise ValueError("Short-loan identities must match the retained capture")
+        self._short_borrow_policy = short_borrow_policy
+        self._cash_financing = cash_financing
+        self._execution_policy = execution_policy
+        self._account_actions = account_actions
+        self._data_snapshot = data_snapshot
+        self._data_snapshot_id = data_snapshot.snapshot_id if data_snapshot is not None else None
         self._event_store = event_store or build_event_store(config)
+        if account_actions is not None and not self._event_store.supports_atomic_events(
+                ("account_action_events", "position_snapshots", "portfolio_snapshots")):
+            raise ValueError("Account-action replay requires synchronous atomic ledger and snapshot writes")
+        if cash_financing is not None and not self._event_store.supports_atomic_events(
+                ("cash_financing_policies", "cash_accrual_events", "position_snapshots", "portfolio_snapshots")):
+            raise ValueError("Cash financing requires synchronous atomic policy, charge and account retention")
+        if terminal_position_policy is not None and not self._event_store.supports_atomic_events(
+                ("backtest_account_boundaries", "position_snapshots", "portfolio_snapshots")):
+            raise ValueError("Funded terminal policies require synchronous atomic boundary/account retention")
+        if short_borrow_policy is not None and not self._event_store.supports_atomic_events(
+                ("short_borrow_policies", "borrow_charge_events", "cash_accrual_events", "portfolio_snapshots", "position_snapshots")):
+            raise ValueError("Short accounts require synchronous atomic loan and account evidence")
         self._owns_event_store = event_store is None
         self._initial_positions = list(initial_positions) if initial_positions else []
         self._initial_cash = float(initial_cash) if initial_cash is not None else 0.0
         self._config_snapshot = config_snapshot
         self._assumptions = assumptions or BacktestAssumptions()
+        if self._assumptions.fill_model != "full_fill":
+            raise ValueError("Unsupported fill model; select RecordedOpenPolicy explicitly for later prices")
+        if self._assumptions.latency_ms != 0:
+            raise ValueError("Use recorded-open delay intervals instead of timestamp-only latency")
         self._run_id = run_id
         self._started_at = started_at
         if strategy is None:
@@ -215,6 +298,13 @@ class BacktestRunner:
                 warning="No symbols configured for backtest.",
                 evidence_coverage=self._evidence_coverage(replayed=False),
                 review_scope=build_backtest_review_scope(
+                    data_snapshot_id=self._data_snapshot_id,
+                    account_action_policy=self._account_actions.to_dict() if self._account_actions else None,
+                    execution_policy=self._execution_policy.to_dict() if self._execution_policy else None,
+                    cash_financing_policy=self._cash_financing.to_dict() if self._cash_financing else None,
+                    terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
+                    rebalance_execution_policy=self._rebalance_execution_policy,
+                    short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
                     asset_class=self._asset_class,
                     symbols=self._symbols,
                     timeframe=self._spec.timeframe,
@@ -231,21 +321,40 @@ class BacktestRunner:
             raise ValueError("Backtest start must be <= end")
 
         lookback = _signal_lookback_window(self._strategy)
-        bars_by_symbol = _load_bars(
-            self._event_store,
-            self._asset_class,
-            self._symbols,
-            self._spec.timeframe,
-            self._spec.start,
-            self._spec.end,
-            lookback_bars=lookback,
-        )
+        if self._data_snapshot is not None:
+            load_end = self._spec.end
+            if self._execution_policy is not None:
+                duration = fixed_bar_duration(self._spec.timeframe)
+                capture_end = self._data_snapshot.end
+                if self._data_snapshot.source.timestamp_convention == "interval_start":
+                    capture_end += duration
+                load_end = min(self._spec.end + duration, capture_end)
+            bars_by_symbol = self._data_snapshot.replay_bars(
+                symbols=self._symbols, timeframe=self._spec.timeframe,
+                start=self._spec.start, end=load_end, lookback_bars=lookback,
+            )
+        else:
+            bars_by_symbol = _load_bars(
+                self._event_store, self._asset_class, self._symbols,
+                self._spec.timeframe, self._spec.start - fixed_bar_duration(self._spec.timeframe), self._spec.end,
+                lookback_bars=lookback,
+            )
+        bars_by_symbol = {
+            symbol: [completed_bar(bar, self._spec.timeframe) for bar in bars]
+            for symbol, bars in bars_by_symbol.items()
+        }
         recent_bar_reader = InMemoryRecentBarReader(
             bars_by_symbol=bars_by_symbol,
             asset_class=self._asset_class,
             timeframe=self._spec.timeframe,
         )
         symbol_schedule = _build_symbol_schedule(bars_by_symbol, self._spec.start, self._spec.end)
+        action_replay = None
+        if self._account_actions is not None:
+            action_replay = AccountActionReplay(self._account_actions, start=self._spec.start,
+                                               end=self._spec.end, bars_by_symbol=bars_by_symbol)
+            symbol_schedule = action_replay.eligible_schedule(symbol_schedule, bars_by_symbol)
+            warnings.append("Action-aware replay omits the frictionless benchmark; a matched account baseline is required.")
         timestamps = sorted(symbol_schedule.keys())
         decision_scope = self._strategy.decision_scope
         if decision_scope not in {"per_symbol", "universe_snapshot"}:
@@ -262,6 +371,11 @@ class BacktestRunner:
             timestamps = [
                 ts for ts in timestamps if set(symbol_schedule.get(ts, ())) == expected_symbols
             ]
+        if action_replay is not None and action_replay.actions and (
+                not timestamps or action_replay.actions[-1].effective_at >= timestamps[-1]):
+            raise ValueError("Account actions require a subsequent eligible decision and valuation timestamp")
+        if not timestamps and self._terminal_position_policy is not None:
+            raise ValueError("Funded replay requires admitted market observations")
         if not timestamps:
             logger.warning("No bars found for backtest window")
             started_at = self._started_at or datetime.now(timezone.utc)
@@ -277,6 +391,13 @@ class BacktestRunner:
                 warning="No bars found for backtest window.",
                 evidence_coverage=self._evidence_coverage(replayed=False),
                 review_scope=build_backtest_review_scope(
+                    data_snapshot_id=self._data_snapshot_id,
+                    account_action_policy=self._account_actions.to_dict() if self._account_actions else None,
+                    execution_policy=self._execution_policy.to_dict() if self._execution_policy else None,
+                    cash_financing_policy=self._cash_financing.to_dict() if self._cash_financing else None,
+                    terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
+                    rebalance_execution_policy=self._rebalance_execution_policy,
+                    short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
                     asset_class=self._asset_class,
                     symbols=self._symbols,
                     timeframe=self._spec.timeframe,
@@ -328,8 +449,37 @@ class BacktestRunner:
         strategy = self._strategy
         risk_manager = self._risk_manager
         broker = _build_backtest_broker(self._assumptions)
+        pending_broker = None
+        short_replay = None
+        if self._execution_policy is not None:
+            pending_broker = PendingRecordedOpenBroker(policy=self._execution_policy,
+                prices=RecordedOpenIndex(bars_by_symbol), fill_broker=broker, store=self._event_store,
+                account_guard=(lambda state, at, prices: short_replay.admission_reason(state, at, prices))
+                    if self._short_borrow_policy is not None else
+                    ((lambda state, at, prices: self._cash_financing.validate_account(state)) if self._cash_financing else None),
+                complete_baskets=self._rebalance_execution_policy == "complete_basket")
+            broker = pending_broker
+            warnings.append("Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending.")
         run_status = "success"
         run_error: str | None = None
+        seeded_positions = _filter_positions(self._initial_positions, set(self._symbols))
+        seeded_positions = _fill_initial_avg_prices(
+            self._event_store,
+            self._asset_class,
+            self._spec.timeframe,
+            self._spec.start,
+            seeded_positions,
+            bars_by_symbol=bars_by_symbol,
+        )
+        portfolio = _build_initial_portfolio(seeded_positions, cash_balance=self._initial_cash)
+        initial_prices = price_state.advance(self._spec.start) if self._terminal_position_policy else {}
+        initial_nav = funded_nav(portfolio, initial_prices) if self._terminal_position_policy else None
+        if self._short_borrow_policy is not None:
+            short_replay = ShortFinancingReplay(self._cash_financing, self._short_borrow_policy,
+                start=self._spec.start, end=self._spec.end, bars_by_symbol=bars_by_symbol,
+                actions=self._account_actions, fill_marks=lambda: pending_broker.marks)
+            self._short_borrow_policy.validate_account(PortfolioState(portfolio.positions, portfolio.cash_balance),
+                                                       initial_prices, self._spec.start)
         self._event_store.record_run_session_start(
             run_id=run_id,
             run_type="backtest",
@@ -342,16 +492,14 @@ class BacktestRunner:
             start_ts=self._spec.start,
             end_ts=self._spec.end,
         )
-        seeded_positions = _filter_positions(self._initial_positions, set(self._symbols))
-        seeded_positions = _fill_initial_avg_prices(
-            self._event_store,
-            self._asset_class,
-            self._spec.timeframe,
-            self._spec.start,
-            seeded_positions,
-            bars_by_symbol=bars_by_symbol,
-        )
         review_scope = build_backtest_review_scope(
+            data_snapshot_id=self._data_snapshot_id,
+            account_action_policy=self._account_actions.to_dict() if self._account_actions else None,
+            execution_policy=self._execution_policy.to_dict() if self._execution_policy else None,
+            cash_financing_policy=self._cash_financing.to_dict() if self._cash_financing else None,
+            terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
+            rebalance_execution_policy=self._rebalance_execution_policy,
+            short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
             asset_class=self._asset_class,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
@@ -407,13 +555,56 @@ class BacktestRunner:
             allow_latest_prior_bar=False,
             warnings=warnings,
         )
-        portfolio = _build_initial_portfolio(seeded_positions, cash_balance=self._initial_cash)
+        if self._terminal_position_policy is not None:
+            record_account_boundary(self._event_store, run_id=run_id, kind="funded", timestamp=self._spec.start,
+                portfolio=portfolio, policy=self._terminal_position_policy,
+                details={"initial_nav": initial_nav, "initial_marks": initial_prices,
+                         "data_snapshot_id": self._data_snapshot_id, "review_scope_id": review_scope.scope_fingerprint})
+            equity_curve.append(EquityPoint(ts=self._spec.start, equity=initial_nav))
+            valuation = _compute_equity(portfolio, initial_prices)
+            exposure_samples.append((valuation.net_notional, valuation.gross_notional, valuation.invested_pct))
+        financing_replay = None
+        if self._cash_financing is not None:
+            financing_replay = short_replay or CashFinancingReplay(self._cash_financing, start=self._spec.start, end=self._spec.end)
+            if self._short_borrow_policy is not None:
+                retain_short_borrow_policy(self._event_store, self._short_borrow_policy, run_id=run_id)
+                warnings.append("Short borrowing is conditional research; supplied/assumed availability does not establish historical deployability.")
+            retain_cash_financing_policy(self._event_store, self._cash_financing, run_id=run_id)
         trade_stats: _TradeStats | None = None
+        decision_timestamps = set(timestamps)
+        timeline = set(timestamps)
+        if pending_broker is not None:
+            timeline.update(self._execution_policy.target_at(ts) for ts in timestamps
+                            if self._execution_policy.target_at(ts) <= self._spec.end)
+            if action_replay is not None:
+                timeline.update(action.effective_at for action in action_replay.actions)
+            timeline.add(self._spec.end)
+        if financing_replay is not None:
+            timeline.update(financing_replay.daily_boundaries())
+        if short_replay is not None:
+            timeline.update(short_replay.extra_boundaries())
+        final_marks = price_state.marks
+        last_timestamp = self._spec.start
         try:
             with _cycle_log_suppression(enabled=not log_cycle_details):
-                for ts in timestamps:
+                for ts in sorted(timeline):
+                    last_timestamp = ts
                     stop = False
-                    if decision_scope == "universe_snapshot":
+                    financed = False
+                    if financing_replay is not None:
+                        financed = financing_replay.advance(ts, portfolio=portfolio, store=self._event_store, run_id=run_id)
+                    if action_replay is not None:
+                        applied = action_replay.apply_through(ts, event_store=self._event_store,
+                                                             portfolio=portfolio, run_id=run_id)
+                        if applied and pending_broker is not None:
+                            mapping = dict(action_replay.policy.security_symbols)
+                            pending_broker.cancel(ts, portfolio, reason="corporate_action_discontinuity",
+                                symbols={mapping[action.security_id] for action in applied})
+                    filled = False
+                    if pending_broker is not None:
+                        filled = pending_broker.advance(ts, portfolio)
+                        pending_broker.set_decision_time(ts)
+                    if decision_scope == "universe_snapshot" and ts in decision_timestamps:
                         universe_data_source.set_as_of(ts)
                         run_cycle(
                             event_store=self._event_store,
@@ -427,14 +618,14 @@ class BacktestRunner:
                             ingest_market_data=False,
                             run_id=run_id,
                             run_type="backtest",
-                            recent_bar_reader=recent_bar_reader,
+                            recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                         )
                         count += 1
                         if progress_callback:
                             progress_callback(count, effective_limit or total_runs, ts)
                         if limit is not None and count >= limit:
                             stop = True
-                    else:
+                    elif decision_scope == "per_symbol":
                         for symbol in sorted(symbol_schedule.get(ts, [])):
                             data_source = data_sources_by_symbol.get(symbol)
                             config = configs_by_symbol.get(symbol)
@@ -453,7 +644,7 @@ class BacktestRunner:
                                 ingest_market_data=False,
                                 run_id=run_id,
                                 run_type="backtest",
-                                recent_bar_reader=recent_bar_reader,
+                                recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                             )
                             count += 1
                             if progress_callback:
@@ -461,7 +652,30 @@ class BacktestRunner:
                             if limit is not None and count >= limit:
                                 stop = True
                                 break
+                    if pending_broker is not None:
+                        filled = pending_broker.advance(ts, portfolio) or filled
+                    if short_replay is not None:
+                        continuation = short_replay.admission_reason(PortfolioState(portfolio.positions, portfolio.cash_balance), ts, {})
+                        if continuation is not None:
+                            raise ValueError("Short-account continuation blocked: " + continuation)
+                    if ts not in decision_timestamps and not filled and not financed and not (
+                            self._terminal_position_policy is not None and ts == self._spec.end):
+                        continue
+                    if action_replay is not None and not action_replay.valuation_eligible(ts):
+                        warnings.append(f"No completed post-action mark at {ts.isoformat()}; cash evidence retained without a fabricated valuation.")
+                        continue
                     prices = price_state.advance(ts)
+                    final_marks = dict(price_state.marks)
+                    if pending_broker is not None:
+                        for symbol, mark in pending_broker.marks.items():
+                            if not self._assumptions.data.allow_price_carry_forward and mark[0] != ts:
+                                continue
+                            if symbol not in final_marks or mark[0] >= final_marks[symbol][0]:
+                                final_marks[symbol] = mark
+                                prices[symbol] = mark[1]
+                    if self._terminal_position_policy is not None and any(
+                            symbol not in prices for symbol, position in portfolio.positions.items() if position.qty != 0):
+                        raise ValueError("Funded valuation requires an eligible mark for every held security")
                     valuation = _compute_equity(portfolio, prices)
                     equity_curve.append(EquityPoint(ts=ts, equity=valuation.equity))
                     exposure_samples.append(
@@ -471,10 +685,27 @@ class BacktestRunner:
                             valuation.invested_pct,
                         )
                     )
-                    benchmark_equity = _compute_holdings_equity(benchmark_holdings, prices)
-                    benchmark_curve.append(EquityPoint(ts=ts, equity=benchmark_equity))
+                    if action_replay is None and pending_broker is None:
+                        benchmark_equity = _compute_holdings_equity(benchmark_holdings, prices)
+                        benchmark_curve.append(EquityPoint(ts=ts, equity=benchmark_equity))
                     if stop:
                         break
+                if pending_broker is not None:
+                    pending_broker.cancel(last_timestamp, portfolio, reason="replay_boundary")
+                    if self._terminal_position_policy is not None:
+                        outcome = apply_terminal_policy(broker=pending_broker, portfolio=portfolio,
+                            policy=self._terminal_position_policy, run_id=run_id, timestamp=last_timestamp,
+                            replay_end=self._spec.end)
+                        warnings.append("Declared terminal account outcome: " + outcome)
+                        if outcome in {"liquidated", "already_flat"}:
+                            final_nav = portfolio.cash_balance
+                            if equity_curve and equity_curve[-1].ts == last_timestamp:
+                                equity_curve.pop()
+                                exposure_samples.pop()
+                            equity_curve.append(EquityPoint(ts=last_timestamp, equity=final_nav))
+                            exposure_samples.append((0.0, 0.0, 0.0))
+                            final_marks.update(pending_broker.marks)
+                    warnings.extend(pending_broker.warnings)
         except Exception as exc:
             failed += 1
             run_status = "failed"
@@ -500,9 +731,10 @@ class BacktestRunner:
                 self._asset_class,
                 self._spec.timeframe,
                 portfolio=portfolio,
-                bars_by_symbol=bars_by_symbol,
+                valuation_prices=final_marks,
             )
-            trade_stats = _compute_trade_stats(self._event_store, run_id, equity_curve)
+            trade_stats = _compute_trade_stats(self._event_store, run_id, equity_curve, initial_positions=seeded_positions,
+                                               include_account_actions=action_replay is not None)
             if self._owns_event_store:
                 self._event_store.close()
 

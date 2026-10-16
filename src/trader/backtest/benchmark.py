@@ -8,6 +8,7 @@ from typing import Mapping, Sequence
 
 from ..portfolio import Portfolio, PortfolioState, Position
 from ..signals import Bar
+from ..market_data.availability import bar_available_at
 
 
 @dataclass(frozen=True)
@@ -146,10 +147,10 @@ def _first_prices_from_bars(
 
 
 def _first_price_from_bars(bars: Sequence[Bar], start: datetime) -> float | None:
-    """Return the first close price at or after start from in-memory bars."""
+    """Return the first completed close available at or after start."""
     start_ts = _normalize_timestamp(start)
     for bar in bars:
-        if _normalize_timestamp(bar.ts) >= start_ts:
+        if bar_available_at(bar) >= start_ts:
             return float(bar.close)
     return None
 

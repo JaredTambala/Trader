@@ -2,9 +2,12 @@
 
 Subject: Composition of research deployment evidence, maintained prediction mapping, and core backtesting.
 Level: Cross-package local workflow.
-Collaborators: Real research/core/standard services with DuckDB and a deterministic inference adapter.
+Collaborators: Real research/core/standard services, DuckDB events, optional guarded PostgreSQL retention,
+and a deterministic inference adapter.
 Guarantees: Immutable deployment identity reaches predictions, signals, orders, and backtest evidence.
-Non-goals: MCP transport, real MLflow, Postgres recovery, training, or live trading.
+Non-goals: MCP transport, real MLflow, training, or live trading.
+Cohesion rationale: The deployment, implementation, specification and runtime
+fixtures stay together because one end-to-end lineage contract is the subject.
 """
 
 from __future__ import annotations
@@ -12,6 +15,11 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Mapping
+from uuid import uuid4
+
+import psycopg
+from psycopg import sql
+import pytest
 
 from trader.config import Config
 from trader.predictions import (
@@ -22,7 +30,9 @@ from trader.predictions import (
     PredictionRequest,
     Predictor,
 )
-from trader.market_data.queries import BarQuery, fetch_all_bars
+from trader.market_data.queries.stored import BarQuery, fetch_all_bars
+from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
+from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader_research.experiments import (
     create_backtest_specification,
     create_strategy_specification,
@@ -32,7 +42,7 @@ from trader_research.experiments import (
     validate_strategy_implementation,
     validate_strategy_specification,
 )
-from trader_research.data import build_replay_data_identity
+from trader_research.data import bind_retained_equity_snapshot, build_replay_data_identity
 from trader_research.foundation import InMemoryResearchArtifactStore
 from trader_research.governance.artifacts import (
     DOMAIN_OWNER_BY_ARTIFACT_TYPE,
@@ -298,8 +308,26 @@ def _record_bar(
     )
 
 
+@pytest.fixture
+def equity_retention_store(postgres_settings):
+    """Isolate retention tables in a unique schema of the guarded test database."""
+    schema = "equity_workflow_" + uuid4().hex
+    with psycopg.connect(**postgres_settings, autocommit=True) as connection:
+        connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            connection.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
+            store = PostgresEquitySnapshotStore(connection)
+            store.install_schema()
+            yield store
+        finally:
+            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("retain", [False, pytest.param(True, marks=pytest.mark.postgres)])
 def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
     tmp_path: Path,
+    request,
+    retain: bool,
 ) -> None:
     """Preserve immutable deployment lineage through direct model-backed backtest execution."""
     artifact_store = InMemoryResearchArtifactStore()
@@ -397,6 +425,7 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
 
     event_store = DuckDBEventStore(str(tmp_path / "model-backtest.duckdb"))
     start = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
+    _record_bar(event_store, "EURUSD", start - timedelta(minutes=2), 100.0)
     _record_bar(event_store, "EURUSD", start - timedelta(minutes=1), 101.0)
     _record_bar(event_store, "EURUSD", start, 100.0)
     _record_bar(event_store, "EURUSD", start + timedelta(minutes=1), 102.0)
@@ -431,6 +460,24 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
         timeframe="1Min",
         inspected_at=start,
     ).to_dict()
+    retained_store = None
+    if retain:
+        retained_store = request.getfixturevalue("equity_retention_store")
+        capture = EquitySnapshot(
+            EquitySnapshotSource(
+                provider="fixture", endpoint="https://example.test/bars", feed="fixture-consolidated",
+                adjustment="raw", timestamp_convention="interval_start", extracted_at=start,
+                security_ids=(("EURUSD", "synthetic-equity-fixture"),), identity_observed_at=start,
+                symbol_mapping_asof=start.date().isoformat(), corporate_action_policy="synthetic; no actions",
+            ),
+            "1Min", start-timedelta(minutes=2), start+timedelta(minutes=1),
+            tuple(fetch_all_bars(event_store, BarQuery(
+                ("EURUSD",), "stocks", "1Min", start-timedelta(minutes=2), start+timedelta(minutes=1),
+            ))),
+        )
+        retained_store.save(capture)
+        manifest = bind_retained_equity_snapshot(manifest, capture)
+        event_store.connection().execute("DELETE FROM stock_bar_events")
     quality = {
         "symbols": ["EURUSD"],
         "asset_class": "stocks",
@@ -470,11 +517,14 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
         prediction_mapper_catalog=mapper_catalog,
         prediction_runtime_resolver=runtime_resolver,
         artifact_store=artifact_store,
+        snapshot_store=retained_store,
     )
 
     assert result.ok
     run = result.data["backtest_run"]
     assert run["status"] == "passed"
+    if retain:
+        assert run["bundle"]["result"]["review_scope"]["data_snapshot_id"] == capture.snapshot_id
     assert run["summary"]["trade_count"] >= 2
     assert run["prediction_bindings"][0]["model_version_id"] == "model_version_1"
     assert run["replay_data_identity_validation"]["status"] == "passed"
