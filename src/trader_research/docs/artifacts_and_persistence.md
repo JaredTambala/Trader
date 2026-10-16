@@ -146,3 +146,12 @@ loaders revalidate complete payload identity. A revised value/policy creates a n
 replay reconstructs fresh core prediction batches so one policy cannot mutate another's retained inputs. Isolated
 PostgreSQL/restart checks are `tests/trader_research/data/test_executable_labels_postgres.py` and
 `tests/trader_research/experiments/test_supplied_forecasts_postgres.py`.
+
+## Worker lifecycle ownership
+
+Console's two backtest worker adapters use one `worker._run_backtest_once` execution and terminal-write sequence.
+Research retains its own approval/lineage checks, job table, unique lease-token fencing, append-only transitions and
+partial artifact references. Saved definitions retain their scoped store and bounded retry of unreserved work.
+Both reject expired or superseded writes; neither automatically reruns an expired reserved producer. Core resolved
+invocation constructs the runner, while Research still owns canonical backtest receipts and retained-run lookup.
+Stop old worker processes before deploying changed internal repository signatures; no mixed-version shim is supported.

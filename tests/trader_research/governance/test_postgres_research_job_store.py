@@ -215,3 +215,25 @@ def test_expired_worker_lease_requires_reconciliation_without_reclaim(
     assert (
         store.claim_next(worker_id="worker-b", lease_seconds=30, max_attempts=3) is None
     )
+
+
+@pytest.mark.postgres
+def test_concurrent_research_claims_and_wrong_token_are_fenced(postgres_research_artifact_store, postgres_settings):
+    """Separate connections cannot claim twice or write using an obsolete lease token."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = PostgresResearchJobStore(postgres_research_artifact_store.connection())
+    store.admit(_job(job_id='concurrent-claim', idempotency_key='concurrent-claim'))
+
+    def claim(_index):
+        with psycopg.connect(**postgres_settings, row_factory=dict_row, autocommit=True) as connection:
+            return PostgresResearchJobStore(connection).claim_next(worker_id='same-worker', lease_seconds=60, max_attempts=3)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        claims = list(workers.map(claim, range(2)))
+    claimed = [job for job in claims if job is not None]
+    assert len(claimed) == 1
+    assert not store.heartbeat(claimed[0].job_id, worker_id='same-worker', lease_id='same-worker:old', lease_seconds=60)
+    assert store.finish(claimed[0].job_id, worker_id='same-worker', lease_id='same-worker:old',
+                        status=ResearchJobStatus.SUCCEEDED) is None
+    assert store.load(claimed[0].job_id).status is ResearchJobStatus.RUNNING

@@ -27,6 +27,14 @@ core market/event evidence
 MCP adds transport, tool metadata, side-effect policy, and environment gates. It does not replace the deterministic
 service or reinterpret its result.
 
+Knowledge candidate selectors and local evidence expansion have one owner in
+`knowledge.candidate_evidence`; discovery, assembly and methodology context consume that boundary. Service-specific
+source authority and role selection stay outside it. See [Knowledge](knowledge.md#shared-candidate-evidence-boundary).
+
+Validated backtest services pass resolved strategy/risk and data/policy objects to
+`trader.backtest.invocation.execute_resolved_backtest`. Core owns invocation; Research owns admission, pinned lineage,
+retained-run lookup and artifact publication. Console workers share lifecycle mechanics while preserving these owners.
+
 ## System principles
 
 ### Evidence before interpretation

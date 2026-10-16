@@ -14,7 +14,6 @@ __all__ = [
     "PortfolioSnapshot",
     "PortfolioSnapshotState",
     "PositionSnapshotEvent",
-    "build_cash_neutral_snapshot",
     "build_portfolio_snapshot",
     "build_portfolio_snapshot_events",
     "latest_portfolio_snapshot_query_plan",
@@ -96,19 +95,6 @@ def build_portfolio_snapshot(
         run_id=run_id,
         cycle_id=cycle_id,
         session_id=session_id or run_id,
-    )
-
-
-def build_cash_neutral_snapshot(
-    *,
-    positions: Sequence[PositionSnapshotInput],
-    asof_ts: datetime,
-) -> PortfolioSnapshot:
-    """Return a cash-neutral snapshot for explicit position inputs."""
-    return PortfolioSnapshot(
-        asof_ts=asof_ts,
-        positions=tuple(positions),
-        cash_balance=0.0,
     )
 
 

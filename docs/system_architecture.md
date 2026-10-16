@@ -78,18 +78,20 @@ or enqueue execution; those command boundaries are planned separately.
 The first Console-owned command boundary is now immutable backtest definition storage. An explicit installer creates
 `console_app.backtest_definitions`; API create/revision requests require successful preflight, append JSONB revisions,
 and return server-owned IDs plus content fingerprints. The table is separate from producer evidence and from the
-future durable execution command record; startup performs no DDL.
+durable execution command record; startup performs no DDL.
 
 The command record now has its own additive `console_app.backtest_executions` table, scoped idempotency key, immutable
-definition revision/fingerprint snapshot, and bounded status/list routes. It is deliberately a queue record at this
-stage; the worker lifecycle is implemented separately from API startup, while concrete runner invocation and terminal
-reconciliation qualification remain a separate implementation step.
+definition revision/fingerprint snapshot, and bounded status/list routes. The separately composed worker binds the
+maintained catalogue to `BacktestRunner`, retains durable results and records terminal or reconciliation outcomes.
 
 The worker lifecycle seam is now implemented as an injected `BacktestExecutor` port: claims are lease-owned,
 run identity is deterministic from execution content, heartbeats are coarse and durable, and ambiguous adapter
 outcomes become `reconciliation_required`; unreserved lease retries are bounded before the same terminal state is
-used. A concrete deployment adapter still has to bind this port to the canonical
-`BacktestRunner` and internal broker.
+used. `BacktestDefinitionExecutor` binds this port to the canonical `BacktestRunner` and internal broker.
+The [execution consolidation design](../src/trader_console_api/docs/architecture.md#execution-consolidation-design)
+defines the implemented shared resolved-run boundary and backtest worker loop while preserving the two admission/evidence owners.
+Both operational entrypoints use these owners; Console leases fence writes by attempt and expiry, while Research
+leases retain their unique token. Reserved expired work requires reconciliation rather than automatic replay.
 
 The packaged `trader-console-worker` entrypoint is the local composition root for this adapter. It loads an explicit
 core Trader YAML configuration, opens the Console database pool, and polls the durable command repository; API startup
@@ -133,8 +135,8 @@ drift tests, generated frontend types and full-stack CI checks are implemented. 
 configured `/api/context` plus the existing health responses. The current `/data` workflow additionally consumes
 typed OHLCV dataset/bar resources through the same database boundary, without expanding IAM responsibilities; the
 frontend renders those bars with a generic ECharts adapter and does not add chart semantics to Trader core.
-The existing mutating `trader.web` backtest compatibility API and the Reflex/Plotly optional dependencies remain
-independent and are neither imported, wrapped, aliased, replaced, nor removed by the Console.
+The maintained HTTP execution boundary is `trader_console_api`. The obsolete in-memory backtest API has been removed.
+The retired Reflex/Plotly installation groups are removed; the maintained frontend uses its own locked Node dependencies.
 
 ## Superset Observation Boundary
 

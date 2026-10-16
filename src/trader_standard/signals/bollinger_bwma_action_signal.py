@@ -21,7 +21,7 @@ Implements:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from trader.indicators import IndicatorObservation
 from typing import Sequence
 
 from trader.signals import Bar, Signal
@@ -71,8 +71,8 @@ class BollingerBwmaActionSignal(Signal):
             return -1.0
         return 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[tuple[str, float, datetime]]:
-        """Return current maintained band components as timestamped audit tuples for events."""
+    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
+        """Return current maintained band components as typed observations for events."""
         series = self.indicator.compute_series(bars)
         if not series:
             raise ValueError("Insufficient bars for Bollinger/BWMA action signal indicator values")
@@ -80,8 +80,12 @@ class BollingerBwmaActionSignal(Signal):
         suffix = f"{self.period}_{str(self.stddev_multiplier).replace('.', '_')}"
         bar_ts = bars[0].ts
         return (
-            (f"bollinger_bwma_middle_{suffix}", current.middle, bar_ts),
-            (f"bollinger_bwma_upper_{suffix}", current.upper, bar_ts),
-            (f"bollinger_bwma_lower_{suffix}", current.lower, bar_ts),
-            (f"bollinger_bwma_bandwidth_{suffix}", current.bandwidth, bar_ts),
+            IndicatorObservation(f"bollinger_bwma_middle_{suffix}", bar_ts, current.middle,
+                                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}}),
+            IndicatorObservation(f"bollinger_bwma_upper_{suffix}", bar_ts, current.upper,
+                                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}}),
+            IndicatorObservation(f"bollinger_bwma_lower_{suffix}", bar_ts, current.lower,
+                                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}}),
+            IndicatorObservation(f"bollinger_bwma_bandwidth_{suffix}", bar_ts, current.bandwidth,
+                                 payload={"display": {'pane': 'secondary', 'scale_group': 'volatility', 'unit': 'ratio', 'series_kind': 'line'}}),
         )

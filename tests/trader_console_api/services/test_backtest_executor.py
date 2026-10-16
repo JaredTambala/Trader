@@ -16,7 +16,7 @@ from typing import Any, cast
 
 import pytest
 
-from trader_console_api.backtest_executor import BacktestDefinitionExecutor, _core_assumptions
+from trader_console_api.backtest_executor import BacktestDefinitionExecutor, _assumption_mapping
 from trader_console_api.contracts import BacktestDefinition
 from trader_console_api.data_scope_contracts import BacktestDataScopeHandoff, DataScopeEvidenceStatus, DataScopeSourcePolicy
 from trader_console_api.worker import AmbiguousExecutionError
@@ -53,7 +53,8 @@ def _definition() -> BacktestDefinition:
 
 def test_assumptions_map_to_core_value_objects() -> None:
     """Typed Console assumptions become the exact core fee, slippage and data objects."""
-    assumptions = _core_assumptions(_definition())
+    from trader.backtest import build_backtest_assumptions
+    assumptions = build_backtest_assumptions(_assumption_mapping(_definition()))
     assert assumptions.fill_model == "full_fill"
     assert assumptions.fees.bps == 0.0
     assert assumptions.data.allow_price_carry_forward is True
@@ -67,11 +68,11 @@ def test_adapter_resolves_catalogue_and_bridges_runner_progress(monkeypatch) -> 
         def __init__(self, **kwargs):
             calls.update(kwargs)
 
-        def run(self, *, progress_callback):
+        def run(self, *, progress_callback, log_cycle_details=False):
             progress_callback(1, 2, datetime(2026, 1, 1, tzinfo=UTC))
             return SimpleNamespace(total_runs=2, failed_runs=0, warnings=("demo",))
 
-    monkeypatch.setattr("trader_console_api.backtest_executor.BacktestRunner", _Runner)
+    monkeypatch.setattr("trader.backtest.invocation.BacktestRunner", _Runner)
     seen: list[tuple[int, int | None]] = []
 
     async def progress(processed, total, last_ts):
@@ -120,14 +121,14 @@ def test_adapter_persists_typed_result_for_postgres_only(monkeypatch) -> None:
         def __init__(self, **kwargs):
             del kwargs
 
-        def run(self, *, progress_callback):
+        def run(self, *, progress_callback, log_cycle_details=False):
             del progress_callback
             return result
 
     def persist(run_id, typed_result, config):
         persisted.append((run_id, typed_result, config))
 
-    monkeypatch.setattr("trader_console_api.backtest_executor.BacktestRunner", _Runner)
+    monkeypatch.setattr("trader.backtest.invocation.BacktestRunner", _Runner)
     monkeypatch.setattr("trader_console_api.backtest_executor.persist_backtest_result", persist)
     config = SimpleNamespace(event_store="postgres")
 
@@ -146,14 +147,14 @@ def test_adapter_marks_result_persistence_failure_for_reconciliation(monkeypatch
         def __init__(self, **kwargs):
             del kwargs
 
-        def run(self, *, progress_callback):
+        def run(self, *, progress_callback, log_cycle_details=False):
             del progress_callback
             return SimpleNamespace(total_runs=1, failed_runs=0, warnings=())
 
     def unavailable_result(*_args: object) -> None:
         raise OSError("result store unavailable")
 
-    monkeypatch.setattr("trader_console_api.backtest_executor.BacktestRunner", _Runner)
+    monkeypatch.setattr("trader.backtest.invocation.BacktestRunner", _Runner)
     monkeypatch.setattr(
         "trader_console_api.backtest_executor.persist_backtest_result", unavailable_result
     )

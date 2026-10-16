@@ -9,16 +9,13 @@ from typing import Sequence
 from alpaca.data.historical import CryptoHistoricalDataClient, StockHistoricalDataClient
 from trader.market_data.ingestion.alpaca_payloads import (
     AlpacaRequestSpec,
-    _bar_value as _bar_value,
     _build_bars_request as _build_bars_request,
     _build_crypto_bars_request as _build_crypto_bars_request,
     _build_crypto_latest_bar_request as _build_crypto_latest_bar_request,
     _build_latest_bar_request as _build_latest_bar_request,
-    _coerce_timestamp as _coerce_timestamp,
     _default_request_spec as _default_request_spec,
     _extract_bar_data as _extract_bar_data,
     _normalize_stock_feed as _normalize_stock_feed,
-    _optional_float as _optional_float,
     _serialize_bar as _serialize_bar,
     build_alpaca_bar_event,
 )

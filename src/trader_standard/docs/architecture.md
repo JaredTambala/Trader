@@ -22,8 +22,9 @@ these implementations.
 
 Bar-backed maintained strategies expose the core strategy reader entrypoints used by `BacktestRunner`. During replay,
 the runner supplies a typed `RecentBarReader` over its loaded bars; the strategy passes requests through the existing
-signal and indicator calculation path. When no reader is supplied, the standard implementation keeps its normal
-event-store query behavior for ordinary runtime cycles. This boundary preserves as-of and warmup semantics while
+signal and indicator calculation path. When no reader is supplied, core `StoredRecentBarReader` owns stored
+queries, row decoding and completed-interval timing. Standard passes an asset class and explicit decision time;
+it does not select SQL tables or decode database rows. This boundary preserves as-of and warmup semantics while
 making replay query counts independent of decision count.
 
 The policy-driven strategy separates three decisions: entry when flat, ordinary exit when long, and protective exit.

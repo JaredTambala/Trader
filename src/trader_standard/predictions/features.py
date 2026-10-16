@@ -10,7 +10,7 @@ from trader.event_store import EventStore
 from trader.market_data.recent_bars import RecentBarReader
 from trader.predictions import FeatureBatch, FeatureColumn, FeatureRow
 from trader.signals import Bar
-from trader_standard.bar_signals import fetch_recent_bars, table_for_asset_class
+from trader_standard.bar_signals import fetch_recent_bars
 
 
 class BarFeatureProvider:
@@ -47,11 +47,10 @@ class BarFeatureProvider:
         """Read only bars available by the decision timestamp and build one row per symbol."""
         rows: list[FeatureRow] = []
         missing: list[str] = []
-        table = table_for_asset_class(asset_class)
         for symbol in symbols:
             bars = fetch_recent_bars(
                 event_store,
-                table=table,
+                asset_class=asset_class,
                 symbol=symbol,
                 timeframe=timeframe,
                 limit=self.required_lookback,

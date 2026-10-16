@@ -1,5 +1,7 @@
 # Trader Console API
 
+Install the `console` extra for this integration (`uv sync --extra console`), or `full` for the complete development/runtime toolset.
+
 `trader_console_api` is Trader's outward-facing HTTP application boundary, initially serving the Trader Console and
 intended to grow into the primary human-facing way to interact with Trader. One process currently serves one
 server-configured `ConsoleScope` and owns one bounded Psycopg connection pool.

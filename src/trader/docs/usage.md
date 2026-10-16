@@ -426,3 +426,9 @@ The executable examples are the public-service calls in
 All model values are labelled engineering fixtures. Replace the supplied feature/forecast/target producer with admitted
 research code; preserve the data clock, execution/account policies and evidence path. Do not transplant the test
 fixtures as evidence that a strategy or full dataset is qualified.
+
+## Run and cycle identity
+
+Use `deterministic_session_id` for session identity and `deterministic_cycle_id` for a strategy decision cycle.
+The former `deterministic_run_id` alias for cycle identity has been removed; it was not an independent run ID.
+Construct snapshots with `Portfolio.snapshot` so starting cash and lineage remain explicit.

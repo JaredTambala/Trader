@@ -31,13 +31,17 @@ Backtest fill model:
 - The internal broker shell owns clocks, random draws, optional latency sleeps, logging, and response IDs; normalized
   requests, fee math, and fill/rejection response construction are pure value-object helpers.
 
+Portfolio snapshots use `Portfolio.snapshot` or the explicit `PortfolioSnapshotState` builder, retaining cash and
+run/cycle lineage. There is no separate helper that silently supplies zero cash.
+
 Portfolio accounting:
 
 - Buys reduce cash by notional plus fees.
 - Sells increase cash by proceeds minus fees.
 - Average prices update across multiple buys.
 - Realized PnL uses adjusted fill prices and fees.
-- The benchmark remains frictionless.
+- The legacy price-only benchmark remains frictionless. Matched benchmark accounts use the declared execution, fee,
+  financing and terminal-position policies, making their net performance comparable with the strategy account.
 - The accounting decision logic lives in pure portfolio state-transition helpers; the mutable `Portfolio` object is the
   imperative shell that applies those returned values and handles logging/persistence.
 

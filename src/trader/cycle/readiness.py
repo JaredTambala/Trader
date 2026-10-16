@@ -108,15 +108,6 @@ def assess_market_data_event_freshness(
     )
 
 
-def _is_event_stale(event: MarketDataEvent, now: datetime, max_age_seconds: int) -> bool:
-    """Return whether one market-data event is older than the allowed window."""
-    return assess_market_data_event_freshness(
-        event,
-        now=now,
-        max_age_seconds=max_age_seconds,
-    ).is_stale
-
-
 def _normalize_timestamp(timestamp: datetime) -> datetime:
     """Normalize timestamps to timezone-aware UTC.
 

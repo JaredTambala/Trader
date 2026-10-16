@@ -96,3 +96,12 @@ extension path. When indicator persistence is enabled, scalar indicator observat
 - The benchmark is frictionless in this phase.
 - Research runs do not call Alpaca and do not prove live fill quality.
 - Data quality checks report gaps and coverage, but they do not yet enforce a hard gate before every experiment.
+
+### Typed signal evidence
+
+`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
+SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
+The event writer rejects tuple observations before any write. Custom observations without display metadata are
+retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
+indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.

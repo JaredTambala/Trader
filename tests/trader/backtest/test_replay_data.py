@@ -12,7 +12,8 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 
 from trader.backtest.benchmark import _first_price_from_bars
-from trader.backtest.data_queries import _bar_event_table_name, _build_symbol_schedule
+from trader.backtest.data_queries import _build_symbol_schedule
+from trader.market_data.queries.runtime import bar_table_name
 from trader.backtest.replay import (
     _advance_price_cursors,
     _build_market_event,
@@ -25,10 +26,10 @@ from trader.signals import Bar, BarTiming
 
 def test_bar_event_table_name_selects_asset_specific_storage_table() -> None:
     """Route stock and crypto aliases to their canonical event tables."""
-    assert _bar_event_table_name("stocks") == "stock_bar_events"
-    assert _bar_event_table_name("equities") == "stock_bar_events"
-    assert _bar_event_table_name("crypto") == "crypto_bar_events"
-    assert _bar_event_table_name("cryptocurrency") == "crypto_bar_events"
+    assert bar_table_name("stocks") == "stock_bar_events"
+    assert bar_table_name("equities") == "stock_bar_events"
+    assert bar_table_name("crypto") == "crypto_bar_events"
+    assert bar_table_name("cryptocurrency") == "crypto_bar_events"
 
 
 def test_select_backtest_bar_returns_exact_match_without_warning() -> None:

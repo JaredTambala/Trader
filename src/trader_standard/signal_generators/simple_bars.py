@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+
 from datetime import datetime
 from typing import Iterable, Mapping, Sequence
 
@@ -15,7 +16,6 @@ from trader_standard.bar_signals import (
     compute_signal_map,
     fetch_recent_bars,
     max_window_for_signals,
-    table_for_asset_class,
 )
 
 
@@ -71,7 +71,7 @@ class SimpleBarsSignalGenerator(SignalGenerator):
     ) -> Mapping[str, Mapping[str, float]]:
         """Generate per-symbol signal maps from event-store bars at an optional cutoff.
 
-        Each symbol fetches a latest-first window from the asset-class table,
+        Each symbol fetches a latest-first window from the asset-class asset_class,
         insufficient windows are skipped with warnings, and computed signal maps
         include run/cycle IDs for indicator telemetry.
         """
@@ -106,11 +106,11 @@ class SimpleBarsSignalGenerator(SignalGenerator):
         cycle_id: str | None,
         recent_bar_reader: RecentBarReader | None,
     ) -> Mapping[str, Mapping[str, float]]:
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         max_window = max_window_for_signals(self._signals)
         logger.info(
-            "Signal generation start table=%s timeframe=%s symbols=%s window=%s as_of_ts=%s",
-            table,
+            "Signal generation start asset_class=%s timeframe=%s symbols=%s window=%s as_of_ts=%s",
+            asset_class,
             self._timeframe,
             ",".join(self._symbols) if self._symbols else "<none>",
             max_window,
@@ -120,7 +120,7 @@ class SimpleBarsSignalGenerator(SignalGenerator):
         for symbol in self._symbols:
             bars = _fetch_recent_bars(
                 self._event_store,
-                table,
+                asset_class,
                 symbol,
                 self._timeframe,
                 max_window,
@@ -196,11 +196,11 @@ class SimpleBarsSignalGenerator(SignalGenerator):
         cycle_id: str | None,
         recent_bar_reader: RecentBarReader | None,
     ) -> Mapping[str, float] | None:
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         max_window = max_window_for_signals(self._signals)
         bars = _fetch_recent_bars(
             self._event_store,
-            table,
+            asset_class,
             symbol,
             self._timeframe,
             max_window,
@@ -229,7 +229,7 @@ class SimpleBarsSignalGenerator(SignalGenerator):
 
 def _fetch_recent_bars(
     event_store: EventStore,
-    table: str,
+    asset_class: str,
     symbol: str,
     timeframe: str,
     limit: int,
@@ -240,7 +240,7 @@ def _fetch_recent_bars(
     """Fetch recent OHLCV bars for a symbol/timeframe (latest first)."""
     return fetch_recent_bars(
         event_store,
-        table=table,
+        asset_class=asset_class,
         symbol=symbol,
         timeframe=timeframe,
         limit=limit,

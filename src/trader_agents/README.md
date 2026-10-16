@@ -1,5 +1,7 @@
 # `trader_agents`
 
+Install the `agents` extra for this integration (`uv sync --extra agents`), or `full` for the complete development/runtime toolset.
+
 `trader_agents` is Trader's model-backed multi-agent coordination package. It forms a Research Coordinator and
 role-specific specialists as LangGraph state machines over role-scoped MCP tools. Models interpret briefs, select
 relevant specialists, propose tool calls, review evidence, and choose bounded next actions; deterministic code validates

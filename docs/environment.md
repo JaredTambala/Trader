@@ -2,6 +2,9 @@
 
 This repository uses local env files for machine-specific runtime settings. Do not commit populated env files.
 
+The maintained Console frontend is installed from `apps/trader-console/package-lock.json`. There is no Python
+`ui` extra or dependency group; Reflex and Plotly are not required for the Next.js/ECharts application.
+
 ## `local.env`
 
 `local.env` is read by the local MCP research server and Data Agent LLM policy runtime. It is ignored by git.
@@ -183,3 +186,29 @@ export TRADER_CONSOLE_MIGRATION_DSN='postgresql://migration-owner:secret@127.0.0
 uv run trader-console-read-contract rollback --confirm-version 2
 unset TRADER_CONSOLE_MIGRATION_DSN
 ```
+
+## Installation profiles
+
+One distribution ships all seven package namespaces and their docs. The base installation supports core replay,
+stock/crypto provider adapters and deterministic research services. It retains Alpaca, PostgreSQL, Pydantic, YAML and
+environment loading; it does not install graph agents, PDF extraction or transport servers.
+
+| Extra | Capability |
+| --- | --- |
+| `console` | FastAPI/uvicorn human API and backtest workers |
+| `mcp` | MCP transport over deterministic research |
+| `agents` | MCP plus LangGraph and PostgreSQL checkpoint integration |
+| `knowledge` | PDF text extraction; plain text/Markdown works in base |
+| `optimization` | Optuna integration |
+| `ml` | MLflow prediction adapter |
+| `full` | All maintained integrations above |
+
+Use `uv sync --dev --extra full --group docs` for repository development and the full test suite. Feature installs use
+`uv sync --extra console`, for example; later `uv run` commands must retain the selected extra, or use `--no-sync`
+against that configured environment. The frontend still has its own npm lockfile. Missing optional integrations fail
+with an installation instruction at their package or operation boundary; no fallback simulates the missing capability.
+
+CI builds the wheel and runs `tests/cross_package/documentation/support/verify_installation_profiles.py` in fresh
+environments for base and each extra, including a real empty replay without agent/PDF dependencies. Shipped docs are
+checked separately. Runtime servers, external brokers, model loading and database roles still need their own configured
+services; an import/install smoke is not those integration qualifications.

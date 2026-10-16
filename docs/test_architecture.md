@@ -48,8 +48,8 @@ build.
 
 `trader_console_api` owns Pydantic and OpenAPI contract tests. The frontend owns generation and consumption of the
 TypeScript client. Cross-package tests own only the reproducibility seam between the checked OpenAPI artifact and the
-generated client. Existing `trader.web` backtest tests remain under `tests/trader/backtest/`; no compatibility test or
-shim joins that legacy API to the Console application boundary.
+generated client. HTTP backtest submission and review tests belong to Console and its cross-package workflows;
+the retired in-memory core web API and its fake-worker tests have been removed.
 
 The producer-owned `console_read` view contract remains under `trader` event-store ownership. Its deterministic tests
 live in `tests/trader/event_store/`; its guarded PostgreSQL test uses the standard `PG_TEST_*` owner to prove stable

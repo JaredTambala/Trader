@@ -124,12 +124,6 @@ def normalize_family(family: str) -> str:
     return text
 
 
-def family_role_ids(family: str) -> tuple[str, ...]:
-    """Return role IDs for a family, or an empty tuple for unsupported families."""
-    profile = profile_for_family(family)
-    return tuple(role.role_id for role in profile.roles) if profile is not None else tuple()
-
-
 FAMILY_ALIASES: Mapping[str, str] = {
     "indicator": "technical_indicators",
     "indicators": "technical_indicators",

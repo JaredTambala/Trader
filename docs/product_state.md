@@ -77,6 +77,27 @@ Long-short results remain conditional research scenarios when borrow and margin 
 No profitability or deployability claim follows from implementing the programme. A reproducible rejection can satisfy
 the product outcome when the workflow and evidence are complete.
 
+## Consolidated platform ownership
+
+Stored replay and completed recent-bar reads share core market-data query ownership; Alpaca polling, backfill and
+streaming share one payload normalizer. Maintained strategies emit typed indicator observations with explicit units
+and display metadata. Knowledge candidate resolution and neighboring evidence expansion have one Research owner.
+Saved-definition and approved-research producers share a resolved core invocation and backtest worker lifecycle,
+while retaining their distinct admission, approval, artifact and persistence responsibilities. Console writes are
+fenced by the current claim attempt and unexpired lease; an expired reserved run requires reconciliation.
+
+The obsolete `trader.web` no-op execution API, unused helpers and Reflex/Plotly installation groups are removed.
+Stock, crypto, paper-operation boundaries, Knowledge, MCP, agents, optional ML and historical result readers remain.
+[Installation profiles](environment.md) make Console, MCP, agents, PDF extraction, optimization and ML explicit extras.
+The wheel check rejects stale retired Python modules in generated build output.
+
+Actual saved-definition and admitted-source producers retain identical fills, fees, positions and cash for equivalent
+Bollinger strategy inputs with nonzero costs. Both maintained browser campaigns pass through real execution and
+reopen retained evidence after restart. These campaigns retain their prepared-data and admitted-implementation
+prerequisites; they do not resolve the user-entry limitations below or qualify E1–E8 scientific experiments.
+Canonical ownership and deployment details are in the
+[Console execution architecture](../src/trader_console_api/docs/architecture.md#execution-consolidation-design).
+
 ## Human research entry boundary
 
 The manual Console campaign starts with prepared Data qualification and admitted implementation artifacts. It proves

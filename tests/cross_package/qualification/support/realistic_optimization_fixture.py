@@ -32,7 +32,7 @@ INITIAL_CASH = 100_000.0
 SEARCH_LOOKBACKS = (2, 3, 4, 5)
 SELECTION_CONTENT_SHA256 = "e883fa92e7eea43292bcb2f78e1d5ec48b7bf7aec5fe19dee2169646d150d0b0"
 HOLDOUT_CONTENT_SHA256 = "96a896db53cfcbfc76b8bc9115d46b2d6bcf8fcc538905410c81ceb1f88debbf"
-STRATEGY_SOURCE_SHA256 = "b40e32bb54d5c8b28f88ccdebd208e8fbc30240299400d8d1e1470833f45ad83"
+STRATEGY_SOURCE_SHA256 = "18981219e1efbc090a47e2376f560601fb401de04a1e1ec64ec262cc8d408572"
 RISK_SOURCE_SHA256 = "3713e6405efd1ecf10c7136475172a1aea7c862b0d80a80473c893d1d1cd2aee"
 OBJECTIVE_SOURCE_SHA256 = "a6b826690cf58353c6c6d1ba49bd612737c7ffcbe631b6ea0526324f14a81012"
 SELECTION_DATASET_ID = "dataset_e02d3f18f9ee9abc"
@@ -83,7 +83,7 @@ RISK_PARAMETER_SCHEMA = {
 STRATEGY_SOURCE = '''
 from trader.portfolio import Position
 from trader.strategies import Strategy
-from trader_standard.bar_signals import fetch_recent_bars, table_for_asset_class
+from trader_standard.bar_signals import fetch_recent_bars
 
 
 class TrailingReturnTransitionStrategy(Strategy):
@@ -144,7 +144,7 @@ class TrailingReturnTransitionStrategy(Strategy):
             return ()
         bars = fetch_recent_bars(
             event_store,
-            table=table_for_asset_class(self._asset_class),
+            asset_class=self._asset_class,
             symbol=requested,
             timeframe=self._timeframe,
             limit=self._lookback_bars + 1,

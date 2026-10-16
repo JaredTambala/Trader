@@ -8,24 +8,18 @@ not load runtime configuration, construct brokers, or execute producer code.
 from __future__ import annotations
 
 import asyncio
-from concurrent.futures import Future
 from dataclasses import dataclass
-from datetime import datetime
 from typing import Literal, cast
 
-from trader.backtest import BacktestResult, BacktestRunner, BacktestSpec
+from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumptions
+from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.persistence import persist_backtest_result
-from trader.backtest.models import (
-    BacktestAssumptions as CoreBacktestAssumptions,
-    DataAssumptions,
-    FeeAssumptions,
-    SlippageAssumptions,
-)
 from trader.config import Config
 from trader.portfolio import Position
 from trader.strategies import Strategy
 from trader_standard.catalogue import Catalogue, maintained_catalogue
 
+from .execution_progress import thread_progress_sink
 from .contracts import BacktestDefinition
 from .worker import AmbiguousExecutionError, ExecutionOutcome, ProgressSink
 
@@ -64,23 +58,14 @@ class BacktestDefinitionExecutor:
             version=definition.risk_catalogue_version,
             parameters=definition.risk_parameters,
         )
-        assumptions = _core_assumptions(definition)
+        assumptions = build_backtest_assumptions(_assumption_mapping(definition))
         positions = tuple(
             Position(position.symbol, position.qty, position.avg_price)
             for position in definition.initial_positions
         )
-        loop = asyncio.get_running_loop()
+        emit_progress = thread_progress_sink(progress)
 
-        def emit_progress(processed: int, total: int, last_ts: datetime | None) -> None:
-            """Bridge the synchronous runner callback to the async worker sink."""
-            async def notify() -> None:
-                await progress(processed, total, last_ts)
-
-            future: Future[None] = asyncio.run_coroutine_threadsafe(notify(), loop)
-            future.result()
-
-        runner = BacktestRunner(
-            config=self.config,
+        request = ResolvedBacktest(
             spec=BacktestSpec(
                 start=definition.start,
                 end=definition.end,
@@ -98,7 +83,10 @@ class BacktestDefinitionExecutor:
             config_snapshot=_canonical_config_snapshot(definition, self.config),
         )
         try:
-            result = await asyncio.to_thread(runner.run, progress_callback=emit_progress)
+            result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress)
+        except BacktestExecutionInterrupted as exc:
+            raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
+        try:
             _persist_result_for_durable_store(self.config, run_id=run_id, result=result)
         except Exception as exc:
             raise AmbiguousExecutionError(
@@ -133,23 +121,17 @@ def _require_allowlisted_lineage(definition: BacktestDefinition) -> None:
         raise ValueError("risk implementation lineage is not an admitted allowlisted record")
 
 
-def _core_assumptions(definition: BacktestDefinition) -> CoreBacktestAssumptions:
-    """Map the API's frozen assumptions contract to core value objects."""
+def _assumption_mapping(definition: BacktestDefinition) -> dict[str, object]:
+    """Translate flattened HTTP fields; core alone normalizes assumption values."""
     assumptions = definition.assumptions
-    return CoreBacktestAssumptions(
-        fill_model=assumptions.fill_model,
-        latency_ms=float(assumptions.latency_ms),
-        fees=FeeAssumptions(
-            fixed_per_order=assumptions.fee_fixed_per_order,
-            bps=assumptions.fee_bps,
-            minimum_fee=assumptions.fee_minimum,
-        ),
-        slippage=SlippageAssumptions(bps=assumptions.slippage_bps),
-        data=DataAssumptions(
-            allow_latest_prior_bar=assumptions.allow_latest_prior_bar,
-            allow_price_carry_forward=assumptions.allow_price_carry_forward,
-        ),
-    )
+    return {
+        "fill_model": assumptions.fill_model, "latency_ms": assumptions.latency_ms,
+        "fees": {"fixed_per_order": assumptions.fee_fixed_per_order,
+                 "bps": assumptions.fee_bps, "minimum_fee": assumptions.fee_minimum},
+        "slippage": {"bps": assumptions.slippage_bps},
+        "data": {"allow_latest_prior_bar": assumptions.allow_latest_prior_bar,
+                 "allow_price_carry_forward": assumptions.allow_price_carry_forward},
+    }
 
 
 def _canonical_config_snapshot(definition: BacktestDefinition, config: Config) -> dict[str, object]:

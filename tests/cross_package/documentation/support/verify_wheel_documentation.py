@@ -27,6 +27,11 @@ def verify_wheel(wheel_path: Path) -> None:
     """Raise when required package-owned documents are absent from a wheel."""
     with ZipFile(wheel_path) as wheel:
         names = set(wheel.namelist())
+    stale = sorted(name for name in names if name.endswith('.py')
+                   and name.split('/')[0] in PACKAGE_NAMES
+                   and not (REPO_ROOT / 'src' / name).is_file())
+    if stale:
+        raise SystemExit("Wheel contains retired source files:\n" + "\n".join(stale))
     expected: set[str] = set()
     for package_name in PACKAGE_NAMES:
         source_package = REPO_ROOT / "src" / package_name

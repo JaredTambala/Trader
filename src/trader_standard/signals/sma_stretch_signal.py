@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from trader.indicators import IndicatorObservation
 from typing import Sequence
 
 from trader.signals import Bar, Signal
@@ -53,8 +53,8 @@ class SmaStretchSignal(Signal):
             return -1.0
         return 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[tuple[str, float, datetime]]:
-        """Return current SMA and stretch percentage as timestamped audit tuples for events."""
+    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
+        """Return current SMA and stretch percentage as typed observations for events."""
         series = self.indicator.compute_series(bars)
         if not series:
             raise ValueError("Insufficient bars for SMA stretch indicator values")
@@ -63,6 +63,8 @@ class SmaStretchSignal(Signal):
         stretch_pct = 0.0 if current_sma == 0.0 else (current_close - current_sma) / current_sma
         bar_ts = bars[0].ts
         return (
-            (f"sma_mean_{self.indicator.period}", float(current_sma), bar_ts),
-            (f"sma_stretch_pct_{self.indicator.period}", float(stretch_pct), bar_ts),
+            IndicatorObservation(f"sma_mean_{self.indicator.period}", bar_ts, float(current_sma),
+                                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}}),
+            IndicatorObservation(f"sma_stretch_pct_{self.indicator.period}", bar_ts, float(stretch_pct),
+                                 payload={"display": {'pane': 'secondary', 'scale_group': 'stretch', 'unit': 'ratio', 'series_kind': 'line'}}),
         )

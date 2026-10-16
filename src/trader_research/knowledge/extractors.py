@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
 
 @dataclass(frozen=True)
@@ -163,7 +162,12 @@ def _extract_markdown(path: Path) -> ExtractedDocument:
 
 
 def _extract_pdf(path: Path) -> ExtractedDocument:
-    from pypdf import PdfReader
+    try:
+        from pypdf import PdfReader
+    except ModuleNotFoundError as exc:
+        if exc.name != "pypdf":
+            raise
+        raise ImportError("Install trader[knowledge] to extract PDF text") from exc
 
     reader = PdfReader(str(path))
     sections: list[ExtractedSection] = []
@@ -187,14 +191,3 @@ def _extract_pdf(path: Path) -> ExtractedDocument:
     if not sections and not warnings:
         warnings.append("PDF has no pages with extractable text; OCR is disabled")
     return ExtractedDocument(sections=tuple(sections), warnings=tuple(warnings))
-
-
-def extracted_text(sections: Sequence[ExtractedSection]) -> str:
-    """Join extracted sections into readable text while preserving section order.
-
-    This helper is used by callers that need a compact human-readable document
-    body rather than chunk-level metadata. It deliberately inserts blank lines
-    between sections to avoid merging headings, paragraphs, or page extracts into
-    ambiguous text.
-    """
-    return "\n\n".join(section.text for section in sections)

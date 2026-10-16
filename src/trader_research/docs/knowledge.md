@@ -38,6 +38,18 @@ before code authoring. The target is specified in
 This document remains the maintenance contract for implemented semantic extraction and clearly labels the target below;
 no autonomous methodology research behavior is currently available.
 
+Unreferenced mapping/text convenience functions and duplicate private helpers have been removed. Domain
+`from_dict` constructors, ordered extracted sections and family profiles remain the supported sources of those values.
+Hypothesis persistence uses `RESEARCH_PERSIST_HYPOTHESIS_BRIEF`; there is no second create-command alias.
+
+## Shared candidate evidence boundary
+
+`knowledge.candidate_evidence` owns exact candidate ID/URI/inline resolution and stable ordinal-neighbour
+expansion. Discovery and evidence assembly share that expansion; assembly and methodology context share selector
+validation. Source restrictions, role matching and lineage validation remain with their services. This consolidation
+preserves candidate/evidence serialization, citation ordering and artifact digests; it does not broaden the allowed
+sources or change the method-card workflow.
+
 ## Invariants
 
 - Evidence units are non-exclusive retrieval and context containers. One unit may support several methods.

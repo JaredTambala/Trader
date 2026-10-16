@@ -93,15 +93,6 @@ def select_role_claim_spans(
     return tuple(accepted), tuple(rejected)
 
 
-def claim_span_from_mapping(payload: Mapping[str, object]) -> EvidenceClaimSpan:
-    """Parse and validate a claim span embedded in role evidence.
-
-    The mapping is delegated to the exact ``EvidenceClaimSpan`` contract, including
-    offset, text, digest, and target-binding checks.
-    """
-    return EvidenceClaimSpan.from_dict(payload)
-
-
 def _span_binding(
     text: str,
     *,

@@ -64,6 +64,7 @@ class MacdCrossoverSignal(Signal):
                 ts=bars[0].ts,
                 value=current.histogram,
                 payload={
+                    "display": {"pane": "secondary", "scale_group": "macd", "unit": "value", "series_kind": "bar"},
                     "fast_period": self.indicator.fast_period,
                     "slow_period": self.indicator.slow_period,
                     "signal_period": self.indicator.signal_period,

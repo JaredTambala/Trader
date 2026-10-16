@@ -13,7 +13,6 @@ from .persistence import load_latest_cash, load_latest_portfolio_state, load_lat
 from .snapshots import (
     PortfolioSnapshot,
     PortfolioSnapshotState,
-    build_cash_neutral_snapshot,
     build_portfolio_snapshot,
 )
 from .transitions import apply_portfolio_order, apply_portfolio_order_mappings, apply_portfolio_orders
@@ -34,7 +33,6 @@ __all__ = [
     "load_latest_cash",
     "load_latest_portfolio_state",
     "load_latest_positions",
-    "snapshot_now",
 ]
 
 
@@ -135,15 +133,3 @@ class Portfolio:
             cycle_id=cycle_id,
             session_id=session_id,
         )
-
-
-def snapshot_now(positions: Iterable[Position]) -> PortfolioSnapshot:
-    """Create a cash-neutral snapshot for legacy callers with explicit positions.
-
-    Newer runtime paths prefer `Portfolio.snapshot()` because it preserves cash
-    and run/cycle correlation IDs.
-    """
-    return build_cash_neutral_snapshot(
-        asof_ts=datetime.now(timezone.utc),
-        positions=tuple(positions),
-    )

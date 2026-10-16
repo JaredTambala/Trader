@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Protocol, Sequence
+from typing import TYPE_CHECKING, Protocol, Sequence
+
+if TYPE_CHECKING:
+    from trader.event_store import EventStore
 
 from ..signals import Bar
 from ..timeframes import normalize_timeframe
@@ -52,10 +55,33 @@ class RecentBarReader(Protocol):
         """Return at most ``request.limit`` completed bars available by ``request.as_of_ts``."""
 
 
+@dataclass(frozen=True)
+class StoredRecentBarReader:
+    """Serve completed stored intervals through the same contract as replay.
+
+    Attributes:
+        event_store: Read-only bar connection owner; no connection yields no bars.
+    """
+
+    event_store: EventStore
+
+    def read(self, request: RecentBarRequest) -> Sequence[Bar]:
+        """Return bounded latest-first intervals completed by the requested time."""
+        from .availability import completed_bar, fixed_bar_duration
+        from .queries.runtime import fetch_recent_bar_rows
+
+        cutoff = request.as_of_ts - fixed_bar_duration(request.timeframe)
+        bars = fetch_recent_bar_rows(
+            self.event_store, asset_class=request.asset_class, symbol=request.symbol,
+            timeframe=request.timeframe, cutoff=cutoff, limit=request.limit,
+        )
+        return [completed_bar(bar, request.timeframe) for bar in bars]
+
+
 def normalize_asset_class(value: str) -> str:
     """Normalize stock and crypto aliases to the bar-table asset classes."""
     normalized = str(value).strip().lower()
     return "crypto" if normalized in {"crypto", "cryptocurrency"} else "stocks"
 
 
-__all__ = ["RecentBarReader", "RecentBarRequest", "normalize_asset_class"]
+__all__ = ["RecentBarReader", "RecentBarRequest", "StoredRecentBarReader", "normalize_asset_class"]

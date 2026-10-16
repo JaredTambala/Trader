@@ -256,3 +256,28 @@ The [backtesting guide](backtesting.md#replay-bar-read-boundary) documents decis
 Historical query APIs remain raw data inspection tools; they are not strategy readers. Use the runtime-injected reader
 for features and decisions. Session and action producers remain offline transformations and may see later data when
 constructing explicitly labelled research outputs; they do not grant runtime access to those outputs.
+
+## Stored history ownership
+
+`StoredRecentBarReader` in `trader.market_data` implements the same `RecentBarReader` contract as retained replay.
+It accepts a normalized `RecentBarRequest` and returns latest-first bars whose intervals have completed by the
+explicit decision time. Stored provider rows are interval-start labelled; retained end-labelled inputs continue
+through the in-memory reader with their explicit timing. Missing stores or symbols yield an empty window;
+zero-volume bars remain valid observations. Source-aware inventory and retained capture continue to use
+`queries.stored`, preserving source identity rather than collapsing source records into strategy bars.
+
+`queries.runtime` owns stored strategy-bar decoding, bounded recent reads, bulk replay windows with strictly
+pre-window warmup, and valuation price lookups. Backtest orchestration loads the window once; it does not query
+per decision. Standard strategies and prediction features request history through this core boundary.
+The executable boundary checks are `tests/trader/market_data/test_stored_recent_bars.py` and
+`tests/trader/backtest/test_recent_bar_reader.py`.
+
+## Alpaca normalization ownership
+
+Polling, historical backfill and streaming use `ingestion.alpaca_payloads.build_alpaca_bar_event` for required OHLCV
+fields, object/mapping aliases, UTC timestamp conversion, optional VWAP/count and stock/crypto event construction.
+Backfill still requires a declared timeframe; streaming requires a symbol on the incoming message and supplies its
+receipt clock. Each adapter preserves its configured source label. Missing required fields produce no event;
+malformed timestamps or numeric fields fail explicitly. Request pagination, retries, feed defaults and notifications
+remain with their acquisition adapters. `tests/trader/market_data/test_alpaca_normalization.py` checks parity across
+all three paths; this does not change the ingestion commands or normal user journey.

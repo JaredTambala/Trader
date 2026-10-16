@@ -21,7 +21,6 @@ from trader_standard.bar_signals import (
     compute_signal_map,
     fetch_recent_bars,
     max_window_for_signals,
-    table_for_asset_class,
 )
 from trader_standard.indicators import BollingerBandsIndicator, EmaIndicator, MacdIndicator, RsiIndicator, SmaIndicator
 from trader_standard.signals import (
@@ -454,11 +453,11 @@ class LongFlatSignalStrategy(Strategy):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> list[Mapping[str, object]]:
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         max_window = max_window_for_signals(self._signals)
         bars = fetch_recent_bars(
             event_store,
-            table=table,
+            asset_class=asset_class,
             symbol=symbol,
             timeframe=self._timeframe,
             limit=max_window,
@@ -640,12 +639,12 @@ class CrossSectionalMomentumStrategy(Strategy):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         scores: list[tuple[float, str, float]] = []
         for symbol in self._symbols:
             bars = fetch_recent_bars(
                 event_store,
-                table=table,
+                asset_class=asset_class,
                 symbol=symbol,
                 timeframe=self._timeframe,
                 limit=self._lookback_period + 1,
@@ -818,12 +817,12 @@ class PairsMeanReversionStrategy(Strategy):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         orders: list[Mapping[str, object]] = []
         for symbol_a, symbol_b in self._pairs:
             zscore = self._pair_zscore(
                 event_store=event_store,
-                table=table,
+                asset_class=asset_class,
                 symbol_a=symbol_a,
                 symbol_b=symbol_b,
                 decision_ts=decision_ts,
@@ -915,13 +914,13 @@ class PairsMeanReversionStrategy(Strategy):
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
         requested = symbol.strip().upper()
-        table = table_for_asset_class(self._asset_class)
+        asset_class = self._asset_class
         for symbol_a, symbol_b in self._pairs:
             if requested not in {symbol_a, symbol_b}:
                 continue
             zscore = self._pair_zscore(
                 event_store=event_store,
-                table=table,
+                asset_class=asset_class,
                 symbol_a=symbol_a,
                 symbol_b=symbol_b,
                 decision_ts=decision_ts,
@@ -959,7 +958,7 @@ class PairsMeanReversionStrategy(Strategy):
         self,
         *,
         event_store: EventStore,
-        table: str,
+        asset_class: str,
         symbol_a: str,
         symbol_b: str,
         decision_ts: datetime,
@@ -967,7 +966,7 @@ class PairsMeanReversionStrategy(Strategy):
     ) -> float | None:
         bars_a = fetch_recent_bars(
             event_store,
-            table=table,
+            asset_class=asset_class,
             symbol=symbol_a,
             timeframe=self._timeframe,
             limit=self._lookback_period,
@@ -976,7 +975,7 @@ class PairsMeanReversionStrategy(Strategy):
         )
         bars_b = fetch_recent_bars(
             event_store,
-            table=table,
+            asset_class=asset_class,
             symbol=symbol_b,
             timeframe=self._timeframe,
             limit=self._lookback_period,
