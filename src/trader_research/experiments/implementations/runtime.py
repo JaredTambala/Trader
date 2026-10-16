@@ -206,6 +206,14 @@ def _import_blockers(module_name: str, allowed_roots: frozenset[str]) -> list[st
 
 
 def load_implementation(implementation: ImplementationVersion) -> object:
+    """Load explicitly trusted local code; managed imports must stay in their worker."""
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] != "trusted_local":
+        raise ValueError("Managed implementation cannot be loaded on the host; use its strategy/risk factory")
+    return _load_implementation_source(implementation)
+
+
+def _load_implementation_source(implementation: ImplementationVersion) -> object:
     """Load an admitted implementation into a version-specific namespace.
 
     Objective code uses the narrower objective loader; other kinds use the
@@ -260,6 +268,16 @@ def instantiate_strategy(
         ValueError: If the factory is missing, prediction bindings conflict with
             declared requirements, or the factory returns the wrong type.
     """
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
+        from .isolation.adapters import start_strategy
+        if prediction_bindings:
+            raise ValueError("Managed Python cannot receive host prediction binding objects")
+        blockers = source_safety_blockers(implementation)
+        if blockers:
+            raise ValueError("Managed implementation admission failed: " + "; ".join(blockers))
+        return start_strategy(implementation, {"symbols": symbols, "asset_class": asset_class,
+            "timeframe": timeframe, "parameters": dict(parameters), "sizing": dict(sizing or {})})
     module = load_implementation(implementation)
     factory = _factory(module, implementation)
     prediction_requirements = implementation.runtime_requirements.get("prediction_requirements") or []
@@ -312,6 +330,15 @@ def instantiate_risk_manager(
     Raises:
         ValueError: If the entrypoint is missing or returns the wrong type.
     """
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
+        from .isolation.adapters import ManagedRiskManager
+        from .isolation.process import ManagedProcess
+        blockers = source_safety_blockers(implementation)
+        if blockers:
+            raise ValueError("Managed implementation admission failed: " + "; ".join(blockers))
+        return ManagedRiskManager(ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}),
+                                  implementation.implementation_version_id)
     module = load_implementation(implementation)
     factory = _factory(module, implementation)
     signature = inspect.signature(factory)
@@ -453,3 +480,11 @@ def _load_objective_module(module_name: str, source_code: str, *, filename: str)
     code = compile(source_code, filename, "exec")
     exec(code, module.__dict__)
     return module
+
+
+
+def close_runtime_instance(instance: object) -> None:
+    """Release known managed resources without calling arbitrary user cleanup code."""
+    from .isolation.adapters import ManagedRiskManager
+    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+        instance.close()

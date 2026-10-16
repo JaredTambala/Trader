@@ -1330,8 +1330,8 @@ producer callbacks remain on the trusted local path pending a qualified portfoli
 
 Research registration accepts immutable sibling-module Python bundles and a captured numerical environment. Validation
 and execution check the same code/environment identity; helper imports use fresh per-trial module state. NumPy, pandas
-and SciPy are supported when installed and pinned; no runtime installation occurs. These are in-process contracts,
-not OS isolation or resource enforcement. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
+and SciPy are supported when installed and pinned; no runtime installation occurs. The explicit `linux_bwrap` profile now isolates source, factories and callbacks on supported Linux hosts;
+`trusted_local` retains ordinary process authority. CPU/memory supervision remains separate. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
 its scientific evaluation, or the complete Console journey.
 
 Custom strategies return `DecisionResult` with orders, typed observations and bounded scalar diagnostics. The host
@@ -1339,5 +1339,12 @@ retains producer evidence in existing prediction events even for no-trade or dia
 subject, clock, availability, units, horizon, fit/input identity and uncertainty remain inspectable; maintained mappings
 preserve raw evidence and reject incompatible meanings. This enables E1 forecast inspection and downstream E2–E8
 producer reuse. Reference declarations are not scientific calibration or verified arbitrary reference resolution.
-Pair lifecycle, portfolio allocation contracts and multi-horizon planning remain separate; isolation and resource
-supervision still gate managed execution. The executable research authoring tutorial demonstrates the result contract.
+Pair lifecycle, portfolio allocation contracts and multi-horizon planning remain separate; resource
+supervision and integrated qualification still gate complete managed execution. The executable research authoring tutorial demonstrates the result contract.
+
+
+The Linux managed profile uses actual Bubblewrap namespaces, read-only runtime/source mounts, an empty inherited
+environment and bounded JSON transport. It does not mount host data or expose database/broker authority. Admission and
+canonical backtests execute through that profile and close workers; unsupported runtime conditions fail closed. The
+registration default is explicitly trusted local, not isolated. This qualifies one OS boundary for E1–E8 custom code,
+not enterprise multi-tenancy, CPU/memory budgets or a completed scientific research programme.

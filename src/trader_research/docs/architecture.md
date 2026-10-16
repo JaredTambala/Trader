@@ -405,8 +405,11 @@ profile supports NumPy, pandas and SciPy with absolute sibling-module imports; n
 installation are unsupported. Seeds are passed to strategy factories explicitly; authors must use local seeded random
 generators. Pinning a seed is not a claim that arbitrary user code is deterministic.
 
-This is still in-process execution, with no OS isolation or resource supervisor claim. The future isolated worker must
-consume these same closed inputs and retained identities. Research-agent retained packages still authorize one source
+Execution profile is part of canonical runtime requirements. `trusted_local` is the explicitly recorded default for
+trusted library use; `linux_bwrap` routes custom DecisionStrategy and RiskManager source, import and factory execution
+into a persistent Linux namespace worker. Old identities without the canonical profile must be registered/readmitted;
+there is no old-record fallback. Host prediction binding objects, arbitrary Strategy adapters and objective code are
+not supported by this managed profile. They remain explicitly trusted-local capabilities. Research-agent retained packages still authorize one source
 file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
 a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.
 
@@ -415,3 +418,22 @@ finite diagnostics in existing `prediction_events`, with run/cycle and implement
 writer. Diagnostic-only records have null observation fields. No database migration, new universal Signal abstraction,
 or execution DAG is introduced. Core owns observation meaning/provenance checks; maintained mappers preserve raw
 producer evidence and validate consumers. Research owns custom invocation and persistence, including no-trade results.
+
+
+`implementations.isolation` owns the process boundary: `process` stages only Trader Python source and launches
+Bubblewrap; `codec` transports closed account/bar/risk values as bounded JSON; `worker` loads the exact implementation
+inside the namespace; `adapters` revalidate responses through the existing host strategy/risk interfaces. User source
+never runs on the host for the managed profile. The host alone materializes historical inputs and records evidence.
+
+Mounts include vetted interpreter/dependency installations and their linked libraries, all read-only, plus a filtered
+Python source snapshot. No repository root, home, .env, Git configuration, database socket or full dataset is mounted.
+Private PID/user/network/IPC/UTS namespaces, dropped capabilities, cleared environment, closed inherited descriptors
+and a new session constrain authority. `/tmp` is private writable scratch; it is not a writable host mount. Runtime
+installations are trusted dependencies and must not contain credentials or research datasets. AST checks remain
+admission checks and are deliberately bypassed by adversarial OS qualification tests.
+
+The worker preserves state within one run and is closed explicitly after admission and canonical backtest execution,
+including failure/cached-result paths. Direct library consumers call `close_runtime_instance` in `finally`. Finalization
+is a secondary cleanup guard. A protocol deadline (30 seconds), 8 MB frame bound and 200,000-bar declared lookback cap
+protect transport/materialization. This does not qualify CPU, memory, child-process budgets or full resource supervision;
+that remains separate work. Missing Bubblewrap, denied namespaces, import or protocol failure never causes local retry.

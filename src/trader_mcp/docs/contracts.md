@@ -1177,3 +1177,9 @@ catalogue projections omit bundle source as well as top-level source; explicit s
 Custom strategy source admitted through existing implementation tools must return core `DecisionResult` from `decide`.
 Its bounded observations and scalar diagnostics are persisted by the host in prediction events, independently of orders;
 source code gains no event-store access. Tool request/response envelopes and registration allowlists are unchanged.
+
+Implementation runtime requirements now pin `execution_profile`: `trusted_local` (the recorded default) or
+`linux_bwrap` for supported custom strategies/risk managers. Existing admission and execution tools respect that
+identity; managed import/factory/callback failure never falls back to local execution. No tool registration or agent
+allowlist changes. Profile-less retained implementations require deliberate readmission. The managed profile rejects
+host prediction binding objects and arbitrary raw Strategy factories rather than serializing their authority.

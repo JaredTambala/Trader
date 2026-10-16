@@ -353,9 +353,17 @@ def _normalize_runtime_requirements(
     value: Mapping[str, Any],
 ) -> dict[str, Any]:
     payload = _mapping(value, "runtime_requirements")
-    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle"}))
+    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle", "execution_profile"}))
     if unknown:
         raise ValueError(f"unknown runtime_requirements fields: {unknown}")
+    profile = payload.setdefault("execution_profile", "trusted_local")
+    if profile not in {"trusted_local", "linux_bwrap"}:
+        raise ValueError("execution_profile must be trusted_local or linux_bwrap")
+    if profile == "linux_bwrap":
+        if implementation_kind not in {"strategy", "risk_manager"}:
+            raise ValueError("linux_bwrap supports strategy and risk_manager only")
+        if payload.get("prediction_requirements"):
+            raise ValueError("linux_bwrap does not accept host prediction binding objects; use closed strategy inputs")
     bundle = payload.get("python_bundle")
     if bundle is not None:
         if implementation_kind not in {"strategy", "risk_manager"}:

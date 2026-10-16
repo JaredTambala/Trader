@@ -280,3 +280,10 @@ ordinary registration, validation and instantiation services. Bundle sources use
 `runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
 [tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
 Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter.
+
+Set `runtime_requirements.execution_profile` to `linux_bwrap` for isolated custom strategies/risk managers; the
+canonical default is `trusted_local`, which has ordinary process authority. Managed source cannot be loaded through the
+raw host loader. Use ordinary registration, validation and instantiation; profile identity is rechecked at each step.
+Direct instances must be released with `close_runtime_instance(instance)` in `finally`; canonical services close them
+automatically. See [worker architecture](architecture.md#custom-python-input-and-source-boundary) for platform, mount
+and deadline limits. Profile changes require a new implementation and admission, not a runtime override.

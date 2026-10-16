@@ -244,7 +244,7 @@ not a mutable source directory. Helper module state is fresh for each constructe
 numerical execution checks live in `tests/trader_research/experiments/test_python_bundles.py`.
 
 Admission fixtures are engineering checks, not E1 scientific acceptance. Follow the [custom Python tutorial](tutorial.md#author-a-custom-python-strategy)
-for the user-code boundary; managed isolation and the complete E1 study are not yet qualified.
+for the user-code boundary and Linux managed-isolation profile; resource supervision and the complete E1 study are not yet qualified.
 
 ## Custom producer observations and diagnostics
 
@@ -259,3 +259,19 @@ This enables E1 forecast/fit inspection, E2 explicit scores/ranks, E3 descriptiv
 subjects without claiming pair lifecycle, and E5–E8 preservation of calibrated-input declarations for later allocators.
 It does not implement those estimators, calibration checks or the portfolio/multi-horizon contracts. Follow the
 [executable authoring tutorial](tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).
+
+
+## Managed Python execution profile
+
+`runtime_requirements.execution_profile="linux_bwrap"` selects the real Linux namespace worker for custom strategies
+and risk managers. Source import, factories and callbacks all execute there; only detached JSON inputs/results cross
+the boundary. Existing research validation and canonical backtest services route by the pinned profile. Missing runtime
+support fails closed. `trusted_local` is the recorded registration default and retains ordinary process authority.
+Changing the profile changes canonical identity; old profile-less records require readmission, without compatibility
+translation. Host prediction bindings and maintained raw Strategy adapters remain trusted-local only.
+
+Actual OS integration tests in `tests/trader_research/experiments/test_managed_python_linux.py` verify host secrets and
+files, future-data files, inherited descriptors, runtime writes, database/external network access and worker lifetime.
+The adversarial fixture intentionally bypasses AST admission. Numerical bundles run inside the same boundary with
+NumPy/pandas/SciPy and environment verification. This enables the E1–E8 researcher-code authority boundary, while
+resource supervision, experiment science and full Console acceptance remain separate.

@@ -27,6 +27,7 @@ from trader_research.governance.artifacts import (
 from .domain import ImplementationVersion, build_implementation_version, parameter_defaults, validate_parameters
 from .runtime import (
     evaluate_objective,
+    close_runtime_instance,
     instantiate_risk_manager,
     instantiate_strategy,
     smoke_risk_manager,
@@ -358,6 +359,13 @@ def _runtime_fixture(
 ) -> tuple[dict[str, Any], list[str]]:
     blockers: list[str] = []
     fixture: dict[str, Any]
+    instances: list[object] = []
+
+    def create(factory, **kwargs):
+        instance = factory(implementation, **kwargs)
+        instances.append(instance)
+        return instance
+
     try:
         if implementation.implementation_kind == "strategy":
             prediction_requirements = list(
@@ -374,8 +382,7 @@ def _runtime_fixture(
                 )
                 for item in prediction_requirements
             )
-            strategy = instantiate_strategy(
-                implementation,
+            strategy = create(instantiate_strategy,
                 symbols=["SYNTH"],
                 asset_class="stocks",
                 timeframe="1Min",
@@ -383,8 +390,7 @@ def _runtime_fixture(
                 prediction_bindings=fixture_bindings if prediction_requirements else None,
             )
             if prediction_requirements:
-                second = instantiate_strategy(
-                    implementation,
+                second = create(instantiate_strategy,
                     symbols=["SYNTH"],
                     asset_class="stocks",
                     timeframe="1Min",
@@ -408,8 +414,7 @@ def _runtime_fixture(
                     portfolio=Portfolio.empty(cash_balance=100_000.0),
                 )
             )
-            strategy_b = instantiate_strategy(
-                implementation,
+            strategy_b = create(instantiate_strategy,
                 symbols=["SYNTH"],
                 asset_class="stocks",
                 timeframe="1Min",
@@ -428,8 +433,8 @@ def _runtime_fixture(
                 blockers.append("strategy fixture output is not deterministic")
             fixture = {"status": "passed" if not blockers else "blocked", "orders_emitted": len(orders_a)}
         elif implementation.implementation_kind == "risk_manager":
-            first_decisions = smoke_risk_manager(instantiate_risk_manager(implementation, parameters=parameters))
-            second_decisions = smoke_risk_manager(instantiate_risk_manager(implementation, parameters=parameters))
+            first_decisions = smoke_risk_manager(create(instantiate_risk_manager, parameters=parameters))
+            second_decisions = smoke_risk_manager(create(instantiate_risk_manager, parameters=parameters))
             if first_decisions != second_decisions:
                 blockers.append("risk-manager fixture output is not deterministic")
             fixture = {
@@ -456,6 +461,9 @@ def _runtime_fixture(
             fixture = {"status": "passed" if not blockers else "blocked", "objective_value": first_value}
     except Exception as exc:
         return {"status": "blocked"}, [f"runtime fixture failed: {exc}"]
+    finally:
+        for instance in instances:
+            close_runtime_instance(instance)
     return fixture, blockers
 
 

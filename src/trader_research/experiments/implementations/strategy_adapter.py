@@ -187,6 +187,12 @@ class ResearchStrategyAdapter(Strategy):
         self._record_result(event_store, run_id, cycle_id, context.decision_ts, result)
         return orders
 
+    def close(self) -> None:
+        """Release an isolated worker when this host strategy has finished its run."""
+        from .isolation.adapters import ManagedDecisionStrategy
+        if isinstance(self._strategy, ManagedDecisionStrategy):
+            self._strategy.close()
+
     def _record_result(
         self, event_store: EventStore, run_id: str, cycle_id: str,
         decision_ts: datetime, result: DecisionResult,

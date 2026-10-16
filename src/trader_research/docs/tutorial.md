@@ -213,6 +213,11 @@ The host provides `context.account`, `context.symbols` and bounded `context.read
 'my-idea-v1'
 ```
 
+The managed example below requires Linux, Bubblewrap and permitted unprivileged user namespaces. It fails explicitly
+when that profile is unavailable. `execution_profile="linux_bwrap"` is pinned in the implementation identity and used
+both for validation and execution. Registration without a profile records `trusted_local`: that path executes code with
+your process authority and is appropriate only for code you trust, not managed isolation.
+
 For multi-file work, use plain sibling module names and absolute imports, for example `from helper import score`.
 The numerical profile requires NumPy, pandas and SciPy already installed. Capture the environment only when ready to
 register: any change to Trader source or the installed environment requires deliberate readmission. Use explicit local
@@ -226,7 +231,7 @@ random generators with the supplied seeds; never rely on process-global random s
 >>> from trader_research.foundation import InMemoryResearchArtifactStore
 >>> from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
 >>> store = InMemoryResearchArtifactStore()
->>> registered = register_strategy_implementation(name="My idea", version="1", source_code=source, factory_name="build_strategy", runtime_requirements={"python_bundle": bundle.to_dict()}, artifact_store=store)
+>>> registered = register_strategy_implementation(name="My idea", version="1", source_code=source, factory_name="build_strategy", runtime_requirements={"python_bundle": bundle.to_dict(), "execution_profile": "linux_bwrap"}, artifact_store=store)
 >>> registered.ok
 True
 >>> admitted = validate_strategy_implementation(implementation_version_id=registered.data["implementation_version"]["implementation_version_id"], artifact_store=store)
@@ -273,4 +278,21 @@ alongside the run/cycle identity. Orders continue through the normal risk/execut
 Use `score` or `rank_score` for uncalibrated scores, `rank` with `ordinal` units for positive integer ranks, and
 `expected_return` with explicit return units and fit identity for forecasts. A reference records a producer declaration;
 this boundary does not certify the estimator, resolve arbitrary references, or demonstrate calibration. E1 still needs
-its scientific implementation, OS isolation and supervised execution before managed qualification.
+its scientific implementation and supervised execution before complete managed qualification.
+
+
+### Close a directly instantiated managed strategy
+
+The ordinary validation/backtest services close workers for you. When instantiating from the library, release the
+instance in a `finally` block using `close_runtime_instance(strategy)` (also supports managed risk managers). The
+function deliberately calls only known host cleanup hooks. This import example is verified by documentation tests:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations import close_runtime_instance
+>>> close_runtime_instance(None)
+```
+
+The isolated worker receives the same bounded inputs and returns the same DecisionResult. It cannot read your data
+files or database directly. Supply model inputs through the supported host context, and keep fitting within the current
+protocol deadline; CPU/memory supervision and the complete fit–run–review campaign are still separate work.

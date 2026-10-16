@@ -297,3 +297,7 @@ even without trades. Reference declarations do not themselves prove calibration 
 Generic model outputs may omit explicit provenance; their batch retains model/feature identities and decision time,
 while unreported availability stays unknown. Maintained mappers preserve the complete raw observation and batch
 identities in mapped metadata, and reject semantic, horizon or unit drift even when called directly.
+
+Research can execute these closed callbacks under its explicit `linux_bwrap` profile. Core value contracts themselves
+remain independent of OS enforcement; the research host owns workers, JSON transport and cleanup. Trusted local Strategy
+composition remains useful and is not relabelled as isolated execution.
