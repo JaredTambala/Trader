@@ -8,6 +8,7 @@ kept transport-neutral so strategy, risk, and backtest services fail consistentl
 from __future__ import annotations
 
 from trader_research.foundation import ApplicationResult, error_result
+from trader.backtest.execution import RecordedOpenPolicy
 
 from collections.abc import Mapping as MappingABC, Sequence as SequenceABC
 from datetime import datetime
@@ -199,6 +200,16 @@ def validate_quality_report(report: Mapping[str, Any], manifest: Mapping[str, An
     return payload
 
 
+def recorded_open_policy(assumptions: Mapping[str, Any]) -> RecordedOpenPolicy | None:
+    """Resolve an explicit recorded-open choice, rejecting missing or unknown fields."""
+    if "recorded_open_policy" not in assumptions:
+        return None
+    value = mapping(assumptions["recorded_open_policy"], "assumptions.recorded_open_policy")
+    if set(value) != {"convention", "delay_intervals"}:
+        raise ValueError("recorded_open_policy requires exactly convention and delay_intervals")
+    return RecordedOpenPolicy(**value)
+
+
 def normalize_assumptions(payload: Mapping[str, Any] | None) -> dict[str, Any]:
     """Validate numeric cost and latency values in execution assumptions.
 
@@ -216,9 +227,10 @@ def normalize_assumptions(payload: Mapping[str, Any] | None) -> dict[str, Any]:
             if field in section_payload and number(section_payload[field], f"assumptions.{section_name}.{field}") < 0:
                 raise ValueError(f"assumptions.{section_name}.{field} must be non-negative")
     if assumptions.get("fill_model", "full_fill") != "full_fill":
-        raise ValueError("Unsupported fill_model; delayed recorded-open policies require an explicit core execution policy")
+        raise ValueError("fill_model must be full_fill; select delay with recorded_open_policy")
     if "latency_ms" in assumptions and number(assumptions["latency_ms"], "assumptions.latency_ms") != 0:
         raise ValueError("assumptions.latency_ms must be zero; timestamp offsets do not select delayed prices")
+    recorded_open_policy(assumptions)
     return assumptions
 
 

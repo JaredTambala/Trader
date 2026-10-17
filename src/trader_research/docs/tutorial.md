@@ -194,3 +194,205 @@ Use its retained source and artifact examples to build the experiment producer. 
 within the declared temporal partition. For E6/E8, pin the forecast sequence across policy comparisons. For E3, retain
 descriptive event responses without inventing forecast or trading claims. Scientific acceptance still needs the
 programme's nulls, dependence-aware uncertainty, full trial history and robustness reruns.
+
+## Author a custom Python strategy
+
+Write a `DecisionStrategy` in your editor. Its `decide` method receives closed inputs; the host retains storage, risk
+and broker authority. This example deliberately returns no orders so authoring mechanics do not imply a useful signal.
+The host provides `context.account`, `context.symbols` and bounded `context.read(...)` history for a real idea.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import DecisionResult, DecisionStrategy
+>>> class MyIdea(DecisionStrategy):
+...     strategy_id = "my-idea-v1"
+...     def decide(self, context):
+...         return DecisionResult()
+...
+>>> MyIdea().strategy_id
+'my-idea-v1'
+```
+
+The managed example below requires Linux, Bubblewrap and permitted unprivileged user namespaces. It fails explicitly
+when that profile is unavailable. `execution_profile="linux_bwrap"` is pinned in the implementation identity and used
+both for validation and execution. Registration without a profile records `trusted_local`: that path executes code with
+your process authority and is appropriate only for code you trust, not managed isolation.
+
+For multi-file work, use plain sibling module names and absolute imports, for example `from helper import score`.
+The numerical profile requires NumPy, pandas and SciPy already installed. Capture the environment only when ready to
+register: any change to Trader source or the installed environment requires deliberate readmission. Use explicit local
+random generators with the supplied seeds; never rely on process-global random state.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
+>>> source = "from trader.strategies import DecisionResult, DecisionStrategy\nfrom helper import identity\nclass Idea(DecisionStrategy):\n    strategy_id = identity\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy(seeds):\n    return Idea()\n"
+>>> bundle = PythonSourceBundle({"idea": source, "helper": 'identity = "my-idea-v1"\n'}, "idea", capture_python_environment(), {"fit": 7})
+>>> from trader_research.foundation import InMemoryResearchArtifactStore
+>>> from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
+>>> store = InMemoryResearchArtifactStore()
+>>> registered = register_strategy_implementation(name="My idea", version="1", source_code=source, factory_name="build_strategy", runtime_requirements={"python_bundle": bundle.to_dict(), "execution_profile": "linux_bwrap"}, artifact_store=store)
+>>> registered.ok
+True
+>>> admitted = validate_strategy_implementation(implementation_version_id=registered.data["implementation_version"]["implementation_version_id"], artifact_store=store)
+>>> admitted.ok
+True
+```
+
+Use the returned canonical validation reference in the existing strategy and backtest specification workflow. For a
+durable study, use the Postgres artifact store. Registration/admission does not itself run the research experiment.
+Edit a helper or parameter schema and register a new immutable version; do not replace the old source. Execution
+constructs fresh module and strategy state per trial. Restart reconstructs and replays, rather than deserializing an
+arbitrary Python object. The numerical execution, tampering and fresh-process checks are in
+`tests/trader_research/experiments/test_python_bundles.py`; the ordinary documentation suite executes these examples.
+
+
+### Check an editable revision against your own inputs
+
+`submit_python_revision` combines immutable bundle registration with representative admission. Define a
+`BehaviorCase` with a closed `DecisionContext` and exact expected candidate orders, or a `RiskContext`, proposed
+`orders` and expected approved orders. This is an engineering oracle you supply, not evidence of profitability.
+The service always uses managed workers; each case runs twice in fresh workers. This self-contained example creates its own bundle
+and store. These examples run in `test_doctest_examples_execute` in
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.backtest.recent_bars import InMemoryRecentBarReader
+>>> from trader.portfolio import PortfolioState
+>>> from trader.strategies import materialize_decision_context
+>>> from trader_research.experiments.implementations import BehaviorCase, submit_python_revision
+>>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
+>>> from trader_research.foundation import InMemoryResearchArtifactStore
+>>> source = "from trader.strategies import DecisionStrategy, DecisionResult\nclass Idea(DecisionStrategy):\n    strategy_id = 'my-idea'\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy():\n    return Idea()\n"
+>>> bundle = PythonSourceBundle({"idea": source}, "idea", capture_python_environment(), {"fit": 7})
+>>> store = InMemoryResearchArtifactStore()
+>>> reader = InMemoryRecentBarReader(bars_by_symbol={"SPY": []}, asset_class="stocks", timeframe="1Min")
+>>> context = materialize_decision_context(decision_ts=datetime(2026, 1, 1, tzinfo=timezone.utc), symbols=["SPY"], asset_class="stocks", timeframe="1Min", lookback=0, reader=reader, account=PortfolioState({}, 100))
+>>> revision = submit_python_revision(name="My idea", version="2", implementation_kind="strategy", bundle=bundle, factory_name="build_strategy", behavior_cases=[BehaviorCase("no signal", context, expected_orders=())], artifact_store=store)
+>>> revision.ok
+True
+>>> revision.data["implementation_validation_report"]["fixture"]["behavior_cases"][0]["status"]
+'passed'
+```
+
+For an edit, create a new `PythonSourceBundle` from the changed files and pass the old
+`implementation_version_id` as `previous_implementation_ref`. A failed admission also provides an immutable parent:
+inspect `implementation_validation_report.blockers` and `fixture.behavior_cases` for the supplied inputs, expected
+orders and actual results, fix the source or incorrect expectation, then resubmit. Source admission failures retain
+the cases without running them. Invalid requests that cannot be registered return actionable errors.
+
+Use `PostgresResearchArtifactStore` for durable revisions. Both successful and failed reports survive restart;
+only a passed validation reference can enter specifications and Console's canonical lineage resolver. This adds
+Python authoring from an IDE/notebook, not a browser source editor. The entry-threshold and risk-cap edit oracles
+are exercised by `tests/trader_research/experiments/test_python_authoring.py`. Full experiment qualification,
+real historical backtests and robustness acceptance remain separate from these representative case checks.
+
+### Retain a forecast even when the decision is not to trade
+
+Return `DecisionResult`, with candidate orders, observations and diagnostics as separate collections. The former
+bare order-sequence return is rejected. This engineering example records declared fixture identities, not a fitted E1
+model. Real research must retain the referenced fit and inputs through the appropriate research artifact services.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.predictions import ObservationProvenance, PredictionObservation
+>>> from trader.strategies import DecisionDiagnostic, DecisionResult
+>>> clock = datetime(2026, 1, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("SPY",), clock, clock, ("fixture-input-v1",), "fixture-fit-v1")
+>>> forecast = PredictionObservation("alpha", "expected_return", 0.002, "28min", symbol="SPY", units="simple_return", uncertainty={"standard_error": 0.001}, provenance=provenance)
+>>> result = DecisionResult(observations=(forecast,), diagnostics=(DecisionDiagnostic("training_rows", 60, "count", "alpha"),))
+>>> result.orders
+()
+>>> DecisionResult.from_dict(result.to_dict()) == result
+True
+```
+
+Inside `decide`, use the actual `context.decision_ts` and the producer's information availability. The host rejects
+shifted clocks, future information, missing units and expected returns without a fit reference before any evidence
+write. A no-trade result still writes `prediction_events`; a diagnostics-only result uses a null observation. The row's
+payload names the custom producer and admitted implementation; it does not invent an ML deployment. Predictions carry
+subject, horizon, units, uncertainty and input/fit references in `value_payload`. Read these ordinary event records
+alongside the run/cycle identity. Orders continue through the normal risk/execution path.
+
+Use `score` or `rank_score` for uncalibrated scores, `rank` with `ordinal` units for positive integer ranks, and
+`expected_return` with explicit return units and fit identity for forecasts. A reference records a producer declaration;
+this boundary does not certify the estimator, resolve arbitrary references, or demonstrate calibration. E1 still needs
+its scientific implementation and supervised execution before complete managed qualification.
+
+
+### Close a directly instantiated managed strategy
+
+The ordinary validation/backtest services close workers for you. When instantiating from the library, release the
+instance in a `finally` block using `close_runtime_instance(strategy)` (also supports managed risk managers). The
+function deliberately calls only known host cleanup hooks. This import example is verified by documentation tests:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations import close_runtime_instance
+>>> close_runtime_instance(None)
+```
+
+The isolated worker receives the same bounded inputs and returns the same DecisionResult. It cannot read your data
+files or database directly. Supply model inputs through the supported host context, and keep fitting within the current
+pinned request/lifetime, per-process memory/CPU and output budgets. The complete scientific fit–run–review campaign still requires integrated qualification.
+
+
+### Bound and stop an unsuccessful idea
+
+Managed defaults allow 30 seconds per callback and 300 seconds for the worker lifetime, with 2 GiB per-process virtual
+address space. Dependencies count against that memory limit. A longer fit requires deliberately registering a larger
+budget and readmitting it; changing limits changes implementation identity. These limits do not certify scientific
+validity or provide aggregate memory isolation for arbitrary subprocess trees.
+
+The normal registration call above accepts `resource_bounds`. For example, the following values are validated before
+any researcher source executes. This example is checked by the package documentation doctest.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.experiments.implementations.isolation.supervision import ExecutionLimits
+>>> limits = ExecutionLimits.from_dict({"request_timeout_seconds": 60, "wall_time_seconds": 600})
+>>> limits.memory_bytes
+2147483648
+>>> from trader_research.experiments.implementations import cancel_runtime_instance
+>>> cancel_runtime_instance(None)
+```
+
+For an actual running managed instance, call `cancel_runtime_instance(instance)` from the controlling thread and keep
+`close_runtime_instance(instance)` in `finally`. Cancellation marks that worker attempt terminal; it cannot be resumed.
+A timeout, excessive allocation, output flood or exception also stops the worker. Read the bounded error receipt in the
+existing run/cycle evidence: it identifies the attempt and failed operation. Earlier accepted fills remain partial
+research evidence, not a completed backtest result. Inspect them before deliberately submitting a new run_id. The
+service rejects reuse of an incomplete run identity and never automatically reexecutes the failed callback. Console
+cancellation UX and the complete E1 acceptance journey are not introduced by this library primitive.
+
+## Run your Python revisions through a real retained backtest
+
+The [runnable journey](../../../examples/python_research_journey.py) and its
+[strategy](../../../examples/python_research/strategy.py) and [risk](../../../examples/python_research/risk.py)
+files are the complete example. You can inspect and edit those files in an IDE. `submit_revision` shows how to
+capture them with a changed helper module, your representative case and a parent revision. `execute_trial` shows
+the public strategy, risk-stack and backtest specification calls; no catalogue entry, MCP agent or core edit is needed.
+
+Install the project's PostgreSQL and numerical dependencies and the supported Linux Bubblewrap runtime. Set
+`TRADER_RESEARCH_DSN` in your environment to your development Postgres connection. The example creates a unique
+`python_journey_...` schema and retains its artifacts and events; it does not alter your existing market data.
+The data is explicitly synthetic, not a qualified SPY/QQQ research cohort. The receipt contains no credentials.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_python_research_journey_postgres.py -->
+```bash
+uv run python examples/python_research_journey.py --output /tmp/python-journey.json
+uv run python examples/python_research_journey.py --reopen /tmp/python-journey.json
+```
+
+The first call rejects an incorrect entry expectation, admits a corrected multi-file revision, then executes a base
+trial, a fresh repeat, a no-entry edit and a tighter risk cap. Inspect each receipt's `result.trades`, `equity_curve`
+and run identity. The second call starts a fresh interpreter, resolves admission and canonical runs, and checks their
+digests without executing the strategy again. Retain the JSON receipt together with its PostgreSQL schema; the JSON
+alone is not a replacement artifact store. Re-running the first command creates another independent campaign.
+
+The test uses a full-minute recorded-open delay, 10 bps slippage and a fixed fee of 1 per fill. The purpose is to check
+what your code actually caused, including the declared fill clock and account costs. Passing this example qualifies
+the authoring/execution mechanism, not alpha, scientific robustness or the E1 programme's label conventions.

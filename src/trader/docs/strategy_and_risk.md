@@ -262,3 +262,47 @@ SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying
 The event writer rejects tuple observations before any write. Custom observations without display metadata are
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
+
+## Closed custom research decisions
+
+Admitted custom strategies implement `trader.strategies.DecisionStrategy.decide(context)` and return `DecisionResult` containing order intents, typed observations and bounded diagnostics.
+`DecisionContext` holds the actual decision clock, declared symbols/timeframe, immutable account snapshot and bounded
+completed-bar windows. It contains no EventStore, broker, mutable portfolio or full-history reader. Host materialization
+checks returned bar availability as well as requests. Supplied `TrainingLabel` values must have matured by this clock;
+future labels are rejected before dispatch. This does not prove that an author supplied honest label timestamps.
+
+Research admission wraps this contract in a host-owned adapter and rejects custom raw `Strategy` callbacks. Exact
+maintained host strategies remain usable. `TargetRebalanceStrategy` with arbitrary callbacks remains a trusted local
+Python composition, not an admitted custom-code factory result; it needs a separately qualified portfolio bridge.
+The core `Strategy` interface remains available to trusted applications and live adapters.
+
+Each admitted custom strategy is freshly constructed per run/trial. Its instance state persists between that run's
+cycles; cross-run reuse is rejected. Restart means reconstruct and replay. Automatic object deserialization and implicit
+state restore are unsupported. Materialized windows support backward queries only within the retained lookback;
+request enough history explicitly. Models needing additional training labels must receive them through host
+materialization, not query a database from the callback.
+
+These are in-process capability contracts. OS isolation, resource enforcement and protection from malicious Python
+introspection remain separate requirements; this API must not be described as a sandbox.
+
+`DecisionResult` is the sole custom callback return shape: `orders`, `observations` and `diagnostics`. Use the existing
+`PredictionObservation` with `ObservationProvenance` for scalar or descriptive outputs. Provenance records an explicit
+subject, decision/availability clocks, input references and optional fit reference. Custom expected-return observations
+require the fit reference; all custom observations require units. Known meanings distinguish score, ordinal rank,
+expected return, probability and target weight; unknown descriptive semantics remain possible without orders.
+Diagnostics are named finite scalars with units and optional observation-name links. Limits are 256 observations,
+128 diagnostics, 1,024 order intents and 100,000 serialized bytes per result. These are contract limits, not CPU/memory
+supervision. The host revalidates the result before any write and persists producer evidence in `prediction_events`
+even without trades. Reference declarations do not themselves prove calibration or resolve arbitrary external IDs.
+Generic model outputs may omit explicit provenance; their batch retains model/feature identities and decision time,
+while unreported availability stays unknown. Maintained mappers preserve the complete raw observation and batch
+identities in mapped metadata, and reject semantic, horizon or unit drift even when called directly.
+
+Research can execute these closed callbacks under its explicit `linux_bwrap` profile. Core value contracts themselves
+remain independent of OS enforcement; the research host owns workers, JSON transport and cleanup. Trusted local Strategy
+composition remains useful and is not relabelled as isolated execution.
+
+
+Managed research worker failures propagate through the existing cycle and replay exception path. Core records a failed
+cycle/run and preserves earlier accepted events; research owns the bounded worker receipt, cancellation and resource
+budgets. Core does not turn partial fills into a completed research result or automatically retry the callback.

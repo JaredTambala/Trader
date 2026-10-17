@@ -1,0 +1,100 @@
+"""Host proxies exposing existing strategy/risk ports over isolated JSON execution."""
+
+from typing import Any, Iterable, Mapping, Sequence
+
+from trader.risk import RiskContext, RiskManager
+from trader.broker.internal_execution import normalize_order_created_at
+from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy
+from .codec import decision_payload, risk_payload
+from .process import ManagedProcess
+
+
+class ManagedDecisionStrategy(DecisionStrategy):
+    """Value-only proxy; the researcher instance and factory exist only in the worker."""
+
+    def __init__(self, worker: ManagedProcess) -> None:
+        """Validate worker declarations before allowing host data materialization."""
+        self._worker = worker
+        descriptor = worker.descriptor
+        try:
+            identity, scope, lookback = (descriptor["strategy_id"], descriptor["decision_scope"], descriptor["required_lookback"])
+            if not isinstance(identity, str) or not identity.strip() or len(identity) > 256:
+                raise ValueError("Managed strategy requires a bounded strategy_id")
+            if scope not in {"per_symbol", "universe_snapshot"}:
+                raise ValueError("Managed strategy decision_scope is unsupported")
+            if type(lookback) is not int or not 0 <= lookback <= 200_000:
+                raise ValueError("Managed strategy lookback must be between 0 and 200000")
+            self._strategy_id, self.decision_scope, self.required_lookback = identity, scope, lookback
+        except Exception:
+            worker.close()
+            raise
+
+    @property
+    def strategy_id(self) -> str:
+        """Return validated identity without executing user code on the host."""
+        return self._strategy_id
+
+    def decide(self, context: DecisionContext) -> DecisionResult:
+        """Send only pre-materialized values and revalidate returned evidence."""
+        return DecisionResult.from_dict(self._worker.request({"operation": "decide", "context": decision_payload(context)}))
+
+    def cancel(self) -> None:
+        """Interrupt managed work and retain a terminal cancellation receipt."""
+        self._worker.cancel()
+
+    def close(self) -> None:
+        """End the isolated strategy instance and release its snapshot."""
+        self._worker.close()
+
+
+class ManagedRiskManager(RiskManager):
+    """Isolated risk implementation; returned decisions still enter the host risk pipeline."""
+
+    def __init__(self, worker: ManagedProcess, implementation_id: str) -> None:
+        """Bind immutable identity and retain no researcher object on the host."""
+        self._worker = worker
+        self._implementation_id = implementation_id
+        self._run_id: str | None = None
+
+    def risk_descriptor(self) -> Mapping[str, object]:
+        """Identify isolated code without executing an arbitrary descriptor callback."""
+        return {"manager_id": self._implementation_id, "manager_type": "managed_python",
+                "catalogue_version": "linux_bwrap", "parameters": {}}
+
+    def validate(self, orders: Iterable[Mapping[str, object]], context: RiskContext) -> Sequence[Mapping[str, object]]:
+        """Return the approved side of the same isolated evaluation."""
+        return self.evaluate(orders, context)[0]
+
+    def evaluate(self, orders: Iterable[Mapping[str, object]], context: RiskContext):
+        """Evaluate detached JSON facts and reject malformed or cross-run replies."""
+        if self._run_id is not None and self._run_id != context.run_id:
+            raise ValueError("Managed risk instance cannot cross runs; construct a fresh instance")
+        self._run_id = context.run_id
+        reply = self._worker.request({"operation": "risk", "orders": list(orders), "context": risk_payload(context)})
+        if not isinstance(reply, dict) or set(reply) != {"approved", "rejected"}:
+            raise ValueError("Managed risk returned an invalid result")
+        if any(not isinstance(reply[key], list) or any(not isinstance(o, dict) for o in reply[key])
+               for key in ("approved", "rejected")):
+            raise ValueError("Managed risk decisions must be lists of order mappings")
+        for returned_orders in reply.values():
+            for returned_order in returned_orders:
+                if "created_at" in returned_order:
+                    returned_order["created_at"] = normalize_order_created_at(returned_order["created_at"])
+        return tuple(reply["approved"]), tuple(reply["rejected"])
+
+    def cancel(self) -> None:
+        """Interrupt managed work and retain a terminal cancellation receipt."""
+        self._worker.cancel()
+
+    def close(self) -> None:
+        """End this risk instance and release its runtime snapshot."""
+        self._worker.close()
+
+
+def start_strategy(implementation, arguments: Mapping[str, Any]):
+    """Construct the existing research host adapter around an isolated callback."""
+    from ..strategy_adapter import ResearchStrategyAdapter
+    worker = ManagedProcess(implementation.to_dict(), arguments)
+    return ResearchStrategyAdapter(ManagedDecisionStrategy(worker), symbols=arguments["symbols"],
+        asset_class=arguments["asset_class"], timeframe=arguments["timeframe"],
+        implementation_ref=implementation.implementation_version_id)

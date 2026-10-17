@@ -122,3 +122,14 @@ pretending engineering fixtures are validated forecasters.
 The integrated [E1–E8 profile matrix](../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) demonstrates
 these services with actual runtime and retained/replayed PostgreSQL evidence. Study-specific estimators, historical
 readiness, scientific robustness and Console authoring remain explicit subsequent work.
+
+Custom Python is a first-class research authoring interface. The [authoring tutorial](docs/tutorial.md#author-a-custom-python-strategy)
+covers closed decision inputs and immutable multi-module bundles with pinned numerical environments. These engineering
+contracts support the E1 author–validate–run journey. The explicit Linux Bubblewrap profile isolates strategy/risk
+execution with pinned wall/output and per-process memory/CPU supervision; the complete scientific campaign remains separate.
+The callback returns `DecisionResult`; typed observations and finite diagnostics are retained by the host even when
+there are no trades. The tutorial demonstrates source/fit provenance and explicit score/return semantics.
+
+Researcher-written revisions can now use `BehaviorCase` and `submit_python_revision` for managed representative
+admission and an immutable edit/check/fix history. Start with the
+[editable revision tutorial](docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).

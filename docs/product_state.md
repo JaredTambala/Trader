@@ -1319,3 +1319,45 @@ Independent account qualification now checks eleven manual long/short/action/net
 liquidation examples using a separate Decimal ledger reconstruction. Actual PostgreSQL journals and snapshots are
 reopened in a fresh process, with deterministic reexecution checked against economic identities. This supplies an
 accounting foundation for E1–E8; it does not qualify their estimators, full historical datasets or Console workflows.
+
+### Custom Python authoring boundary
+
+Custom feature providers now consume closed decision contexts with materialized completed-bar windows; returned
+feature clocks must equal the requested decision instant. Admitted custom strategies implement `DecisionStrategy`,
+receive immutable account/history values and use fresh instances per run. Raw-store custom Strategy callbacks are
+rejected in admission; trusted local host interfaces and exact maintained strategies remain available. Arbitrary target
+producer callbacks remain on the trusted local path pending a qualified portfolio bridge.
+
+Research registration accepts immutable sibling-module Python bundles and a captured numerical environment. Validation
+and execution check the same code/environment identity; helper imports use fresh per-trial module state. NumPy, pandas
+and SciPy are supported when installed and pinned; no runtime installation occurs. The explicit `linux_bwrap` profile now isolates source, factories and callbacks on supported Linux hosts;
+`trusted_local` retains ordinary process authority. Managed workers enforce pinned wall/output and hard per-process memory/CPU budgets. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
+its scientific evaluation, or the complete Console journey.
+
+Custom strategies return `DecisionResult` with orders, typed observations and bounded scalar diagnostics. The host
+retains producer evidence in existing prediction events even for no-trade or diagnostics-only decisions. Explicit
+subject, clock, availability, units, horizon, fit/input identity and uncertainty remain inspectable; maintained mappings
+preserve raw evidence and reject incompatible meanings. This enables E1 forecast inspection and downstream E2–E8
+producer reuse. Reference declarations are not scientific calibration or verified arbitrary reference resolution.
+Pair lifecycle, portfolio allocation contracts and multi-horizon planning remain separate; resource
+integrated qualification still gates the complete managed research journey. The executable research authoring tutorial demonstrates the result contract.
+
+
+The Linux managed profile uses actual Bubblewrap namespaces, read-only runtime/source mounts, an empty inherited
+environment and bounded JSON transport. It does not mount host data or expose database/broker authority. Admission and
+canonical backtests execute through that profile and close workers; unsupported runtime conditions fail closed. The
+registration default is explicitly trusted local, not isolated. This qualifies one OS boundary for E1–E8 custom code,
+not enterprise multi-tenancy or a completed scientific research programme. Managed supervision now adds pinned per-process memory/CPU and wall/output limits, cancellation with descendant cleanup, and bounded terminal failure receipts. Partial backtest events remain inspectable; incomplete run identities cannot silently replay. See the research architecture for limits and retry semantics.
+
+Researcher Python authoring now has a public `submit_python_revision` service: multi-file strategy/risk bundles,
+closed representative inputs, exact candidate/approved-order expectations, fresh-worker repeat checks, retained
+failed and passed revisions, and canonical validation references consumed by Console's lineage resolver. This
+supports E1's author/check/fix step and the same extension workflow for E2–E8. It does not complete browser
+source editing, integrated experiment qualification or scientific E1 acceptance. See the
+[research tutorial](../src/trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+The custom-Python integration campaign now covers actual canonical managed strategy/risk backtests over retained
+controlled prices, explicit delayed recorded opens, charged fills, repeat-trial state and fresh-process result
+reopening. It also exercises the managed-risk order-clock normalization and canonical persisted-response boundary.
+This is engineering qualification; provider-backed E1 estimation, study freeze, uncertainty and robustness remain
+separate programme work. The [research tutorial](../src/trader_research/docs/tutorial.md) describes the runnable path.

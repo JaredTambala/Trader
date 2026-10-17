@@ -17,6 +17,9 @@ jobs:
 
       - uses: astral-sh/setup-uv@v5
 
+      - name: Install Linux isolation runtime
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+
       - name: Install dependencies
         run: uv sync --dev --extra full --group docs
 

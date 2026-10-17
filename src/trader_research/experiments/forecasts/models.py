@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import math
 
 from trader.backtest import RecordedOpenPolicy
-from trader.predictions import ModelIdentity, PredictionBatch, PredictionObservation
+from trader.predictions import ObservationProvenance, ModelIdentity, PredictionBatch, PredictionObservation
 from trader_research.foundation import ExecutableLabelRequest
 from trader_research.foundation import stable_research_id
 
@@ -155,6 +155,8 @@ class SuppliedForecastSequence:
         observations = tuple(PredictionObservation(
             output_name=f.window.label_key, semantics=self.return_semantics, value=f.value,
             horizon=f"{(f.window.exit_at-entry).total_seconds():g}s", symbol=f.symbol, units="simple_return",
+            provenance=ObservationProvenance((f.symbol,), decision, f.available_at,
+                (sequence_id, f.input_id), self.estimator.model_version_id),
             metadata={"security_id": f.window.security_id, "observation_cutoff": f.observation_cutoff.isoformat(),
                       "available_at": f.available_at.isoformat(), "entry_at": entry.isoformat(),
                       "exit_at": f.window.exit_at.isoformat(), "risk_input_id": f.risk_input_id,

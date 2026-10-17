@@ -271,3 +271,63 @@ and PostgreSQL in `tests/cross_package/qualification/test_equity_programme_exten
 [profile matrix](../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) maps every example to E1–E8,
 its public service and its explicit data/scientific limits. No Research service silently upgrades captured evidence to
 programme scientific acceptance.
+
+## Custom Python authoring
+
+`trader_research.experiments.implementations` exports `PythonSourceBundle` and `capture_python_environment` alongside
+ordinary registration, validation and instantiation services. Bundle sources use plain sibling module identifiers;
+`entry_module` selects the module containing the existing declared factory. Supply the bundle under
+`runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
+[tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
+Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter.
+
+Set `runtime_requirements.execution_profile` to `linux_bwrap` for isolated custom strategies/risk managers; the
+canonical default is `trusted_local`, which has ordinary process authority. Managed source cannot be loaded through the
+raw host loader. Use ordinary registration, validation and instantiation; profile identity is rechecked at each step.
+Direct instances must be released with `close_runtime_instance(instance)` in `finally`; canonical services close them
+automatically. See [worker architecture](architecture.md#custom-python-input-and-source-boundary) for platform, mount
+and deadline limits. Profile changes require a new implementation and admission, not a runtime override.
+
+
+Managed `resource_bounds` accepts integer `request_timeout_seconds` (1–300), `wall_time_seconds` (1–3600),
+`memory_bytes` (256 MiB–16 GiB), `cpu_seconds` (1–3600), `max_output_bytes` (1,024–8,000,000) and
+`max_diagnostic_bytes` (1,024–1,048,576). Defaults and enforcement semantics are in the
+[worker architecture](architecture.md#custom-python-input-and-source-boundary). Changing a budget requires registration
+and admission of a new implementation. Memory is a hard per-process address-space limit, not aggregate RSS.
+`cancel_runtime_instance(instance)` interrupts managed work and preserves a terminal failure receipt; always close in
+`finally`. Inspect the run/cycle error receipt and previously accepted events after failure. Do not retry an incomplete
+backtest under its old run_id; explicit replay uses a new run identity and fresh worker state.
+
+## Representative Python revision submission
+
+Import `BehaviorCase` and `submit_python_revision` from `trader_research.experiments.implementations`.
+Required inputs are `name`, `version`, `implementation_kind` (`strategy` or `risk_manager`), `bundle`,
+`factory_name`, `behavior_cases` and `artifact_store`. Optional inputs are `parameter_schema`,
+`fixture_parameters`, `resource_bounds` and `previous_implementation_ref`. The parent must have the same name
+and kind, and may be a failed revision. There is no catalogue or LLM requirement.
+
+Supply 1–16 uniquely named cases (names up to 128 characters), each with at most 1 MB of finite JSON input.
+Each case compares exact ordered candidate/approved orders and repeats in a fresh managed worker, comparing the
+complete result for determinism. Retained output is bounded to 1 MB per attempt. Existing managed execution
+budgets apply per worker. Inputs, expectations, results and blockers participate in canonical validation identity;
+the implementation identity pins the entire source bundle and environment. `source_hash` alone identifies the
+entry module; helper changes are bound by the bundle and implementation IDs.
+
+The `ApplicationResult` contains both implementation and validation artifacts, including blocked admission.
+Only passed canonical validation references can be used for execution. Cases are independent initial decisions,
+not a multi-step simulation; coverage and scientific validity depend on the researcher's chosen cases.
+This is a public Python service, not a newly registered MCP tool or HTTP source-execution endpoint.
+See the [editable revision tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+### Canonical recorded-open execution
+
+`create_backtest_specification(..., assumptions=...)` accepts `recorded_open_policy` with exactly `convention`
+and `delay_intervals`. Supported conventions are `full_minute_delay`, `intervening_hour_delay` (positive integer
+interval counts), and `optimistic_next_open` (explicit zero). Delayed execution requires an immutable timed equity
+snapshot in the Data manifest. Unknown fields, missing values and invalid conventions fail admission. The default
+without this field remains the submitted completed-close reference, not a future executable open.
+
+Fees and slippage still apply to the chosen raw open. The specification pins the policy and the canonical service
+passes it to the core pending-order runner. Missing exact opens and zero activity follow core rejection rules;
+no later available price is substituted. A completed run returns its normalized persisted payload, so initial
+and reopened evidence have identical digests even when unavailable metrics become JSON null.

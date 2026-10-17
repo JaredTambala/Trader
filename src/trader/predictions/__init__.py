@@ -44,6 +44,7 @@ __all__ = [
     "PredictionDecision",
     "PredictionMapper",
     "PredictionObservation",
+    "ObservationProvenance",
     "PredictionRequest",
     "PredictionRuntimeError",
     "PredictionRuntimeResolver",
@@ -53,3 +54,5 @@ __all__ = [
     "ValidatedPredictionFallback",
     "canonical_json_hash",
 ]
+
+from .observations import ObservationProvenance

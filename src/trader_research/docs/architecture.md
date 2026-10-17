@@ -385,3 +385,102 @@ The E1–E8 extension campaign composes these Data/Experiments services with cor
 strategies. It verifies real PostgreSQL/fresh-process evidence without adding Research dependencies to core or routing
 human library consumers through agents. Generic data/model service availability and fitted scientific qualification
 remain distinct dimensions.
+
+## Custom Python input and source boundary
+
+Core owns `DecisionContext`, `DecisionStrategy`, `DecisionResult`, `DecisionDiagnostic` and prediction `ObservationProvenance`. Research's `ResearchStrategyAdapter` owns invocation against one
+run, materializes immutable account/history values and returns candidate intents to the ordinary core risk/execution
+path. Custom raw-store Strategy subclasses are rejected at admission. Exact maintained host adapters are a separate
+trusted implementation path. Features use the same closed context; core never imports research.
+
+`implementations.PythonSourceBundle` extends canonical `runtime_requirements.python_bundle` with plain sibling Python
+modules, an explicit entry module, environment lock and named seeds. The ordinary source field must equal the entry
+module. All modules enter the canonical implementation identity and static admission checks; the loader uses a fresh
+private import cache per instantiation. No helper modules are installed or left in `sys.modules`. Validation and
+execution both verify the exact environment. Registration itself only retains code; it does not execute it.
+
+The lock records all installed distributions, Python/platform identity and a digest of installed Trader Python source,
+including editable checkouts. Consequently even a Trader code change requires deliberate readmission. This bounded
+profile supports NumPy, pandas and SciPy with absolute sibling-module imports; nested packages and runtime dependency
+installation are unsupported. Seeds are passed to strategy factories explicitly; authors must use local seeded random
+generators. Pinning a seed is not a claim that arbitrary user code is deterministic.
+
+Execution profile is part of canonical runtime requirements. `trusted_local` is the explicitly recorded default for
+trusted library use; `linux_bwrap` routes custom DecisionStrategy and RiskManager source, import and factory execution
+into a persistent Linux namespace worker. Old identities without the canonical profile must be registered/readmitted;
+there is no old-record fallback. Host prediction binding objects, arbitrary Strategy adapters and objective code are
+not supported by this managed profile. They remain explicitly trusted-local capabilities. Research-agent retained packages still authorize one source
+file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
+a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.
+
+Custom callback outputs cross back through `DecisionResult` revalidation. The host adapter retains observations and
+finite diagnostics in existing `prediction_events`, with run/cycle and implementation identity; user code receives no
+writer. Diagnostic-only records have null observation fields. No database migration, new universal Signal abstraction,
+or execution DAG is introduced. Core owns observation meaning/provenance checks; maintained mappers preserve raw
+producer evidence and validate consumers. Research owns custom invocation and persistence, including no-trade results.
+
+
+`implementations.isolation` owns the process boundary: `process` stages only Trader Python source and launches
+Bubblewrap; `codec` transports closed account/bar/risk values as bounded JSON; `worker` loads the exact implementation
+inside the namespace; `adapters` revalidate responses through the existing host strategy/risk interfaces. User source
+never runs on the host for the managed profile. The host alone materializes historical inputs and records evidence.
+
+Mounts include vetted interpreter/dependency installations and their linked libraries, all read-only, plus a filtered
+Python source snapshot. No repository root, home, .env, Git configuration, database socket or full dataset is mounted.
+Private PID/user/network/IPC/UTS namespaces, dropped capabilities, cleared environment, closed inherited descriptors
+and a new session constrain authority. `/tmp` is private writable scratch; it is not a writable host mount. Runtime
+installations are trusted dependencies and must not contain credentials or research datasets. AST checks remain
+admission checks and are deliberately bypassed by adversarial OS qualification tests.
+
+The worker preserves state within one run and is closed explicitly after admission and canonical backtest execution,
+including failure/cached-result paths. Direct library consumers call `close_runtime_instance` in `finally`. Finalization
+is a secondary cleanup guard. `resource_bounds` pins normalized managed budgets into implementation identity:
+30 seconds per request, 300 seconds total worker lifetime, 2 GiB virtual address space per process, 300 CPU seconds
+per process, 8,000,000 bytes per reply and 65,536 cumulative diagnostic-output bytes. The 8 MB input frame and
+200,000-bar lookback bounds remain. Registration validates all overrides; profile-less or budget-less old managed
+identities must be registered/readmitted. There is no reinterpretation of an old retained identity.
+
+Before importing Trader or researcher code, the trusted bootstrap installs hard Linux RLIMIT_AS/RLIMIT_CPU limits
+and disables core dumps. Descendants inherit those hard limits. Address-space limits include scientific dependencies
+and are not aggregate process-tree RSS quotas; arbitrary multiprocessing is not a supported researcher API. A host
+lifetime watchdog operates during idle periods as well as callbacks. The worker is PID 1 of its private namespace;
+cancellation, timeout, failure and explicit close kill/reap that namespace, including children that create new sessions.
+No cgroup-wide memory quota or multi-tenant workload isolation is claimed.
+
+`ManagedExecutionError` carries a `WorkerFailure`: unique worker attempt ID, request index, operation, terminal code,
+status, bounded message/diagnostics and exit code. Explicit cancellation is `cancelled`; budget failures, user exceptions,
+protocol errors and worker loss are `failed`. Unknown exits stay `worker_lost`, not an invented OOM diagnosis. The host
+retains at most 2 KiB of diagnostics and 1,024 message characters. Raw successful callback output is never diagnostics.
+The existing core cycle/run failure path persists the serialized receipt in error_message. Failure after earlier cycles
+preserves their accepted events; it produces no completed research result or fabricated summary.
+
+There is no automatic retry or restored Python object state. Further calls to a terminal worker return the same failure
+identity. An explicit retry constructs a fresh worker attempt. Canonical backtest retrieval checks its retained result
+before strategy/risk factory construction. If run events exist without a complete result, the service refuses that run
+identity and requires inspection plus an explicit new run_id. Durable job admission continues to own single-writer
+execution; the direct library API is not a concurrent job-claim service. A failed research envelope can remain ambiguous
+about partial replay effects even when the retained core run is truthfully failed.
+
+Direct callers may invoke `cancel_runtime_instance` from another thread; it never calls arbitrary trusted user hooks.
+This is a library cancellation primitive, not a new Console command. Missing Bubblewrap, denied namespaces, import or
+protocol failure never causes a local fallback or duplicate execution.
+
+### Representative authoring admission
+
+The implementations package owns `submit_python_revision`: it normalizes bounded `BehaviorCase` values,
+registers the multi-module bundle without importing it, then invokes canonical validation with representative
+cases. `linux_bwrap` is mandatory on this path; factories and callbacks execute only in managed workers.
+Each case receives fresh workers twice and produces exact order-oracle and determinism evidence. Admission
+and execution share the strategy output validator, including symbol scope and observation decision clocks. Static
+blockers prevent execution; runtime failures retain bounded blockers and available results. Both passed and
+blocked reports are immutable research artifacts. Parent revision metadata expresses edit lineage without
+replacing earlier artifacts. Console consumes these same canonical reports through its existing lineage resolver;
+it does not evaluate source or manufacture a passing report. No new transport or agent authority is introduced.
+
+### Canonical execution policy and retained receipts
+
+Backtest specifications validate an explicit recorded-open policy and require retained timed equity input when
+selected. The research execution adapter passes that policy through `ResolvedBacktest`; core continues to own
+pending orders, exact reference selection, costs and account updates. Managed risk JSON replies normalize their
+order clocks at the host boundary before reaching either broker path. A newly executed backtest returns the
+artifact store's normalized payload, matching later canonical reads rather than exposing pre-persistence NaNs.

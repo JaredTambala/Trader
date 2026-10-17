@@ -401,11 +401,12 @@ Core market data owns immutable equity capture validation and its PostgreSQL ada
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
-`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
-execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
-history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. This does not yet
-change timestamp-based availability into programme-specific completed-bar/session eligibility.
+`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
+adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
+to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
+symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
+instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.
 
 The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
 PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
@@ -501,3 +502,17 @@ features/executable labels → supplied core prediction values or target contrib
 ordinary risk/complete-basket broker → one funded account → daily/matched evidence. Stateful application producers may
 consume successive completed contexts and select the first supplied planned action. The platform supplies no hidden
 optimizer, training loop or agent authority. The campaign adds no production execution layer.
+
+## Feature producer decision-clock integrity
+
+`RuntimePredictionBinding` requires the returned `FeatureBatch.decision_ts` to equal the caller's requested
+decision instant, before invoking the predictor. Internally consistent rows under a shifted clock are rejected,
+with requested/returned timestamps in failure evidence. Existing fail-closed, skip and validated-fallback policies
+still apply; the invalid batch never reaches inference. Naive request timestamps retain the existing UTC convention.
+This closes a custom-provider look-ahead route for E1, but does not establish correctness of arbitrary training data.
+Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.
+
+Core prediction values own observation meaning and `ObservationProvenance`; core strategy values own the bounded
+`DecisionResult` return contract. The research host adapter materializes inputs and persists producer evidence, while
+maintained mappers validate consumer meaning and carry raw lineage forward. No research import enters core, and custom
+callbacks never receive an event writer. See [strategy and risk](strategy_and_risk.md#closed-custom-research-decisions).

@@ -101,5 +101,6 @@ def test_pyfunc_predictor_normalizes_tabular_outputs_without_importing_mlflow() 
         "horizon": "1bar",
         "units": "return",
         "uncertainty": None,
+        "provenance": None,
         "metadata": {},
     }

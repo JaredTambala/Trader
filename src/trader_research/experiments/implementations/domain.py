@@ -8,6 +8,7 @@ execution, or persistence side effects.
 from __future__ import annotations
 
 from trader_research.foundation.artifacts import SCHEMA_VERSION
+from .bundles import PythonSourceBundle
 
 from collections.abc import Mapping as MappingABC, Sequence as SequenceABC
 from dataclasses import dataclass, field
@@ -259,6 +260,9 @@ def _implementation_identity(
     provenance_refs: Sequence[Mapping[str, Any]],
     metadata: Mapping[str, Any],
 ) -> dict[str, Any]:
+    if runtime_requirements.get("execution_profile") == "linux_bwrap":
+        from .isolation.supervision import ExecutionLimits
+        resource_bounds = ExecutionLimits.from_dict(resource_bounds).to_dict()
     return {
         "implementation_kind": implementation_kind,
         "name": name,
@@ -352,12 +356,25 @@ def _normalize_runtime_requirements(
     value: Mapping[str, Any],
 ) -> dict[str, Any]:
     payload = _mapping(value, "runtime_requirements")
-    unknown = sorted(set(payload).difference({"prediction_requirements"}))
+    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle", "execution_profile"}))
     if unknown:
         raise ValueError(f"unknown runtime_requirements fields: {unknown}")
+    profile = payload.setdefault("execution_profile", "trusted_local")
+    if profile not in {"trusted_local", "linux_bwrap"}:
+        raise ValueError("execution_profile must be trusted_local or linux_bwrap")
+    if profile == "linux_bwrap":
+        if implementation_kind not in {"strategy", "risk_manager"}:
+            raise ValueError("linux_bwrap supports strategy and risk_manager only")
+        if payload.get("prediction_requirements"):
+            raise ValueError("linux_bwrap does not accept host prediction binding objects; use closed strategy inputs")
+    bundle = payload.get("python_bundle")
+    if bundle is not None:
+        if implementation_kind not in {"strategy", "risk_manager"}:
+            raise ValueError("Python bundles are supported for strategy and risk_manager implementations")
+        payload["python_bundle"] = PythonSourceBundle.from_dict(bundle).to_dict()
     raw_requirements = payload.get("prediction_requirements")
     if raw_requirements is None:
-        return {}
+        return payload
     if implementation_kind != "strategy":
         raise ValueError("prediction_requirements are only valid for strategy implementations")
     if not isinstance(raw_requirements, SequenceABC) or isinstance(raw_requirements, (str, bytes)):
@@ -406,7 +423,7 @@ def _normalize_runtime_requirements(
         )
     if not requirements:
         raise ValueError("prediction_requirements cannot be empty when supplied")
-    return {"prediction_requirements": sorted(requirements, key=lambda item: item["name"])}
+    return {**payload, "prediction_requirements": sorted(requirements, key=lambda item: item["name"])}
 
 
 def _required_strings(value: Any, label: str) -> tuple[str, ...]:

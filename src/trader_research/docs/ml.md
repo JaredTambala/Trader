@@ -48,3 +48,8 @@ immutable upstream pins, environment safety, and fail-closed dependency handling
 verifies schema-writer registration and typed deployment/validation rows; only its marked adapter case requires the
 guarded local Postgres database. Strategy prediction bindings remain under `tests/trader_research/experiments/`
 because Experiments owns the canonical strategy specification and its dependency revalidation.
+
+Parity expected outputs are normalized through core `PredictionObservation`, including its optional provenance field,
+before hashing. Model adapters that do not report observation availability retain explicit null provenance; batch
+model/feature identities remain available. Existing parity manifests must be recreated/readmitted for this canonical
+output shape; no fallback comparison drops new fields.

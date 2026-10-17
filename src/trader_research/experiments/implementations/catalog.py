@@ -212,6 +212,7 @@ def get_implementation(
     row = _canonical_catalogue_row(implementation, admitted.get(implementation.implementation_version_id))
     if include_source:
         row["source_code"] = implementation.source_code
+        row["runtime_requirements"] = dict(implementation.runtime_requirements)
     artifacts = {
         "implementation_version": _implementation_reference(
             artifact_store,
@@ -358,7 +359,7 @@ def _canonical_catalogue_row(
         "class_name": implementation.entrypoint.get("class_name"),
         "parameter_schema": dict(implementation.parameter_schema),
         "capabilities": list(implementation.capabilities),
-        "runtime_requirements": dict(implementation.runtime_requirements),
+        "runtime_requirements": _public_runtime_requirements(implementation),
         "metadata": dict(implementation.metadata),
         "source_hash": implementation.source_hash,
         "validation_ref": validation.get("uri") if validation is not None else None,
@@ -539,3 +540,13 @@ def _maintained_runtime_requirements(value: object) -> dict[str, Any]:
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return {"required_context": list(_normalized_strings(value))}
     return {}
+
+
+def _public_runtime_requirements(implementation: ImplementationVersion) -> dict[str, Any]:
+    requirements = dict(implementation.runtime_requirements)
+    if "python_bundle" in requirements:
+        bundle = dict(requirements["python_bundle"])
+        sources = bundle.pop("sources")
+        bundle["module_names"] = sorted(sources)
+        requirements["python_bundle"] = bundle
+    return requirements

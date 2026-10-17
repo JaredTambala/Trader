@@ -50,17 +50,17 @@ from trader_research.governance import ResearchSession
 
 _FREEZE = "a" * 40
 _CANDIDATE_SOURCE = """
-from trader.strategies import Strategy
+from trader.strategies import DecisionResult, DecisionStrategy
 
 
-class CandidateStrategy(Strategy):
+class CandidateStrategy(DecisionStrategy):
     @property
     def strategy_id(self):
         return "qualification-candidate"
 
-    def generate_orders(self, **kwargs):
-        del kwargs
-        return ()
+    def decide(self, context):
+        del context
+        return DecisionResult()
 
 
 def build_strategy(**kwargs):

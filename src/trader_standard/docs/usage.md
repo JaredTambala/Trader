@@ -57,10 +57,11 @@ then creates the human question/candidate/proposal/approval through the UI befor
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build` accepts `recent_bar_reader`; `RuntimePredictionBinding.evaluate` forwards it. The maintained
-`PredictionDrivenStrategy` passes the runner's reader through the binding to `BarFeatureProvider`. Thus features and
-execution consume the same retained history. Custom feature providers must accept this parameter and use supplied
-history for bar-derived features. Ordinary runtime calls leave it unset and use the event store. Completed-bar availability is enforced; each programme must still apply its session eligibility policy.
+`FeatureProvider.build(context=...)` receives a closed `DecisionContext`. The host binding materializes the declared
+lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
+or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
+The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
+the study's responsibility; custom providers must migrate to the context signature.
 
 The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
 PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
@@ -135,3 +136,16 @@ The event writer supplies series identity and signal correlation. Tuple returns 
 >>> observation.to_payload()["metadata"]["display"]["unit"]
 'ratio'
 ```
+
+### Prediction meaning and producer evidence
+
+Maintained mappers validate actual output semantics, horizon and units against the admitted contract even outside a
+runtime binding. `identity_numeric:v1` accepts score/return semantics for directional and ranking use.
+It rejects ordinal ranks (the ranking consumer assumes larger is better), target weights, probabilities and arbitrary
+descriptive values. Retain ordinal ranks as observations or consume them through an explicit custom Python rank policy. Probability, target-weight and
+regime consumers retain their dedicated mappers. No mapper silently calibrates a score or converts a forecast into a
+portfolio target. Mapped metadata retains `source_observation`, decision clock, model identity, feature hash and mapper
+configuration digest; source uncertainty and explicit provenance survive unchanged. Contract tests are in
+`tests/trader_standard/predictions/test_prediction_mappers.py`.
+Mapper implementation digests changed with these rules; previously retained mapper snapshots fail drift checks and
+must be deliberately resolved/readmitted. Mapper selector names remain stable; old snapshots are not translated.

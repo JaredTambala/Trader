@@ -5,8 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Mapping, Protocol, Sequence, runtime_checkable
 
-from trader.event_store import EventStore
-from trader.market_data.recent_bars import RecentBarReader
+from trader.strategies.decision import DecisionContext
 
 from .domain import (
     FeatureBatch,
@@ -37,17 +36,8 @@ class FeatureProvider(Protocol):
     def decision_scope(self) -> str:
         """Return `per_symbol` or `universe_snapshot`."""
 
-    def build(
-        self,
-        *,
-        decision_ts: datetime,
-        symbols: Sequence[str],
-        asset_class: str,
-        timeframe: str,
-        event_store: EventStore,
-        recent_bar_reader: RecentBarReader | None = None,
-    ) -> FeatureBatch:
-        """Build one point-in-time feature batch from declared runtime state."""
+    def build(self, *, context: DecisionContext) -> FeatureBatch:
+        """Build features from closed inputs without persistence or broker handles."""
 
 
 @runtime_checkable

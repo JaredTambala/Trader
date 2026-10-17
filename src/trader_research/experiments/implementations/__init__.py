@@ -5,6 +5,8 @@ objective admission. Registration records supplied source; validation performs
 the safety, interface, and bounded fixture checks required before execution.
 """
 
+from .authoring import BehaviorCase, submit_python_revision
+from .bundles import PythonSourceBundle, capture_python_environment
 from .domain import (
     ImplementationVersion,
     build_implementation_version,
@@ -18,7 +20,7 @@ from .catalog import (
     get_implementation,
     search_implementations,
 )
-from .runtime import evaluate_objective, instantiate_risk_manager, instantiate_strategy
+from .runtime import cancel_runtime_instance, close_runtime_instance, evaluate_objective, instantiate_risk_manager, instantiate_strategy
 from .services import (
     load_passed_implementation,
     register_optimization_objective,
@@ -39,11 +41,14 @@ from .templates import (
 )
 
 __all__ = [
+    "BehaviorCase", "submit_python_revision",
+    "PythonSourceBundle", "capture_python_environment",
     "ImplementationVersion",
     "ImplementationComparisonRequest",
     "ImplementationSearchRequest",
     "build_implementation_version",
     "evaluate_objective",
+    "close_runtime_instance", "cancel_runtime_instance",
     "compare_implementation",
     "get_implementation",
     "instantiate_risk_manager",

@@ -12,7 +12,10 @@ from trader_research.foundation.artifacts import SCHEMA_VERSION
 
 from datetime import datetime, timezone
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .authoring import BehaviorCase
 
 from trader.event_store import NoOpEventStore
 from trader.portfolio import Portfolio
@@ -27,6 +30,7 @@ from trader_research.governance.artifacts import (
 from .domain import ImplementationVersion, build_implementation_version, parameter_defaults, validate_parameters
 from .runtime import (
     evaluate_objective,
+    close_runtime_instance,
     instantiate_risk_manager,
     instantiate_strategy,
     smoke_risk_manager,
@@ -118,6 +122,7 @@ def validate_implementation(
     implementation_version_uri: str | None = None,
     implementation_version: Mapping[str, Any] | None = None,
     fixture_parameters: Mapping[str, Any] | None = None,
+    behavior_cases: Sequence["BehaviorCase"] | None = None,
     artifact_store: ResearchArtifactStore | None = None,
 ) -> ApplicationResult:
     """Validate source safety, interface conformance, and fixture behavior.
@@ -125,7 +130,8 @@ def validate_implementation(
     Exactly one inline, ID, or URI implementation is resolved and checked against
     ``expected_kind``. Default and supplied fixture parameters are validated,
     static blockers are collected, and the kind-specific bounded runtime fixture
-    runs only when static checks pass. A canonical validation report is persisted
+    runs only when static checks pass. Supplied behavior_cases replace the generic
+    smoke fixture with bounded managed input/oracle checks. A canonical validation report is persisted
     for both passed and blocked outcomes.
 
     Returns:
@@ -147,8 +153,12 @@ def validate_implementation(
         blockers = list(validate_parameters(resolved.parameter_schema, parameters))
         blockers.extend(source_safety_blockers(resolved))
         fixture: dict[str, Any] = {"status": "not_run"}
+        if behavior_cases is not None:
+            from .authoring import normalize_behavior_cases, check_behavior_cases
+            fixture["behavior_cases"] = normalize_behavior_cases(behavior_cases, expected_kind)
         if not blockers:
-            fixture, runtime_blockers = _runtime_fixture(resolved, parameters)
+            fixture, runtime_blockers = (_runtime_fixture(resolved, parameters) if behavior_cases is None
+                else check_behavior_cases(resolved, parameters, behavior_cases))
             blockers.extend(runtime_blockers)
     except (ValueError, ResearchArtifactStoreError) as exc:
         return _error(command, "implementation_resolution_failed", str(exc))
@@ -358,6 +368,13 @@ def _runtime_fixture(
 ) -> tuple[dict[str, Any], list[str]]:
     blockers: list[str] = []
     fixture: dict[str, Any]
+    instances: list[object] = []
+
+    def create(factory, **kwargs):
+        instance = factory(implementation, **kwargs)
+        instances.append(instance)
+        return instance
+
     try:
         if implementation.implementation_kind == "strategy":
             prediction_requirements = list(
@@ -374,8 +391,7 @@ def _runtime_fixture(
                 )
                 for item in prediction_requirements
             )
-            strategy = instantiate_strategy(
-                implementation,
+            strategy = create(instantiate_strategy,
                 symbols=["SYNTH"],
                 asset_class="stocks",
                 timeframe="1Min",
@@ -383,8 +399,7 @@ def _runtime_fixture(
                 prediction_bindings=fixture_bindings if prediction_requirements else None,
             )
             if prediction_requirements:
-                second = instantiate_strategy(
-                    implementation,
+                second = create(instantiate_strategy,
                     symbols=["SYNTH"],
                     asset_class="stocks",
                     timeframe="1Min",
@@ -408,8 +423,7 @@ def _runtime_fixture(
                     portfolio=Portfolio.empty(cash_balance=100_000.0),
                 )
             )
-            strategy_b = instantiate_strategy(
-                implementation,
+            strategy_b = create(instantiate_strategy,
                 symbols=["SYNTH"],
                 asset_class="stocks",
                 timeframe="1Min",
@@ -428,8 +442,8 @@ def _runtime_fixture(
                 blockers.append("strategy fixture output is not deterministic")
             fixture = {"status": "passed" if not blockers else "blocked", "orders_emitted": len(orders_a)}
         elif implementation.implementation_kind == "risk_manager":
-            first_decisions = smoke_risk_manager(instantiate_risk_manager(implementation, parameters=parameters))
-            second_decisions = smoke_risk_manager(instantiate_risk_manager(implementation, parameters=parameters))
+            first_decisions = smoke_risk_manager(create(instantiate_risk_manager, parameters=parameters))
+            second_decisions = smoke_risk_manager(create(instantiate_risk_manager, parameters=parameters))
             if first_decisions != second_decisions:
                 blockers.append("risk-manager fixture output is not deterministic")
             fixture = {
@@ -456,6 +470,9 @@ def _runtime_fixture(
             fixture = {"status": "passed" if not blockers else "blocked", "objective_value": first_value}
     except Exception as exc:
         return {"status": "blocked"}, [f"runtime fixture failed: {exc}"]
+    finally:
+        for instance in instances:
+            close_runtime_instance(instance)
     return fixture, blockers
 
 

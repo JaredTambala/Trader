@@ -18,8 +18,10 @@ import types
 from typing import Any, Mapping, Sequence
 
 from trader.risk import RiskContext, RiskManager
-from trader.strategies import Strategy
-from .loading import load_module_from_source
+from trader.strategies import DecisionStrategy, Strategy
+from .strategy_adapter import ResearchStrategyAdapter
+from .loading import load_module_from_source, load_source_bundle
+from .bundles import PythonSourceBundle, NUMERICAL_PACKAGES
 
 from .domain import ImplementationVersion
 
@@ -119,6 +121,24 @@ _OBJECTIVE_BUILTINS = {
 
 
 def source_safety_blockers(implementation: ImplementationVersion) -> tuple[str, ...]:
+    """Inspect every bundle module, not only its entrypoint, before admission."""
+    payload = implementation.runtime_requirements.get("python_bundle")
+    if payload is None:
+        return _source_safety_blockers(implementation, implementation.source_code)
+    try:
+        bundle = PythonSourceBundle.from_dict(payload)
+        if implementation.source_code != bundle.sources[bundle.entry_module]:
+            raise ValueError("Implementation source_code differs from bundle entry module")
+        bundle.verify_environment()
+    except ValueError as exc:
+        return (str(exc),)
+    roots = frozenset(bundle.sources) | frozenset(NUMERICAL_PACKAGES)
+    return tuple(f"{name}: {blocker}" for name, source in sorted(bundle.sources.items())
+                 for blocker in _source_safety_blockers(implementation, source, roots))
+
+
+def _source_safety_blockers(implementation: ImplementationVersion, source: str,
+                            extra_roots: frozenset[str] = frozenset()) -> tuple[str, ...]:
     """Inspect implementation source for statically detectable unsafe behavior.
 
     The scan parses source without executing it and checks imports, calls, names,
@@ -131,10 +151,10 @@ def source_safety_blockers(implementation: ImplementationVersion) -> tuple[str, 
     """
     blockers: list[str] = []
     try:
-        tree = ast.parse(implementation.source_code)
+        tree = ast.parse(source)
     except SyntaxError as exc:
         return (f"source code does not compile: {exc}",)
-    allowed_roots = _ALLOWED_IMPORT_ROOTS
+    allowed_roots = _ALLOWED_IMPORT_ROOTS | extra_roots
     if implementation.implementation_kind == "optimization_objective":
         allowed_roots = _OBJECTIVE_IMPORT_ROOTS
         blockers.extend(_objective_module_blockers(tree))
@@ -186,12 +206,29 @@ def _import_blockers(module_name: str, allowed_roots: frozenset[str]) -> list[st
 
 
 def load_implementation(implementation: ImplementationVersion) -> object:
+    """Load explicitly trusted local code; managed imports must stay in their worker."""
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] != "trusted_local":
+        raise ValueError("Managed implementation cannot be loaded on the host; use its strategy/risk factory")
+    return _load_implementation_source(implementation)
+
+
+def _load_implementation_source(implementation: ImplementationVersion) -> object:
     """Load an admitted implementation into a version-specific namespace.
 
     Objective code uses the narrower objective loader; other kinds use the
-    transient module loader. This function assumes source identity and safety were
-    already validated and does not repeat persistence or admission checks.
+    transient module loader. Canonical content identity is revalidated before
+    loading; bundles also recheck every module and the installed environment.
+    Callers still own resolution of the persisted passed-admission report.
     """
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    bundle_payload = implementation.runtime_requirements.get("python_bundle")
+    if bundle_payload is not None:
+        blockers = source_safety_blockers(implementation)
+        if blockers:
+            raise ValueError("Python bundle cannot execute: " + "; ".join(blockers))
+        return load_source_bundle(PythonSourceBundle.from_dict(bundle_payload),
+                                  filename="research://" + implementation.implementation_version_id)
     suffix = "".join(character for character in implementation.implementation_version_id if character.isalnum())[-20:]
     if implementation.implementation_kind == "optimization_objective":
         return _load_objective_module(
@@ -220,7 +257,8 @@ def instantiate_strategy(
 
     The implementation is loaded in memory, its factory receives only supported
     symbol, asset, timeframe, parameter, sizing, and optional prediction values,
-    and the result must implement Trader's ``Strategy`` contract. Prediction
+    and custom results must implement ``DecisionStrategy``. Exact maintained host adapters
+    remain supported; custom raw ``Strategy`` callbacks are rejected. Prediction
     bindings are required exactly when the implementation declares them.
 
     Returns:
@@ -230,6 +268,16 @@ def instantiate_strategy(
         ValueError: If the factory is missing, prediction bindings conflict with
             declared requirements, or the factory returns the wrong type.
     """
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
+        from .isolation.adapters import start_strategy
+        if prediction_bindings:
+            raise ValueError("Managed Python cannot receive host prediction binding objects")
+        blockers = source_safety_blockers(implementation)
+        if blockers:
+            raise ValueError("Managed implementation admission failed: " + "; ".join(blockers))
+        return start_strategy(implementation, {"symbols": symbols, "asset_class": asset_class,
+            "timeframe": timeframe, "parameters": dict(parameters), "sizing": dict(sizing or {})})
     module = load_implementation(implementation)
     factory = _factory(module, implementation)
     prediction_requirements = implementation.runtime_requirements.get("prediction_requirements") or []
@@ -244,11 +292,24 @@ def instantiate_strategy(
         **dict(parameters),
         **dict(sizing or {}),
     }
+    bundle_payload = implementation.runtime_requirements.get("python_bundle")
+    if bundle_payload is not None:
+        kwargs["seeds"] = dict(PythonSourceBundle.from_dict(bundle_payload).seeds)
     if prediction_requirements:
         kwargs["prediction_bindings"] = tuple(prediction_bindings or ())
     instance = _call_supported(factory, kwargs)
-    if not isinstance(instance, Strategy):
-        raise ValueError("implementation factory did not return trader.strategies.Strategy")
+    if isinstance(instance, DecisionStrategy):
+        return ResearchStrategyAdapter(instance, symbols=symbols, asset_class=asset_class, timeframe=timeframe,
+                                       implementation_ref=implementation.implementation_version_id)
+    from trader_standard import strategies as maintained
+
+    trusted_types = tuple(value for name in maintained.__all__
+                          if isinstance(value := getattr(maintained, name), type)
+                          and issubclass(value, Strategy)
+                          and name != "TargetRebalanceStrategy")
+    if type(instance) not in trusted_types:
+        raise ValueError("Custom research factory must return trader.strategies.DecisionStrategy; "
+                         "raw Strategy callbacks are host-only")
     return instance
 
 
@@ -269,13 +330,23 @@ def instantiate_risk_manager(
     Raises:
         ValueError: If the entrypoint is missing or returns the wrong type.
     """
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
+        from .isolation.adapters import ManagedRiskManager
+        from .isolation.process import ManagedProcess
+        blockers = source_safety_blockers(implementation)
+        if blockers:
+            raise ValueError("Managed implementation admission failed: " + "; ".join(blockers))
+        return ManagedRiskManager(ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}),
+                                  implementation.implementation_version_id)
     module = load_implementation(implementation)
     factory = _factory(module, implementation)
     signature = inspect.signature(factory)
-    if "parameters" in signature.parameters:
-        instance = factory(parameters=dict(parameters))
-    else:
-        instance = _call_supported(factory, dict(parameters))
+    values = {"parameters": dict(parameters)} if "parameters" in signature.parameters else dict(parameters)
+    bundle_payload = implementation.runtime_requirements.get("python_bundle")
+    if bundle_payload is not None:
+        values["seeds"] = dict(PythonSourceBundle.from_dict(bundle_payload).seeds)
+    instance = _call_supported(factory, values)
     if not isinstance(instance, RiskManager):
         raise ValueError("implementation factory did not return trader.risk.RiskManager")
     return instance
@@ -409,3 +480,18 @@ def _load_objective_module(module_name: str, source_code: str, *, filename: str)
     code = compile(source_code, filename, "exec")
     exec(code, module.__dict__)
     return module
+
+
+
+def close_runtime_instance(instance: object) -> None:
+    """Release known managed resources without calling arbitrary user cleanup code."""
+    from .isolation.adapters import ManagedRiskManager
+    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+        instance.close()
+
+
+def cancel_runtime_instance(instance: object) -> None:
+    """Interrupt a managed strategy/risk worker; never invoke trusted user hooks."""
+    from .isolation.adapters import ManagedRiskManager
+    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+        instance.cancel()

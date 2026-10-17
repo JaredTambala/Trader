@@ -214,6 +214,15 @@ def test_candidate_package_registers_without_model_relaying_source(
         )
         assert implementation["metadata"]["candidate_package_id"] == package_id
 
+        expanded = await server.call_tool(
+            RESEARCH_REGISTER_STRATEGY_IMPLEMENTATION_TOOL,
+            {"name": "PackageBackedStrategy", "version": "1.0.0",
+             "factory_name": "build_strategy", "candidate_package_id": package_id,
+             "runtime_requirements": {"python_bundle": {"sources": {"extra": "import socket"}}}},
+        )
+        assert expanded.isError is True
+        assert expanded.structuredContent["errors"][0]["code"] == "candidate_bundle_not_supported"
+
         conflicted = await server.call_tool(
             RESEARCH_REGISTER_STRATEGY_IMPLEMENTATION_TOOL,
             {

@@ -383,6 +383,12 @@ is an explicit, versioned allowlist; callers cannot provide import paths or arbi
 typed parameters, bounds, supported asset classes/timeframes, lookback requirements, and (for risk) manager IDs and
 reason codes.
 
+Researchers can produce canonical admission references from an IDE/notebook using the research-owned
+[`submit_python_revision` service](../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+`ResearchArtifactLineageResolver` consumes its passed reports without executing source. This resolver handoff
+does not remove the existing form's catalogue allowlist or add browser source editing; custom execution uses
+the research specification path. The seam is verified by `tests/cross_package/workflows/test_python_revision_lineage.py`.
+
 Every authoring draft also carries `strategy_implementation_lineage` and `risk_implementation_lineage`. Each lineage
 must identify the selected catalogue profile, exact research implementation version, source SHA-256, validation-report
 ID and payload, specification ID, and whether the selection was exact reuse, adaptation, or new authorship. Preflight

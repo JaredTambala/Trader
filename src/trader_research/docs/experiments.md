@@ -226,3 +226,70 @@ E5→E6 and E8 comparisons can now replay the same forecast stream through diffe
 can reuse it for forecast studies, and E4 only for calibrated return forecasts. E2/E3 do not need invented forecasts.
 A target producer can read its exact decision batch and return contributions to `TargetRebalanceStrategy`; account
 netting/risk/execution remain in that normal runtime. No new agent, model trainer or alternate execution engine exists.
+
+## Reproducible custom Python modules
+
+Use `PythonSourceBundle` and `capture_python_environment` from `trader_research.experiments.implementations` for
+researcher-written strategies and risk managers. Register through the existing kind-specific service with
+`runtime_requirements={"python_bundle": bundle.to_dict()}` and `source_code` equal to the declared entry module.
+The existing `factory_name`, parameter schema and specification parameters remain authoritative; the bundle also pins
+named random seeds. Strategies receive a `seeds` factory argument when declared. No catalogue entry or platform edit
+is needed for each idea. Supply scientific packages in the execution environment before capture; Trader never installs
+dependencies during a run. This qualified profile uses NumPy, pandas and SciPy and records all installed versions.
+
+Validation checks every module and exercises the normal kind-specific fixture. Execution verifies the same environment
+and code identity before importing any bundle source. Modified helper source or dependency locks produce new identities;
+a missing/changed installed environment fails explicitly. Reopen canonical implementation and validation references,
+not a mutable source directory. Helper module state is fresh for each constructed run/trial. Fresh-process source and
+numerical execution checks live in `tests/trader_research/experiments/test_python_bundles.py`.
+
+Admission fixtures are engineering checks, not E1 scientific acceptance. Follow the [custom Python tutorial](tutorial.md#author-a-custom-python-strategy)
+for the user-code boundary and Linux managed-isolation profile; resource-failure qualification is covered by `test_managed_supervision_linux.py`; the complete E1 study is not yet qualified.
+
+## Custom producer observations and diagnostics
+
+Custom `decide(context)` returns `DecisionResult`, including independent `PredictionObservation` values with
+`ObservationProvenance` and finite `DecisionDiagnostic` scalars. Bare order sequences are rejected. The host checks
+result bounds, semantic value/unit validity, exact decision clock, availability and expected-return fit identity before
+writing any evidence. The existing `prediction_events` table retains the admitted implementation reference, complete
+observation payload and diagnostics whether or not orders are generated. Custom rows have no fictitious model or
+deployment ID. Scientific fit validity and arbitrary reference resolution remain the producer/study's responsibility.
+
+This enables E1 forecast/fit inspection, E2 explicit scores/ranks, E3 descriptive no-trade observations, E4 named pair
+subjects without claiming pair lifecycle, and E5–E8 preservation of calibrated-input declarations for later allocators.
+It does not implement those estimators, calibration checks or the portfolio/multi-horizon contracts. Follow the
+[executable authoring tutorial](tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).
+
+
+## Managed Python execution profile
+
+`runtime_requirements.execution_profile="linux_bwrap"` selects the real Linux namespace worker for custom strategies
+and risk managers. Source import, factories and callbacks all execute there; only detached JSON inputs/results cross
+the boundary. Existing research validation and canonical backtest services route by the pinned profile. Missing runtime
+support fails closed. `trusted_local` is the recorded registration default and retains ordinary process authority.
+Changing the profile changes canonical identity; old profile-less records require readmission, without compatibility
+translation. Host prediction bindings and maintained raw Strategy adapters remain trusted-local only.
+
+Actual OS integration tests in `tests/trader_research/experiments/test_managed_python_linux.py` verify host secrets and
+files, future-data files, inherited descriptors, runtime writes, database/external network access and worker lifetime.
+The adversarial fixture intentionally bypasses AST admission. Numerical bundles run inside the same boundary with
+NumPy/pandas/SciPy and environment verification. This enables the E1–E8 researcher-code authority boundary, while
+managed workers enforce pinned budgets and retain terminal failures; experiment science and full Console acceptance remain separate.
+
+### Researcher-owned behavior oracles
+
+Use `submit_python_revision` with `BehaviorCase` inputs when admitting a real idea, instead of relying only on
+registration's generic smoke fixture. The [tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs)
+shows the editable Python path. Entry-rule and risk-cap revisions can be compared against exact expected orders,
+with failed evidence retained. For E1 this enables the author/check/fix step before historical experimentation;
+E2–E8 can use the same mechanism for their own strategy/risk code. It does not supply missing data, models,
+scientific hypotheses, multi-cycle behavior coverage or robustness acceptance for any experiment.
+
+### Integrated Python authoring qualification
+
+The runnable [Python research journey](../../../examples/python_research_journey.py) uses editor-visible strategy
+and risk modules, a deliberate failed expectation, immutable corrected revisions and four canonical managed trials.
+It retains controlled bars in PostgreSQL, selects an explicit full-minute delayed recorded open, charges fees and
+slippage, compares entry/risk edits, repeats a stateful strategy with fresh state and reopens exact run digests.
+`tests/cross_package/workflows/test_python_research_journey_postgres.py` independently checks fill and account
+arithmetic. These are execution and reproducibility oracles, not provider-data qualification or scientific E1.

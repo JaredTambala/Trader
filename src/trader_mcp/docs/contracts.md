@@ -1164,3 +1164,42 @@ Research Data may persist `session_observation_grid` artifacts containing exact 
 Research Data also owns the library-produced `equity_return_series` artifact, containing raw and statistical observations with pinned action evidence and knowledge mode. No MCP producer is registered by this addition; existing transport inputs, mutation gates and tool allowlists are unchanged.
 
 The library-produced `data_quality_report` variant `equity_observation_eligibility` nests explicit candidate findings and policy. It is not the existing `data_summarize_quality` admission shape and adds no registered tool or mutation permission. Captured status may contain failed data eligibility; consumers must inspect its findings.
+
+### Human Python bundle registration
+
+Direct-source strategy/risk registration also accepts `runtime_requirements.python_bundle`, containing the canonical
+`PythonSourceBundle` payload documented by Research. The top-level source must equal its entry module. All sibling
+modules and environment identity participate in admission; numerical imports require the pinned qualified environment.
+The retained `candidate_package_id` selector still binds one source file and rejects additional bundle modules with
+`candidate_bundle_not_supported`; this does not expand agent authoring or execution authority. Default implementation
+catalogue projections omit bundle source as well as top-level source; explicit source retrieval includes both.
+
+Custom strategy source admitted through existing implementation tools must return core `DecisionResult` from `decide`.
+Its bounded observations and scalar diagnostics are persisted by the host in prediction events, independently of orders;
+source code gains no event-store access. Tool request/response envelopes and registration allowlists are unchanged.
+
+Implementation runtime requirements now pin `execution_profile`: `trusted_local` (the recorded default) or
+`linux_bwrap` for supported custom strategies/risk managers. Existing admission and execution tools respect that
+identity; managed import/factory/callback failure never falls back to local execution. No tool registration or agent
+allowlist changes. Profile-less retained implementations require deliberate readmission. The managed profile rejects
+host prediction binding objects and arbitrary raw Strategy factories rather than serializing their authority.
+
+
+For `linux_bwrap` implementation registration, `resource_bounds` now normalizes and pins the managed execution budgets
+(request/lifetime wall time, per-process address-space/CPU, reply size and cumulative diagnostics). Unknown or invalid
+managed budget keys fail admission. Defaults and allowed ranges are owned by the research usage/architecture docs.
+Trusted-local declarations are not represented as OS enforcement. Terminal worker failures return bounded attempt
+identity and cause through existing validation/runtime error evidence; they never fabricate a completed result.
+Backtest calls reject a run_id with partial execution events and no completed artifact; explicit retry needs a new
+identity. No new MCP tool or Console cancellation command is added.
+
+The public Python `submit_python_revision` service can produce the same canonical implementation validation report
+with representative `fixture.behavior_cases`: input/oracle identity, actual results from two fresh workers, status and
+blockers. Static rejection retains inputs with `fixture.status="not_run"`. These fields participate in report identity;
+existing canonical readers reject blocked or tampered evidence. This service is not an additional MCP registration,
+and MCP requests do not accept live Python `BehaviorCase` objects. Generic tool admission fixtures remain supported.
+
+Canonical backtest `assumptions.recorded_open_policy` may explicitly select a core recorded-open convention with
+`convention` and `delay_intervals`. It requires a retained timed equity snapshot, participates in specification
+identity and is honored by execution. No new tool or agent authority is introduced. Initial successful run responses
+now contain the persisted normalized payload, identical to subsequent canonical result reads.

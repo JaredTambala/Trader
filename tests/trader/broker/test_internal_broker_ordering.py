@@ -189,3 +189,19 @@ def test_build_internal_rejection_response_uses_canonical_mapping_shape() -> Non
         "fill_price": None,
         "rejection_reason": "internal_reject_probability",
     }
+
+
+def test_json_order_clock_preserves_historical_fill_time():
+    """An ISO clock returned by managed risk must not become today's wall clock."""
+    order = {"symbol": "SPY", "side": "buy", "qty": 1, "price": 100,
+             "cycle_id": "json-clock", "created_at": "2026-01-05T10:00:00-05:00"}
+    response = InternalPaperBroker().submit_orders([order])[0]
+    assert response["fill_ts"] == datetime(2026, 1, 5, 15, tzinfo=timezone.utc) + timedelta(microseconds=3)
+
+
+@pytest.mark.parametrize("clock", ["bad", "2026-01-05T15:00:00", 123, datetime(2026, 1, 5)])
+def test_supplied_invalid_order_clock_rejects_instead_of_using_wall_time(clock):
+    """Invalid explicit timestamps cannot silently change execution chronology."""
+    with pytest.raises(ValueError, match="created_at"):
+        normalize_internal_order({"symbol": "SPY", "side": "buy", "qty": 1,
+                                  "cycle_id": "bad-clock", "created_at": clock})

@@ -328,6 +328,7 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
     tmp_path: Path,
     request,
     retain: bool,
+    monkeypatch,
 ) -> None:
     """Preserve immutable deployment lineage through direct model-backed backtest execution."""
     artifact_store = InMemoryResearchArtifactStore()
@@ -507,7 +508,7 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
     )
     assert backtest_validation.ok
 
-    result = run_backtest_specification(
+    execution_args = dict(
         event_store=event_store,
         config=_config(tmp_path / "model-backtest.duckdb"),
         backtest_specification_validation_ref=backtest_validation.data[
@@ -520,7 +521,23 @@ def test_model_deployment_binding_executes_backtest_with_prediction_lineage(
         snapshot_store=retained_store,
     )
 
+    result = run_backtest_specification(**execution_args)
     assert result.ok
+    from trader_research.experiments.backtests import execution
+    def unexpected_factory(*args, **kwargs):
+        raise AssertionError("retrieval/retry must not execute user factories")
+    with monkeypatch.context() as patch:
+        patch.setattr(execution, "instantiate_strategy", unexpected_factory)
+        patch.setattr(execution, "instantiate_risk_manager", unexpected_factory)
+        cached = run_backtest_specification(**execution_args)
+        assert cached.ok
+        assert cached.data["backtest_run"]["run_id"] == result.data["backtest_run"]["run_id"]
+        assert cached.data["backtest_run"]["summary"]["trade_count"] == result.data["backtest_run"]["summary"]["trade_count"]
+        event_store.connection().execute("INSERT INTO runs (run_id,status) VALUES (%s,%s)", ["failed-retry", "failed"])
+        rejected = run_backtest_specification(**execution_args, run_id="failed-retry")
+        assert not rejected.ok
+        assert rejected.errors[0]["code"] == "backtest_specification_execution_ambiguous"
+        assert "new run_id" in rejected.errors[0]["message"]
     run = result.data["backtest_run"]
     assert run["status"] == "passed"
     if retain:
