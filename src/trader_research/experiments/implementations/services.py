@@ -12,7 +12,10 @@ from trader_research.foundation.artifacts import SCHEMA_VERSION
 
 from datetime import datetime, timezone
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Sequence, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .authoring import BehaviorCase
 
 from trader.event_store import NoOpEventStore
 from trader.portfolio import Portfolio
@@ -119,6 +122,7 @@ def validate_implementation(
     implementation_version_uri: str | None = None,
     implementation_version: Mapping[str, Any] | None = None,
     fixture_parameters: Mapping[str, Any] | None = None,
+    behavior_cases: Sequence["BehaviorCase"] | None = None,
     artifact_store: ResearchArtifactStore | None = None,
 ) -> ApplicationResult:
     """Validate source safety, interface conformance, and fixture behavior.
@@ -126,7 +130,8 @@ def validate_implementation(
     Exactly one inline, ID, or URI implementation is resolved and checked against
     ``expected_kind``. Default and supplied fixture parameters are validated,
     static blockers are collected, and the kind-specific bounded runtime fixture
-    runs only when static checks pass. A canonical validation report is persisted
+    runs only when static checks pass. Supplied behavior_cases replace the generic
+    smoke fixture with bounded managed input/oracle checks. A canonical validation report is persisted
     for both passed and blocked outcomes.
 
     Returns:
@@ -148,8 +153,12 @@ def validate_implementation(
         blockers = list(validate_parameters(resolved.parameter_schema, parameters))
         blockers.extend(source_safety_blockers(resolved))
         fixture: dict[str, Any] = {"status": "not_run"}
+        if behavior_cases is not None:
+            from .authoring import normalize_behavior_cases, check_behavior_cases
+            fixture["behavior_cases"] = normalize_behavior_cases(behavior_cases, expected_kind)
         if not blockers:
-            fixture, runtime_blockers = _runtime_fixture(resolved, parameters)
+            fixture, runtime_blockers = (_runtime_fixture(resolved, parameters) if behavior_cases is None
+                else check_behavior_cases(resolved, parameters, behavior_cases))
             blockers.extend(runtime_blockers)
     except (ValueError, ResearchArtifactStoreError) as exc:
         return _error(command, "implementation_resolution_failed", str(exc))

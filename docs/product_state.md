@@ -1348,3 +1348,10 @@ environment and bounded JSON transport. It does not mount host data or expose da
 canonical backtests execute through that profile and close workers; unsupported runtime conditions fail closed. The
 registration default is explicitly trusted local, not isolated. This qualifies one OS boundary for E1–E8 custom code,
 not enterprise multi-tenancy or a completed scientific research programme. Managed supervision now adds pinned per-process memory/CPU and wall/output limits, cancellation with descendant cleanup, and bounded terminal failure receipts. Partial backtest events remain inspectable; incomplete run identities cannot silently replay. See the research architecture for limits and retry semantics.
+
+Researcher Python authoring now has a public `submit_python_revision` service: multi-file strategy/risk bundles,
+closed representative inputs, exact candidate/approved-order expectations, fresh-worker repeat checks, retained
+failed and passed revisions, and canonical validation references consumed by Console's lineage resolver. This
+supports E1's author/check/fix step and the same extension workflow for E2–E8. It does not complete browser
+source editing, integrated experiment qualification or scientific E1 acceptance. See the
+[research tutorial](../src/trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).

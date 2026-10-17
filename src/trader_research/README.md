@@ -129,3 +129,7 @@ contracts support the E1 author–validate–run journey. The explicit Linux Bub
 execution with pinned wall/output and per-process memory/CPU supervision; the complete scientific campaign remains separate.
 The callback returns `DecisionResult`; typed observations and finite diagnostics are retained by the host even when
 there are no trades. The tutorial demonstrates source/fit provenance and explicit score/return semantics.
+
+Researcher-written revisions can now use `BehaviorCase` and `submit_python_revision` for managed representative
+admission and an immutable edit/check/fix history. Start with the
+[editable revision tutorial](docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).

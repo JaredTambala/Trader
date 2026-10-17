@@ -464,3 +464,15 @@ about partial replay effects even when the retained core run is truthfully faile
 Direct callers may invoke `cancel_runtime_instance` from another thread; it never calls arbitrary trusted user hooks.
 This is a library cancellation primitive, not a new Console command. Missing Bubblewrap, denied namespaces, import or
 protocol failure never causes a local fallback or duplicate execution.
+
+### Representative authoring admission
+
+The implementations package owns `submit_python_revision`: it normalizes bounded `BehaviorCase` values,
+registers the multi-module bundle without importing it, then invokes canonical validation with representative
+cases. `linux_bwrap` is mandatory on this path; factories and callbacks execute only in managed workers.
+Each case receives fresh workers twice and produces exact order-oracle and determinism evidence. Admission
+and execution share the strategy output validator, including symbol scope and observation decision clocks. Static
+blockers prevent execution; runtime failures retain bounded blockers and available results. Both passed and
+blocked reports are immutable research artifacts. Parent revision metadata expresses edit lineage without
+replacing earlier artifacts. Console consumes these same canonical reports through its existing lineage resolver;
+it does not evaluate source or manufacture a passing report. No new transport or agent authority is introduced.

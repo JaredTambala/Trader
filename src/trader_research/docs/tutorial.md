@@ -247,6 +247,48 @@ arbitrary Python object. The numerical execution, tampering and fresh-process ch
 `tests/trader_research/experiments/test_python_bundles.py`; the ordinary documentation suite executes these examples.
 
 
+### Check an editable revision against your own inputs
+
+`submit_python_revision` combines immutable bundle registration with representative admission. Define a
+`BehaviorCase` with a closed `DecisionContext` and exact expected candidate orders, or a `RiskContext`, proposed
+`orders` and expected approved orders. This is an engineering oracle you supply, not evidence of profitability.
+The service always uses managed workers; each case runs twice in fresh workers. This self-contained example creates its own bundle
+and store. These examples run in `test_doctest_examples_execute` in
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.backtest.recent_bars import InMemoryRecentBarReader
+>>> from trader.portfolio import PortfolioState
+>>> from trader.strategies import materialize_decision_context
+>>> from trader_research.experiments.implementations import BehaviorCase, submit_python_revision
+>>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
+>>> from trader_research.foundation import InMemoryResearchArtifactStore
+>>> source = "from trader.strategies import DecisionStrategy, DecisionResult\nclass Idea(DecisionStrategy):\n    strategy_id = 'my-idea'\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy():\n    return Idea()\n"
+>>> bundle = PythonSourceBundle({"idea": source}, "idea", capture_python_environment(), {"fit": 7})
+>>> store = InMemoryResearchArtifactStore()
+>>> reader = InMemoryRecentBarReader(bars_by_symbol={"SPY": []}, asset_class="stocks", timeframe="1Min")
+>>> context = materialize_decision_context(decision_ts=datetime(2026, 1, 1, tzinfo=timezone.utc), symbols=["SPY"], asset_class="stocks", timeframe="1Min", lookback=0, reader=reader, account=PortfolioState({}, 100))
+>>> revision = submit_python_revision(name="My idea", version="2", implementation_kind="strategy", bundle=bundle, factory_name="build_strategy", behavior_cases=[BehaviorCase("no signal", context, expected_orders=())], artifact_store=store)
+>>> revision.ok
+True
+>>> revision.data["implementation_validation_report"]["fixture"]["behavior_cases"][0]["status"]
+'passed'
+```
+
+For an edit, create a new `PythonSourceBundle` from the changed files and pass the old
+`implementation_version_id` as `previous_implementation_ref`. A failed admission also provides an immutable parent:
+inspect `implementation_validation_report.blockers` and `fixture.behavior_cases` for the supplied inputs, expected
+orders and actual results, fix the source or incorrect expectation, then resubmit. Source admission failures retain
+the cases without running them. Invalid requests that cannot be registered return actionable errors.
+
+Use `PostgresResearchArtifactStore` for durable revisions. Both successful and failed reports survive restart;
+only a passed validation reference can enter specifications and Console's canonical lineage resolver. This adds
+Python authoring from an IDE/notebook, not a browser source editor. The entry-threshold and risk-cap edit oracles
+are exercised by `tests/trader_research/experiments/test_python_authoring.py`. Full experiment qualification,
+real historical backtests and robustness acceptance remain separate from these representative case checks.
+
 ### Retain a forecast even when the decision is not to trade
 
 Return `DecisionResult`, with candidate orders, observations and diagnostics as separate collections. The former

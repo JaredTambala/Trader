@@ -15,7 +15,28 @@ from trader.event_store import EventStore
 from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
-from trader.strategies import DecisionResult, DecisionStrategy, Strategy, materialize_decision_context
+from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy, Strategy, materialize_decision_context
+
+
+def validate_decision_result(returned: DecisionResult, context: DecisionContext) -> DecisionResult:
+    """Apply the same closed-scope output checks at admission and execution."""
+    if not isinstance(returned, DecisionResult):
+        raise ValueError("Custom strategy must return DecisionResult")
+    # Reconstruct at the trust boundary: frozen dataclasses may contain mutable
+    # nested producer values and must not bypass validation after construction.
+    result = DecisionResult.from_dict(returned.to_dict())
+    for observation in result.observations:
+        if observation.provenance is None or observation.provenance.decision_ts != context.decision_ts:
+            raise ValueError("observation decision differs from requested clock")
+    orders = tuple(dict(order) for order in result.orders)
+    if any(
+        str(order.get("symbol", "")).strip().upper() not in context.symbols
+        for order in orders
+    ):
+        raise ValueError(
+            "Research strategy returned an order outside its decision scope"
+        )
+    return result
 
 
 class ResearchStrategyAdapter(Strategy):
@@ -168,22 +189,8 @@ class ResearchStrategyAdapter(Strategy):
             account=PortfolioState(portfolio.positions, portfolio.cash_balance),
         )
         returned = self._strategy.decide(context)
-        if not isinstance(returned, DecisionResult):
-            raise ValueError("Custom strategy must return DecisionResult")
-        # Reconstruct at the trust boundary: frozen dataclasses may contain mutable
-        # nested producer values and must not bypass validation after construction.
-        result = DecisionResult.from_dict(returned.to_dict())
-        for observation in result.observations:
-            if observation.provenance is None or observation.provenance.decision_ts != context.decision_ts:
-                raise ValueError("observation decision differs from requested clock")
+        result = validate_decision_result(returned, context)
         orders = tuple(dict(order) for order in result.orders)
-        if any(
-            str(order.get("symbol", "")).strip().upper() not in context.symbols
-            for order in orders
-        ):
-            raise ValueError(
-                "Research strategy returned an order outside its decision scope"
-            )
         self._record_result(event_store, run_id, cycle_id, context.decision_ts, result)
         return orders
 

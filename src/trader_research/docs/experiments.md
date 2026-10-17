@@ -275,3 +275,12 @@ files, future-data files, inherited descriptors, runtime writes, database/extern
 The adversarial fixture intentionally bypasses AST admission. Numerical bundles run inside the same boundary with
 NumPy/pandas/SciPy and environment verification. This enables the E1–E8 researcher-code authority boundary, while
 managed workers enforce pinned budgets and retain terminal failures; experiment science and full Console acceptance remain separate.
+
+### Researcher-owned behavior oracles
+
+Use `submit_python_revision` with `BehaviorCase` inputs when admitting a real idea, instead of relying only on
+registration's generic smoke fixture. The [tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs)
+shows the editable Python path. Entry-rule and risk-cap revisions can be compared against exact expected orders,
+with failed evidence retained. For E1 this enables the author/check/fix step before historical experimentation;
+E2–E8 can use the same mechanism for their own strategy/risk code. It does not supply missing data, models,
+scientific hypotheses, multi-cycle behavior coverage or robustness acceptance for any experiment.

@@ -1192,3 +1192,9 @@ Trusted-local declarations are not represented as OS enforcement. Terminal worke
 identity and cause through existing validation/runtime error evidence; they never fabricate a completed result.
 Backtest calls reject a run_id with partial execution events and no completed artifact; explicit retry needs a new
 identity. No new MCP tool or Console cancellation command is added.
+
+The public Python `submit_python_revision` service can produce the same canonical implementation validation report
+with representative `fixture.behavior_cases`: input/oracle identity, actual results from two fresh workers, status and
+blockers. Static rejection retains inputs with `fixture.status="not_run"`. These fields participate in report identity;
+existing canonical readers reject blocked or tampered evidence. This service is not an additional MCP registration,
+and MCP requests do not accept live Python `BehaviorCase` objects. Generic tool admission fixtures remain supported.

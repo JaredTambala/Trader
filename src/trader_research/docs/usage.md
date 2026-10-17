@@ -297,3 +297,24 @@ and admission of a new implementation. Memory is a hard per-process address-spac
 `cancel_runtime_instance(instance)` interrupts managed work and preserves a terminal failure receipt; always close in
 `finally`. Inspect the run/cycle error receipt and previously accepted events after failure. Do not retry an incomplete
 backtest under its old run_id; explicit replay uses a new run identity and fresh worker state.
+
+## Representative Python revision submission
+
+Import `BehaviorCase` and `submit_python_revision` from `trader_research.experiments.implementations`.
+Required inputs are `name`, `version`, `implementation_kind` (`strategy` or `risk_manager`), `bundle`,
+`factory_name`, `behavior_cases` and `artifact_store`. Optional inputs are `parameter_schema`,
+`fixture_parameters`, `resource_bounds` and `previous_implementation_ref`. The parent must have the same name
+and kind, and may be a failed revision. There is no catalogue or LLM requirement.
+
+Supply 1–16 uniquely named cases (names up to 128 characters), each with at most 1 MB of finite JSON input.
+Each case compares exact ordered candidate/approved orders and repeats in a fresh managed worker, comparing the
+complete result for determinism. Retained output is bounded to 1 MB per attempt. Existing managed execution
+budgets apply per worker. Inputs, expectations, results and blockers participate in canonical validation identity;
+the implementation identity pins the entire source bundle and environment. `source_hash` alone identifies the
+entry module; helper changes are bound by the bundle and implementation IDs.
+
+The `ApplicationResult` contains both implementation and validation artifacts, including blocked admission.
+Only passed canonical validation references can be used for execution. Cases are independent initial decisions,
+not a multi-step simulation; coverage and scientific validity depend on the researcher's chosen cases.
+This is a public Python service, not a newly registered MCP tool or HTTP source-execution endpoint.
+See the [editable revision tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs).
