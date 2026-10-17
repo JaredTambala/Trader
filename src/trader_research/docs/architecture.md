@@ -514,3 +514,12 @@ package Python files plus the distribution-level `trader_logging.py` module. Thi
 import without mounting the checkout, credentials or data. Changes to that module invalidate the declared runtime
 identity just like changes to package source. The host adapter projects admitted numeric diagnostics into a scoped
 backtest logger; this does not grant researcher code a new logging or execution authority.
+
+
+Research lifecycle diagnostics are owned by `experiments.diagnostics`, an imperative-shell adapter over the shared
+stdlib-only logger. The public `research_logging` context binds the application sink and operation ID using ContextVar;
+service decorators preserve application results and terminal status, while phase scopes describe actual effects.
+Resolved invocation accepts an explicit sink and core preserves the parent operation ID. Research admission,
+execution and reopen services emit only bounded host projections. Artifact-save success is published after the store
+returns; logs are not an additional persistence authority. Importing services installs no handlers or environment
+configuration. Core still has no research dependency. Worker IPC/liveness instrumentation is separate.

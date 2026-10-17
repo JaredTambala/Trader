@@ -15,6 +15,8 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
+from trader_logging import RuntimeLogger, resolve_config
+from trader_research.experiments.diagnostics import research_logging, emit
 from trader.backtest.recent_bars import InMemoryRecentBarReader
 from trader.config import build_config
 from trader.event_store import PostgresEventStore
@@ -131,6 +133,8 @@ def run_journey(dsn):
             failed = submit_revision(store, "strategy", 99, (ORDER,))
             if failed.ok:
                 raise AssertionError("Deliberate incorrect expectation unexpectedly passed")
+            emit("research.expected_rejection", "Tutorial incorrect expectation rejected as intended",
+                 expected_rejection=True)
             parent = failed.data["implementation_version"]["implementation_version_id"]
             entry = require(submit_revision(store, "strategy", 101, (ORDER,), parent), "implementation_validation_report")
             no_entry = require(submit_revision(store, "strategy", 99, ()), "implementation_validation_report")
@@ -180,15 +184,24 @@ def main():
     parser.add_argument("--dsn-env", default="TRADER_RESEARCH_DSN")
     parser.add_argument("--output", type=Path, default=Path("python-journey.json"))
     parser.add_argument("--reopen", type=Path)
+    parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
+    parser.add_argument("--log-format", choices=["human", "json"])
     args = parser.parse_args()
-    dsn = os.environ[args.dsn_env]
-    if args.reopen:
-        print(json.dumps(reopen(dsn, json.loads(args.reopen.read_text())), indent=2))
-    else:
-        receipt = run_journey(dsn)
-        args.output.write_text(json.dumps(receipt, indent=2)+"\n")
-        print(json.dumps({"receipt": str(args.output), "schema": receipt["schema"],
-                          "run_ids": [r["run_id"] for r in receipt["runs"].values()]}, indent=2))
+    sink = RuntimeLogger("trader_research.journey", resolve_config(level=args.log_level, format=args.log_format))
+    with research_logging(sink):
+        try:
+            dsn = os.environ[args.dsn_env]
+            if args.reopen:
+                print(json.dumps(reopen(dsn, json.loads(args.reopen.read_text())), indent=2))
+            else:
+                receipt = run_journey(dsn)
+                args.output.write_text(json.dumps(receipt, indent=2)+"\n")
+                print(json.dumps({"receipt": str(args.output), "schema": receipt["schema"],
+                                  "run_ids": [r["run_id"] for r in receipt["runs"].values()]}, indent=2))
+        except Exception:
+            emit("research.journey.failed", "Research journey failed; inspect configured inputs and preceding phase",
+                 level="ERROR", error_code="journey_failed")
+            raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

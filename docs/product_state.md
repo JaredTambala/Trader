@@ -1381,5 +1381,13 @@ The common [runtime logging contract](system_architecture.md#backend-runtime-log
 Core backtest execution now uses this foundation for lifecycle, strategy proposals, ordered risk outcomes, pending
 recorded-open execution, committed basket/account outcomes and retained summaries. Concurrent replays use scoped
 verbosity rather than global logger levels. Useful summary semantics are preserved, with bounded DEBUG detail.
-Research-service and worker lifecycle, other backend producer migrations and the integrated observable-execution gate
+Worker lifecycle, other backend producer migrations and the integrated observable-execution gate
 remain required before claiming consistent live research diagnostics across the backend.
+
+
+The public custom-Python revision, backtest execution and reopen services now emit structured lifecycle diagnostics:
+revision admission, specification/snapshot resolution, runtime construction, replay, reuse and canonical persistence.
+The Python journey and frozen-study commands accept common logging flags and preserve JSON stdout. Core progress
+shares the application sink and operation ID and reports elapsed time, historical decision timestamp and no-trade
+counts. This improves observability for every E1–E8 research run; worker liveness and remaining producer migrations
+and the integrated observability gate remain outstanding. It does not establish scientific acceptance of an experiment.

@@ -322,3 +322,31 @@ ledger/evaluation capabilities. Textual equations, estimator descriptions, horiz
 are retained research choices; this gate does not prove that arbitrary Python faithfully implements the scientific
 claim. Independent behavior checks, label/forecast producers and later evaluation must establish that connection.
 Exploratory runs without a study binding remain available and cannot acquire a frozen-study claim by implication.
+
+
+## Runtime research narrative
+
+The public `submit_python_revision`, `run_backtest_specification` and `get_backtest_results` services emit the common
+backend envelope on stderr. `research.admission.started/completed/rejected` identifies revision checks; rejection is a
+validation outcome, not a failed replay. `research.revision_registered` identifies the immutable source revision and
+behavior-case count. No source, behavior payload or raw exception text is logged.
+
+`research.phase_started/completed/failed` separates specification resolution, retained snapshot validation, runtime
+construction, replay and result persistence, with elapsed wall seconds. `research.inputs_resolved` names the exact
+specification, strategy implementation and retained snapshot where applicable. `research.run_reused` means matching
+canonical evidence was returned without replay; `research.run_persisted` appears only after the artifact store accepts
+the result. `research.execution.completed` means the public result is successful. A completed core backtest followed
+by `research.execution.failed` can therefore mean result persistence failed: inspect canonical errors and retained
+runtime evidence before retrying. A blocked saved artifact remains blocked.
+
+The operation ID is preserved into core replay, with run IDs on replay, persistence and terminal result events.
+Core progress is bounded to one update per five seconds plus the final update, and includes elapsed seconds, the last
+historical decision timestamp and no-trade counts. This is progress at execution boundaries, not a heartbeat during a
+blocked strategy callback; worker liveness remains a separate capability. `research.reopen.completed` reads retained
+results without executing user code. `research.artifact_available` supplies canonical public evidence URIs.
+
+Use the public `research_logging(logger)` context manager to inject one `trader_logging.RuntimeLogger` for a campaign;
+nested services and core replay share it without global handler or level changes. Without an injected sink, each service
+resolves `TRADER_LOG_LEVEL` and `TRADER_LOG_FORMAT` at call time. Operational logs never replace canonical artifacts.
+The actual CLI and persistence/reuse contracts are verified by
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`.

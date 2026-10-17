@@ -360,3 +360,9 @@ the protocol exactly. Canonical execution resolves the actual qualified retained
 The complete runnable controlled example is `examples/frozen_study.py`; its actual producer/fill/restart checks are
 `tests/trader_research/experiments/test_study_protocols_postgres.py`. Direct choices and amendment checks are in
 `tests/trader_research/experiments/test_study_protocols.py`.
+
+
+For live execution diagnostics, use `research_logging(logger)` from the public `experiments` facade to bind a common
+`RuntimeLogger` across admission, execution and reopen calls. The default uses common environment settings on stderr.
+The [runtime narrative](experiments.md#runtime-research-narrative) describes events and the
+[tutorial](tutorial.md) documents human/JSON CLI settings and expected admission rejection.

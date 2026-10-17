@@ -529,3 +529,9 @@ Pending fills publish only after their transaction returns successfully. Complet
 publication and emit final leg/account outcomes after outer commit; rollback emits no filled-leg claim. Immediate
 broker fill and account snapshot facts retain their separate persistence boundaries. Runner errors emit a safe code
 without raw exception text, and restore the diagnostic context before propagating the original failure.
+
+
+Resolved backtest invocation can receive an application-owned `RuntimeLogger`; the runner preserves an existing
+operation ID while binding its own run ID. Research can therefore correlate admission and persistence with core
+replay without introducing an inward dependency on research. Progress includes elapsed monotonic seconds alongside
+historical decision time; it remains bounded at replay boundaries.

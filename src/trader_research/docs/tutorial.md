@@ -387,6 +387,20 @@ uv run python examples/python_research_journey.py --output /tmp/python-journey.j
 uv run python examples/python_research_journey.py --reopen /tmp/python-journey.json
 ```
 
+Both commands emit live lifecycle diagnostics on stderr and retain JSON-only stdout. Add `--log-format json` for
+structured events or `--log-level DEBUG` for admitted decision diagnostics where the specification enables detail.
+Explicit flags override `TRADER_LOG_FORMAT` / `TRADER_LOG_LEVEL`; defaults are human-readable INFO. The frozen-study
+entrypoint accepts the same flags. These options do not change the scientific inputs or persisted results. A failed command exits with status 1 and
+`research.journey.failed`; it emits no raw traceback or credentials. Inspect the preceding phase events and canonical
+service errors when diagnosing a failure.
+
+Follow `research.admission.rejected` and then `research.expected_rejection` for the deliberately incorrect tutorial
+expectation. A corrected revision then completes admission. Follow `research.inputs_resolved`, phase timings, core
+`backtest.progress`, and finally `research.run_persisted` to distinguish running from safely retained evidence.
+A no-entry run reports no-trade counts without inventing a reason the strategy did not supply. Reopen emits
+`research.reopen.completed` and artifact references, with no new backtest start. See the
+[runtime narrative reference](experiments.md#runtime-research-narrative) for failure and reuse semantics.
+
 The first call rejects an incorrect entry expectation, admits a corrected multi-file revision, then executes a base
 trial, a fresh repeat, a no-entry edit and a tighter risk cap. Inspect each receipt's `result.trades`, `equity_curve`
 and run identity. The second call starts a fresh interpreter, resolves admission and canonical runs, and checks their
@@ -445,4 +459,6 @@ protocol prevents silent changes to the checked run choices; it does not itself 
 When a custom strategy runs inside a core backtest, DEBUG plus `log_cycle_details=True` exposes its admitted numeric
 `DecisionDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
 not inferred explanations. See the [core runtime narrative](../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs).
-The research service and managed-worker lifecycle are not yet fully instrumented.
+Revision admission, canonical execution, reuse and reopen now have the
+[research lifecycle narrative](experiments.md#runtime-research-narrative). Managed-worker liveness remains
+uninstrumented; phase-start events do not imply a heartbeat from a busy callback.

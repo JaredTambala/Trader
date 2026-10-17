@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import json
 from typing import Any, Mapping, Sequence
 
+from trader_research.experiments.diagnostics import observed, phase, emit
 from trader.risk import RiskContext
 from trader.strategies import DecisionContext
 from trader_research.foundation import (
@@ -176,6 +177,7 @@ def check_behavior_cases(
     }, blockers
 
 
+@observed("research.admission")
 def submit_python_revision(
     *,
     name: str,
@@ -224,34 +226,39 @@ def submit_python_revision(
             metadata["previous_implementation_version_id"] = (
                 previous.implementation_version_id
             )
-        registered = register_implementation(
-            command=command,
-            implementation_kind=implementation_kind,
-            name=name,
-            version=version,
-            source_code=bundle.sources[bundle.entry_module],
-            factory_name=factory_name,
-            runtime_requirements={
-                "execution_profile": "linux_bwrap",
-                "python_bundle": bundle.to_dict(),
-            },
-            parameter_schema=parameter_schema,
-            resource_bounds=resource_bounds,
-            metadata=metadata,
-            artifact_store=artifact_store,
-        )
+        with phase("revision_registration"):
+            registered = register_implementation(
+                command=command,
+                implementation_kind=implementation_kind,
+                name=name,
+                version=version,
+                source_code=bundle.sources[bundle.entry_module],
+                factory_name=factory_name,
+                runtime_requirements={
+                    "execution_profile": "linux_bwrap",
+                    "python_bundle": bundle.to_dict(),
+                },
+                parameter_schema=parameter_schema,
+                resource_bounds=resource_bounds,
+                metadata=metadata,
+                artifact_store=artifact_store,
+            )
         if not registered.ok:
             return registered
-        admitted = validate_implementation(
-            command=command,
-            expected_kind=implementation_kind,
-            implementation_version_id=registered.data["implementation_version"][
-                "implementation_version_id"
-            ],
-            fixture_parameters=fixture_parameters,
-            behavior_cases=behavior_cases,
-            artifact_store=artifact_store,
-        )
+        emit("research.revision_registered", "Immutable source revision registered",
+             implementation_id=registered.data["implementation_version"]["implementation_version_id"],
+             behavior_case_count=len(behavior_cases))
+        with phase("behavior_admission"):
+            admitted = validate_implementation(
+                command=command,
+                expected_kind=implementation_kind,
+                implementation_version_id=registered.data["implementation_version"][
+                    "implementation_version_id"
+                ],
+                fixture_parameters=fixture_parameters,
+                behavior_cases=behavior_cases,
+                artifact_store=artifact_store,
+            )
         return ApplicationResult(
             ok=admitted.ok,
             operation=command,

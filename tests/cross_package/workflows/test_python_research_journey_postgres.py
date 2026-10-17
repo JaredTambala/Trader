@@ -10,6 +10,7 @@ Non-goals: Scientific E1 efficacy, provider data suitability or browser authorin
 """
 
 import json
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -20,17 +21,42 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 import pytest
 
-from examples.python_research_journey import run_journey
-from trader_research.experiments import get_backtest_results, create_backtest_specification
+from trader_research.experiments import (get_backtest_results, create_backtest_specification,
+    run_backtest_specification, research_logging)
+from trader_logging import RuntimeLogger, LogConfig
+from trader.config import build_config
+from trader.event_store import PostgresEventStore
+from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
+from trader_research.foundation.artifacts import ResearchArtifactStoreError
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 
 
 @pytest.mark.postgres
-def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path):
+def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monkeypatch):
     """Actual fills match independent price/fee arithmetic across edits and fresh trials."""
     dsn = make_conninfo(**postgres_settings)
-    receipt = run_journey(dsn)
+    path = tmp_path / "receipt.json"
+    process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--output", str(path),
+        "--log-format", "json"], env={**os.environ, "TRADER_RESEARCH_DSN": dsn},
+        capture_output=True, text=True, timeout=240, check=True, cwd=Path(__file__).resolve().parents[3])
+    receipt = json.loads(path.read_text())
+    stdout = json.loads(process.stdout)
+    logs = [json.loads(line) for line in process.stderr.splitlines()]
+    assert stdout["schema"] == receipt["schema"]
     try:
+        names = [row["event"] for row in logs]
+        assert "research.admission.rejected" in names
+        assert "research.expected_rejection" in names
+        assert "research.execution.failed" not in names
+        assert names.count("research.run_persisted") == 4
+        assert len({row["correlation"]["operation_id"] for row in logs}) == 1
+        for run in receipt["runs"].values():
+            events = [row for row in logs if row["correlation"].get("run_id") == run["run_id"]]
+            events_names = [row["event"] for row in events]
+            assert events_names.index("backtest.completed") < events_names.index("research.run_persisted")
+            progress = next(row for row in events if row["event"] == "backtest.progress")
+            assert progress["fields"]["elapsed_seconds"] >= 0
+            assert progress["fields"]["decision_ts"]
         results = {label: row["result"] for label, row in receipt["runs"].items()}
         for label, qty in (("base", 2), ("repeat", 2), ("risk_edit", 1)):
             result = results[label]
@@ -62,14 +88,50 @@ def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path):
                 assumptions=spec["assumptions"], artifact_store=store)
             assert not rejected.ok
             assert "retained timed equity snapshot" in rejected.errors[0]["message"]
+            stream = io.StringIO()
+            sink = RuntimeLogger("test", LogConfig("INFO", "json"), stream)
+            scoped = make_conninfo(dsn, options=f"-c search_path={receipt['schema']}")
+            events = PostgresEventStore(dsn=scoped)
+            try:
+                with psycopg.connect(scoped, autocommit=True) as connection, research_logging(sink):
+                    arguments = dict(event_store=events, config=build_config({"broker": {"type": "noop"},
+                        "market_data": {"source": "noop"}}), artifact_store=store,
+                        snapshot_store=PostgresEquitySnapshotStore(connection),
+                        backtest_specification_validation_ref=run["backtest_specification_validation_id"])
+                    reused = run_backtest_specification(**arguments, run_id=run["run_id"])
+                    assert reused.ok and reused.data["backtest_run"] == run
+                    original_save = store.save_artifact
+                    def fail_result_save(**kwargs):
+                        """Fail canonical result persistence after real replay finishes."""
+                        if kwargs["artifact_type"] == "backtest_run":
+                            raise ResearchArtifactStoreError("secret-persistence-canary")
+                        return original_save(**kwargs)
+                    with monkeypatch.context() as patch:
+                        patch.setattr(store, "save_artifact", fail_result_save)
+                        failed = run_backtest_specification(**arguments, run_id=receipt["schema"] + "_save_failure")
+                    assert not failed.ok
+                    assert failed.errors[0]["code"] == "backtest_run_persistence_failed"
+                evidence = [json.loads(line) for line in stream.getvalue().splitlines()]
+                names = [row["event"] for row in evidence]
+                assert names.count("research.run_reused") == 1
+                assert names.count("backtest.started") == 1  # Only the new, unsaved run executed.
+                assert "backtest.completed" in names and "research.execution.failed" in names
+                assert "research.run_persisted" not in names
+                assert "secret-persistence-canary" not in stream.getvalue()
+                assert sink.failure_count == 0
+            finally:
+                events.close()
         finally:
             store.close()
         path = tmp_path / "receipt.json"
         path.write_text(json.dumps(receipt))
-        process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--reopen", str(path)],
+        process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--reopen", str(path), "--log-format", "json"],
             env={**os.environ, "TRADER_RESEARCH_DSN": dsn}, capture_output=True, text=True,
             timeout=60, check=True, cwd=Path(__file__).resolve().parents[3])
         reopened = json.loads(process.stdout)
+        reopen_logs = [json.loads(line) for line in process.stderr.splitlines()]
+        assert sum(row["event"] == "research.reopen.completed" for row in reopen_logs) == 4
+        assert not any(row["event"] == "backtest.started" for row in reopen_logs)
         assert reopened["status"] == "reopened"
         assert set(reopened["run_ids"]) == {r["run_id"] for r in receipt["runs"].values()}
         with psycopg.connect(make_conninfo(dsn, options=f"-c search_path={receipt['schema']}")) as connection:

@@ -23,6 +23,7 @@ class ReplayDiagnostics:
     details: bool
     counts: Counter = field(default_factory=Counter)
     last_progress: float = field(default_factory=monotonic)
+    started_at: float = field(default_factory=monotonic)
 
 
 _CURRENT: ContextVar[ReplayDiagnostics | None] = ContextVar("replay_diagnostics", default=None)
@@ -115,7 +116,7 @@ def progress(processed: int, total: int, timestamp: datetime, *, final: bool = F
     if final or now - state.last_progress >= 5:
         state.last_progress = now
         fact("backtest.progress", "Replay progress", processed=processed, total=total,
-             decision_ts=timestamp.isoformat(), no_trade_cycles=state.counts["no_trade_cycles"],
+             decision_ts=timestamp.isoformat(), elapsed_seconds=now-state.started_at, no_trade_cycles=state.counts["no_trade_cycles"],
              suppressed_details=state.counts["suppressed_details"])
 
 

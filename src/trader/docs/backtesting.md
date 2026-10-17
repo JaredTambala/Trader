@@ -599,5 +599,6 @@ The actual run path is verified by `tests/trader/backtest/test_runtime_diagnosti
 
 Diagnostics do not control orders or replace retained evidence. A broken output sink cannot fail the backtest.
 Per-run ContextVars replace process-global logger-level suppression, so concurrent runs keep independent correlation
-and verbosity. The research-service preparation/persistence narrative and managed-worker liveness remain separate
-work; this change covers the core replay and admitted decision diagnostics.
+and verbosity. The [research-service narrative](../../trader_research/docs/experiments.md#runtime-research-narrative)
+adds preparation, persistence, reuse and reopen events using the same operation identity and sink. Managed-worker
+liveness remains separate work.

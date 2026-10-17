@@ -226,7 +226,9 @@ The [backend runtime logging contract](../../../docs/system_architecture.md#back
 defines shared levels, correlation, human/JSON output and safe field rules. Backtests now emit that narrative by
 default, preserving start, assumptions, decision and result semantics. Other service scripts still use their
 documented `logging.level`/`LOG_LEVEL` setup and agents/MCP retain their current package settings until migration.
-Research-service lifecycle events remain separate work. Persisted event-store evidence
+Research admission, execution, persistence and reopen use the same envelope; see the
+[research runtime narrative](../../trader_research/docs/experiments.md#runtime-research-narrative).
+Managed-worker liveness instrumentation remains separate work. Persisted event-store evidence
 is separate from diagnostic logs; `logging.persist` controls retained records, not console verbosity.
 
 Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).

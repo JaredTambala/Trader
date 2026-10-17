@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-from trader_logging import RuntimeLogger, resolve_config, bind_context
+from trader_logging import RuntimeLogger, resolve_config, bind_context, capture_context
 from trader.diagnostics import ReplayAwareLogger, replay_diagnostics, fact, progress
 from typing import Callable, Mapping, Sequence
 
@@ -270,7 +270,7 @@ class BacktestRunner:
         started_at = self._started_at or datetime.now(timezone.utc)
         run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
         sink = runtime_logger if runtime_logger is not None else RuntimeLogger("trader.backtest", resolve_config())
-        with bind_context(operation_id="backtest_" + uuid4().hex):
+        with bind_context(operation_id=capture_context().get("operation_id") or "backtest_" + uuid4().hex):
             with replay_diagnostics(sink, details=log_cycle_details, run_id=run_id):
                 fact("backtest.started", "Backtest started", asset_class=self._asset_class,
                      symbol_count=len(self._symbols), timeframe=self._spec.timeframe,
