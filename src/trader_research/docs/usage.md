@@ -342,3 +342,21 @@ The [data reference](data.md#session-momentum-association-versus-executable-outc
 variables and distinct executable outcome. Timing and exclusion checks are in
 `tests/trader_research/data/test_session_momentum.py`; actual persisted output and fresh-process reload are checked by
 `tests/trader_research/data/test_session_momentum_postgres.py`.
+
+## Prospective study protocol API
+
+Import `StudyDesign`, `StudyVariant`, `StudyPeriod` and `StudyBinding` from `trader_research.governance`, and
+`freeze_study_protocol` and `load_study_protocol` from `trader_research.experiments`. `StudyDesign.model_validate` rejects unknown/missing choices, overlapping date
+partitions, invalid fractions and comparison counts. Its explicit `proposed_split_fractions` may be `(0.6, 0.2, 0.2)`
+or another justified positive triple summing to one; this does not infer optimality or actual session counts.
+
+`freeze_study_protocol(design=..., owner=..., artifact_store=...)` returns `study_protocol` and `artifact_reference`.
+The owner must be a trusted human principal supplied by the calling composition. To amend, additionally supply
+`parent_protocol_id` and `amendment_reason`; ownership must match. `load_study_protocol(protocol_id=..., artifact_store=...)`
+rereads the immutable choices and admitted implementation pins. Supply the resulting ID, declared variant name and
+partition in `assumptions.study` to `create_backtest_specification`. Costs, recorded-open policy and cash must match
+the protocol exactly. Canonical execution resolves the actual qualified retained data. Final evaluation remains gated.
+
+The complete runnable controlled example is `examples/frozen_study.py`; its actual producer/fill/restart checks are
+`tests/trader_research/experiments/test_study_protocols_postgres.py`. Direct choices and amendment checks are in
+`tests/trader_research/experiments/test_study_protocols.py`.

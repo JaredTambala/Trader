@@ -84,7 +84,10 @@ from .manual_outcomes import publish_manual_experiment_outcome
 from .forecasts import (ForecastReplayRequest, SuppliedForecast, SuppliedForecastSequence,
                         retain_forecast_sequence, load_forecast_sequence)
 
+from .studies import freeze_study_protocol, load_study_protocol
+
 __all__ = [
+    "freeze_study_protocol", "load_study_protocol",
     "ForecastReplayRequest", "SuppliedForecast", "SuppliedForecastSequence",
     "retain_forecast_sequence", "load_forecast_sequence",
     "HumanProtocolAssumptions",

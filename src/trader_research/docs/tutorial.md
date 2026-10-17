@@ -418,3 +418,26 @@ For retained research, supply your qualified snapshot, complete calendar and cor
 Keep the association and executable targets separate in subsequent fits and reports. This example demonstrates target
 construction, not evidence of momentum in real prices. Frozen protocol, chronological fitting, out-of-sample scoring,
 calibration and funded robustness evaluation remain later research steps.
+
+## Freeze the question before executing its declared comparison
+
+Use `examples/frozen_study.py` after the custom-Python journey above. Set `TRADER_RESEARCH_DSN` to your research database
+and run from the repository root. The example creates its own retained `frozen_study_*` schema; it does not change
+existing datasets or place live orders. It first admits the visible strategy and risk code, then freezes the study
+before creating its synthetic input capture. It rejects an attempted cost change, executes the declared comparison,
+and prints the protocol, actual canonical run and rejection evidence.
+
+<!-- verified: integration:postgres tests/trader_research/experiments/test_study_protocols_postgres.py -->
+```bash
+uv run python -m examples.frozen_study
+```
+
+Read the `study_design` function to see every explicit choice. Its illustrative dates and proposed 60/20/20 proportions
+are editable, not an E1 recommendation or fitted optimum. Replace the toy hypothesis with your research question,
+source equation, estimator identity, falsifier, statistic and decision rule; select qualified code and data rather than
+claiming this demonstration is a scientific study. The parent/reason amendment API preserves changed decisions.
+Reopen a retained protocol using `load_study_protocol` and its returned `protocol_id`; run results reopen through the
+existing `get_backtest_results` service. Run provenance retains the exact study binding.
+
+The next stages are chronological fitting and scoring, trial accounting and final-evaluation protection. A frozen
+protocol prevents silent changes to the checked run choices; it does not itself test alpha or establish robustness.

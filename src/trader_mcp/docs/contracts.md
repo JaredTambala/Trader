@@ -1203,3 +1203,9 @@ Canonical backtest `assumptions.recorded_open_policy` may explicitly select a co
 `convention` and `delay_intervals`. It requires a retained timed equity snapshot, participates in specification
 identity and is honored by execution. No new tool or agent authority is introduced. Initial successful run responses
 now contain the persisted normalized payload, identical to subsequent canonical result reads.
+
+Canonical backtest assumptions may include `study` with exactly `protocol_id`, `variant` and `partition`. The research
+specification services reread the public-Python-frozen study and enforce its code, cost, execution, scope and date
+choices at creation, validation and execution. A qualified retained equity snapshot is required. Final-evaluation
+execution is blocked pending its dedicated receipt gate. There is no new MCP protocol-freezing tool or agent authority;
+existing exploratory requests without a study binding retain their current semantics.

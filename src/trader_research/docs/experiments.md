@@ -293,3 +293,32 @@ It retains controlled bars in PostgreSQL, selects an explicit full-minute delaye
 slippage, compares entry/risk edits, repeats a stateful strategy with fresh state and reopens exact run digests.
 `tests/cross_package/workflows/test_python_research_journey_postgres.py` independently checks fill and account
 arithmetic. These are execution and reproducibility oracles, not provider-data qualification or scientific E1.
+
+## Frozen prospective studies
+
+The public Python interface now supports `StudyDesign` through `trader_research.governance` and `freeze_study_protocol` through `trader_research.experiments`.
+It extends research beyond the Console's existing single exploratory proposal form. A study declares one primary
+variant and at most two named structural alternatives, their source equations and estimator identities, exact admitted
+strategy/risk specification validations, chronological development/validation/final dates, explicit proposed split
+fractions and rationale, null, main statistic, decision rule, horizon, execution delay, base costs, starting cash,
+fixed components and amendment policy. There are no implicit 60/20/20 or cost defaults. Proposed fractions are editable
+choices; explicit dates govern execution, and actual observation proportions require a data audit.
+
+Freezing rereads admitted code evidence and seals the strategy/risk specification and validation hashes. Their existing
+lineage pins immutable Python source bundles and environments. Data need not exist yet. The attributed human owner
+receives a content-addressed `study_protocol`; amendments retain a parent and reason and leave the old record intact.
+A freeze records a research declaration, not an operator approval or a job submission.
+
+Set `assumptions.study` on a canonical backtest to the frozen `protocol_id`, named `variant`, and `partition`.
+Creation, validation and execution reread the protocol and code lineage. They reject undeclared variants, changed code,
+universe/timeframe, costs, delay, starting portfolio, missing retained/replay-qualified inputs, or a replay range outside
+the selected partition. The ordinary execution path resolves the retained snapshot and checks its actual replay digest.
+The binding and immutable input identities remain in the canonical run's specification provenance.
+
+A development or validation run remains evidence for research, not confirmation. `final_evaluation` is rejected until
+the dedicated single-use final-evaluation receipt gate is implemented. The comparison budget limits declared named
+variants; study-wide attempt counting, outcome-driven amendment accounting and single-use final scoring remain later
+ledger/evaluation capabilities. Textual equations, estimator descriptions, horizons and fixed-component declarations
+are retained research choices; this gate does not prove that arbitrary Python faithfully implements the scientific
+claim. Independent behavior checks, label/forecast producers and later evaluation must establish that connection.
+Exploratory runs without a study binding remain available and cannot acquire a frozen-study claim by implication.
