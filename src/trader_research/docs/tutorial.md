@@ -466,3 +466,16 @@ Revision admission, canonical execution, reuse and reopen now have the
 event means the process is still present; it does not prove useful progress. DEBUG adds individual call events.
 The operation and attempt IDs let you follow the same worker through cancellation and timeout. Raw strategy prints
 and exception prose are deliberately absent; use admitted numeric diagnostics for researcher-supplied measurements.
+
+### Read the data readiness narrative
+
+Before interpreting a research result, follow `research.data.inventory.coverage` and `data.quality.coverage`:
+which dataset/window was inspected, how many rows exist, and whether coverage is complete. If loading is authorized,
+`research.data.load.provider_started` precedes the request and a fresh coverage check follows its return. Treat
+`complete=false` as an input limitation even when loading itself succeeded. A repeated journaled operation can
+report `research.data.load.reused` without another provider call.
+
+For session-aware descriptive work, the retained grid and equity-quality events identify missing/partial intervals,
+stale decision windows and excluded samples. Reopen their retained reports for the actual observations and reasons;
+logs are a runtime guide, not scientific acceptance. See [data diagnostics](data.md#observe-readiness-loading-and-exclusions).
+The executable walkthrough of these outcomes is `tests/trader_research/data/test_research_data_diagnostics.py`.

@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import logging
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
 from dotenv import load_dotenv
+from trader_logging import RuntimeLogger, resolve_config
+from trader.market_data.diagnostics import data_logging, emit
 
-from trader.config import build_config, load_yaml_config, resolve_log_level
+from trader.config import build_config, load_yaml_config
 from trader.market_data.ingestion.backfill import (
     BackfillSpec,
     MarketDataBackfillRunner,
@@ -22,9 +23,6 @@ from trader.market_data.ingestion.backfill import (
     _resolve_window_from_config,
 )
 from trader_mcp.protocol.contracts import SideEffect, envelope_json, success_envelope
-
-
-logger = logging.getLogger(__name__)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -39,28 +37,27 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--start", help="Explicit UTC start timestamp override.")
     parser.add_argument("--end", help="Explicit UTC end timestamp override.")
     parser.add_argument("--limit", type=int, help="Optional Alpaca bar limit override.")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"))
+    parser.add_argument("--log-format", choices=("human", "json"))
     return parser.parse_args()
-
-
-def _configure_logging(level_name: str | None = None) -> None:
-    level_name = (level_name or "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    logger.info("Logging configured level=%s", level_name)
 
 
 def main() -> None:
     load_dotenv(".env")
     args = _parse_args()
     config_data = load_yaml_config(args.config)
-    _configure_logging(resolve_log_level(config_data))
-    result = run_backfill_command(config_data, args)
-    if args.json:
-        print(envelope_json(result))
+    settings = config_data.get("logging") or {}
+    logger = RuntimeLogger("trader.market_data", resolve_config(
+        level=args.log_level or settings.get("level"), format=args.log_format or settings.get("format")))
+    with data_logging(logger):
+        try:
+            result = run_backfill_command(config_data, args)
+            if args.json:
+                print(envelope_json(result))
+        except Exception:
+            emit("data.command.failed", "Data command failed; inspect configuration and provider/store availability",
+                 level="ERROR", reason="command_failed")
+            raise SystemExit(1) from None
 
 
 def run_backfill_command(config_data: Mapping[str, Any], args: argparse.Namespace):

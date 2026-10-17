@@ -535,3 +535,9 @@ Resolved backtest invocation can receive an application-owned `RuntimeLogger`; t
 operation ID while binding its own run ID. Research can therefore correlate admission and persistence with core
 replay without introducing an inward dependency on research. Progress includes elapsed monotonic seconds alongside
 historical decision time; it remains bounded at replay boundaries.
+
+Data operational observations are owned by `market_data.diagnostics`, an imperative adapter over `trader_logging`.
+Polling, backfill, streaming, replay, stored-query and quality adapters emit explicit bounded facts. Research Data
+services can compose the same scoped sink without introducing a core-to-research dependency. Pure calendar,
+normalization and eligibility calculations remain independent of logging; their service adapters publish derived
+summaries after successful retention. Neither the emitter nor its context owns data persistence or retry policy.

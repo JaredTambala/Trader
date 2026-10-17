@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
-import logging
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 from zoneinfo import ZoneInfo
@@ -44,7 +43,7 @@ from trader.market_data.quality.summary import (
 )
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import emit, observed
 
 __all__ = [
     "BarObservation",
@@ -59,6 +58,7 @@ __all__ = [
 ]
 
 
+@observed("data.quality")
 def summarize_bar_quality(event_store: EventStore, query: BarQuery) -> tuple[dict[str, Any], tuple[str, ...]]:
     """Summarize fixed-interval market-data quality for a bounded query.
 
@@ -90,13 +90,22 @@ def summarize_bar_quality(event_store: EventStore, query: BarQuery) -> tuple[dic
             )
         )
 
-    return summarize_bar_quality_from_timestamps(
+    report, warnings = summarize_bar_quality_from_timestamps(
         normalized,
         timestamps_by_symbol,
         observations_by_symbol=observations_by_symbol,
     )
+    emit("data.quality.coverage", "Stored data coverage assessed",
+         level="INFO" if report["complete"] else "WARNING", report_id=report["report_id"],
+         rows_accepted=report["total_bars"], complete=report["complete"],
+         missing_gaps=report["missing_gap_count"], expected_gaps=report["expected_gap_count"],
+         max_gap_seconds=report["max_gap_seconds"], warning_count=len(warnings),
+         symbol_count=len(normalized.symbols), timeframe=normalized.timeframe,
+         source=normalized.source, window_start=normalized.start.isoformat(), window_end=normalized.end.isoformat())
+    return report, warnings
 
 
+@observed("data.quality.command")
 def run_data_quality(config_data: Mapping[str, object]) -> dict[str, object]:
     """Run configured bar-coverage checks and return a JSON-ready report.
 
@@ -196,7 +205,7 @@ def _fetch_observations(
     table = "crypto_bar_events" if asset_class in {"crypto", "cryptocurrency"} else "stock_bar_events"
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None or not hasattr(connection, "cursor"):
-        logger.warning("Data quality skipped; event store has no connection")
+        emit("data.quality.unavailable", "Quality query requires a store connection", level="WARNING", reason="connection_unavailable")
         return []
 
     placeholder = _param_placeholder(connection)
@@ -230,43 +239,26 @@ def _fetch_observations(
 
 def _log_summary(summary: DataQualitySummary) -> None:
     """Emit one concise operator log line for a symbol quality summary."""
-    logger.info(
-        "Data quality summary symbol=%s bars=%s missing_gaps=%s expected_gaps=%s max_gap=%s",
-        summary.symbol,
-        summary.total_bars,
-        summary.missing_gaps,
-        summary.expected_gaps,
-        summary.max_gap,
-    )
+    emit("data.quality.symbol", "Symbol coverage assessed", symbol=summary.symbol,
+         rows_accepted=summary.total_bars, missing_gaps=summary.missing_gaps,
+         expected_gaps=summary.expected_gaps, max_gap_seconds=summary.max_gap.total_seconds() if summary.max_gap else None)
 
 
 def _log_gaps(gaps: Iterable[GapRecord], *, max_gap_logs: int, total_count: int) -> None:
-    """Log classified gaps, suppressing noisy tails after the configured limit."""
+    """Preserve bounded gap details; expected closures are DEBUG, defects WARNING."""
     logged_count = 0
     for gap in gaps:
         if logged_count >= max_gap_logs:
             break
         logged_count += 1
-        if gap.classification == "exchange_closure":
-            logger.info(
-                "Expected session gap symbol=%s prev_ts=%s next_ts=%s delta=%s threshold=%s",
-                gap.symbol,
-                gap.prev_ts.isoformat(),
-                gap.next_ts.isoformat(),
-                gap.delta,
-                gap.threshold,
-            )
-            continue
-        logger.warning(
-            "Missing gap symbol=%s prev_ts=%s next_ts=%s delta=%s threshold=%s",
-            gap.symbol,
-            gap.prev_ts.isoformat(),
-            gap.next_ts.isoformat(),
-            gap.delta,
-            gap.threshold,
-        )
+        emit("data.quality.gap", "Classified observation gap",
+             level="DEBUG" if gap.classification == "exchange_closure" else "WARNING",
+             symbol=gap.symbol, reason=gap.classification, previous_ts=gap.prev_ts.isoformat(),
+             next_ts=gap.next_ts.isoformat(), delta_seconds=gap.delta.total_seconds(),
+             threshold_seconds=gap.threshold.total_seconds())
     if total_count > logged_count:
-        logger.warning("Additional gaps suppressed count=%s", total_count - logged_count)
+        emit("data.quality.gaps_suppressed", "Additional gap details suppressed", level="WARNING",
+             suppressed_count=total_count-logged_count)
 
 
 def _param_placeholder(connection: object) -> str:

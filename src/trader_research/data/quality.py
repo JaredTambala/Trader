@@ -24,6 +24,9 @@ from .domain import DATA_SUMMARIZE_QUALITY, DataProviderResolutionError, DataQua
 from .inventory import _bar_query_from_fields
 
 
+from .diagnostics import observed
+
+@observed("research.data.quality")
 def data_summarize_quality(event_store: EventStore, request: DataQualityRequest) -> ApplicationResult:
     """Return a read-only Data Agent data-quality result.
 

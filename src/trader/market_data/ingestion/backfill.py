@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import logging
 from typing import Mapping, Sequence
 
 from alpaca.data.historical import CryptoHistoricalDataClient, StockHistoricalDataClient
@@ -27,7 +26,7 @@ from trader.market_data.ingestion.backfill_payloads import (
 )
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import emit, observed
 
 
 @dataclass(frozen=True)
@@ -82,6 +81,7 @@ class MarketDataBackfillRunner:
         self._client = _build_client(self._asset_class, config)
         self._notify_channel = notify_channel
 
+    @observed("data.backfill")
     def run(self) -> int:
         """Execute the backfill and persist bars.
 
@@ -92,22 +92,14 @@ class MarketDataBackfillRunner:
             ValueError: If configuration is incomplete.
         """
         if not self._symbols:
-            logger.warning("MARKET_DATA_SYMBOLS is empty; nothing to backfill")
+            emit("data.backfill.skipped", "No symbols to backfill", level="WARNING", reason="empty_symbols")
             if self._owns_event_store:
                 self._event_store.close()
             return 0
-        logger.info(
-            "Backfill start asset_class=%s symbols=%s timeframe=%s start=%s end=%s",
-            self._asset_class,
-            ",".join(self._symbols),
-            self._spec.timeframe,
-            self._spec.start.isoformat(),
-            self._spec.end.isoformat(),
-        )
-        if self._spec.limit is None:
-            logger.info("Backfill running without a total limit; all pages will be fetched")
-        else:
-            logger.info("Backfill limit set total=%s", self._spec.limit)
+        emit("data.backfill.request", "Requesting historical provider window", source="alpaca",
+             asset_class=self._asset_class, symbol_count=len(self._symbols),
+             timeframe=str(self._spec.timeframe), window_start=self._spec.start.isoformat(),
+             window_end=self._spec.end.isoformat(), limit=self._spec.limit)
 
         request = _build_request(
             self._asset_class,
@@ -119,7 +111,7 @@ class MarketDataBackfillRunner:
         data = _extract_bar_data(response)
         ingested_at = datetime.now(timezone.utc)
 
-        count = 0
+        count = excluded = 0
         events_by_table: dict[str, list[StockBarEvent | CryptoBarEvent]] = {}
         for symbol, bars in data.items():
             symbol_count = 0
@@ -133,35 +125,34 @@ class MarketDataBackfillRunner:
                     timeframe=str(self._spec.timeframe),
                 )
                 if event is None:
+                    excluded += 1
                     continue
                 events_by_table.setdefault(event.table_name, []).append(event)
                 count += 1
                 symbol_count += 1
-            logger.info("Backfill staged symbol=%s count=%s", symbol, symbol_count)
+            emit("data.backfill.staged", "Symbol batch normalized", level="DEBUG", symbol=symbol, rows_accepted=symbol_count)
 
+        emit("data.backfill.persistence_started", "Writing normalized provider batch", rows_accepted=count, rows_excluded=excluded)
         with self._event_store.transaction():
             if isinstance(self._event_store, PostgresEventStore):
                 connection = self._event_store.connection()
                 for table_name, events in events_by_table.items():
-                    logger.info("Backfill upsert table=%s count=%s", table_name, len(events))
+                    emit("data.backfill.writing", "Writing normalized batch", level="DEBUG", rows_attempted=len(events))
                     _upsert_events_postgres(connection, table_name, events)
             else:
                 for events in events_by_table.values():
                     for event in events:
                         self._event_store.record_event(event.table_name, event.to_payload())
 
+        emit("data.backfill.result", "Backfill transaction completed; accepted rows may include existing keys",
+             level="WARNING" if excluded else "INFO", rows_accepted=count, rows_excluded=excluded,
+             missing_symbols=sum(not data.get(symbol) for symbol in self._symbols))
+
         self._notify_backfill(events_by_table)
 
         if self._owns_event_store:
             self._event_store.close()
 
-        logger.info(
-            "Backfill complete count=%s start=%s end=%s timeframe=%s",
-            count,
-            self._spec.start.isoformat(),
-            self._spec.end.isoformat(),
-            self._spec.timeframe,
-        )
         return count
 
     def _notify_backfill(
@@ -194,7 +185,7 @@ class MarketDataBackfillRunner:
         ):
                 notified_count += 1
         if notified_count:
-            logger.debug("Backfill notifications sent count=%s", notified_count)
+            emit("data.backfill.notified", "Latest-symbol notifications sent", level="DEBUG", notification_count=notified_count)
 
 
 def _build_client(asset_class: str, config: Config) -> object:

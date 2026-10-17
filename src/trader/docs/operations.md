@@ -235,3 +235,9 @@ Backtest runtime output now follows the [live replay narrative](backtesting.md#f
 Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
 select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
 application-owned sink. Other backend producer migrations remain separate.
+
+Market-data entrypoints now use the [common data diagnostics](market_data.md#follow-data-acquisition-and-readiness-at-runtime).
+Choose `--log-format json` for machine-readable stderr and `--log-level DEBUG` for bounded-operation bar detail;
+CLI options override YAML logging settings, which override `TRADER_LOG_*`. Streaming/replay INFO output reports
+batch/progress summaries rather than every bar. The data commands no longer configure global stdlib handlers or
+read legacy `LOG_LEVEL`. JSON results stay on stdout; failed command execution exits nonzero with safe diagnostics.

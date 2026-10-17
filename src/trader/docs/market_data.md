@@ -281,3 +281,40 @@ receipt clock. Each adapter preserves its configured source label. Missing requi
 malformed timestamps or numeric fields fail explicitly. Request pagination, retries, feed defaults and notifications
 remain with their acquisition adapters. `tests/trader/market_data/test_alpaca_normalization.py` checks parity across
 all three paths; this does not change the ingestion commands or normal user journey.
+
+## Follow data acquisition and readiness at runtime
+
+Data adapters now use the common `trader_logging` envelope. `data.provider.*`, `data.backfill.*`,
+`data.stream.*`, `data.replay.*`, `data.query.*` and `data.quality.*` explain requests, windows,
+normalization, delivery and coverage. Existing stock and crypto paths are unchanged. The provider request
+summary includes source, asset class, symbol count, timeframe, bounded window and optional limit; the result
+separates accepted rows, excluded malformed rows and missing symbols. Backfill publishes its transaction
+summary only after the transaction exits successfully. Its accepted count can include existing natural keys;
+it is **not** a count of newly inserted rows.
+
+`data_logging(logger)` from `trader.market_data.diagnostics` lets application composition supply a
+`RuntimeLogger`. Nested operations inherit the sink and operation ID; an unbound operation uses common stderr
+settings. The data commands (`run_market_data_backfill.py`, `run_market_data_stream.py`,
+`run_data_quality.py`, and `python -m trader.market_data.ingestion.replay`) accept `--log-level` and
+`--log-format`. Resolution is CLI flags, explicit YAML `logging.level`/`logging.format`, then
+`TRADER_LOG_LEVEL`/`TRADER_LOG_FORMAT`, then INFO/human. These commands no longer use legacy `LOG_LEVEL`
+or install global handlers. JSON command results remain on stdout. Post-configuration command failures
+emit a fixed safe cause and exit nonzero without printing provider exception prose.
+
+INFO streaming summaries are cumulative and emitted at most once per five seconds plus shutdown; counts
+separate writes, malformed exclusions and persistence failures. Per-bar symbol, historical timestamp, close,
+volume and notification facts remain available at DEBUG. Replay distinguishes notification attempts from
+successful delivery; it does not write bars. Unexpected failures remain visible immediately. Gap details keep
+the configured sample cap and suppressed count; expected exchange closures move to DEBUG. Stored coverage
+summaries preserve gap counts, report identity and completeness.
+
+Logs contain explicitly selected facts, never raw provider bars, exception strings, credentials or connection
+settings. A failed sink cannot invalidate an otherwise successful data operation. The adapters do not add
+retries: a failed request has a terminal failure event, and any provider-SDK internal retries remain outside
+these host observations. Retrying a research load is governed by its existing evidence journal.
+
+Executable verification: `tests/trader/market_data/test_data_diagnostics.py` exercises real adapters with
+representative provider/store fakes, stock and crypto partial results, failure redaction, a thousand-bar stream,
+notification failures and the standalone JSON quality command. Existing normalization, query and quality suites
+continue to own the underlying data contracts. The logs explain operational outcomes; retained snapshots and
+quality reports remain the evidence for research acceptance.

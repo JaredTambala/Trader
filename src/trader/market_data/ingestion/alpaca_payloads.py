@@ -29,7 +29,6 @@ __all__ = [
     "_extract_bar_data",
     "_normalize_stock_feed",
     "_optional_float",
-    "_serialize_bar",
     "build_alpaca_bar_event",
 ]
 
@@ -224,12 +223,3 @@ def _normalize_stock_feed(feed: str | None) -> DataFeed | None:
     if feed_value == "sip":
         return DataFeed.SIP
     return DataFeed.IEX
-
-
-def _serialize_bar(bar: object) -> str:
-    """Render bar data for logging without raising errors."""
-    if isinstance(bar, Mapping):
-        return str(bar)
-    if hasattr(bar, "__dict__"):
-        return str(bar.__dict__)
-    return repr(bar)

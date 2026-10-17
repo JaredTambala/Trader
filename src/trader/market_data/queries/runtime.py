@@ -6,7 +6,7 @@ separate semantics.
 """
 from __future__ import annotations
 
-from trader.diagnostics import ReplayAwareLogger
+from trader.market_data.diagnostics import emit, observed
 from datetime import datetime
 from typing import Sequence
 
@@ -15,8 +15,6 @@ from trader.signals import Bar
 from trader.market_data.recent_bars import normalize_asset_class
 from .domain import _required_datetime
 from .sql import _bar_table_name
-
-logger = ReplayAwareLogger(__name__)
 
 
 def bar_table_name(asset_class: str) -> str:
@@ -53,7 +51,7 @@ def fetch_recent_bar_rows(event_store: EventStore, *, asset_class: str, symbol: 
     if connection is None:
         return []
     if not hasattr(connection, "cursor"):
-        logger.warning("Bar fetch skipped; unsupported connection type")
+        emit("data.query.unavailable", "Bar query requires a SQL connection", level="WARNING", reason="unsupported_connection")
         return []
     placeholder = _param_placeholder(connection)
     comparison = "<=" if inclusive else "<"
@@ -70,6 +68,7 @@ def fetch_recent_bar_rows(event_store: EventStore, *, asset_class: str, symbol: 
         return [_row_to_bar(row) for row in cursor.fetchall()]
 
 
+@observed("data.query.window")
 def load_bar_window(
     event_store: EventStore,
     asset_class: str,
@@ -89,13 +88,13 @@ def load_bar_window(
     table = bar_table_name(asset_class)
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None:
-        logger.warning("Backtest bar load skipped; event store has no connection")
+        emit("data.query.unavailable", "Window query requires a store connection", level="WARNING", reason="connection_unavailable")
         return {}
     start_ts = _required_datetime(start)
     end_ts = _required_datetime(end)
     bars_by_symbol: dict[str, list[Bar]] = {symbol: [] for symbol in symbols}
     if not hasattr(connection, "cursor"):
-        logger.warning("Backtest bar load skipped; unsupported connection type")
+        emit("data.query.unavailable", "Window query requires a SQL connection", level="WARNING", reason="unsupported_connection")
         return bars_by_symbol
     placeholder = _param_placeholder(connection)
     with connection.cursor() as cursor:
@@ -121,7 +120,11 @@ def load_bar_window(
                 )))
                 bars = pre_bars + bars
             bars_by_symbol[symbol] = bars
-            logger.debug("Loaded backtest bars symbol=%s count=%s", symbol, len(bars))
+            emit("data.query.symbol", "Historical bars loaded", level="DEBUG", symbol=symbol, rows_accepted=len(bars))
+    emit("data.query.loaded", "Historical window loaded including requested warmup",
+         rows_accepted=sum(len(bars) for bars in bars_by_symbol.values()),
+         missing_symbols=sum(not bars for bars in bars_by_symbol.values()),
+         symbol_count=len(symbols), timeframe=timeframe, window_start=start_ts.isoformat(), window_end=end_ts.isoformat())
     return bars_by_symbol
 
 

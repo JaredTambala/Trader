@@ -1399,3 +1399,10 @@ watchdog logs preserve correlation across threads. Raw worker output/source neve
 namespace isolation and execution limits are unchanged. Waiting reports process presence without claiming useful
 computation or scientific progress. Remaining backend producer migrations and the integrated qualification gate are
 still required before resuming E1–E8 experiment development.
+
+Market-data and research Data diagnostics now use the common envelope for provider requests, accepted/excluded
+rows, stored coverage, journal reuse and retained session/eligibility findings. Stock/crypto streaming and replay
+retain DEBUG detail with bounded INFO progress; raw bar dumps and credential-bearing exception logs are removed.
+Data command JSON stdout is preserved. E1–E8 can distinguish input limitations from model outcomes, including
+E3 observation exclusions without trades. Remaining backend migrations and the integrated logging qualification
+gate still precede resuming experiment development.

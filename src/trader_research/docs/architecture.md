@@ -533,3 +533,9 @@ retry, deadline extension or execution budget is introduced. Per-call events are
 are unsampled. `worker.exited` follows namespace cleanup; a terminal cause is published once from the retained host
 failure classification. Cancellation sends the termination signal before diagnostic delivery, so logging cannot postpone that signal.
 Raw diagnostic capture and canonical failure receipts retain their existing separate contract.
+
+Data readiness uses the core market-data diagnostic scope with research-owned result projections in
+`data.diagnostics`. Nested provider, inventory and quality operations retain operation correlation. Application
+result failures are observed as failures even when a service returns normally; retained snapshot, session-grid and
+eligibility summaries are emitted after storage returns successfully. This leaves policy, evidence identities,
+mutation journals and deterministic calculations unchanged.

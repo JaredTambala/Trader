@@ -234,3 +234,31 @@ delay, exact raw entry open 15:31 and exit open 15:59. It retains the 28-minute 
 and label maturity (16:00 when the final reference bar completes). It excludes fees/financing and does not assert an
 actual fill. Neither `y` nor gains before entry may be credited as this executable return. Use canonical backtests for
 funded net results. The producer does not establish full-cohort data quality, out-of-sample efficacy, or model robustness.
+
+## Observe readiness, loading and exclusions
+
+Data services emit `research.data.inventory.*`, `research.data.quality.*`, `research.data.load.*` and
+`research.data.snapshot.*` through the core [data diagnostic scope](../../trader/docs/market_data.md#follow-data-acquisition-and-readiness-at-runtime).
+A parent operation ID follows nested inventory, quality and provider operations. Application composition can
+wrap a request in `data_logging(logger)` to choose its sink; otherwise common human/JSON stderr settings apply.
+The service result and evidence schemas are unchanged.
+
+Read the sequence as follows: inventory identifies the dataset/window and row coverage; quality assesses its
+completeness; an authorized load announces provider execution; post-load inspection reports the actual stored
+coverage; the terminal event reflects the returned application outcome. A provider returning successfully does
+not prove complete coverage. `rows_accepted` projects the existing load count and may include existing keys;
+`complete=false` remains visible even when the load service returns successfully. Policy rejection and missing
+inputs are distinguished by bounded host-owned reason codes. Raw exception prose and request/runner payloads
+are excluded. Reusing a terminal journal receipt emits `research.data.load.reused` and does not retry the provider.
+A failed evidence write cannot emit a successful retention event.
+
+`research.data.session_grid.retained` binds complete/missing/partial interval counts to the retained snapshot.
+`research.data.equity_quality.retained` names the saved report and aggregates eligible decision windows,
+retrospectively excluded samples and stale decisions. These counts describe different predicates: retrospective
+exclusion must not be interpreted as information available at an earlier decision. E1–E8 gain visible data
+readiness; E3 gains an observation/exclusion narrative without invented orders. These diagnostics do not add
+new eligibility rules or qualify a fitted experiment.
+
+Executable verification: `tests/trader_research/data/test_research_data_diagnostics.py` checks empty/complete
+coverage, provider failure with no automatic retry, receipt reuse, retained stale exclusions and failed evidence
+storage. PostgreSQL loading recovery, session-grid and equity-quality tests remain the durable-evidence checks.

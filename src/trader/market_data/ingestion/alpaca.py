@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-import logging
 from typing import Sequence
 
 from alpaca.data.historical import CryptoHistoricalDataClient, StockHistoricalDataClient
@@ -16,14 +15,13 @@ from trader.market_data.ingestion.alpaca_payloads import (
     _default_request_spec as _default_request_spec,
     _extract_bar_data as _extract_bar_data,
     _normalize_stock_feed as _normalize_stock_feed,
-    _serialize_bar as _serialize_bar,
     build_alpaca_bar_event,
 )
 
 from trader.market_data.domain import CryptoBarEvent, MarketDataSource, StockBarEvent
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import emit, observed
 
 
 class AlpacaMarketDataSource(MarketDataSource):
@@ -70,6 +68,7 @@ class AlpacaMarketDataSource(MarketDataSource):
 
         self._client = client
 
+    @observed("data.provider.fetch")
     def fetch(self) -> Sequence[StockBarEvent | CryptoBarEvent]:
         """Fetch the latest bar per symbol from Alpaca.
 
@@ -85,13 +84,10 @@ class AlpacaMarketDataSource(MarketDataSource):
 
         window_end = datetime.now(timezone.utc)
         window_start = window_end - timedelta(minutes=5)
-        logger.info(
-            "Alpaca fetch start asset_class=%s symbols=%s timeframe=%s limit=%s",
-            self._asset_class,
-            ",".join(self._symbols),
-            self._request_spec.timeframe,
-            self._request_spec.limit,
-        )
+        emit("data.provider.request", "Requesting recent provider bars", source="alpaca",
+             asset_class=self._asset_class, symbol_count=len(self._symbols),
+             timeframe=str(self._request_spec.timeframe), limit=self._request_spec.limit,
+             window_start=window_start.isoformat(), window_end=window_end.isoformat())
         request = self._request_spec.request_builder(
             self._symbols,
             window_start,
@@ -107,10 +103,12 @@ class AlpacaMarketDataSource(MarketDataSource):
         timeframe_label = str(self._request_spec.timeframe)
 
         events: list[StockBarEvent | CryptoBarEvent] = []
+        missing = excluded = 0
         for symbol in self._symbols:
             bars = data.get(symbol, [])
             if not bars:
-                logger.warning("Missing market data bar", extra={"symbol": symbol})
+                missing += 1
+                emit("data.provider.missing", "Symbol has no provider bar", level="DEBUG", symbol=symbol, reason="missing_bar")
                 continue
 
             bar = bars[-1] if isinstance(bars, Sequence) else bars
@@ -122,15 +120,14 @@ class AlpacaMarketDataSource(MarketDataSource):
                 timeframe=timeframe_label,
             )
             if event is None:
-                logger.warning(
-                    "Incomplete market data bar symbol=%s bar=%s",
-                    symbol,
-                    _serialize_bar(bar),
-                )
+                excluded += 1
+                emit("data.provider.excluded", "Incomplete provider bar excluded", level="DEBUG", symbol=symbol, reason="incomplete_bar")
                 continue
             events.append(event)
 
-        logger.info("Alpaca fetch complete count=%s", len(events))
+        emit("data.provider.result", "Provider bar selection finished",
+             level="WARNING" if missing or excluded else "INFO", rows_accepted=len(events),
+             rows_excluded=excluded, missing_symbols=missing, source="alpaca")
         return events
 
 
