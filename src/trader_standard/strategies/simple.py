@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import logging
 from typing import AsyncIterator, Mapping, Sequence
 
 from trader.event_store import EventStore
@@ -19,9 +18,6 @@ from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio
 from trader.signal_generators import SignalGenerator
 from trader.strategies import Strategy
-
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -95,12 +91,6 @@ class SimpleStrategy(Strategy):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        logger.info(
-            "Generating orders strategy=%s run_id=%s symbols=%s",
-            self.strategy_id,
-            run_id,
-            ",".join(self.signal_generator.symbols) if hasattr(self.signal_generator, "symbols") else "<unknown>",
-        )
         by_symbol = self.signal_generator.generate_with_recent_bar_reader(
             as_of_ts=decision_ts,
             run_id=run_id,
@@ -113,7 +103,6 @@ class SimpleStrategy(Strategy):
             cycle_id=cycle_id,
             event_store=event_store,
         )
-        logger.info("Orders generated count=%s", len(orders))
         return orders
 
     def generate_orders_for_symbol(
@@ -271,7 +260,6 @@ class SimpleStrategy(Strategy):
             value = signals.get(self.primary_signal)
             if value is None:
                 continue
-            logger.debug("Signal value symbol=%s signal=%s value=%s", symbol, self.primary_signal, value)
             if value > 0:
                 target_qty = self.target_qty_when_positive
                 side = "buy"

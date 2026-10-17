@@ -44,3 +44,9 @@ Inspect batch status, errors, model identity, feature hash, timestamps, requeste
 observations before mapping predictions into signals. New loaders belong behind the same provider-neutral predictor and
 parity boundary; training governance and strategy mapping remain in their owning packages. Continue with the
 [usage reference](usage.md) and [architecture](architecture.md).
+
+
+Follow an inference outcome through the [runtime diagnostics](usage.md#runtime-diagnostics): DEBUG reveals a local
+call and its latency; WARNING distinguishes returned error/timeout from successful predictions. Inspect the returned
+`PredictionBatch` to decide whether the strategy may consume it. The fake-model diagnostic example is executable in
+`tests/trader_mlflow/inference/test_pyfunc_runtime_diagnostics.py`, with no MLflow server or provider credentials.

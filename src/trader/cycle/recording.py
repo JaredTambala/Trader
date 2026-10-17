@@ -7,8 +7,9 @@ stays delegated to pure value builders in sibling modules.
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime, timezone
-import logging
 from typing import Mapping, Sequence
 import uuid
 from trader.diagnostics import fact, public_code
@@ -24,9 +25,6 @@ from .orders import (
     resolve_order_lifecycle_event_timestamp,
     resolve_terminal_event_timestamp,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 def _record_risk_composition(
@@ -270,7 +268,14 @@ def _record_broker_responses(
         client_order_id = response.get("client_order_id")
         order = order_lookup.get(client_order_id)
         if order is None:
-            logger.warning("Broker response missing order mapping client_order_id=%s", client_order_id)
+            operational_event(
+                'trader.cycle.recording.broker_response_missing_order_mapping',
+                'Broker response missing order mapping',
+                level='WARNING',
+                fields={
+                    'client_order_id': client_order_id,
+                },
+            )
             continue
         resolved_fill_ts = _resolve_terminal_event_ts(
             event_store,
@@ -293,9 +298,13 @@ def _record_broker_responses(
             fill_sequences[client_order_id] = fill_sequences.get(client_order_id, 0) + 1
         event_store.record_event("order_events", plan.order_event.to_record())
         if plan.missing_fill_evidence:
-            logger.warning(
-                "Fill event missing price/qty client_order_id=%s",
-                client_order_id,
+            operational_event(
+                'trader.cycle.recording.fill_event_missing_price_qty',
+                'Fill event missing price/qty',
+                level='WARNING',
+                fields={
+                    'client_order_id': client_order_id,
+                },
             )
         if plan.fill_event is not None:
             event_store.record_event("fill_events", plan.fill_event.to_record())

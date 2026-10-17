@@ -7,10 +7,12 @@ and frozen execution assumptions so research runs can be reproduced and audited.
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 import argparse
 from datetime import datetime, timezone
 from trader_logging import RuntimeLogger, resolve_config, bind_context, capture_context
-from trader.diagnostics import ReplayAwareLogger, replay_diagnostics, fact, progress
+from trader.diagnostics import replay_diagnostics, fact, progress
 from typing import Callable, Mapping, Sequence
 
 from ..config import Config
@@ -85,9 +87,6 @@ from .replay import _PriceState
 from .runtime import (
     _build_backtest_broker,
 )
-
-
-logger = ReplayAwareLogger(__name__)
 
 
 class BacktestRunner:
@@ -537,10 +536,15 @@ class BacktestRunner:
                 cash_balance=self._initial_cash,
                 run_id=run_id,
             )
-            logger.info(
-                "Backtest seeded positions count=%s cash_balance=%.2f",
-                len(seeded_positions),
-                self._initial_cash,
+            operational_event(
+                'trader.backtest.core.backtest_seeded_positions',
+                'Backtest seeded positions',
+                level='INFO',
+                replay_detail=True,
+                fields={
+                    'count': len(seeded_positions),
+                    'cash_balance': self._initial_cash,
+                },
             )
         total_runs = (
             len(timestamps)

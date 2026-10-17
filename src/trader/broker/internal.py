@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime, timezone
-import logging
 import random
 import time
 import uuid
@@ -101,7 +102,7 @@ class InternalPaperBroker(Broker):
             rng_seed: Optional seed used to make rejection, delay, and fill
                 fraction deterministic in tests and reproducible backtests.
         """
-        self._logger = logging.getLogger(__name__)
+
         self._reject_probability = max(0.0, min(float(reject_probability), 1.0))
         self._fill_delay_ms_mean = max(0.0, float(fill_delay_ms_mean))
         self._fill_delay_ms_stddev = max(0.0, float(fill_delay_ms_stddev))
@@ -147,7 +148,11 @@ class InternalPaperBroker(Broker):
         for order in orders:
             request = normalize_internal_order(order)
             if request is None:
-                self._logger.warning("Skipping invalid order payload=%s", order)
+                operational_event(
+                    'trader.broker.internal.skipping_invalid_order',
+                    'Skipping invalid order',
+                    level='WARNING',
+                )
                 continue
             if self._reject_probability > 0 and self._rng.random() < self._reject_probability:
                 responses.append(
@@ -182,7 +187,14 @@ class InternalPaperBroker(Broker):
                 fee_model=fee_model,
             )
             if request.price is None:
-                self._logger.warning("Missing price for order; fill skipped symbol=%s", request.symbol)
+                operational_event(
+                    'trader.broker.internal.missing_price_for_order_fill_skipped',
+                    'Missing price for order; fill skipped',
+                    level='WARNING',
+                    fields={
+                        'symbol': request.symbol,
+                    },
+                )
             responses.append(response.to_record())
         return responses
 

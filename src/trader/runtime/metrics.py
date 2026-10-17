@@ -7,7 +7,9 @@ for later operator inspection.
 
 from __future__ import annotations
 
-import logging
+from trader.operational import operational_event, operational_logging, current_logger
+from trader_logging import capture_context
+
 import threading
 import time
 from datetime import datetime, timezone
@@ -28,9 +30,6 @@ from .metrics_core import (
     positions_and_cash_from_broker_payload as _positions_and_cash_from_broker_payload,
     positions_and_cash_from_portfolio_state as _positions_and_cash_from_portfolio_state,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 __all__ = [
@@ -75,7 +74,13 @@ class MetricsWorker(threading.Thread):
         self._peak_equity: float | None = None
         self._run_id = run_id
         self._persist_snapshots = persist_snapshots
+        self._last_sample_log = 0.0
+        self._suppressed_samples = 0
         self._broker = broker
+        self._diagnostic_context = capture_context()
+        if run_id:
+            self._diagnostic_context["run_id"] = run_id
+        self._diagnostic_logger = current_logger()
 
     def stop(self) -> None:
         """Request the sampling loop to exit after the current sleep interval."""
@@ -88,31 +93,55 @@ class MetricsWorker(threading.Thread):
         logs the core exposure and drawdown values, and continues after recoverable
         sampling errors so observability does not terminate the trading process.
         """
-        logger.info(
-            "Metrics worker start interval=%ss window=%s",
-            self._interval,
-            self._window,
-        )
-        while not self._stop:
-            try:
-                sample = self._sample()
-                if sample is not None:
-                    if self._persist_snapshots:
-                        self._persist(sample)
-                    logger.info(
-                        "Metrics ts=%s equity=%.2f cash=%.2f net=%.2f gross=%.2f return=%.4f drawdown=%.4f",
-                        sample.ts.isoformat(),
-                        sample.equity,
-                        sample.cash,
-                        sample.net_exposure,
-                        sample.gross_exposure,
-                        sample.return_since_start or 0.0,
-                        sample.drawdown or 0.0,
+        with operational_logging(self._diagnostic_logger, identities=self._diagnostic_context):
+            operational_event(
+                'trader.runtime.metrics.metrics_worker_start',
+                'Metrics worker start',
+                level='INFO',
+                fields={
+                    'interval': self._interval,
+                    'window': self._window,
+                },
+            )
+            while not self._stop:
+                try:
+                    sample = self._sample()
+                    if sample is not None:
+                        if self._persist_snapshots:
+                            self._persist(sample)
+                        now = time.monotonic()
+                        report = now - self._last_sample_log >= 5.0
+                        if report:
+                            self._last_sample_log = now
+                        else:
+                            self._suppressed_samples += 1
+                        operational_event(
+                            'trader.runtime.metrics.metrics_sample',
+                            'Metrics sample',
+                            level='INFO' if report else 'DEBUG',
+                            fields={
+                                'ts': sample.ts.isoformat(),
+                                'equity': sample.equity,
+                                'cash': sample.cash,
+                                'net': sample.net_exposure,
+                                'gross': sample.gross_exposure,
+                                'return_fraction': sample.return_since_start or 0.0,
+                                'drawdown': sample.drawdown or 0.0,
+                            },
+                        )
+                except Exception:  # pragma: no cover - defensive
+                    operational_event(
+                        'trader.runtime.metrics.metrics_worker_sampling_failed',
+                        'Metrics worker sampling failed',
+                        level='WARNING',
                     )
-            except Exception as exc:  # pragma: no cover - defensive
-                logger.warning("Metrics worker sampling failed: %s", exc)
-            time.sleep(self._interval)
-        logger.info("Metrics worker stopped")
+                time.sleep(self._interval)
+            operational_event(
+                'trader.runtime.metrics.metrics_worker_stopped',
+                'Metrics worker stopped',
+                level='INFO',
+                fields={'suppressed_samples': self._suppressed_samples},
+            )
 
     def _sample(self) -> MetricsSample | None:
         """Compute one metrics snapshot from current positions, cash, and prices.
@@ -148,8 +177,12 @@ class MetricsWorker(threading.Thread):
         try:
             account = self._broker.get_account()
             positions_raw = self._broker.get_positions() or []
-        except Exception as exc:  # pragma: no cover - broker calls
-            logger.warning("Metrics broker load failed; using event store: %s", exc)
+        except Exception:  # pragma: no cover - broker calls
+            operational_event(
+                'trader.runtime.metrics.metrics_broker_load_failed_using_event_store',
+                'Metrics broker load failed; using event store',
+                level='WARNING',
+            )
             return _positions_and_cash_from_portfolio_state(load_latest_portfolio_state(self._event_store))
 
         return _positions_and_cash_from_broker_payload(
@@ -180,5 +213,9 @@ class MetricsWorker(threading.Thread):
         ).to_record()
         try:
             self._event_store.record_event("metrics_snapshots", payload)
-        except Exception as exc:  # pragma: no cover
-            logger.warning("Failed to persist metrics snapshot: %s", exc)
+        except Exception:  # pragma: no cover
+            operational_event(
+                'trader.runtime.metrics.failed_to_persist_metrics_snapshot',
+                'Failed to persist metrics snapshot',
+                level='WARNING',
+            )

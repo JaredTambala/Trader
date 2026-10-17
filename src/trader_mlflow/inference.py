@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from collections.abc import Mapping as MappingABC, Sequence as SequenceABC
 from datetime import datetime
 import importlib.metadata
@@ -106,6 +108,27 @@ class MLflowLocalPyfuncAdapter:
         }
 
     def build_predictor(self, manifest: Mapping[str, object]) -> Predictor:
+        """Observe model loading without emitting URI, connection or provider prose."""
+        operational_event(
+            'mlflow.model.loading',
+            'Loading pinned inference model',
+        )
+        try:
+            predictor = self._build_predictor(manifest)
+        except Exception:
+            operational_event(
+                'mlflow.model.failed',
+                'Inference model loading failed',
+                level='ERROR',
+            )
+            raise
+        operational_event(
+            'mlflow.model.loaded',
+            'Pinned inference model loaded',
+        )
+        return predictor
+
+    def _build_predictor(self, manifest: Mapping[str, object]) -> Predictor:
         """Load one pinned model; optional imports occur only at this boundary."""
         profile = self.profile()
         if not profile.available:
@@ -146,6 +169,38 @@ class MLflowPyfuncPredictor:
         self._output_contract = tuple(dict(item) for item in output_contract)
 
     def predict(self, request: PredictionRequest) -> PredictionBatch:
+        """Observe inference outcome without changing prediction or timeout semantics."""
+        fields = {'run_id': request.run_id, 'cycle_id': request.cycle_id}
+        operational_event(
+            'mlflow.inference.started',
+            'Local inference started',
+            level='DEBUG',
+            fields=fields,
+        )
+        try:
+            batch = self._predict(request)
+        except Exception:
+            operational_event(
+                'mlflow.inference.failed',
+                'Local inference raised',
+                level='ERROR',
+                fields=fields,
+            )
+            raise
+        operational_event(
+            'mlflow.inference.completed',
+            'Local inference outcome',
+            level='DEBUG' if batch.status == 'success' else 'WARNING',
+            fields={
+                **fields,
+                'status': batch.status,
+                'latency_ms': batch.latency_ms,
+                'row_count': len(batch.observations),
+            },
+        )
+        return batch
+
+    def _predict(self, request: PredictionRequest) -> PredictionBatch:
         """Run local inference and normalize supported pyfunc output shapes."""
         rows = [
             [row.values[column.name] for column in request.feature_batch.schema]

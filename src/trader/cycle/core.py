@@ -7,8 +7,10 @@ events for one trading or backtest decision timestamp.
 
 from __future__ import annotations
 
+from trader.operational import operational_event, operational_logging
+
 from dataclasses import dataclass
-from trader.diagnostics import ReplayAwareLogger, fact
+from trader.diagnostics import fact
 from datetime import datetime, timezone
 from typing import Mapping
 
@@ -50,9 +52,6 @@ from .recording import (
 )
 
 
-logger = ReplayAwareLogger(__name__)
-
-
 @dataclass(frozen=True)
 class CycleRuntimeSetup:
     """Runtime dependencies and identities prepared before executing a cycle."""
@@ -81,7 +80,15 @@ def _initialize_cycle_runtime(
     if event_store is None:
         event_store = build_event_store(config)
         owns_event_store = True
-        logger.info("Event store initialized backend=%s", config.event_store.lower())
+        operational_event(
+            'trader.cycle.core.event_store_initialized',
+            'Event store initialized',
+            level='INFO',
+            fields={
+                'backend': config.event_store.lower(),
+            },
+            replay_detail=True,
+        )
 
     resolved_broker = broker or _build_broker(config, event_store)
     resolved_decision_ts = _resolve_decision_ts(
@@ -154,7 +161,15 @@ def _execute_cycle_workflow(
          identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
          scope=strategy.decision_scope, symbol_count=len(config.market_data_symbols))
     if _should_halt_cycle(run_type=execution_plan.run_type, halted=cycle_state._load_halt_flag(event_store)):
-        logger.warning("Cycle halted by global halt run_id=%s cycle_id=%s", run_id, cycle_id)
+        operational_event(
+            'trader.cycle.core.cycle_halted_by_global_halt',
+            'Cycle halted by global halt',
+            level='WARNING',
+            fields={
+                'run_id': run_id,
+                'cycle_id': cycle_id,
+            },
+        )
         _record_halted_cycle_finish(
             event_store=event_store,
             run_id=run_id,
@@ -280,16 +295,21 @@ def run_cycle(
         raise ValueError("config is required; load it from YAML and pass it in")
     strategy_id = resolve_strategy_id(strategy, config.strategy_id)
     strategy_type = resolve_strategy_type(strategy, config.strategy_type)
-    logger.info(
-        "Cycle start mode=%s strategy_type=%s strategy_id=%s event_store=%s market_data_source=%s asset_class=%s symbols=%s timeframe=%s",
-        config.mode,
-        strategy_type,
-        strategy_id,
-        config.event_store,
-        config.market_data_source,
-        config.market_data_asset_class,
-        ",".join(config.market_data_symbols) if config.market_data_symbols else "<none>",
-        config.strategy_timeframe,
+    operational_event(
+        'trader.cycle.core.cycle_start',
+        'Cycle start',
+        level='INFO',
+        fields={
+            'mode': config.mode,
+            'strategy_type': strategy_type,
+            'strategy_id': strategy_id,
+            'event_store': config.event_store,
+            'market_data_source': config.market_data_source,
+            'asset_class': config.market_data_asset_class,
+            'symbols_count': len(config.market_data_symbols),
+            'timeframe': config.strategy_timeframe,
+        },
+        replay_detail=True,
     )
     runtime_setup = _initialize_cycle_runtime(
         config=config,
@@ -309,89 +329,99 @@ def run_cycle(
     cycle_identity = runtime_setup.cycle_identity
     run_id = cycle_identity.run_id
     cycle_id = cycle_identity.cycle_id
-    owns_run_session = cycle_identity.owns_run_session
-    owns_event_store = runtime_setup.owns_event_store
-    run_session_outcome = _build_cycle_run_session_outcome("success")
-    _record_owned_run_session_start(
-        event_store=event_store,
-        owns_run_session=owns_run_session,
-        run_id=run_id,
-        run_type=run_type,
-        started_at=started_at,
-        strategy_id=strategy_id,
-        config_snapshot=config_snapshot,
-        mode=config.mode,
-        symbols=config.market_data_symbols,
-        timeframe=config.strategy_timeframe,
-    )
-    risk_composition = build_risk_composition(
-        risk_manager.managers if isinstance(risk_manager, RiskPipeline) else (risk_manager,)
-    )
-    _record_risk_composition(
-        event_store,
-        risk_composition,
-        run_id=run_id,
-        session_id=run_id,
-    )
-
-    workflow_result: CycleWorkflowResult | None = None
-    try:
-        workflow_result = _execute_cycle_workflow(
-            event_store=event_store,
-            strategy=strategy,
-            risk_manager=risk_manager,
-            broker=broker,
-            config=config,
-            execution_plan=execution_plan,
-            strategy_id=strategy_id,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            started_at=started_at,
-            market_data_source=market_data_source,
-            portfolio=portfolio,
-            ingest_market_data=ingest_market_data,
-            recent_bar_reader=recent_bar_reader,
-        )
-        run_session_outcome = workflow_result.run_session_outcome
-    except Exception as exc:
-        fact("decision.failed", "Decision cycle failed", level="ERROR",
-             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
-             error_code="cycle_failed")
-        _record_failed_cycle_finish(
-            event_store=event_store,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            strategy_id=strategy_id,
-            mode=config.mode,
-            decision_ts=decision_ts,
-            started_at=started_at,
-            error_message=str(exc),
-        )
-        run_session_outcome = _build_cycle_run_session_outcome("failed", str(exc))
-        raise
-    finally:
-        _record_owned_run_session_finish(
+    with operational_logging(identities={'run_id': run_id, 'cycle_id': cycle_id}):
+        owns_run_session = cycle_identity.owns_run_session
+        owns_event_store = runtime_setup.owns_event_store
+        run_session_outcome = _build_cycle_run_session_outcome("success")
+        _record_owned_run_session_start(
             event_store=event_store,
             owns_run_session=owns_run_session,
             run_id=run_id,
             run_type=run_type,
             started_at=started_at,
-            outcome=run_session_outcome,
             strategy_id=strategy_id,
+            config_snapshot=config_snapshot,
             mode=config.mode,
             symbols=config.market_data_symbols,
             timeframe=config.strategy_timeframe,
         )
-        if owns_event_store:
-            event_store.close()
+        risk_composition = build_risk_composition(
+            risk_manager.managers if isinstance(risk_manager, RiskPipeline) else (risk_manager,)
+        )
+        _record_risk_composition(
+            event_store,
+            risk_composition,
+            run_id=run_id,
+            session_id=run_id,
+        )
 
-    if workflow_result is None:
-        raise RuntimeError("cycle workflow did not produce a result")
-    if workflow_result.cycle_result.status == "success":
-        logger.info("Completed cycle", extra={"run_id": run_id, "cycle_id": cycle_id})
-    return workflow_result.cycle_result
+        workflow_result: CycleWorkflowResult | None = None
+        try:
+            workflow_result = _execute_cycle_workflow(
+                event_store=event_store,
+                strategy=strategy,
+                risk_manager=risk_manager,
+                broker=broker,
+                config=config,
+                execution_plan=execution_plan,
+                strategy_id=strategy_id,
+                run_id=run_id,
+                cycle_id=cycle_id,
+                decision_ts=decision_ts,
+                started_at=started_at,
+                market_data_source=market_data_source,
+                portfolio=portfolio,
+                ingest_market_data=ingest_market_data,
+                recent_bar_reader=recent_bar_reader,
+            )
+            run_session_outcome = workflow_result.run_session_outcome
+        except Exception as exc:
+            fact("decision.failed", "Decision cycle failed", level="ERROR",
+                 identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
+                 error_code="cycle_failed")
+            _record_failed_cycle_finish(
+                event_store=event_store,
+                run_id=run_id,
+                cycle_id=cycle_id,
+                strategy_id=strategy_id,
+                mode=config.mode,
+                decision_ts=decision_ts,
+                started_at=started_at,
+                error_message=str(exc),
+            )
+            run_session_outcome = _build_cycle_run_session_outcome("failed", str(exc))
+            raise
+        finally:
+            _record_owned_run_session_finish(
+                event_store=event_store,
+                owns_run_session=owns_run_session,
+                run_id=run_id,
+                run_type=run_type,
+                started_at=started_at,
+                outcome=run_session_outcome,
+                strategy_id=strategy_id,
+                mode=config.mode,
+                symbols=config.market_data_symbols,
+                timeframe=config.strategy_timeframe,
+            )
+            if owns_event_store:
+                event_store.close()
+
+        if workflow_result is None:
+            raise RuntimeError("cycle workflow did not produce a result")
+        if workflow_result.cycle_result.status == "success":
+            operational_event(
+                'trader.cycle.core.completed_cycle',
+                'Completed cycle',
+                level='INFO',
+                fields={
+                    'run_id': run_id,
+                    'cycle_id': cycle_id,
+                },
+                replay_detail=True,
+            )
+        return workflow_result.cycle_result
 
 
-if __name__ == "__main__":
-    main()
+    if __name__ == "__main__":
+        main()

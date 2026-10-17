@@ -541,3 +541,11 @@ Polling, backfill, streaming, replay, stored-query and quality adapters emit exp
 services can compose the same scoped sink without introducing a core-to-research dependency. Pure calendar,
 normalization and eligibility calculations remain independent of logging; their service adapters publish derived
 summaries after successful retention. Neither the emitter nor its context owns data persistence or retry policy.
+
+## Operational diagnostic composition
+
+The imperative shell uses `trader.operational` over dependency-free `trader_logging`. Service/cycle scopes own
+correlation, metrics threads capture it explicitly, and buffered write batches own their write-scope observation.
+The replay diagnostic context retains precedence during backtests and suppresses duplicate routine adapter narration.
+No global stdlib handlers or module-level logger mutation are installed. Persistence, control and calculation contracts
+are unchanged; see [operations](operations.md#operational-services-storage-and-optional-inference) for outcome semantics.

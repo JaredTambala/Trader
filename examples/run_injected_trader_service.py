@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_logging, operational_event
+from trader_logging import RuntimeLogger, resolve_config
+
 from dataclasses import replace
-import logging
 from typing import Mapping
 
 from dotenv import load_dotenv
@@ -20,20 +22,6 @@ from trader_standard.risk import (
     OpenBuyOrderLimitRiskManager,
 )
 from trader_standard.strategies import ToggleUnitStrategy
-
-
-logger = logging.getLogger(__name__)
-
-
-def _configure_logging(level_name: str | None = None) -> None:
-    level_name = (level_name or "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    logger.info("Logging configured level=%s", level_name)
 
 
 def _build_risk_manager(risk_cfg: Mapping[str, object] | None = None) -> RiskManager:
@@ -63,40 +51,44 @@ def _build_risk_manager(risk_cfg: Mapping[str, object] | None = None) -> RiskMan
 def main() -> None:
     load_dotenv(".env")
     config_data = load_yaml_config("configs/example.yaml")
-    _configure_logging(resolve_log_level(config_data))
-    config = build_config(config_data)
-    risk_cfg = config_data.get("risk", {})
-    if risk_cfg is None:
-        risk_cfg = {}
-    if not isinstance(risk_cfg, Mapping):
-        raise ValueError("risk section must be a mapping")
+    with operational_logging(RuntimeLogger('trader.application', resolve_config(level=resolve_log_level(config_data)))):
+        config = build_config(config_data)
+        risk_cfg = config_data.get("risk", {})
+        if risk_cfg is None:
+            risk_cfg = {}
+        if not isinstance(risk_cfg, Mapping):
+            raise ValueError("risk section must be a mapping")
 
-    service_cfg = config_data.get("trader_service", {})
-    mode = service_cfg.get("mode", config.mode) if isinstance(service_cfg, dict) else config.mode
-    config = replace(config, mode=str(mode))
+        service_cfg = config_data.get("trader_service", {})
+        mode = service_cfg.get("mode", config.mode) if isinstance(service_cfg, dict) else config.mode
+        config = replace(config, mode=str(mode))
 
-    strategy = ToggleUnitStrategy(
-        symbols=config.market_data_symbols,
-        order_qty=config.toggle_order_qty,
-    )
-    risk_manager = _build_risk_manager(risk_cfg)
+        strategy = ToggleUnitStrategy(
+            symbols=config.market_data_symbols,
+            order_qty=config.toggle_order_qty,
+        )
+        risk_manager = _build_risk_manager(risk_cfg)
 
-    logger.info(
-        "Starting injected trader service mode=%s symbols=%s timeframe=%s strategy=%s risk_manager=%s",
-        config.mode,
-        ",".join(config.market_data_symbols) if config.market_data_symbols else "<none>",
-        config.strategy_timeframe,
-        strategy.__class__.__name__,
-        risk_manager.__class__.__name__,
-    )
+        operational_event(
+            'trader.application.starting_injected_trader_service',
+            'Starting injected trader service',
+            level='INFO',
+            fields={
+                'mode': config.mode,
+                'symbols_count': len(config.market_data_symbols),
+                'timeframe': config.strategy_timeframe,
+                'strategy': strategy.__class__.__name__,
+                'risk_manager': risk_manager.__class__.__name__,
+            },
+        )
 
-    service = TraderService(
-        config=config,
-        strategy=strategy,
-        risk_manager=risk_manager,
-        config_snapshot=config_data,
-    )
-    service.run()
+        service = TraderService(
+            config=config,
+            strategy=strategy,
+            risk_manager=risk_manager,
+            config_snapshot=config_data,
+        )
+        service.run()
 
 
 if __name__ == "__main__":

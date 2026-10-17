@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from trader.diagnostics import ReplayAwareLogger
 from typing import Iterable, Mapping
 
 from ..event_store import EventStore
@@ -16,9 +17,6 @@ from .snapshots import (
     build_portfolio_snapshot,
 )
 from .transitions import apply_portfolio_order, apply_portfolio_order_mappings, apply_portfolio_orders
-
-
-logger = ReplayAwareLogger(__name__)
 
 
 __all__ = [
@@ -86,26 +84,51 @@ class Portfolio:
         price_lookup = price_lookup or {}
         orders_list = list(orders)
         if not orders_list:
-            logger.info("Portfolio apply skipped; no orders provided")
+            operational_event(
+                'trader.portfolio.core.portfolio_apply_skipped_no_orders_provided',
+                'Portfolio apply skipped; no orders provided',
+                level='INFO',
+                replay_detail=True,
+            )
             return
-        logger.info("Applying portfolio orders count=%s", len(orders_list))
+        operational_event(
+            'trader.portfolio.core.applying_portfolio_orders',
+            'Applying portfolio orders',
+            level='INFO',
+            fields={
+                'count': len(orders_list),
+            },
+            replay_detail=True,
+        )
         order_application = apply_portfolio_order_mappings(
             PortfolioState(positions=self.positions, cash_balance=self.cash_balance),
             tuple(orders_list),
             price_lookup=price_lookup,
         )
         for portfolio_order in order_application.orders:
-            logger.debug(
-                "Applying order symbol=%s side=%s qty=%s",
-                portfolio_order.symbol,
-                portfolio_order.side,
-                portfolio_order.qty,
+            operational_event(
+                'trader.portfolio.core.applying_order',
+                'Applying order',
+                level='DEBUG',
+                fields={
+                    'symbol': portfolio_order.symbol,
+                    'side': portfolio_order.side,
+                    'qty': portfolio_order.qty,
+                },
+                replay_detail=True,
             )
         result = order_application.application
         self.positions = dict(result.state.positions)
         self.cash_balance = result.state.cash_balance
         for skipped_symbol in result.cash_update_skipped_symbols:
-            logger.warning("Cash update skipped; missing price for order symbol=%s", skipped_symbol)
+            operational_event(
+                'trader.portfolio.core.cash_update_skipped_missing_price_for_order',
+                'Cash update skipped; missing price for order',
+                level='WARNING',
+                fields={
+                    'symbol': skipped_symbol,
+                },
+            )
 
     def snapshot(
         self,

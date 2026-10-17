@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime
-import logging
 from typing import Mapping, Sequence
 
 from ..market_data import MarketDataEvent, MarketDataSource
@@ -15,9 +16,6 @@ from .replay import (
     _normalize_timestamp,
     _select_backtest_bar,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 class BacktestMarketDataSource(MarketDataSource):
@@ -127,33 +125,49 @@ class BacktestMarketDataSource(MarketDataSource):
         if self._as_of_ts is None:
             return
         if selection.warning_kind == "missing_exact":
-            logger.warning(
-                "Backtest exact-bar requirement failed symbol=%s decision_ts=%s; skipping",
-                symbol,
-                self._as_of_ts.isoformat(),
+            operational_event(
+                'trader.backtest.data.backtest_exact_bar_requirement_failed',
+                'Backtest exact-bar requirement failed',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'decision_ts': self._as_of_ts.isoformat(),
+                },
             )
             return
         if selection.warning_kind == "no_prior":
-            logger.warning(
-                "Backtest price misalignment symbol=%s decision_ts=%s latest_ts=<none>; skipping",
-                symbol,
-                self._as_of_ts.isoformat(),
+            operational_event(
+                'trader.backtest.data.backtest_price_misalignment',
+                'Backtest price misalignment',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'decision_ts': self._as_of_ts.isoformat(),
+                },
             )
             return
         if selection.warning_kind == "latest_prior":
-            logger.warning(
-                "Backtest price misalignment symbol=%s decision_ts=%s latest_ts=%s; using latest bar",
-                symbol,
-                self._as_of_ts.isoformat(),
-                selection.latest_ts.isoformat() if selection.latest_ts else "<none>",
+            operational_event(
+                'trader.backtest.data.backtest_price_misalignment',
+                'Backtest price misalignment',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'decision_ts': self._as_of_ts.isoformat(),
+                    'latest_ts': selection.latest_ts.isoformat() if selection.latest_ts else '<none>',
+                },
             )
             return
         if selection.warning_kind == "stale_prior":
-            logger.warning(
-                "Backtest stale-prior bar symbol=%s decision_ts=%s latest_ts=%s; skipping",
-                symbol,
-                self._as_of_ts.isoformat(),
-                selection.latest_ts.isoformat() if selection.latest_ts else "<none>",
+            operational_event(
+                'trader.backtest.data.backtest_stale_prior_bar',
+                'Backtest stale-prior bar',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'decision_ts': self._as_of_ts.isoformat(),
+                    'latest_ts': selection.latest_ts.isoformat() if selection.latest_ts else '<none>',
+                },
             )
 
 

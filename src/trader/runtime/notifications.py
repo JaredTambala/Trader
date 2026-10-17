@@ -7,15 +7,13 @@ no-op behavior when the supplied event store is not backed by Postgres.
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 import json
-import logging
 from typing import Mapping
 
 from ..event_store import EventStore
 from .service_config import resolve_notify_channel
-
-
-logger = logging.getLogger(__name__)
 
 
 def notify_market_data(
@@ -39,11 +37,19 @@ def notify_market_data(
 
     channel_resolution = resolve_notify_channel(channel)
     if not channel_resolution.valid:
-        logger.warning("Invalid notify channel; falling back to market_data")
+        operational_event(
+            'trader.runtime.notifications.invalid_notify_channel_falling_back_to_market_data',
+            'Invalid notify channel; falling back to market_data',
+            level='WARNING',
+        )
     message = json.dumps(payload, default=str)
     try:
         connection.execute("SELECT pg_notify(%s, %s)", [channel_resolution.channel, message])
-    except Exception as exc:  # pragma: no cover - relies on Postgres availability
-        logger.warning("Market data notify failed: %s", exc)
+    except Exception:  # pragma: no cover - relies on Postgres availability
+        operational_event(
+            'trader.runtime.notifications.market_data_notify_failed',
+            'Market data notify failed',
+            level='WARNING',
+        )
         return False
     return True

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 import json
-import logging
 from datetime import datetime, timezone
 from typing import Sequence
 
@@ -12,9 +13,6 @@ from trader.indicators import IndicatorObservation
 from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader, RecentBarRequest, StoredRecentBarReader
 from trader.signals import Bar, Signal
-
-
-logger = logging.getLogger(__name__)
 
 
 def max_window_for_signals(signals: Sequence[Signal]) -> int:
@@ -77,12 +75,15 @@ def compute_signal_map(
                 signal=signal,
                 bars=subset,
             )
-        except Exception as exc:
-            logger.warning(
-                "Signal compute failed signal=%s symbol=%s: %s",
-                signal.name,
-                symbol or "<unknown>",
-                exc,
+        except Exception:
+            operational_event(
+                'trader_standard.bar_signals.signal_compute_failed',
+                'Signal compute failed',
+                level='WARNING',
+                fields={
+                    'signal': signal.name,
+                    'symbol': symbol or '<unknown>',
+                },
             )
     return output
 
@@ -105,12 +106,15 @@ def record_indicator_events(
         return
     try:
         indicators = signal.indicator_values(bars)
-    except Exception as exc:
-        logger.warning(
-            "Indicator values failed signal=%s symbol=%s: %s",
-            signal.name,
-            symbol,
-            exc,
+    except Exception:
+        operational_event(
+            'trader_standard.bar_signals.indicator_values_failed',
+            'Indicator values failed',
+            level='WARNING',
+            fields={
+                'signal': signal.name,
+                'symbol': symbol,
+            },
         )
         return
     indicators = tuple(indicators)

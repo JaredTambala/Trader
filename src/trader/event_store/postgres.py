@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from contextlib import contextmanager
 from typing import Any, Iterator, Mapping, Sequence
 
@@ -94,18 +96,31 @@ class PostgresEventStore(EventStore):
         """
         if psycopg is None:
             raise ImportError("psycopg is required to use PostgresEventStore")
-        if dsn:
-            self._connection = psycopg.connect(dsn)
-        else:
-            self._connection = psycopg.connect(
-                host=host,
-                port=port,
-                dbname=dbname,
-                user=user,
-                password=password,
+        try:
+            if dsn:
+                self._connection = psycopg.connect(dsn)
+            else:
+                self._connection = psycopg.connect(
+                    host=host,
+                    port=port,
+                    dbname=dbname,
+                    user=user,
+                    password=password,
+                )
+            self._connection.autocommit = True
+            self._ensure_schema()
+        except Exception:
+            operational_event(
+                'storage.connection.failed',
+                'Postgres connection or schema initialization failed',
+                level='ERROR',
             )
-        self._connection.autocommit = True
-        self._ensure_schema()
+            raise
+        operational_event(
+            'storage.connection.ready',
+            'Postgres connection and schema ready',
+            level='DEBUG',
+        )
 
     def _ensure_schema(self) -> None:
         """Create and migrate the tables required by current runtime code.
@@ -461,8 +476,22 @@ class PostgresEventStore(EventStore):
         uses psycopg transaction scopes, including savepoints for nested writers,
         and rolls back grouped events on failure.
         """
-        with self._connection.transaction():
-            yield
+        try:
+            with self._connection.transaction():
+                yield
+        except BaseException:
+            operational_event(
+                'storage.transaction.failed',
+                'Postgres transaction scope failed',
+                level='ERROR',
+            )
+            raise
+        else:
+            operational_event(
+                'storage.transaction.completed',
+                'Postgres transaction scope completed',
+                level='DEBUG',
+            )
 
     def connection(self) -> Any:
         """Expose the raw Postgres connection for bounded read/query helpers.

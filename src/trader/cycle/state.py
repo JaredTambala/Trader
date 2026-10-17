@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime
-import logging
 from typing import Mapping, Sequence
 
 from ..config import Config
@@ -16,9 +17,6 @@ from .market_data import (
 )
 from .order_state import _dedupe_latest_order_event_rows, _latest_order_events_query
 from .readiness import _normalize_timestamp
-
-
-logger = logging.getLogger(__name__)
 
 
 def _load_latest_order_events(event_store: EventStore) -> Sequence[Mapping[str, object]]:
@@ -34,8 +32,12 @@ def _load_latest_order_events(event_store: EventStore) -> Sequence[Mapping[str, 
                 rows = cursor.fetchall()
         else:
             rows = connection.execute(query).fetchall()
-    except Exception as exc:
-        logger.warning("Risk context order query failed: %s", exc)
+    except Exception:
+        operational_event(
+            'trader.cycle.state.risk_context_order_query_failed',
+            'Risk context order query failed',
+            level='WARNING',
+        )
         return []
     return _dedupe_latest_order_event_rows(rows or [])
 
@@ -53,8 +55,12 @@ def _load_halt_flag(event_store: EventStore) -> bool:
                 row = cursor.fetchone()
         else:
             row = connection.execute(query).fetchone()
-    except Exception as exc:
-        logger.warning("Risk context halt query failed: %s", exc)
+    except Exception:
+        operational_event(
+            'trader.cycle.state.risk_context_halt_query_failed',
+            'Risk context halt query failed',
+            level='WARNING',
+        )
         return False
     if not row:
         return False
@@ -69,7 +75,11 @@ def _load_recent_market_data(
 ) -> Sequence[MarketDataEvent]:
     """Load the most recent stored bar for each configured symbol."""
     if not config.market_data_symbols:
-        logger.warning("No symbols configured for market data lookup")
+        operational_event(
+            'trader.cycle.state.no_symbols_configured_for_market_data_lookup',
+            'No symbols configured for market data lookup',
+            level='WARNING',
+        )
         return []
 
     asset_class = config.market_data_asset_class.lower()
@@ -77,7 +87,11 @@ def _load_recent_market_data(
     timeframe = config.strategy_timeframe
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None:
-        logger.warning("Market data lookup skipped; event store has no connection")
+        operational_event(
+            'trader.cycle.state.market_data_lookup_skipped_event_store_has_no_connection',
+            'Market data lookup skipped; event store has no connection',
+            level='WARNING',
+        )
         return []
 
     if as_of_ts is not None:
@@ -99,8 +113,20 @@ def _load_recent_market_data(
                     continue
                 events.append(_row_to_market_event(asset_class, symbol.upper(), timeframe, row))
     else:
-        logger.warning("Market data lookup skipped; unsupported connection type")
-    logger.info("Loaded recent market data from event store count=%s", len(events))
+        operational_event(
+            'trader.cycle.state.market_data_lookup_skipped_unsupported_connection_type',
+            'Market data lookup skipped; unsupported connection type',
+            level='WARNING',
+        )
+    operational_event(
+        'trader.cycle.state.loaded_recent_market_data_from_event_store',
+        'Loaded recent market data from event store',
+        level='INFO',
+        fields={
+            'count': len(events),
+        },
+        replay_detail=True,
+    )
     return events
 
 

@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-import logging
 from typing import Mapping, Sequence
 
 from trader.event_store import EventStore
 from trader.portfolio import Portfolio
 from trader.strategies import Strategy
 from trader.strategy_metadata import StrategyInfo
-
-
-logger = logging.getLogger(__name__)
 
 
 class ToggleUnitStrategy(Strategy):
@@ -88,6 +84,4 @@ class ToggleUnitStrategy(Strategy):
                         "order_type": "market",
                     }
                 )
-        if orders:
-            logger.info("ToggleUnitStrategy emitted orders count=%s", len(orders))
         return orders

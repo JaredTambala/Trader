@@ -7,7 +7,6 @@ Guarantees: The pipeline respects deterministic identity and fail-closed control
 Non-goals: Postgres behavior, live provider calls, service-loop scheduling, reconciliation, or strategy quality.
 """
 
-import logging
 from datetime import datetime, timedelta, timezone
 
 from trader.cycle import run_cycle
@@ -234,7 +233,7 @@ class CountingBroker:
         return []
 
 
-def test_run_cycle_logs_risk_rejections(tmp_path, caplog) -> None:
+def test_run_cycle_logs_risk_rejections(tmp_path, capsys, monkeypatch) -> None:
     """Attribute a rejected order to its risk manager and explicit reason."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     now = datetime.now(timezone.utc)
@@ -255,7 +254,7 @@ def test_run_cycle_logs_risk_rejections(tmp_path, caplog) -> None:
             "created_at": now,
         },
     )
-    caplog.set_level(logging.INFO)
+    monkeypatch.setenv("TRADER_LOG_FORMAT", "json")
 
     run_cycle(
         event_store=store,
@@ -319,10 +318,12 @@ def test_run_cycle_logs_risk_rejections(tmp_path, caplog) -> None:
         portfolio=Portfolio.from_event_store(store, asof_ts=now),
     )
 
-    assert (
-        "reason=open_buy_order_exists manager=OpenBuyOrderLimitRiskManager"
-        in caplog.text
-    )
+    import json
+    events = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    rejected = [event for event in events if event['fields'].get('status') == 'rejected']
+    assert any(event['fields'].get('reason') == 'open_buy_order_exists'
+               and event['fields'].get('manager') == 'OpenBuyOrderLimitRiskManager'
+               for event in rejected)
 
 
 def test_run_cycle_global_halt_skips_strategy_and_broker(tmp_path) -> None:

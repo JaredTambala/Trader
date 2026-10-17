@@ -302,7 +302,7 @@ Human text and JSON lines render the same envelope. Both escape control characte
 text quotes message/fields and retains identifiers. Production output is stderr. CLI stdout remains result-only and
 MCP stdout remains protocol-only. Embedded callers may supply their own stream. No library import configures logging.
 Application composition constructs one emitter and passes it to producers; there are no global handlers to duplicate.
-Python module loggers remain in unmigrated producers; do not redirect arbitrary existing text through the safe emitter.
+Core runtime/broker/cycle/storage and optional inference producers now emit explicit safe projections; do not redirect arbitrary third-party text through the safe emitter.
 
 Settings precedence is explicit application/CLI arguments, then `TRADER_LOG_LEVEL` / `TRADER_LOG_FORMAT`, then INFO /
 human. Levels are DEBUG, INFO, WARNING, ERROR, CRITICAL; formats are human and json. Invalid settings fail at startup.

@@ -209,7 +209,7 @@ For order-level diagnosis, expect explicit logs for:
 
 ## Verification
 
-- Trader service logs show `Trader service start` and `Cycle start`.
+- Trader service logs retain `Trader service start` and `Cycle start` as static messages in the shared envelope.
 - Backfill/stream logs show `Market data ...` entries and (for Postgres) `NOTIFY` events.
 - Event store tables populate: `stock_bar_events`/`crypto_bar_events`, `signal_events`, `position_snapshots`.
 
@@ -224,8 +224,9 @@ For order-level diagnosis, expect explicit logs for:
 
 The [backend runtime logging contract](../../../docs/system_architecture.md#backend-runtime-logging-contract)
 defines shared levels, correlation, human/JSON output and safe field rules. Backtests now emit that narrative by
-default, preserving start, assumptions, decision and result semantics. Other service scripts still use their
-documented `logging.level`/`LOG_LEVEL` setup and agents/MCP retain their current package settings until migration.
+default, preserving start, assumptions, decision and result semantics. Service/operator examples now use the same
+application-owned sink. Explicit YAML `logging.level` overrides `TRADER_LOG_LEVEL`; `TRADER_LOG_FORMAT` selects
+human or JSON stderr. Legacy `LOG_LEVEL` and package-specific agent/MCP log settings are removed.
 Research admission, execution, persistence and reopen use the same envelope; see the
 [research runtime narrative](../../trader_research/docs/experiments.md#runtime-research-narrative).
 Managed workers also emit host lifecycle and bounded awaiting-reply events under the same operation and attempt IDs. Persisted event-store evidence
@@ -234,10 +235,42 @@ is separate from diagnostic logs; `logging.persist` controls retained records, n
 Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).
 Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
 select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
-application-owned sink. Other backend producer migrations remain separate.
+application-owned sink. Runtime, broker, ordinary-cycle and optional inference diagnostics share the same format.
 
 Market-data entrypoints now use the [common data diagnostics](market_data.md#follow-data-acquisition-and-readiness-at-runtime).
 Choose `--log-format json` for machine-readable stderr and `--log-level DEBUG` for bounded-operation bar detail;
 CLI options override YAML logging settings, which override `TRADER_LOG_*`. Streaming/replay INFO output reports
 batch/progress summaries rather than every bar. The data commands no longer configure global stdlib handlers or
 read legacy `LOG_LEVEL`. JSON results stay on stdout; failed command execution exits nonzero with safe diagnostics.
+
+
+### Operational services, storage and optional inference
+
+`trader.operational.operational_logging` scopes an application-owned `RuntimeLogger`; embedded callers can inject a
+stream, while standalone producers lazily resolve shared defaults. Scope restores on failure. Service runs bind run
+identity, ordinary cycles bind run/cycle identity, and metrics threads explicitly carry their parent sink and context.
+Root operator commands retain their existing stdout reports, exit codes and authority. These diagnostics do not retry,
+clear halts, change reconciliation policy, or submit additional orders.
+
+Useful lifecycle, recovery counts, broker/order outcomes, missing-price and stale-input warnings, portfolio counts and
+cash, risk manager/rejection codes, and metrics remain visible. Exception prose, notification payloads and account
+payload dumps are excluded. `trader_standard` normal strategy/order narration is owned by host decision events;
+existing input/indicator failure warnings remain safe projections. Pure numerical kernels remain unchanged.
+Metrics persist every sample; INFO sampling observations are limited to one per five seconds and final suppressed
+sample count. DEBUG exposes individual samples. Replay suppresses routine adapter narration already covered by host
+strategy/risk/execution events; warnings and failures remain observable.
+
+A snapshot or session finish **submitted** to an event-store API is not a durable receipt when buffering is enabled.
+`storage.transaction.completed` means the SQL scope exited; nested savepoints do not claim an outer commit.
+`storage.batch.completed` follows successful write-scope exit and records only batch count. Background batches can
+contain multiple runs and have a batch operation identity, rather than attributing all rows to one run. A failing
+background writer retains stop-on-failure behavior and emits a safe terminal event; no retry or persistence guarantee
+has been added. Explicit flush still propagates its failure.
+
+The optional MLflow adapter reports pinned-model loading and failure at INFO/ERROR, individual inference at DEBUG,
+and returned error/timeout at WARNING, with run/cycle identity, row count and latency. Model/connection URIs, input
+frames and provider exception prose are absent. Existing prediction batches and parity decisions remain authoritative.
+
+Executable verification: `tests/trader/runtime/test_operational_diagnostics.py`,
+`tests/trader/cycle/test_pipeline.py`, `tests/trader_mlflow/inference/test_pyfunc_runtime_diagnostics.py`, and existing
+broker/recovery/storage suites. All use local simulations or controlled storage; none submit live broker orders.

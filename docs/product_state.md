@@ -1420,3 +1420,10 @@ trajectories and optional MLflow projections remain intact. Per-call diagnostic 
 calls to MCP dispatch and research outcomes across a real stdio process; bounded failure/concurrency checks preserve
 protocol stdout and authority boundaries. This is operational evidence, not model or E1–E8 scientific qualification;
 the integrated runtime logging qualification gate remains outstanding.
+
+
+Remaining core operational producers now share backend diagnostics: ordinary service/cycle/broker recovery,
+metrics, event-store write scopes, operator examples and optional MLflow loading/inference. Existing control and
+persistence semantics are preserved, with safe failure projections and explicit distinctions between submitted records
+and transaction-scope completion. Maintained strategies use host decision narration. This supports diagnosis across
+E1–E8; the assembled runtime qualification gate and scientific experiment acceptance remain separate.

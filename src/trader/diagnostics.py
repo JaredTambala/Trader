@@ -8,7 +8,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
-import logging
 import re
 from time import monotonic
 from typing import Iterator, Mapping
@@ -120,24 +119,7 @@ def progress(processed: int, total: int, timestamp: datetime, *, final: bool = F
              suppressed_details=state.counts["suppressed_details"])
 
 
-class ReplayAwareLogger:
-    """Preserve existing module logs outside replay without global level mutation.
-
-    Migrated replay producers emit structured facts. Their old INFO messages stay
-    available to ordinary cycles; incidental replay detail is counted, not emitted
-    twice or interpolated into unsafe free-text structured fields. Warnings and
-    errors remain on their existing logger until their owning producer migration.
-    """
-    def __init__(self, name: str) -> None:
-        self._logger = logging.getLogger(name)
-
-    def info(self, message, *args, **kwargs) -> None:
-        """Keep non-replay INFO output; count replaced replay detail."""
-        state = _CURRENT.get()
-        if state is None:
-            self._logger.info(message, *args, **kwargs)
-        else:
-            state.counts["suppressed_details"] += 1
-
-    def __getattr__(self, name):
-        return getattr(self._logger, name)
+def replay_logger() -> RuntimeLogger | None:
+    """Return the active replay sink to imperative diagnostic producers."""
+    state = _CURRENT.get()
+    return state.logger if state is not None else None

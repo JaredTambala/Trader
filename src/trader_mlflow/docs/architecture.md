@@ -28,3 +28,9 @@ Tests under `tests/trader_mlflow/inference/` protect only the adapter's use of c
 must not import `trader_research`. A parity test that creates a research deployment manifest and validates it through a
 real local MLflow model belongs under `tests/cross_package/workflows/`: it proves the composition seam while preserving
 the package's one-way dependency on `trader`.
+
+
+Imperative loading/inference methods project diagnostics through the core operational shell and common renderer.
+Normalization/calculation helpers remain free of new logging side effects. No tracing backend is required and no
+training or governance responsibility moves into this adapter. Third-party MLflow internal logging is outside this
+producer contract; Trader never forwards its raw records into the safe envelope.

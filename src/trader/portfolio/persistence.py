@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-import logging
 from typing import Protocol, Sequence
 from uuid import uuid4
 
@@ -13,7 +12,6 @@ from .reconstruction import position_from_snapshot_row
 from .snapshots import PositionSnapshotInput, build_portfolio_snapshot_events, latest_portfolio_snapshot_query_plan
 
 
-logger = logging.getLogger(__name__)
 
 
 class PortfolioSnapshotInput(Protocol):
