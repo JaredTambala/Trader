@@ -356,9 +356,44 @@ agent/MCP console renderers and package-specific settings have now been removed 
 events and trace projections remain domain contracts; their console projection uses the shared scalar envelope.
 Per-call MCP metadata carries bounded diagnostic IDs independently of tool schemas and execution authority.
 
+### Qualification evidence and exemptions
+
+The executable gate combines independently retained evidence with actual rendered output:
+
+| Requirement | Executable owner / independent oracle |
+| --- | --- |
+| Public author/admit/run/edit/reuse/reopen, human and JSON | `tests/cross_package/workflows/test_python_research_journey_postgres.py`: real Bubblewrap workers, Postgres receipts, fill arithmetic and fresh-process reopen |
+| Per-symbol and complete-basket fills, rejection, missing open, rollback, two concurrent runs | `tests/cross_package/qualification/test_observable_research_postgres.py`: fresh Postgres connections compared with emitted fill quantities/prices/fees |
+| Worker timeout, cancellation, crash, output/memory limits, secret exclusion | `tests/trader_research/experiments/test_worker_diagnostics_linux.py`: actual processes and terminal failure receipts |
+| Missing data and retained exclusion counts | `tests/trader_research/data/test_research_data_diagnostics.py`: actual coverage/quality service results |
+| Sink failure and scoped context | Core replay, worker, research and `tests/cross_package/boundaries/test_runtime_logging.py` |
+| Console heartbeat, terminal-write failures and MCP stdout | Console diagnostic suites and `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py` |
+| 100,000 decisions, bounded output, three alternating timing pairs | `tests/cross_package/qualification/test_observable_research_scale.py`, explicitly enabled by `TRADER_QUALIFY_LOG_SCALE=1` |
+
+The scale test uses synthetic immutable bars and a no-op store to isolate runner/logging cost. It does not measure
+Postgres throughput or claim historical-data suitability. It retains actual JSON lines, elapsed and measured sink
+write/flush times, and median INFO-versus-CRITICAL overhead. CRITICAL is the documented disabled ordinary-diagnostics
+baseline; both paths retain instrumentation and perform identical decisions. The 5% budget includes formatting and
+excludes measured sink I/O. In-memory sink cost is reported separately and does not predict production filesystem
+latency. Run timing qualification without competing workloads when interpreting a marginal result.
+
+The recorded Linux/Python 3.12 qualification executed three alternating pairs of 100,000 decisions.
+Median execution excluding measured sink I/O was 47.432 seconds at CRITICAL and 47.516 seconds at INFO
+(0.18% overhead, within the 5% budget); INFO emitted 18–21 lines per run with identical no-trade/account outcomes.
+The first attempt alongside other verification workloads measured 13.5% and was rejected. Both attempts are retained
+in local qualification evidence; the passing timing run had no competing qualification jobs. This is an engineering
+measurement on the development host, not a production latency guarantee. Re-run it when changing hot-path diagnostics.
+
+All Trader-owned inventoried producers use the shared emitter. The MCP SDK's standard-library handler is an explicit
+adapter projecting only a static transport-failure event; it is not a competing renderer. Uvicorn application
+composition similarly installs the safe Console handler and disables duplicate access logging. Optional MLflow, HTTP/network
+libraries, Python warnings and caller-rendered exception tracebacks are third-party/caller output, not Trader-owned
+structured events. Their text is neither imported into safe diagnostic fields nor evidence that a run committed.
+Library exceptions keep their existing API contracts; this standard does not install global exception hooks.
+
 ### Shared emitter usage
 
-The shared primitive is implemented; existing producers still require migration. Application composition creates
+The shared primitive and inventoried producer migrations are implemented. Application composition creates
 `RuntimeLogger` once and passes it to host-owned adapters. `resolve_config` is the only environment-reading function;
 constructors use explicit defaults. `emit` returns False on rejected data or failed delivery, with a one-time safe
 fallback and inspectable `failure_count`. Use producer-owned static messages and explicit safe field allowlists.

@@ -58,6 +58,7 @@ trader_console_api = ["README.md", "docs/*.md", "docs/*.ipynb"]
 "trader_standard.indicators" = ["cpp/*.cpp.template", "bindings/*.json"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
 markers = [

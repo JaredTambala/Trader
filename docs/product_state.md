@@ -1374,56 +1374,32 @@ study-bound backtests reject changed code/scope/cost/date choices and require qu
 custom-Python run and fresh-process PostgreSQL reopen verify this path. The Console's exploratory form is unchanged;
 study-wide trial accounting, single-use final evaluation, fitting/scoring and scientific E1 acceptance remain outstanding.
 
-## Backend diagnostic logging foundation
+## Backend runtime diagnostics
 
-The common [runtime logging contract](system_architecture.md#backend-runtime-logging-contract) and dependency-free
-`trader_logging` emitter provide bounded human/JSON events, scoped correlation and safe delivery failure handling.
-Core backtest execution now uses this foundation for lifecycle, strategy proposals, ordered risk outcomes, pending
-recorded-open execution, committed basket/account outcomes and retained summaries. Concurrent replays use scoped
-verbosity rather than global logger levels. Useful summary semantics are preserved, with bounded DEBUG detail.
-Other backend producer migrations and the integrated observable-execution gate
-remain required before claiming consistent live research diagnostics across the backend.
+All inventoried Trader-owned backend producers use the common
+[runtime logging contract](system_architecture.md#backend-runtime-logging-contract) and dependency-free
+`trader_logging` emitter: human/JSON stderr, bounded fields, scoped identities and safe sink failure handling.
+Public Python journey and frozen-study commands preserve JSON-only stdout; MCP preserves protocol-only stdout.
 
+Core replay describes strategy proposals, ordered risk outcomes, recorded-open eligibility, committed fills/baskets
+and account summaries. No-trade progress is aggregated without inventing custom strategy intent. Research services
+describe revision admission, input resolution, execution, canonical persistence, reuse and reopen. A completed replay
+does not by itself mean a research result was saved. Managed workers add launch/readiness, pinned limits, bounded
+waiting and safe terminal causes; waiting establishes process presence rather than scientific progress.
 
-The public custom-Python revision, backtest execution and reopen services now emit structured lifecycle diagnostics:
-revision admission, specification/snapshot resolution, runtime construction, replay, reuse and canonical persistence.
-The Python journey and frozen-study commands accept common logging flags and preserve JSON stdout. Core progress
-shares the application sink and operation ID and reports elapsed time, historical decision timestamp and no-trade
-counts. This improves observability for every E1–E8 research run; remaining producer migrations
-and the integrated observability gate remain outstanding. It does not establish scientific acceptance of an experiment.
+Data diagnostics preserve stock/crypto loading, streaming/replay, stored coverage and retained equity exclusions.
+Console request/job/attempt/run correlation preserves persisted heartbeat and job status. Agent/MCP rendering shares
+the common settings while preserving typed events, trajectories, tool contracts and optional MLflow projections.
+Ordinary runtime/cycle/broker recovery, metrics, storage scope outcomes, operator adapters and optional inference
+also conform. Maintained strategies use host decision narration; useful existing warnings and outcomes remain.
 
+The [qualification matrix](system_architecture.md#qualification-evidence-and-exemptions) identifies executable
+oracles for both renderers, actual isolated workers and Postgres reopening, per-symbol/basket execution, rollback,
+concurrency, sink/secret/stdout behavior and repeated 100,000-decision scale measurements. Third-party/framework
+adapter boundaries and performance-measurement limitations are explicit there. The integrated observable-execution gate has passed against actual isolated workers, both documented journey
+renderers, fresh Postgres reads and the full non-Postgres regression. Repeated 100,000-decision runs measured 0.18%
+median logging overhead excluding measured sink I/O, below the 5% budget, with 18–21 INFO lines per run.
+Research development can resume; scientific acceptance remains separate.
 
-Managed Python workers now expose host-owned launch/readiness, pinned budgets, DEBUG call boundaries, bounded INFO
-waiting and classified terminal outcomes under parent operation and worker attempt IDs. Cancellation and lifetime
-watchdog logs preserve correlation across threads. Raw worker output/source never enters these diagnostics; protocol,
-namespace isolation and execution limits are unchanged. Waiting reports process presence without claiming useful
-computation or scientific progress. Remaining backend producer migrations and the integrated qualification gate are
-still required before resuming E1–E8 experiment development.
-
-Market-data and research Data diagnostics now use the common envelope for provider requests, accepted/excluded
-rows, stored coverage, journal reuse and retained session/eligibility findings. Stock/crypto streaming and replay
-retain DEBUG detail with bounded INFO progress; raw bar dumps and credential-bearing exception logs are removed.
-Data command JSON stdout is preserved. E1–E8 can distinguish input limitations from model outcomes, including
-E3 observation exclusions without trades. Remaining backend migrations and the integrated logging qualification
-gate still precede resuming experiment development.
-
-Console API lifecycle and request completion, command admission and worker claim/progress/terminal diagnostics now
-use the common envelope. Server-generated request IDs link to persisted job IDs; worker attempt/run IDs continue
-through producer threads into core/research logs. Heartbeat writes and durable UI progress are unchanged, while
-INFO renewal observations are bounded. Failed terminal writes cannot produce success logs, and task cancellation
-does not falsely establish producer termination. This extends E1–E8 operational explainability to existing Console
-journeys; it adds neither new research authoring nor a UI log viewer. Remaining producer migrations and the integrated
-logging gate are still required.
-
-Agent and MCP stderr now use the common backend envelope and settings. Typed agent semantic events, retained
-trajectories and optional MLflow projections remain intact. Per-call diagnostic metadata joins admitted agent tool
-calls to MCP dispatch and research outcomes across a real stdio process; bounded failure/concurrency checks preserve
-protocol stdout and authority boundaries. This is operational evidence, not model or E1–E8 scientific qualification;
-the integrated runtime logging qualification gate remains outstanding.
-
-
-Remaining core operational producers now share backend diagnostics: ordinary service/cycle/broker recovery,
-metrics, event-store write scopes, operator examples and optional MLflow loading/inference. Existing control and
-persistence semantics are preserved, with safe failure projections and explicit distinctions between submitted records
-and transaction-scope completion. Maintained strategies use host decision narration. This supports diagnosis across
-E1–E8; the assembled runtime qualification gate and scientific experiment acceptance remain separate.
+This block makes E1–E8 execution inspectable and teachable. It does not qualify an E1 estimator, historical cohort,
+out-of-sample robustness, profitability or scientific programme acceptance, nor add a UI log viewer.

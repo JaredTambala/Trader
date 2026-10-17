@@ -4,6 +4,9 @@ This document defines the permanent ownership model for Trader's source and test
 communicates ownership; test level, execution cost, and external-service requirements are expressed separately through
 module narratives, fixtures, and pytest markers.
 
+Default pytest discovery is restricted to `tests/`; retained qualification artifacts and local scripts are not test
+modules. Diagnostic test module basenames remain unique under the default import mode.
+
 The repository completed its transition from 147 flat test modules containing 908 test functions. The flat layout and
 its migration registers no longer exist. The final architecture is enforced directly from the checked-out tree.
 

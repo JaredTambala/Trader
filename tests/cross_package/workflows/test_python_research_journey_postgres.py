@@ -12,6 +12,7 @@ Non-goals: Scientific E1 efficacy, provider data suitability or browser authorin
 import json
 import io
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -31,17 +32,37 @@ from trader_research.foundation.artifacts import ResearchArtifactStoreError
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 
 
+def _rendered_records(text, log_format):
+    """Decode either renderer so the same semantic oracle qualifies both."""
+    if log_format == "json":
+        return [json.loads(line) for line in text.splitlines()]
+    rows = []
+    for line in text.splitlines():
+        match = re.fullmatch(
+            r"(\S+) (\S+) (\S+) (\S+) message=(.*?) schema_version=1 correlation=(.*?) fields=(.*)",
+            line,
+        )
+        assert match, line
+        timestamp, level, component, event, message, correlation, fields = match.groups()
+        rows.append({"timestamp": timestamp, "level": level, "component": component,
+                     "event": event, "message": json.loads(message),
+                     "correlation": json.loads(correlation), "fields": json.loads(fields)})
+    return rows
+
+
 @pytest.mark.postgres
-def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monkeypatch):
+@pytest.mark.parametrize("log_format", ["human", "json"])
+def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monkeypatch, log_format):
     """Actual fills match independent price/fee arithmetic across edits and fresh trials."""
     dsn = make_conninfo(**postgres_settings)
     path = tmp_path / "receipt.json"
     process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--output", str(path),
-        "--log-format", "json"], env={**os.environ, "TRADER_RESEARCH_DSN": dsn},
+        "--log-format", log_format], env={**os.environ, "TRADER_RESEARCH_DSN": dsn},
         capture_output=True, text=True, timeout=240, check=True, cwd=Path(__file__).resolve().parents[3])
     receipt = json.loads(path.read_text())
     stdout = json.loads(process.stdout)
-    logs = [json.loads(line) for line in process.stderr.splitlines()]
+    logs = _rendered_records(process.stderr, log_format)
+    (tmp_path / "journey.stderr").write_text(process.stderr)
     assert stdout["schema"] == receipt["schema"]
     try:
         names = [row["event"] for row in logs]
@@ -111,6 +132,7 @@ def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monk
                         failed = run_backtest_specification(**arguments, run_id=receipt["schema"] + "_save_failure")
                     assert not failed.ok
                     assert failed.errors[0]["code"] == "backtest_run_persistence_failed"
+                (tmp_path / "reuse-and-persistence-failure.jsonl").write_text(stream.getvalue())
                 evidence = [json.loads(line) for line in stream.getvalue().splitlines()]
                 names = [row["event"] for row in evidence]
                 assert names.count("research.run_reused") == 1
@@ -125,11 +147,12 @@ def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monk
             store.close()
         path = tmp_path / "receipt.json"
         path.write_text(json.dumps(receipt))
-        process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--reopen", str(path), "--log-format", "json"],
+        process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--reopen", str(path), "--log-format", log_format],
             env={**os.environ, "TRADER_RESEARCH_DSN": dsn}, capture_output=True, text=True,
             timeout=60, check=True, cwd=Path(__file__).resolve().parents[3])
         reopened = json.loads(process.stdout)
-        reopen_logs = [json.loads(line) for line in process.stderr.splitlines()]
+        reopen_logs = _rendered_records(process.stderr, log_format)
+        (tmp_path / "reopen.stderr").write_text(process.stderr)
         assert sum(row["event"] == "research.reopen.completed" for row in reopen_logs) == 4
         assert not any(row["event"] == "backtest.started" for row in reopen_logs)
         assert reopened["status"] == "reopened"

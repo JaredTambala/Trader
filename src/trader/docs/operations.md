@@ -274,3 +274,13 @@ frames and provider exception prose are absent. Existing prediction batches and 
 Executable verification: `tests/trader/runtime/test_operational_diagnostics.py`,
 `tests/trader/cycle/test_pipeline.py`, `tests/trader_mlflow/inference/test_pyfunc_runtime_diagnostics.py`, and existing
 broker/recovery/storage suites. All use local simulations or controlled storage; none submit live broker orders.
+
+### Checking the assembled diagnostic journey
+
+The [qualification matrix](../../../docs/system_architecture.md#qualification-evidence-and-exemptions) links each
+observable claim to its executable oracle. Human and JSON output are checked against the same retained Python
+journey, not against independently invented expected log strings. Per-symbol and basket fills are matched to fresh
+Postgres reads; rollback must produce no committed-fill claims. The explicit scale qualification compares three
+alternating INFO/CRITICAL pairs of 100,000 decisions, preserving counts and reporting sink time separately.
+The opt-in timing check is outside ordinary quick tests; its flag and evidence semantics are documented in the matrix.
+Always distinguish lifecycle diagnostics from durable results, and worker waiting from scientific progress.

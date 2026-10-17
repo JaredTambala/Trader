@@ -240,3 +240,23 @@ def test_initialization_interruption_reaps_worker_before_terminal_log(monkeypatc
     assert captured[0]._closed
     assert [r['event'] for r in logs(stream)][-2:] == ['worker.exited', 'worker.failed']
     assert 'private-initialization-canary' not in stream.getvalue()
+
+
+def test_initialization_timeout_matches_pinned_failure_receipt():
+    """A deliberately short startup budget remains enforced and never claims readiness."""
+    stream = io.StringIO()
+    source = SOURCE.replace("return Idea()", "while True: pass")
+    implementation = _implementation(source, {"request_timeout_seconds": 1})
+    with research_logging(RuntimeLogger("test", LogConfig("INFO", "json"), stream)):
+        with pytest.raises(ManagedExecutionError) as error:
+            ManagedProcess(implementation.to_dict(), ARGUMENTS)
+    failure = error.value.failure
+    assert failure.code == "request_timeout"
+    assert failure.operation == "initialize" and failure.request_index == 1
+    assert failure.exit_code is not None
+    events = logs(stream)
+    assert "worker.ready" not in {event["event"] for event in events}
+    terminal = next(event for event in events if event["event"] == "worker.failed")
+    assert terminal["correlation"]["attempt_id"] == failure.attempt_id
+    assert terminal["fields"]["exit_code"] == failure.exit_code
+    assert next(event for event in events if event["event"] == "worker.budgets")["fields"]["request_timeout_seconds"] == 1

@@ -59,7 +59,9 @@ def test_failures_are_terminal_bounded_and_never_retried(body, code):
     """Real loop, allocation, flood, exception and worker loss retain one failed attempt."""
     source = SOURCE.replace("self.calls += 1", body)
     # Deliberately below AST admission: these tests qualify supervision itself.
-    worker = ManagedProcess(_implementation(source, {"request_timeout_seconds": 2}).to_dict(), ARGUMENTS)
+    # This oracle targets callback failures, so permit cold imports before request 2.
+    # The separate initialization-timeout diagnostic test pins a short startup budget.
+    worker = ManagedProcess(_implementation(source, {"request_timeout_seconds": 10}).to_dict(), ARGUMENTS)
     try:
         with pytest.raises(ManagedExecutionError) as error:
             _decide(worker)
@@ -70,6 +72,7 @@ def test_failures_are_terminal_bounded_and_never_retried(body, code):
             assert "fit step" in failure.diagnostics
         assert failure.request_index == 2
         assert failure.operation == "decide"
+        assert worker.limits.request_timeout_seconds == 10
         assert len(failure.message) <= 1024 and len(failure.diagnostics) <= 2048
         assert worker._process.poll() is not None
         with pytest.raises(ManagedExecutionError) as repeated:
@@ -131,9 +134,11 @@ def test_cancel_reaps_descendants_even_after_new_session():
 
 def test_total_wall_budget_expires_idle_worker():
     """Lifetime supervision operates even when the host makes no further requests."""
-    worker = ManagedProcess(_implementation(bounds={"wall_time_seconds": 3}).to_dict(), ARGUMENTS)
+    # Permit cold initialization; this oracle targets expiry after readiness.
+    worker = ManagedProcess(_implementation(bounds={"wall_time_seconds": 10}).to_dict(), ARGUMENTS)
     try:
-        deadline = time.monotonic() + 5
+        assert worker.limits.wall_time_seconds == 10
+        deadline = time.monotonic() + 12
         while worker.failure is None and time.monotonic() < deadline:
             time.sleep(0.02)
         assert worker.failure is not None

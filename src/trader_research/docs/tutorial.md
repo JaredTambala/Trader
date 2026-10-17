@@ -401,6 +401,25 @@ A no-entry run reports no-trade counts without inventing a reason the strategy d
 `research.reopen.completed` and artifact references, with no new backtest start. See the
 [runtime narrative reference](experiments.md#runtime-research-narrative) for failure and reuse semantics.
 
+Read the journey as a sequence of claims with different authority:
+
+| What you want to know | Observation | What to check before interpreting results |
+| --- | --- | --- |
+| Was my revision accepted? | Admission rejection/acceptance and worker lifecycle | The retained revision validation, including the supplied behavioral expectations |
+| Has execution started or merely waited? | Resolved inputs, replay progress, worker awaiting reply | Waiting proves process presence; the historical decision timestamp shows replay advancement |
+| Why was there no trade? | No-trade counts, risk rejection or missing-open exclusion | The actual decision/risk/execution evidence; no-trade alone does not explain custom strategy intent |
+| Did a proposed trade really fill? | Eligibility followed by committed fill/basket outcome | Persisted fill time, quantity, price, fee and account state |
+| Is the research result saved? | `research.run_persisted` | The canonical result reference; `backtest.completed` alone does not prove research-artifact persistence |
+| Did reopening execute anything? | Reopen/reuse with no new replay start | The original run identity and unchanged retained result |
+
+The same journey is qualified in both human and JSON rendering by
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`. Failure qualification deliberately
+rejects a canonical result save after replay: completed execution must then report research failure, with no
+`research.run_persisted` claim. Separate real-process tests cover timeout/cancellation; the
+[qualification matrix](../../../docs/system_architecture.md#qualification-evidence-and-exemptions)
+names the remaining evidence owners. These checks make execution teachable; they do not supply an E1 estimator or
+replace out-of-sample robustness work.
+
 The first call rejects an incorrect entry expectation, admits a corrected multi-file revision, then executes a base
 trial, a fresh repeat, a no-entry edit and a tighter risk cap. Inspect each receipt's `result.trades`, `equity_curve`
 and run identity. The second call starts a fresh interpreter, resolves admission and canonical runs, and checks their
