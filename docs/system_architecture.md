@@ -263,3 +263,94 @@ terminal handling and daily/matched results. Research owns deterministic label/f
 window value lives in Foundation. The [E1–E8 matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles)
 records bounded PostgreSQL extension qualification. Fitted study producers and Console authoring remain separate;
 no new agent identity or alternate execution engine is required by this path.
+
+## Backend runtime logging contract
+
+All backend applications share the following operational contract. The distribution-level `trader_logging` module
+owns its standard-library-only envelope, rendering, configuration and scoped correlation. It imports no Trader
+package: importing a logger must not load brokers, research services or optional agents. Domain-specific event
+producers remain in their owning packages. This is diagnostic infrastructure, not a new execution or persistence layer.
+The initial contract precedes producer migration; existing logs remain operational until their owning migration.
+
+### Envelope and meaning
+
+Each event has `schema_version=1`, UTC `timestamp` (wall time), uppercase `level`, stable dotted `event`, static
+human-readable `message`, `component`, `correlation`, and `fields`. Correlation accepts operation/attempt, run,
+study/trial, request/job, cycle/decision, order/basket, artifact, session/branch/delegation/call and process identifiers.
+An operation ID identifies an invocation, a run ID identifies retained execution, and an attempt ID identifies a retry;
+these are not interchangeable. Historical `decision_ts` and `fill_ts` belong in fields and never replace wall time.
+Only applicable identifiers are present; generic lifecycle messages need not invent trading identities.
+
+INFO explains started/resolved/progress/completed/reused operations and meaningful outcomes. DEBUG explains individual
+cycles and calls. WARNING means unexpected recoverable degradation, ERROR means a failed operation, CRITICAL means
+process-level failure. Expected rejection/no-trade is an outcome, not automatically a warning. Strategy intent is
+reported only when the strategy supplies admitted diagnostics; otherwise state that no reason was supplied.
+Event families use domain names such as `backtest.started`, `research.completed`, `worker.failed`, `risk.rejected`
+and `execution.filled`. Producers own their exact catalogue and typed field allowlists. Existing agent event names,
+identity semantics and field-level safe projections remain authoritative for agent actions.
+
+Messages are static producer-owned descriptions. Variable values go in explicitly allowlisted scalar fields (null,
+boolean, finite number or bounded text), not interpolated config, source, exception strings or arbitrary object reprs.
+Maximums: 32 fields, 512 characters per value, 256 for the message, 128 per identifier, and 16 KiB encoded event.
+Deny sensitive keys, including credentials, DSNs, tokens, source code, prompts and raw payloads, even when allowlisted.
+This is not a universal secret detector: producers must never designate untrusted free text as safe. Exceptions use
+stable safe error codes and classifications; raw exceptions and worker streams are not forwarded.
+
+### Delivery, context and configuration
+
+Human text and JSON lines render the same envelope. Both escape control characters to prevent forged lines; human
+text quotes message/fields and retains identifiers. Production output is stderr. CLI stdout remains result-only and
+MCP stdout remains protocol-only. Embedded callers may supply their own stream. No library import configures logging.
+Application composition constructs one emitter and passes it to producers; there are no global handlers to duplicate.
+Python module loggers remain in unmigrated producers; do not redirect arbitrary existing text through the safe emitter.
+
+Settings precedence is explicit application/CLI arguments, then `TRADER_LOG_LEVEL` / `TRADER_LOG_FORMAT`, then INFO /
+human. Levels are DEBUG, INFO, WARNING, ERROR, CRITICAL; formats are human and json. Invalid settings fail at startup.
+Existing YAML `logging.level` is passed as an explicit argument by migrated applications. `LOG_LEVEL`,
+`TRADER_AGENTS_LOG_*` and `TRADER_MCP_LOG_*` are removed with their callers, tests and examples in producer migrations;
+the shared resolver does not silently translate them. Domain settings such as MCP server role are retained.
+
+Context is scoped with ContextVar and restored on exit, including exceptions. Async child tasks inherit a snapshot;
+thread pools must explicitly capture and bind context. Process boundaries pass an allowlisted plain-data snapshot and
+replace inherited context on receipt; child processes do not get credentials or arbitrary environment values. No
+cross-process total event order is claimed. Link causal outcomes by IDs rather than sorting concurrent wall clocks.
+No operation may change global logger levels to silence another operation. Backtest global suppression is removed
+when the core producer migrates.
+
+Diagnostic emission must not alter trading/research outcomes. Invalid runtime events or sink exceptions return a
+failure indication and trigger at most one fixed safe fallback warning per emitter on the fallback stderr stream.
+Never include the original payload in the fallback. If both sinks fail, increment a locally inspectable failure count;
+no recursion, retries, database writes or exception propagation. Explicit constructor/configuration validation still
+fails early. KeyboardInterrupt/SystemExit are not swallowed. Persistence success is logged only after commit.
+
+### Volume and qualification budgets
+
+Producer migrations emit progress no more than once per five wall seconds per operation plus the final update.
+INFO aggregates repetitive no-trade/cycle outcomes and reports counts, including suppressed detail. Full per-cycle
+DEBUG is explicitly selected for a bounded run/window. Never suppress terminal/failure events as progress. Avoid
+large universe lists: report counts and retained artifact IDs. Define a representative 100,000-decision no-trade run
+for qualification: INFO line count is bounded by elapsed-time progress intervals plus lifecycle/outcome summaries,
+not bar count. Compare disabled versus INFO execution with repeated median timings; the qualification target is
+at most 5% overhead excluding sink I/O, with measured sink costs reported separately. Budget failures require a fix
+or an explicit documented PO decision before the final qualification gate passes.
+
+### Existing producer inventory and migration decisions
+
+| Surface | Existing evidence | Decision |
+| --- | --- | --- |
+| Backtest core/data/portfolio/results | Start, assumptions, empty-input warnings, seeded account, read counts and performance summary; present before consolidation (7370c00) | Keep semantics; convert with run IDs; add causal outcomes; replace global `_cycle_log_suppression` |
+| Cycle adapters/core/pipeline/stream/portfolio/recording/state | Fetch/freshness, halt, cycle completion, portfolio and recording warnings | Keep useful warnings and outcomes; aggregate repetitive INFO; correlate decision and order |
+| Broker core/internal; portfolio core/persistence | Submission, missing price and account messages | Keep outcomes; replace raw payload/exception output with safe fields; emit committed fills after transaction |
+| Market-data domain/ingestion/queries/quality | Provider, backfill, streaming, replay, stored quality and freshness logs | Convert without losing crypto/streaming coverage; use batch counts and bounded progress |
+| Runtime service/metrics/notifications/orders; operator scripts | Lifecycle, recovery, notification and reconciliation messages | Keep operational facts; remove repeated basicConfig only as each entrypoint adopts shared configuration |
+| Maintained strategies/signals | Signal/count/strategy messages | Preserve useful diagnostics through host decision events; remove duplicate narration only after equivalent coverage |
+| Research execution/admission/isolated workers | Silent service phases; captured bounded worker diagnostics; Python journey final receipt | Add host-owned lifecycle and safe diagnostics; never stream raw worker output |
+| Console API/job workers | HTTP server output, persisted heartbeat/progress | Keep persisted status; add request/job/run correlation; prevent framework handler duplicates |
+| Agent observability | Typed versioned events, safe projections, private human/JSON sink and CLI settings | Reuse domain contract; consolidate renderer/settings without copying raw model content |
+| MCP observability | Bounded lifecycle sink, process role, protocol-safe stderr | Preserve protocol separation/role; consolidate envelope/rendering/settings |
+| Optional MLflow | Agent trace projection and model-loading/inference adapters | Preserve trace identities and inference behavior; add safe lifecycle projection; no mandatory MLflow dependency |
+
+No external log-text parser or versioned human-text format was found in the inspected entrypoints/docs. Agent public
+event schemas, CLI final JSON, MCP JSON-RPC and durable records are supported contracts: migration must preserve their
+semantics and verify consumers before removing exports. Shared formatting does not authorise schema breakage. Existing
+renderers are still used, not compatibility shims; they are removed with callers in their dedicated migrations.

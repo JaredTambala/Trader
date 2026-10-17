@@ -219,3 +219,12 @@ For order-level diagnosis, expect explicit logs for:
 - Use user-owned injected wrapper scripts such as `examples/run_injected_trader_service.py` and `examples/run_injected_backtest.py`.
 - API/UI backtest flows are compatibility surfaces, not the primary operations path. They do not yet expose the full
   assumptions and strategy/risk injection surface available through wrapper scripts.
+
+## Structured runtime logging
+
+The [backend runtime logging contract](../../../docs/system_architecture.md#backend-runtime-logging-contract)
+defines shared levels, correlation, human/JSON output and safe field rules. Existing backtest start, assumptions,
+cycle and result logs are retained. The shared primitive does not by itself configure existing entrypoints or fill
+missing research lifecycle events. Until their producer migrations, service scripts still use their documented
+`logging.level`/`LOG_LEVEL` setup and agents/MCP retain their current package settings. Persisted event-store evidence
+is separate from diagnostic logs; `logging.persist` controls retained records, not console verbosity.
