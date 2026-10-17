@@ -331,3 +331,14 @@ Fees and slippage still apply to the chosen raw open. The specification pins the
 passes it to the core pending-order runner. Missing exact opens and zero activity follow core rejection rules;
 no later available price is substituted. A completed run returns its normalized persisted payload, so initial
 and reopened evidence have identical digests even when unavailable metrics become JSON null.
+
+## Session momentum labels
+
+Import `build_session_momentum_labels`, `create_session_momentum_labels` and `load_session_momentum_labels` from
+`trader_research.data`. Build takes `snapshot`, `calendar` and complete `actions`. Create instead takes
+`snapshot_id`, `snapshot_store`, `calendar`, `actions` and `artifact_store`; it returns `series` (the captured payload)
+and `artifact_reference`. Load takes that payload's `series_id` and `artifact_store`, and rejects changed content.
+The [data reference](data.md#session-momentum-association-versus-executable-outcome) defines the three statistical
+variables and distinct executable outcome. Timing and exclusion checks are in
+`tests/trader_research/data/test_session_momentum.py`; actual persisted output and fresh-process reload are checked by
+`tests/trader_research/data/test_session_momentum_postgres.py`.

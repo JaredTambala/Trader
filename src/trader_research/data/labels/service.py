@@ -41,3 +41,38 @@ def load_executable_label_series(*, series_id: str, artifact_store: ResearchArti
             or stable_research_id(EXECUTABLE_LABEL_SERIES, series) != series_id):
         raise ValueError("Retained executable label identity or content differs")
     return payload
+
+
+SESSION_MOMENTUM_LABELS = "session_momentum_labels"
+
+
+def create_session_momentum_labels(*, snapshot_id: str, snapshot_store: PostgresEquitySnapshotStore,
+                                   calendar: ExchangeCalendar, actions: CorporateActionEvidence,
+                                   artifact_store: ResearchArtifactStore) -> dict[str, object]:
+    """Derive and retain separate session association and executable outcomes.
+
+    Reads the named retained raw capture. No model is fitted and no order is
+    submitted; incomplete action evidence fails before an artifact is written.
+    """
+    from .session_momentum import build_session_momentum_labels
+
+    series = build_session_momentum_labels(snapshot=snapshot_store.load(snapshot_id),
+                                           calendar=calendar, actions=actions)
+    series_id = stable_research_id(SESSION_MOMENTUM_LABELS, series)
+    payload = {"artifact_type": SESSION_MOMENTUM_LABELS, "schema_version": "1", "series_id": series_id,
+               "series": series, "status": "captured"}
+    record = artifact_store.save_artifact(
+        artifact_type=SESSION_MOMENTUM_LABELS, artifact_id=series_id, domain_owner=DATA_DOMAIN_OWNER,
+        producer_tool="data_create_session_momentum_labels", payload=payload, status="captured",
+        metadata={"source_snapshot_id": snapshot_id, "action_evidence_id": actions.evidence_id})
+    return {"series": record.payload, "artifact_reference": record.reference().to_dict()}
+
+
+def load_session_momentum_labels(*, series_id: str, artifact_store: ResearchArtifactStore) -> dict[str, object]:
+    """Reload exact variables, clocks and exclusions; reject changed retained content."""
+    payload = dict(artifact_store.load_artifact_record(SESSION_MOMENTUM_LABELS, series_id).payload)
+    series = payload.get("series")
+    if (not isinstance(series, Mapping) or payload.get("series_id") != series_id
+            or stable_research_id(SESSION_MOMENTUM_LABELS, series) != series_id):
+        raise ValueError("Retained session momentum label identity or content differs")
+    return payload

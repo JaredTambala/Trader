@@ -484,3 +484,13 @@ selected. The research execution adapter passes that policy through `ResolvedBac
 pending orders, exact reference selection, costs and account updates. Managed risk JSON replies normalize their
 order clocks at the host boundary before reaching either broker path. A newly executed backtest returns the
 artifact store's normalized payload, matching later canonical reads rather than exposing pre-persistence NaNs.
+
+## Session momentum label composition
+
+`data.labels.session_momentum` owns the pure E1 composition of core minute session grids and action-aware statistical
+returns with the existing executable-label producer. It retains `x`, `z`, and paper `y` as distinct timed variables,
+plus the independently eligible delayed raw-open outcome. The service adapter in `data.labels.service` loads the
+retained source and stores one content-addressed Data-owned artifact. Reload verifies all values, clocks and exclusions.
+No persistence migration, agent identity, MCP registration, or maintained strategy implementation is introduced. Model
+fitting and strategy execution consume this evidence through their own existing boundaries; they must enforce each
+variable's availability and must not substitute the association target for executable account performance.

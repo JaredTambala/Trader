@@ -43,10 +43,12 @@ from .session_grids import create_session_observation_grid, load_session_observa
 from .equity_returns import create_equity_return_series, load_equity_return_series
 from .equity_quality import create_equity_observation_quality, load_equity_observation_quality
 
-from .labels import (ExecutableLabelRequest, build_executable_label_series,
+from .labels import (build_session_momentum_labels, create_session_momentum_labels, load_session_momentum_labels,
+                     ExecutableLabelRequest, build_executable_label_series,
                      create_executable_label_series, load_executable_label_series)
 
 __all__ = [
+    "build_session_momentum_labels", "create_session_momentum_labels", "load_session_momentum_labels",
     "ExecutableLabelRequest", "build_executable_label_series",
     "create_executable_label_series", "load_executable_label_series",
     "create_equity_observation_quality",
