@@ -48,7 +48,7 @@ executor themselves.
 The package may depend on `trader_research` application ports and selected `trader` runtime interfaces, but it must
 never import `trader_agents`. MCP adapters do not construct model clients or prompts; model-controlled planning and tool
 selection belong to the calling agent process.
-The parent agent runtime supplies `TRADER_MCP_LOG_LEVEL`, `TRADER_MCP_LOG_FORMAT`, and
+The parent agent runtime supplies `TRADER_LOG_LEVEL`, `TRADER_LOG_FORMAT`, and
 `TRADER_MCP_SERVER_ROLE` independently to each role-scoped child process.
 
 The dependency bundle is lazy where possible. An absent trader config, provider, or optional runtime becomes an explicit
@@ -138,3 +138,19 @@ thin adapter under `tools`, register it from the runtime, and update [Tools](too
 Exercise direct service behavior, envelope mapping, registration policy, stdio transport, and role allowlists where the
 tool is exposed to an agent. Keep composition-only imports in `runtime.composition`; protocol and capability modules
 must not manufacture concrete providers.
+
+## Diagnostic request metadata
+
+`trader/correlation` in MCP request `_meta` carries only bounded operation, call, session, branch, delegation and
+attempt IDs. Both agent stdio clients attach the current per-call snapshot. The server validates the entire map,
+replaces inherited context for dispatch, and restores it afterward. Unknown keys, non-token values and IDs longer
+than 128 characters discard the map; standalone calls receive host-generated operation/call IDs. Metadata is
+untrusted diagnostic labeling, never authentication, approval, idempotency or tool arguments. Tool schemas and public
+result envelopes are unchanged. No cross-process total order is asserted.
+
+`ObservedFastMCP` delegates to the SDK dispatcher inside shared research/data logging scopes. Research threads inherit
+request context through the existing SDK execution path. The process entrypoint owns common configuration and safe
+SDK failure projection; protocol stdout stays JSON-RPC-only. Embedded hosts must configure SDK logging explicitly
+with `configure_sdk_logging` if they want the same suppression of SDK raw text. No agent authority is expanded.
+Verification: `tests/trader_mcp/observability/test_dispatch_diagnostics.py` and
+`tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`.

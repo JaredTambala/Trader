@@ -247,3 +247,18 @@ Inspect plans, rejections, fills, distributions/charges, daily NAV and charged b
 the programme's fitting, temporal splits, uncertainty and robustness requirements; passing this platform campaign
 cannot substitute for that work. This is a Python research extension journey. The Console does not yet author these
 programme models or batch robustness studies.
+
+Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).
+Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
+select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
+application-owned sink. Other backend producer migrations remain separate.
+
+## Follow ordinary runtime operations
+
+The injected and library service examples now compose the same diagnostic sink as backtesting. Select shared JSON
+format to follow run/cycle/order identities; use DEBUG for individual metrics/inference observations. Check a risk
+rejection's manager and reason code, then inspect stored decisions/orders rather than inferring a fill from submission.
+For buffered writes, a submitted snapshot is not yet a committed receipt. The normal local learning path remains
+backtesting; service diagnostics do not require placing broker orders to learn the lifecycle.
+See [operations](operations.md#operational-services-storage-and-optional-inference). The bounded service, failure,
+thread and settings journey is exercised by `tests/trader/runtime/test_operational_diagnostics.py`.

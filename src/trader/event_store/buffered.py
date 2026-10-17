@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_logging, operational_event, current_logger
+
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -98,6 +100,7 @@ class BufferedEventStore(EventStore):
         self._queue: Queue[tuple[str, Mapping[str, object]]] = Queue(maxsize=max_queue_size)
         self._stop = Event()
         self._write_lock = Lock()
+        self._diagnostic_logger = current_logger()
         self._worker = Thread(target=self._run, name="event-store-flush", daemon=True)
         self._worker.start()
 
@@ -273,10 +276,7 @@ class BufferedEventStore(EventStore):
             except Empty:
                 break
         if batch:
-            with self._write_lock:
-                with self._write_store.transaction():
-                    for event_type, payload in batch:
-                        self._flush_event(event_type, payload)
+            self._write_batch(batch)
 
     def close(self) -> None:
         """Stop the worker, persist pending events, and close owned stores.
@@ -438,7 +438,13 @@ class BufferedEventStore(EventStore):
         """Background worker loop that periodically drains queued events."""
         interval = self._settings.flush_interval_ms / 1000.0
         while not self._stop.is_set():
-            self._flush_batch()
+            try:
+                self._flush_batch()
+            except Exception:
+                # Preserve stop-on-failure behavior without Python's raw thread traceback.
+                with operational_logging(self._diagnostic_logger):
+                    operational_event('storage.worker.failed', 'Buffered writer stopped after failure', level='ERROR')
+                return
             self._stop.wait(interval)
 
     def _flush_batch(self) -> None:
@@ -451,10 +457,22 @@ class BufferedEventStore(EventStore):
                 break
         if not batch:
             return
-        with self._write_lock:
-            with self._write_store.transaction():
-                for event_type, payload in batch:
-                    self._flush_event(event_type, payload)
+        self._write_batch(batch)
+
+    def _write_batch(self, batch: list[tuple[str, Mapping[str, object]]]) -> None:
+        """Observe one write scope; background batches may contain multiple runs."""
+        with operational_logging(self._diagnostic_logger):
+            try:
+                with self._write_lock:
+                    with self._write_store.transaction():
+                        for event_type, payload in batch:
+                            self._flush_event(event_type, payload)
+            except Exception:
+                operational_event('storage.batch.failed', 'Buffered event batch failed', level='ERROR',
+                                  fields={'event_count': len(batch)})
+                raise
+            operational_event('storage.batch.completed', 'Buffered event batch write scope completed', level='DEBUG',
+                              fields={'event_count': len(batch)})
 
     def _write_synchronously(self, write: Callable[[EventStore], None]) -> None:
         """Flush pending events, then serialize one immediate write-store call.

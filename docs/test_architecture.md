@@ -4,6 +4,9 @@ This document defines the permanent ownership model for Trader's source and test
 communicates ownership; test level, execution cost, and external-service requirements are expressed separately through
 module narratives, fixtures, and pytest markers.
 
+Default pytest discovery is restricted to `tests/`; retained qualification artifacts and local scripts are not test
+modules. Diagnostic test module basenames remain unique under the default import mode.
+
 The repository completed its transition from 147 flat test modules containing 908 test functions. The flat layout and
 its migration registers no longer exist. The final architecture is enforced directly from the checked-out tree.
 
@@ -291,3 +294,10 @@ verifier retains complete source-file hashes including untracked sources, the
 canonical identity-tamper matrix, and fresh-process/browser reopen evidence.
 The `uj09-qualification` CI job also runs this separate specialist seam and retains
 its verifier. No live-model or scientific qualification is implied.
+
+## Shared logging boundary
+
+`trader_logging` is a distribution-level, standard-library-only module rather than a trading package. Its contract
+serves all backend packages without importing any of them. Cross-package boundary tests own its common rendering,
+safe fields, process/thread/async correlation and import/handler isolation. Domain-specific logging tests remain
+with each producer's existing package/context. The module is shipped explicitly via setuptools `py-modules`.

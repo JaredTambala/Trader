@@ -178,3 +178,21 @@ def test_admitted_source_produces_no_trade_evidence_through_normal_factory():
     assert strategy.generate_orders(run_id="r", cycle_id="c", decision_ts=NOW,
                                     event_store=events, portfolio=Portfolio.empty()) == ()
     assert json.loads(events.events[0][1]["payload"])["implementation_ref"] == implementation_id
+
+
+def test_no_trade_numeric_diagnostics_are_visible_in_scoped_replay():
+    """Actual host-admitted no-trade diagnostics retain numeric meaning in DEBUG output."""
+    import io
+    from trader.diagnostics import replay_diagnostics
+    from trader_logging import RuntimeLogger, LogConfig
+
+    output = io.StringIO()
+    sink = RuntimeLogger("test", LogConfig("DEBUG", "json"), output)
+    with replay_diagnostics(sink, details=True, run_id="run"):
+        orders, _ = run_result(DecisionResult(diagnostics=(DecisionDiagnostic("training_rows", 0, "count"),)))
+    logs = [json.loads(line) for line in output.getvalue().splitlines()]
+    diagnostic = next(row for row in logs if row["event"] == "strategy.diagnostic")
+    assert orders == () and diagnostic["fields"]["diagnostic_value"] == 0
+    assert diagnostic["fields"]["diagnostic_name"] == "training_rows"
+    assert diagnostic["correlation"]["cycle_id"] == "cycle"
+    assert sink.failure_count == 0

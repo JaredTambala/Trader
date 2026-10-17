@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader_logging import LogConfig, resolve_config
+
 import asyncio
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
@@ -50,9 +52,7 @@ from trader_agents.observability.events import (
     AgentEventName,
 )
 from trader_agents.observability.console import (
-    AgentConsoleConfig,
     ConsoleObservabilityEventSink,
-    agent_console_config,
 )
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.projections import (
@@ -660,7 +660,7 @@ async def runtime_from_environment(
     *,
     setup_checkpoint_schema: bool = False,
     mcp_client_decorator: McpClientDecorator | None = None,
-    console_config: AgentConsoleConfig | None = None,
+    console_config: LogConfig | None = None,
 ) -> AsyncIterator[AgenticResearchRuntime]:
     """Open the production model, MCP, trace, and Postgres runtime.
 
@@ -685,9 +685,9 @@ async def runtime_from_environment(
     values = dict(os.environ)
     if environ is not None:
         values.update(environ)
-    resolved_console_config = console_config or agent_console_config(values)
-    values["TRADER_MCP_LOG_LEVEL"] = resolved_console_config.level.value
-    values["TRADER_MCP_LOG_FORMAT"] = resolved_console_config.format.value
+    resolved_console_config = console_config or resolve_config(environ=values)
+    values["TRADER_LOG_LEVEL"] = resolved_console_config.level
+    values["TRADER_LOG_FORMAT"] = resolved_console_config.format
     catalogue = first_slice_tool_catalogue()
     programs = first_slice_programs()
     profiles = development_model_profiles()

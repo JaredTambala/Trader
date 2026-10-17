@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Callable, Iterable, Mapping, Sequence
 from uuid import uuid4
 
+from trader.diagnostics import order_fact, public_code
 from trader.broker import Broker, InternalPaperBroker
 from trader.cycle.orders import build_broker_fill_event_payload, build_order_lifecycle_event_payload
 from trader.event_store import EventStore
@@ -65,6 +66,8 @@ class PendingRecordedOpenBroker(Broker):
             if any(item.order["client_order_id"] == order["client_order_id"] for item in self._pending):
                 raise ValueError("Duplicate pending client order ID")
             self._pending.append(PendingOrder(order, self._decision_at, self.policy.target_at(self._decision_at)))
+            order_fact("execution.pending", "Order queued for recorded open", order,
+                       decision_ts=self._decision_at.isoformat(), target_ts=self.policy.target_at(self._decision_at).isoformat())
             responses.append({"client_order_id": order["client_order_id"], "status": "submitted",
                               "fill_ts": self._decision_at})
         return responses
@@ -80,6 +83,8 @@ class PendingRecordedOpenBroker(Broker):
         for pending in tuple(self._pending):
             if pending.target_at > timestamp:
                 continue
+            order_fact("execution.eligible", "Order reached execution boundary", pending.order,
+                       decision_ts=pending.decision_at.isoformat(), target_ts=pending.target_at.isoformat())
             reference = self.prices.select(symbol=str(pending.order["symbol"]),
                                            decision_at=pending.decision_at, policy=self.policy)
             if reference.price is None:
@@ -104,7 +109,7 @@ class PendingRecordedOpenBroker(Broker):
 
     def _finish(self, pending: PendingOrder, portfolio: Portfolio, timestamp: datetime, *,
                 price: float | None = None, reason: str | None = None, cancelled: bool = False,
-                prepared_response: Mapping[str, object] | None = None, check_account: bool = True) -> bool:
+                prepared_response: Mapping[str, object] | None = None, check_account: bool = True, publish_diagnostics: bool = True) -> bool:
         order = pending.order
         state = PortfolioState(dict(portfolio.positions), portfolio.cash_balance)
         prior_state = state
@@ -138,4 +143,16 @@ class PendingRecordedOpenBroker(Broker):
             self.warnings.append(f"Recorded-open order {order['client_order_id']} at {timestamp.isoformat()}: {reason}")
         if price is not None:
             self.marks[str(order["symbol"])] = (timestamp, price)
+        if publish_diagnostics:
+            self._log_outcome(pending, portfolio, timestamp, response=response, reason=reason, cancelled=cancelled)
         return response is not None
+
+    def _log_outcome(self, pending, portfolio, timestamp, *, response=None, reason=None, cancelled=False):
+        """Publish committed execution/account facts; baskets call only after outer commit."""
+        status = "filled" if response is not None else ("cancelled" if cancelled else "rejected")
+        order_fact("execution." + status, "Recorded-open execution outcome", pending.order,
+                   decision_ts=pending.decision_at.isoformat(), fill_ts=timestamp.isoformat(), status=status,
+                   reason_code=public_code(reason) if reason else "filled",
+                   raw_price=(response or {}).get("raw_fill_price"), fill_price=(response or {}).get("fill_price"),
+                   fee_amount=(response or {}).get("fee_amount"), slippage_amount=(response or {}).get("slippage_amount"),
+                   cash_balance=portfolio.cash_balance, position_count=len(portfolio.positions))

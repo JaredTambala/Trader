@@ -6,9 +6,12 @@ from trader.market_data.equity.sessions import ExchangeCalendar, build_session_o
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader_research.foundation import DATA_DOMAIN_OWNER, ResearchArtifactStore, json_payload_hash
 
+from trader.market_data.diagnostics import emit, observed
+
 SESSION_OBSERVATION_GRID = "session_observation_grid"
 
 
+@observed("research.data.session_grid")
 def create_session_observation_grid(*, snapshot_id: str, snapshot_store: PostgresEquitySnapshotStore,
                                     calendar: ExchangeCalendar, artifact_store: ResearchArtifactStore,
                                     interval_minutes: int = 60) -> dict[str, object]:
@@ -34,6 +37,9 @@ def create_session_observation_grid(*, snapshot_id: str, snapshot_store: Postgre
         producer_tool="data_create_session_observation_grid", payload=payload, status="captured",
         metadata={"source_snapshot_id": snapshot_id, "calendar_id": calendar.calendar_id},
     )
+    emit("research.data.session_grid.retained", "Session observations retained", snapshot_id=snapshot_id,
+         rows_accepted=payload["complete_intervals"], rows_excluded=payload["missing_intervals"],
+         partial_intervals=payload["partial_intervals"])
     return {"grid": payload, "artifact_reference": record.reference().to_dict()}
 
 

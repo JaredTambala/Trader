@@ -8,9 +8,12 @@ from trader.market_data.equity.sessions import ExchangeCalendar
 from trader.market_data.equity.snapshots import EquitySnapshotSource
 from trader_research.foundation import DATA_DOMAIN_OWNER, ResearchArtifactStore, stable_research_id
 
+from trader.market_data.diagnostics import emit, observed
+
 DATA_QUALITY_REPORT = "data_quality_report"
 
 
+@observed("research.data.equity_quality")
 def create_equity_observation_quality(*, rows: Sequence[BarRecord], source: EquitySnapshotSource,
                                       calendar: ExchangeCalendar, policy: EquityQualityPolicy,
                                       artifact_store: ResearchArtifactStore) -> dict[str, object]:
@@ -25,6 +28,12 @@ def create_equity_observation_quality(*, rows: Sequence[BarRecord], source: Equi
         producer_tool="data_create_equity_observation_quality", payload=payload, status="captured",
         metadata={"input_id": assessment["input_id"], "calendar_id": calendar.calendar_id},
     )
+    sessions = assessment["sessions"]
+    emit("research.data.equity_quality.retained", "Equity eligibility findings retained",
+         report_id=report_id, session_count=len(sessions),
+         eligible_count=sum(row["decision"]["new_trade_data_eligible"] for row in sessions),
+         excluded_count=sum(not row["research_sample_eligible"] for row in sessions),
+         stale_count=sum("stale" in row["decision"]["exclusions"] for row in sessions))
     return {"report": payload, "artifact_reference": record.reference().to_dict()}
 
 

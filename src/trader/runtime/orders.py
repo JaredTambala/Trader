@@ -8,8 +8,9 @@ events after an operator has handled external venue state.
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime, timezone
-import logging
 from typing import Mapping, Sequence
 import uuid
 
@@ -32,8 +33,6 @@ from .order_recovery import (
     plan_local_open_order_recovery,
 )
 
-
-logger = logging.getLogger(__name__)
 
 __all__ = [
     "FillEventPayload",
@@ -309,6 +308,13 @@ def _get_broker_order_by_id(broker: Broker, broker_order_id: str) -> Mapping[str
         return None
     try:
         return getter(broker_order_id)
-    except Exception as exc:  # pragma: no cover - external dependency
-        logger.warning("Broker order lookup failed broker_order_id=%s: %s", broker_order_id, exc)
+    except Exception:  # pragma: no cover - external dependency
+        operational_event(
+            'trader.runtime.orders.broker_order_lookup_failed',
+            'Broker order lookup failed',
+            level='WARNING',
+            fields={
+                'broker_order_id': broker_order_id,
+            },
+        )
         return None

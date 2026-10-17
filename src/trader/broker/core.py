@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from importlib import import_module
-import logging
 import time
 import uuid
 from datetime import datetime, timezone
@@ -135,13 +136,15 @@ class AlpacaPaperBroker(Broker):
                     paper=True,
                 )
                 if base_url:
-                    logging.getLogger(__name__).warning(
-                        "TradingClient does not accept base_url; using default endpoint"
+                    operational_event(
+                        'trader.broker.core.tradingclient_does_not_accept_base_url_using_default_endpoint',
+                        'TradingClient does not accept base_url; using default endpoint',
+                        level='WARNING',
                     )
         else:
             self._client = client
         self._event_store = event_store
-        self._logger = logging.getLogger(__name__)
+
         self._max_retries = max_retries
         self._retry_backoff_seconds = retry_backoff_seconds
 
@@ -187,26 +190,43 @@ class AlpacaPaperBroker(Broker):
                 )
                 if reconciled is not None:
                     reconciled_status = str(reconciled.get("status", "")).lower()
-                    self._logger.info(
-                        "Reconciled existing Alpaca order client_order_id=%s status=%s",
-                        client_order_id,
-                        reconciled_status,
+                    operational_event(
+                        'trader.broker.core.reconciled_existing_alpaca_order',
+                        'Reconciled existing Alpaca order',
+                        level='INFO',
+                        fields={
+                            'client_order_id': client_order_id,
+                            'status': reconciled_status,
+                        },
+                        replay_detail=True,
                     )
                     if reconciled_status in OPEN_ORDER_STATUSES:
                         responses.append(reconciled)
                         continue  # keep waiting on the open order
                     # terminal state -> allow new submission
                 else:
-                    self._logger.info(
-                        "No broker record for existing order client_order_id=%s; submitting new order",
-                        client_order_id,
+                    operational_event(
+                        'trader.broker.core.no_broker_record_for_existing_order',
+                        'No broker record for existing order',
+                        level='INFO',
+                        fields={
+                            'client_order_id': client_order_id,
+                        },
+                        replay_detail=True,
                     )
             try:
                 order_request = self._build_order_request(enriched)
                 response = self._with_retries(self._client.submit_order, order_data=order_request)
                 responses.append(self._normalize_order_response(response, enriched))
             except Exception as exc:
-                self._logger.exception("Alpaca order submission failed client_order_id=%s: %s", client_order_id, exc)
+                operational_event(
+                    'trader.broker.core.alpaca_order_submission_failed',
+                    'Alpaca order submission failed',
+                    level='ERROR',
+                    fields={
+                        'client_order_id': client_order_id,
+                    },
+                )
                 responses.append(
                     build_alpaca_submission_error_response(
                         client_order_id=client_order_id,
@@ -315,8 +335,12 @@ class AlpacaPaperBroker(Broker):
             return []
         try:
             broker_orders = self.list_orders(since_ts)
-        except Exception as exc:  # pragma: no cover - relies on Alpaca
-            self._logger.warning("Order reconciliation list_orders failed: %s", exc)
+        except Exception:  # pragma: no cover - relies on Alpaca
+            operational_event(
+                'trader.broker.core.order_reconciliation_list_orders_failed',
+                'Order reconciliation list_orders failed',
+                level='WARNING',
+            )
             broker_orders = []
         broker_by_client = {
             str(order.get("client_order_id")): order
@@ -330,11 +354,14 @@ class AlpacaPaperBroker(Broker):
             if broker_order is None and event.get("broker_order_id"):
                 try:
                     broker_order = self.get_order_by_id(str(event["broker_order_id"]))
-                except Exception as exc:  # pragma: no cover - relies on Alpaca
-                    self._logger.warning(
-                        "Order reconciliation fetch failed client_order_id=%s: %s",
-                        client_order_id,
-                        exc,
+                except Exception:  # pragma: no cover - relies on Alpaca
+                    operational_event(
+                        'trader.broker.core.order_reconciliation_fetch_failed',
+                        'Order reconciliation fetch failed',
+                        level='WARNING',
+                        fields={
+                            'client_order_id': client_order_id,
+                        },
                     )
                     broker_order = None
             plan = plan_alpaca_reconciliation_event(
@@ -473,8 +500,12 @@ class AlpacaPaperBroker(Broker):
                     row = cursor.fetchone()
             else:
                 row = connection.execute(query.sql, query.params).fetchone()
-        except Exception as exc:
-            self._logger.warning("Order lookup failed: %s", exc)
+        except Exception:
+            operational_event(
+                'trader.broker.core.order_lookup_failed',
+                'Order lookup failed',
+                level='WARNING',
+            )
             return None
         return normalize_alpaca_existing_order_row(client_order_id, row)
 
@@ -487,11 +518,14 @@ class AlpacaPaperBroker(Broker):
         try:
             if broker_order_id:
                 return self.get_order_by_id(str(broker_order_id))
-        except Exception as exc:  # pragma: no cover - relies on Alpaca
-            self._logger.warning(
-                "Order reconciliation failed client_order_id=%s: %s",
-                client_order_id,
-                exc,
+        except Exception:  # pragma: no cover - relies on Alpaca
+            operational_event(
+                'trader.broker.core.order_reconciliation_failed',
+                'Order reconciliation failed',
+                level='WARNING',
+                fields={
+                    'client_order_id': client_order_id,
+                },
             )
         return None
 
@@ -514,7 +548,11 @@ class AlpacaPaperBroker(Broker):
                     rows = cursor.fetchall()
             else:
                 rows = connection.execute(query).fetchall()
-        except Exception as exc:
-            self._logger.warning("Order reconciliation query failed: %s", exc)
+        except Exception:
+            operational_event(
+                'trader.broker.core.order_reconciliation_query_failed',
+                'Order reconciliation query failed',
+                level='WARNING',
+            )
             return []
         return latest_alpaca_order_events_from_rows(rows or [])

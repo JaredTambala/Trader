@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from bisect import bisect_right
 from datetime import datetime, timezone
-import logging
 from typing import Iterable, Mapping, Sequence
 
 from trader.event_store import EventStore
@@ -12,9 +13,6 @@ from trader.signals import Bar, Signal
 from trader.signal_generators import SignalGenerator
 
 from trader_standard.bar_signals import compute_signal_map, max_window_for_signals
-
-
-logger = logging.getLogger(__name__)
 
 
 class InMemoryBarsSignalGenerator(SignalGenerator):
@@ -77,13 +75,7 @@ class InMemoryBarsSignalGenerator(SignalGenerator):
         """
         max_window = max_window_for_signals(self._signals)
         cutoff = _normalize_timestamp(as_of_ts) if as_of_ts else None
-        logger.info(
-            "Signal generation start timeframe=%s symbols=%s window=%s as_of_ts=%s",
-            self._timeframe,
-            ",".join(self._symbols) if self._symbols else "<none>",
-            max_window,
-            cutoff.isoformat() if cutoff else "<latest>",
-        )
+        pass  # Host decision diagnostics own normal strategy narration.
         output: dict[str, dict[str, float]] = {}
         for symbol in self._symbols:
             bars = self._bars_by_symbol.get(symbol, [])
@@ -99,11 +91,15 @@ class InMemoryBarsSignalGenerator(SignalGenerator):
                 start = max(0, idx + 1 - max_window)
                 window_bars = bars[start : idx + 1]
             if len(window_bars) < max_window:
-                logger.warning(
-                    "Skipping signal generation due to insufficient bars symbol=%s have=%s need=%s",
-                    symbol,
-                    len(window_bars),
-                    max_window,
+                operational_event(
+                    'trader_standard.signal_generators.in_memory_bars.skipping_signal_generation_due_to_insufficient_bars',
+                    'Skipping signal generation due to insufficient bars',
+                    level='WARNING',
+                    fields={
+                        'symbol': symbol,
+                        'have': len(window_bars),
+                        'need': max_window,
+                    },
                 )
                 continue
             latest_first = list(reversed(window_bars))
@@ -148,11 +144,15 @@ class InMemoryBarsSignalGenerator(SignalGenerator):
             start = max(0, idx + 1 - max_window)
             window_bars = bars[start : idx + 1]
         if len(window_bars) < max_window:
-            logger.warning(
-                "Skipping signal generation due to insufficient bars symbol=%s have=%s need=%s",
-                symbol,
-                len(window_bars),
-                max_window,
+            operational_event(
+                'trader_standard.signal_generators.in_memory_bars.skipping_signal_generation_due_to_insufficient_bars',
+                'Skipping signal generation due to insufficient bars',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'have': len(window_bars),
+                    'need': max_window,
+                },
             )
             return None
         latest_first = list(reversed(window_bars))

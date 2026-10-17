@@ -20,3 +20,7 @@ server process.
 Transport loss after a mutation is an ambiguous state, not proof of failure. The specialist must use a permitted
 reconciliation read keyed by the runtime-bound operation ID. Accepted mutations are never replayed solely because a
 LangGraph node restarted.
+
+Diagnostic propagation uses the public `trader_mcp.protocol.diagnostics` contract, alongside the existing catalogue
+and envelope contracts. Per-call metadata is captured by both stdio clients and validated by the server; it is never
+part of a proposed tool argument or policy decision. See the MCP [metadata contract](../../trader_mcp/docs/contracts.md#diagnostic-request-metadata).

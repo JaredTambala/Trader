@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import logging
 import signal
 from typing import TYPE_CHECKING, Any, Sequence
 import warnings
@@ -16,7 +15,7 @@ from trader.runtime.notifications import notify_market_data
 from trader.market_data.domain import CryptoBarEvent, StockBarEvent
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import Progress, emit, observed
 
 if TYPE_CHECKING:
     from alpaca.data.enums import CryptoFeed, DataFeed
@@ -68,6 +67,7 @@ class MarketDataStreamRunner:
         Raises:
             ValueError: If config contains unsupported values.
         """
+        self._progress = Progress()
         self._config = config
         self._asset_class = (asset_class or config.market_data_asset_class).lower()
         self._symbols = list(symbols) if symbols else list(config.market_data_symbols)
@@ -82,6 +82,7 @@ class MarketDataStreamRunner:
             notify_channel=notify_channel,
         )
 
+    @observed("data.stream")
     def run(self) -> None:
         """Start the streaming loop and persist incoming bars.
 
@@ -89,31 +90,24 @@ class MarketDataStreamRunner:
             ValueError: If configuration is incomplete.
         """
         if self._config.market_data_source.lower() != "alpaca":
-            logger.warning("MARKET_DATA_SOURCE is not alpaca; skipping streaming")
+            emit("data.stream.skipped", "Streaming requires Alpaca source", level="WARNING", reason="unsupported_source")
             if self._owns_event_store:
                 self._event_store.close()
             return
         if not self._symbols:
-            logger.warning("MARKET_DATA_SYMBOLS is empty; nothing to stream")
+            emit("data.stream.skipped", "No symbols to stream", level="WARNING", reason="empty_symbols")
             if self._owns_event_store:
                 self._event_store.close()
             return
-        logger.info(
-            "Streaming init asset_class=%s symbols=%s timeframe=%s",
-            self._asset_class,
-            ",".join(self._symbols),
-            self._context.timeframe,
-        )
+        emit("data.stream.configured", "Streaming configured", source="alpaca",
+             asset_class=self._asset_class, symbol_count=len(self._symbols), timeframe=self._context.timeframe)
         self._stream.subscribe_bars(self._handle_bar, *self._symbols)
         _install_signal_handlers(self._stream)
-        logger.info(
-            "Market data stream started asset_class=%s symbols=%s",
-            self._asset_class,
-            ",".join(self._symbols),
-        )
+        emit("data.stream.listening", "Market data stream starting", source="alpaca")
         try:
             self._stream.run()
         finally:
+            self._progress.report(final=True)
             if self._owns_event_store:
                 self._event_store.close()
 
@@ -128,12 +122,16 @@ class MarketDataStreamRunner:
         """
         event = _build_bar_event(self._context, bar)
         if event is None:
-            logger.warning("Skipping incomplete market data bar")
+            self._progress.excluded += 1
+            self._progress.report()
+            emit("data.stream.excluded", "Incomplete bar excluded", level="DEBUG", reason="incomplete_bar")
             return
         try:
             self._event_store.record_event(event.table_name, event.to_payload())
-        except Exception as exc:
-            logger.exception("Failed to persist market data bar: %s", exc)
+        except Exception:
+            self._progress.failed += 1
+            self._progress.report()
+            emit("data.stream.persist_failed", "Bar persistence failed", level="ERROR", reason="persistence_failed")
             return
         notify_payload = {
             "symbol": event.symbol,
@@ -148,23 +146,14 @@ class MarketDataStreamRunner:
                 notify_payload,
                 channel=self._context.notify_channel,
             )
-        except Exception as exc:
-            logger.exception("Failed to notify market data bar: %s", exc)
+        except Exception:
+            emit("data.stream.notify_failed", "Persisted bar notification failed", level="ERROR", reason="notification_failed")
             notified = False
-        if notified:
-            logger.debug(
-                "Market data notify sent symbol=%s ts=%s",
-                event.symbol,
-                event.ts.isoformat(),
-            )
-        logger.info(
-            "Market data streamed symbol=%s ts=%s close=%s volume=%s source=%s",
-            event.symbol,
-            event.ts.isoformat(),
-            event.close,
-            event.volume,
-            event.source,
-        )
+        self._progress.accepted += 1
+        self._progress.report()
+        emit("data.stream.bar", "Market data bar persisted", level="DEBUG", symbol=event.symbol,
+             historical_ts=event.ts.isoformat(), close=event.close, volume=event.volume,
+             source=event.source, notification_count=int(notified))
 
 
 def _build_stream(
@@ -215,7 +204,7 @@ def _install_signal_handlers(stream: object) -> None:
 
     def _handle_signal(signum: int, _frame: object) -> None:
         """Translate process signals into stream stop/close calls."""
-        logger.info("Shutdown signal received (%s); stopping stream", signum)
+        emit("data.stream.stopping", "Shutdown requested", reason="process_signal")
         stream.stop()
         stream.close()
 

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime
-import logging
 import random
 from typing import Mapping, Sequence
 
@@ -11,9 +12,6 @@ from trader.event_store import EventStore
 from trader.portfolio import Portfolio
 from trader.strategies import Strategy
 from trader.strategy_metadata import StrategyInfo
-
-
-logger = logging.getLogger(__name__)
 
 
 class RandomStrategy(Strategy):
@@ -40,10 +38,14 @@ class RandomStrategy(Strategy):
         if total > 1.0:
             self._buy_probability /= total
             self._sell_probability /= total
-            logger.warning(
-                "RandomStrategy probabilities normalized buy=%s sell=%s",
-                self._buy_probability,
-                self._sell_probability,
+            operational_event(
+                'trader_standard.strategies.random.randomstrategy_probabilities_normalized',
+                'RandomStrategy probabilities normalized',
+                level='WARNING',
+                fields={
+                    'buy': self._buy_probability,
+                    'sell': self._sell_probability,
+                },
             )
         self._rng = random.Random(rng_seed)
 
@@ -104,6 +106,4 @@ class RandomStrategy(Strategy):
                     "order_type": "market",
                 }
             )
-        if orders:
-            logger.info("RandomStrategy emitted orders count=%s", len(orders))
         return orders

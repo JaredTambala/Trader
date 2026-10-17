@@ -33,6 +33,10 @@ from .catalog import (
 from .domain import DATA_GET_INVENTORY, DataInventoryRequest, DataProviderResolutionError
 
 
+from .diagnostics import observed
+from trader.market_data.diagnostics import emit
+
+@observed("research.data.inventory")
 def get_data_inventory(event_store: EventStore, request: DataInventoryRequest) -> ApplicationResult:
     """Return a Data Agent inventory result for existing market data.
 
@@ -209,6 +213,11 @@ def _build_manifest(
             bar_type=bar_type,
         ).to_dict(),
     }
+    emit("research.data.inventory.coverage", "Dataset inventory assessed", dataset_id=manifest["dataset_id"],
+         rows_accepted=total_rows, complete=not warnings, warning_count=len(warnings),
+         missing_symbols=sum(row["row_count"] == 0 for row in symbol_rows),
+         window_start=query.start.isoformat(), window_end=query.end.isoformat(),
+         source=query.source, timeframe=query.timeframe, symbol_count=len(query.symbols))
     return manifest, tuple(warnings)
 
 

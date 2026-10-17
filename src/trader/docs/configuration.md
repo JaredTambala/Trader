@@ -66,3 +66,10 @@ policy and funded terminal policy. There is no implicit YAML/environment borrow 
 loan rate. Supply source/knowledge times, bounded available shares, explicit rates, reserve ratio and mark age.
 Choose `simple_actual_365_continuous` fees and zero collateral interest explicitly. The current cash-secured model
 rejects spending reserved short proceeds; see [the account convention](broker_and_portfolio.md#conditional-stock-borrowing-and-collateral).
+
+## Shared diagnostic settings
+
+`resolve_log_level` validates explicit YAML `logging.level`, then `TRADER_LOG_LEVEL`, then INFO using the common
+resolver. Invalid settings fail before execution. `TRADER_LOG_FORMAT` selects human/JSON stderr. Legacy `LOG_LEVEL`
+is ignored; `logging.persist` still controls durable event recording independently. Service/operator examples no
+longer call `logging.basicConfig`. Verified by `tests/trader/runtime/test_operational_diagnostics.py`.

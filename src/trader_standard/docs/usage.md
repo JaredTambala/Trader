@@ -149,3 +149,9 @@ configuration digest; source uncertainty and explicit provenance survive unchang
 `tests/trader_standard/predictions/test_prediction_mappers.py`.
 Mapper implementation digests changed with these rules; previously retained mapper snapshots fail drift checks and
 must be deliberately resolved/readmitted. Mapper selector names remain stable; old snapshots are not translated.
+
+
+Normal strategy/signal/order narration now belongs to host decision diagnostics, avoiding duplicate per-bar INFO.
+Existing insufficient-input and indicator failure warnings use the shared safe operational envelope. Numerical
+kernels receive no logger dependency or new side effects. Use the host run/cycle IDs and retained risk decisions;
+see [runtime operations](../../trader/docs/operations.md#operational-services-storage-and-optional-inference).

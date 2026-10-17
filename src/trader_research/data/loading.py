@@ -7,6 +7,9 @@ structured blockers when the requested operation is unavailable or forbidden.
 
 from __future__ import annotations
 
+from .diagnostics import observed
+from trader.market_data.diagnostics import emit
+
 from collections.abc import Mapping
 from math import ceil
 from typing import Any
@@ -46,6 +49,7 @@ _DATA_LOAD_OPERATION_ARTIFACT_TYPE = "data_load_operation"
 _DATA_LOAD_EVIDENCE_ARTIFACT_TYPE = "data_load_evidence"
 
 
+@observed("research.data.load")
 def data_ensure_loaded(
     event_store: EventStore,
     request: DataEnsureLoadedRequest,
@@ -107,6 +111,10 @@ def data_ensure_loaded(
         actor=request.actor,
     )
 
+    emit("research.data.load.request", "Inspecting bounded data load request",
+         mode=mode, dry_run=request.dry_run,
+         symbol_count=len(request.symbols), window_start=query.start.isoformat(), window_end=query.end.isoformat())
+
     if mode == "sample" and not runtime_policy.allow_data_loading:
         return _ensure_error("data_loading_not_allowed", "Sample data loading is not allowed by policy.")
     if mode == "backfill" and not request.dry_run and not runtime_policy.allow_data_loading:
@@ -126,6 +134,8 @@ def data_ensure_loaded(
             artifact_store,
         )
         if replay is not None:
+            if "data_load_evidence" in replay.artifacts:
+                emit("research.data.load.reused", "Terminal load evidence reused without provider retry", reused=True)
             return replay
 
     inspection = _inspect_data(event_store, normalized_request)
@@ -593,6 +603,7 @@ def _ensure_sample(
             "Mutating sample loading requires a trusted operation_id.",
         )
     rows_loaded = load_sample_market_data_csv(event_store, policy.sample_csv_path)
+    emit("research.data.load.sample_returned", "Sample load returned; checking stored coverage")
     post_load = _inspect_data(event_store, request)
     if post_load.get("error") is not None:
         return post_load["error"]
@@ -682,6 +693,7 @@ def _ensure_backfill(
                 }
             },
         )
+    emit("research.data.load.provider_started", "Executing bounded provider load")
     try:
         runner_result = (
             dict(policy.backfill_runner(request, event_store))
@@ -701,6 +713,7 @@ def _ensure_backfill(
                 }
             },
         )
+    emit("research.data.load.provider_returned", "Provider load returned; checking stored coverage")
     post_load = _inspect_data(event_store, request)
     if post_load.get("error") is not None:
         return post_load["error"]

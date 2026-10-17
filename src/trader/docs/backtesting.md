@@ -553,3 +553,52 @@ trustworthy returned result; workers must reconcile possible durable effects rat
 `tests/trader/backtest/test_resolved_invocation.py` verifies the funded account through this path against direct replay
 and an independent 1018 terminal-NAV expectation, plus the failure-phase distinction. Direct Python `BacktestRunner`
 composition remains supported; the ordinary tutorial does not require application admission machinery.
+
+## Follow a backtest while it runs
+
+`BacktestRunner.run()` now emits the common structured narrative to stderr by default. `TRADER_LOG_LEVEL`
+(default INFO) and `TRADER_LOG_FORMAT` (default human, optional json) configure its default sink. An application may
+instead pass `runtime_logger=RuntimeLogger(...)`. The injected backtest example passes explicit YAML `logging.level`
+and `logging.format` ahead of the environment. `logging.persist` still controls evidence, not console verbosity.
+
+Read the events in causal order:
+
+1. `backtest.started`, `backtest.assumptions` and `backtest.prepared` identify the historical window, costs and scope.
+2. `strategy.proposed` reports a real candidate; `risk.approved`, `risk.transformed` and `risk.rejected` report each
+   ordered manager's actual input/output quantity and public reason code.
+3. `execution.pending` and `execution.eligible` distinguish decision time from the later recorded-open boundary.
+4. `execution.filled`, `execution.rejected` or `execution.cancelled` describe committed recorded-open outcomes.
+   Fills include adjusted/raw price, fees/slippage and resulting cash/position count. Basket legs publish only after
+   the outer transaction commits; `execution.basket_committed` links the collective outcome and retained plan.
+5. `backtest.progress` reports completed cycles and no-trade counts at most once per five seconds plus a final update.
+   Performance, benchmark, relative metrics and portfolio summaries retain the earlier useful summary information.
+
+Immediate-close simulation reports `execution.fill_recorded` after fill persistence and `account.recorded` after
+its separate snapshot write. These are deliberately separate facts; a fill record is not a claim that all subsequent
+account writes succeeded. Historical timestamps are fields; envelope timestamps are wall time. `operation_id`,
+`run_id`, `cycle_id` and `order_id` connect the stages. Universe decisions retain one cycle identity across legs.
+
+For a bounded diagnosis, combine DEBUG with `log_cycle_details=True` to see individual decision starts/completions,
+readiness and final positions. Admitted custom strategy numeric diagnostics appear as `strategy.diagnostic` events;
+no-order outcomes never invent a reason. Non-public reason/name prose is replaced by `reason_unavailable`;
+non-finite summary metrics are null with `nonfinite_metrics_omitted`, without changing retained numerical results.
+Unchanged runtime/module warnings remain visible while their owning backend migrations proceed.
+
+A caller can construct the sink below and pass it to `runner.run(runtime_logger=sink, log_cycle_details=True)`.
+The actual run path is verified by `tests/trader/backtest/test_runtime_diagnostics.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> import io
+>>> from trader_logging import RuntimeLogger, LogConfig
+>>> stream = io.StringIO()
+>>> sink = RuntimeLogger("research.backtest", LogConfig("DEBUG", "json"), stream)
+>>> sink.failure_count
+0
+```
+
+Diagnostics do not control orders or replace retained evidence. A broken output sink cannot fail the backtest.
+Per-run ContextVars replace process-global logger-level suppression, so concurrent runs keep independent correlation
+and verbosity. The [research-service narrative](../../trader_research/docs/experiments.md#runtime-research-narrative)
+adds preparation, persistence, reuse and reopen events using the same operation identity and sink. Managed-worker
+lifecycle and bounded waiting are described in the research reference; waiting is not proof of useful computation.

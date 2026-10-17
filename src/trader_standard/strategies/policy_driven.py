@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import logging
 import math
 from typing import AsyncIterator, Mapping, Sequence
 
@@ -30,9 +31,6 @@ from trader_standard.signals import (
     RsiThresholdSignal,
     SmaStretchSignal,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -355,12 +353,7 @@ class LongFlatSignalStrategy(Strategy):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        logger.info(
-            "Generating policy-driven orders strategy=%s run_id=%s symbols=%s",
-            self.strategy_id,
-            run_id,
-            ",".join(self._symbols) if self._symbols else "<none>",
-        )
+        pass  # Host decision diagnostics own normal strategy narration.
         orders: list[Mapping[str, object]] = []
         for symbol in self._symbols:
             orders.extend(
@@ -374,7 +367,7 @@ class LongFlatSignalStrategy(Strategy):
                     recent_bar_reader=recent_bar_reader,
                 )
             )
-        logger.info("Policy-driven strategy emitted orders count=%s", len(orders))
+        pass  # Host decision diagnostics own normal strategy narration.
         return orders
 
     def generate_orders_for_symbol(
@@ -465,11 +458,15 @@ class LongFlatSignalStrategy(Strategy):
             recent_bar_reader=recent_bar_reader,
         )
         if len(bars) < max_window:
-            logger.warning(
-                "Skipping policy-driven strategy due to insufficient bars symbol=%s have=%s need=%s",
-                symbol,
-                len(bars),
-                max_window,
+            operational_event(
+                'trader_standard.strategies.policy_driven.skipping_policy_driven_strategy_due_to_insufficient_bars',
+                'Skipping policy-driven strategy due to insufficient bars',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'have': len(bars),
+                    'need': max_window,
+                },
             )
             return []
 
@@ -652,11 +649,15 @@ class CrossSectionalMomentumStrategy(Strategy):
                 recent_bar_reader=recent_bar_reader,
             )
             if len(bars) < self._lookback_period + 1:
-                logger.warning(
-                    "Skipping cross-sectional score due to insufficient bars symbol=%s have=%s need=%s",
-                    symbol,
-                    len(bars),
-                    self._lookback_period + 1,
+                operational_event(
+                    'trader_standard.strategies.policy_driven.skipping_cross_sectional_score_due_to_insufficient_bars',
+                    'Skipping cross-sectional score due to insufficient bars',
+                    level='WARNING',
+                    fields={
+                        'symbol': symbol,
+                        'have': len(bars),
+                        'need': self._lookback_period + 1,
+                    },
                 )
                 continue
             latest_close = float(bars[0].close)
@@ -983,13 +984,16 @@ class PairsMeanReversionStrategy(Strategy):
             recent_bar_reader=recent_bar_reader,
         )
         if len(bars_a) < self._lookback_period or len(bars_b) < self._lookback_period:
-            logger.warning(
-                "Skipping pairs score due to insufficient bars pair=%s/%s have=%s/%s need=%s",
-                symbol_a,
-                symbol_b,
-                len(bars_a),
-                len(bars_b),
-                self._lookback_period,
+            operational_event(
+                'trader_standard.strategies.policy_driven.skipping_pairs_score_due_to_insufficient_bars',
+                'Skipping pairs score due to insufficient bars',
+                level='WARNING',
+                fields={
+                    'pair': f'{symbol_a}/{symbol_b}',
+                    'paired_have': len(bars_b),
+                    'have': len(bars_a),
+                    'need': self._lookback_period,
+                },
             )
             return None
         spreads = [

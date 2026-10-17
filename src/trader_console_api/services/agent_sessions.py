@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..diagnostics import job_event
+
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal, cast
@@ -580,11 +582,15 @@ class AgentSessionService:
             )
         async with self._repository.session(write=True) as session:
             await session.require_storage()
-            return await session.create_command(
+            result = await session.create_command(
                 session_id,
                 request,
                 requested_by=principal.principal_id,
             )
+
+        job_event("console.job.admitted", "Agent-session command receipt available", job_id=result.command_id,
+                  attempt=result.attempt, status=result.status, kind="agent_session")
+        return result
 
     async def get_command(
         self,

@@ -4,6 +4,10 @@ This synthetic example qualifies protocol enforcement, not an E1 scientific
 hypothesis. It creates an isolated retained PostgreSQL schema and no live orders.
 """
 
+import argparse
+from trader_logging import RuntimeLogger, resolve_config
+from trader_research.experiments.diagnostics import research_logging, emit
+
 from datetime import datetime, timezone
 import json
 import os
@@ -88,6 +92,7 @@ def run_example(dsn: str) -> dict:
             rejected = create_backtest_specification(**request, assumptions={**assumptions, "slippage": {"bps": 0}})
             if rejected.ok:
                 raise AssertionError("Changed frozen costs unexpectedly admitted")
+            emit("research.expected_rejection", "Frozen cost change rejected as intended", expected_rejection=True)
             spec = require(create_backtest_specification(**request, assumptions=assumptions), "backtest_specification")
             validation = require(validate_backtest_specification(backtest_specification_id=spec["backtest_specification_id"],
                 artifact_store=store), "backtest_specification_validation_report")
@@ -102,5 +107,21 @@ def run_example(dsn: str) -> dict:
         store.close()
 
 
+def main():
+    """Run with common stderr diagnostics and a machine-readable JSON stdout result."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
+    parser.add_argument("--log-format", choices=["human", "json"])
+    args = parser.parse_args()
+    sink = RuntimeLogger("trader_research.study", resolve_config(level=args.log_level, format=args.log_format))
+    with research_logging(sink):
+        try:
+            print(json.dumps(run_example(os.environ["TRADER_RESEARCH_DSN"]), indent=2))
+        except Exception:
+            emit("research.journey.failed", "Research journey failed; inspect configured inputs and preceding phase",
+                 level="ERROR", error_code="journey_failed")
+            raise SystemExit(1) from None
+
+
 if __name__ == "__main__":
-    print(json.dumps(run_example(os.environ["TRADER_RESEARCH_DSN"]), indent=2))
+    main()

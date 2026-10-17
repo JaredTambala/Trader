@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader_logging import resolve_config
+
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -271,14 +273,12 @@ def build_config(data: Mapping[str, Any]) -> Config:
 def resolve_log_level(data: Mapping[str, Any]) -> str:
     """Resolve the effective log level from config or environment.
 
-    The explicit `logging.level` YAML value wins. When it is absent, `LOG_LEVEL`
-    is used, falling back to `INFO`.
+    The explicit `logging.level` YAML value wins. Otherwise `TRADER_LOG_LEVEL`
+    applies, falling back to `INFO`. The former `LOG_LEVEL` setting is ignored.
     """
     logging_cfg = _get_section(data, "logging")
     value = logging_cfg.get("level")
-    if value:
-        return str(value).upper()
-    return os.getenv("LOG_LEVEL", "INFO").upper()
+    return resolve_config(level=str(value) if value is not None else None).level
 
 
 def _get_section(data: Mapping[str, Any], key: str) -> Mapping[str, Any]:

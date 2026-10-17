@@ -174,6 +174,10 @@ The production entrypoint can still build the real client. Core behavior should 
 
 ## Observability
 
+The cross-package [backend runtime logging contract](system_architecture.md#backend-runtime-logging-contract)
+defines the common structured envelope and producer migration rules. New structured producers use static messages,
+allowlisted fields and scoped identities; existing useful module logs remain until their owning migration.
+
 Logs and persisted events should explain what happened, which run it happened in, and what an operator can do next.
 
 - Use module loggers: `logger = logging.getLogger(__name__)`.

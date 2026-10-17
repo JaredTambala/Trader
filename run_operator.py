@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_logging, operational_event
+from trader_logging import RuntimeLogger, resolve_config
+
 import argparse
 from dataclasses import asdict
 from datetime import datetime
 import json
-import logging
 from pprint import pformat
 from typing import Any, Mapping, NoReturn
 
@@ -25,23 +27,26 @@ from trader.runtime.status import (
 )
 
 
-logger = logging.getLogger(__name__)
-
-
 def main() -> None:
     """Run the operator CLI."""
     load_dotenv(".env")
     args = _parse_args()
     config_data = load_yaml_config(args.config)
-    _configure_logging(resolve_log_level(config_data))
-    config = build_config(config_data)
-    event_store = build_event_store(config)
-    try:
-        exit_code = _run_command(args, config=config, event_store=event_store)
-    finally:
-        event_store.close()
-    if exit_code:
-        raise SystemExit(exit_code)
+    with operational_logging(RuntimeLogger('trader.application', resolve_config(level=resolve_log_level(config_data)))):
+        config = build_config(config_data)
+        event_store = build_event_store(config)
+        try:
+            operational_event('operator.command.started', 'Operator command started', fields={'command': args.command})
+            try:
+                exit_code = _run_command(args, config=config, event_store=event_store)
+            except Exception:
+                operational_event('operator.command.failed', 'Operator command failed', level='ERROR', fields={'command': args.command})
+                raise
+            operational_event('operator.command.completed', 'Operator command returned', fields={'command': args.command, 'code': exit_code})
+        finally:
+            event_store.close()
+        if exit_code:
+            raise SystemExit(exit_code)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -127,17 +132,6 @@ def _json_default(value: object) -> object:
     if isinstance(value, datetime):
         return value.isoformat()
     return str(value)
-
-
-def _configure_logging(level_name: str | None = None) -> None:
-    level_name = (level_name or "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    logger.info("Logging configured level=%s", level_name)
 
 
 def _die(message: str) -> NoReturn:

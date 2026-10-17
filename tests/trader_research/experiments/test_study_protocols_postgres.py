@@ -18,7 +18,6 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 import pytest
 
-from examples.frozen_study import run_example
 from trader_research.experiments import load_study_protocol
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 
@@ -27,10 +26,18 @@ from trader_research.infrastructure.postgres import PostgresResearchArtifactStor
 def test_frozen_study_executes_and_reopens(postgres_settings, tmp_path):
     """The frozen declaration is pinned in an actual two-share delayed fill and survives restart."""
     dsn = make_conninfo(**postgres_settings)
-    receipt = run_example(dsn)
+    process = subprocess.run([sys.executable, "-m", "examples.frozen_study", "--log-format", "json"],
+        env={**os.environ, "TRADER_RESEARCH_DSN": dsn}, capture_output=True, text=True,
+        timeout=180, check=True, cwd=Path(__file__).resolve().parents[3])
+    receipt = json.loads(process.stdout)
     schema = receipt["schema"]
     scoped = make_conninfo(dsn, options=f"-c search_path={schema}")
     try:
+        logs = [json.loads(line) for line in process.stderr.splitlines()]
+        names = [row["event"] for row in logs]
+        assert "research.expected_rejection" in names
+        assert names.count("research.run_persisted") == 1
+        assert "research.execution.failed" not in names
         protocol, run = receipt["protocol"], receipt["run"]
         trade = run["bundle"]["result"]["trades"][0]
         assert trade["fill_qty"] == 2

@@ -40,7 +40,10 @@ def test_data_specialist_uses_public_governance_store_and_mcp_boundaries() -> No
 
 def test_agent_mcp_layer_uses_only_public_mcp_contracts() -> None:
     """Keep Agent-side tool control above MCP transport and composition internals."""
-    allowed_mcp_imports = {'trader_mcp.catalogue.definitions', 'trader_mcp.protocol.contracts'}
+    allowed_mcp_imports = {
+        'trader_mcp.catalogue.definitions', 'trader_mcp.protocol.contracts',
+        'trader_mcp.protocol.diagnostics',  # Public, authority-free request metadata.
+    }
     offenders: list[str] = []
     for path in Path('src/trader_agents/mcp').glob('*.py'):
         for imported in sorted(_imported_modules(path)):

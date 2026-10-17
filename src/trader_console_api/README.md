@@ -64,3 +64,7 @@ their local-development behavior. The separate frontend consumes the comparison,
 - [Architecture](docs/architecture.md)
 - [Tutorial](docs/tutorial.md)
 - [Usage reference](docs/usage.md)
+
+The [runtime diagnostic guide](docs/usage.md#runtime-request-and-worker-diagnostics) follows a Console request
+through its durable job and producer run. API and worker commands share human/JSON stderr settings; persisted
+progress remains authoritative, with no new browser log viewer.

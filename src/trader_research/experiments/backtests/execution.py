@@ -8,6 +8,8 @@ runtime dependencies fail before producing accepted evidence.
 
 from __future__ import annotations
 
+from trader_research.experiments.diagnostics import observed, phase, emit, current_logger
+
 from trader_research.foundation import (
     ApplicationResult,
     PredictionDeploymentReader,
@@ -128,6 +130,7 @@ class RecordingRiskPipeline(RiskManager):
         return approved, tuple(rejected_all)
 
 
+@observed("research.execution")
 def run_backtest_specification(
     *,
     event_store: EventStore,
@@ -170,36 +173,42 @@ def run_backtest_specification(
     strategy = None
     risk_manager = None
     try:
-        specification, validation = load_passed_backtest_specification(
-            artifact_store,
-            backtest_specification_validation_ref,
-            prediction_deployment_reader=prediction_deployment_reader,
-            prediction_mapper_catalog=prediction_mapper_catalog,
-        )
-        strategy_specification, _ = load_passed_strategy_specification(
-            artifact_store,
-            str(specification["strategy_specification_validation_id"]),
-            prediction_deployment_reader=prediction_deployment_reader,
-            prediction_mapper_catalog=prediction_mapper_catalog,
-        )
-        strategy_implementation = ImplementationVersion.from_dict(
-            load_artifact_ref(
+        with phase("specification_resolution"):
+            specification, validation = load_passed_backtest_specification(
                 artifact_store,
-                IMPLEMENTATION_VERSION,
-                str(strategy_specification["implementation_version_id"]),
+                backtest_specification_validation_ref,
+                prediction_deployment_reader=prediction_deployment_reader,
+                prediction_mapper_catalog=prediction_mapper_catalog,
             )
-        )
+            strategy_specification, _ = load_passed_strategy_specification(
+                artifact_store,
+                str(specification["strategy_specification_validation_id"]),
+                prediction_deployment_reader=prediction_deployment_reader,
+                prediction_mapper_catalog=prediction_mapper_catalog,
+            )
+            strategy_implementation = ImplementationVersion.from_dict(
+                load_artifact_ref(
+                    artifact_store,
+                    IMPLEMENTATION_VERSION,
+                    str(strategy_specification["implementation_version_id"]),
+                )
+            )
         dataset = dict(specification["dataset"]["payload"])
-        retained_snapshot = None
-        if dataset.get("equity_snapshot_id") is not None:
-            if snapshot_store is None:
-                raise ValueError("Retained equity snapshot repository is required")
-            retained_snapshot = snapshot_store.load(str(dataset["equity_snapshot_id"]))
-        replay_identity, replay_validation = _validate_replay_data_identity(
-            event_store,
-            dataset,
-            retained_snapshot=retained_snapshot,
-        )
+        with phase("snapshot_resolution"):
+            retained_snapshot = None
+            if dataset.get("equity_snapshot_id") is not None:
+                if snapshot_store is None:
+                    raise ValueError("Retained equity snapshot repository is required")
+                retained_snapshot = snapshot_store.load(str(dataset["equity_snapshot_id"]))
+            replay_identity, replay_validation = _validate_replay_data_identity(
+                event_store,
+                dataset,
+                retained_snapshot=retained_snapshot,
+            )
+        emit("research.inputs_resolved", "Pinned research inputs resolved",
+             specification_id=specification["backtest_specification_id"],
+             implementation_id=strategy_implementation.implementation_version_id,
+             snapshot_id=dataset.get("equity_snapshot_id"), symbol_count=len(dataset["symbols"]))
         binding_evidence = list(strategy_specification.get("prediction_bindings") or [])
         if binding_evidence and prediction_runtime_resolver is None:
             raise ValueError("prediction runtime resolver is required for model-backed backtests")
@@ -245,6 +254,8 @@ def run_backtest_specification(
             risk_lineage=risk_lineage,
         )
         if persisted is not None:
+            emit("research.run_reused", "Matching retained run reused",
+                 artifact_uri=persisted.reference().to_dict()["uri"], run_id=run_id)
             return _backtest_application_result(
                 command=command,
                 payload=persisted.payload,
@@ -258,16 +269,17 @@ def run_backtest_specification(
                 f"Run {run_id} already has {existing[0]} execution evidence without a complete result; "
                 "inspect retained partial evidence and explicitly choose a new run_id to retry"
             )
-        strategy = instantiate_strategy(
-            strategy_implementation,
-            symbols=list(dataset["symbols"]),
-            asset_class=str(dataset["asset_class"]),
-            timeframe=str(dataset["timeframe"]),
-            parameters=dict(strategy_specification.get("parameters") or {}),
-            sizing=dict(strategy_specification.get("sizing") or {}),
-            prediction_bindings=runtime_bindings if binding_evidence else None,
-        )
-        risk_manager = _build_risk_pipeline(risk_components)
+        with phase("runtime_construction"):
+            strategy = instantiate_strategy(
+                strategy_implementation,
+                symbols=list(dataset["symbols"]),
+                asset_class=str(dataset["asset_class"]),
+                timeframe=str(dataset["timeframe"]),
+                parameters=dict(strategy_specification.get("parameters") or {}),
+                sizing=dict(strategy_specification.get("sizing") or {}),
+                prediction_bindings=runtime_bindings if binding_evidence else None,
+            )
+            risk_manager = _build_risk_pipeline(risk_components)
         window = dataset["time_range"]
         request = ResolvedBacktest(
             spec=BacktestSpec(
@@ -289,11 +301,12 @@ def run_backtest_specification(
             data_snapshot=retained_snapshot,
             execution_policy=recorded_open_policy(specification.get("assumptions") or {}),
         )
-        backtest_result = execute_resolved_backtest(
-            request, config=config, event_store=event_store,
-            log_cycle_details=bool(specification.get("log_cycle_details")),
-            progress_callback=progress_callback,
-        )
+        with phase("replay", run_id=run_id):
+            backtest_result = execute_resolved_backtest(
+                request, config=config, event_store=event_store,
+                log_cycle_details=bool(specification.get("log_cycle_details")),
+                progress_callback=progress_callback, runtime_logger=current_logger(),
+            )
     except BacktestExecutionInterrupted as exc:
         return _error(command, "backtest_specification_execution_ambiguous", str(exc))
     except ReplayDataIdentityMismatch as exc:
@@ -377,21 +390,24 @@ def run_backtest_specification(
         },
     }
     try:
-        record = artifact_store.save_artifact(
-            domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[BACKTEST_RUN],
-            producer_tool=command,
-            artifact_type=BACKTEST_RUN,
-            artifact_id=run_id,
-            payload=payload,
-            status=status,
-            metadata={
-                "backtest_kind": backtest_kind,
-                "dataset_id": dataset["dataset_id"],
-                "backtest_specification_id": specification["backtest_specification_id"],
-            },
-        )
+        with phase("persistence", run_id=run_id):
+            record = artifact_store.save_artifact(
+                domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[BACKTEST_RUN],
+                producer_tool=command,
+                artifact_type=BACKTEST_RUN,
+                artifact_id=run_id,
+                payload=payload,
+                status=status,
+                metadata={
+                    "backtest_kind": backtest_kind,
+                    "dataset_id": dataset["dataset_id"],
+                    "backtest_specification_id": specification["backtest_specification_id"],
+                },
+            )
     except ResearchArtifactStoreError as exc:
         return _error(command, "backtest_run_persistence_failed", str(exc))
+    emit("research.run_persisted", "Canonical run result persisted",
+         artifact_uri=record.reference().to_dict()["uri"], status=status, run_id=run_id)
     return _backtest_application_result(
         command=command,
         payload=record.payload,
@@ -606,6 +622,7 @@ def _backtest_application_result(
     )
 
 
+@observed("research.reopen")
 def get_backtest_results(
     *,
     run_id: str | None = None,

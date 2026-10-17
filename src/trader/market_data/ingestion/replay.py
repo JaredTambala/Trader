@@ -5,19 +5,20 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import logging
 import time
 from typing import Iterable, Mapping, Sequence
 
 from dotenv import load_dotenv
+from trader_logging import RuntimeLogger, resolve_config
+from trader.market_data.diagnostics import data_logging, emit
 
-from trader.config import Config, build_config, load_yaml_config, resolve_log_level
+from trader.config import Config, build_config, load_yaml_config
 from trader.event_store import EventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
 from trader.timeframes import normalize_timeframe
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import observed
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,7 @@ def _fetch_bars(
     return [(row[0], row[1]) for row in rows]
 
 
+@observed("data.replay")
 def replay_market_data(event_store: EventStore, config: ReplayConfig) -> int:
     """Replay stored bars by emitting realtime market-data notifications.
 
@@ -107,18 +109,15 @@ def replay_market_data(event_store: EventStore, config: ReplayConfig) -> int:
     """
     rows = _fetch_bars(event_store, config)
     if not rows:
-        logger.warning("No bars found for replay")
+        emit("data.replay.empty", "No bars found for replay", level="WARNING", rows_accepted=0)
         return 0
-    logger.info(
-        "Replay start asset_class=%s symbols=%s timeframe=%s start=%s end=%s cadence_seconds=%s limit=%s",
-        config.asset_class,
-        ",".join(config.symbols),
-        config.timeframe,
-        config.start.isoformat() if config.start else "<none>",
-        config.end.isoformat() if config.end else "<none>",
-        config.cadence_seconds,
-        config.limit,
-    )
+    emit("data.replay.window", "Replaying stored bar notifications", asset_class=config.asset_class,
+         symbol_count=len(config.symbols), timeframe=config.timeframe,
+         window_start=config.start.isoformat() if config.start else None,
+         window_end=config.end.isoformat() if config.end else None, limit=config.limit,
+         cadence_seconds=config.cadence_seconds)
+    last_progress = time.monotonic()
+    delivered = 0
     sent = 0
     for symbol, ts in rows:
         payload = {
@@ -130,15 +129,17 @@ def replay_market_data(event_store: EventStore, config: ReplayConfig) -> int:
         }
         notified = notify_market_data(event_store, payload, channel=config.notify_channel)
         sent += 1
-        logger.info(
-            "Replay notify sent=%s symbol=%s ts=%s",
-            notified,
-            symbol,
-            _normalize_timestamp(ts).isoformat(),
-        )
+        delivered += int(notified)
+        if time.monotonic() - last_progress >= 5:
+            emit("data.replay.progress", "Replay notification progress", rows_attempted=sent,
+                 notification_count=delivered, notification_failures=sent-delivered)
+            last_progress = time.monotonic()
+        emit("data.replay.notification", "Replay notification attempted", level="DEBUG",
+             symbol=symbol, historical_ts=_normalize_timestamp(ts).isoformat(), notification_count=int(notified))
         if config.cadence_seconds > 0:
             time.sleep(config.cadence_seconds)
-    logger.info("Replay complete count=%s", sent)
+    emit("data.replay.result", "Replay notification delivery finished", rows_attempted=sent,
+         notification_count=delivered, notification_failures=sent-delivered)
     return sent
 
 
@@ -170,22 +171,12 @@ def _parse_symbols(value: object | None) -> list[str]:
     raise ValueError("replay.symbols must be a string or list")
 
 
-def _configure_logging(level_name: str | None = None) -> None:
-    """Configure console logging for the market-data replay command."""
-    level_name = (level_name or "INFO").upper()
-    level = getattr(logging, level_name, logging.INFO)
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
-    logger.info("Logging configured level=%s", level_name)
-
-
 def _parse_args() -> argparse.Namespace:
     """Parse CLI arguments for replay."""
     parser = argparse.ArgumentParser(description="Replay market data bars via NOTIFY.")
     parser.add_argument("config", help="Path to the YAML configuration file.")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"))
+    parser.add_argument("--log-format", choices=("human", "json"))
     return parser.parse_args()
 
 
@@ -223,14 +214,22 @@ def main() -> None:
     load_dotenv(".env")
     args = _parse_args()
     config_data = load_yaml_config(args.config)
-    _configure_logging(resolve_log_level(config_data))
-    config = build_config(config_data)
-    replay_config = _build_replay_config(config, config_data)
-    event_store = build_event_store(config)
-    try:
-        replay_market_data(event_store, replay_config)
-    finally:
-        event_store.close()
+    settings = config_data.get("logging") or {}
+    logger = RuntimeLogger("trader.market_data", resolve_config(
+        level=args.log_level or settings.get("level"), format=args.log_format or settings.get("format")))
+    with data_logging(logger):
+        try:
+            config = build_config(config_data)
+            replay_config = _build_replay_config(config, config_data)
+            event_store = build_event_store(config)
+            try:
+                replay_market_data(event_store, replay_config)
+            finally:
+                event_store.close()
+        except Exception:
+            emit("data.command.failed", "Data command failed; inspect configuration and provider/store availability",
+                 level="ERROR", reason="command_failed")
+            raise SystemExit(1) from None
 
 
 if __name__ == "__main__":

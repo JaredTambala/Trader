@@ -20,6 +20,23 @@ from trader_research.foundation import stable_research_id
 NUMERICAL_PACKAGES = ("numpy", "pandas", "scipy")
 
 
+def runtime_python_sources(root: Path) -> tuple[Path, ...]:
+    """List the exact trusted source set shared by identity and worker copying.
+
+    Args:
+        root: Installed or editable distribution source directory.
+
+    Returns:
+        Sorted package Python files plus the explicit standalone logging module.
+        No checkout data, credentials or unrelated root files are included.
+    """
+    sources = [root / "trader_logging.py"]
+    for package in sorted(root.glob("trader*")):
+        if package.is_dir():
+            sources.extend(package.rglob("*.py"))
+    return tuple(sorted(sources))
+
+
 def capture_python_environment() -> dict[str, object]:
     """Capture installed distributions and platform/runtime code without network IO.
 
@@ -39,11 +56,9 @@ def capture_python_environment() -> dict[str, object]:
             )
     root = Path(__file__).resolve().parents[3]
     digest = hashlib.sha256()
-    for package in sorted(root.glob("trader*")):
-        if package.is_dir():
-            for path in sorted(package.rglob("*.py")):
-                digest.update(str(path.relative_to(root)).encode())
-                digest.update(path.read_bytes())
+    for path in runtime_python_sources(root):
+        digest.update(str(path.relative_to(root)).encode())
+        digest.update(path.read_bytes())
     return {
         "python": sys.version,
         "platform": platform.platform(),

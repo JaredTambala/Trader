@@ -63,3 +63,7 @@ uv run pytest -m 'not postgres'
 
 Postgres, local-model, notebook, and controlled qualification requirements are declared by their owning docs and tests;
 they run through explicit guarded commands rather than the offline default.
+
+Backend contributors share the [runtime logging convention and executable usage example](docs/system_architecture.md#backend-runtime-logging-contract).
+The standalone `trader_logging` module provides safe human/JSON diagnostics without importing the trading engine;
+producer migration is tracked separately from this foundation.

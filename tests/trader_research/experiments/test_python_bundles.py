@@ -238,3 +238,25 @@ def limit(seed):
     )
     assert len(approved) == len(rejected) == 1
     assert rejected[0]["rejection_reason"] == "max_orders_per_run"
+
+
+def test_shared_logging_source_is_copied_and_pinned_without_unrelated_files(tmp_path, monkeypatch):
+    """The standalone logging dependency belongs to the same copied and hashed source set."""
+    from trader_research.experiments.implementations import bundles
+
+    (tmp_path / "trader").mkdir()
+    (tmp_path / "trader" / "__init__.py").write_text("# package")
+    shared = tmp_path / "trader_logging.py"
+    shared.write_text("# first")
+    (tmp_path / ".env").write_text("PRIVATE")
+    (tmp_path / "unrelated.py").write_text("PRIVATE")
+    sources = bundles.runtime_python_sources(tmp_path)
+    assert {str(p.relative_to(tmp_path)) for p in sources} == {"trader/__init__.py", "trader_logging.py"}
+    before = bundles.capture_python_environment()["trader_code_digest"]
+    original_read = bundles.Path.read_bytes
+    def changed_logging(path):
+        content = original_read(path)
+        return content + b"\n# changed" if path.name == "trader_logging.py" else content
+    monkeypatch.setattr(bundles.Path, "read_bytes", changed_logging)
+    after = bundles.capture_python_environment()["trader_code_digest"]
+    assert before != after

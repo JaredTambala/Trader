@@ -1,113 +1,49 @@
-"""Contract tests for protocol-safe MCP subprocess console logging.
+"""MCP diagnostic adapter unit contracts.
 
-Subject: MCP process logging configuration, rendering, correlation, and field safety.
-Level: Unit contract.
-Collaborators: Real logger and in-memory text streams; no subprocess or protocol stdout.
-Guarantees: INFO/DEBUG output is bounded, labelled, parseable, and secret resistant.
-Non-goals: Agent telemetry, database persistence, stdio framing, or log aggregation.
+Subject: common rendering, bounded fields and failure isolation.
+Level: unit. Collaborators: real shared emitter, in-memory streams.
+Guarantees: stderr projections preserve role/process labels and safe defaults.
+Non-goals: subprocess dispatch, research persistence or provider execution.
 """
-
-from __future__ import annotations
-
 from io import StringIO
 import json
-
 import pytest
-
-from trader_mcp.observability.console import (
-    McpConsoleConfig,
-    McpConsoleLogger,
-    McpLogFormat,
-    McpLogLevel,
-    mcp_console_config,
-)
+from trader_logging import LogConfig, resolve_config
+from trader_mcp.observability.console import McpConsoleLogger
 
 
-def test_mcp_console_config_defaults_and_normalizes_environment() -> None:
-    """MCP logging defaults to INFO human and accepts DEBUG JSON."""
-    assert mcp_console_config({}).level is McpLogLevel.INFO
-    assert mcp_console_config({}).format is McpLogFormat.HUMAN
-
-    config = mcp_console_config(
-        {
-            "TRADER_MCP_LOG_LEVEL": "DEBUG",
-            "TRADER_MCP_LOG_FORMAT": "JSON",
-            "TRADER_MCP_SERVER_ROLE": "data_research",
-        }
-    )
-
-    assert config.level is McpLogLevel.DEBUG
-    assert config.format is McpLogFormat.JSON
-    assert config.role == "data_research"
-
-
-@pytest.mark.parametrize(
-    ("environment", "message"),
-    [
-        ({"TRADER_MCP_LOG_LEVEL": "WARNING"}, "DEBUG or INFO"),
-        ({"TRADER_MCP_LOG_FORMAT": "yaml"}, "human or json"),
-        ({"TRADER_MCP_SERVER_ROLE": ""}, "role is required"),
-    ],
-)
-def test_mcp_console_config_rejects_invalid_values(
-    environment: dict[str, str],
-    message: str,
-) -> None:
-    """Invalid subprocess logging configuration fails before server startup."""
-    with pytest.raises(ValueError, match=message):
-        mcp_console_config(environment)
-
-
-def test_info_human_output_is_role_and_process_labelled() -> None:
-    """The default MCP line is readable and contains concurrency identities."""
+def test_common_settings_and_process_identity():
+    """MCP uses the platform envelope and settings, with process-owned labels."""
     stream = StringIO()
-    logger = McpConsoleLogger(
-        config=McpConsoleConfig(
-            role="strategy_engineering",
-            process_instance_id="mcp-process-1",
-        ),
-        stream=stream,
-    )
-
-    logger.debug("trader.mcp.server.configured", tool_count=90)
-    logger.info("trader.mcp.server.started", transport="stdio", tool_count=90)
-
-    output = stream.getvalue()
-    assert output.count("\n") == 1
-    assert "INFO trader.mcp.server.started" in output
-    assert "role=strategy_engineering" in output
-    assert "process=mcp-process-1" in output
-    assert 'transport="stdio"' in output
-
-
-def test_debug_json_output_is_one_parseable_event_per_line() -> None:
-    """DEBUG mode exposes bounded process detail as JSON on its assigned stream."""
-    stream = StringIO()
-    logger = McpConsoleLogger(
-        config=McpConsoleConfig(
-            level=McpLogLevel.DEBUG,
-            format=McpLogFormat.JSON,
-            role="data_research",
-            process_instance_id="mcp-process-2",
-        ),
-        stream=stream,
-    )
-
-    logger.debug("trader.mcp.server.configured", tool_count=90)
-
+    logger = McpConsoleLogger(resolve_config(environ={'TRADER_LOG_LEVEL': 'DEBUG', 'TRADER_LOG_FORMAT': 'json'}), stream, 'data_research', 'process-1')
+    logger.debug('trader.mcp.server.configured', tool_count=90)
     payload = json.loads(stream.getvalue())
-    assert payload == {
-        "event": "trader.mcp.server.configured",
-        "level": "debug",
-        "process_instance_id": "mcp-process-2",
-        "role": "data_research",
-        "tool_count": 90,
-    }
+    assert payload['level'] == 'DEBUG'
+    assert payload['schema_version'] == 1
+    assert payload['fields'] == {'role': 'data_research', 'tool_count': 90}
+    assert payload['correlation']['process_id'] == 'process-1'
 
 
-def test_mcp_console_rejects_secret_bearing_fields() -> None:
-    """A subprocess log cannot accidentally admit credential-shaped fields."""
-    logger = McpConsoleLogger(stream=StringIO())
+def test_default_filters_detail_and_preserves_lifecycle():
+    """Default INFO retains lifecycle with common human representation."""
+    stream = StringIO()
+    logger = McpConsoleLogger(LogConfig(), stream)
+    logger.debug('trader.mcp.server.configured')
+    logger.info('trader.mcp.server.started')
+    assert len(stream.getvalue().splitlines()) == 1
+    assert 'INFO trader_mcp trader.mcp.server.started' in stream.getvalue()
 
-    with pytest.raises(ValueError, match="not allowed"):
-        logger.info("trader.mcp.server.started", api_key="do-not-log")
+
+def test_unsafe_fields_fail_without_affecting_caller():
+    """Rejected diagnostics do not leak secrets or throw into protocol execution."""
+    stream = StringIO()
+    logger = McpConsoleLogger(stream=stream)
+    logger.info('trader.mcp.server.started', api_key='do-not-log')
+    assert logger.runtime_logger.failure_count == 1
+    assert not stream.getvalue()
+
+
+def test_invalid_role_fails_before_execution():
+    """Invalid process labels fail at composition before any operation runs."""
+    with pytest.raises(ValueError, match='role'):
+        McpConsoleLogger(role='')

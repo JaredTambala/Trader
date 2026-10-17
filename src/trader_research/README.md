@@ -133,3 +133,9 @@ there are no trades. The tutorial demonstrates source/fit provenance and explici
 Researcher-written revisions can now use `BehaviorCase` and `submit_python_revision` for managed representative
 admission and an immutable edit/check/fix history. Start with the
 [editable revision tutorial](docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+
+The [runtime research narrative](docs/experiments.md#runtime-research-narrative) explains admission, execution and
+persistence as they happen. Managed Python adds correlated lifecycle, bounded waiting and safe terminal causes;
+waiting reports process presence rather than scientific progress. The tutorial commands share human/JSON stderr
+settings while keeping stdout reserved for machine-readable results.

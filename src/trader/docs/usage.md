@@ -447,3 +447,8 @@ Custom research callbacks return `trader.strategies.DecisionResult`. Import `Dec
 and `PredictionObservation`/`ObservationProvenance` from `trader.predictions` to return bounded producer evidence
 independently of orders. See [closed decisions](strategy_and_risk.md#closed-custom-research-decisions) and the
 [executable researcher tutorial](../../trader_research/docs/tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).
+
+Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).
+Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
+select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
+application-owned sink. Other backend producer migrations remain separate.

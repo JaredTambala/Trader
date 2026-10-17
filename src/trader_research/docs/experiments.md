@@ -322,3 +322,62 @@ ledger/evaluation capabilities. Textual equations, estimator descriptions, horiz
 are retained research choices; this gate does not prove that arbitrary Python faithfully implements the scientific
 claim. Independent behavior checks, label/forecast producers and later evaluation must establish that connection.
 Exploratory runs without a study binding remain available and cannot acquire a frozen-study claim by implication.
+
+
+## Runtime research narrative
+
+The public `submit_python_revision`, `run_backtest_specification` and `get_backtest_results` services emit the common
+backend envelope on stderr. `research.admission.started/completed/rejected` identifies revision checks; rejection is a
+validation outcome, not a failed replay. `research.revision_registered` identifies the immutable source revision and
+behavior-case count. No source, behavior payload or raw exception text is logged.
+
+`research.phase_started/completed/failed` separates specification resolution, retained snapshot validation, runtime
+construction, replay and result persistence, with elapsed wall seconds. `research.inputs_resolved` names the exact
+specification, strategy implementation and retained snapshot where applicable. `research.run_reused` means matching
+canonical evidence was returned without replay; `research.run_persisted` appears only after the artifact store accepts
+the result. `research.execution.completed` means the public result is successful. A completed core backtest followed
+by `research.execution.failed` can therefore mean result persistence failed: inspect canonical errors and retained
+runtime evidence before retrying. A blocked saved artifact remains blocked.
+
+The operation ID is preserved into core replay, with run IDs on replay, persistence and terminal result events.
+Core progress is bounded to one update per five seconds plus the final update, and includes elapsed seconds, the last
+historical decision timestamp and no-trade counts. This is progress at execution boundaries, not a heartbeat during a
+blocked strategy callback. Managed workers additionally emit bounded waiting events as described below. `research.reopen.completed` reads retained
+results without executing user code. `research.artifact_available` supplies canonical public evidence URIs.
+
+Use the public `research_logging(logger)` context manager to inject one `trader_logging.RuntimeLogger` for a campaign;
+nested services and core replay share it without global handler or level changes. Without an injected sink, each service
+resolves `TRADER_LOG_LEVEL` and `TRADER_LOG_FORMAT` at call time. Operational logs never replace canonical artifacts.
+The actual CLI and persistence/reuse contracts are verified by
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`.
+
+
+## Managed worker runtime narrative
+
+Custom Python workers emit host-owned `worker.launching`, `worker.budgets`, `worker.ready` and `worker.exited`
+events through the same application sink as research execution. Budgets show the actual pinned request, lifetime,
+memory, CPU and output limits. `worker.ready` follows an accepted initialization reply; `worker.exited` follows
+namespace reaping, including explicit close. Close normally kills the isolated namespace: its exit code alone does
+not imply a strategy crash; use the host `reason_code`.
+
+At DEBUG, `worker.call_started` and `worker.call_completed` expose the operation and one-based request index.
+Fast per-bar calls do not flood INFO. For a call lasting at least five seconds, INFO `worker.awaiting_reply` occurs at
+most once every five seconds, with elapsed call time and sampled `process_running=true`. This proves only that the
+host is waiting and the process has not exited at that check. It cannot distinguish useful computation from a loop,
+or certify strategy progress. It does not extend any deadline. A call can time out before its first waiting event. Call/wait elapsed time starts at that request; terminal
+elapsed time spans the host attempt, including preparation before the existing worker-lifetime timer starts.
+
+`worker.cancel_requested` records a host termination request. Exactly one `worker.cancelled` or `worker.failed`
+records the terminal outcome, with a safe reason code and reaped exit code. Codes distinguish `request_timeout`,
+`wall_time_exceeded`, `memory_limit`, `input_limit`, `output_limit`, `protocol_error`, `user_exception` and `worker_lost`.
+Unknown abrupt exits remain `worker_lost`; they are not labelled OOM or CPU exhaustion without evidence.
+Launch failures report `isolation_unavailable` or `launch_failed`, with no fallback to host execution.
+
+Every event carries a unique attempt ID and the parent operation ID. Calls refresh available run/cycle correlation;
+watchdog and cancellation threads use the saved attempt context even when those threads have no logging context.
+No researcher source, request/reply payload, raw stdout/stderr or exception message is streamed to this sink. Existing
+bounded failure receipts remain canonical evidence; admitted numeric strategy diagnostics still use the host decision
+adapter. Worker protocol stdout, Bubblewrap mounts, namespace policy and all execution limits are unchanged.
+
+`tests/trader_research/experiments/test_worker_diagnostics_linux.py` verifies real success, malformed replies,
+exceptions, crash, memory/output budgets, timeout/waiting, cancellation and idle watchdog correlation.

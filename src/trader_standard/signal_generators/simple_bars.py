@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-import logging
+from trader.operational import operational_event
+
 
 from datetime import datetime
 from typing import Iterable, Mapping, Sequence
@@ -17,9 +18,6 @@ from trader_standard.bar_signals import (
     fetch_recent_bars,
     max_window_for_signals,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 class SimpleBarsSignalGenerator(SignalGenerator):
@@ -108,14 +106,7 @@ class SimpleBarsSignalGenerator(SignalGenerator):
     ) -> Mapping[str, Mapping[str, float]]:
         asset_class = self._asset_class
         max_window = max_window_for_signals(self._signals)
-        logger.info(
-            "Signal generation start asset_class=%s timeframe=%s symbols=%s window=%s as_of_ts=%s",
-            asset_class,
-            self._timeframe,
-            ",".join(self._symbols) if self._symbols else "<none>",
-            max_window,
-            as_of_ts.isoformat() if as_of_ts else "<latest>",
-        )
+        pass  # Host decision diagnostics own normal strategy narration.
         output: dict[str, dict[str, float]] = {}
         for symbol in self._symbols:
             bars = _fetch_recent_bars(
@@ -127,13 +118,17 @@ class SimpleBarsSignalGenerator(SignalGenerator):
                 as_of_ts=as_of_ts,
                 recent_bar_reader=recent_bar_reader,
             )
-            logger.debug("Fetched bars symbol=%s count=%s", symbol, len(bars))
+            pass  # Host decision diagnostics own normal strategy narration.
             if len(bars) < max_window:
-                logger.warning(
-                    "Skipping signal generation due to insufficient bars symbol=%s have=%s need=%s",
-                    symbol,
-                    len(bars),
-                    max_window,
+                operational_event(
+                    'trader_standard.signal_generators.simple_bars.skipping_signal_generation_due_to_insufficient_bars',
+                    'Skipping signal generation due to insufficient bars',
+                    level='WARNING',
+                    fields={
+                        'symbol': symbol,
+                        'have': len(bars),
+                        'need': max_window,
+                    },
                 )
                 continue
             symbol_signals = compute_signal_map(
@@ -207,13 +202,17 @@ class SimpleBarsSignalGenerator(SignalGenerator):
             as_of_ts=as_of_ts,
             recent_bar_reader=recent_bar_reader,
         )
-        logger.debug("Fetched bars symbol=%s count=%s", symbol, len(bars))
+        pass  # Host decision diagnostics own normal strategy narration.
         if len(bars) < max_window:
-            logger.warning(
-                "Skipping signal generation due to insufficient bars symbol=%s have=%s need=%s",
-                symbol,
-                len(bars),
-                max_window,
+            operational_event(
+                'trader_standard.signal_generators.simple_bars.skipping_signal_generation_due_to_insufficient_bars',
+                'Skipping signal generation due to insufficient bars',
+                level='WARNING',
+                fields={
+                    'symbol': symbol,
+                    'have': len(bars),
+                    'need': max_window,
+                },
             )
             return None
         symbol_signals = compute_signal_map(

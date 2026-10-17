@@ -24,7 +24,7 @@ The primary graph implementation is `coordination/coordinator.py`; Data and Stra
 | `coordination/` | Agenda interpretation, scheduling, specialist dispatch, evidence review, and accepted transitions. | The other Agent responsibility packages through their explicit contracts. |
 | `specialists/` | Isolated Data Research and Strategy Engineering model/tool loops. | Contracts, model runtime, MCP runtime, checkpointing, and observability. |
 | `checkpointing/` | Bounded operational state and PostgreSQL checkpoint composition. | Agent contracts and LangGraph checkpoint interfaces. |
-| `observability/` | Semantic event schema, safe projections, ordered emission, retained public trajectory verification, console rendering, and trace sinks. | Agent contracts and stable research hashing only. |
+| `observability/` | Semantic event schema, safe projections, ordered emission, retained public trajectory verification, console rendering, and trace sinks. | Agent contracts, stable research hashing and the dependency-free shared logger. |
 | `application/` | Environment composition, lifecycle API, subprocess ownership, and CLI. | Every lower Agent responsibility package. |
 
 This direction keeps composition at the outside and contracts at the inside. There are no flat compatibility modules,
@@ -195,8 +195,9 @@ recursive field validator.
 
 The production composition shares one emitter across the runtime, Coordinator, specialists, structured-model runners,
 and role-scoped MCP runtimes. This gives every event a monotonically increasing process-local sequence. The console
-sink writes either a concise human line or the exact event JSON to `stderr`; INFO filters DEBUG events but never hides
-warnings or errors. No-op and recording sinks remain available for isolated embedding and contract tests. Legacy
+sink projects typed events into the common `trader_logging` envelope on `stderr`. INFO retains warnings/errors;
+explicit higher thresholds use standard severity filtering. Scalar facts, identity and sequence remain visible;
+prose and nested detail remain in the existing typed recording/trajectory and trace sinks. No-op and recording sinks remain available for isolated embedding and contract tests. Legacy
 MLflow spans continue alongside the semantic stream until approved durable product event persistence is implemented.
 `RetainedTrajectorySink(storage_path=...)` provides atomic local JSON retention for qualification fixtures and does not
 change that product persistence boundary.

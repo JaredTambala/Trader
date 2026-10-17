@@ -52,8 +52,8 @@ or root branch is rejected before public state is returned.
 
 `--log-level INFO` is the default narrative. `--log-level DEBUG` adds model receipt/schema, policy admission,
 scheduling, budgets, and checkpoint saves. Select `--log-format human` for direct reading or `--log-format json` for
-one validated event per line. CLI values take precedence over `TRADER_AGENTS_LOG_LEVEL` and
-`TRADER_AGENTS_LOG_FORMAT`; the runtime passes the resolved values to each MCP subprocess.
+one common backend envelope per line. CLI values take precedence over `TRADER_LOG_LEVEL` and
+`TRADER_LOG_FORMAT`; the runtime passes the resolved values to each MCP subprocess.
 
 Keep machine results and diagnostic events separate during a real run:
 
@@ -168,3 +168,17 @@ See the root [environment guide](../../../docs/environment.md) and [research ope
 Tests may inject a `StaticJsonLlmClient`, fake MCP client, in-memory checkpointer, and recording trace sink. Those are
 explicit test compositions and never substitute for required production dependencies. Use them to prove contracts and
 graph behavior, not provider behavior or controlled qualification.
+
+### Following a tool call across processes
+
+Join `correlation.call_id` (also the tool operation ID), session, branch and optional delegation/attempt across agent,
+MCP and research records. Agent semantic names and typed recording/MLflow events are retained. Console uses
+`trader_logging.LogConfig` and `resolve_config`; the old package-specific configuration classes and settings have
+been removed. Standard severity thresholds are available in both environment and CLI settings.
+The console projection carries bounded scalar facts, counts, up to four short evidence/code previews and an omitted-field count; it excludes model summaries,
+argument/result payloads and exception prose. Full typed safe projections remain available in recording and trajectory
+sinks. Logs do not replace retained research evidence or grant a tool authority.
+
+Verification: `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py` exercises admitted agent policy, a real
+stdio subprocess and a real research inventory failure. `tests/trader_agents/observability/test_console_delivery.py`
+checks common rendering and preserves the typed fan-out contract. This does not qualify model-driven research.

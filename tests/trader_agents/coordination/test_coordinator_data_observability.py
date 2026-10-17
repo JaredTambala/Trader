@@ -10,6 +10,7 @@ Non-goals: Real model behavior, Postgres recovery, parallel scheduling, Strategy
 from __future__ import annotations
 
 import os
+from trader_logging import resolve_config
 from dataclasses import replace
 
 import anyio
@@ -31,7 +32,6 @@ from trader_agents import (
     StaticJsonLlmClient,
     StrategyEngineeringAgent,
     StructuredModelRunner,
-    agent_console_config,
     build_delegation,
     development_model_profiles,
     first_slice_programs,
@@ -171,7 +171,7 @@ def test_runtime_data_handoff_emits_correlated_observability_trajectory() -> Non
     event_emitter = AgentEventEmitter(
         sink=CompositeObservabilityEventSink(
             (
-                ConsoleObservabilityEventSink(config=agent_console_config(os.environ)),
+                ConsoleObservabilityEventSink(config=resolve_config(environ=os.environ)),
                 event_sink,
             )
         ),

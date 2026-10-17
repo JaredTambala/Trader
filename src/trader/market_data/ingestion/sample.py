@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from trader.event_store import EventStore
+from trader.market_data.diagnostics import emit, observed
 from trader.symbols import normalize_asset_class
 from trader.timeframes import normalize_timeframe
 
@@ -26,6 +27,7 @@ SAMPLE_BAR_COLUMNS = (
 )
 
 
+@observed("data.sample")
 def load_sample_market_data_csv(event_store: EventStore, path: str | Path) -> int:
     """Load deterministic OHLCV rows from CSV into the configured event store."""
     csv_path = Path(path)
@@ -58,6 +60,7 @@ def load_sample_market_data_csv(event_store: EventStore, path: str | Path) -> in
                 },
             )
             row_count += 1
+    emit("data.sample.result", "Sample row writes returned", rows_accepted=row_count)
     return row_count
 
 

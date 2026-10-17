@@ -8,7 +8,8 @@ it wires domain services to operational process concerns.
 
 from __future__ import annotations
 
-import logging
+from trader.operational import operational_event, operational_logging
+
 import signal
 import time
 from datetime import datetime, timezone
@@ -48,9 +49,6 @@ from .service_config import (
     validate_startup_recovery_mode,
 )
 from ..strategy_metadata import resolve_strategy_id
-
-
-logger = logging.getLogger(__name__)
 
 
 class TraderService:
@@ -126,95 +124,110 @@ class TraderService:
         execution_mode = resolve_runtime_execution_mode(self._config.mode)
         started_at = datetime.now(timezone.utc)
         run_id = deterministic_run_session_id("trading", started_at)
-        run_status = "success"
-        run_error: str | None = None
-        logger.info(
-            "Initializing trader service run_id=%s mode=%s broker=%s strategy=%s symbols=%s timeframe=%s",
-            run_id,
-            mode,
-            self._broker.__class__.__name__,
-            strategy.__class__.__name__,
-            ",".join(self._config.market_data_symbols) if self._config.market_data_symbols else "<none>",
-            self._config.strategy_timeframe,
-        )
-        startup_recovery_mode = validate_startup_recovery_mode(self._config.trader_service_startup_recovery_mode)
-        try:
-            self._event_store.record_run_session_start(
-                run_id=run_id,
-                run_type="trading",
-                started_at=started_at,
-                strategy_id=strategy_id,
-                config_snapshot=self._config_snapshot,
-                mode=self._config.mode,
-                symbols=self._config.market_data_symbols,
-                timeframe=self._config.strategy_timeframe,
+        with operational_logging(identities={'run_id': run_id}):
+            run_status = "success"
+            run_error: str | None = None
+            operational_event(
+                'trader.runtime.service.initializing_trader_service',
+                'Initializing trader service',
+                level='INFO',
+                fields={
+                    'run_id': run_id,
+                    'mode': mode,
+                    'broker': self._broker.__class__.__name__,
+                    'strategy': strategy.__class__.__name__,
+                    'symbols_count': len(self._config.market_data_symbols),
+                    'timeframe': self._config.strategy_timeframe,
+                },
             )
-            recovery = run_startup_recovery(
-                event_store=self._event_store,
-                broker=self._broker,
-                configured_symbols=self._config.market_data_symbols,
-                configured_asset_class=self._config.market_data_asset_class,
-                mode=startup_recovery_mode,
-                run_id=run_id,
-            )
-            logger.info(
-                "Startup recovery mode=%s local_open_before=%s local_closed_missing=%s local_updated_from_broker=%s adopted_broker_open=%s broker_open_in_scope=%s broker_open_out_of_scope=%s",
-                recovery.mode,
-                recovery.local_open_before,
-                recovery.local_closed_missing,
-                recovery.local_updated_from_broker,
-                recovery.adopted_broker_open,
-                recovery.broker_open_in_scope,
-                recovery.broker_open_out_of_scope,
-            )
-            self._last_order_reconciliation_at = time.monotonic()
-            _maybe_sync_portfolio_from_alpaca(
-                self._event_store,
-                self._config,
-                self._config_snapshot,
-                run_id=run_id,
-                broker=self._broker,
-            )
-            _maybe_seed_portfolio(
-                self._event_store,
-                self._config,
-                self._config_snapshot,
-                run_id=run_id,
-            )
-            self._start_metrics_worker(run_id=run_id)
-            self._consume_operator_commands()
-            logger.info(
-                "Trader service start mode=%s cadence_seconds=%s min_trigger_interval_ms=%s",
-                mode,
-                self._cadence_seconds,
-                self._min_trigger_interval_ms,
-            )
-            if execution_mode == "once":
-                self._run_once(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
-            elif execution_mode == "realtime":
-                self._run_realtime(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
-            else:
-                self._run_loop(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
-        except Exception as exc:
-            run_status = "failed"
-            run_error = str(exc)
-            raise
-        finally:
-            self._event_store.record_run_session_finish(
-                run_id=run_id,
-                run_type="trading",
-                started_at=started_at,
-                finished_at=datetime.now(timezone.utc),
-                status=run_status,
-                error_message=run_error,
-                strategy_id=strategy_id,
-                mode=self._config.mode,
-                symbols=self._config.market_data_symbols,
-                timeframe=self._config.strategy_timeframe,
-            )
-            if self._owns_event_store:
-                self._event_store.close()
-            self._stop_metrics_worker()
+            startup_recovery_mode = validate_startup_recovery_mode(self._config.trader_service_startup_recovery_mode)
+            try:
+                self._event_store.record_run_session_start(
+                    run_id=run_id,
+                    run_type="trading",
+                    started_at=started_at,
+                    strategy_id=strategy_id,
+                    config_snapshot=self._config_snapshot,
+                    mode=self._config.mode,
+                    symbols=self._config.market_data_symbols,
+                    timeframe=self._config.strategy_timeframe,
+                )
+                recovery = run_startup_recovery(
+                    event_store=self._event_store,
+                    broker=self._broker,
+                    configured_symbols=self._config.market_data_symbols,
+                    configured_asset_class=self._config.market_data_asset_class,
+                    mode=startup_recovery_mode,
+                    run_id=run_id,
+                )
+                operational_event(
+                    'trader.runtime.service.startup_recovery',
+                    'Startup recovery',
+                    level='INFO',
+                    fields={
+                        'mode': recovery.mode,
+                        'local_open_before': recovery.local_open_before,
+                        'local_closed_missing': recovery.local_closed_missing,
+                        'local_updated_from_broker': recovery.local_updated_from_broker,
+                        'adopted_broker_open': recovery.adopted_broker_open,
+                        'broker_open_in_scope': recovery.broker_open_in_scope,
+                        'broker_open_out_of_scope': recovery.broker_open_out_of_scope,
+                    },
+                )
+                self._last_order_reconciliation_at = time.monotonic()
+                _maybe_sync_portfolio_from_alpaca(
+                    self._event_store,
+                    self._config,
+                    self._config_snapshot,
+                    run_id=run_id,
+                    broker=self._broker,
+                )
+                _maybe_seed_portfolio(
+                    self._event_store,
+                    self._config,
+                    self._config_snapshot,
+                    run_id=run_id,
+                )
+                self._start_metrics_worker(run_id=run_id)
+                self._consume_operator_commands()
+                operational_event(
+                    'trader.runtime.service.trader_service_start',
+                    'Trader service start',
+                    level='INFO',
+                    fields={
+                        'mode': mode,
+                        'cadence_seconds': self._cadence_seconds,
+                        'min_trigger_interval_ms': self._min_trigger_interval_ms,
+                    },
+                )
+                if execution_mode == "once":
+                    self._run_once(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
+                elif execution_mode == "realtime":
+                    self._run_realtime(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
+                else:
+                    self._run_loop(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
+            except Exception as exc:
+                run_status = "failed"
+                run_error = str(exc)
+                raise
+            finally:
+                self._event_store.record_run_session_finish(
+                    run_id=run_id,
+                    run_type="trading",
+                    started_at=started_at,
+                    finished_at=datetime.now(timezone.utc),
+                    status=run_status,
+                    error_message=run_error,
+                    strategy_id=strategy_id,
+                    mode=self._config.mode,
+                    symbols=self._config.market_data_symbols,
+                    timeframe=self._config.strategy_timeframe,
+                )
+                operational_event('runtime.session.finished', 'Run finish submitted to event store',
+                                  fields={'run_id': run_id, 'status': run_status})
+                if self._owns_event_store:
+                    self._event_store.close()
+                self._stop_metrics_worker()
 
     def stop(self) -> None:
         """Request graceful shutdown and stop the metrics worker if it is active.
@@ -228,7 +241,11 @@ class TraderService:
 
     def _run_once(self, *, run_id: str, strategy: Strategy, risk_manager: RiskManager) -> None:
         """Execute exactly one trading cycle for the current service run."""
-        logger.info("Trader service executing single cycle")
+        operational_event(
+            'trader.runtime.service.trader_service_executing_single_cycle',
+            'Trader service executing single cycle',
+            level='INFO',
+        )
         _safe_run_cycle(
             self._event_store,
             self._config,
@@ -258,7 +275,14 @@ class TraderService:
             self._maybe_reconcile_orders(run_id=run_id)
             iterations += 1
             if self._max_iterations is not None and iterations >= self._max_iterations:
-                logger.info("Trader service reached max iterations=%s", self._max_iterations)
+                operational_event(
+                    'trader.runtime.service.trader_service_reached_max',
+                    'Trader service reached max',
+                    level='INFO',
+                    fields={
+                        'iterations': self._max_iterations,
+                    },
+                )
                 break
             time.sleep(self._cadence_seconds)
 
@@ -272,14 +296,25 @@ class TraderService:
         """
         connection = getattr(self._event_store, "connection", lambda: None)()
         if connection is None or not hasattr(connection, "notifies"):
-            logger.warning("Realtime mode requires Postgres LISTEN/NOTIFY; falling back to loop")
+            operational_event(
+                'trader.runtime.service.realtime_mode_requires_postgres_listen_notify_falling_back_to_loop',
+                'Realtime mode requires Postgres LISTEN/NOTIFY; falling back to loop',
+                level='WARNING',
+            )
             self._run_loop(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
             return
 
         try:
             connection.execute(f"LISTEN {self._notify_channel}")
-        except Exception as exc:  # pragma: no cover - depends on Postgres
-            logger.warning("Failed to LISTEN on channel=%s: %s", self._notify_channel, exc)
+        except Exception:  # pragma: no cover - depends on Postgres
+            operational_event(
+                'trader.runtime.service.failed_to_listen_on',
+                'Failed to LISTEN on',
+                level='WARNING',
+                fields={
+                    'channel': self._notify_channel,
+                },
+            )
             self._run_loop(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
             return
 
@@ -287,7 +322,14 @@ class TraderService:
         pending = False
         last_run = 0.0
         last_seen: dict[tuple[str, str, str], datetime] = {}
-        logger.info("Listening for market data notifications channel=%s", self._notify_channel)
+        operational_event(
+            'trader.runtime.service.listening_for_market_data_notifications',
+            'Listening for market data notifications',
+            level='INFO',
+            fields={
+                'channel': self._notify_channel,
+            },
+        )
         try:
             while not self._stop:
                 notifications = list(connection.notifies(timeout=1.0))
@@ -296,7 +338,14 @@ class TraderService:
                     if self._stop:
                         break
                     for notify in notifications:
-                        logger.debug("Notification received channel=%s payload=%s", notify.channel, notify.payload)
+                        operational_event(
+                            'trader.runtime.service.notification_received',
+                            'Notification received',
+                            level='DEBUG',
+                            fields={
+                                'channel': notify.channel,
+                            },
+                        )
                         notify_data = parse_market_data_notify(notify.payload)
                         if notify_data is not None:
                             notify_decision = deduplicate_market_data_notify(notify_data, last_seen)
@@ -304,11 +353,15 @@ class TraderService:
                             if not notify_decision.should_run:
                                 duplicate_key = notify_decision.duplicate_key or ("", "", "")
                                 duplicate_ts = notify_decision.duplicate_ts
-                                logger.debug(
-                                    "Skipping duplicate market data notify symbol=%s timeframe=%s ts=%s",
-                                    duplicate_key[0],
-                                    duplicate_key[1],
-                                    duplicate_ts.isoformat() if duplicate_ts is not None else "<unknown>",
+                                operational_event(
+                                    'trader.runtime.service.skipping_duplicate_market_data_notify',
+                                    'Skipping duplicate market data notify',
+                                    level='DEBUG',
+                                    fields={
+                                        'symbol': duplicate_key[0],
+                                        'timeframe': duplicate_key[1],
+                                        'ts': duplicate_ts.isoformat() if duplicate_ts is not None else '<unknown>',
+                                    },
                                 )
                                 continue
                             _safe_run_cycle_for_notify(
@@ -324,7 +377,14 @@ class TraderService:
                             self._maybe_reconcile_orders(run_id=run_id)
                             iterations += 1
                             if self._max_iterations is not None and iterations >= self._max_iterations:
-                                logger.info("Trader service reached max iterations=%s", self._max_iterations)
+                                operational_event(
+                                    'trader.runtime.service.trader_service_reached_max',
+                                    'Trader service reached max',
+                                    level='INFO',
+                                    fields={
+                                        'iterations': self._max_iterations,
+                                    },
+                                )
                                 return
                         else:
                             pending = True
@@ -354,11 +414,22 @@ class TraderService:
                     pending = False
                     iterations += 1
                 if self._max_iterations is not None and iterations >= self._max_iterations:
-                    logger.info("Trader service reached max iterations=%s", self._max_iterations)
+                    operational_event(
+                        'trader.runtime.service.trader_service_reached_max',
+                        'Trader service reached max',
+                        level='INFO',
+                        fields={
+                            'iterations': self._max_iterations,
+                        },
+                    )
                     break
                 self._maybe_reconcile_orders(run_id=run_id)
         except KeyboardInterrupt:
-            logger.info("Realtime loop interrupted; stopping service")
+            operational_event(
+                'trader.runtime.service.realtime_loop_interrupted_stopping_service',
+                'Realtime loop interrupted; stopping service',
+                level='INFO',
+            )
             self.stop()
 
     def _maybe_reconcile_orders(self, *, run_id: str, force: bool = False) -> None:
@@ -375,19 +446,34 @@ class TraderService:
         )
         if not decision.should_reconcile:
             return
-        logger.info(
-            "Broker refresh reason=periodic_order_reconciliation run_id=%s interval_seconds=%s",
-            run_id,
-            decision.interval_seconds,
+        operational_event(
+            'trader.runtime.service.broker_refresh_reason_periodic_order_reconciliation',
+            'Broker refresh reason=periodic_order_reconciliation',
+            level='INFO',
+            fields={
+                'run_id': run_id,
+                'interval_seconds': decision.interval_seconds,
+            },
         )
         try:
             assert callable(reconciler)
             updates = reconciler()
-        except Exception as exc:  # pragma: no cover - broker dependent
-            logger.exception("Periodic order reconciliation failed: %s", exc)
+        except Exception:  # pragma: no cover - broker dependent
+            operational_event(
+                'trader.runtime.service.periodic_order_reconciliation_failed',
+                'Periodic order reconciliation failed',
+                level='ERROR',
+            )
             return
         self._last_order_reconciliation_at = now
-        logger.info("Periodic order reconciliation complete updates=%s", len(updates or ()))
+        operational_event(
+            'trader.runtime.service.periodic_order_reconciliation_complete',
+            'Periodic order reconciliation complete',
+            level='INFO',
+            fields={
+                'updates': len(updates or ()),
+            },
+        )
 
     def _consume_operator_commands(self) -> None:
         """Apply queued human operator requests at a safe runtime boundary."""
@@ -397,15 +483,23 @@ class TraderService:
                 stop_callback=self.stop,
                 broker=self._broker,
             )
-        except Exception as exc:  # pragma: no cover - storage/runtime dependent
-            logger.warning("Operator command polling unavailable: %s", exc)
+        except Exception:  # pragma: no cover - storage/runtime dependent
+            operational_event(
+                'trader.runtime.service.operator_command_polling_unavailable',
+                'Operator command polling unavailable',
+                level='WARNING',
+            )
             return
         for outcome in outcomes:
-            logger.info(
-                "Operator command applied command_id=%s status=%s code=%s",
-                outcome.command_id,
-                outcome.status,
-                outcome.outcome_code,
+            operational_event(
+                'trader.runtime.service.operator_command_applied',
+                'Operator command applied',
+                level='INFO',
+                fields={
+                    'command_id': outcome.command_id,
+                    'status': outcome.status,
+                    'code': outcome.outcome_code,
+                },
             )
 
     def _start_metrics_worker(self, *, run_id: str) -> None:
@@ -413,7 +507,11 @@ class TraderService:
         settings = resolve_metrics_worker_settings(self._config, run_id=run_id)
         if settings is None:
             return
-        logger.info("Metrics worker using event-store portfolio snapshots")
+        operational_event(
+            'trader.runtime.service.metrics_worker_using_event_store_portfolio_snapshots',
+            'Metrics worker using event-store portfolio snapshots',
+            level='INFO',
+        )
         self._metrics_worker = MetricsWorker(
             event_store=self._event_store,
             symbols=settings.symbols,
@@ -448,7 +546,15 @@ def _safe_run_cycle(
     try:
         portfolio = Portfolio.from_event_store(event_store)
         if resolve_portfolio_source(config, None) == "alpaca":
-            logger.info("Trader service cached portfolio state positions=%s cash=%s", len(portfolio.positions), portfolio.cash_balance)
+            operational_event(
+                'trader.runtime.service.trader_service_cached_portfolio_state',
+                'Trader service cached portfolio state',
+                level='INFO',
+                fields={
+                    'positions': len(portfolio.positions),
+                    'cash': portfolio.cash_balance,
+                },
+            )
         else:
             _log_portfolio_state(portfolio)
         run_cycle(
@@ -461,8 +567,12 @@ def _safe_run_cycle(
             broker=broker,
             portfolio=portfolio,
         )
-    except Exception as exc:
-        logger.exception("Trading cycle failed: %s", exc)
+    except Exception:
+        operational_event(
+            'trader.runtime.service.trading_cycle_failed',
+            'Trading cycle failed',
+            level='ERROR',
+        )
 
 
 def _safe_run_cycle_for_notify(
@@ -480,7 +590,15 @@ def _safe_run_cycle_for_notify(
     try:
         portfolio = Portfolio.from_event_store(event_store)
         if resolve_portfolio_source(config, None) == "alpaca":
-            logger.info("Trader service cached portfolio state positions=%s cash=%s", len(portfolio.positions), portfolio.cash_balance)
+            operational_event(
+                'trader.runtime.service.trader_service_cached_portfolio_state',
+                'Trader service cached portfolio state',
+                level='INFO',
+                fields={
+                    'positions': len(portfolio.positions),
+                    'cash': portfolio.cash_balance,
+                },
+            )
         else:
             _log_portfolio_state(portfolio)
         event_config = build_notify_cycle_config(config, notify_data)
@@ -496,28 +614,34 @@ def _safe_run_cycle_for_notify(
             risk_manager=risk_manager,
             broker=broker,
         )
-    except Exception as exc:
-        logger.exception("Trading cycle failed for market data notify: %s", exc)
+    except Exception:
+        operational_event(
+            'trader.runtime.service.trading_cycle_failed_for_market_data_notify',
+            'Trading cycle failed for market data notify',
+            level='ERROR',
+        )
 
 
 def _log_portfolio_state(portfolio: Portfolio) -> None:
-    """Log portfolio cash and per-symbol position details."""
+    """Log portfolio cash and position count without serializing account payloads."""
     if not portfolio.positions:
-        logger.info("Trader service portfolio cash=%s positions=0", portfolio.cash_balance)
+        operational_event(
+            'trader.runtime.service.trader_service_portfolio',
+            'Trader service portfolio',
+            level='INFO',
+            fields={
+                'cash': portfolio.cash_balance,
+            },
+        )
         return
-    positions = [
-        {
-            "symbol": position.symbol,
-            "qty": position.qty,
-            "avg_price": position.avg_price,
-        }
-        for position in portfolio.positions.values()
-    ]
-    logger.info(
-        "Trader service portfolio cash=%s positions=%s detail=%s",
-        portfolio.cash_balance,
-        len(portfolio.positions),
-        positions,
+    operational_event(
+        'trader.runtime.service.trader_service_portfolio',
+        'Trader service portfolio',
+        level='INFO',
+        fields={
+            'cash': portfolio.cash_balance,
+            'positions': len(portfolio.positions),
+        },
     )
 
 
@@ -535,7 +659,11 @@ def _maybe_seed_portfolio(
         config_snapshot=config_snapshot,
     )
     if seed_config.reason == "portfolio_source_alpaca":
-        logger.info("Portfolio seed skipped; portfolio_source=alpaca")
+        operational_event(
+            'trader.runtime.service.portfolio_seed_skipped_portfolio_source_alpaca',
+            'Portfolio seed skipped; portfolio_source=alpaca',
+            level='INFO',
+        )
         return
     if not seed_config.should_inspect_existing:
         return
@@ -546,10 +674,14 @@ def _maybe_seed_portfolio(
         existing_cash_balance=existing.cash_balance,
     )
     if seed_decision.reason == "existing_state":
-        logger.info(
-            "Portfolio seed skipped; existing state positions=%s cash=%s",
-            len(existing.positions),
-            existing.cash_balance,
+        operational_event(
+            'trader.runtime.service.portfolio_seed_skipped_existing_state',
+            'Portfolio seed skipped; existing state',
+            level='INFO',
+            fields={
+                'positions': len(existing.positions),
+                'cash': existing.cash_balance,
+            },
         )
         return
     if not seed_decision.should_seed:
@@ -564,7 +696,15 @@ def _maybe_seed_portfolio(
         session_id=run_id,
     )
     persist_portfolio_snapshot(snapshot, event_store)
-    logger.info("Seeded initial portfolio positions=%s cash=%s", len(seed_decision.positions), seed_decision.cash)
+    operational_event(
+        'trader.runtime.service.seeded_initial_portfolio',
+        'Seeded initial portfolio',
+        level='INFO',
+        fields={
+            'positions': len(seed_decision.positions),
+            'cash': seed_decision.cash,
+        },
+    )
 
 
 def _maybe_sync_portfolio_from_alpaca(
@@ -586,12 +726,26 @@ def _maybe_sync_portfolio_from_alpaca(
     if source != "alpaca":
         return
     if config.broker_type.lower() != "alpaca":
-        logger.warning("Portfolio source alpaca ignored; broker_type=%s", config.broker_type)
+        operational_event(
+            'trader.runtime.service.portfolio_source_alpaca_ignored',
+            'Portfolio source alpaca ignored;',
+            level='WARNING',
+            fields={
+                'broker_type': config.broker_type,
+            },
+        )
         return
     try:
         if broker is None:
             broker = build_runtime_broker(config, event_store)
-        logger.info("Broker refresh reason=startup_portfolio_sync run_id=%s", run_id)
+        operational_event(
+            'trader.runtime.service.broker_refresh_reason_startup_portfolio_sync',
+            'Broker refresh reason=startup_portfolio_sync',
+            level='INFO',
+            fields={
+                'run_id': run_id,
+            },
+        )
         account = broker.get_account()
         positions_raw = broker.get_positions()
         sync_snapshot = build_broker_portfolio_sync_snapshot(
@@ -600,12 +754,16 @@ def _maybe_sync_portfolio_from_alpaca(
             configured_symbols=config.market_data_symbols,
             configured_asset_class=config.market_data_asset_class,
         )
-        logger.info(
-            "Broker account summary cash=%s configured_symbols=%s matched_positions=%s mismatched_positions=%s",
-            sync_snapshot.cash,
-            ",".join(sorted(sync_snapshot.configured_symbols)) if sync_snapshot.configured_symbols else "<none>",
-            matched_position_log_records(sync_snapshot),
-            mismatched_position_log_records(sync_snapshot),
+        operational_event(
+            'trader.runtime.service.broker_account_summary',
+            'Broker account summary',
+            level='INFO',
+            fields={
+                'cash': sync_snapshot.cash,
+                'configured_symbols_count': len(','.join(sorted(sync_snapshot.configured_symbols)) if sync_snapshot.configured_symbols else '<none>'),
+                'matched_positions_count': len(matched_position_log_records(sync_snapshot)),
+                'mismatched_positions_count': len(mismatched_position_log_records(sync_snapshot)),
+            },
         )
         _clear_position_snapshots(event_store)
         portfolio = Portfolio(
@@ -618,16 +776,32 @@ def _maybe_sync_portfolio_from_alpaca(
             session_id=run_id,
         )
         persist_portfolio_snapshot(snapshot, event_store)
-        logger.info(
-            "Reset local portfolio snapshot from Alpaca positions=%s cash=%s",
-            len(sync_snapshot.positions),
-            sync_snapshot.cash,
+        operational_event(
+            'trader.runtime.service.reset_local_portfolio_snapshot_from_alpaca',
+            'Reset local portfolio snapshot from Alpaca',
+            level='INFO',
+            fields={
+                'positions': len(sync_snapshot.positions),
+                'cash': sync_snapshot.cash,
+            },
         )
         if sync_snapshot.mismatches:
             raise ValueError(format_broker_portfolio_mismatch(sync_snapshot.mismatches))
-        logger.info("Synced Alpaca portfolio positions=%s cash=%s", len(sync_snapshot.positions), sync_snapshot.cash)
-    except Exception as exc:  # pragma: no cover - external dependency
-        logger.exception("Failed to sync Alpaca portfolio: %s", exc)
+        operational_event(
+            'trader.runtime.service.synced_alpaca_portfolio',
+            'Synced Alpaca portfolio',
+            level='INFO',
+            fields={
+                'positions': len(sync_snapshot.positions),
+                'cash': sync_snapshot.cash,
+            },
+        )
+    except Exception:  # pragma: no cover - external dependency
+        operational_event(
+            'trader.runtime.service.failed_to_sync_alpaca_portfolio',
+            'Failed to sync Alpaca portfolio',
+            level='ERROR',
+        )
         raise
 
 
@@ -635,7 +809,11 @@ def _clear_position_snapshots(event_store: EventStore) -> None:
     """Remove existing position snapshots before syncing external portfolio state."""
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None:
-        logger.warning("Position snapshot reset skipped; event store has no connection")
+        operational_event(
+            'trader.runtime.service.position_snapshot_reset_skipped_event_store_has_no_connection',
+            'Position snapshot reset skipped; event store has no connection',
+            level='WARNING',
+        )
         return
     try:
         with event_store.transaction():
@@ -646,15 +824,23 @@ def _clear_position_snapshots(event_store: EventStore) -> None:
             else:
                 connection.execute("DELETE FROM position_snapshots")
                 connection.execute("DELETE FROM portfolio_snapshots")
-    except Exception as exc:  # pragma: no cover - depends on storage
-        logger.warning("Failed to clear position snapshots: %s", exc)
+    except Exception:  # pragma: no cover - depends on storage
+        operational_event(
+            'trader.runtime.service.failed_to_clear_position_snapshots',
+            'Failed to clear position snapshots',
+            level='WARNING',
+        )
 
 
 def _resolve_channel(channel: str) -> str:
     """Validate a Postgres NOTIFY channel name with a safe fallback."""
     resolution = resolve_notify_channel(channel)
     if not resolution.valid:
-        logger.warning("Invalid notify channel; falling back to market_data")
+        operational_event(
+            'trader.runtime.service.invalid_notify_channel_falling_back_to_market_data',
+            'Invalid notify channel; falling back to market_data',
+            level='WARNING',
+        )
     return resolution.channel
 
 
@@ -663,7 +849,11 @@ def _install_signal_handlers(service: TraderService) -> None:
 
     def _handle_signal(signum: int, _frame: object) -> None:
         """Translate process signals into a graceful service stop request."""
-        logger.info("Shutdown signal received (%s); stopping service", signum)
+        operational_event(
+            'trader.runtime.service.shutdown_signal_received',
+            'Shutdown signal received',
+            level='INFO',
+        )
         service.stop()
 
     signal.signal(signal.SIGINT, _handle_signal)

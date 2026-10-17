@@ -7,10 +7,12 @@ stays delegated to pure value builders in sibling modules.
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime, timezone
-import logging
 from typing import Mapping, Sequence
 import uuid
+from trader.diagnostics import fact, public_code
 
 from ..event_store import EventStore
 from ..identifiers import deterministic_fill_event_id
@@ -23,9 +25,6 @@ from .orders import (
     resolve_order_lifecycle_event_timestamp,
     resolve_terminal_event_timestamp,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 def _record_risk_composition(
@@ -49,6 +48,12 @@ def _record_risk_decisions(
     """Persist the bounded per-manager risk trace for one candidate order."""
     for trace in traces:
         event_store.record_event("risk_decisions", trace.to_record())
+        fact("risk." + trace.outcome, "Risk manager evaluated order",
+             identities={"run_id": trace.run_id, "cycle_id": trace.cycle_id,
+                         **({"order_id": trace.client_order_id} if trace.client_order_id else {})},
+             manager_position=trace.manager_position, manager_id=trace.manager_id,
+             before_qty=trace.before_order.get("qty"), after_qty=(trace.after_order or {}).get("qty"),
+             reason_code=public_code(trace.reason_code), decision_ts=trace.decision_ts.isoformat())
 
 
 def _record_owned_run_session_start(
@@ -263,7 +268,14 @@ def _record_broker_responses(
         client_order_id = response.get("client_order_id")
         order = order_lookup.get(client_order_id)
         if order is None:
-            logger.warning("Broker response missing order mapping client_order_id=%s", client_order_id)
+            operational_event(
+                'trader.cycle.recording.broker_response_missing_order_mapping',
+                'Broker response missing order mapping',
+                level='WARNING',
+                fields={
+                    'client_order_id': client_order_id,
+                },
+            )
             continue
         resolved_fill_ts = _resolve_terminal_event_ts(
             event_store,
@@ -286,9 +298,13 @@ def _record_broker_responses(
             fill_sequences[client_order_id] = fill_sequences.get(client_order_id, 0) + 1
         event_store.record_event("order_events", plan.order_event.to_record())
         if plan.missing_fill_evidence:
-            logger.warning(
-                "Fill event missing price/qty client_order_id=%s",
-                client_order_id,
+            operational_event(
+                'trader.cycle.recording.fill_event_missing_price_qty',
+                'Fill event missing price/qty',
+                level='WARNING',
+                fields={
+                    'client_order_id': client_order_id,
+                },
             )
         if plan.fill_event is not None:
             event_store.record_event("fill_events", plan.fill_event.to_record())

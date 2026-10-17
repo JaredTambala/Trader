@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 import asyncio
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import active, order_fact, cycle_summary, public_code
 from typing import AsyncIterator, Mapping, Sequence
 
 from ..broker import Broker
@@ -29,33 +31,40 @@ from .stream import (
 )
 
 
-logger = logging.getLogger(__name__)
-
-
 def _log_order_status(
     status: str,
     order: Mapping[str, object],
     *,
     run_id: str,
     cycle_id: str,
-    extra: str | None = None,
+    reason: object = None,
+    manager: str | None = None,
+    broker_order_id: object = None,
 ) -> None:
     """Emit a concise runtime log for order lifecycle state."""
-    message = (
-        "Order %s symbol=%s side=%s qty=%s run_id=%s cycle_id=%s client_order_id=%s"
-        % (
-            status,
-            order.get("symbol"),
-            order.get("side"),
-            order.get("qty"),
-            run_id,
-            cycle_id,
-            order.get("client_order_id"),
-        )
+    if active():
+        if status == "created":
+            order_fact("strategy.proposed", "Strategy proposed an order", order,
+                       decision_ts=order["created_at"].isoformat())
+        elif status == "submitted":
+            order_fact("execution.submitted", "Order submitted to broker", order)
+        return
+    operational_event(
+        'trader.cycle.order_status',
+        'Order lifecycle observation',
+        fields={
+            'status': status,
+            'reason': public_code(reason),
+            'manager': manager,
+            'broker_order_id': broker_order_id,
+            'symbol': order.get('symbol'),
+            'side': order.get('side'),
+            'qty': order.get('qty'),
+            'run_id': run_id,
+            'cycle_id': cycle_id,
+            'client_order_id': order.get('client_order_id'),
+        },
     )
-    if extra:
-        message = f"{message} {extra}"
-    logger.info(message)
 
 
 async def _event_stream_with_count(
@@ -147,7 +156,15 @@ async def _generate_stream_orders(
             max_age_seconds=runtime.max_age_seconds,
         )
         if plan.should_skip:
-            logger.warning("Skipping unavailable or stale market data symbol=%s ts=%s", event.symbol, event.ts.isoformat())
+            operational_event(
+                'trader.cycle.stream_pipeline.skipping_unavailable_or_stale_market_data',
+                'Skipping unavailable or stale market data',
+                level='WARNING',
+                fields={
+                    'symbol': event.symbol,
+                    'ts': event.ts.isoformat(),
+                },
+            )
             continue
         symbol = plan.symbol
         decision_ts = plan.decision_ts
@@ -287,8 +304,8 @@ async def _validate_stream_orders(
                 rejection.order,
                 run_id=runtime.run_id,
                 cycle_id=runtime.cycle_id,
-                extra="reason=%s manager=%s"
-                % (rejection.order.get("rejection_reason"), rejection.manager_name),
+                reason=rejection.order.get("rejection_reason"),
+                manager=rejection.manager_name,
             )
         _record_order_events(runtime.event_store, evaluation.rejected_orders, status="rejected")
         if evaluation.approved_orders:
@@ -324,6 +341,12 @@ async def _submit_stream_orders(
         state.counters.orders_submitted += 1
         responses = await asyncio.to_thread(runtime.broker.submit_orders, [order])
         _record_broker_responses(runtime.event_store, [order], responses)
+        for response in responses:
+            if response.get("status") in {"filled", "partially_filled"}:
+                order_fact("execution.fill_recorded", "Broker fill recorded", order,
+                    fill_ts=response.get("fill_ts").isoformat() if isinstance(response.get("fill_ts"), datetime) else None,
+                    raw_price=response.get("raw_fill_price"), fill_price=response.get("fill_price"),
+                    fee_amount=response.get("fee_amount"), slippage_amount=response.get("slippage_amount"))
         state.counters.broker_responses += len(responses)
         processed_order = order
         if responses:
@@ -335,12 +358,12 @@ async def _submit_stream_orders(
                 fallback_fill_ts=datetime.now(timezone.utc),
             )
             _log_order_status(
-                f"broker_response status={plan.status}",
+                public_code(plan.status),
                 order,
                 run_id=runtime.run_id,
                 cycle_id=runtime.cycle_id,
-                extra="broker_order_id=%s reason=%s"
-                % (response.get("broker_order_id"), response.get("rejection_reason")),
+                broker_order_id=response.get("broker_order_id"),
+                reason=response.get("rejection_reason"),
             )
             if plan.processed_order is None:
                 continue
@@ -358,15 +381,23 @@ async def _submit_stream_orders(
 def _log_cycle_stream_summary(runtime: CycleStreamRuntime, state: CycleStreamState) -> None:
     """Log final order counters for one market-stream pipeline run."""
     counters = state.counters
-    logger.info(
-        "Cycle order summary run_id=%s cycle_id=%s orders_emitted=%s orders_rejected_locally=%s orders_validated=%s orders_submitted=%s broker_responses=%s",
-        runtime.run_id,
-        runtime.cycle_id,
-        counters.orders_emitted,
-        counters.orders_rejected_locally,
-        counters.orders_validated,
-        counters.orders_submitted,
-        counters.broker_responses,
+    cycle_summary(run_id=runtime.run_id, cycle_id=runtime.cycle_id, emitted=counters.orders_emitted,
+                  validated=counters.orders_validated, rejected=counters.orders_rejected_locally,
+                  submitted=counters.orders_submitted, responses=counters.broker_responses)
+    operational_event(
+        'trader.cycle.stream_pipeline.cycle_order_summary',
+        'Cycle order summary',
+        level='INFO',
+        fields={
+            'run_id': runtime.run_id,
+            'cycle_id': runtime.cycle_id,
+            'orders_emitted': counters.orders_emitted,
+            'orders_rejected_locally': counters.orders_rejected_locally,
+            'orders_validated': counters.orders_validated,
+            'orders_submitted': counters.orders_submitted,
+            'broker_responses': counters.broker_responses,
+        },
+        replay_detail=True,
     )
 
 

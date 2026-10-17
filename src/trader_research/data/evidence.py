@@ -8,6 +8,9 @@ repeating discovery.
 
 from __future__ import annotations
 
+from .diagnostics import observed
+from trader.market_data.diagnostics import emit
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -51,6 +54,8 @@ def validate_replay_data_identity(*args: Any, **kwargs: Any) -> ReplayDataIdenti
     """Validate the Data-owned identity before a replay starts."""
     return _validate_replay_data_identity(*args, **kwargs)
 
+
+@observed("research.data.snapshot")
 def create_data_research_snapshot(
     *,
     event_store: EventStore,
@@ -175,6 +180,8 @@ def create_data_research_snapshot(
             code="data_research_snapshot_failed",
             message=str(exc),
         )
+    emit("research.data.snapshot.retained", "Dataset and quality evidence retained",
+         dataset_id=manifest_id, report_id=report_id)
     return success_result(
         command=DATA_CREATE_RESEARCH_SNAPSHOT,
         data={

@@ -6,6 +6,7 @@ to non-authoritative tracking sinks. Optional provider adapters live in outer
 infrastructure and are injected through the protocols exported here.
 """
 
+from .diagnostics import research_logging
 from .candidate_handoff import (
     StrategyCandidateHandoff,
     create_strategy_candidate_handoff,
@@ -87,6 +88,7 @@ from .forecasts import (ForecastReplayRequest, SuppliedForecast, SuppliedForecas
 from .studies import freeze_study_protocol, load_study_protocol
 
 __all__ = [
+    "research_logging",
     "freeze_study_protocol", "load_study_protocol",
     "ForecastReplayRequest", "SuppliedForecast", "SuppliedForecastSequence",
     "retain_forecast_sequence", "load_forecast_sequence",

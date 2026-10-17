@@ -388,3 +388,21 @@ selection and timestamp-only latency control have been removed; request validati
 zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
+
+## Follow a queued run through diagnostics
+
+When submitting a saved backtest or approved research candidate, retain the response's `X-Request-ID` and the
+returned job/execution ID. The API's `console.job.admitted` event links them. In the worker's stderr, follow the
+same `job_id` through claim, execution, heartbeat and terminal receipt. Its `run_id` connects those observations
+to the core replay or research lifecycle. Use `--log-format json` for machine-readable events or the default human
+format; `--log-level DEBUG` also shows each successful heartbeat. Both settings are available on the API and worker
+commands already used in this tutorial.
+
+A quiet INFO interval is not evidence that a job has stalled: renewals below the five-second reporting interval
+still persist. Conversely, a cancelled worker task is not proof that its producer stopped. Read the existing job
+status/progress endpoints and retained run evidence to decide whether the result completed or needs reconciliation.
+For E1–E8 this makes the Console execution path explainable in the same terms as Python. E3 can still produce
+observation/exclusion evidence without orders; no successful scientific conclusion is implied by worker completion.
+
+See [runtime diagnostics](usage.md#runtime-request-and-worker-diagnostics) for exact events and privacy boundaries.
+The executable request and worker diagnostic tests named there verify this sequence and its failure cases.

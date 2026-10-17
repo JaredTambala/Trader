@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import fact, active
 from typing import Sequence
 
 from ..broker import Broker
@@ -28,9 +30,6 @@ from .stream_pipeline import (
     _event_stream_with_count,
     _run_market_event_stream_pipeline,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 def _run_market_data_pipeline_for_plan(
@@ -172,7 +171,15 @@ def _run_batch_market_data_pipeline(
             market_data_events = MarketDataIngestor(event_store, market_data_source).ingest()
     else:
         market_data_events = market_data_source.fetch()
-        logger.info("Market data fetched without ingest count=%s", len(market_data_events))
+        operational_event(
+            'trader.cycle.pipeline.market_data_fetched_without_ingest',
+            'Market data fetched without ingest',
+            level='INFO',
+            fields={
+                'count': len(market_data_events),
+            },
+            replay_detail=True,
+        )
     if not market_data_events:
         market_data_events = cycle_state._load_recent_market_data(event_store, config, decision_ts)
     return _run_market_data_events_pipeline(
@@ -223,7 +230,15 @@ def _run_market_data_events_pipeline(
     )
     _log_market_data_readiness(readiness)
     if readiness.should_skip:
-        logger.warning("Skipping trading due to missing, incomplete or stale market data")
+        fact("decision.skipped", "Decision skipped for unavailable market data", level="WARNING",
+             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
+             reason_code=readiness.reason)
+        if not active():
+            operational_event(
+                'trader.cycle.pipeline.skipping_trading_due_to_missing_incomplete_or_stale_market_data',
+                'Skipping trading due to missing, incomplete or stale market data',
+                level='WARNING',
+            )
         return CycleMarketDataPipelineResult(
             processed_orders=(),
             market_data_events=market_data_events,
@@ -254,17 +269,30 @@ def _run_market_data_events_pipeline(
 
 def _log_market_data_readiness(readiness: MarketDataReadiness) -> None:
     """Log market-data readiness while keeping readiness assessment pure."""
+    if active():
+        fact("market_data.readiness", "Market data readiness assessed", detail=True,
+             reason_code=readiness.reason, decision_ts=readiness.latest_ts.isoformat() if readiness.latest_ts else None)
+        return
     if readiness.reason == "missing_market_data":
-        logger.warning("Skipping trading due to missing market data")
+        operational_event(
+            'trader.cycle.pipeline.skipping_trading_due_to_missing_market_data',
+            'Skipping trading due to missing market data',
+            level='WARNING',
+        )
         return
     if readiness.latest_ts is None or readiness.age_seconds is None:
         return
-    logger.info(
-        "Market data freshness latest_ts=%s age_seconds=%.2f max_age_seconds=%s stale=%s",
-        readiness.latest_ts.isoformat(),
-        readiness.age_seconds,
-        readiness.max_age_seconds,
-        readiness.is_stale,
+    operational_event(
+        'trader.cycle.pipeline.market_data_freshness',
+        'Market data freshness',
+        level='INFO',
+        fields={
+            'latest_ts': readiness.latest_ts.isoformat(),
+            'age_seconds': readiness.age_seconds,
+            'max_age_seconds': readiness.max_age_seconds,
+            'stale': readiness.is_stale,
+        },
+        replay_detail=True,
     )
 
 

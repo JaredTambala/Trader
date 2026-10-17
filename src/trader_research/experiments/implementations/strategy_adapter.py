@@ -192,6 +192,15 @@ class ResearchStrategyAdapter(Strategy):
         result = validate_decision_result(returned, context)
         orders = tuple(dict(order) for order in result.orders)
         self._record_result(event_store, run_id, cycle_id, context.decision_ts, result)
+        from trader.diagnostics import fact, public_code
+        fact("strategy.evidence", "Strategy supplied decision evidence", detail=True,
+             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.decision_ts.isoformat(),
+             observation_count=len(result.observations), diagnostic_count=len(result.diagnostics))
+        for diagnostic in result.diagnostics:
+            fact("strategy.diagnostic", "Strategy numeric diagnostic", detail=True,
+                 identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.decision_ts.isoformat(),
+                 diagnostic_name=public_code(diagnostic.name), diagnostic_value=diagnostic.value,
+                 units=public_code(diagnostic.units))
         return orders
 
     def cancel(self) -> None:

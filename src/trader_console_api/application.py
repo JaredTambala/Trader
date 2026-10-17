@@ -11,6 +11,10 @@ from fastapi import FastAPI, Request
 import psycopg
 from psycopg_pool import PoolTimeout
 
+from trader_logging import RuntimeLogger, resolve_config
+from .diagnostics import console_logging, emit
+from .request_diagnostics import RequestDiagnostics
+
 from .configuration import ConsoleApiSettings
 from .contracts import TraderPrincipal
 from .repositories import (
@@ -89,6 +93,7 @@ def create_app(
     settings: ConsoleApiSettings | None = None,
     *,
     pool_factory: PoolFactory = create_connection_pool,
+    runtime_logger: RuntimeLogger | None = None,
     authentication_provider: AuthenticationProvider | None = None,
     implementation_lineage_resolver: ImplementationLineageResolver | None = None,
 ) -> FastAPI:
@@ -97,6 +102,7 @@ def create_app(
     Args:
         settings: Explicit settings, or ``None`` to load the local environment
             baseline.
+        runtime_logger: Application-owned diagnostic sink; omitted uses common stderr settings.
         pool_factory: Injectable database connection/authentication composition.
             The default consumes the configured DSN; a deployment can provide a
             secret-manager, managed-identity, or proxy-backed factory later.
@@ -111,9 +117,10 @@ def create_app(
         A FastAPI application whose lifespan owns exactly one bounded pool.
     """
     configured_settings = settings or ConsoleApiSettings.from_environment()
+    logger = runtime_logger or RuntimeLogger("trader_console_api", resolve_config())
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def database_lifespan(app: FastAPI) -> AsyncIterator[None]:
         from .repositories.comparison_views import ComparisonViewRepository
         from .services.comparison_views import ComparisonViewService
         from .repositories.backtest_definitions import BacktestDefinitionRepository
@@ -226,11 +233,26 @@ def create_app(
                     timeout=configured_settings.pool_close_timeout_seconds
                 )
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        with console_logging(logger):
+            emit("console.api.starting", "Console API starting")
+            try:
+                async with database_lifespan(app):
+                    emit("console.api.ready", "Console API startup admission passed")
+                    yield
+            except BaseException:
+                emit("console.api.failed", "Console API lifecycle failed", level="ERROR", reason="lifecycle_failed")
+                raise
+            finally:
+                emit("console.api.stopped", "Console API lifespan ended")
+
     app = FastAPI(
         title="Trader Console API",
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.add_middleware(RequestDiagnostics, logger=logger)
     app.state.scope = configured_settings.scope
     app.state.context_service = ContextService(configured_settings.scope)
     app.state.authentication_provider = authentication_provider
@@ -263,16 +285,30 @@ def main(arguments: list[str] | None = None) -> None:
     parser = ArgumentParser(description="Run the Trader Console API.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8001)
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"))
+    parser.add_argument("--log-format", choices=("human", "json"))
     parsed = parser.parse_args(arguments)
 
     import uvicorn
 
+    logger = RuntimeLogger("trader_console_api", resolve_config(level=parsed.log_level, format=parsed.log_format))
+    try:
+        app = create_app(runtime_logger=logger)
+    except Exception:
+        with console_logging(logger):
+            emit("console.api.configuration_failed", "Console API configuration failed", level="ERROR")
+        raise SystemExit(1) from None
     uvicorn.run(
-        "trader_console_api.application:create_app",
-        factory=True,
+        app,
         host=parsed.host,
         port=parsed.port,
         reload=False,
+        access_log=False,
+        log_config={"version": 1, "disable_existing_loggers": False,
+                    "handlers": {"safe_console": {"class": "trader_console_api.diagnostics.SafeServerHandler", "level_name": parsed.log_level, "format_name": parsed.log_format}},
+                    "loggers": {"uvicorn": {"handlers": ["safe_console"], "level": "WARNING", "propagate": False},
+                                "uvicorn.error": {"handlers": ["safe_console"], "level": "WARNING", "propagate": False},
+                                "uvicorn.access": {"handlers": [], "propagate": False}}},
     )
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .diagnostics import run_worker_command
+
 import argparse
 import asyncio
 import os
@@ -63,16 +65,17 @@ def main(arguments: list[str] | None = None) -> None:
     """Run the separately deployed canonical ResearchJob worker."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="claim at most one approved job")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"))
+    parser.add_argument("--log-format", choices=("human", "json"))
     options = parser.parse_args(arguments)
     worker_id = os.environ.get("TRADER_CONSOLE_WORKER_ID", "local-research-worker").strip()
     if not worker_id:
         parser.error("TRADER_CONSOLE_WORKER_ID must not be blank")
-    try:
-        asyncio.run(run_worker(once=options.once, worker_id=worker_id,
-            lease_seconds=_positive_env("TRADER_CONSOLE_WORKER_LEASE_SECONDS", 60, 86_400),
-            poll_seconds=_positive_env("TRADER_CONSOLE_WORKER_POLL_SECONDS", 2, 300)))
-    except (OSError, ValueError) as exc:
-        parser.error(str(exc))
+    run_worker_command(lambda: run_worker(
+        once=options.once, worker_id=worker_id,
+        lease_seconds=_positive_env("TRADER_CONSOLE_WORKER_LEASE_SECONDS", 60, 86_400),
+        poll_seconds=_positive_env("TRADER_CONSOLE_WORKER_POLL_SECONDS", 2, 300)),
+        level=options.log_level, format=options.log_format)
 
 
 if __name__ == "__main__":

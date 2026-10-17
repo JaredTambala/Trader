@@ -15,11 +15,13 @@ from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumpt
 from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.persistence import persist_backtest_result
 from trader.config import Config
+from trader.market_data.diagnostics import data_logging
 from trader.portfolio import Position
 from trader.strategies import Strategy
 from trader_standard.catalogue import Catalogue, maintained_catalogue
 
 from .execution_progress import thread_progress_sink
+from .diagnostics import current_logger
 from .contracts import BacktestDefinition
 from .worker import AmbiguousExecutionError, ExecutionOutcome, ProgressSink
 
@@ -83,7 +85,8 @@ class BacktestDefinitionExecutor:
             config_snapshot=_canonical_config_snapshot(definition, self.config),
         )
         try:
-            result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress)
+            with data_logging(current_logger()):
+                result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress, runtime_logger=current_logger())
         except BacktestExecutionInterrupted as exc:
             raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
         try:

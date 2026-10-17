@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable, Mapping
 
+from trader_logging import RuntimeLogger
 from trader.config import Config
 from trader.event_store import EventStore
 from trader.market_data.equity.snapshots import EquitySnapshot
@@ -66,6 +67,7 @@ def execute_resolved_backtest(
     event_store: EventStore | None = None,
     progress_callback: Callable[[int, int, datetime | None], None] | None = None,
     log_cycle_details: bool = False,
+    runtime_logger: RuntimeLogger | None = None,
 ) -> BacktestResult:
     """Run resolved inputs once, separating construction from execution failure.
 
@@ -84,6 +86,7 @@ def execute_resolved_backtest(
         rebalance_execution_policy=request.rebalance_execution_policy, short_borrow_policy=request.short_borrow_policy,
     )
     try:
-        return runner.run(progress_callback=progress_callback, log_cycle_details=log_cycle_details)
+        return runner.run(progress_callback=progress_callback, log_cycle_details=log_cycle_details,
+                          runtime_logger=runtime_logger)
     except Exception as exc:
         raise BacktestExecutionInterrupted(str(exc)) from exc

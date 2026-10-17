@@ -1373,3 +1373,33 @@ partitions, proposed split fractions, null/statistic/decision rule, costs, timin
 study-bound backtests reject changed code/scope/cost/date choices and require qualified retained inputs. A controlled
 custom-Python run and fresh-process PostgreSQL reopen verify this path. The Console's exploratory form is unchanged;
 study-wide trial accounting, single-use final evaluation, fitting/scoring and scientific E1 acceptance remain outstanding.
+
+## Backend runtime diagnostics
+
+All inventoried Trader-owned backend producers use the common
+[runtime logging contract](system_architecture.md#backend-runtime-logging-contract) and dependency-free
+`trader_logging` emitter: human/JSON stderr, bounded fields, scoped identities and safe sink failure handling.
+Public Python journey and frozen-study commands preserve JSON-only stdout; MCP preserves protocol-only stdout.
+
+Core replay describes strategy proposals, ordered risk outcomes, recorded-open eligibility, committed fills/baskets
+and account summaries. No-trade progress is aggregated without inventing custom strategy intent. Research services
+describe revision admission, input resolution, execution, canonical persistence, reuse and reopen. A completed replay
+does not by itself mean a research result was saved. Managed workers add launch/readiness, pinned limits, bounded
+waiting and safe terminal causes; waiting establishes process presence rather than scientific progress.
+
+Data diagnostics preserve stock/crypto loading, streaming/replay, stored coverage and retained equity exclusions.
+Console request/job/attempt/run correlation preserves persisted heartbeat and job status. Agent/MCP rendering shares
+the common settings while preserving typed events, trajectories, tool contracts and optional MLflow projections.
+Ordinary runtime/cycle/broker recovery, metrics, storage scope outcomes, operator adapters and optional inference
+also conform. Maintained strategies use host decision narration; useful existing warnings and outcomes remain.
+
+The [qualification matrix](system_architecture.md#qualification-evidence-and-exemptions) identifies executable
+oracles for both renderers, actual isolated workers and Postgres reopening, per-symbol/basket execution, rollback,
+concurrency, sink/secret/stdout behavior and repeated 100,000-decision scale measurements. Third-party/framework
+adapter boundaries and performance-measurement limitations are explicit there. The integrated observable-execution gate has passed against actual isolated workers, both documented journey
+renderers, fresh Postgres reads and the full non-Postgres regression. Repeated 100,000-decision runs measured 0.18%
+median logging overhead excluding measured sink I/O, below the 5% budget, with 18–21 INFO lines per run.
+Research development can resume; scientific acceptance remains separate.
+
+This block makes E1–E8 execution inspectable and teachable. It does not qualify an E1 estimator, historical cohort,
+out-of-sample robustness, profitability or scientific programme acceptance, nor add a UI log viewer.

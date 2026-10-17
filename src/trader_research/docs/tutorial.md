@@ -387,6 +387,39 @@ uv run python examples/python_research_journey.py --output /tmp/python-journey.j
 uv run python examples/python_research_journey.py --reopen /tmp/python-journey.json
 ```
 
+Both commands emit live lifecycle diagnostics on stderr and retain JSON-only stdout. Add `--log-format json` for
+structured events or `--log-level DEBUG` for admitted decision diagnostics where the specification enables detail.
+Explicit flags override `TRADER_LOG_FORMAT` / `TRADER_LOG_LEVEL`; defaults are human-readable INFO. The frozen-study
+entrypoint accepts the same flags. These options do not change the scientific inputs or persisted results. A failed command exits with status 1 and
+`research.journey.failed`; it emits no raw traceback or credentials. Inspect the preceding phase events and canonical
+service errors when diagnosing a failure.
+
+Follow `research.admission.rejected` and then `research.expected_rejection` for the deliberately incorrect tutorial
+expectation. A corrected revision then completes admission. Follow `research.inputs_resolved`, phase timings, core
+`backtest.progress`, and finally `research.run_persisted` to distinguish running from safely retained evidence.
+A no-entry run reports no-trade counts without inventing a reason the strategy did not supply. Reopen emits
+`research.reopen.completed` and artifact references, with no new backtest start. See the
+[runtime narrative reference](experiments.md#runtime-research-narrative) for failure and reuse semantics.
+
+Read the journey as a sequence of claims with different authority:
+
+| What you want to know | Observation | What to check before interpreting results |
+| --- | --- | --- |
+| Was my revision accepted? | Admission rejection/acceptance and worker lifecycle | The retained revision validation, including the supplied behavioral expectations |
+| Has execution started or merely waited? | Resolved inputs, replay progress, worker awaiting reply | Waiting proves process presence; the historical decision timestamp shows replay advancement |
+| Why was there no trade? | No-trade counts, risk rejection or missing-open exclusion | The actual decision/risk/execution evidence; no-trade alone does not explain custom strategy intent |
+| Did a proposed trade really fill? | Eligibility followed by committed fill/basket outcome | Persisted fill time, quantity, price, fee and account state |
+| Is the research result saved? | `research.run_persisted` | The canonical result reference; `backtest.completed` alone does not prove research-artifact persistence |
+| Did reopening execute anything? | Reopen/reuse with no new replay start | The original run identity and unchanged retained result |
+
+The same journey is qualified in both human and JSON rendering by
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`. Failure qualification deliberately
+rejects a canonical result save after replay: completed execution must then report research failure, with no
+`research.run_persisted` claim. Separate real-process tests cover timeout/cancellation; the
+[qualification matrix](../../../docs/system_architecture.md#qualification-evidence-and-exemptions)
+names the remaining evidence owners. These checks make execution teachable; they do not supply an E1 estimator or
+replace out-of-sample robustness work.
+
 The first call rejects an incorrect entry expectation, admits a corrected multi-file revision, then executes a base
 trial, a fresh repeat, a no-entry edit and a tighter risk cap. Inspect each receipt's `result.trades`, `equity_curve`
 and run identity. The second call starts a fresh interpreter, resolves admission and canonical runs, and checks their
@@ -441,3 +474,27 @@ existing `get_backtest_results` service. Run provenance retains the exact study 
 
 The next stages are chronological fitting and scoring, trial accounting and final-evaluation protection. A frozen
 protocol prevents silent changes to the checked run choices; it does not itself test alpha or establish robustness.
+
+When a custom strategy runs inside a core backtest, DEBUG plus `log_cycle_details=True` exposes its admitted numeric
+`DecisionDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
+not inferred explanations. See the [core runtime narrative](../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs).
+Revision admission, canonical execution, reuse and reopen now have the
+[research lifecycle narrative](experiments.md#runtime-research-narrative). Managed workers now emit
+[host lifecycle and waiting events](experiments.md#managed-worker-runtime-narrative). Watch for `worker.ready`, then
+`worker.awaiting_reply` during a long callback, and finally completion or a classified terminal failure. A waiting
+event means the process is still present; it does not prove useful progress. DEBUG adds individual call events.
+The operation and attempt IDs let you follow the same worker through cancellation and timeout. Raw strategy prints
+and exception prose are deliberately absent; use admitted numeric diagnostics for researcher-supplied measurements.
+
+### Read the data readiness narrative
+
+Before interpreting a research result, follow `research.data.inventory.coverage` and `data.quality.coverage`:
+which dataset/window was inspected, how many rows exist, and whether coverage is complete. If loading is authorized,
+`research.data.load.provider_started` precedes the request and a fresh coverage check follows its return. Treat
+`complete=false` as an input limitation even when loading itself succeeded. A repeated journaled operation can
+report `research.data.load.reused` without another provider call.
+
+For session-aware descriptive work, the retained grid and equity-quality events identify missing/partial intervals,
+stale decision windows and excluded samples. Reopen their retained reports for the actual observations and reasons;
+logs are a runtime guide, not scientific acceptance. See [data diagnostics](data.md#observe-readiness-loading-and-exclusions).
+The executable walkthrough of these outcomes is `tests/trader_research/data/test_research_data_diagnostics.py`.

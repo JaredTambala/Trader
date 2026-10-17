@@ -30,3 +30,12 @@ semantics, value, horizon, and units through the enclosing `PredictionBatch`.
 Load only an approved immutable model/deployment version and validate its parity fixture in the target environment.
 Tracking URI configuration and credentials stay in the adapter process; they are not model context or canonical
 prediction values.
+
+## Runtime diagnostics
+
+Pinned model loading emits `mlflow.model.loading`, `loaded` or `failed`. Prediction calls emit DEBUG
+`mlflow.inference.started` and `completed`; returned error/timeout outcomes are WARNING. Common shared settings and
+an enclosing `trader.operational.operational_logging` sink apply. Run/cycle IDs, latency, status and row counts are
+safe scalar fields. Tracking/model URIs, feature frames, output payloads and provider exception text are excluded.
+Typed prediction failures, parity behavior and optional import boundaries are unchanged. Tests:
+`tests/trader_mlflow/inference/test_pyfunc_runtime_diagnostics.py`.

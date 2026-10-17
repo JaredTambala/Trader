@@ -9,6 +9,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, Protocol
 
+from trader_mcp.protocol.diagnostics import diagnostic_meta
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -99,7 +101,7 @@ class StdioMcpToolClient:
                 read_timeout_seconds=timedelta(seconds=self.read_timeout_seconds),
             ) as session:
                 await session.initialize()
-                result = await session.call_tool(tool_name, dict(arguments))
+                result = await session.call_tool(tool_name, dict(arguments), meta=diagnostic_meta())
         return {
             "content": [_content_block_to_dict(block) for block in result.content],
             "structuredContent": dict(result.structuredContent or {}),
@@ -233,7 +235,7 @@ class PersistentStdioMcpToolClient:
             raise RuntimeError(
                 "PersistentStdioMcpToolClient must be used as an async context manager"
             )
-        result = await self._session.call_tool(tool_name, dict(arguments))
+        result = await self._session.call_tool(tool_name, dict(arguments), meta=diagnostic_meta())
         return {
             "content": [_content_block_to_dict(block) for block in result.content],
             "structuredContent": dict(result.structuredContent or {}),

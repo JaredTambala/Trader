@@ -67,7 +67,8 @@ from trader_mcp.catalogue.definitions import (
     SERVER_NAME,
     SUPPORT_TOOL_DESCRIPTIONS,
 )
-from trader_mcp.observability.console import McpConsoleLogger, mcp_console_config
+from trader_mcp.observability.console import McpConsoleLogger, configure_sdk_logging
+from trader_mcp.observability.server import ObservedFastMCP
 from trader_mcp.runtime.composition import (
     CodingWorkspaceServiceProvider,
     EventStoreProvider,
@@ -160,10 +161,12 @@ def create_server(
     coding_workspace_service_provider: CodingWorkspaceServiceProvider | None = None,
     optimization_trial_executor_factory: OptimizationTrialExecutorFactory | None = None,
     strategy_validation_service: ImplementationValidationService | None = None,
+    console_logger: McpConsoleLogger | None = None,
 ) -> FastMCP:
     """Create the MCP server and register the configured bounded tool catalog.
 
     Args:
+        console_logger: Optional application-owned diagnostic sink.
         environment: Optional resolved local MCP environment.
         event_store_provider: Optional provider for read-only event-store queries.
         data_loading_policy: Optional explicit data-loading policy for tests or
@@ -221,7 +224,7 @@ def create_server(
 
     resolved_data_loading_policy = runtime.data_loading_policy
     resolved_symbol_discovery_policy_provider = runtime.symbol_discovery_policy_provider
-    server = FastMCP(SERVER_NAME)
+    server = ObservedFastMCP(SERVER_NAME, console=console_logger)
 
     @server.tool(
         name=MCP_HEALTH_TOOL, description=SUPPORT_TOOL_DESCRIPTIONS[MCP_HEALTH_TOOL]
@@ -1546,7 +1549,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     local_env = load_local_environment(args.env_path)
-    console = McpConsoleLogger(mcp_console_config())
+    console = McpConsoleLogger()
     console.info(
         "trader.mcp.server.started",
         server=SERVER_NAME,
@@ -1560,7 +1563,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         transport=local_env.transport,
     )
     try:
-        create_server(local_env).run(transport=local_env.transport)
+        server = create_server(local_env, console_logger=console)
+        configure_sdk_logging(console)
+        server.run(transport=local_env.transport)
+    except Exception:
+        console.write('trader.mcp.server.failed', 'ERROR')
+        raise SystemExit(1) from None
     finally:
         console.info(
             "trader.mcp.server.stopped",

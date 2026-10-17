@@ -5,15 +5,16 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
-import logging
 from typing import AsyncIterator, Iterable, Sequence
+
+from trader_logging import bind_context, capture_context
 
 from ..event_store import EventStore
 from ..signals import BarTiming
 from .availability import fixed_bar_duration, utc_timestamp
 
 
-logger = logging.getLogger(__name__)
+from trader.market_data.diagnostics import Progress, data_logging, emit, observed
 
 
 @dataclass(frozen=True)
@@ -235,6 +236,7 @@ class MarketDataIngestor:
         self._event_store = event_store
         self._source = source
 
+    @observed("data.ingestion")
     def ingest(self) -> Sequence[MarketDataEvent]:
         """Fetch and persist market data events.
 
@@ -247,15 +249,9 @@ class MarketDataIngestor:
         events = self._source.fetch()
         for event in events:
             self._event_store.record_event(event.table_name, event.to_payload())
-            logger.info(
-                "Market data ingested symbol=%s ts=%s close=%s volume=%s source=%s",
-                event.symbol,
-                event.ts.isoformat(),
-                event.close,
-                event.volume,
-                event.source,
-            )
-        logger.info("Market data ingestion complete count=%s", len(events))
+            emit("data.ingestion.bar", "Market data bar written", level="DEBUG", symbol=event.symbol,
+                 historical_ts=event.ts.isoformat(), close=event.close, volume=event.volume, source=event.source)
+        emit("data.ingestion.result", "Market data ingestion returned", rows_accepted=len(events))
         return events
 
     async def ingest_stream(self) -> AsyncIterator[MarketDataEvent]:
@@ -265,17 +261,23 @@ class MarketDataIngestor:
         stable symbol/timestamp/source record, yields the event only after the
         write succeeds, and logs a final count when the stream ends.
         """
-        count = 0
-        async for event in self._source.stream():
-            self._event_store.record_event(event.table_name, event.to_payload())
-            logger.info(
-                "Market data ingested symbol=%s ts=%s close=%s volume=%s source=%s",
-                event.symbol,
-                event.ts.isoformat(),
-                event.close,
-                event.volume,
-                event.source,
-            )
-            count += 1
-            yield event
-        logger.info("Market data ingestion complete count=%s", count)
+        with data_logging() as sink:
+            context = capture_context()
+            progress = Progress()
+            emit("data.ingestion.stream_started", "Streaming ingestion started")
+        try:
+            async for event in self._source.stream():
+                with bind_context(context, replace=True), data_logging(sink):
+                    self._event_store.record_event(event.table_name, event.to_payload())
+                    progress.accepted += 1
+                    progress.report()
+                    emit("data.ingestion.bar", "Market data bar written", level="DEBUG", symbol=event.symbol,
+                         historical_ts=event.ts.isoformat(), close=event.close, volume=event.volume, source=event.source)
+                yield event
+        except BaseException:
+            with bind_context(context, replace=True), data_logging(sink):
+                emit("data.ingestion.stream_stopped", "Streaming ingestion stopped before exhaustion", level="WARNING")
+            raise
+        finally:
+            with bind_context(context, replace=True), data_logging(sink):
+                progress.report(final=True)

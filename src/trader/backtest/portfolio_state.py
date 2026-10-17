@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from trader.operational import operational_event
+
 from datetime import datetime
-import logging
 from typing import Mapping, Sequence
 
 from ..event_store import EventStore
@@ -24,9 +25,6 @@ from ..market_data.queries.runtime import fetch_first_prices, fetch_latest_price
 from ..market_data.availability import bar_available_at
 from .models import PortfolioSummary
 from .replay import _latest_prices_from_bars
-
-
-logger = logging.getLogger(__name__)
 
 
 __all__ = [
@@ -82,7 +80,11 @@ def _filter_positions(positions: Sequence[Position], symbols: set[str]) -> list[
     """Drop initial positions outside the selected backtest symbol universe."""
     selection = _select_positions_for_symbols(positions, symbols)
     for symbol in selection.ignored_symbols:
-        logger.warning("Initial position ignored; symbol not in backtest symbols: %s", symbol)
+        operational_event(
+            'trader.backtest.portfolio_state.initial_position_ignored_symbol_not_in_backtest_symbols',
+            'Initial position ignored; symbol not in backtest symbols',
+            level='WARNING',
+        )
     return list(selection.selected)
 
 
@@ -114,9 +116,13 @@ def _fill_initial_avg_prices(
         first_prices = fetch_first_prices(event_store, asset_class, missing, timeframe, start)
     fill_result = _fill_missing_initial_avg_prices(positions, first_prices)
     for symbol in fill_result.missing_price_symbols:
-        logger.warning(
-            "Initial position avg_price missing and no first bar found symbol=%s",
-            symbol,
+        operational_event(
+            'trader.backtest.portfolio_state.initial_position_avg_price_missing_and_no_first_bar_found',
+            'Initial position avg_price missing and no first bar found',
+            level='WARNING',
+            fields={
+                'symbol': symbol,
+            },
         )
     return list(fill_result.positions)
 
