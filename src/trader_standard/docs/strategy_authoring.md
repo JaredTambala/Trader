@@ -113,3 +113,11 @@ with closed `DecisionContext` inputs, rather than a raw-store `Strategy` subclas
 [research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
 Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
 Maintained strategies remain host adapters; their availability does not grant custom code storage authority.
+
+## Researcher-owned multi-file strategies and risk rules
+
+Custom research code does not need to become a maintained `trader_standard` catalogue entry. Use the
+[public Python authoring and retained backtest journey](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest)
+for source bundles, representative failures, corrected revisions, managed execution, explicit delayed fills and
+fresh-process evidence. That example calls the same canonical research services directly from Python; its controlled
+prices qualify mechanics and accounting rather than the scientific usefulness of a strategy.

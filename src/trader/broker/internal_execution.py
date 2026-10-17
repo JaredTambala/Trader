@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Mapping
 
 from ..identifiers import deterministic_client_order_id
@@ -42,7 +42,7 @@ class InternalOrderRequest:
     qty: float
     price: object | None
     order_type: str
-    created_at: object | None
+    created_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,20 @@ class InternalBrokerResponse:
         return record
 
 
+def normalize_order_created_at(created_at: object) -> datetime | None:
+    """Normalize an optional JSON/order clock without silently substituting wall time."""
+    if isinstance(created_at, str):
+        try:
+            created_at = datetime.fromisoformat(created_at)
+        except ValueError as exc:
+            raise ValueError("Internal order created_at must be an ISO timestamp") from exc
+    if created_at is not None:
+        if not isinstance(created_at, datetime) or created_at.tzinfo is None or created_at.utcoffset() is None:
+            raise ValueError("Internal order created_at must be timezone-aware")
+        created_at = created_at.astimezone(timezone.utc)
+    return created_at
+
+
 def normalize_internal_order(order: Mapping[str, object]) -> InternalOrderRequest | None:
     """Normalize an order mapping for internal broker execution.
 
@@ -102,7 +116,7 @@ def normalize_internal_order(order: Mapping[str, object]) -> InternalOrderReques
         side, or quantity.
 
     Raises:
-        ValueError: If the otherwise valid order lacks `cycle_id`.
+        ValueError: If the otherwise valid order lacks `cycle_id` or supplies an invalid clock.
     """
     symbol = str(order.get("symbol", "")).strip().upper()
     side = str(order.get("side", "")).lower().strip()
@@ -121,7 +135,7 @@ def normalize_internal_order(order: Mapping[str, object]) -> InternalOrderReques
         qty=qty,
         price=order.get("price"),
         order_type=str(order.get("order_type", "market")),
-        created_at=order.get("created_at"),
+        created_at=normalize_order_created_at(order.get("created_at")),
     )
 
 

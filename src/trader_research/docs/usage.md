@@ -318,3 +318,16 @@ Only passed canonical validation references can be used for execution. Cases are
 not a multi-step simulation; coverage and scientific validity depend on the researcher's chosen cases.
 This is a public Python service, not a newly registered MCP tool or HTTP source-execution endpoint.
 See the [editable revision tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+### Canonical recorded-open execution
+
+`create_backtest_specification(..., assumptions=...)` accepts `recorded_open_policy` with exactly `convention`
+and `delay_intervals`. Supported conventions are `full_minute_delay`, `intervening_hour_delay` (positive integer
+interval counts), and `optimistic_next_open` (explicit zero). Delayed execution requires an immutable timed equity
+snapshot in the Data manifest. Unknown fields, missing values and invalid conventions fail admission. The default
+without this field remains the submitted completed-close reference, not a future executable open.
+
+Fees and slippage still apply to the chosen raw open. The specification pins the policy and the canonical service
+passes it to the core pending-order runner. Missing exact opens and zero activity follow core rejection rules;
+no later available price is substituted. A completed run returns its normalized persisted payload, so initial
+and reopened evidence have identical digests even when unavailable metrics become JSON null.

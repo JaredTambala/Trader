@@ -284,3 +284,12 @@ shows the editable Python path. Entry-rule and risk-cap revisions can be compare
 with failed evidence retained. For E1 this enables the author/check/fix step before historical experimentation;
 E2–E8 can use the same mechanism for their own strategy/risk code. It does not supply missing data, models,
 scientific hypotheses, multi-cycle behavior coverage or robustness acceptance for any experiment.
+
+### Integrated Python authoring qualification
+
+The runnable [Python research journey](../../../examples/python_research_journey.py) uses editor-visible strategy
+and risk modules, a deliberate failed expectation, immutable corrected revisions and four canonical managed trials.
+It retains controlled bars in PostgreSQL, selects an explicit full-minute delayed recorded open, charges fees and
+slippage, compares entry/risk edits, repeats a stateful strategy with fresh state and reopens exact run digests.
+`tests/cross_package/workflows/test_python_research_journey_postgres.py` independently checks fill and account
+arithmetic. These are execution and reproducibility oracles, not provider-data qualification or scientific E1.

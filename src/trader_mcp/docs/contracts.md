@@ -1198,3 +1198,8 @@ with representative `fixture.behavior_cases`: input/oracle identity, actual resu
 blockers. Static rejection retains inputs with `fixture.status="not_run"`. These fields participate in report identity;
 existing canonical readers reject blocked or tampered evidence. This service is not an additional MCP registration,
 and MCP requests do not accept live Python `BehaviorCase` objects. Generic tool admission fixtures remain supported.
+
+Canonical backtest `assumptions.recorded_open_policy` may explicitly select a core recorded-open convention with
+`convention` and `delay_intervals`. It requires a retained timed equity snapshot, participates in specification
+identity and is honored by execution. No new tool or agent authority is introduced. Initial successful run responses
+now contain the persisted normalized payload, identical to subsequent canonical result reads.

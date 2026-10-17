@@ -476,3 +476,11 @@ blockers prevent execution; runtime failures retain bounded blockers and availab
 blocked reports are immutable research artifacts. Parent revision metadata expresses edit lineage without
 replacing earlier artifacts. Console consumes these same canonical reports through its existing lineage resolver;
 it does not evaluate source or manufacture a passing report. No new transport or agent authority is introduced.
+
+### Canonical execution policy and retained receipts
+
+Backtest specifications validate an explicit recorded-open policy and require retained timed equity input when
+selected. The research execution adapter passes that policy through `ResolvedBacktest`; core continues to own
+pending orders, exact reference selection, costs and account updates. Managed risk JSON replies normalize their
+order clocks at the host boundary before reaching either broker path. A newly executed backtest returns the
+artifact store's normalized payload, matching later canonical reads rather than exposing pre-persistence NaNs.

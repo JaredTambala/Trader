@@ -57,7 +57,7 @@ from trader_research.experiments.specifications import (
     load_passed_risk_stack_specification,
     load_passed_strategy_specification,
 )
-from trader_research.experiments.specifications.common import parse_datetime
+from trader_research.experiments.specifications.common import parse_datetime, recorded_open_policy
 
 
 RESEARCH_RUN_BACKTEST_SPECIFICATION = "research_run_backtest_specification"
@@ -287,6 +287,7 @@ def run_backtest_specification(
             run_id=run_id,
             started_at=parse_datetime(window["start"], "dataset.start"),
             data_snapshot=retained_snapshot,
+            execution_policy=recorded_open_policy(specification.get("assumptions") or {}),
         )
         backtest_result = execute_resolved_backtest(
             request, config=config, event_store=event_store,
@@ -393,7 +394,7 @@ def run_backtest_specification(
         return _error(command, "backtest_run_persistence_failed", str(exc))
     return _backtest_application_result(
         command=command,
-        payload=payload,
+        payload=record.payload,
         artifact_reference=record.reference().to_dict(),
     )
 

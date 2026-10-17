@@ -338,3 +338,12 @@ Pure finance oracles are `tests/trader/portfolio/test_short_financing.py`; actua
 holding/closing costs and corporate actions are in `tests/trader/backtest/test_short_account_execution.py`;
 PostgreSQL rollback/retry/reopen is in `tests/trader/portfolio/test_short_financing_postgres.py`. This directly supports
 E4/E5 and short E6/E8 mandates, conditionally short E1/E3/E7 extensions, and is unnecessary for long-only variants.
+
+### Order clocks crossing managed boundaries
+
+The internal broker accepts timezone-aware `created_at` values as datetimes or ISO strings. It normalizes them
+to UTC before fill calculation; a supplied malformed or naive clock fails rather than falling back to wall time.
+Managed risk responses restore this typed clock before either immediate or pending recorded-open execution.
+The broker's ordinary small lifecycle offset remains on immediate fills; pending fills use their exact selected
+historical open. This prevents JSON transport from changing a backtest's date. Missing clocks retain ordinary
+broker wall-clock behavior outside a replay context.

@@ -98,6 +98,8 @@ def create_backtest_specification(
         manifest = normalized_dataset_manifest(dataset_manifest)
         quality = validate_quality_report(data_quality_report, manifest)
         normalized_assumptions = normalize_assumptions(assumptions)
+        if "recorded_open_policy" in normalized_assumptions and not manifest.get("equity_snapshot_id"):
+            raise ValueError("Recorded-open execution requires a retained timed equity snapshot")
         normalized_cash = number(initial_cash, "initial_cash")
         if normalized_cash < 0:
             raise ValueError("initial_cash must be non-negative")
@@ -207,7 +209,9 @@ def validate_backtest_specification(
                 blockers.append(f"backtest specification {key} snapshot hash drifted")
         manifest = normalized_dataset_manifest(dict(payload["dataset"]["payload"]))
         validate_quality_report(dict(payload["data_quality"]["payload"]), manifest)
-        normalize_assumptions(dict(payload.get("assumptions") or {}))
+        assumptions = normalize_assumptions(dict(payload.get("assumptions") or {}))
+        if "recorded_open_policy" in assumptions and not manifest.get("equity_snapshot_id"):
+            raise ValueError("Recorded-open execution requires a retained timed equity snapshot")
     except (ValueError, KeyError, ResearchArtifactStoreError) as exc:
         return specification_error(command, "backtest_specification_resolution_failed", str(exc))
     identity = {

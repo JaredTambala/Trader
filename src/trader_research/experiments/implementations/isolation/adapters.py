@@ -3,6 +3,7 @@
 from typing import Any, Iterable, Mapping, Sequence
 
 from trader.risk import RiskContext, RiskManager
+from trader.broker.internal_execution import normalize_order_created_at
 from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy
 from .codec import decision_payload, risk_payload
 from .process import ManagedProcess
@@ -75,6 +76,10 @@ class ManagedRiskManager(RiskManager):
         if any(not isinstance(reply[key], list) or any(not isinstance(o, dict) for o in reply[key])
                for key in ("approved", "rejected")):
             raise ValueError("Managed risk decisions must be lists of order mappings")
+        for returned_orders in reply.values():
+            for returned_order in returned_orders:
+                if "created_at" in returned_order:
+                    returned_order["created_at"] = normalize_order_created_at(returned_order["created_at"])
         return tuple(reply["approved"]), tuple(reply["rejected"])
 
     def cancel(self) -> None:

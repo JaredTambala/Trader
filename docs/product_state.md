@@ -1355,3 +1355,9 @@ failed and passed revisions, and canonical validation references consumed by Con
 supports E1's author/check/fix step and the same extension workflow for E2–E8. It does not complete browser
 source editing, integrated experiment qualification or scientific E1 acceptance. See the
 [research tutorial](../src/trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+The custom-Python integration campaign now covers actual canonical managed strategy/risk backtests over retained
+controlled prices, explicit delayed recorded opens, charged fills, repeat-trial state and fresh-process result
+reopening. It also exercises the managed-risk order-clock normalization and canonical persisted-response boundary.
+This is engineering qualification; provider-backed E1 estimation, study freeze, uncertainty and robustness remain
+separate programme work. The [research tutorial](../src/trader_research/docs/tutorial.md) describes the runnable path.

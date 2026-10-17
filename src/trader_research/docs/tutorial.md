@@ -367,3 +367,32 @@ existing run/cycle evidence: it identifies the attempt and failed operation. Ear
 research evidence, not a completed backtest result. Inspect them before deliberately submitting a new run_id. The
 service rejects reuse of an incomplete run identity and never automatically reexecutes the failed callback. Console
 cancellation UX and the complete E1 acceptance journey are not introduced by this library primitive.
+
+## Run your Python revisions through a real retained backtest
+
+The [runnable journey](../../../examples/python_research_journey.py) and its
+[strategy](../../../examples/python_research/strategy.py) and [risk](../../../examples/python_research/risk.py)
+files are the complete example. You can inspect and edit those files in an IDE. `submit_revision` shows how to
+capture them with a changed helper module, your representative case and a parent revision. `execute_trial` shows
+the public strategy, risk-stack and backtest specification calls; no catalogue entry, MCP agent or core edit is needed.
+
+Install the project's PostgreSQL and numerical dependencies and the supported Linux Bubblewrap runtime. Set
+`TRADER_RESEARCH_DSN` in your environment to your development Postgres connection. The example creates a unique
+`python_journey_...` schema and retains its artifacts and events; it does not alter your existing market data.
+The data is explicitly synthetic, not a qualified SPY/QQQ research cohort. The receipt contains no credentials.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_python_research_journey_postgres.py -->
+```bash
+uv run python examples/python_research_journey.py --output /tmp/python-journey.json
+uv run python examples/python_research_journey.py --reopen /tmp/python-journey.json
+```
+
+The first call rejects an incorrect entry expectation, admits a corrected multi-file revision, then executes a base
+trial, a fresh repeat, a no-entry edit and a tighter risk cap. Inspect each receipt's `result.trades`, `equity_curve`
+and run identity. The second call starts a fresh interpreter, resolves admission and canonical runs, and checks their
+digests without executing the strategy again. Retain the JSON receipt together with its PostgreSQL schema; the JSON
+alone is not a replacement artifact store. Re-running the first command creates another independent campaign.
+
+The test uses a full-minute recorded-open delay, 10 bps slippage and a fixed fee of 1 per fill. The purpose is to check
+what your code actually caused, including the declared fill clock and account costs. Passing this example qualifies
+the authoring/execution mechanism, not alpha, scientific robustness or the E1 programme's label conventions.
