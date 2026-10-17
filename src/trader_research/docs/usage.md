@@ -366,3 +366,8 @@ For live execution diagnostics, use `research_logging(logger)` from the public `
 `RuntimeLogger` across admission, execution and reopen calls. The default uses common environment settings on stderr.
 The [runtime narrative](experiments.md#runtime-research-narrative) describes events and the
 [tutorial](tutorial.md) documents human/JSON CLI settings and expected admission rejection.
+
+
+Managed Python workers inherit that sink and emit the [worker runtime narrative](experiments.md#managed-worker-runtime-narrative).
+INFO covers lifecycle, bounded waiting and terminal causes; DEBUG adds individual initialize/decide/risk calls.
+No new setting, subprocess stdout consumer or logging backend is required.

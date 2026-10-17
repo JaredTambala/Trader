@@ -460,5 +460,9 @@ When a custom strategy runs inside a core backtest, DEBUG plus `log_cycle_detail
 `DecisionDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
 not inferred explanations. See the [core runtime narrative](../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs).
 Revision admission, canonical execution, reuse and reopen now have the
-[research lifecycle narrative](experiments.md#runtime-research-narrative). Managed-worker liveness remains
-uninstrumented; phase-start events do not imply a heartbeat from a busy callback.
+[research lifecycle narrative](experiments.md#runtime-research-narrative). Managed workers now emit
+[host lifecycle and waiting events](experiments.md#managed-worker-runtime-narrative). Watch for `worker.ready`, then
+`worker.awaiting_reply` during a long callback, and finally completion or a classified terminal failure. A waiting
+event means the process is still present; it does not prove useful progress. DEBUG adds individual call events.
+The operation and attempt IDs let you follow the same worker through cancellation and timeout. Raw strategy prints
+and exception prose are deliberately absent; use admitted numeric diagnostics for researcher-supplied measurements.

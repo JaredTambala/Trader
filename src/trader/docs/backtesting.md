@@ -601,4 +601,4 @@ Diagnostics do not control orders or replace retained evidence. A broken output 
 Per-run ContextVars replace process-global logger-level suppression, so concurrent runs keep independent correlation
 and verbosity. The [research-service narrative](../../trader_research/docs/experiments.md#runtime-research-narrative)
 adds preparation, persistence, reuse and reopen events using the same operation identity and sink. Managed-worker
-liveness remains separate work.
+lifecycle and bounded waiting are described in the research reference; waiting is not proof of useful computation.

@@ -20,6 +20,7 @@ from uuid import uuid4
 import weakref
 from typing import Any, Mapping
 
+from .diagnostics import WorkerDiagnostics
 from .codec import json_default
 from .supervision import ExecutionLimits, ManagedExecutionError, WorkerFailure
 
@@ -50,12 +51,29 @@ class ManagedProcess:
 
     def __init__(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any]) -> None:
         """Start isolation before any researcher source or factory is evaluated."""
+        self.attempt_id = str(uuid4())
+        self._runtime_diagnostics = WorkerDiagnostics(self.attempt_id)
+        self._runtime_diagnostics.emit("worker.launching", "Preparing isolated managed worker")
+        try:
+            self._start(implementation, arguments)
+        except BaseException:
+            if hasattr(self, "_finalizer"):
+                self.close()
+            self._runtime_diagnostics.failed("launch_failed")
+            raise
+
+    def _start(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any]) -> None:
         executable = shutil.which("bwrap")
         if sys.platform != "linux" or executable is None:
+            self._runtime_diagnostics.failed("isolation_unavailable")
             raise IsolationUnavailable("linux_bwrap requires Linux and Bubblewrap with enabled user namespaces")
         self.limits = ExecutionLimits.from_dict(implementation["resource_bounds"])
         self._timeout = self.limits.request_timeout_seconds
-        self.attempt_id = str(uuid4())
+        self._runtime_diagnostics.emit("worker.budgets", "Pinned worker supervision budgets",
+            request_timeout_seconds=self.limits.request_timeout_seconds,
+            wall_time_seconds=self.limits.wall_time_seconds, memory_bytes=self.limits.memory_bytes,
+            cpu_seconds=self.limits.cpu_seconds, max_output_bytes=self.limits.max_output_bytes,
+            max_diagnostic_bytes=self.limits.max_diagnostic_bytes)
         self.failure: WorkerFailure | None = None
         self._request_index = 0
         self._operation = "initialize"
@@ -129,6 +147,7 @@ class ManagedProcess:
             os.set_blocking(self._stderr.fileno(), False)
             self.descriptor = self.request({"operation": "initialize", "implementation": implementation,
                                             "arguments": arguments})
+            self._runtime_diagnostics.emit("worker.ready", "Managed worker initialized")
         except ManagedExecutionError as exc:
             self.close()
             if exc.failure.code != "worker_lost":
@@ -144,8 +163,11 @@ class ManagedProcess:
                 raise RuntimeError("Managed worker is closed")
             self._request_index += 1
             self._operation = str(payload.get("operation", "unknown"))[:32]
+            self._runtime_diagnostics.begin_call(self._operation, self._request_index)
             try:
-                return self._exchange(payload)
+                result = self._exchange(payload)
+                self._runtime_diagnostics.completed_call()
+                return result
             except ManagedExecutionError:
                 raise
             except Exception as exc:
@@ -172,6 +194,7 @@ class ManagedProcess:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     self._fail("request_timeout", "Managed worker protocol deadline exceeded")
+                self._runtime_diagnostics.waiting(process_running=self._process.poll() is None)
                 for key, _ in selector.select(min(remaining, 0.05)):
                     if key.fileobj is self._input:
                         sent += os.write(key.fd, encoded[sent:])
@@ -231,15 +254,17 @@ class ManagedProcess:
 
     def _fail(self, code: str, message: str) -> Any:
         self._drain_diagnostics()
-        self.close()
+        self._close(reason_code=code)
         if self.failure is None:
             self.failure = WorkerFailure(self.attempt_id, code, self._operation, self._request_index,
                 message[:1024], bytes(self._diagnostics).decode("utf-8", errors="replace"),
                 self._process.returncode, "cancelled" if code == "cancelled" else "failed")
+        self._runtime_diagnostics.failed(code, self._process.returncode)
         raise ManagedExecutionError(self.failure)
 
     def cancel(self, *, code: str = "cancelled") -> None:
         """Interrupt an active or idle attempt and reap its PID namespace, without retry."""
+        report_request = not self._closed and not self._cancelled.is_set()
         self._cancel_code = code
         self._cancelled.set()
         if self._process.poll() is None:
@@ -247,6 +272,10 @@ class ManagedProcess:
                 self._process.kill()
             except ProcessLookupError:
                 pass
+        # Diagnostic delivery must never delay sending the termination signal.
+        if report_request:
+            self._runtime_diagnostics.emit("worker.cancel_requested", "Host requested worker termination",
+                                           reason_code=self._runtime_diagnostics.code(code))
         with self._lock:
             if self._closed:
                 return
@@ -257,8 +286,15 @@ class ManagedProcess:
 
     def close(self) -> None:
         """Reap the namespace and release owned files; preserve any failure receipt."""
+        self._close(reason_code="host_closed")
+
+    def _close(self, *, reason_code: str) -> None:
         with self._lock:
             if not self._closed:
                 self._closed = True
-                self._timer.cancel()
+                timer = getattr(self, "_timer", None)
+                if timer is not None:
+                    timer.cancel()
                 self._finalizer()
+                self._runtime_diagnostics.emit("worker.exited", "Managed worker namespace reaped",
+                    reason_code=self._runtime_diagnostics.code(reason_code), exit_code=self._process.returncode)

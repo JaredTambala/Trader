@@ -522,4 +522,14 @@ service decorators preserve application results and terminal status, while phase
 Resolved invocation accepts an explicit sink and core preserves the parent operation ID. Research admission,
 execution and reopen services emit only bounded host projections. Artifact-save success is published after the store
 returns; logs are not an additional persistence authority. Importing services installs no handlers or environment
-configuration. Core still has no research dependency. Worker IPC/liveness instrumentation is separate.
+configuration. Core still has no research dependency. Worker lifecycle diagnostics are described below.
+
+
+The managed process owns a host-only `isolation.diagnostics.WorkerDiagnostics` adapter. It captures the application
+sink and parent correlation at construction, refreshes call correlation and retains a detached snapshot for watchdog
+and cancellation threads. It never sends logging context into the worker protocol or reads payloads for log rendering.
+The existing selector loop emits an INFO waiting observation at most once per five seconds; no extra heartbeat thread,
+retry, deadline extension or execution budget is introduced. Per-call events are DEBUG, lifecycle and terminal events
+are unsampled. `worker.exited` follows namespace cleanup; a terminal cause is published once from the retained host
+failure classification. Cancellation sends the termination signal before diagnostic delivery, so logging cannot postpone that signal.
+Raw diagnostic capture and canonical failure receipts retain their existing separate contract.

@@ -1381,7 +1381,7 @@ The common [runtime logging contract](system_architecture.md#backend-runtime-log
 Core backtest execution now uses this foundation for lifecycle, strategy proposals, ordered risk outcomes, pending
 recorded-open execution, committed basket/account outcomes and retained summaries. Concurrent replays use scoped
 verbosity rather than global logger levels. Useful summary semantics are preserved, with bounded DEBUG detail.
-Worker lifecycle, other backend producer migrations and the integrated observable-execution gate
+Other backend producer migrations and the integrated observable-execution gate
 remain required before claiming consistent live research diagnostics across the backend.
 
 
@@ -1389,5 +1389,13 @@ The public custom-Python revision, backtest execution and reopen services now em
 revision admission, specification/snapshot resolution, runtime construction, replay, reuse and canonical persistence.
 The Python journey and frozen-study commands accept common logging flags and preserve JSON stdout. Core progress
 shares the application sink and operation ID and reports elapsed time, historical decision timestamp and no-trade
-counts. This improves observability for every E1–E8 research run; worker liveness and remaining producer migrations
+counts. This improves observability for every E1–E8 research run; remaining producer migrations
 and the integrated observability gate remain outstanding. It does not establish scientific acceptance of an experiment.
+
+
+Managed Python workers now expose host-owned launch/readiness, pinned budgets, DEBUG call boundaries, bounded INFO
+waiting and classified terminal outcomes under parent operation and worker attempt IDs. Cancellation and lifetime
+watchdog logs preserve correlation across threads. Raw worker output/source never enters these diagnostics; protocol,
+namespace isolation and execution limits are unchanged. Waiting reports process presence without claiming useful
+computation or scientific progress. Remaining backend producer migrations and the integrated qualification gate are
+still required before resuming E1–E8 experiment development.
