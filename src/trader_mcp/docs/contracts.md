@@ -1209,3 +1209,19 @@ specification services reread the public-Python-frozen study and enforce its cod
 choices at creation, validation and execution. A qualified retained equity snapshot is required. Final-evaluation
 execution is blocked pending its dedicated receipt gate. There is no new MCP protocol-freezing tool or agent authority;
 existing exploratory requests without a study binding retain their current semantics.
+
+## Diagnostic request metadata
+
+`trader/correlation` in MCP request `_meta` carries only bounded operation, call, session, branch, delegation and
+attempt IDs. Both agent stdio clients attach the current per-call snapshot. The server validates the entire map,
+replaces inherited context for dispatch, and restores it afterward. Unknown keys, non-token values and IDs longer
+than 128 characters discard the map; standalone calls receive host-generated operation/call IDs. Metadata is
+untrusted diagnostic labeling, never authentication, approval, idempotency or tool arguments. Tool schemas and public
+result envelopes are unchanged. No cross-process total order is asserted.
+
+`ObservedFastMCP` delegates to the SDK dispatcher inside shared research/data logging scopes. Research threads inherit
+request context through the existing SDK execution path. The process entrypoint owns common configuration and safe
+SDK failure projection; protocol stdout stays JSON-RPC-only. Embedded hosts must configure SDK logging explicitly
+with `configure_sdk_logging` if they want the same suppression of SDK raw text. No agent authority is expanded.
+Verification: `tests/trader_mcp/observability/test_dispatch_diagnostics.py` and
+`tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`.

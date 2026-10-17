@@ -352,7 +352,9 @@ or an explicit documented PO decision before the final qualification gate passes
 No external log-text parser or versioned human-text format was found in the inspected entrypoints/docs. Agent public
 event schemas, CLI final JSON, MCP JSON-RPC and durable records are supported contracts: migration must preserve their
 semantics and verify consumers before removing exports. Shared formatting does not authorise schema breakage. Existing
-renderers are still used, not compatibility shims; they are removed with callers in their dedicated migrations.
+agent/MCP console renderers and package-specific settings have now been removed with their callers. Typed agent
+events and trace projections remain domain contracts; their console projection uses the shared scalar envelope.
+Per-call MCP metadata carries bounded diagnostic IDs independently of tool schemas and execution authority.
 
 ### Shared emitter usage
 

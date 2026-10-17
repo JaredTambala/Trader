@@ -113,3 +113,12 @@ evidence-return and coordinator-review behavior, termination rules, recovery, tr
 [Specialists](specialists.md), then read [Contracts](contracts.md), [MCP Integration](mcp_integration.md), and
 [Checkpointing And Recovery](checkpointing_and_recovery.md). Do not create an agent merely to rename a deterministic
 execution function.
+
+## Follow the operation, then inspect the evidence
+
+With common JSON logging selected, locate the agent's `agent.tool.execution_started` record and its `call_id`.
+The MCP child reports `trader.mcp.tool.started` with that ID; research reports its own service outcome under the same
+operation. Then inspect the MCP result and retained artifact rather than treating a completed transport call as a
+scientific conclusion. A missing database produces a research failure and an errored MCP outcome with the same IDs.
+The executable seam check is `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`; it uses no model or
+live provider. See [usage](usage.md#following-a-tool-call-across-processes) for configuration and projection limits.

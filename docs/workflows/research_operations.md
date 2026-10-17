@@ -67,8 +67,8 @@ configuration. Runtime failures belong inside the affected tool envelope.
 | `TRADER_AGENTS_MCP_ARGS` | `-m trader_mcp.runtime.server` | Arguments for each MCP stdio server. |
 | `TRADER_AGENTS_MCP_CWD` | current directory | Working directory for MCP server processes. |
 | `TRADER_AGENTS_MCP_TIMEOUT_SECONDS` | `180` | Per-call MCP transport timeout. |
-| `TRADER_AGENTS_LOG_LEVEL` | `INFO` | `INFO` operator narrative or `DEBUG` diagnostic event detail on agent `stderr`. |
-| `TRADER_AGENTS_LOG_FORMAT` | `human` | Human-readable lines or exact `json` event lines on agent `stderr`. |
+| `TRADER_LOG_LEVEL` | `INFO` | `INFO` operator narrative or `DEBUG` diagnostic event detail on agent `stderr`. |
+| `TRADER_LOG_FORMAT` | `human` | Human-readable lines or common `json` diagnostic envelopes on agent `stderr`. |
 | `TRADER_AGENTS_MLFLOW_TRACKING_URI` | empty | Optional MLflow tracking URI for redacted agent traces; no trace sink is used when empty. |
 | `TRADER_AGENTS_MLFLOW_EXPERIMENT` | `trader-agentic-research` | MLflow experiment for agent trace correlation. |
 | `TRADER_MLFLOW_INFERENCE_PROFILE` | `mlflow_local_pyfunc` | Names the configured immutable local-pyfunc adapter profile. |

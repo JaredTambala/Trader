@@ -19,7 +19,7 @@ from trader_agents.contracts.inputs import (
     strategy_build_contract_from_session,
     validate_runtime_pins,
 )
-from trader_agents.observability.console import AgentConsoleConfig, agent_console_config
+from trader_logging import LogConfig, resolve_config
 from trader_agents.model_runtime.profiles import development_model_profiles
 from trader_agents.model_runtime.programs import first_slice_programs
 from trader_agents.mcp.catalogue import first_slice_tool_catalogue
@@ -31,9 +31,9 @@ def main() -> None:
     parser = _parser()
     args = parser.parse_args()
     try:
-        console_config = agent_console_config(
-            level_override=args.log_level,
-            format_override=args.log_format,
+        console_config = resolve_config(
+            level=args.log_level,
+            format=args.log_format,
         )
         if args.command == "manifest":
             _print_json(runtime_manifest())
@@ -68,7 +68,7 @@ def main() -> None:
 async def _run_command(
     args: argparse.Namespace,
     session: ResearchSession,
-    console_config: AgentConsoleConfig,
+    console_config: LogConfig,
 ) -> Any:
     """Open runtime resources and execute the selected lifecycle operation."""
     async with runtime_from_environment(
@@ -122,16 +122,16 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--log-level",
         type=str.upper,
-        choices=("DEBUG", "INFO"),
+        choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"),
         default=None,
-        help="stderr event threshold; overrides TRADER_AGENTS_LOG_LEVEL",
+        help="stderr event threshold; overrides TRADER_LOG_LEVEL",
     )
     parser.add_argument(
         "--log-format",
         type=str.lower,
         choices=("human", "json"),
         default=None,
-        help="stderr event format; overrides TRADER_AGENTS_LOG_FORMAT",
+        help="stderr event format; overrides TRADER_LOG_FORMAT",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser(

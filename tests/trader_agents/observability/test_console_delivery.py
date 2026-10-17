@@ -14,21 +14,18 @@ from io import StringIO
 import json
 
 import pytest
+from trader_logging import LogConfig, resolve_config
 
 from trader_agents import (
-    AgentConsoleConfig,
     AgentErrorCategory,
     AgentEventCorrelation,
     AgentEventError,
     AgentEventEmitter,
-    AgentEventLevel,
     AgentEventName,
     CompositeObservabilityEventSink,
-    ConsoleLogFormat,
     ConsoleObservabilityEventSink,
     RecordingObservabilityEventSink,
     TraceCorrelation,
-    agent_console_config,
     build_agent_observability_event,
 )
 
@@ -38,25 +35,25 @@ EVENT_TIME = datetime(2026, 9, 4, 9, 30, tzinfo=UTC)
 
 def test_console_config_defaults_and_cli_overrides_environment() -> None:
     """INFO human output is default and explicit CLI values take precedence."""
-    assert agent_console_config({}) == AgentConsoleConfig()
-    assert agent_console_config(
-        {
-            "TRADER_AGENTS_LOG_LEVEL": "INFO",
-            "TRADER_AGENTS_LOG_FORMAT": "human",
+    assert resolve_config(environ={}) == LogConfig()
+    assert resolve_config(
+        environ={
+            "TRADER_LOG_LEVEL": "INFO",
+            "TRADER_LOG_FORMAT": "human",
         },
-        level_override="debug",
-        format_override="JSON",
-    ) == AgentConsoleConfig(
-        level=AgentEventLevel.DEBUG,
-        format=ConsoleLogFormat.JSON,
+        level="debug",
+        format="JSON",
+    ) == LogConfig(
+        level="DEBUG",
+        format="json",
     )
 
 
 @pytest.mark.parametrize(
     ("environment", "message"),
     [
-        ({"TRADER_AGENTS_LOG_LEVEL": "WARNING"}, "DEBUG or INFO"),
-        ({"TRADER_AGENTS_LOG_FORMAT": "yaml"}, "human or json"),
+        ({"TRADER_LOG_LEVEL": "INVALID"}, "logging requires"),
+        ({"TRADER_LOG_FORMAT": "yaml"}, "logging requires"),
     ],
 )
 def test_console_config_rejects_unsupported_values(
@@ -65,7 +62,7 @@ def test_console_config_rejects_unsupported_values(
 ) -> None:
     """Invalid console settings fail before runtime resources are opened."""
     with pytest.raises(ValueError, match=message):
-        agent_console_config(environment)
+        resolve_config(environ=environment)
 
 
 def test_info_human_sink_filters_debug_and_labels_concurrency() -> None:
@@ -84,21 +81,21 @@ def test_info_human_sink_filters_debug_and_labels_concurrency() -> None:
     output = stream.getvalue()
     assert "agent.session.inspected" not in output
     assert output.count("\n") == 1
-    assert "INFO agent.session.started" in output
-    assert "session=session-1" in output
-    assert "branch=branch-1" in output
-    assert "role=research_coordinator" in output
-    assert "process=process-1" in output
-    assert 'operation="start"' in output
+    assert "INFO trader_agents agent.session.started" in output
+    assert '"session_id":"session-1"' in output
+    assert '"branch_id":"branch-1"' in output
+    assert '"role":"research_coordinator"' in output
+    assert '"process_id":"process-1"' in output
+    assert '"operation":"start"' in output
 
 
 def test_debug_json_sink_writes_one_parseable_event_per_line() -> None:
     """DEBUG JSON output preserves the exact validated event representation."""
     stream = StringIO()
     sink = ConsoleObservabilityEventSink(
-        config=AgentConsoleConfig(
-            level=AgentEventLevel.DEBUG,
-            format=ConsoleLogFormat.JSON,
+        config=LogConfig(
+            level="DEBUG",
+            format="json",
         ),
         stream=stream,
     )
@@ -107,7 +104,11 @@ def test_debug_json_sink_writes_one_parseable_event_per_line() -> None:
 
     lines = stream.getvalue().splitlines()
     assert len(lines) == 1
-    assert json.loads(lines[0]) == event.to_dict()
+    payload = json.loads(lines[0])
+    assert payload['event'] == event.name.value
+    assert payload['fields']['sequence'] == event.sequence
+    assert payload['correlation']['session_id'] == event.correlation.session_id
+    assert payload['schema_version'] == 1
 
 
 def test_info_threshold_keeps_warning_and_error_events_visible() -> None:
@@ -137,8 +138,8 @@ def test_info_threshold_keeps_warning_and_error_events_visible() -> None:
     )
 
     output = stream.getvalue()
-    assert "WARNING agent.model.schema_rejected" in output
-    assert "ERROR agent.session.failed" in output
+    assert "WARNING trader_agents agent.model.schema_rejected" in output
+    assert "ERROR trader_agents agent.session.failed" in output
 
 
 def test_process_emitter_allocates_sequence_and_fans_out() -> None:
@@ -211,3 +212,37 @@ def _event(
         fields=fields,
         error=error,
     )
+
+
+def test_console_projects_counts_and_excludes_prose_without_changing_typed_event():
+    """Useful counts survive shared scalar projection while typed evidence stays intact."""
+    stream = StringIO()
+    sink = ConsoleObservabilityEventSink(LogConfig(format='json'), stream)
+    event = _event(AgentEventName.SESSION_STARTED, sequence=1, fields={
+        'lifecycle_operation': 'start', 'recovered': False,
+        'summary': 'untrusted-model-prose', 'evidence_refs': ['research://first', 'research://second'],
+        'warning_codes': ['bounded_warning'],
+    })
+    original = event.to_dict()
+    sink.emit(event)
+    payload = json.loads(stream.getvalue())
+    assert payload['fields']['visible_evidence_count'] == 2
+    assert payload['fields']['warning_count'] == 1
+    assert payload['fields']['lifecycle_operation'] == 'start'
+    assert payload['fields']['omitted_field_count'] == 1
+    assert 'untrusted-model-prose' not in stream.getvalue()
+    assert event.to_dict() == original
+
+
+def test_broken_console_does_not_prevent_typed_recording():
+    """A failed console sink cannot discard the useful typed trajectory event."""
+    class BrokenStream(StringIO):
+        def write(self, value):
+            raise OSError('private-sink-failure')
+    console = ConsoleObservabilityEventSink(stream=BrokenStream())
+    recording = RecordingObservabilityEventSink()
+    sink = CompositeObservabilityEventSink((console, recording))
+    event = _event(AgentEventName.SESSION_STARTED, sequence=1)
+    sink.emit(event)
+    assert console.runtime_logger.failure_count == 1
+    assert len(recording.events) == 1

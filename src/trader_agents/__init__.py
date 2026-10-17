@@ -105,13 +105,8 @@ from .observability.events import (
     validate_observability_fields,
 )
 from .observability.console import (
-    AGENT_LOG_FORMAT_ENV,
-    AGENT_LOG_LEVEL_ENV,
-    AgentConsoleConfig,
     CompositeObservabilityEventSink,
-    ConsoleLogFormat,
     ConsoleObservabilityEventSink,
-    agent_console_config,
 )
 from .observability.emitter import AgentEventEmitter, EventClock
 from .observability.trajectory import (
@@ -202,7 +197,6 @@ __all__ = [
     "SessionWriterLostError",
     "CHECKPOINT_DSN_ENV",
     "AgentCheckpointState",
-    "AgentConsoleConfig",
     "AgentErrorCategory",
     "AgentEventAuthority",
     "AgentEventCorrelation",
@@ -227,7 +221,6 @@ __all__ = [
     "CheckpointConfigurationError",
     "CompositeDataScope",
     "CompositeObservabilityEventSink",
-    "ConsoleLogFormat",
     "ConsoleObservabilityEventSink",
     "CoordinatorAction",
     "CoordinatorAgenda",
@@ -252,8 +245,6 @@ __all__ = [
     "NoOpTraceSink",
     "NoOpObservabilityEventSink",
     "OBSERVABILITY_SCHEMA_VERSION",
-    "AGENT_LOG_FORMAT_ENV",
-    "AGENT_LOG_LEVEL_ENV",
     "OperatorInterrupt",
     "OperatorCancellation",
     "OperatorInterruption",
@@ -309,7 +300,6 @@ __all__ = [
     "TraceSink",
     "UsageAwareLlmClient",
     "agent_checkpoint_digest",
-    "agent_console_config",
     "agent_public_state",
     "build_agent_checkpoint_state",
     "build_agent_observability_event",

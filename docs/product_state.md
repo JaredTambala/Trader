@@ -1414,3 +1414,9 @@ INFO renewal observations are bounded. Failed terminal writes cannot produce suc
 does not falsely establish producer termination. This extends E1–E8 operational explainability to existing Console
 journeys; it adds neither new research authoring nor a UI log viewer. Remaining producer migrations and the integrated
 logging gate are still required.
+
+Agent and MCP stderr now use the common backend envelope and settings. Typed agent semantic events, retained
+trajectories and optional MLflow projections remain intact. Per-call diagnostic metadata joins admitted agent tool
+calls to MCP dispatch and research outcomes across a real stdio process; bounded failure/concurrency checks preserve
+protocol stdout and authority boundaries. This is operational evidence, not model or E1–E8 scientific qualification;
+the integrated runtime logging qualification gate remains outstanding.

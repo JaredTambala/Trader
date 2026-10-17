@@ -52,3 +52,9 @@ service setup. Exact tool-to-flag mappings are in [Tools](tools.md).
 For a first local inspection, keep provider and mutation gates disabled and use the read-only `mcp_health`,
 `mcp_get_config`, and catalogue discovery path. Add one gate at a time, then verify the registered tool set and its
 side-effect metadata before an agent can call it.
+
+## Backend diagnostics
+
+MCP uses `TRADER_LOG_LEVEL` and `TRADER_LOG_FORMAT`, resolved by `trader_logging`, plus the existing
+`TRADER_MCP_SERVER_ROLE` process label. Agent composition forwards its resolved settings. The former MCP-specific
+level/format settings are removed. See [usage](usage.md) for stderr/protocol separation.

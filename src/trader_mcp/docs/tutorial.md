@@ -82,3 +82,11 @@ updates to the catalogue and contract page.
 
 Continue with [Tool Contracts](contracts.md) and the [architecture](architecture.md), then the
 [`trader_agents` tutorial](../../trader_agents/docs/tutorial.md) for model-selected tool use.
+
+## Trace a tool operation
+
+Use the shared `TRADER_LOG_FORMAT=json` setting and follow `correlation.call_id` from the caller into
+`trader.mcp.tool.started`, the research service outcome and `trader.mcp.tool.completed`. The last record includes
+`is_error`; dispatch completion alone does not mean research succeeded. Standalone calls receive generated IDs.
+The real stdio example is verified by `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`, including a
+structured inventory failure with unavailable storage. See [contracts](contracts.md#diagnostic-request-metadata).

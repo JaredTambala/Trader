@@ -6,6 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 import json
 import time
+from trader_logging import bind_context
+from trader_mcp.protocol.diagnostics import diagnostic_context
 from typing import Any, Literal
 
 from trader_research.foundation import json_payload_hash, stable_research_id
@@ -216,10 +218,19 @@ class RoleScopedMcpRuntime:
                 ),
             ):
                 await check_session_writer(context.session.session_id)
-                response = await self.client.call_tool(
-                    proposal.tool_name,
-                    proposal.arguments,
-                )
+                identities = {
+                    'operation_id': proposal.call_id, 'call_id': proposal.call_id,
+                    'session_id': correlation.session_id, 'branch_id': correlation.branch_id,
+                }
+                if correlation.delegation_id is not None:
+                    identities['delegation_id'] = correlation.delegation_id
+                if correlation.attempt_id is not None:
+                    identities['attempt_id'] = correlation.attempt_id
+                with bind_context(diagnostic_context(identities), replace=True):
+                    response = await self.client.call_tool(
+                        proposal.tool_name,
+                        proposal.arguments,
+                    )
                 await check_session_writer(context.session.session_id)
             stage = "envelope"
             observation = _normalize_response(

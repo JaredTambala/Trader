@@ -15,7 +15,7 @@ role-scoped client -> stdio FastMCP server -> catalogue and policy
 The server registers FastMCP tools, classifies side effects, attaches domain ownership, enforces environment gates,
 and returns stable public envelopes. Concrete Postgres, provider, optional MLflow, optimisation, coding, and maintained
 prediction dependencies are selected only by `trader_mcp.runtime.composition`; capability adapters receive the
-resolved runtime bundle. Its standalone process emits bounded INFO or DEBUG lifecycle logs to `stderr`; protocol
+resolved runtime bundle. Its standalone process emits common backend lifecycle and dispatch logs to `stderr`; protocol
 `stdout` remains exclusively JSON-RPC.
 
 It does not contain research decision logic, agent prompts/graphs, canonical artifact semantics, or live trading
@@ -42,7 +42,7 @@ operation behavior and canonical artifacts.
 
 ## Public surface
 
-- `trader_mcp.protocol`: stable envelopes and conversion to MCP results
+- `trader_mcp.protocol`: stable envelopes, conversion to MCP results and bounded diagnostic request metadata
 - `trader_mcp.catalogue`: tool definitions and environment-derived registration policy
 - `trader_mcp.tools`: registration adapters grouped by research capability
 - `trader_mcp.runtime`: concrete dependency composition and the stdio server
