@@ -331,3 +331,32 @@ Fees and slippage still apply to the chosen raw open. The specification pins the
 passes it to the core pending-order runner. Missing exact opens and zero activity follow core rejection rules;
 no later available price is substituted. A completed run returns its normalized persisted payload, so initial
 and reopened evidence have identical digests even when unavailable metrics become JSON null.
+
+## Session momentum labels
+
+Import `build_session_momentum_labels`, `create_session_momentum_labels` and `load_session_momentum_labels` from
+`trader_research.data`. Build takes `snapshot`, `calendar` and complete `actions`. Create instead takes
+`snapshot_id`, `snapshot_store`, `calendar`, `actions` and `artifact_store`; it returns `series` (the captured payload)
+and `artifact_reference`. Load takes that payload's `series_id` and `artifact_store`, and rejects changed content.
+The [data reference](data.md#session-momentum-association-versus-executable-outcome) defines the three statistical
+variables and distinct executable outcome. Timing and exclusion checks are in
+`tests/trader_research/data/test_session_momentum.py`; actual persisted output and fresh-process reload are checked by
+`tests/trader_research/data/test_session_momentum_postgres.py`.
+
+## Prospective study protocol API
+
+Import `StudyDesign`, `StudyVariant`, `StudyPeriod` and `StudyBinding` from `trader_research.governance`, and
+`freeze_study_protocol` and `load_study_protocol` from `trader_research.experiments`. `StudyDesign.model_validate` rejects unknown/missing choices, overlapping date
+partitions, invalid fractions and comparison counts. Its explicit `proposed_split_fractions` may be `(0.6, 0.2, 0.2)`
+or another justified positive triple summing to one; this does not infer optimality or actual session counts.
+
+`freeze_study_protocol(design=..., owner=..., artifact_store=...)` returns `study_protocol` and `artifact_reference`.
+The owner must be a trusted human principal supplied by the calling composition. To amend, additionally supply
+`parent_protocol_id` and `amendment_reason`; ownership must match. `load_study_protocol(protocol_id=..., artifact_store=...)`
+rereads the immutable choices and admitted implementation pins. Supply the resulting ID, declared variant name and
+partition in `assumptions.study` to `create_backtest_specification`. Costs, recorded-open policy and cash must match
+the protocol exactly. Canonical execution resolves the actual qualified retained data. Final evaluation remains gated.
+
+The complete runnable controlled example is `examples/frozen_study.py`; its actual producer/fill/restart checks are
+`tests/trader_research/experiments/test_study_protocols_postgres.py`. Direct choices and amendment checks are in
+`tests/trader_research/experiments/test_study_protocols.py`.

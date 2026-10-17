@@ -155,3 +155,9 @@ partial artifact references. Saved definitions retain their scoped store and bou
 Both reject expired or superseded writes; neither automatically reruns an expired reserved producer. Core resolved
 invocation constructs the runner, while Research still owns canonical backtest receipts and retained-run lookup.
 Stop old worker processes before deploying changed internal repository signatures; no mixed-version shim is supported.
+
+`study_protocol` retains a frozen prospective design, attributed human owner, admitted strategy/risk specification
+and validation hashes, and optional parent/reason amendment lineage. Its content-derived ID covers all these values.
+Reopening checks the identity and current canonical admission evidence; changes fail closed. Canonical backtests retain
+`assumptions.study` and exact input snapshots in their existing specification provenance. This is a declaration and
+run-admission contract, not a completed study ledger or independent scientific review.

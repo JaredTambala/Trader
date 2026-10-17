@@ -39,6 +39,8 @@ from .common import (
     specification_error,
     validate_quality_report,
 )
+from trader_research.experiments.studies import validate_study_binding
+
 from .risk import load_passed_risk_stack_specification
 from .strategy import load_passed_strategy_specification
 
@@ -104,6 +106,10 @@ def create_backtest_specification(
         if normalized_cash < 0:
             raise ValueError("initial_cash must be non-negative")
         positions = normalize_positions(initial_positions)
+        validate_study_binding(assumptions=normalized_assumptions, manifest=manifest,
+            strategy_validation_ref=strategy_specification_validation_ref,
+            risk_validation_ref=risk_stack_specification_validation_ref,
+            initial_cash=normalized_cash, initial_positions=positions, artifact_store=artifact_store)
         if isinstance(deterministic_seed, bool) or not isinstance(deterministic_seed, int):
             raise ValueError("deterministic_seed must be an integer")
         if max_runs is not None and (isinstance(max_runs, bool) or not isinstance(max_runs, int) or max_runs <= 0):
@@ -210,6 +216,10 @@ def validate_backtest_specification(
         manifest = normalized_dataset_manifest(dict(payload["dataset"]["payload"]))
         validate_quality_report(dict(payload["data_quality"]["payload"]), manifest)
         assumptions = normalize_assumptions(dict(payload.get("assumptions") or {}))
+        validate_study_binding(assumptions=assumptions, manifest=manifest,
+            strategy_validation_ref=payload["strategy_specification_validation_id"],
+            risk_validation_ref=payload.get("risk_stack_specification_validation_id"),
+            initial_cash=payload["initial_cash"], initial_positions=payload["initial_positions"], artifact_store=artifact_store)
         if "recorded_open_policy" in assumptions and not manifest.get("equity_snapshot_id"):
             raise ValueError("Recorded-open execution requires a retained timed equity snapshot")
     except (ValueError, KeyError, ResearchArtifactStoreError) as exc:
@@ -339,4 +349,8 @@ def load_passed_backtest_specification(
         risk, _ = load_passed_risk_stack_specification(store, str(risk_validation))
         if risk.get("risk_stack_specification_id") != specification.get("risk_stack_specification_id"):
             raise ValueError("backtest risk-stack specification drifted after validation")
+    validate_study_binding(assumptions=specification["assumptions"], manifest=specification["dataset"]["payload"],
+        strategy_validation_ref=specification["strategy_specification_validation_id"],
+        risk_validation_ref=specification.get("risk_stack_specification_validation_id"),
+        initial_cash=specification["initial_cash"], initial_positions=specification["initial_positions"], artifact_store=store)
     return specification, report

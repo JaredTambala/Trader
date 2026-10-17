@@ -200,3 +200,37 @@ For E1, a 15:30 decision with full-minute delay and 15:59 exit yields the 15:31�
 same-execution-clock next-session or multiple future exits, including overnight holding and DST. E3's descriptive
 statistical series remains `equity_return_series`; an executable adaptation has its own `executable_label_series`
 identity. The producer does not fit a model, select horizons or qualify the full programme data.
+
+## Session momentum: association versus executable outcome
+
+`build_session_momentum_labels` composes the existing calendar, minute total-return and executable-window producers
+for E1. `create_session_momentum_labels` reads a retained raw snapshot and saves the computed `session_momentum_labels`
+artifact; `load_session_momentum_labels` verifies its complete content identity. The public functions live on
+`trader_research.data`; no strategy catalogue entry, model fitting or broker is involved.
+
+Each security/session retains three separately timed log returns:
+
+| Variable | Numerator / denominator in the forward total-return index | Available at (New York) |
+| --- | --- | --- |
+| `x` (primary predictor) | Current 10:00 / immediately preceding session close | 10:00 |
+| `z` (prespecified alternative predictor) | Current 15:30 / immediately preceding session close | 15:30 |
+| `y` (paper association outcome) | Current session close / current 15:30 | 16:00 |
+
+The exact completed minute supplies each boundary: 10:00 uses the 09:59–10:00 close. The statistical convention
+reinvests supported distributions at each completed minute; raw source prices remain unchanged. A split or dividend
+changes statistical returns through explicit action evidence. Missing/late action knowledge and incomplete coverage
+fail closed. A missing boundary or intervening minute excludes the affected variable with a reason; missing previous
+close never falls back to an older session. Every variable has its own `available_at` and exclusions. This is a label
+artifact containing future outcomes: a training or decision consumer must enforce these clocks, not expose the whole
+row as decision-time information.
+
+Only normal 09:30–16:00 sessions are association-eligible. Early closes remain reported and are excluded from E1,
+but their actual close is a legitimate previous close for the next normal session. Holidays and DST come from the
+explicit calendar. The first session normally lacks previous-close warmup and has excluded `x`/`z`; its independently
+eligible executable outcome may still be retained.
+
+The separate `executable` member delegates to the shared gross holding-label producer: decision 15:30, full-minute
+delay, exact raw entry open 15:31 and exit open 15:59. It retains the 28-minute horizon, source references, exclusions
+and label maturity (16:00 when the final reference bar completes). It excludes fees/financing and does not assert an
+actual fill. Neither `y` nor gains before entry may be credited as this executable return. Use canonical backtests for
+funded net results. The producer does not establish full-cohort data quality, out-of-sample efficacy, or model robustness.

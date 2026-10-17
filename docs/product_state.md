@@ -1361,3 +1361,15 @@ controlled prices, explicit delayed recorded opens, charged fills, repeat-trial 
 reopening. It also exercises the managed-risk order-clock normalization and canonical persisted-response boundary.
 This is engineering qualification; provider-backed E1 estimation, study freeze, uncertainty and robustness remain
 separate programme work. The [research tutorial](../src/trader_research/docs/tutorial.md) describes the runnable path.
+
+E1's public `build/create/load_session_momentum_labels` path now derives and retains the exact previous-close/10:00/
+15:30/close association variables separately from the delayed 15:31–15:59 executable outcome. Independent numerical,
+missing-data, action, DST and early-close checks plus PostgreSQL/restart verify the producer. The runnable synthetic
+example is `examples/session_momentum_labels.py`. This enables honest E1 training targets; it does not qualify the full
+historical cohort or complete protocol freezing, model fitting, out-of-sample scoring, calibration or robustness.
+
+Public Python study freezing now retains explicit primary/alternative budgets, source equations, estimators, date
+partitions, proposed split fractions, null/statistic/decision rule, costs, timing and amendment lineage. Canonical
+study-bound backtests reject changed code/scope/cost/date choices and require qualified retained inputs. A controlled
+custom-Python run and fresh-process PostgreSQL reopen verify this path. The Console's exploratory form is unchanged;
+study-wide trial accounting, single-use final evaluation, fitting/scoring and scientific E1 acceptance remain outstanding.

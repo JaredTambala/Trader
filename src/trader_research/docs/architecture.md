@@ -484,3 +484,27 @@ selected. The research execution adapter passes that policy through `ResolvedBac
 pending orders, exact reference selection, costs and account updates. Managed risk JSON replies normalize their
 order clocks at the host boundary before reaching either broker path. A newly executed backtest returns the
 artifact store's normalized payload, matching later canonical reads rather than exposing pre-persistence NaNs.
+
+## Session momentum label composition
+
+`data.labels.session_momentum` owns the pure E1 composition of core minute session grids and action-aware statistical
+returns with the existing executable-label producer. It retains `x`, `z`, and paper `y` as distinct timed variables,
+plus the independently eligible delayed raw-open outcome. The service adapter in `data.labels.service` loads the
+retained source and stores one content-addressed Data-owned artifact. Reload verifies all values, clocks and exclusions.
+No persistence migration, agent identity, MCP registration, or maintained strategy implementation is introduced. Model
+fitting and strategy execution consume this evidence through their own existing boundaries; they must enforce each
+variable's availability and must not substitute the association target for executable account performance.
+
+## Prospective study declarations and execution binding
+
+`governance.studies` owns strict study choices and binding values. `experiments.studies` owns immutable human-attributed
+amendments, content-verified protocol resolution and execution admission. `study_protocol` is Experiments-owned. Freezing resolves the existing passed strategy/risk specification
+lineage, including admitted Python/environment identity, without requiring acquired data. This composes existing
+admission rather than creating another implementation catalogue or agent identity.
+
+The canonical backtest specification's `assumptions.study` selects the protocol, variant and date partition. Its
+creation, validation and passed-specification loader call the same study binding validator. Core execution remains
+unaware of study declarations; the existing research runner resolves and verifies qualified retained inputs and keeps
+the study binding in result provenance. No database migration or alternate execution engine is introduced. This public
+Python path coexists with the existing Console exploratory proposal/approval/job workflow; it does not grant that
+workflow new UI capabilities or bypass its human approval requirements. MCP has no new freeze tool or agent authority.

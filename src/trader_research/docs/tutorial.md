@@ -396,3 +396,48 @@ alone is not a replacement artifact store. Re-running the first command creates 
 The test uses a full-minute recorded-open delay, 10 bps slippage and a fixed fee of 1 per fill. The purpose is to check
 what your code actually caused, including the declared fill clock and account costs. Passing this example qualifies
 the authoring/execution mechanism, not alpha, scientific robustness or the E1 programme's label conventions.
+
+## Inspect E1's research target before fitting a model
+
+Run this self-contained example from the repository root. It creates two explicitly synthetic sessions across the
+spring DST weekend and computes the actual labels through the public Data facade. No database or provider is needed.
+
+<!-- verified: integration:repository-root tests/trader_research/data/test_session_momentum.py -->
+```bash
+uv run python examples/session_momentum_labels.py
+```
+
+The first day reports missing previous-session warmup. On the second, `variables.x` uses the completed 10:00 price,
+`variables.z` uses the completed 15:30 price, and `variables.y` measures the paper's final-half-hour association.
+`executable` instead measures only the delayed 15:31 entry to 15:59 exit. The paper's log return is
+`log(489.5 / 459.5)` in this fixture; the hypothetical executable simple return is `489 / 461 - 1`.
+Inspect each variable's availability clock and exclusions before deciding which observations a fit may consume.
+
+For retained research, supply your qualified snapshot, complete calendar and corporate-action evidence to
+`create_session_momentum_labels`; retain its `series_id` and reopen it with `load_session_momentum_labels`.
+Keep the association and executable targets separate in subsequent fits and reports. This example demonstrates target
+construction, not evidence of momentum in real prices. Frozen protocol, chronological fitting, out-of-sample scoring,
+calibration and funded robustness evaluation remain later research steps.
+
+## Freeze the question before executing its declared comparison
+
+Use `examples/frozen_study.py` after the custom-Python journey above. Set `TRADER_RESEARCH_DSN` to your research database
+and run from the repository root. The example creates its own retained `frozen_study_*` schema; it does not change
+existing datasets or place live orders. It first admits the visible strategy and risk code, then freezes the study
+before creating its synthetic input capture. It rejects an attempted cost change, executes the declared comparison,
+and prints the protocol, actual canonical run and rejection evidence.
+
+<!-- verified: integration:postgres tests/trader_research/experiments/test_study_protocols_postgres.py -->
+```bash
+uv run python -m examples.frozen_study
+```
+
+Read the `study_design` function to see every explicit choice. Its illustrative dates and proposed 60/20/20 proportions
+are editable, not an E1 recommendation or fitted optimum. Replace the toy hypothesis with your research question,
+source equation, estimator identity, falsifier, statistic and decision rule; select qualified code and data rather than
+claiming this demonstration is a scientific study. The parent/reason amendment API preserves changed decisions.
+Reopen a retained protocol using `load_study_protocol` and its returned `protocol_id`; run results reopen through the
+existing `get_backtest_results` service. Run provenance retains the exact study binding.
+
+The next stages are chronological fitting and scoring, trial accounting and final-evaluation protection. A frozen
+protocol prevents silent changes to the checked run choices; it does not itself test alpha or establish robustness.

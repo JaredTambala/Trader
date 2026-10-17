@@ -184,7 +184,10 @@ from .paper_admission import (
     validate_paper_candidate_admission,
 )
 
+from .studies import StudyDesign, StudyVariant, StudyPeriod, StudyBinding
+
 __all__ = [
+    "StudyDesign", "StudyVariant", "StudyPeriod", "StudyBinding",
     "AGENT_DECISION_RECEIPT",
     "AgentBudget",
     "AgentBudgetUsage",
