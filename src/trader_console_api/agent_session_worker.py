@@ -8,6 +8,8 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .diagnostics import WorkerProgress, console_logging, correlate, emit
+
 from trader_agents.application.session_commands import apply_session_command
 from .contracts import AgentSessionCommandRecord
 from .repositories.agent_session_worker import AgentSessionWorkerRepository
@@ -36,6 +38,17 @@ class AgentSessionCommandWorker:
         A command whose runtime outcome is unknown is marked ``ambiguous``;
         workers never replay an accepted side effect after a lost response.
         """
+        with console_logging():
+            try:
+                return await self._run_once()
+            except asyncio.CancelledError:
+                raise
+            except BaseException:
+                emit("console.job.worker_failed", "Agent command worker failed", level="ERROR")
+                raise
+
+    async def _run_once(self) -> bool:
+        """Claim one command and scope its committed identity."""
         async with self.repository.session() as session:
             command = await session.claim_next(
                 worker_id=self.worker_id,
@@ -44,6 +57,14 @@ class AgentSessionCommandWorker:
             )
             if command is None:
                 return False
+        with console_logging(), correlate({"job_id": command.command_id, "session_id": command.session_id,
+                                           "attempt_id": str(command.attempt)}):
+            emit("console.job.claimed", "Agent-session command claim committed", kind="agent_session")
+            return await self._apply(command)
+
+    async def _apply(self, command: AgentSessionCommandRecord) -> bool:
+        """Apply one committed claim while retaining its diagnostic identity."""
+        budget = WorkerProgress()
         try:
             async with self.repository.session() as session:
                 research_session = await session.load_session(command.session_id)
@@ -79,10 +100,13 @@ class AgentSessionCommandWorker:
                                 lease_seconds=self.lease_seconds,
                             ):
                                 lease_lost = True
+                                emit("console.job.lease_lost", "Agent command lease renewal rejected", level="ERROR")
                                 return
+                        budget.renewed()
                     except asyncio.CancelledError:
                         raise
                     except Exception:
+                        emit("console.job.heartbeat_failed", "Agent command heartbeat failed", level="ERROR")
                         lease_lost = True
                         return
 
@@ -120,6 +144,7 @@ class AgentSessionCommandWorker:
                 )
             if not finished:
                 raise RuntimeError("agent command lease was lost before completion")
+            emit("console.job.finished", "Agent command terminal receipt committed", status="completed")
         except (ValueError, TypeError):
             await self._finish(
                 command,
@@ -128,6 +153,7 @@ class AgentSessionCommandWorker:
                 message="The command failed its runtime authority or lifecycle checks.",
             )
         except asyncio.CancelledError:
+            emit("console.job.cancelled", "Agent command task cancelled; inspect durable lease", level="WARNING")
             raise
         except Exception:
             await self._finish(
@@ -148,13 +174,16 @@ class AgentSessionCommandWorker:
     ) -> None:
         """Finish a claimed command only while retaining worker ownership."""
         async with self.repository.session() as session:
-            await session.finish(
+            finished = await session.finish(
                 _command_uuid(command),
                 worker_id=self.worker_id,
                 status=status,
                 outcome_code=code,
                 outcome_message=message,
             )
+        emit("console.job.finished" if finished else "console.job.finish_failed",
+             "Agent command terminal receipt outcome", status=status if finished else "reconciliation_required",
+             level="INFO" if finished else "ERROR")
 
 
 def _command_uuid(command: AgentSessionCommandRecord) -> Any:

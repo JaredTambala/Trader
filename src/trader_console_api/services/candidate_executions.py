@@ -1,6 +1,7 @@
 """Authenticated human execution through canonical candidate and ResearchJob admission."""
 
 from trader.runtime.operator_control import is_human_operator_principal
+from ..diagnostics import job_event
 
 from ..candidate_execution_contracts import CandidateExecutionRequest, CandidateExecutionResponse
 from ..contracts import TraderPrincipal
@@ -45,7 +46,10 @@ class CandidateExecutionService:
         if not self._code_identity or not self._environment_identity:
             raise CandidateExecutionStorageUnavailable("Configure trusted Research worker code and environment identities before execution")
         try:
-            return await self._repository.submit(candidate_id, request, owner, self._code_identity, self._environment_identity)
+            result = await self._repository.submit(candidate_id, request, owner, self._code_identity, self._environment_identity)
+            job_event("console.job.admitted", "Durable research job receipt available", job_id=result.job_id,
+                      attempt=result.attempt, status=result.status, reused=result.idempotent_replay, kind="research")
+            return result
         except (HypothesisBriefEvidenceInvalid, ProtocolReviewConflict, ProtocolReviewNotFound) as exc:
             raise CandidateExecutionConflict(str(exc)) from exc
         except (HypothesisBriefStorageUnavailable, CandidateAuthoringStorageUnavailable, SavedDataScopeStorageUnavailable, ProtocolReviewStorageUnavailable) as exc:

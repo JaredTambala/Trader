@@ -8,6 +8,9 @@ pretends that an absent executor produced evidence.
 
 from __future__ import annotations
 
+import asyncio
+from .diagnostics import WorkerProgress, console_logging, correlate, emit, job_event
+
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -141,6 +144,7 @@ class _ClaimedBacktest(Generic[Outcome]):
     execute: Callable[[], Awaitable[Outcome]]
     failed: Callable[[Exception, bool], Outcome]
     finish: Callable[[Outcome], Awaitable[None]]
+    identities: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -159,18 +163,35 @@ async def _run_backtest_once(
     Admission/claim failures propagate before invoking a producer. Only producer
     failures are classified here; a rejected terminal write remains ambiguous.
     """
-    prepared = await prepare()
-    if prepared.work is None:
-        return prepared.claimed
-    work = prepared.work
-    try:
-        outcome = await work.execute()
-    except AmbiguousExecutionError as exc:
-        outcome = work.failed(exc, True)
-    except Exception as exc:
-        outcome = work.failed(exc, False)
-    await work.finish(outcome)
-    return True
+    with console_logging():
+        try:
+            prepared = await prepare()
+        except BaseException:
+            emit("console.job.claim_failed", "Job preparation failed", level="ERROR", reason="claim_or_reservation_failed")
+            raise
+        if prepared.work is None:
+            return prepared.claimed
+        work = prepared.work
+        with correlate(work.identities):
+            emit("console.job.executing", "Claimed job execution started")
+            try:
+                try:
+                    outcome = await work.execute()
+                except AmbiguousExecutionError as exc:
+                    emit("console.job.producer_ambiguous", "Producer outcome requires reconciliation", level="ERROR")
+                    outcome = work.failed(exc, True)
+                except Exception as exc:
+                    emit("console.job.producer_failed", "Producer execution failed", level="ERROR")
+                    outcome = work.failed(exc, False)
+                await work.finish(outcome)
+            except asyncio.CancelledError:
+                emit("console.job.cancelled", "Worker task cancelled; producer stop is not established", level="WARNING",
+                     reason="inspect_durable_lease_and_evidence")
+                raise
+            except BaseException:
+                emit("console.job.finish_failed", "Terminal receipt was not confirmed", level="ERROR", reason="reconciliation_required")
+                raise
+        return True
 
 
 def _validate_worker_parameters(worker_id: str, lease_seconds: int, max_attempts: int) -> None:
@@ -202,11 +223,19 @@ class ResearchJobWorker:
         if job is None:
             return _BacktestPreparation(False)
 
+        run_id = deterministic_research_run_id(job.job_id, job.request_digest)
+        identities = {"job_id": job.job_id, "attempt_id": str(job.attempt), "run_id": run_id}
+        job_event("console.job.claimed", "Research job claim committed", job_id=job.job_id,
+                  attempt=job.attempt, run_id=run_id, kind="research", lease_seconds=self._lease_seconds)
+        budget = WorkerProgress()
+
         async def progress(last_decision_at: datetime | None = None) -> None:
             renewed = self._store.heartbeat(job.job_id, worker_id=self._worker_id,
                 lease_id=job.lease_id or "", lease_seconds=self._lease_seconds)
             if not renewed:
+                emit("console.job.lease_lost", "Research job lease renewal rejected", level="ERROR")
                 raise AmbiguousExecutionError("The worker lost its ResearchJob lease during BacktestRunner execution")
+            budget.renewed(historical_ts=last_decision_at.isoformat() if last_decision_at else None)
 
         async def execute() -> ResearchJobExecutionOutcome:
             if job.operation_kind.value != "backtest":
@@ -214,7 +243,7 @@ class ResearchJobWorker:
                     code="unsupported_research_operation", message="This worker only executes admitted backtest jobs.",
                     details={"operation_kind": job.operation_kind.value}),))
             return await self._executor.execute(job,
-                run_id=deterministic_research_run_id(job.job_id, job.request_digest), progress=progress)
+                run_id=run_id, progress=progress)
 
         def failed(exc: Exception, ambiguous: bool) -> ResearchJobExecutionOutcome:
             return ResearchJobExecutionOutcome(status="reconciliation_required" if ambiguous else "failed",
@@ -230,8 +259,10 @@ class ResearchJobWorker:
                 warnings=outcome.warnings, blockers=outcome.blockers, retryable=outcome.retryable)
             if finished is None:
                 raise AmbiguousExecutionError("The worker could not retain the ResearchJob terminal receipt")
+            job_event("console.job.finished", "Research job terminal receipt committed", job_id=job.job_id,
+                      attempt=job.attempt, run_id=run_id, status=outcome.status, warning_count=len(outcome.warnings))
 
-        return _BacktestPreparation(True, _ClaimedBacktest(execute, failed, finish))
+        return _BacktestPreparation(True, _ClaimedBacktest(execute, failed, finish, identities))
 
 
 class BacktestExecutionWorker:
@@ -255,6 +286,7 @@ class BacktestExecutionWorker:
             if command is None:
                 return _BacktestPreparation(False)
             definition = await session.load_definition(UUID(command.definition_id), command.definition_revision)
+            run_id = deterministic_execution_run_id(command.execution_id, command.definition_fingerprint)
             if definition is None:
                 finished = await session.finish(UUID(command.execution_id), worker_id=self._worker_id,
                     attempt=command.attempt, status="failed", run_id=None, processed_cycles=0, total_cycles=None,
@@ -262,12 +294,20 @@ class BacktestExecutionWorker:
                     error_message="The immutable definition revision is unavailable")
                 if not finished:
                     raise AmbiguousExecutionError("The worker could not retain the missing-definition receipt")
-                return _BacktestPreparation(True)
-            run_id = deterministic_execution_run_id(command.execution_id, command.definition_fingerprint)
-            reserved = await session.reserve_run_id(UUID(command.execution_id), worker_id=self._worker_id,
-                                                    attempt=command.attempt, run_id=run_id)
-            if not reserved:
-                raise AmbiguousExecutionError("The worker could not reserve its producer run identity")
+            else:
+                reserved = await session.reserve_run_id(UUID(command.execution_id), worker_id=self._worker_id,
+                                                        attempt=command.attempt, run_id=run_id)
+                if not reserved:
+                    raise AmbiguousExecutionError("The worker could not reserve its producer run identity")
+        job_event("console.job.claimed", "Saved backtest claim committed", job_id=command.execution_id,
+                  attempt=command.attempt, run_id=run_id if definition else None,
+                  kind="saved_backtest", lease_seconds=self._lease_seconds)
+        if definition is None:
+            job_event("console.job.finished", "Missing-definition receipt committed", job_id=command.execution_id,
+                      attempt=command.attempt, status="failed", reason="definition_revision_missing")
+            return _BacktestPreparation(True)
+        identities = {"job_id": command.execution_id, "attempt_id": str(command.attempt), "run_id": run_id}
+        budget = WorkerProgress()
 
         async def progress(processed_cycles: int, total_cycles: int | None, last_decision_at: datetime | None) -> None:
             async with self._repository.session(write=True) as session:
@@ -275,7 +315,10 @@ class BacktestExecutionWorker:
                     attempt=command.attempt, processed_cycles=processed_cycles, total_cycles=total_cycles,
                     last_decision_at=last_decision_at, lease_seconds=self._lease_seconds)
                 if not renewed:
+                    emit("console.job.lease_lost", "Saved backtest lease renewal rejected", level="ERROR")
                     raise AmbiguousExecutionError("The worker lost its lease while producer execution was active")
+            budget.renewed(processed=processed_cycles, total=total_cycles,
+                           historical_ts=last_decision_at.isoformat() if last_decision_at else None)
 
         async def execute() -> ExecutionOutcome:
             return await self._executor.execute(definition, run_id=run_id, progress=progress)
@@ -295,8 +338,12 @@ class BacktestExecutionWorker:
                     error_message=outcome.error_message)
                 if not finished:
                     raise AmbiguousExecutionError("The worker could not retain its terminal execution receipt")
+            job_event("console.job.finished", "Saved backtest terminal receipt committed", job_id=command.execution_id,
+                      attempt=command.attempt, run_id=run_id, status=outcome.status,
+                      processed_cycles=outcome.processed_cycles, total_cycles=outcome.total_cycles,
+                      warning_count=len(outcome.warnings))
 
-        return _BacktestPreparation(True, _ClaimedBacktest(execute, failed, finish))
+        return _BacktestPreparation(True, _ClaimedBacktest(execute, failed, finish, identities))
 
 
 def deterministic_execution_run_id(execution_id: str, fingerprint: str) -> str:

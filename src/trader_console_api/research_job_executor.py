@@ -14,12 +14,14 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from trader.config import Config
+from trader.market_data.diagnostics import data_logging
 from trader.event_store import EventStore
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.experiments.job_handoff import validate_candidate_protocol
 
 from trader_research.experiments import (
     ExperimentJobRequest,
+    research_logging,
     create_backtest_specification,
     create_risk_stack_specification,
     create_strategy_specification,
@@ -57,6 +59,7 @@ from trader_research.governance import (
 )
 
 from .execution_progress import thread_progress_sink
+from .diagnostics import current_logger
 from .worker import (
     AmbiguousExecutionError,
     ResearchJobExecutionOutcome,
@@ -116,15 +119,16 @@ class BacktestRunnerResearchProducer:
         emit_progress = thread_progress_sink(renew_progress)
 
         try:
-            result = await asyncio.to_thread(
-                run_backtest_specification,
-                event_store=self.event_store,
-                config=self.config,
-                backtest_specification_validation_ref=validation_id,
-                artifact_store=store,
-                run_id=run_id,
-                progress_callback=emit_progress,
-            )
+            with research_logging(current_logger()), data_logging(current_logger()):
+                result = await asyncio.to_thread(
+                    run_backtest_specification,
+                    event_store=self.event_store,
+                    config=self.config,
+                    backtest_specification_validation_ref=validation_id,
+                    artifact_store=store,
+                    run_id=run_id,
+                    progress_callback=emit_progress,
+                )
         except Exception as exc:
             raise AmbiguousExecutionError(
                 "The canonical backtest service returned no trustworthy execution outcome"

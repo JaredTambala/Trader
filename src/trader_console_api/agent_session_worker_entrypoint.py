@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .diagnostics import run_worker_command
+
 import argparse
 import asyncio
 from contextlib import asynccontextmanager
@@ -62,21 +64,17 @@ def main(arguments: list[str] | None = None) -> None:
     """Run one or continuously poll the agent command queue."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="claim at most one command")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"))
+    parser.add_argument("--log-format", choices=("human", "json"))
     options = parser.parse_args(arguments)
     worker_id = os.environ.get("TRADER_AGENT_SESSION_WORKER_ID", "agent-session-worker").strip()
     if not worker_id:
         parser.error("TRADER_AGENT_SESSION_WORKER_ID must not be blank")
-    try:
-        asyncio.run(
-            _run(
-                once=options.once,
-                worker_id=worker_id,
-                lease_seconds=_positive_env("TRADER_AGENT_SESSION_LEASE_SECONDS", 60, 86_400),
-                poll_seconds=_positive_env("TRADER_AGENT_SESSION_POLL_SECONDS", 2, 300),
-            )
-        )
-    except (OSError, ValueError) as exc:
-        parser.error(str(exc))
+    run_worker_command(lambda: _run(
+        once=options.once, worker_id=worker_id,
+        lease_seconds=_positive_env("TRADER_AGENT_SESSION_LEASE_SECONDS", 60, 86_400),
+        poll_seconds=_positive_env("TRADER_AGENT_SESSION_POLL_SECONDS", 2, 300)),
+        level=options.log_level, format=options.log_format)
 
 
 if __name__ == "__main__":

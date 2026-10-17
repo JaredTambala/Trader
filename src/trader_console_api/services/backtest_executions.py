@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from uuid import UUID
+from ..diagnostics import job_event
 
 from ..contracts import (
     BacktestExecutionRecord,
@@ -34,12 +35,16 @@ class BacktestExecutionService:
         async with self._repository.session(write=True) as session:
             await session.require_storage()
             try:
-                return await session.submit(
+                result = await session.submit(
                     request.definition_id,
                     idempotency_key=request.idempotency_key,
                 )
             except BacktestExecutionDefinitionNotFound as exc:
                 raise BacktestExecutionNotFound(str(exc)) from exc
+
+        job_event("console.job.admitted", "Durable execution receipt available", job_id=result.execution_id,
+                  status=result.status, attempt=result.attempt, run_id=result.run_id, kind="saved_backtest")
+        return result
 
     async def get(self, execution_id: UUID) -> BacktestExecutionRecord:
         """Return durable command status for one execution ID."""

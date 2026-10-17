@@ -596,3 +596,24 @@ new Console PostgreSQL lease contracts alongside worker/producer unit tests. Com
 results. Finish with E1–E8 extension campaigns, independent account oracles, package boundaries, generated contracts,
 documentation and relevant installation checks. Tests based on seeded outcomes or fake executors remain unit checks,
 not cutover acceptance.
+
+## Runtime diagnostic boundaries
+
+`diagnostics` adapts the distribution-level `trader_logging` contract without importing core execution, Research,
+Agents or persistence. `request_diagnostics.RequestDiagnostics` is a pure ASGI observer composed by `create_app`.
+It allocates request identities, observes terminal response status, and projects only registered route templates.
+It never reads bodies or authentication data. The supported Uvicorn entrypoint disables access duplication and
+uses a safe residual server-error handler; arbitrary framework messages/tracebacks are never forwarded.
+
+Application services publish request-to-job links after command transactions exit. The shared backtest worker
+loop scopes claim/job/run identities around execution, while authority-specific adapters observe successful
+renewals and terminal receipts after persistence. Agent-session command workers use the same envelope while
+retaining their existing authority and lifecycle. No stored schema, response job model, lease fencing, heartbeat
+cadence, retry policy or progress owner changes. The HTTP response gains only a server-generated request ID header
+and a static JSON error for unhandled pre-response failures.
+
+The execution adapters pass the scoped sink into core and Research producers. `asyncio.to_thread` carries context
+to the producer, and the existing progress bridge carries it back to the owning loop. Per-claim monotonic budgets
+throttle diagnostic INFO only; failure/terminal events and authoritative progress writes are not throttled. A
+cancelled awaiting task does not establish that its thread stopped, so diagnostics preserve that ambiguity rather
+than manufacturing a durable cancellation outcome.

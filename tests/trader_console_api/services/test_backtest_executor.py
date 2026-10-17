@@ -68,7 +68,7 @@ def test_adapter_resolves_catalogue_and_bridges_runner_progress(monkeypatch) -> 
         def __init__(self, **kwargs):
             calls.update(kwargs)
 
-        def run(self, *, progress_callback, log_cycle_details=False):
+        def run(self, *, progress_callback, log_cycle_details=False, runtime_logger=None):
             progress_callback(1, 2, datetime(2026, 1, 1, tzinfo=UTC))
             return SimpleNamespace(total_runs=2, failed_runs=0, warnings=("demo",))
 
@@ -121,7 +121,7 @@ def test_adapter_persists_typed_result_for_postgres_only(monkeypatch) -> None:
         def __init__(self, **kwargs):
             del kwargs
 
-        def run(self, *, progress_callback, log_cycle_details=False):
+        def run(self, *, progress_callback, log_cycle_details=False, runtime_logger=None):
             del progress_callback
             return result
 
@@ -147,7 +147,7 @@ def test_adapter_marks_result_persistence_failure_for_reconciliation(monkeypatch
         def __init__(self, **kwargs):
             del kwargs
 
-        def run(self, *, progress_callback, log_cycle_details=False):
+        def run(self, *, progress_callback, log_cycle_details=False, runtime_logger=None):
             del progress_callback
             return SimpleNamespace(total_runs=1, failed_runs=0, warnings=())
 

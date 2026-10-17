@@ -694,3 +694,42 @@ selection and timestamp-only latency control have been removed; request validati
 zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
+
+## Runtime request and worker diagnostics
+
+The API and its three worker entrypoints use the common `trader_logging` human/JSON stderr envelope. Choose
+`--log-level` and `--log-format` explicitly, or set `TRADER_LOG_LEVEL` / `TRADER_LOG_FORMAT`; explicit flags win,
+then environment, then INFO/human. Embedded composition can pass `runtime_logger` to `create_app` or use
+`console_logging(logger)` from `trader_console_api.diagnostics` around worker calls. Configuration does not install
+handlers on library import. The supported API entrypoint disables Uvicorn's separate access renderer and projects
+remaining server failures safely, so it does not duplicate request logs or print raw exception prose. An external
+ASGI host must configure equivalent access/error handling itself.
+
+Each HTTP response carries a server-generated `X-Request-ID`. Request diagnostics contain that identity, method,
+registered route template, status and elapsed wall time. They omit raw URLs, query parameters, request/response
+bodies, headers and exception text. Supplied request-ID headers are not trusted. Unhandled failures before response
+headers produce a static JSON 500 response; failures after headers remain failed requests without claiming a new
+response was sent. Cancellation remains cancellation, not a successful response.
+
+`console.job.admitted` links that request to its durable saved-backtest, research-job or agent-command receipt after
+transaction completion. An idempotent submission may return an existing receipt; this event does not imply a new
+job was created. Worker events join on `job_id`, add claim `attempt_id`, and name `run_id` when the producer identity
+is reserved. The request and worker are separate operations joined by the job identity; no schema change or extra
+correlation database is required.
+
+`console.job.claimed`, `.executing`, `.heartbeat` and `.finished` describe actual worker transitions. Successful
+heartbeat observations follow persistence and are limited to one INFO event per five seconds per claim; DEBUG
+shows each renewal. The durable heartbeat and progress update frequency is unchanged. Final receipt events are
+emitted only after their transaction succeeds. Lost leases, producer ambiguity and failed terminal writes remain
+explicit failures. Worker cancellation does not prove that a producer thread stopped or that a cancellation receipt
+was persisted: inspect the durable lease and execution evidence before retrying. Agent-session command outcomes
+retain their separate authority and public state rules.
+
+Saved-backtest and approved-research executors propagate the same application sink and job/run context into their
+producer threads and core/research diagnostics. Persisted job progress remains the UI's authoritative source.
+This adds operational visibility, not a browser log viewer, broader Console strategy authoring, or scientific
+acceptance for E1–E8.
+
+Executable checks: `tests/trader_console_api/application/test_console_request_diagnostics.py` and
+`tests/trader_console_api/services/test_console_worker_diagnostics.py` cover request admission, concurrent
+requests/jobs, thread correlation, safe errors, cancellation, heartbeat budgets and failed transaction exits.

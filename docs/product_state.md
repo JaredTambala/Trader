@@ -1406,3 +1406,11 @@ retain DEBUG detail with bounded INFO progress; raw bar dumps and credential-bea
 Data command JSON stdout is preserved. E1–E8 can distinguish input limitations from model outcomes, including
 E3 observation exclusions without trades. Remaining backend migrations and the integrated logging qualification
 gate still precede resuming experiment development.
+
+Console API lifecycle and request completion, command admission and worker claim/progress/terminal diagnostics now
+use the common envelope. Server-generated request IDs link to persisted job IDs; worker attempt/run IDs continue
+through producer threads into core/research logs. Heartbeat writes and durable UI progress are unchanged, while
+INFO renewal observations are bounded. Failed terminal writes cannot produce success logs, and task cancellation
+does not falsely establish producer termination. This extends E1–E8 operational explainability to existing Console
+journeys; it adds neither new research authoring nor a UI log viewer. Remaining producer migrations and the integrated
+logging gate are still required.
