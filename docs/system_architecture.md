@@ -354,3 +354,37 @@ No external log-text parser or versioned human-text format was found in the insp
 event schemas, CLI final JSON, MCP JSON-RPC and durable records are supported contracts: migration must preserve their
 semantics and verify consumers before removing exports. Shared formatting does not authorise schema breakage. Existing
 renderers are still used, not compatibility shims; they are removed with callers in their dedicated migrations.
+
+### Shared emitter usage
+
+The shared primitive is implemented; existing producers still require migration. Application composition creates
+`RuntimeLogger` once and passes it to host-owned adapters. `resolve_config` is the only environment-reading function;
+constructors use explicit defaults. `emit` returns False on rejected data or failed delivery, with a one-time safe
+fallback and inspectable `failure_count`. Use producer-owned static messages and explicit safe field allowlists.
+The following example is verified by
+`tests/cross_package/boundaries/test_runtime_logging.py::test_documented_example_executes` and the documentation suite.
+
+<!-- verified: doctest -->
+```pycon
+>>> import io, json
+>>> from trader_logging import LogConfig, RuntimeLogger, bind_context, capture_context
+>>> output = io.StringIO()
+>>> log = RuntimeLogger("research.example", LogConfig(format="json"), output)
+>>> with bind_context(operation_id="op-example", run_id="run-example"):
+...     delivered = log.emit("research.started", "Research execution started", fields={"symbol_count": 2}, allowed_fields=frozenset({"symbol_count"}))
+...     handoff = capture_context()
+>>> delivered
+True
+>>> json.loads(output.getvalue())["correlation"]["run_id"]
+'run-example'
+>>> with bind_context(handoff, replace=True, process_id="worker-example"):
+...     capture_context()["operation_id"]
+'op-example'
+>>> capture_context()
+{}
+```
+
+At a process seam, transmit `capture_context()` as ordinary JSON and bind it using `replace=True`; do not transmit
+arbitrary environment or logger instances. At a thread seam, capture before submission and bind inside the callable.
+Async tasks inherit their creation context; later changes in a parent do not rewrite existing child contexts.
+The shared module does not rate-limit domain events: producer migrations own progress aggregation and final counts.

@@ -291,3 +291,10 @@ verifier retains complete source-file hashes including untracked sources, the
 canonical identity-tamper matrix, and fresh-process/browser reopen evidence.
 The `uj09-qualification` CI job also runs this separate specialist seam and retains
 its verifier. No live-model or scientific qualification is implied.
+
+## Shared logging boundary
+
+`trader_logging` is a distribution-level, standard-library-only module rather than a trading package. Its contract
+serves all backend packages without importing any of them. Cross-package boundary tests own its common rendering,
+safe fields, process/thread/async correlation and import/handler isolation. Domain-specific logging tests remain
+with each producer's existing package/context. The module is shipped explicitly via setuptools `py-modules`.

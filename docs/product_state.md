@@ -1373,3 +1373,11 @@ partitions, proposed split fractions, null/statistic/decision rule, costs, timin
 study-bound backtests reject changed code/scope/cost/date choices and require qualified retained inputs. A controlled
 custom-Python run and fresh-process PostgreSQL reopen verify this path. The Console's exploratory form is unchanged;
 study-wide trial accounting, single-use final evaluation, fitting/scoring and scientific E1 acceptance remain outstanding.
+
+## Backend diagnostic logging foundation
+
+The common [runtime logging contract](system_architecture.md#backend-runtime-logging-contract) and dependency-free
+`trader_logging` emitter provide bounded human/JSON events, scoped correlation and safe delivery failure handling.
+These shared primitives do not yet instrument the Python research journey or replace existing core/agent/MCP logs.
+Existing useful backtest logs remain intact. Producer migrations and the integrated observable-execution gate remain
+required before claiming consistent live research diagnostics across the backend.

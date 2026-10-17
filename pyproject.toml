@@ -41,6 +41,7 @@ optimization = ["optuna>=4,<5"]
 ml = ["mlflow>=3,<4", "pandas>=2,<4"]
 
 [tool.setuptools]
+py-modules = ["trader_logging"]
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
