@@ -6,7 +6,7 @@ separate semantics.
 """
 from __future__ import annotations
 
-import logging
+from trader.diagnostics import ReplayAwareLogger
 from datetime import datetime
 from typing import Sequence
 
@@ -16,7 +16,7 @@ from trader.market_data.recent_bars import normalize_asset_class
 from .domain import _required_datetime
 from .sql import _bar_table_name
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 def bar_table_name(asset_class: str) -> str:

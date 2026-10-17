@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import ReplayAwareLogger, fact
 from typing import Mapping, Sequence
 
 from ..broker import Broker
@@ -25,7 +25,7 @@ from .portfolio_updates import build_internal_fill_portfolio_application
 from .stream import CycleStreamRuntime
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 def _load_cycle_portfolio(
@@ -102,6 +102,8 @@ def _record_post_order_portfolio_snapshot(
             session_id=run_id,
         )
         persist_portfolio_snapshot(snapshot, event_store)
+        fact("account.recorded", "Post-fill account snapshot recorded", identities={"run_id": run_id, "cycle_id": cycle_id},
+             cash_balance=portfolio.cash_balance, position_count=len(snapshot.positions), decision_ts=decision_ts.isoformat())
         logger.info("Portfolio snapshot recorded (broker fills) count=%s", len(snapshot.positions))
         return
 

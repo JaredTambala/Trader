@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import logging
+from trader_logging import RuntimeLogger, resolve_config, bind_context
+from trader.diagnostics import ReplayAwareLogger, replay_diagnostics, fact, progress
 from typing import Callable, Mapping, Sequence
 
 from ..config import Config
@@ -83,11 +84,10 @@ from .runtime_planning import (
 from .replay import _PriceState
 from .runtime import (
     _build_backtest_broker,
-    _cycle_log_suppression,
 )
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 class BacktestRunner:
@@ -252,10 +252,44 @@ class BacktestRunner:
             position_snapshots=status(self._config.log_position_snapshots),
         )
 
-    def run(
+    def run(self, *, log_cycle_details: bool = False,
+            progress_callback: Callable[[int, int, datetime | None], None] | None = None,
+            runtime_logger: RuntimeLogger | None = None) -> BacktestResult:
+        """Replay with scoped structured diagnostics and unchanged accounting.
+
+        Args:
+            log_cycle_details: Include cycle-level events when the sink enables DEBUG.
+            progress_callback: Existing execution progress/lease callback.
+            runtime_logger: Application-owned sink; None uses common stderr settings.
+                An injected CRITICAL threshold silences ordinary replay diagnostics.
+
+        Returns:
+            The canonical backtest result; diagnostic failures do not alter execution.
+        """
+        from uuid import uuid4
+        started_at = self._started_at or datetime.now(timezone.utc)
+        run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
+        sink = runtime_logger if runtime_logger is not None else RuntimeLogger("trader.backtest", resolve_config())
+        with bind_context(operation_id="backtest_" + uuid4().hex):
+            with replay_diagnostics(sink, details=log_cycle_details, run_id=run_id):
+                fact("backtest.started", "Backtest started", asset_class=self._asset_class,
+                     symbol_count=len(self._symbols), timeframe=self._spec.timeframe,
+                     start=self._spec.start.isoformat(), end=self._spec.end.isoformat())
+                try:
+                    result = self._run(progress_callback=progress_callback,
+                                       started_at=started_at, run_id=run_id)
+                    _log_backtest_result(result)
+                    return result
+                except BaseException as exc:
+                    fact("backtest.failed", "Backtest did not complete", level="ERROR",
+                         error_code="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "execution_failed")
+                    raise
+
+    def _run(
         self,
         *,
-        log_cycle_details: bool = False,
+        started_at: datetime,
+        run_id: str,
         progress_callback: Callable[[int, int, datetime | None], None] | None = None,
     ) -> BacktestResult:
         """Execute the replay and aggregate persisted accounting evidence.
@@ -267,7 +301,6 @@ class BacktestRunner:
         comparisons, warnings, and final position summaries.
 
         Args:
-            log_cycle_details: Whether to emit per-cycle detail logs.
             progress_callback: Optional callback receiving completed count, total
                 count, and current replay timestamp.
 
@@ -284,9 +317,7 @@ class BacktestRunner:
             parameters=strategy_info.parameters,
         )
         if not self._symbols:
-            logger.warning("No symbols configured for backtest")
-            started_at = self._started_at or datetime.now(timezone.utc)
-            run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
+            fact("backtest.empty", "No symbols configured for backtest", level="WARNING", reason_code="no_symbols")
             now = datetime.now(timezone.utc)
             return _build_empty_backtest_result(
                 asset_class=self._asset_class,
@@ -377,9 +408,7 @@ class BacktestRunner:
         if not timestamps and self._terminal_position_policy is not None:
             raise ValueError("Funded replay requires admitted market observations")
         if not timestamps:
-            logger.warning("No bars found for backtest window")
-            started_at = self._started_at or datetime.now(timezone.utc)
-            run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
+            fact("backtest.empty", "No bars found for backtest window", level="WARNING", reason_code="no_bars")
             now = datetime.now(timezone.utc)
             return _build_empty_backtest_result(
                 asset_class=self._asset_class,
@@ -421,31 +450,14 @@ class BacktestRunner:
             bars_by_symbol,
             allow_price_carry_forward=self._assumptions.data.allow_price_carry_forward,
         )
-        logger.info(
-            "Backtest start asset_class=%s symbols=%s timeframe=%s start=%s end=%s runs=%s",
-            self._asset_class,
-            ",".join(self._symbols),
-            self._spec.timeframe,
-            self._spec.start.isoformat(),
-            self._spec.end.isoformat(),
-            limit or len(timestamps),
-        )
-        logger.info(
-            "Backtest assumptions fill_model=%s latency_ms=%.2f fee_fixed=%s fee_bps=%s fee_min=%s slippage_bps=%s allow_latest_prior_bar=%s allow_price_carry_forward=%s latest_prior_max_age_seconds=%s decision_clock=%s performance_clock=%s",
-            self._assumptions.fill_model,
-            self._assumptions.latency_ms,
-            self._assumptions.fees.fixed_per_order,
-            self._assumptions.fees.bps,
-            self._assumptions.fees.minimum_fee,
-            self._assumptions.slippage.bps,
-            self._assumptions.data.allow_latest_prior_bar,
-            self._assumptions.data.allow_price_carry_forward,
-            self._assumptions.data.latest_prior_max_age_seconds,
-            self._assumptions.data.decision_clock,
-            self._assumptions.data.performance_clock,
-        )
-        started_at = self._started_at or datetime.now(timezone.utc)
-        run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
+        fact("backtest.assumptions", "Resolved execution assumptions",
+             fill_model=self._assumptions.fill_model, latency_ms=self._assumptions.latency_ms,
+             fee_fixed=self._assumptions.fees.fixed_per_order, fee_bps=self._assumptions.fees.bps,
+             fee_min=self._assumptions.fees.minimum_fee, slippage_bps=self._assumptions.slippage.bps,
+             allow_latest_prior_bar=self._assumptions.data.allow_latest_prior_bar,
+             allow_price_carry_forward=self._assumptions.data.allow_price_carry_forward,
+             latest_prior_max_age_seconds=self._assumptions.data.latest_prior_max_age_seconds,
+             decision_clock=self._assumptions.data.decision_clock, performance_clock=self._assumptions.data.performance_clock)
         strategy = self._strategy
         risk_manager = self._risk_manager
         broker = _build_backtest_broker(self._assumptions)
@@ -536,6 +548,8 @@ class BacktestRunner:
             else _count_scheduled_symbol_runs(symbol_schedule, timestamps)
         )
         effective_limit = _resolve_effective_replay_limit(total_bars=total_runs, max_runs=limit)
+        fact("backtest.prepared", "Replay schedule prepared", total=effective_limit or total_runs, scope=decision_scope,
+             cash_balance=portfolio.cash_balance, position_count=len(portfolio.positions))
 
         data_sources_by_symbol = _build_data_sources(
             bars_by_symbol=bars_by_symbol,
@@ -586,31 +600,57 @@ class BacktestRunner:
         final_marks = price_state.marks
         last_timestamp = self._spec.start
         try:
-            with _cycle_log_suppression(enabled=not log_cycle_details):
-                for ts in sorted(timeline):
-                    last_timestamp = ts
-                    stop = False
-                    financed = False
-                    if financing_replay is not None:
-                        financed = financing_replay.advance(ts, portfolio=portfolio, store=self._event_store, run_id=run_id)
-                    if action_replay is not None:
-                        applied = action_replay.apply_through(ts, event_store=self._event_store,
-                                                             portfolio=portfolio, run_id=run_id)
-                        if applied and pending_broker is not None:
-                            mapping = dict(action_replay.policy.security_symbols)
-                            pending_broker.cancel(ts, portfolio, reason="corporate_action_discontinuity",
-                                symbols={mapping[action.security_id] for action in applied})
-                    filled = False
-                    if pending_broker is not None:
-                        filled = pending_broker.advance(ts, portfolio)
-                        pending_broker.set_decision_time(ts)
-                    if decision_scope == "universe_snapshot" and ts in decision_timestamps:
-                        universe_data_source.set_as_of(ts)
+            for ts in sorted(timeline):
+                last_timestamp = ts
+                stop = False
+                financed = False
+                if financing_replay is not None:
+                    financed = financing_replay.advance(ts, portfolio=portfolio, store=self._event_store, run_id=run_id)
+                if action_replay is not None:
+                    applied = action_replay.apply_through(ts, event_store=self._event_store,
+                                                         portfolio=portfolio, run_id=run_id)
+                    if applied and pending_broker is not None:
+                        mapping = dict(action_replay.policy.security_symbols)
+                        pending_broker.cancel(ts, portfolio, reason="corporate_action_discontinuity",
+                            symbols={mapping[action.security_id] for action in applied})
+                filled = False
+                if pending_broker is not None:
+                    filled = pending_broker.advance(ts, portfolio)
+                    pending_broker.set_decision_time(ts)
+                if decision_scope == "universe_snapshot" and ts in decision_timestamps:
+                    universe_data_source.set_as_of(ts)
+                    run_cycle(
+                        event_store=self._event_store,
+                        config=self._config,
+                        decision_ts=ts,
+                        market_data_source=universe_data_source,
+                        strategy=strategy,
+                        risk_manager=risk_manager,
+                        broker=broker,
+                        portfolio=portfolio,
+                        ingest_market_data=False,
+                        run_id=run_id,
+                        run_type="backtest",
+                        recent_bar_reader=recent_bar_reader.at_cutoff(ts),
+                    )
+                    count += 1
+                    progress(count, effective_limit or total_runs, ts)
+                    if progress_callback:
+                        progress_callback(count, effective_limit or total_runs, ts)
+                    if limit is not None and count >= limit:
+                        stop = True
+                elif decision_scope == "per_symbol":
+                    for symbol in sorted(symbol_schedule.get(ts, [])):
+                        data_source = data_sources_by_symbol.get(symbol)
+                        config = configs_by_symbol.get(symbol)
+                        if data_source is None or config is None:
+                            continue
+                        data_source.set_as_of(ts)
                         run_cycle(
                             event_store=self._event_store,
-                            config=self._config,
+                            config=config,
                             decision_ts=ts,
-                            market_data_source=universe_data_source,
+                            market_data_source=data_source,
                             strategy=strategy,
                             risk_manager=risk_manager,
                             broker=broker,
@@ -621,91 +661,67 @@ class BacktestRunner:
                             recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                         )
                         count += 1
+                        progress(count, effective_limit or total_runs, ts)
                         if progress_callback:
                             progress_callback(count, effective_limit or total_runs, ts)
                         if limit is not None and count >= limit:
                             stop = True
-                    elif decision_scope == "per_symbol":
-                        for symbol in sorted(symbol_schedule.get(ts, [])):
-                            data_source = data_sources_by_symbol.get(symbol)
-                            config = configs_by_symbol.get(symbol)
-                            if data_source is None or config is None:
-                                continue
-                            data_source.set_as_of(ts)
-                            run_cycle(
-                                event_store=self._event_store,
-                                config=config,
-                                decision_ts=ts,
-                                market_data_source=data_source,
-                                strategy=strategy,
-                                risk_manager=risk_manager,
-                                broker=broker,
-                                portfolio=portfolio,
-                                ingest_market_data=False,
-                                run_id=run_id,
-                                run_type="backtest",
-                                recent_bar_reader=recent_bar_reader.at_cutoff(ts),
-                            )
-                            count += 1
-                            if progress_callback:
-                                progress_callback(count, effective_limit or total_runs, ts)
-                            if limit is not None and count >= limit:
-                                stop = True
-                                break
-                    if pending_broker is not None:
-                        filled = pending_broker.advance(ts, portfolio) or filled
-                    if short_replay is not None:
-                        continuation = short_replay.admission_reason(PortfolioState(portfolio.positions, portfolio.cash_balance), ts, {})
-                        if continuation is not None:
-                            raise ValueError("Short-account continuation blocked: " + continuation)
-                    if ts not in decision_timestamps and not filled and not financed and not (
-                            self._terminal_position_policy is not None and ts == self._spec.end):
-                        continue
-                    if action_replay is not None and not action_replay.valuation_eligible(ts):
-                        warnings.append(f"No completed post-action mark at {ts.isoformat()}; cash evidence retained without a fabricated valuation.")
-                        continue
-                    prices = price_state.advance(ts)
-                    final_marks = dict(price_state.marks)
-                    if pending_broker is not None:
-                        for symbol, mark in pending_broker.marks.items():
-                            if not self._assumptions.data.allow_price_carry_forward and mark[0] != ts:
-                                continue
-                            if symbol not in final_marks or mark[0] >= final_marks[symbol][0]:
-                                final_marks[symbol] = mark
-                                prices[symbol] = mark[1]
-                    if self._terminal_position_policy is not None and any(
-                            symbol not in prices for symbol, position in portfolio.positions.items() if position.qty != 0):
-                        raise ValueError("Funded valuation requires an eligible mark for every held security")
-                    valuation = _compute_equity(portfolio, prices)
-                    equity_curve.append(EquityPoint(ts=ts, equity=valuation.equity))
-                    exposure_samples.append(
-                        (
-                            valuation.net_notional,
-                            valuation.gross_notional,
-                            valuation.invested_pct,
-                        )
-                    )
-                    if action_replay is None and pending_broker is None:
-                        benchmark_equity = _compute_holdings_equity(benchmark_holdings, prices)
-                        benchmark_curve.append(EquityPoint(ts=ts, equity=benchmark_equity))
-                    if stop:
-                        break
+                            break
                 if pending_broker is not None:
-                    pending_broker.cancel(last_timestamp, portfolio, reason="replay_boundary")
-                    if self._terminal_position_policy is not None:
-                        outcome = apply_terminal_policy(broker=pending_broker, portfolio=portfolio,
-                            policy=self._terminal_position_policy, run_id=run_id, timestamp=last_timestamp,
-                            replay_end=self._spec.end)
-                        warnings.append("Declared terminal account outcome: " + outcome)
-                        if outcome in {"liquidated", "already_flat"}:
-                            final_nav = portfolio.cash_balance
-                            if equity_curve and equity_curve[-1].ts == last_timestamp:
-                                equity_curve.pop()
-                                exposure_samples.pop()
-                            equity_curve.append(EquityPoint(ts=last_timestamp, equity=final_nav))
-                            exposure_samples.append((0.0, 0.0, 0.0))
-                            final_marks.update(pending_broker.marks)
-                    warnings.extend(pending_broker.warnings)
+                    filled = pending_broker.advance(ts, portfolio) or filled
+                if short_replay is not None:
+                    continuation = short_replay.admission_reason(PortfolioState(portfolio.positions, portfolio.cash_balance), ts, {})
+                    if continuation is not None:
+                        raise ValueError("Short-account continuation blocked: " + continuation)
+                if ts not in decision_timestamps and not filled and not financed and not (
+                        self._terminal_position_policy is not None and ts == self._spec.end):
+                    continue
+                if action_replay is not None and not action_replay.valuation_eligible(ts):
+                    warnings.append(f"No completed post-action mark at {ts.isoformat()}; cash evidence retained without a fabricated valuation.")
+                    continue
+                prices = price_state.advance(ts)
+                final_marks = dict(price_state.marks)
+                if pending_broker is not None:
+                    for symbol, mark in pending_broker.marks.items():
+                        if not self._assumptions.data.allow_price_carry_forward and mark[0] != ts:
+                            continue
+                        if symbol not in final_marks or mark[0] >= final_marks[symbol][0]:
+                            final_marks[symbol] = mark
+                            prices[symbol] = mark[1]
+                if self._terminal_position_policy is not None and any(
+                        symbol not in prices for symbol, position in portfolio.positions.items() if position.qty != 0):
+                    raise ValueError("Funded valuation requires an eligible mark for every held security")
+                valuation = _compute_equity(portfolio, prices)
+                equity_curve.append(EquityPoint(ts=ts, equity=valuation.equity))
+                exposure_samples.append(
+                    (
+                        valuation.net_notional,
+                        valuation.gross_notional,
+                        valuation.invested_pct,
+                    )
+                )
+                if action_replay is None and pending_broker is None:
+                    benchmark_equity = _compute_holdings_equity(benchmark_holdings, prices)
+                    benchmark_curve.append(EquityPoint(ts=ts, equity=benchmark_equity))
+                if stop:
+                    break
+            if pending_broker is not None:
+                pending_broker.cancel(last_timestamp, portfolio, reason="replay_boundary")
+                if self._terminal_position_policy is not None:
+                    outcome = apply_terminal_policy(broker=pending_broker, portfolio=portfolio,
+                        policy=self._terminal_position_policy, run_id=run_id, timestamp=last_timestamp,
+                        replay_end=self._spec.end)
+                    warnings.append("Declared terminal account outcome: " + outcome)
+                    if outcome in {"liquidated", "already_flat"}:
+                        final_nav = portfolio.cash_balance
+                        if equity_curve and equity_curve[-1].ts == last_timestamp:
+                            equity_curve.pop()
+                            exposure_samples.pop()
+                        equity_curve.append(EquityPoint(ts=last_timestamp, equity=final_nav))
+                        exposure_samples.append((0.0, 0.0, 0.0))
+                        final_marks.update(pending_broker.marks)
+                warnings.extend(pending_broker.warnings)
+            progress(count, effective_limit or total_runs, last_timestamp, final=True)
         except Exception as exc:
             failed += 1
             run_status = "failed"
@@ -740,11 +756,8 @@ class BacktestRunner:
 
         trade_stats = trade_stats or _empty_trade_stats()
 
-        logger.info(
-            "Backtest replay bar reads requests=%s bars_returned=%s",
-            recent_bar_reader.stats.request_count,
-            recent_bar_reader.stats.bars_returned,
-        )
+        fact("backtest.bar_reads", "Replay bar reads completed", request_count=recent_bar_reader.stats.request_count,
+             bars_returned=recent_bar_reader.stats.bars_returned)
 
         finished_at = datetime.now(timezone.utc)
         strategy_summary = _build_performance_summary(
@@ -786,7 +799,6 @@ class BacktestRunner:
             review_scope=review_scope,
             variant=variant,
         )
-        _log_backtest_result(result)
         return result
 
 

@@ -1378,6 +1378,8 @@ study-wide trial accounting, single-use final evaluation, fitting/scoring and sc
 
 The common [runtime logging contract](system_architecture.md#backend-runtime-logging-contract) and dependency-free
 `trader_logging` emitter provide bounded human/JSON events, scoped correlation and safe delivery failure handling.
-These shared primitives do not yet instrument the Python research journey or replace existing core/agent/MCP logs.
-Existing useful backtest logs remain intact. Producer migrations and the integrated observable-execution gate remain
-required before claiming consistent live research diagnostics across the backend.
+Core backtest execution now uses this foundation for lifecycle, strategy proposals, ordered risk outcomes, pending
+recorded-open execution, committed basket/account outcomes and retained summaries. Concurrent replays use scoped
+verbosity rather than global logger levels. Useful summary semantics are preserved, with bounded DEBUG detail.
+Research-service and worker lifecycle, other backend producer migrations and the integrated observable-execution gate
+remain required before claiming consistent live research diagnostics across the backend.

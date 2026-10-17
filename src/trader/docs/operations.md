@@ -223,8 +223,13 @@ For order-level diagnosis, expect explicit logs for:
 ## Structured runtime logging
 
 The [backend runtime logging contract](../../../docs/system_architecture.md#backend-runtime-logging-contract)
-defines shared levels, correlation, human/JSON output and safe field rules. Existing backtest start, assumptions,
-cycle and result logs are retained. The shared primitive does not by itself configure existing entrypoints or fill
-missing research lifecycle events. Until their producer migrations, service scripts still use their documented
-`logging.level`/`LOG_LEVEL` setup and agents/MCP retain their current package settings. Persisted event-store evidence
+defines shared levels, correlation, human/JSON output and safe field rules. Backtests now emit that narrative by
+default, preserving start, assumptions, decision and result semantics. Other service scripts still use their
+documented `logging.level`/`LOG_LEVEL` setup and agents/MCP retain their current package settings until migration.
+Research-service lifecycle events remain separate work. Persisted event-store evidence
 is separate from diagnostic logs; `logging.persist` controls retained records, not console verbosity.
+
+Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).
+Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
+select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
+application-owned sink. Other backend producer migrations remain separate.

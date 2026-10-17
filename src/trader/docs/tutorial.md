@@ -247,3 +247,8 @@ Inspect plans, rejections, fills, distributions/charges, daily NAV and charged b
 the programme's fitting, temporal splits, uncertainty and robustness requirements; passing this platform campaign
 cannot substitute for that work. This is a Python research extension journey. The Console does not yet author these
 programme models or batch robustness studies.
+
+Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).
+Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
+select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
+application-owned sink. Other backend producer migrations remain separate.

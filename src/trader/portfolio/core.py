@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import ReplayAwareLogger
 from typing import Iterable, Mapping
 
 from ..event_store import EventStore
@@ -18,7 +18,7 @@ from .snapshots import (
 from .transitions import apply_portfolio_order, apply_portfolio_order_mappings, apply_portfolio_orders
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 __all__ = [

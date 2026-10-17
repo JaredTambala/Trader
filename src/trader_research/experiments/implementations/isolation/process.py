@@ -70,12 +70,11 @@ class ManagedProcess:
         snapshot_root = Path(snapshot.name)
         # Copy only Python source. In particular, never bind the checkout, data,
         # .env, Git configuration, docs, artifacts or future replay inputs.
-        for package in root.glob("trader*"):
-            if package.is_dir():
-                for source in package.rglob("*.py"):
-                    target = snapshot_root / source.relative_to(root)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(source.read_bytes())
+        from ..bundles import runtime_python_sources
+        for source in runtime_python_sources(root):
+            target = snapshot_root / source.relative_to(root)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
         command = [executable, "--unshare-all", "--die-with-parent", "--new-session", "--as-pid-1",
                    "--cap-drop", "ALL", "--clearenv", "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev"]
         runtime_paths = {Path(sys.base_prefix), Path(sys.prefix), Path("/usr/lib"), Path("/lib"), Path("/lib64")}

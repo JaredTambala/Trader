@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-import logging
-from typing import Iterator
 
 from ..broker import InternalPaperBroker
 from .models import BacktestAssumptions
@@ -21,7 +18,6 @@ __all__ = [
     "_build_backtest_runtime_config",
     "_build_symbol_runtime_configs",
     "_count_scheduled_symbol_runs",
-    "_cycle_log_suppression",
     "_resolve_effective_replay_limit",
     "_signal_lookback_window",
 ]
@@ -41,29 +37,3 @@ def _build_backtest_broker(assumptions: BacktestAssumptions) -> InternalPaperBro
         fee_minimum=max(0.0, assumptions.fees.minimum_fee),
         sleep_on_fill_delay=False,
     )
-
-
-@contextmanager
-def _cycle_log_suppression(enabled: bool = True) -> Iterator[None]:
-    """Temporarily suppress per-cycle logging noise."""
-    if not enabled:
-        yield
-        return
-    targets = [
-        "trader.cycle",
-        "trader.market_data",
-        "trader.portfolio",
-        "trader.signals",
-        "trader.signal_generators",
-        "trader.strategies",
-    ]
-    previous: list[tuple[logging.Logger, int]] = []
-    for name in targets:
-        target = logging.getLogger(name)
-        previous.append((target, target.level))
-        target.setLevel(logging.WARNING)
-    try:
-        yield
-    finally:
-        for target, level in previous:
-            target.setLevel(level)

@@ -314,8 +314,7 @@ Context is scoped with ContextVar and restored on exit, including exceptions. As
 thread pools must explicitly capture and bind context. Process boundaries pass an allowlisted plain-data snapshot and
 replace inherited context on receipt; child processes do not get credentials or arbitrary environment values. No
 cross-process total event order is claimed. Link causal outcomes by IDs rather than sorting concurrent wall clocks.
-No operation may change global logger levels to silence another operation. Backtest global suppression is removed
-when the core producer migrates.
+No operation may change global logger levels to silence another operation. Backtest global suppression has been removed; core replay uses scoped diagnostic state.
 
 Diagnostic emission must not alter trading/research outcomes. Invalid runtime events or sink exceptions return a
 failure indication and trigger at most one fixed safe fallback warning per emitter on the fallback stderr stream.

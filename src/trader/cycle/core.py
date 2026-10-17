@@ -8,7 +8,7 @@ events for one trading or backtest decision timestamp.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import logging
+from trader.diagnostics import ReplayAwareLogger, fact
 from datetime import datetime, timezone
 from typing import Mapping
 
@@ -50,7 +50,7 @@ from .recording import (
 )
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -150,6 +150,9 @@ def _execute_cycle_workflow(
         decision_ts=decision_ts,
         started_at=started_at,
     )
+    fact("decision.started", "Strategy decision started", detail=True,
+         identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
+         scope=strategy.decision_scope, symbol_count=len(config.market_data_symbols))
     if _should_halt_cycle(run_type=execution_plan.run_type, halted=cycle_state._load_halt_flag(event_store)):
         logger.warning("Cycle halted by global halt run_id=%s cycle_id=%s", run_id, cycle_id)
         _record_halted_cycle_finish(
@@ -352,6 +355,9 @@ def run_cycle(
         )
         run_session_outcome = workflow_result.run_session_outcome
     except Exception as exc:
+        fact("decision.failed", "Decision cycle failed", level="ERROR",
+             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
+             error_code="cycle_failed")
         _record_failed_cycle_finish(
             event_store=event_store,
             run_id=run_id,

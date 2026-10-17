@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 import json
 from typing import TYPE_CHECKING
 
+from trader.diagnostics import fact, order_ids, public_code
 from trader.portfolio import Portfolio, PortfolioState
 from trader.portfolio.targets import (ContributionAllocation, ExposureInputs, ExposureRange, PortfolioMandate,
                                       RebalancePlan, SecurityTarget, assess_rebalance_mandate)
@@ -96,15 +97,17 @@ def execute_basket(broker: 'PendingRecordedOpenBroker', group: tuple['PendingOrd
         plan,reason,evidence,responses,assessment = _retained_plan(broker,group),cancellation,{},(),None
     else:
         plan,reason,evidence,responses,assessment = _preflight(broker,group,portfolio)
+    fact("execution.basket_eligible", "Basket reached execution boundary", identities=order_ids(group[0].order),
+         target_ts=at.isoformat(), count=len(group))
     positions,cash,marks,warnings = dict(portfolio.positions),portfolio.cash_balance,dict(broker.marks),list(broker.warnings)
     try:
         with broker.store.transaction():
             for index,pending in enumerate(group):
                 if reason:
-                    broker._finish(pending,portfolio,at,reason=reason,cancelled=bool(cancellation))
+                    broker._finish(pending,portfolio,at,reason=reason,cancelled=bool(cancellation),publish_diagnostics=False)
                 else:
                     broker._finish(pending,portfolio,at,price=evidence['prices'][pending.order['symbol']],
-                                   prepared_response=responses[index],check_account=False)
+                                   prepared_response=responses[index],check_account=False,publish_diagnostics=False)
             first = group[0].order
             broker.store.record_event('rebalance_executions',{'run_id':first['run_id'],'cycle_id':first['cycle_id'],
                 'plan_id':plan.plan_id if plan else None,'execution_at':at,
@@ -114,8 +117,15 @@ def execute_basket(broker: 'PendingRecordedOpenBroker', group: tuple['PendingOrd
     except Exception:
         portfolio.positions,portfolio.cash_balance,broker.marks,broker.warnings = positions,cash,marks,warnings
         raise
-    for pending in group:
+    for index, pending in enumerate(group):
+        broker._log_outcome(pending, portfolio, at, response=responses[index] if not reason else None,
+                            reason=reason, cancelled=bool(cancellation))
         broker._pending.remove(pending)
+    fact("execution.basket_committed", "Basket outcome committed",
+         identities={**order_ids(group[0].order), **({"basket_id": plan.plan_id} if plan else {})},
+         outcome="cancelled" if cancellation else ("rejected" if reason else "filled"),
+         reason_code=public_code(reason) if reason else "filled", count=len(group), fill_ts=at.isoformat(),
+         cash_balance=portfolio.cash_balance, position_count=len(portfolio.positions))
     return reason is None
 
 

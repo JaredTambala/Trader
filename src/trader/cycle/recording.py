@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import logging
 from typing import Mapping, Sequence
 import uuid
+from trader.diagnostics import fact, public_code
 
 from ..event_store import EventStore
 from ..identifiers import deterministic_fill_event_id
@@ -49,6 +50,12 @@ def _record_risk_decisions(
     """Persist the bounded per-manager risk trace for one candidate order."""
     for trace in traces:
         event_store.record_event("risk_decisions", trace.to_record())
+        fact("risk." + trace.outcome, "Risk manager evaluated order",
+             identities={"run_id": trace.run_id, "cycle_id": trace.cycle_id,
+                         **({"order_id": trace.client_order_id} if trace.client_order_id else {})},
+             manager_position=trace.manager_position, manager_id=trace.manager_id,
+             before_qty=trace.before_order.get("qty"), after_qty=(trace.after_order or {}).get("qty"),
+             reason_code=public_code(trace.reason_code), decision_ts=trace.decision_ts.isoformat())
 
 
 def _record_owned_run_session_start(

@@ -516,3 +516,16 @@ Core prediction values own observation meaning and `ObservationProvenance`; core
 `DecisionResult` return contract. The research host adapter materializes inputs and persists producer evidence, while
 maintained mappers validate consumer meaning and carry raw lineage forward. No research import enters core, and custom
 callbacks never receive an event writer. See [strategy and risk](strategy_and_risk.md#closed-custom-research-decisions).
+
+## Replay diagnostic ownership
+
+`trader.diagnostics` is an imperative-shell adapter over distribution-level `trader_logging`. It scopes a sink,
+verbosity and progress counters using ContextVar, inherited by cycle async tasks and broker `asyncio.to_thread` calls.
+Runner lifecycle, cycle recording and execution adapters publish safe projections of existing outcomes; pure risk and
+account calculations do not log. Ordinary module INFO logs stay available outside replay. Inside replay their
+replaced detail is counted rather than duplicated; no global logger levels or handlers are changed.
+
+Pending fills publish only after their transaction returns successfully. Complete baskets suppress inner leg
+publication and emit final leg/account outcomes after outer commit; rollback emits no filled-leg claim. Immediate
+broker fill and account snapshot facts retain their separate persistence boundaries. Runner errors emit a safe code
+without raw exception text, and restore the diagnostic context before propagating the original failure.

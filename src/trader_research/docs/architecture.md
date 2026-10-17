@@ -508,3 +508,9 @@ unaware of study declarations; the existing research runner resolves and verifie
 the study binding in result provenance. No database migration or alternate execution engine is introduced. This public
 Python path coexists with the existing Console exploratory proposal/approval/job workflow; it does not grant that
 workflow new UI capabilities or bypass its human approval requirements. MCP has no new freeze tool or agent authority.
+
+The managed Python source copy and environment content identity use the same explicit source inventory: Trader
+package Python files plus the distribution-level `trader_logging.py` module. This includes the core's diagnostic
+import without mounting the checkout, credentials or data. Changes to that module invalidate the declared runtime
+identity just like changes to package source. The host adapter projects admitted numeric diagnostics into a scoped
+backtest logger; this does not grant researcher code a new logging or execution authority.

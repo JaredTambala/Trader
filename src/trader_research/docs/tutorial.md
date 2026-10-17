@@ -441,3 +441,8 @@ existing `get_backtest_results` service. Run provenance retains the exact study 
 
 The next stages are chronological fitting and scoring, trial accounting and final-evaluation protection. A frozen
 protocol prevents silent changes to the checked run choices; it does not itself test alpha or establish robustness.
+
+When a custom strategy runs inside a core backtest, DEBUG plus `log_cycle_details=True` exposes its admitted numeric
+`DecisionDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
+not inferred explanations. See the [core runtime narrative](../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs).
+The research service and managed-worker lifecycle are not yet fully instrumented.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import ReplayAwareLogger, active, order_fact, cycle_summary
 from typing import AsyncIterator, Mapping, Sequence
 
 from ..broker import Broker
@@ -29,7 +29,7 @@ from .stream import (
 )
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 def _log_order_status(
@@ -41,6 +41,13 @@ def _log_order_status(
     extra: str | None = None,
 ) -> None:
     """Emit a concise runtime log for order lifecycle state."""
+    if active():
+        if status == "created":
+            order_fact("strategy.proposed", "Strategy proposed an order", order,
+                       decision_ts=order["created_at"].isoformat())
+        elif status == "submitted":
+            order_fact("execution.submitted", "Order submitted to broker", order)
+        return
     message = (
         "Order %s symbol=%s side=%s qty=%s run_id=%s cycle_id=%s client_order_id=%s"
         % (
@@ -324,6 +331,12 @@ async def _submit_stream_orders(
         state.counters.orders_submitted += 1
         responses = await asyncio.to_thread(runtime.broker.submit_orders, [order])
         _record_broker_responses(runtime.event_store, [order], responses)
+        for response in responses:
+            if response.get("status") in {"filled", "partially_filled"}:
+                order_fact("execution.fill_recorded", "Broker fill recorded", order,
+                    fill_ts=response.get("fill_ts").isoformat() if isinstance(response.get("fill_ts"), datetime) else None,
+                    raw_price=response.get("raw_fill_price"), fill_price=response.get("fill_price"),
+                    fee_amount=response.get("fee_amount"), slippage_amount=response.get("slippage_amount"))
         state.counters.broker_responses += len(responses)
         processed_order = order
         if responses:
@@ -358,6 +371,9 @@ async def _submit_stream_orders(
 def _log_cycle_stream_summary(runtime: CycleStreamRuntime, state: CycleStreamState) -> None:
     """Log final order counters for one market-stream pipeline run."""
     counters = state.counters
+    cycle_summary(run_id=runtime.run_id, cycle_id=runtime.cycle_id, emitted=counters.orders_emitted,
+                  validated=counters.orders_validated, rejected=counters.orders_rejected_locally,
+                  submitted=counters.orders_submitted, responses=counters.broker_responses)
     logger.info(
         "Cycle order summary run_id=%s cycle_id=%s orders_emitted=%s orders_rejected_locally=%s orders_validated=%s orders_submitted=%s broker_responses=%s",
         runtime.run_id,

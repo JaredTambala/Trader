@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from trader_logging import RuntimeLogger, resolve_config
 from dotenv import load_dotenv
 
 from trader.backtest import BacktestRunner, BacktestSpec
@@ -81,7 +82,9 @@ def main() -> None:
         config_snapshot=config_data,
         assumptions=assumptions_from_backtest_config(backtest_cfg),
     )
-    runner.run(log_cycle_details=bool(backtest_cfg.get("log_cycle_details", False)))
+    logging_cfg = config_data.get("logging") or {}
+    sink = RuntimeLogger("trader.backtest", resolve_config(level=logging_cfg.get("level"), format=logging_cfg.get("format")))
+    runner.run(log_cycle_details=bool(backtest_cfg.get("log_cycle_details", False)), runtime_logger=sink)
 
 
 if __name__ == "__main__":

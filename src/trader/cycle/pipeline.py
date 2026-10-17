@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-import logging
+from trader.diagnostics import ReplayAwareLogger, fact, active
 from typing import Sequence
 
 from ..broker import Broker
@@ -30,7 +30,7 @@ from .stream_pipeline import (
 )
 
 
-logger = logging.getLogger(__name__)
+logger = ReplayAwareLogger(__name__)
 
 
 def _run_market_data_pipeline_for_plan(
@@ -223,7 +223,11 @@ def _run_market_data_events_pipeline(
     )
     _log_market_data_readiness(readiness)
     if readiness.should_skip:
-        logger.warning("Skipping trading due to missing, incomplete or stale market data")
+        fact("decision.skipped", "Decision skipped for unavailable market data", level="WARNING",
+             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
+             reason_code=readiness.reason)
+        if not active():
+            logger.warning("Skipping trading due to missing, incomplete or stale market data")
         return CycleMarketDataPipelineResult(
             processed_orders=(),
             market_data_events=market_data_events,
@@ -254,6 +258,10 @@ def _run_market_data_events_pipeline(
 
 def _log_market_data_readiness(readiness: MarketDataReadiness) -> None:
     """Log market-data readiness while keeping readiness assessment pure."""
+    if active():
+        fact("market_data.readiness", "Market data readiness assessed", detail=True,
+             reason_code=readiness.reason, decision_ts=readiness.latest_ts.isoformat() if readiness.latest_ts else None)
+        return
     if readiness.reason == "missing_market_data":
         logger.warning("Skipping trading due to missing market data")
         return
