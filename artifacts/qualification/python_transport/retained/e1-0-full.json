@@ -1,0 +1,381 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 1000,
+  "economics_sha256": "f206f8a3ddf0e7847a5b74f7a74b58f69fa8852f0f64e8efe93c02d7efa7bcfe",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "df1a98719e365cbe058a0e727dd0e49cb750f56565c9c4ef48f89a02c1b92fb6"
+    },
+    "run_events": {
+      "count": 1000,
+      "sha256": "fcdd4607436a7273c1dbbbdc5ebe91769684242da93dcb9dc52d4f6bbdaa78e9"
+    },
+    "signal_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "indicator_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_events": {
+      "count": 325,
+      "sha256": "88752cdafdb1d4e3aaadfb8c30fee640817d5993675b1ae5f7bb413484f8b93c"
+    },
+    "fill_events": {
+      "count": 65,
+      "sha256": "59fcd76c587433f81922caf97926c92688047611146d65af5837d5aef9fe47fa"
+    },
+    "position_snapshots": {
+      "count": 131,
+      "sha256": "1068476c105524e9d77f8cb60905b902fdb3e49d017363d86e3c2bb51449330e"
+    },
+    "portfolio_snapshots": {
+      "count": 131,
+      "sha256": "c53b38af4bdcc10372f03d5d3b7c3a635c853f2682eae926e4562d269f95b6a9"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "adb1c9ba0a86bf955df3dfcc4892ffd5604db28e2b8f8c1d63904158c90f53a9"
+    },
+    "risk_decisions": {
+      "count": 65,
+      "sha256": "65723f7bcc20a9b173f30172680ba734a48df0613b64ec2abe042fb1f96f91bf"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": "8e4dcccd266713dfe63880e0ed257cdbbe191399fd5302609377c846ecce61df",
+    "admissions": [
+      {
+        "implementation_id": "implementation_version_4810aabed742870b",
+        "validation_id": "implementation_validation_5f3daa8935cbcdeb",
+        "bundle_id": "python_bundle_890a1db58149d2ac",
+        "environment_digest": "python_environment_e9ead43fcda0a645",
+        "trader_code_digest": "fa06b03c43b80878bc47daad47f4c0b5e4be37141ba8a6910cf93b1b20166db3"
+      },
+      {
+        "implementation_id": "implementation_version_b700df64cee2624e",
+        "validation_id": "implementation_validation_40b916e376564362",
+        "bundle_id": "python_bundle_ac09e3f235d6ddc9",
+        "environment_digest": "python_environment_e9ead43fcda0a645",
+        "trader_code_digest": "fa06b03c43b80878bc47daad47f4c0b5e4be37141ba8a6910cf93b1b20166db3"
+      }
+    ]
+  },
+  "phases": {
+    "admission:initialize": {
+      "host_encode_seconds": 0.0002698960015550256,
+      "request_bytes": 16276,
+      "max_request_bytes": 4596,
+      "pipe_write_seconds": 1.8932041712105274e-05,
+      "pipe_bytes_written": 16276,
+      "pipe_read_seconds": 6.113102426752448e-05,
+      "pipe_bytes_read": 1640,
+      "host_decode_seconds": 0.00016987696290016174,
+      "reply_bytes": 1640,
+      "request_seconds": 6.796832480060402,
+      "calls": 4,
+      "worker_decode_seconds": 0.000206845928914845,
+      "worker_context_seconds": 0.0,
+      "worker_compute_seconds": 0.0,
+      "worker_cpu_seconds": 0.8239741299999999,
+      "worker_wall_seconds": 0.8214749629842117,
+      "worker_previous_encode_seconds": 0.0,
+      "worker_max_rss_kib": 118592,
+      "pipe_wait_scheduling_supervision_residual_seconds": 5.974837681045756
+    },
+    "admission:decide": {
+      "payload_copy_seconds": 0.0010730749345384538,
+      "bars_selected": 64,
+      "host_encode_seconds": 0.00028389698127284646,
+      "request_bytes": 9184,
+      "max_request_bytes": 4592,
+      "pipe_write_seconds": 5.2219023928046227e-05,
+      "pipe_bytes_written": 9184,
+      "pipe_read_seconds": 1.6283011063933372e-05,
+      "pipe_bytes_read": 858,
+      "host_decode_seconds": 5.337904440239072e-05,
+      "reply_bytes": 858,
+      "request_seconds": 0.0017110990011133254,
+      "calls": 2,
+      "worker_decode_seconds": 0.0001847409876063466,
+      "worker_context_seconds": 0.00030448095640167594,
+      "worker_compute_seconds": 0.00022218591766431928,
+      "worker_cpu_seconds": 0.0,
+      "worker_wall_seconds": 0.0007577539654448628,
+      "worker_previous_encode_seconds": 4.2366969864815474e-05,
+      "worker_max_rss_kib": 118336,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.0005475669750012457
+    },
+    "admission:profile": {
+      "host_encode_seconds": 2.8299051336944103e-05,
+      "request_bytes": 96,
+      "max_request_bytes": 24,
+      "pipe_write_seconds": 8.114002412185073e-05,
+      "pipe_bytes_written": 96,
+      "pipe_read_seconds": 1.822004560381174e-05,
+      "pipe_bytes_read": 1094,
+      "host_decode_seconds": 6.937806028872728e-05,
+      "reply_bytes": 1094,
+      "request_seconds": 0.0009634459274820983,
+      "calls": 4,
+      "worker_decode_seconds": 5.094707012176514e-05,
+      "worker_context_seconds": 0.0,
+      "worker_compute_seconds": 0.0,
+      "worker_cpu_seconds": 0.0,
+      "worker_wall_seconds": 8.01959540694952e-05,
+      "worker_previous_encode_seconds": 9.180593769997358e-05,
+      "worker_max_rss_kib": 118592,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.0006862127920612693
+    },
+    "admission:risk": {
+      "payload_copy_seconds": 4.800903843715787e-05,
+      "host_encode_seconds": 3.798201214522123e-05,
+      "request_bytes": 1068,
+      "max_request_bytes": 534,
+      "pipe_write_seconds": 5.6187971495091915e-05,
+      "pipe_bytes_written": 1068,
+      "pipe_read_seconds": 1.0217016097158194e-05,
+      "pipe_bytes_read": 1021,
+      "host_decode_seconds": 4.0721031837165356e-05,
+      "reply_bytes": 1021,
+      "request_seconds": 0.0009635380120016634,
+      "calls": 2,
+      "worker_decode_seconds": 0.00011531595373526216,
+      "worker_context_seconds": 0.0001674719969742,
+      "worker_compute_seconds": 3.369298065081239e-05,
+      "worker_cpu_seconds": 0.0,
+      "worker_wall_seconds": 0.00036738900234922767,
+      "worker_previous_encode_seconds": 4.838895983994007e-05,
+      "worker_max_rss_kib": 118592,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.0004510409780777991
+    },
+    "replay:initialize": {
+      "host_encode_seconds": 0.00015888508642092347,
+      "request_bytes": 8138,
+      "max_request_bytes": 4596,
+      "pipe_write_seconds": 1.8597987946122885e-05,
+      "pipe_bytes_written": 8138,
+      "pipe_read_seconds": 2.2629043087363243e-05,
+      "pipe_bytes_read": 822,
+      "host_decode_seconds": 8.855696069076657e-05,
+      "reply_bytes": 822,
+      "request_seconds": 3.576126972970087,
+      "calls": 2,
+      "worker_decode_seconds": 9.761698311194777e-05,
+      "worker_context_seconds": 0.0,
+      "worker_compute_seconds": 0.0,
+      "worker_cpu_seconds": 0.427728887,
+      "worker_wall_seconds": 0.4288104400038719,
+      "worker_previous_encode_seconds": 0.0,
+      "worker_max_rss_kib": 118344,
+      "pipe_wait_scheduling_supervision_residual_seconds": 3.14702786388807
+    },
+    "replay:decide": {
+      "host_materialization_seconds": 0.061114772339351475,
+      "payload_copy_seconds": 1.6859004374709912,
+      "bars_selected": 32000,
+      "host_encode_seconds": 0.36917092703515664,
+      "request_bytes": 9844393,
+      "max_request_bytes": 9886,
+      "pipe_write_seconds": 0.024352231877855957,
+      "pipe_bytes_written": 9844393,
+      "pipe_read_seconds": 0.005248393979854882,
+      "pipe_bytes_read": 367810,
+      "host_decode_seconds": 0.02474838146008551,
+      "reply_bytes": 367810,
+      "request_seconds": 1.230558859067969,
+      "calls": 1000,
+      "worker_decode_seconds": 0.13886275788536295,
+      "worker_context_seconds": 0.35086646751733497,
+      "worker_compute_seconds": 0.04167908424278721,
+      "worker_cpu_seconds": 0.04360080600000127,
+      "worker_wall_seconds": 0.5502830675104633,
+      "worker_previous_encode_seconds": 0.020184293505735695,
+      "worker_max_rss_kib": 118344,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.25675585720455274
+    },
+    "replay:risk": {
+      "payload_copy_seconds": 0.04582864372059703,
+      "max_history_rows": 65,
+      "max_history_bytes": 34988,
+      "host_encode_seconds": 0.007657337875571102,
+      "request_bytes": 1161554,
+      "max_request_bytes": 34074,
+      "pipe_write_seconds": 0.0016997610800899565,
+      "pipe_bytes_written": 1161554,
+      "pipe_read_seconds": 0.0003645953256636858,
+      "pipe_bytes_read": 49838,
+      "host_decode_seconds": 0.002021697931922972,
+      "reply_bytes": 49838,
+      "request_seconds": 0.07250940491212532,
+      "calls": 65,
+      "worker_decode_seconds": 0.012155593140050769,
+      "worker_context_seconds": 0.027512979053426534,
+      "worker_compute_seconds": 0.0009892238886095583,
+      "worker_cpu_seconds": 0.005264639000000404,
+      "worker_wall_seconds": 0.042109173838980496,
+      "worker_previous_encode_seconds": 0.002227208751719445,
+      "worker_max_rss_kib": 118036,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.018656838859897107
+    },
+    "replay:profile": {
+      "host_encode_seconds": 1.5340978279709816e-05,
+      "request_bytes": 48,
+      "max_request_bytes": 24,
+      "pipe_write_seconds": 4.537502536550164e-05,
+      "pipe_bytes_written": 48,
+      "pipe_read_seconds": 1.936103217303753e-05,
+      "pipe_bytes_read": 546,
+      "host_decode_seconds": 5.829700967296958e-05,
+      "reply_bytes": 546,
+      "request_seconds": 0.0009138719760812819,
+      "calls": 2,
+      "worker_decode_seconds": 9.188102558255196e-05,
+      "worker_context_seconds": 0.0,
+      "worker_compute_seconds": 0.0,
+      "worker_cpu_seconds": 0.0,
+      "worker_wall_seconds": 0.0001198340323753655,
+      "worker_previous_encode_seconds": 4.930602153763175e-05,
+      "worker_max_rss_kib": 118344,
+      "pipe_wait_scheduling_supervision_residual_seconds": 0.0006556638982146978
+    }
+  },
+  "cold_worker_startups": [
+    {
+      "phase": "admission",
+      "seconds": 2.028175345971249
+    },
+    {
+      "phase": "admission",
+      "seconds": 2.033920469984878
+    },
+    {
+      "phase": "admission",
+      "seconds": 2.015707692014985
+    },
+    {
+      "phase": "admission",
+      "seconds": 2.0699036800069734
+    },
+    {
+      "phase": "replay",
+      "seconds": 2.2373449379811063
+    },
+    {
+      "phase": "replay",
+      "seconds": 2.1332339760265313
+    }
+  ],
+  "steady_transport_seconds": 2.9921290370402858,
+  "steady_user_compute_seconds": 0.04266830813139677,
+  "interpretation": "Transport includes host copy/framing, worker decode/context, pipe wait, scheduling and supervision; detailed counters overlap. Worker previous-encode cost is returned by the next reply, including a final profile-only request.",
+  "full_seconds": 23.773848639975768,
+  "execution_seconds": 22.364770552958362,
+  "readback_seconds": 1.4090780870174058,
+  "input_digest": "equity-snapshot-v1:fa2ba33cfdacb316f474ff72183c43ed7be8cbc765edab640cb58d0746f62d02",
+  "workload": "e1",
+  "mode": "full",
+  "count": 1000,
+  "window": 32,
+  "symbols": 1,
+  "schema": "hot_path_d460dd1e562942bbad4e7397312b29ec",
+  "host_cpu_seconds": 6.388084536,
+  "host_max_rss_kib": 126320,
+  "child_cpu_seconds": 2.904656,
+  "child_max_rss_kib": 126320,
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/tmp/trader-transport-runtime-3469tli4/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "pinned_environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "distributions": {
+      "alpaca-py": "0.43.5",
+      "annotated-types": "0.7.0",
+      "anyio": "4.12.0",
+      "certifi": "2025.11.12",
+      "charset-normalizer": "3.4.4",
+      "dotenv": "0.9.9",
+      "duckdb": "1.4.3",
+      "h11": "0.16.0",
+      "httpcore": "1.0.9",
+      "httpx": "0.28.1",
+      "idna": "3.11",
+      "iniconfig": "2.3.0",
+      "librt": "0.9.0",
+      "msgpack": "1.1.2",
+      "mypy": "1.20.2",
+      "mypy-extensions": "1.1.0",
+      "numpy": "2.4.1",
+      "packaging": "25.0",
+      "pandas": "2.3.3",
+      "pathspec": "1.1.1",
+      "pluggy": "1.6.0",
+      "psycopg": "3.3.2",
+      "psycopg-binary": "3.3.2",
+      "psycopg-pool": "3.3.1",
+      "pydantic": "2.12.5",
+      "pydantic-core": "2.41.5",
+      "pygments": "2.19.2",
+      "pytest": "9.0.2",
+      "pytest-mock": "3.15.1",
+      "python-dateutil": "2.9.0.post0",
+      "python-dotenv": "1.2.1",
+      "pytz": "2025.2",
+      "pyyaml": "6.0.3",
+      "requests": "2.32.5",
+      "ruff": "0.15.12",
+      "scipy": "1.18.0",
+      "six": "1.17.0",
+      "sseclient-py": "1.9.0",
+      "trader": "0.1.0",
+      "types-pyyaml": "6.0.12.20260408",
+      "typing-extensions": "4.15.0",
+      "typing-inspection": "0.4.2",
+      "tzdata": "2025.3",
+      "urllib3": "2.6.3",
+      "websockets": "16.0"
+    },
+    "trader_code_digest": "fa06b03c43b80878bc47daad47f4c0b5e4be37141ba8a6910cf93b1b20166db3"
+  },
+  "classification": "Synthetic admitted E1/multi-asset engineering profile; not scientific acceptance or release qualification"
+}

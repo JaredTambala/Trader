@@ -548,6 +548,43 @@ coverage, decision clock and host sequence. A missing required view is an error,
 owner never crosses JSON. Core `RiskPipeline` and research `RecordingRiskPipeline` union child requirements and trim
 views per manager. This transport contract does not itself provide paper recovery or cash reservations.
 
+### Measuring custom Python transport before changing it
+
+`tests/trader_research/experiments/transport_profile/` is a qualification harness, not a supported runtime protocol.
+It stages an immutable copy of the installed Trader source plus two disclosed measurement modules, captures that
+complete environment in ordinary admitted Python bundles, and runs real Linux Bubblewrap workers. Both compared
+variants use that same source and environment. Production `isolation.worker`, its JSON framing and callback contracts
+remain unchanged. The harness instruments the existing host launcher and adapters and selects the additional worker
+entrypoint only within its measurement process.
+
+The comparison keeps a full bounded window as the reference. Its experimental delta sends changed bars plus their
+exact ordered timestamp identities. The worker retains only the preceding host-selected bounded window, checks a
+monotonic sequence and its predecessor, applies revision upserts and eviction, and reconstructs the same closed
+`DecisionContext` before user code runs. Scope or lookback changes require a full reset; worker loss requires a fresh
+worker, a full reset and explicit replay. It does not restore arbitrary researcher object state. Missing, stale,
+out-of-order, oversized and future inputs fail rather than silently fill a cache gap. Account values and mature
+training labels are sent freshly on every request; bounded manager-selected risk history remains a full snapshot.
+There is no shared memory, new mount, store/reader capability, whole future dataset or user-managed host cache.
+
+This protocol is a candidate boundary for a subsequent implementation only if the retained measurements justify it.
+The decision gate requires transport to occupy at least 15% of representative complete-run time and the prototype
+to predict at least 10% complete-run improvement. Timing includes actual admission, execution, canonical result
+publication, store close and fresh-process committed readback. Cold worker startup is separately reported; it is
+not mislabeled as steady IPC. Copy/framing, worker decode/context construction, user compute, bytes, CPU and RSS
+remain inspectable. Nested timing details overlap and cannot be summed as independent percentages. See the
+[verification protocol](../../trader/docs/testing.md#managed-python-transport-profile) for retained results and limits.
+
+The retained profile justifies proceeding with bounded bar deltas for the measured eight-symbol/256-bar,
+1,000-decision universe journey: transport occupied 81.34% of complete-run time, with 65.49% predicted and 66.29%
+median paired observed improvement. All paired economics and ordered evidence hashes matched exactly. The
+one-symbol/32-bar author/admit/run/reopen journey did not meet the gate (12.59% transport, 8.40% predicted,
+8.68% observed); its six cold worker starts dominate this short run. Reused admission and longer E1 runs are
+unqualified, so this result is not a general rejection of optimizing E1. The large-window cost is predominantly
+host bar detachment and JSON encoding; retain full bounded risk-history snapshots. The next implementation must
+requalify the integrated runtime and preserve public researcher contracts and authority. These measurements do
+not change production transport or assert a delivered speedup; complete evidence and limits are in the linked
+verification protocol.
+
 ### Runtime completion before research publication
 
 Backtest execution consumes the core `BacktestCompletion` contract. Core owns the run-to-stream binding and committed

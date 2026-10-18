@@ -698,3 +698,94 @@ qualification: this tranche changes a standalone pure state machine, without per
 managed transport. The executable public usage example runs in the package documentation check. The normal strategy
 research tutorial is unchanged because no researcher execution workflow changed. No notebook or packaging change needs
 additional qualification.
+
+### Managed Python transport profile
+
+The qualification-only `tests/trader_research/experiments/transport_profile/campaign.py` compares full bounded-window
+JSON transport with a causal delta prototype using actual admitted Linux Bubblewrap workers. Production transport is
+unchanged. The runtime is staged once, including two inspectable test worker modules, and its full source/environment
+identity is pinned before admission. Both variants use identical strategy/risk code and the same pinned runtime.
+Read [the proposed boundary](../../trader_research/docs/architecture.md#measuring-custom-python-transport-before-changing-it)
+before interpreting the numbers as an implementation recommendation.
+
+The frozen scope is 1,000 decisions per run: one symbol with 32-bar windows for an E1 mean-reversion engineering case,
+and eight symbols with 256-bar windows for a universe case. Both use real maintained account/execution behavior,
+one-minute delayed fills, fees/slippage, declared 64-terminal-order risk history, synchronous PostgreSQL evidence and canonical
+research publication. The window sizes are not total replay lengths. Five alternating pairs follow one excluded
+warmup pair per workload. Run the campaign without other tests or benchmarks on the host. A replay is complete only
+after writer close and fresh-process evidence readback; cold worker startups and admission are retained separately.
+Every sample includes source admission, matching the frozen author/admit/run journey. It does not model an
+optimisation campaign reusing an already-admitted implementation. Startup can dominate a short-window trial;
+workload-specific no-go results must not be generalized to longer trials or reused admission.
+
+The unchanged exact economic oracle compares result economics, ordered hashes of fifteen evidence tables, admitted
+researcher intent and source/environment identities. It normalizes only its already-declared wall clocks and random
+surrogate IDs. The profile keeps bytes, host payload-copy/JSON/pipe time, worker decode/context/user CPU and wall time,
+RSS, bounded history size, and context materialization. Detailed nested timers overlap. The transport estimate is
+host payload copying plus request wall time minus worker callback time; pipe/scheduling/supervision residual is not
+claimed as pure kernel wait. JSON byte counting and timing add measurement overhead to both variants. The candidate
+still rebuilds the closed worker context; it changes transport, not researcher computation or mathematical order.
+RSS values are process high-water marks, not an aggregate concurrent process-tree memory measurement. The staged
+runtime reproduces the baseline before coordinator/reservation integration; it does not qualify later merged code,
+buffered persistence, a larger managed release campaign, or every possible researcher computation.
+
+The predeclared go gate requires at least 15% transport share and at least 10% predicted complete-run improvement.
+This harness additionally requires at least 10% observed paired improvement and paired-ratio spread at most 0.15;
+fewer than five pairs are inconclusive. No new production protocol or release-scale speedup follows from a spike.
+
+Reproduction uses a frozen checkout, Linux/Bubblewrap, a qualified numerical environment (including SciPy), and the
+explicit guarded disposable `PG_TEST_*` database profile. Run
+`.venv/bin/python -m tests.trader_research.experiments.transport_profile.campaign campaign --count 1000 --pairs 5 --output artifacts/qualification/python_transport/retained`
+from repository root, choosing a fresh output directory. Existing evidence is never overwritten. Source hashes,
+qualification overlays, environment, raw per-run counters, warmups, exact comparisons and the decision are retained.
+The accompanying `check` operation performs real admitted-worker revision/reset/failure probes without PostgreSQL.
+
+Verification includes
+`.venv/bin/python -m pytest tests/trader_research/experiments/test_transport_profile.py -q --tb=short` for causal
+revision/eviction, scope/reset, stale/missing versions, future perturbations and fresh account/label values. Actual
+worker probes confirm revised outputs, fresh reset and terminal rejection of missing/skipped/future/restart deltas.
+Existing Linux authority, source/environment and risk-history tests are run separately, together with the mandatory
+documentation checks and Ruff. Public examples/tutorials need no API change: this delivers profiling evidence only.
+
+
+The retained 2026-10-18 campaign ran alone on an AMD Ryzen 9 5900X (24 logical CPUs), WSL2/Linux, Python 3.12.9,
+PostgreSQL 16.11 with synchronous commit and fsync enabled, and native numerical thread counts fixed to one.
+Production source was `85db5dbfe065cdb9bde7bf28edfee960c1170a4f`; the admitted staged runtime digest was
+`fa06b03c43b80878bc47daad47f4c0b5e4be37141ba8a6910cf93b1b20166db3`. The source/overlay/harness/lock hashes,
+24 raw reports (including four warmups), fault probes and decision are committed under
+`artifacts/qualification/python_transport/retained/`. `verification.json` records exact checks and local runtime-log
+hashes. All twenty measured replays completed 1,000 decisions with zero failed cycles and fresh-process readback;
+each full/delta pair matched economics, admitted intent and all fifteen ordered evidence-table hashes exactly.
+
+| Workload | Full median | Delta median | Transport share | Predicted improvement | Median paired improvement | Decision |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| E1 engineering: 1 symbol, 32 bars | 23.77 s | 21.44 s | 12.59% | 8.40% | 8.68% | Defer for this scope |
+| Universe engineering: 8 symbols, 256 bars | 209.17 s | 70.34 s | 81.34% | 65.49% | 66.29% | Proceed to bounded-delta implementation |
+
+Median paired improvement is the median of five paired ratios, not a ratio of the two median durations. Paired
+ratio spreads were 7.56 and 4.05 percentage points respectively. Every run included six cold worker starts: four
+for admission and two for execution. Their median summed time was 12.52 s for full E1 and 13.89 s for full universe.
+This explains the short E1 result; longer E1 runs and already-admitted reuse remain unqualified.
+
+For the universe case, median strategy payload-copy time fell from 112.84 s to 5.41 s, host JSON encoding from
+23.35 s to 0.43 s, and request traffic from 612.39 MB to 61.23 MB (decimal MB, including reset). Worker context
+construction remained 23.69 s versus 24.77 s. User strategy computation was only 0.37 s versus 0.21 s; these are
+small wall-time counters, not evidence of changed mathematics. The original economic oracle proves equivalent
+outputs. Peak strategy requests were 612,870 bytes full and 669,643 bytes delta: reset metadata can make the first
+delta request larger even while cumulative traffic falls. E1 request traffic fell from 9.84 MB to 1.55 MB.
+
+The full bounded risk-history path is unchanged: 64 terminal rows plus active orders, reaching 65 rows for E1 and
+72 for the universe. Universe risk requests totalled 19.27 MB with a maximum 39,653-byte request in either variant;
+median risk payload-copy time was about 0.77 s. This evidence supports optimizing repeated bar detachment and JSON
+transport, not risk-history deltas or strategy threading. Host CPU fell from 153.25 s to 21.03 s in the universe
+profile; host maximum RSS medians were 144,012 and 142,792 KiB. Worker CPU/RSS and all nested phase counters remain
+in each raw report; these process high-water figures do not establish a memory-performance improvement.
+
+The decision enables a subsequent production transport change for the measured universe scope, subject to source
+admission, authority, reset/revision/cutoff checks, unchanged economics and new measurements on integrated code.
+No production speedup ships in this profiling tranche. It does not qualify buffered persistence, later coordinator
+changes, the larger release campaign, E1–E8 scientific acceptance, or all researcher workloads. The mandatory docs
+and test-architecture checks passed (55), the pure protocol/gate suite passed (15), existing real Linux isolation and
+bounded-history tests passed (11), and six actual staged-worker fault/reset probes passed. Ruff and whitespace checks
+also passed. Full non-Postgres, notebook, packaging and release-scale suites were intentionally not repeated: no
+production Python, package surface, notebook or release qualification changed.

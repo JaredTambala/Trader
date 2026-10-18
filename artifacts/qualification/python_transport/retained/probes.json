@@ -1,0 +1,118 @@
+{
+  "passed": [
+    "actual_worker_revision_and_eviction_exact",
+    "fresh_worker_full_reset_exact",
+    "actual_worker_rejects_missing",
+    "actual_worker_rejects_skipped_sequence",
+    "actual_worker_rejects_future",
+    "actual_worker_rejects_restart_without_reset"
+  ],
+  "execution_profile": "actual_linux_bwrap",
+  "admission_validation_id": "implementation_validation_00704aa718e05f11",
+  "instrumentation": {
+    "phases": {
+      "admission:initialize": {
+        "host_encode_seconds": 0.0005810490692965686,
+        "request_bytes": 29768,
+        "max_request_bytes": 3721,
+        "pipe_write_seconds": 4.071288276463747e-05,
+        "pipe_bytes_written": 29768,
+        "pipe_read_seconds": 9.447702905163169e-05,
+        "pipe_bytes_read": 2894,
+        "host_decode_seconds": 0.0003294350462965667,
+        "reply_bytes": 2894,
+        "request_seconds": 12.984862370009068,
+        "calls": 8,
+        "worker_decode_seconds": 0.00039708608528599143,
+        "worker_context_seconds": 0.0,
+        "worker_compute_seconds": 0.0,
+        "worker_cpu_seconds": 1.5864755599999993,
+        "worker_wall_seconds": 1.597282966831699,
+        "worker_previous_encode_seconds": 0.0,
+        "worker_max_rss_kib": 118720,
+        "pipe_wait_scheduling_supervision_residual_seconds": 11.38653372914996
+      },
+      "admission:decide": {
+        "payload_copy_seconds": 0.0009181989589706063,
+        "bars_selected": 24,
+        "host_encode_seconds": 0.0003230568836443126,
+        "request_bytes": 10529,
+        "max_request_bytes": 944,
+        "pipe_write_seconds": 0.0002682329504750669,
+        "pipe_bytes_written": 10529,
+        "pipe_read_seconds": 5.380110815167427e-05,
+        "pipe_bytes_read": 4443,
+        "host_decode_seconds": 0.00023111794143915176,
+        "reply_bytes": 4443,
+        "request_seconds": 0.06428506691008806,
+        "calls": 9,
+        "worker_decode_seconds": 0.00037045107455924153,
+        "worker_context_seconds": 0.0007773899124003947,
+        "worker_compute_seconds": 0.0009663799428381026,
+        "worker_cpu_seconds": 0.0,
+        "worker_wall_seconds": 0.002279779000673443,
+        "worker_previous_encode_seconds": 0.00018074898980557919,
+        "worker_max_rss_kib": 118720,
+        "pipe_wait_scheduling_supervision_residual_seconds": 0.061129079025704414
+      },
+      "admission:profile": {
+        "host_encode_seconds": 2.772401785477996e-05,
+        "request_bytes": 96,
+        "max_request_bytes": 24,
+        "pipe_write_seconds": 7.97719694674015e-05,
+        "pipe_bytes_written": 96,
+        "pipe_read_seconds": 2.3315020371228456e-05,
+        "pipe_bytes_read": 1093,
+        "host_decode_seconds": 8.35650134831667e-05,
+        "reply_bytes": 1093,
+        "request_seconds": 0.0010696429526433349,
+        "calls": 4,
+        "worker_decode_seconds": 5.729100666940212e-05,
+        "worker_context_seconds": 0.0,
+        "worker_compute_seconds": 0.0,
+        "worker_cpu_seconds": 0.0,
+        "worker_wall_seconds": 9.364902507513762e-05,
+        "worker_previous_encode_seconds": 7.113307947292924e-05,
+        "worker_max_rss_kib": 118684,
+        "pipe_wait_scheduling_supervision_residual_seconds": 0.0007616179063916206
+      }
+    },
+    "cold_worker_startups": [
+      {
+        "phase": "admission",
+        "seconds": 2.0625074020354077
+      },
+      {
+        "phase": "admission",
+        "seconds": 2.014577937021386
+      },
+      {
+        "phase": "admission",
+        "seconds": 2.0058978619636036
+      },
+      {
+        "phase": "admission",
+        "seconds": 1.9254148870240897
+      },
+      {
+        "phase": "admission",
+        "seconds": 1.9583907279884443
+      },
+      {
+        "phase": "admission",
+        "seconds": 1.946250938985031
+      },
+      {
+        "phase": "admission",
+        "seconds": 1.984277961018961
+      },
+      {
+        "phase": "admission",
+        "seconds": 1.9213507460081019
+      }
+    ],
+    "steady_transport_seconds": 0,
+    "steady_user_compute_seconds": 0,
+    "interpretation": "Transport includes host copy/framing, worker decode/context, pipe wait, scheduling and supervision; detailed counters overlap. Worker previous-encode cost is returned by the next reply, including a final profile-only request."
+  }
+}

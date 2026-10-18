@@ -1,0 +1,38 @@
+{
+  "e1": {
+    "paired_runs": 5,
+    "parity": true,
+    "transport_fraction": 0.12585799978590828,
+    "predicted_full_run_improvement": 0.08398784654462853,
+    "observed_full_run_improvement": 0.08680285755289174,
+    "paired_improvements": [
+      0.1026687456009443,
+      0.08222078827819435,
+      0.08680285755289174,
+      0.08484957185365138,
+      0.15777606515857479
+    ],
+    "paired_spread": 0.07555527688038044,
+    "gate": "defer",
+    "full_median_seconds": 23.773848639975768,
+    "delta_median_seconds": 21.44228805298917
+  },
+  "universe": {
+    "paired_runs": 5,
+    "parity": true,
+    "transport_fraction": 0.8133873460870136,
+    "predicted_full_run_improvement": 0.654943452375517,
+    "observed_full_run_improvement": 0.6629175610759019,
+    "paired_improvements": [
+      0.6619535619555114,
+      0.6774233529290516,
+      0.6411797970631962,
+      0.6629175610759019,
+      0.6816776847910466
+    ],
+    "paired_spread": 0.04049788772785046,
+    "gate": "go",
+    "full_median_seconds": 209.16541573998984,
+    "delta_median_seconds": 70.34345581097296
+  }
+}

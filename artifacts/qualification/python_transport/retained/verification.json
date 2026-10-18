@@ -1,0 +1,220 @@
+{
+  "work_item": "TRD-549",
+  "source_commit": "85db5dbfe065cdb9bde7bf28edfee960c1170a4f",
+  "production_python_unchanged": true,
+  "exclusive_host_window": "2026-10-18 22:21 to 22:56 UTC; root and both other agent lanes acknowledged no tests/builds; released after campaign exit 0.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -m pytest tests/trader_research/experiments/test_transport_profile.py -q --tb=short --junitxml=/tmp/trd549-contract.xml",
+      "exit_code": 0,
+      "junit_result": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "15",
+        "time": "0.122",
+        "timestamp": "2026-10-18T23:57:51.695619+01:00",
+        "hostname": "DESKTOP-VLBSIT8"
+      },
+      "local_junit_sha256": "57843194a0a02e99cedd484d3ac5ba8b987a0d0f840009820cc8d9e6aa2bb6f4"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/trader_research/experiments/test_managed_python_linux.py tests/trader_research/experiments/test_managed_risk_history_linux.py -q --tb=short --junitxml=/tmp/trd549-isolation.xml > /tmp/trd549-isolation.log 2>&1",
+      "exit_code": 0,
+      "junit_result": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "11",
+        "time": "19.580",
+        "timestamp": "2026-10-18T23:17:18.205432+01:00",
+        "hostname": "DESKTOP-VLBSIT8"
+      },
+      "local_junit_sha256": "da7ad4439b42cccfbc65a50ac191fd19a6882579ed9ec14d4a2c092775595772"
+    },
+    {
+      "command": "PATH=/home/jared/Trader/.venv/bin:$PATH PYTHONPATH=src:. /home/jared/Trader/.venv/bin/python -m pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short --junitxml=/tmp/trd549-docs-final.xml > /tmp/trd549-docs-final.log 2>&1",
+      "exit_code": 0,
+      "junit_result": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "55",
+        "time": "17.878",
+        "timestamp": "2026-10-18T23:57:52.136533+01:00",
+        "hostname": "DESKTOP-VLBSIT8"
+      },
+      "local_junit_sha256": "54166adc728d46207a8db652965a87e7998e2499da6e0edf5dab1eced3615fdc"
+    },
+    {
+      "command": ".venv/bin/python -m ruff check tests/trader_research/experiments/transport_profile tests/trader_research/experiments/test_transport_profile.py",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "set -a\nsource /tmp/trader-transport.env\nset +a\n.venv/bin/python -m tests.trader_research.experiments.transport_profile.campaign campaign --count 1000 --pairs 5 --output artifacts/qualification/python_transport/retained > /tmp/trd549-retained.log 2>&1",
+      "exit_code": 0,
+      "result": "24 complete real PostgreSQL runs, six admitted-worker fault probes, exact economic/15-table/intent parity for five retained pairs per workload; final source and harness hash audit passed."
+    }
+  ],
+  "definitions": {
+    "full_run": "Source/environment admission, six cold worker startups (four admission and two replay), canonical research execution/publication, store close and fresh-process committed readback. Excludes schema setup/input construction and process import before the sample timer.",
+    "cold_startup": "ManagedProcess construction including actual isolation launcher/initialization/descriptor/source checks; admission and replay starts separately labelled. These overlap initialization request counters.",
+    "steady_transport": "Replay decide/risk host payload-copy plus request wall time minus worker callback wall time. Includes framing, decoding/context reconstruction, pipe/scheduling/supervision. Detailed timers overlap; residual is not pure kernel wait.",
+    "comparison": "Median of five paired ratios after one excluded warmup pair per workload; exact existing normalized economics, 15 ordered evidence tables and admitted researcher intent. Missing/future/reset faults checked using actual isolated workers.",
+    "cpu_rss": "Host process CPU and high-water RSS; worker profile CPU/high-water RSS by operation; subprocess resource counters also retained but not aggregate concurrent memory. Native numerical threads fixed to one."
+  },
+  "scope_limits": [
+    "Synthetic one-symbol/32-bar and eight-symbol/256-bar custom Python mean-reversion engineering workloads, 1000 decisions; not scientific E1-E8 acceptance.",
+    "Production transport unchanged; prototype does not deliver a speedup. Baseline predates parallel coordinator/reservation integration.",
+    "Synchronous PostgreSQL only. Buffered persistence, longer/reused-admission E1 trials, other researcher computations and larger release campaigns not qualified."
+  ],
+  "intentional_skips": [
+    "Full non-Postgres suite: only qualification code and docs changed; direct protocol/real authority suites cover the boundary.",
+    "Notebook, packaging and tutorial checks beyond mandatory package documentation: no public researcher API, notebooks, packaging or normal workflow changed.",
+    "No extra E1 campaign or task550 implementation; follow-up scope belongs integrated implementation/release qualification."
+  ],
+  "development_retries": [
+    "Initial smoke exposed helper import ordering and plain admission-fixture timestamp handling; fixed before frozen campaign.",
+    "Slim qualification environment lacks docs extras; docs run with existing complete root interpreter and this checkout first in PYTHONPATH, plus its console entrypoint in PATH. Earlier failed collection/entrypoint attempts superseded by 55 passing checks.",
+    "Concurrent-host 20-decision smoke was functional evidence only; not a performance claim."
+  ],
+  "local_runtime_logs": {
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-0-delta.jsonl": {
+      "sha256": "854a2776475e3ffd530950d107a0dd4f2198abe825ff2fe8983c4e0d772cbce5",
+      "bytes": 359383
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-0-full.jsonl": {
+      "sha256": "1dfa709a9fb90d792652cc5502f85b564166f751a94dafb3a3537da52a20f3ba",
+      "bytes": 359381
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-1-delta.jsonl": {
+      "sha256": "f41b38a65078bdf6b599f3e19528befe39ba9cb76335697719e6a61d8eba5921",
+      "bytes": 359381
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-1-full.jsonl": {
+      "sha256": "560eb73d6ba37a363ca2f4ac2e7b4beb683c4f838e6adb55ec46e330df0199a0",
+      "bytes": 359380
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-2-delta.jsonl": {
+      "sha256": "573fb000246bcd0ead264fa22f413ec123213b27d4f34fca5e3c19d8da7fca08",
+      "bytes": 359384
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-2-full.jsonl": {
+      "sha256": "2cebd4f1084f6aaacf5f0f024acb9fe618c19b7cdf6f06ded1a8ca207813864c",
+      "bytes": 359379
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-3-delta.jsonl": {
+      "sha256": "dd333a46af17beb58c9d557a37d3c03e92f5cfa7060b20a539481f9fd3b2ec95",
+      "bytes": 359380
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-3-full.jsonl": {
+      "sha256": "a4c60bcf14a769adcbc292e636bf20a8f178cc2cc8d6ba7b7554e1a3417c8bcd",
+      "bytes": 359383
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-4-delta.jsonl": {
+      "sha256": "17acf4b976b8408a5a0e3ce9e257d2e4c26918149266bd6e3b56003dc899230e",
+      "bytes": 359382
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-4-full.jsonl": {
+      "sha256": "1110f93fb8be97aacd55f83d17f13304221ea566f33c07efc85583157a79fdc2",
+      "bytes": 359376
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-warmup-delta.jsonl": {
+      "sha256": "9d8783b0a7d7efdf204a447bca4b2c13ccf2604c4dac57e3c56f95fb086ee916",
+      "bytes": 359383
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/e1-warmup-full.jsonl": {
+      "sha256": "627d57a2f361dd328a86af8914f1080c1206178affb489d991ff81b98d4f21ca",
+      "bytes": 359383
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-0-delta.jsonl": {
+      "sha256": "7ef2d26ff3255ccf17a9a3d9d456105eff53d50911239a077b11cf8a7772486a",
+      "bytes": 2249096
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-0-full.jsonl": {
+      "sha256": "1125494ccc9e0892e144b14ec5c60bf6e182df703553198c396d71c63453bc02",
+      "bytes": 2263276
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-1-delta.jsonl": {
+      "sha256": "57689e2938729aacd438f212d9f91a2e9ab5b9d03aa360a1b1cee3604e4aba02",
+      "bytes": 2249097
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-1-full.jsonl": {
+      "sha256": "e7772bcb34914d64a0d8b8f6640de8b01151a31732872493fdc1bb75d0675ca2",
+      "bytes": 2263783
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-2-delta.jsonl": {
+      "sha256": "46315182799d19bc4cc95a9eb50159d41ce3e92b625871096e06205a0c79de7e",
+      "bytes": 2249603
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-2-full.jsonl": {
+      "sha256": "efb7c94b9dea33538b2c191a61a8313c44cc0276a73fe963044bc2d265982658",
+      "bytes": 2262761
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-3-delta.jsonl": {
+      "sha256": "bb9cc5d9e383d603c5d9be7fbba547daf883adc8e2102f178e2d272e2b9ff4b2",
+      "bytes": 2249099
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-3-full.jsonl": {
+      "sha256": "f40e6bd9faad83c32196538f3877aa523aabf86ca3b209d2f2fc365d30966866",
+      "bytes": 2262761
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-4-delta.jsonl": {
+      "sha256": "daa5bf73573055e18aa8e17210962d841a819fd7f2ec5fbe99f7ef3415e3a0db",
+      "bytes": 2249090
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-4-full.jsonl": {
+      "sha256": "458467663730fd844e093e4514b6275e8e268907e10f25e8269fa339d38669bf",
+      "bytes": 2263267
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-warmup-delta.jsonl": {
+      "sha256": "6b2001e2e3393baa2f71e7b8cafd77512a55a1993e244e2e3ac1bbce33f54153",
+      "bytes": 2249100
+    },
+    "/home/jared/.codex/worktrees/python-transport-profile/Trader/artifacts/qualification/python_transport/retained/universe-warmup-full.jsonl": {
+      "sha256": "a68819a38fbdf64510fb65103932aa991586dc8dde9ffacae4da0bc5d9faaef7",
+      "bytes": 2264283
+    },
+    "/tmp/trd549-retained.log": {
+      "sha256": "3eae1e1f503917f3b0882bcd780fd01c50eee5bf7395ed4945ac8f468c63c5e4",
+      "bytes": 22332
+    }
+  },
+  "artifact_sha256": {
+    "decision.json": "8d212bf3373b97ae9b714d4235d6ec5f5d3e1a45fa60fb38ccae3fcd9ce59587",
+    "e1-0-delta.json": "317a0edec4aaa536f1f298e4ecd1e52e3a27efe643577aa7d7aa6734a8290c33",
+    "e1-0-full.json": "a7f52437e2ebb40c5aaec7bd86855690a0054e59055fe8862f362a1d84474738",
+    "e1-1-delta.json": "72d2bb1cc645982db175d07f9ee3ed368b3fac65c8ed7b286cf7034f565ad448",
+    "e1-1-full.json": "d50e8fc582cb92e85eb497078f42e7fa5b261766c15c3929e2f098ea84f9c5a4",
+    "e1-2-delta.json": "f59d42a32b9f6da325d78deb8c8d0ca081edec7275d88c58c1c78c3a51dc945d",
+    "e1-2-full.json": "345a360a1f472a9c4f75d48c4e1177a4cef4f697a3b96e9b08b4b61b69875ab6",
+    "e1-3-delta.json": "a5f76f435b5c79f0b66b565056da1aca84a09344349919f12cec52e8ee42f819",
+    "e1-3-full.json": "7ea423768a8095d4f192ef1ee76d0f4f001cf80703a7ebaf6773638b48306b53",
+    "e1-4-delta.json": "c5ed6a293d2e036cbc089f54bbecbc3d119501f4a5e13512cd4474f314ba473f",
+    "e1-4-full.json": "cac325251e8cb88d6dae1313e307a407d39a039d907a1dd94c2bc8b9eae9f322",
+    "e1-warmup-delta.json": "0d1e367c8b9874e09ea4014eade1a8709df97ac5f11f6c264068d21642e2d6ea",
+    "e1-warmup-full.json": "b839a246b0d56a1ba383b976301341d25f3ddfe1512a28a0d7d08237cad52c31",
+    "manifest.json": "9cb4077a361ea986d5db17b4ad09eca215a129f81b6d960abe7feef2f7298fd0",
+    "probes.json": "007d47230d57b01598066cf928ad42545bcc920185f6aebd71cc7b67b44dabb7",
+    "summary.json": "a0157a36faef31cfd6d9cdbd165300be160d659bcab0705e93f1a6d292317155",
+    "universe-0-delta.json": "b5b5f08a9ec3f809353054187a025ae81aa62604be9a5adaf9d06aa23f6d2c77",
+    "universe-0-full.json": "db60c27177f05003593310b94c581e13f4102d7ac79686749ee6a0e31d0d6871",
+    "universe-1-delta.json": "470adc0f6ef69ad077e0a3983a5e4674cfe47a6f39f316f816fd271d289afa32",
+    "universe-1-full.json": "e4ca661ea9c2a42f8d57bf1f55f1e23f02e3b985cb42af5023e87e837ef86061",
+    "universe-2-delta.json": "c545bd5070a9b475780e0ef11b2571df5f0d7a2115d1d41ad91d683995166823",
+    "universe-2-full.json": "4e3eec4506f38ce5be5de90c5ffd78ace7d74d140e4d54fdc44aa4d350307ec0",
+    "universe-3-delta.json": "1897b9ea4d23e98cb9307d968e8d4c25f45d61f9d0b02420c55e9d7a63d4f21d",
+    "universe-3-full.json": "ebc7f9cd253394787776f49e4de54b54bb25e350e6e98896f9f3e72dce8f2e3c",
+    "universe-4-delta.json": "382c3e7a8df0123cc8c3c5cd1fe949381e00d4da9f82f41a27437a38cf1942bb",
+    "universe-4-full.json": "a3f588d6677830827f4f97d1511a4ed329c11c470baa6b3bfa3616e1bdd91890",
+    "universe-warmup-delta.json": "aa6a9081a4ce822877eae9df3511da4f1e17643b388224b8bbb0c351aa5b93ce",
+    "universe-warmup-full.json": "ebd2b4109c150741a8ea8b08b0fded6cadf1abf8c64e868df46b80f4d1569c44"
+  }
+}
