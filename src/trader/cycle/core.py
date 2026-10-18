@@ -22,7 +22,8 @@ from ..market_data import MarketDataSource, RecentBarReader
 from ..portfolio import Portfolio
 from ..strategies import Strategy
 from ..risk.history import RiskHistory
-from ..risk import RiskManager, RiskPipeline, build_risk_composition
+from .admission import AccountAdmissionState, SessionAdmissionCounter
+from ..risk import RiskManager, build_risk_composition
 from ..strategy_metadata import resolve_strategy_id, resolve_strategy_type
 from .adapters import _apply_event_filters, _build_broker
 from .cli import main
@@ -151,6 +152,8 @@ def _execute_cycle_workflow(
     recent_bar_reader: RecentBarReader | None,
     control: ControlState,
     risk_history: RiskHistory | None = None,
+    admission_state: AccountAdmissionState | None = None,
+    admission_counter: SessionAdmissionCounter | None = None,
 ) -> CycleWorkflowResult:
     """Run the side-effecting cycle workflow after setup is complete."""
     event_store.record_cycle_start(
@@ -202,6 +205,14 @@ def _execute_cycle_workflow(
         portfolio=portfolio,
     )
 
+    if admission_state is None:
+        admission_state = AccountAdmissionState.start(portfolio=loaded_portfolio, run_id=run_id,
+                                                       timestamp=decision_ts,
+                                                       account_id=risk_history.account_id if risk_history else None,
+                                                       counter=admission_counter or SessionAdmissionCounter(),
+                                                       authority="reserved_account" if execution_plan.run_type == "backtest" else "scoped_history")
+        if isinstance(event_store, RiskHistoryEventStore):
+            event_store.admission_state = admission_state
     market_data_result = _run_market_data_pipeline_for_plan(
         event_store=event_store,
         strategy=strategy,
@@ -217,6 +228,7 @@ def _execute_cycle_workflow(
         ingest_market_data=ingest_market_data,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        admission_state=admission_state,
         control=control,
     )
     processed_orders = market_data_result.processed_orders
@@ -278,6 +290,8 @@ def run_cycle(
     recent_bar_reader: RecentBarReader | None = None,
     control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
+    admission_state: AccountAdmissionState | None = None,
+    admission_counter: SessionAdmissionCounter | None = None,
 ) -> CycleResult:
     """Execute a cycle and record run events.
 
@@ -296,7 +310,11 @@ def run_cycle(
         run_type: Optional run type override (backtest/trading).
         recent_bar_reader: Optional typed reader for replay strategy history.
         control: Host-owned authority; replay defaults local, standalone trading loads once.
-        risk_history: Run-owned backtest order state; a standalone cycle creates a fresh owner.
+        risk_history: Host-owned scoped order state. Replay can start fresh; recovered
+            paper sessions supply their bounded account history explicitly.
+        admission_counter: Session-owned final admission count, preserved across paper recovery.
+        admission_state: Session-owned account reservations. Replay runner shares this
+            across cycles; standalone omission labels unconstrained research admission.
 
     Returns:
         CycleResult describing the run outcome.
@@ -342,6 +360,11 @@ def run_cycle(
     cycle_identity = runtime_setup.cycle_identity
     run_id = cycle_identity.run_id
     cycle_id = cycle_identity.cycle_id
+    if admission_state is not None:
+        if admission_state.book.run_id != run_id:
+            raise ValueError("Cycle and admission account run identities differ")
+        if risk_history is not None and admission_state.book.account_id != risk_history.account_id:
+            raise ValueError("Admission account and risk history account identities differ")
     if control is None:
         control = ControlState(replay=run_type == "backtest", max_age_seconds=config.trader_service_control_max_age_seconds)
         if not control.replay:
@@ -350,16 +373,17 @@ def run_cycle(
                              interval_seconds=config.trader_service_control_refresh_interval_seconds).refresh()
     if control.replay != (run_type == "backtest"):
         raise ValueError("Cycle and control authority scopes differ")
-    if run_type == "backtest":
-        risk_history = risk_history or RiskHistory(
-            account_id=run_id, run_id=run_id, inception=decision_ts,
-            requirements=risk_manager.history_requirements(),
-        )
-        if risk_history.run_id != run_id:
-            raise ValueError("Replay cycle and risk history run identities differ")
-        event_store = RiskHistoryEventStore(event_store, risk_history, strategy_id=strategy_id, effective_at=decision_ts)
-    elif risk_history is not None:
-        raise ValueError("Paper risk recovery is not yet integrated; replay history cannot be supplied")
+    if run_type != "backtest" and execution_plan.broker_kind == "alpaca" and risk_history is None:
+        raise ValueError("External paper cycle requires recovered account-scoped RiskHistory; start through TraderService recovery")
+    risk_history = risk_history or RiskHistory(
+        account_id=run_id, run_id=run_id, inception=decision_ts,
+        requirements=risk_manager.history_requirements(),
+    )
+    if risk_history.run_id != run_id:
+        raise ValueError("Cycle and risk history run identities differ")
+    observed_at = decision_ts if run_type == "backtest" else max(datetime.now(timezone.utc), risk_history.decision_time)
+    event_store = RiskHistoryEventStore(event_store, risk_history, strategy_id=strategy_id, effective_at=observed_at,
+                                        admission_state=admission_state)
     with operational_logging(identities={'run_id': run_id, 'cycle_id': cycle_id}):
         owns_run_session = cycle_identity.owns_run_session
         owns_event_store = runtime_setup.owns_event_store
@@ -377,7 +401,7 @@ def run_cycle(
             timeframe=config.strategy_timeframe,
         )
         risk_composition = build_risk_composition(
-            risk_manager.managers if isinstance(risk_manager, RiskPipeline) else (risk_manager,)
+            risk_manager.components()
         )
         _record_risk_composition(
             event_store,
@@ -405,6 +429,8 @@ def run_cycle(
                 ingest_market_data=ingest_market_data,
                 recent_bar_reader=recent_bar_reader,
                 risk_history=risk_history,
+                admission_state=admission_state,
+                admission_counter=admission_counter,
                 control=control,
             )
             run_session_outcome = workflow_result.run_session_outcome

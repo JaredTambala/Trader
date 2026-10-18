@@ -479,3 +479,24 @@ Crash-tail loss and fresh replay are the accepted tradeoff; strategy resume is a
 committed progress and outer research/Console artifact receipts remain the publication task. Paper durable-intent
 integration also remains separate: it must confirm intent before external submission and resolve ambiguous outcomes
 by stable client identity. This replay change grants no new paper-order guarantee or recovery permission.
+
+
+## Complete strategy decision boundary
+
+The cycle keeps its existing queue coordinator, but each strategy queue item is now a complete gathered proposal with
+captured account/control authority. It awaits its submission-stage acknowledgement before generating the next decision.
+This preserves stateful strategy sequencing while allowing internal indicator/signal computation to gather first.
+Removing the coordinator's queues is separate work; no thread-based compute speedup is claimed here.
+
+Admission performs no SQL history query: managers receive detached actual positions, current host obligations and
+bounded history. The runner owns one `AccountAdmissionState` across all symbols/timestamps, with final admission count
+and a pure immutable reservation book. Manager output is validated completely before any proposal can reach the
+broker. Pending lifecycle events and account-action/accrual boundaries update this state on the replay owner, with
+retained mark clocks. Optional detailed evidence controls do not disable the accounting rules.
+
+Core and research composites expose their individual leaves through `RiskManager.components()`, preserving order,
+implementation identity and per-manager traces. Managed risk receives a typed detached account snapshot and run count
+through the closed JSON contract. See [policy and changed outcomes](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+Paper injects its recovered scoped history into the same cycle. Full reservation/account reflection integration is
+still a separate paper boundary: a successful startup snapshot alone cannot authorize continuing from stale state.

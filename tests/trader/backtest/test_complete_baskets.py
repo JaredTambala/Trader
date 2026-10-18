@@ -87,8 +87,14 @@ def test_one_bad_leg_or_actual_price_violation_rejects_whole_basket(tmp_path,fai
         account=Portfolio.from_event_store(store)
         assert account.cash_balance==1000 and not account.positions
         assert store.connection().execute('SELECT COUNT(*) FROM fill_events').fetchone()[0]==0
-        rows=store.connection().execute("SELECT evidence FROM rebalance_executions WHERE outcome='rejected'").fetchall()
-        assert rows and json.loads(rows[0][0])['reason']==reason
+        if failure in {'risk_reject', 'risk_resize'}:
+            # Accepted cutover: refuse the whole proposal before broker submission.
+            assert store.connection().execute("SELECT COUNT(*) FROM order_events WHERE status='submitted'").fetchone()[0] == 0
+            rows = store.connection().execute("SELECT rejection_reason FROM order_events WHERE status='rejected'").fetchall()
+            assert rows and all(row[0] == 'basket_rejected' for row in rows)
+        else:
+            rows=store.connection().execute("SELECT evidence FROM rebalance_executions WHERE outcome='rejected'").fetchall()
+            assert rows and json.loads(rows[0][0])['reason']==reason
     finally:
         store.close()
 

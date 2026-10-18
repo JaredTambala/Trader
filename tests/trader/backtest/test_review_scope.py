@@ -42,6 +42,7 @@ def _scope(
     bars: dict[str, list[Bar]] | None = None,
     cash: float = 10_000,
     assumptions: BacktestAssumptions | None = None,
+    reservation_policy=None,
 ) -> object:
     return build_backtest_review_scope(
         asset_class="stock",
@@ -53,6 +54,7 @@ def _scope(
         initial_cash=cash,
         initial_positions=[Position("AAPL", 2, 99), Position("MSFT", 1, None)],
         assumptions=assumptions or BacktestAssumptions(),
+        reservation_policy=reservation_policy,
     )
 
 
@@ -118,3 +120,11 @@ def test_unknown_data_policy_fails_at_the_boundary() -> None:
     """Unsupported clock policy values cannot enter the deterministic runner."""
     with pytest.raises(ValueError, match="unsupported backtest data policy"):
         build_backtest_assumptions({"data": {"performance_clock": "timeframe"}})
+
+
+def test_admission_policy_changes_comparison_scope_without_changing_market_data():
+    """Funded and unconstrained results cannot silently share one economic comparison cohort."""
+    funded = _scope(reservation_policy={"capital": "funded", "allow_unborrowed_shorts": False})
+    research = _scope(reservation_policy={"capital": "unconstrained", "allow_unborrowed_shorts": True})
+    assert funded.data_scope_id == research.data_scope_id
+    assert funded.scope_fingerprint != research.scope_fingerprint

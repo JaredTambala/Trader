@@ -1231,3 +1231,11 @@ SDK failure projection; protocol stdout stays JSON-RPC-only. Embedded hosts must
 with `configure_sdk_logging` if they want the same suppression of SDK raw text. No agent authority is expanded.
 Verification: `tests/trader_mcp/observability/test_dispatch_diagnostics.py` and
 `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`.
+
+### Backtest admission comparison identity
+
+Core-produced backtest review scopes include `reservation_policy`: capital mode, credit limit, gross ceiling,
+conditional stock-loan policy and explicit unborrowed-short research convention. These fields contribute to the
+producer's comparison fingerprint. MCP transports this producer-owned evidence; it must not erase the policy or
+infer funded safety from unconstrained research results. Individual order admission evidence links compact proposal
+identity/ordinal/count and final reservation bounds; it does not grant tools paper or live execution authority.

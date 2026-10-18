@@ -5,7 +5,7 @@ from __future__ import annotations
 from trader.operational import operational_event
 
 from datetime import datetime
-from typing import Mapping, Sequence
+from typing import Sequence
 
 from ..config import Config
 from ..event_store import EventStore
@@ -15,31 +15,7 @@ from .market_data import (
     _market_data_event_table_name,
     _row_to_market_event,
 )
-from .order_state import _dedupe_latest_order_event_rows, _latest_order_events_query
 from .readiness import _normalize_timestamp
-
-
-def _load_latest_order_events(event_store: EventStore) -> Sequence[Mapping[str, object]]:
-    """Load the latest local order state for risk-context open-order checks."""
-    connection = getattr(event_store, "connection", lambda: None)()
-    if connection is None:
-        return []
-    query = _latest_order_events_query()
-    try:
-        if hasattr(connection, "cursor"):
-            with connection.cursor() as cursor:
-                cursor.execute(query)
-                rows = cursor.fetchall()
-        else:
-            rows = connection.execute(query).fetchall()
-    except Exception:
-        operational_event(
-            'trader.cycle.state.risk_context_order_query_failed',
-            'Risk context order query failed',
-            level='WARNING',
-        )
-        return []
-    return _dedupe_latest_order_event_rows(rows or [])
 
 
 def _load_recent_market_data(

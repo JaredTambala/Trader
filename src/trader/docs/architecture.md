@@ -643,6 +643,9 @@ incomplete status plus the durable stream prefix in one statement. See [backtest
 commitments. `models` defines normalized host inputs and explicit policies, `capacity` assesses cash/exposure/quantity
 and conditional short constraints, and `state` returns immutable admission/lifecycle/revaluation transitions. It reuses
 existing portfolio fill arithmetic and short-policy evidence. It has no I/O or authority to submit orders.
-`risk.history` remains the distinct bounded manager-history owner. A future coordinator will serialize publication of
-both views and evidence; the book's prior immutable value supports rollback on failed admission. No runtime fallback,
+`risk.history` remains the distinct bounded manager-history owner. `cycle.admission.AccountAdmissionState` serializes
+publication of the book and the host admission count; `cycle.proposals` owns complete decision gathering, authority
+checks and strict ordered manager results. A run-owned lifecycle adapter mirrors actual fills and coordinates history/
+reservation rollback with evidence admission. It never applies those fills twice to the execution portfolio. The book's
+prior immutable value supports rollback on failed admission. No runtime fallback,
 dual write or compatibility path is introduced. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions).

@@ -371,3 +371,21 @@ The [runtime narrative](experiments.md#runtime-research-narrative) describes eve
 Managed Python workers inherit that sink and emit the [worker runtime narrative](experiments.md#managed-worker-runtime-narrative).
 INFO covers lifecycle, bounded waiting and terminal causes; DEBUG adds individual initialize/decide/risk calls.
 No new setting, subprocess stdout consumer or logging backend is required.
+
+### Custom risk admission facts
+
+Custom Python risk managers receive `RiskContext.account`, an immutable `RiskAccountSnapshot`, and
+`RiskContext.admitted_count`, the host's final admission count in this session. Positions are actual holdings;
+`open_orders` includes prior fully approved commitments. Use these facts instead of private symbol-reservation
+sets or assumed per-call run counts. A manager returns exactly one approved or rejected outcome per input and may
+only reduce positive quantity or add a rejection reason; every other order field and identity must remain unchanged.
+The host checks this after managed-worker return. Research wrapper evidence retains individual implementation IDs.
+
+The account `authority` distinguishes `reserved_account` replay commitments from `scoped_history` paper facts.
+The latter does not claim complete broker-reflection or funded-reservation coverage. The actual isolated-worker
+contract check is `tests/trader_research/experiments/test_managed_risk_history_linux.py`.
+
+Funded policy selection is currently exposed by the public Python `BacktestRunner` / `ResolvedBacktest` composition
+path, illustrated by `examples/funded_admission.py`. The existing research specification service does not yet expose
+that policy as a specification input; its default remains explicitly labelled unconstrained research. Result transport
+preserves the producer's actual policy and scope fingerprint rather than implying that every managed experiment is funded.

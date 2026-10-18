@@ -40,6 +40,8 @@ from ..control import ControlState
 from ..risk.history import HistoryLimits, RiskHistory
 from ..risk.history.serialization import requirement_payload
 from ..cycle.risk_history import RiskHistoryEventStore
+from ..cycle.admission import AccountAdmissionState
+from ..portfolio.reservations import ReservationPolicy
 from ..strategy_metadata import resolve_strategy_info
 from ..market_data.queries.runtime import load_bar_window
 from .data import (
@@ -134,6 +136,7 @@ class BacktestRunner:
         rebalance_execution_policy: str = "independent_legs",
         short_borrow_policy: ShortBorrowPolicy | None = None,
         risk_history_limits: HistoryLimits = HistoryLimits(),
+        reservation_policy: ReservationPolicy | None = None,
         control: ControlState | None = None,
     ) -> None:
         """Configure a reproducible backtest run.
@@ -162,6 +165,8 @@ class BacktestRunner:
             short_borrow_policy: Explicit conditional borrowing, collateral and fee assumptions.
             control: Optional replay-local host control; global paper authority is rejected.
             risk_history_limits: Explicit bounded terminal/active risk-state capacity for this run.
+            reservation_policy: Independent funded/credit/borrow constraints. Omission explicitly
+                labels unconstrained research; existing financed/complete-book execution guards remain active.
 
         Raises:
             ValueError: If strategy or risk manager dependencies are missing.
@@ -169,6 +174,9 @@ class BacktestRunner:
         if control is not None and not control.replay:
             raise ValueError("Backtests require replay-local control authority")
         self._control = control
+        if reservation_policy is not None and not isinstance(reservation_policy, ReservationPolicy):
+            raise ValueError("reservation_policy must be an explicit ReservationPolicy")
+        self._reservation_policy = reservation_policy or ReservationPolicy(capital="unconstrained", allow_unborrowed_shorts=True)
         self._risk_history_limits = risk_history_limits
         self._spec = spec
         self._symbols = _normalize_backtest_symbols(symbols, config_symbols=config.market_data_symbols)
@@ -255,6 +263,13 @@ class BacktestRunner:
             asset_class=self._asset_class,
             timeframe=spec.timeframe,
         )
+
+    def _reservation_policy_payload(self) -> dict[str, object]:
+        policy = self._reservation_policy
+        return {"capital": policy.capital, "credit_limit": policy.credit_limit,
+                "max_gross_notional": policy.max_gross_notional,
+                "allow_unborrowed_shorts": policy.allow_unborrowed_shorts,
+                "short_borrow": policy.short_borrow.to_dict() if policy.short_borrow else None}
 
     def _evidence_coverage(self, *, replayed: bool) -> BacktestEvidenceCoverage:
         """Describe which optional event streams were enabled for this run."""
@@ -376,6 +391,7 @@ class BacktestRunner:
                     terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
                     rebalance_execution_policy=self._rebalance_execution_policy,
                     short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
+                    reservation_policy=self._reservation_policy_payload(),
                     asset_class=self._asset_class,
                     symbols=self._symbols,
                     timeframe=self._spec.timeframe,
@@ -468,6 +484,7 @@ class BacktestRunner:
                     terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
                     rebalance_execution_policy=self._rebalance_execution_policy,
                     short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
+                    reservation_policy=self._reservation_policy_payload(),
                     asset_class=self._asset_class,
                     symbols=self._symbols,
                     timeframe=self._spec.timeframe,
@@ -499,6 +516,8 @@ class BacktestRunner:
              allow_price_carry_forward=self._assumptions.data.allow_price_carry_forward,
              latest_prior_max_age_seconds=self._assumptions.data.latest_prior_max_age_seconds,
              decision_clock=self._assumptions.data.decision_clock, performance_clock=self._assumptions.data.performance_clock)
+        admission_prices = _PriceState(bars_by_symbol,
+                                      allow_price_carry_forward=self._assumptions.data.allow_price_carry_forward)
         strategy = self._strategy
         risk_manager = self._risk_manager
         control = self._control or ControlState(replay=True)
@@ -534,6 +553,16 @@ class BacktestRunner:
             bars_by_symbol=bars_by_symbol,
         )
         portfolio = _build_initial_portfolio(seeded_positions, cash_balance=self._initial_cash)
+        admission_state = AccountAdmissionState.start(portfolio=portfolio, run_id=run_id,
+            timestamp=self._spec.start, policy=self._reservation_policy,
+            active_capacity=self._risk_history_limits.active_capacity,
+            terminal_capacity=self._risk_history_limits.terminal_capacity,
+            slippage_bps=self._assumptions.slippage.bps, fee_fixed=self._assumptions.fees.fixed_per_order,
+            fee_bps=self._assumptions.fees.bps, fee_minimum=self._assumptions.fees.minimum_fee,
+            complete_basket=self._rebalance_execution_policy == "complete_basket")
+        lifecycle_store.admission_state = admission_state
+        if pending_broker is not None:
+            pending_broker.admission_state = admission_state
         initial_prices = price_state.advance(self._spec.start) if self._terminal_position_policy else {}
         initial_nav = funded_nav(portfolio, initial_prices) if self._terminal_position_policy else None
         if self._short_borrow_policy is not None:
@@ -554,7 +583,7 @@ class BacktestRunner:
                    "stream_id": persistence.get("stream_id"),
                    "after_sequence": persistence.get("accepted_sequence")}
         self._run_snapshot = {**deepcopy(dict(self._config_snapshot or {})), "risk_history": history_metadata,
-                              "evidence_binding": binding}
+                              "evidence_binding": binding, "account_admission": admission_state.provenance()}
         replay_store.record_run_session_start(
             run_id=run_id,
             run_type="backtest",
@@ -577,6 +606,7 @@ class BacktestRunner:
             terminal_position_policy=self._terminal_position_policy.to_dict() if self._terminal_position_policy else None,
             rebalance_execution_policy=self._rebalance_execution_policy,
             short_borrow_policy=self._short_borrow_policy.to_dict() if self._short_borrow_policy else None,
+            reservation_policy=self._reservation_policy_payload(),
             asset_class=self._asset_class,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
@@ -684,6 +714,9 @@ class BacktestRunner:
                         mapping = dict(action_replay.policy.security_symbols)
                         pending_broker.cancel(ts, portfolio, reason="corporate_action_discontinuity",
                             symbols={mapping[action.security_id] for action in applied})
+                known_prices = admission_prices.advance(ts)
+                admission_state.prepare(portfolio, known_prices, ts,
+                    mark_times={symbol: mark[0] for symbol, mark in admission_prices.marks.items()})
                 filled = False
                 if pending_broker is not None:
                     filled = pending_broker.advance(ts, portfolio)
@@ -704,6 +737,7 @@ class BacktestRunner:
                         run_type="backtest",
                         recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                         risk_history=history,
+                        admission_state=admission_state,
                         control=control,
                     )
                     count += 1
@@ -733,6 +767,7 @@ class BacktestRunner:
                             run_type="backtest",
                             recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                             risk_history=history,
+                            admission_state=admission_state,
                             control=control,
                         )
                         count += 1

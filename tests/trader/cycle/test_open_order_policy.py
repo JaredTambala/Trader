@@ -9,7 +9,6 @@ Non-goals: Broker submission, persistence recovery, and live market-data behavio
 
 from datetime import datetime, timedelta, timezone
 
-import trader.cycle.state as cycle_state
 from trader.control import ControlState
 from time import monotonic
 from trader.config import Config
@@ -18,6 +17,7 @@ from trader.event_store import NoOpEventStore
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.risk import RiskContext, RiskManager
+from trader.risk.history import RiskHistory, OrderHistoryUpdate
 from trader.strategies import Strategy
 
 
@@ -50,16 +50,17 @@ def _config() -> Config:
     return Config(mode='once', strategy_type='buy-once', strategy_id='buy-once', strategy_timeframe='1Min', sma_short_window=2, sma_long_window=3, db_path='', event_store='noop', market_data_source='noop', market_data_asset_class='stocks', market_data_stock_feed='iex', market_data_symbols=('AAPL',), market_data_max_age_seconds=60, alpaca_api_key='', alpaca_secret_key='', alpaca_data_base_url='https://data.alpaca.markets', alpaca_base_url='https://paper-api.alpaca.markets', pg_dsn='', pg_host='', pg_port=5432, pg_db='', pg_user='', pg_password='', buffered_event_store=False, buffer_flush_interval_ms=250, buffer_max_batch_size=500, buffer_max_queue_size=10000, buffer_block_on_full=True, log_signal_events=True, log_indicator_events=True, log_order_events=True, log_fill_events=True, log_position_snapshots=True, broker_type='noop')
 
 
-def test_run_cycle_does_not_apply_hidden_open_buy_order_guard(monkeypatch) -> None:
+def test_run_cycle_does_not_apply_hidden_open_buy_order_guard() -> None:
     """Allow strategy orders through the cycle without an undocumented open-order veto."""
     store = RecordingEventStore()
     decision_ts = datetime.now(timezone.utc)
     market_data = StaticMarketDataSource([StockBarEvent(symbol='AAPL', timeframe='1Min', ts=decision_ts - timedelta(minutes=1), ingested_at=decision_ts, open=100.0, high=101.0, low=99.0, close=100.5, volume=10.0, trade_count=None, vwap=None, source='test')])
-    existing_open_order = {'client_order_id': 'existing_open_buy', 'run_id': 'run_existing', 'cycle_id': 'cycle_existing', 'symbol': 'AAPL', 'side': 'buy', 'qty': 1.0, 'order_type': 'market', 'status': 'submitted', 'broker_order_id': None, 'created_at': decision_ts}
-    monkeypatch.setattr(cycle_state, '_load_latest_order_events', lambda event_store: [existing_open_order])
+    history = RiskHistory(account_id="account", run_id="session", inception=decision_ts)
+    history.apply(OrderHistoryUpdate("account", "session", 1, "existing", decision_ts, "existing_open_buy",
+        "buy-once", "AAPL", "buy", 1, 0, "submitted"))
     control = ControlState()
     control.observe(False, observed_at=monotonic())
-    result = run_cycle(control=control, event_store=store, strategy=BuyOnceStrategy(), risk_manager=AcceptAllRiskManager(), market_data_source=market_data, config=_config(), decision_ts=decision_ts, ingest_market_data=False, portfolio=Portfolio.empty(cash_balance=1000.0))
+    result = run_cycle(run_id="session", risk_history=history, control=control, event_store=store, strategy=BuyOnceStrategy(), risk_manager=AcceptAllRiskManager(), market_data_source=market_data, config=_config(), decision_ts=decision_ts, ingest_market_data=False, portfolio=Portfolio.empty(cash_balance=1000.0))
     assert result.status == 'success'
     order_statuses = [payload['status'] for event_type, payload in store.events if event_type == 'order_events']
     assert order_statuses == ['created', 'validated', 'submitted']

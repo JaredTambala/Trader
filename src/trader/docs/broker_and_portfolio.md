@@ -352,7 +352,7 @@ broker wall-clock behavior outside a replay context.
 ## Reservation account arithmetic
 
 The pure [reservation book](strategy_and_risk.md#pure-account-reservation-transitions) separates actual holdings from
-commitments. It is available to host code but is not yet used by the execution loop. A 700 buy against 1000 cash leaves
+commitments. The replay execution loop owns it through `AccountAdmissionState`, alongside the actual execution portfolio. A 700 buy against 1000 cash leaves
 cash/holdings unchanged and reserves 700. A confirmed 200 fill leaves cash 800, holdings 200 and reserve 500: available
 cash is still 300. A cancellation request changes none of these amounts; confirmed cancellation releases the 500.
 Fees are additional, and all remaining fee budget stays reserved until charged or terminal acknowledgement.

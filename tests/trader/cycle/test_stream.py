@@ -162,13 +162,16 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
         for event in events:
             await event_queue.put(event)
         await event_queue.put(None)
-        await _generate_universe_snapshot_orders(
+        from trader.cycle.admission import AccountAdmissionState
+        account = Portfolio.empty(cash_balance=100_000.0)
+        task = asyncio.create_task(_generate_universe_snapshot_orders(
             runtime=CycleStreamRuntime(
                 control=ControlState(replay=True),
                 event_store=store,
                 strategy=strategy,
                 broker=_UnusedBroker(),
-                portfolio=Portfolio.empty(cash_balance=100_000.0),
+                portfolio=account,
+                admission_state=AccountAdmissionState.start(portfolio=account, run_id="run_1", timestamp=decision_ts),
                 run_id="run_1",
                 cycle_id="cycle_1",
                 max_age_seconds=300,
@@ -183,12 +186,11 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
             state=_build_cycle_stream_state(),
             event_queue=event_queue,
             order_queue=order_queue,
-        )
-        return [
-            await order_queue.get(),
-            await order_queue.get(),
-            await order_queue.get(),
-        ]
+        ))
+        proposal = await order_queue.get()
+        proposal.finished.set_result(None)
+        await task
+        return [*proposal.orders, await order_queue.get()]
 
     orders = asyncio.run(_run())
 

@@ -130,5 +130,4 @@ Paper submission and release-scale qualification remain separate work.
 
 
 `trader.portfolio.reservations` provides [pure account commitment transitions](docs/strategy_and_risk.md#pure-account-reservation-transitions)
-for funded/credit cash, fees, quantities, exposure and conditional short collateral. It is a host library primitive;
-cycle and paper integration remain separate. See the [executable usage example](docs/usage.md#reserve-account-capacity-without-filling-orders).
+for funded/credit cash, fees, quantities, exposure and conditional short collateral. The replay coordinator now [gathers complete proposals](docs/strategy_and_risk.md#gathered-strategy-admission-in-actual-replay), validates individual managers and applies these commitments across the run. Paper reservation/reconciliation qualification remains separate. See the [executable usage example](docs/usage.md#reserve-account-capacity-without-filling-orders).

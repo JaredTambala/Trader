@@ -1,6 +1,6 @@
 """Chronological pending-order execution over immutable recorded opens."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Callable, Iterable, Mapping, Sequence
 from uuid import uuid4
@@ -45,6 +45,7 @@ class PendingRecordedOpenBroker(Broker):
         if complete_baskets and not store.supports_admitted_events(("rebalance_plans", "rebalance_executions")):
             raise ValueError("Complete baskets require admitted plan and execution evidence")
         self.complete_baskets = complete_baskets
+        self.admission_state = None
         self._account_guard = account_guard
         self._pending: list[PendingOrder] = []
         self.warnings: list[str] = []
@@ -133,7 +134,14 @@ class PendingRecordedOpenBroker(Broker):
                 "price": response["fill_price"], "fee_amount": response["fee_amount"],
             },), price_lookup={str(order["symbol"]): float(response["fill_price"])})
             state = application.application.state
-            if check_account and self._account_guard is not None:
+            if check_account and self.admission_state is not None:
+                book = self.admission_state.book
+                remaining = tuple(row for row in book.active if row.order.client_order_id != order["client_order_id"])
+                assessed = replace(book, portfolio=state, prices={**book.prices, str(order["symbol"]): price},
+                                   active=remaining, as_of=timestamp, marked_at=book.marked_at)
+                if assessed.capacity.blockers:
+                    reason, state, response, price = assessed.capacity.blockers[0], prior_state, None, None
+            if response is not None and check_account and self._account_guard is not None:
                 admission_reason = self._account_guard(state, timestamp, {str(order["symbol"]): price})
                 if admission_reason is not None:
                     reason, state, response, price = admission_reason, prior_state, None, None

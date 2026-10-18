@@ -708,3 +708,17 @@ rerun that identity automatically. A deadline can leave a late commit uncertain:
 never infer rollback from the missing acknowledgment. No mid-run strategy resume or full release-scale performance
 qualification is implied. These boundaries are exercised by `tests/trader/backtest/test_completion_postgres.py` and
 `tests/cross_package/workflows/test_python_research_journey_postgres.py`.
+
+## Gathered admission policy
+
+`reservation_policy` on `BacktestRunner` and `ResolvedBacktest` selects the explicit independent-order capacity
+contract. The default preserves the historical unconstrained cash/unborrowed-short research convention and names it
+in evidence. Supplying funded, finite-credit or conditional-short policy never falls back to that convention on
+failure. Policy values contribute to `BacktestReviewScope.scope_fingerprint`; economically different admission
+assumptions therefore cannot masquerade as the same comparison scope.
+
+Every decision gathers completely before risk. Final approvals reserve against earlier approvals, while manager
+positions remain immutable actual holdings. Required computation or malformed manager output submits no prefix.
+Actual delayed fill prices are checked again, including whole complete-basket final accounts. Existing financed,
+conditional-short and mandate checks remain in force. See [the executable tutorial](tutorial.md#run-a-cash-constrained-strategy-decision)
+and [the canonical contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).

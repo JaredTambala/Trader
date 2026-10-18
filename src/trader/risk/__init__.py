@@ -1,6 +1,6 @@
 """Risk-management contracts and composition for order validation."""
 
-from .context import RiskContext
+from .context import RiskAccountSnapshot, RiskContext
 from .evidence import (
     RiskComposition,
     RiskDecisionTrace,
@@ -13,6 +13,7 @@ from .pipeline import RiskPipeline, evaluate_risk_pipeline
 
 __all__ = [
     "RiskContext",
+    "RiskAccountSnapshot",
     "RiskComposition",
     "RiskDecisionTrace",
     "RiskManagerDescriptor",

@@ -23,9 +23,9 @@ from tests.trader.backtest.test_risk_history_replay import _AfterFirstFill, _run
 from tests.trader.cycle.test_risk_history import NOW, _event, _history
 from tests.trader.portfolio.test_corporate_actions_postgres import action_store as action_store
 from trader.backtest import RecordedOpenPolicy
-from trader.cycle.risk import _build_cycle_risk_context, _evaluate_cycle_order_risk
+from trader.cycle.risk import _evaluate_cycle_order_risk
+from trader.risk import RiskContext
 from trader.cycle.risk_history import active_order_mappings
-from trader.cycle.state import _load_latest_order_events
 from trader.risk.history import HistoryRequirement
 from trader_standard.risk import NoOpRiskManager
 
@@ -67,9 +67,9 @@ def test_history_size_independence(action_store):
 
     def evaluate():
         view = history.view(decision_ts=timestamp)
-        context = _build_cycle_risk_context(positions={}, open_orders=active_order_mappings(view),
-            latest_prices={"A": (timestamp, 100)}, order=order, run_id="run", cycle_id="cycle",
-            halted=False, fallback_ts=timestamp, history=view)
+        context = RiskContext(positions={}, open_orders=active_order_mappings(view),
+            price_lookup={"A": 100}, run_id="run", cycle_id="cycle",
+            halted=False, decision_ts=timestamp, history=view)
         return _evaluate_cycle_order_risk(order=order, context=context, risk_manager=manager)
 
     samples, old_samples, blocks, memory = defaultdict(list), {}, [], {}
@@ -84,7 +84,11 @@ def test_history_size_independence(action_store):
             old_samples[size] = []
             for _ in range(3):
                 start = perf_counter_ns()
-                assert len(_load_latest_order_events(store)) == size
+                # Retained historical SQL comparator only; the production fallback was removed.
+                rows = store.connection().execute("SELECT client_order_id, run_id, cycle_id, symbol, side, qty, "
+                    "order_type, status, broker_order_id, created_at FROM order_events "
+                    "ORDER BY created_at DESC, order_event_id DESC").fetchall()
+                assert len({row[0] for row in rows if row[0]}) == size
                 old_samples[size].append(perf_counter_ns() - start)
         for _ in range(500):
             evaluate()

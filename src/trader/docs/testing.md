@@ -183,17 +183,59 @@ budgets below. Run the full paired campaign when qualifying a substantive runtim
 expected cost first. The retained order workload alone takes about 17 minutes per sample on the measured host, so ten
 measured samples cost roughly 2.8 hours before warmup and other workloads.
 
-The proposed account-admission decision is checked with:
+The accepted account-admission decision and historical characterization are checked with:
 
 <!-- verified: integration:repository tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -->
 ```bash
 uv run pytest tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -q --tb=short
 ```
 
-These 34 checks characterize current code, verify the test-only funded-account decision table and preserve existing
-complete-basket behavior. They do not implement or qualify the proposed production policy. No PostgreSQL campaign,
-worker qualification or performance claim is appropriate for this documentation/test-only change. Notion records the
-decision's acceptance state and exact delivery checks; the technical proposal is in [strategy and risk](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+These checks retain the decision table and known complete-basket economics. Historical assertions are replaced with
+accepted outcomes at implementation cutover: downstream rejection releases tentative slots, quantities cannot increase,
+and incomplete required proposals never submit a prefix. Production gather/admission qualification is documented below;
+these policy examples alone do not establish PostgreSQL durability, managed-worker transport or performance gains.
+Notion records delivery state; the canonical contract is in [strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+### Gathered admission qualification
+
+The retained evidence under `artifacts/qualification/gathered_admission/` compares the actual production baseline
+`85db5db` with gathered admission. `baseline.json` and `candidate.json` include imported source roots, complete Python
+source SHA-256 manifests and the identical harness hash. `comparison.json` records exact equality for `per_symbol` and
+`universe_snapshot`, each with immediate and delayed execution. The comparator retains cash/positions, realized P&L,
+fees, slippage, equity curves, trades, strategy performance and semantic order/fill/individual-manager rows. It excludes
+wall-clock timing and the deliberately added policy/admission metadata. This is bounded economic equivalence, not a
+performance result. Known-answer financed, short, complete-basket and account-oracle tests remain required separately.
+
+Funded competition, complete-basket rejection before submission, release after downstream rejection, session order
+counts and invalid/stale callback rejection are intentional accepted outcome changes; they are not claimed as old
+behavior parity. The public funded example holds a commitment across an intervening decision and verifies actual open
+price gaps before changing the account. Real PostgreSQL tests reopen manager/proposal evidence and trace zero replay
+order-history reads. A real Linux/Bubblewrap worker imports the current worktree runtime and receives the immutable
+typed account and admitted-count contract. Full public specification policy selection remains tracked by
+[TRD-553](https://app.notion.com/p/3fde5fade83181318262c53977e224cf); this tranche exposes funded selection through the
+Python runner and preserves the labelled unconstrained default for managed specification execution.
+
+These commands were run from the admission worktree; the baseline checkout's production source was independently
+hashed against `85db5db`. Use the corresponding checkout locations when reproducing the paired comparison.
+
+<!-- verified: integration:repository tests/trader/backtest/test_funded_replay_admission.py -->
+```bash
+PYTHONPATH=/home/jared/.codex/worktrees/python-transport-profile/Trader/src:/home/jared/.codex/worktrees/python-transport-profile/Trader .venv/bin/python tests/trader/backtest/admission_parity.py artifacts/qualification/gathered_admission/baseline.json
+PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/trader/backtest/admission_parity.py artifacts/qualification/gathered_admission/candidate.json
+PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/trader/backtest/admission_parity.py --compare artifacts/qualification/gathered_admission/baseline.json artifacts/qualification/gathered_admission/candidate.json artifacts/qualification/gathered_admission/comparison.json
+uv run --no-sync pytest tests/trader/cycle tests/trader_standard/risk tests/trader/backtest tests/trader/portfolio tests/trader_research/experiments/test_risk_admission_attribution.py -m 'not postgres' -q -o addopts='' --tb=short
+uv run --no-sync pytest tests/trader_research/experiments/test_managed_risk_history_linux.py -q -o addopts='' --tb=short
+```
+
+<!-- verified: integration:postgres tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_risk_history_postgres.py -->
+```bash
+uv run --no-sync pytest tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_risk_history_postgres.py -k 'not history_size_independence' -q -o addopts='' --tb=short
+```
+
+Recorded results (2026-10-19): 472 core/cycle/backtest/portfolio/research-attribution tests passed (51 PostgreSQL cases deselected); 4 managed history/account tests passed; 5 real PostgreSQL cases passed (one large measurement deselected); 7 research completion/diagnostic tests passed; and all 45 required documentation checks passed. Touched Python passed Ruff and the final diff passed whitespace checks. The isolated environment was prepared with `uv sync --frozen --group docs --extra full`.
+
+The large historical-size benchmark is intentionally excluded: this tranche changes admission correctness and does not
+claim new throughput gains. Existing useful structured logs and their diagnostics checks remain in the regression suite.
 
 ### Controlled campaign
 

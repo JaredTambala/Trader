@@ -54,8 +54,8 @@ A single cycle performs:
    - If ingestion yields no new events, the cycle loads the latest bars from the event store.
    - For streamer/backfill workflows, set `market_data.source: noop` and rely on the event store lookup.
 6) Skip trading if market data is missing, incomplete or stale.
-7) Generate signals (Strategy).
-8) Validate signals (RiskManager).
+7) Gather the complete strategy decision against detached actual account/version inputs.
+8) Validate every manager output, recheck account/control authority, and reserve final commitments in proposal order.
 9) Submit orders (Broker).
 10) Persist a portfolio snapshot or refresh broker-backed portfolio state after confirmed fills.
 11) Record `run_events` cycle finish (`status=success|failed|halted`).
@@ -468,20 +468,33 @@ path. A writer failure stops the attempt, while bounded capacity can pause admis
 return still wait for confirmed persistence. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).
 
 
-## Reservation transition boundary
+## Gathered admission and reservation lifecycle
 
-`portfolio.reservations.ReservationBook` now supplies pure, immutable account commitment transitions. It is not yet
-connected to the cycle described above. The gathered-decision coordinator must freeze account/version inputs, validate
-manager output in configured order, reserve final proposals in strategy priority, check fresh control before submission,
-and publish lifecycle/evidence updates coherently. It must discard stale proposals without rerunning stateful strategy
-code. Its implementation and full runtime qualification remain separate tasks.
+`run_cycle(..., admission_state=...)` receives a session-owned `AccountAdmissionState`. `BacktestRunner` creates one
+for the whole replay, retaining explicit policy/cost provenance and the policy in comparison identity. Both decision
+scopes consume all required strategy outputs before risk evaluation. Order evidence is published only after every
+manager result passes identity/cardinality/reduction validation; invalid later output cannot submit an earlier prefix.
 
-The primitive distinguishes `cancel_requested` and uncertain `error` from confirmed terminal acknowledgements. Existing
-paper status mapping/recovery must be adapted and qualified before it may supply those acknowledgements; in particular,
-a provider's `pending_cancel` must not release reservations. No broker mapping was changed in this pure-state tranche.
-Local complete-basket reservation admission promises neither simultaneous external fills nor paper recovery.
+The host snapshots actual cash/holdings and account/control versions, applies individual managers in composition
+order, and reserves each fully approved commitment before considering the next proposal. A state change during
+computation rejects the whole stale proposal without an automatic callback retry. Complete-basket risk edits reject
+all local legs before submission; actual-open complete-account qualification remains in the pending broker.
 
-Returned admission reasons and version/cumulative facts are available for the coordinator's structured logs and event
-records. The primitive has no logging side effects; existing useful cycle, risk, order and persistence logs are unchanged.
-The [canonical contract](strategy_and_risk.md#pure-account-reservation-transitions) documents bounds, duplicate handling,
-policy selection and the remaining integration boundary.
+The replay lifecycle observer mirrors confirmed fills once, outside optional logging filters, and restores prior
+reservation/history values when evidence admission fails. Pending sells supply no spendable cash. Confirmed terminal
+acknowledgements release outstanding amounts; error/cancel requests retain obligations. Known simulated price and cost
+bounds are rechecked at recorded-open execution. The executable funded tutorial and exact semantics are in
+[strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+Existing strategy/risk/order/fill diagnostics are preserved. `risk.basket_rejected` adds an explicit pre-submission
+complete-basket outcome. Created intent evidence is not a committed account obligation. Broker paper lifecycle,
+provider pending-cancel mapping, durable intent and account-reflection handling still require their own qualification;
+no simultaneous external-fill guarantee is introduced.
+
+External Alpaca cycles require explicitly recovered, account-scoped `RiskHistory`; direct calls without it fail
+closed with an instruction to use `TraderService` recovery. The service shares `SessionAdmissionCounter` through
+`run_cycle(admission_counter=...)`, preserving final admissions across cycles and recovery refreshes. Scoped paper
+history uses current host observation time, never an older market bar timestamp; the strategy retains its original
+market decision time. `RiskAccountSnapshot.authority="scoped_history"` explicitly limits this seam: full paper
+reservation ownership, broker reflection and pending-order recovery remain separate work. Replay uses
+`authority="reserved_account"` and its deterministic historical clock.

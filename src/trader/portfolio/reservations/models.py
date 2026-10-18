@@ -39,6 +39,7 @@ class ReservationPolicy:
         capital: Funded cash, finite credit, or explicitly unconstrained research.
         credit_limit: Additional cash capacity, only with the credit policy.
         max_gross_notional: Optional absolute marked gross ceiling, in cash units.
+        allow_unborrowed_shorts: Explicit research-only short convention; requires unconstrained cash.
         short_borrow: Existing conditional cash-collateral/borrow policy, or no shorts.
             Unfilled sales never contribute spendable proceeds, in any mode.
     """
@@ -47,8 +48,12 @@ class ReservationPolicy:
     credit_limit: float = 0
     max_gross_notional: float | None = None
     short_borrow: ShortBorrowPolicy | None = None
+    allow_unborrowed_shorts: bool = False
 
     def __post_init__(self) -> None:
+        if type(self.allow_unborrowed_shorts) is not bool or (self.allow_unborrowed_shorts
+                and (self.capital != "unconstrained" or self.short_borrow is not None)):
+            raise ReservationError("Unborrowed shorts require explicitly unconstrained research")
         number(self.credit_limit, "credit_limit")
         if self.capital not in {"funded", "credit", "unconstrained"}:
             raise ReservationError("Unknown reservation capital policy")

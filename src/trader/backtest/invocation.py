@@ -15,6 +15,7 @@ from trader.config import Config
 from trader.event_store import EventStore
 from trader.market_data.equity.snapshots import EquitySnapshot
 from trader.portfolio import EquityAccountActions, Position
+from trader.portfolio.reservations import ReservationPolicy
 from trader.portfolio.financing import CashFinancingPolicy, ShortBorrowPolicy
 from trader.risk import RiskManager
 from trader.strategies import Strategy
@@ -54,6 +55,7 @@ class ResolvedBacktest:
     terminal_position_policy: TerminalPositionPolicy | None = None
     rebalance_execution_policy: str = 'independent_legs'
     short_borrow_policy: ShortBorrowPolicy | None = None
+    reservation_policy: ReservationPolicy | None = None
 
 
 class BacktestExecutionInterrupted(RuntimeError):
@@ -84,6 +86,7 @@ def execute_resolved_backtest(
         execution_policy=request.execution_policy, cash_financing=request.cash_financing,
         terminal_position_policy=request.terminal_position_policy,
         rebalance_execution_policy=request.rebalance_execution_policy, short_borrow_policy=request.short_borrow_policy,
+        reservation_policy=request.reservation_policy,
     )
     try:
         return runner.run(progress_callback=progress_callback, log_cycle_details=log_cycle_details,

@@ -44,6 +44,8 @@ def assess_capacity(*, portfolio: PortfolioState, prices: Mapping[str, float], m
         gross_parts.append(max(abs(qty) * mark, max(0, qty + buy_qty) * long_bound, max_short * short_bound))
         if max_short:
             short_policy = policy.short_borrow
+            if short_policy is None and policy.allow_unborrowed_shorts:
+                continue
             if short_policy is None:
                 blockers.append("shorts_not_permitted:" + symbol)
                 continue

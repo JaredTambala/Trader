@@ -68,12 +68,57 @@ RESEARCH_GET_BACKTEST_RESULTS = "research_get_backtest_results"
 RESEARCH_COMPARE_BACKTEST_RESULTS = "research_compare_backtest_results"
 
 
+class RecordedRiskManager(RiskManager):
+    """Attribute one implementation while retaining research's bounded telemetry."""
+
+    def __init__(self, manager, implementation_id, index, decisions, *, attribution_id=None):
+        self.manager, self.implementation_id = manager, implementation_id
+        self.index, self.decisions = index, decisions
+        self.attribution_id = attribution_id or implementation_id
+
+    def history_requirements(self):
+        """Expose the child's declared bounded history."""
+        return self.manager.history_requirements()
+
+    def risk_descriptor(self):
+        """Preserve child type/parameters with its admitted implementation identity."""
+        return {**self.manager.risk_descriptor(), "manager_id": self.attribution_id}
+
+    def validate(self, orders, context):
+        """Return approved outcomes from the same recorded evaluation."""
+        return self.evaluate(orders, context)[0]
+
+    def evaluate(self, orders, context):
+        """Record each individual manager rather than hiding it behind a pipeline."""
+        orders = tuple(orders)
+        approved, rejected = self.manager.evaluate(orders, context)
+        approved, rejected = tuple(approved), tuple(rejected)
+        self.decisions.append({"manager_index": self.index, "implementation_version_id": self.implementation_id,
+            "manager_class": self.manager.__class__.__name__, "run_id": context.run_id,
+            "cycle_id": context.cycle_id, "decision_ts": context.decision_ts.isoformat(),
+            "input_count": len(orders), "approved_count": len(approved), "rejected_count": len(rejected),
+            "rejected_orders": [_order_evidence(order) for order in rejected]})
+        return approved, rejected
+
+
 class RecordingRiskPipeline(RiskManager):
     """Research-only ordered risk pipeline with bounded decision evidence."""
 
     def __init__(self, managers: Sequence[tuple[str, RiskManager]]) -> None:
         self._managers = tuple(managers)
         self._decisions: list[dict[str, Any]] = []
+        components = []
+        for identity, manager in self._managers:
+            leaves = manager.components()
+            for position, leaf in enumerate(leaves):
+                attribution = identity if len(leaves) == 1 else f"{identity}:component:{position}"
+                components.append(RecordedRiskManager(leaf, identity, len(components), self._decisions,
+                                                      attribution_id=attribution))
+        self._components = tuple(components)
+
+    def components(self) -> tuple[RiskManager, ...]:
+        """Expose leaves to the host's ordered validation and durable evidence boundary."""
+        return self._components
 
     def close(self) -> None:
         """Release managed child workers while retaining the host decision evidence."""
@@ -110,26 +155,10 @@ class RecordingRiskPipeline(RiskManager):
         """
         approved: Sequence[Mapping[str, object]] = tuple(orders)
         rejected_all: list[Mapping[str, object]] = []
-        for index, (implementation_id, manager) in enumerate(self._managers):
-            input_count = len(approved)
+        for manager in self.components():
             next_approved, rejected = manager.evaluate(approved, context.for_history(manager.history_requirements()))
             approved = tuple(next_approved)
-            rejected_tuple = tuple(rejected)
-            rejected_all.extend(rejected_tuple)
-            self._decisions.append(
-                {
-                    "manager_index": index,
-                    "implementation_version_id": implementation_id,
-                    "manager_class": manager.__class__.__name__,
-                    "run_id": context.run_id,
-                    "cycle_id": context.cycle_id,
-                    "decision_ts": context.decision_ts.isoformat(),
-                    "input_count": input_count,
-                    "approved_count": len(approved),
-                    "rejected_count": len(rejected_tuple),
-                    "rejected_orders": [_order_evidence(order) for order in rejected_tuple],
-                }
-            )
+            rejected_all.extend(rejected)
             if not approved:
                 break
         return approved, tuple(rejected_all)

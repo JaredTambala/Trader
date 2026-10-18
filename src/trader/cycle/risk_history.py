@@ -1,4 +1,4 @@
-"""Replay lifecycle adapter updating bounded risk state before dependent decisions."""
+"""Lifecycle adapter updating bounded replay or recovered paper risk state."""
 
 from contextlib import contextmanager
 from dataclasses import replace
@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Mapping, Sequence
 
 from trader.event_store import EventStore
+from .admission import AccountAdmissionState
 from trader.risk.history import OrderHistoryUpdate, RiskHistory, RiskHistoryView
 from trader.risk.history.models import TERMINAL_STATUSES, utc
 
@@ -16,10 +17,13 @@ class RiskHistoryEventStore(EventStore):
     The host supplies the economic clock independently of audit row offsets. The
     single most recent lifecycle record bridges a terminal row and its following
     fill when no manager retains terminal history. It is bounded scratch state,
-    not a second history or durable checkpoint. Paper recovery does not use this adapter.
+    not a second history or durable checkpoint. Paper uses an observation clock after
+    recovered history, independently of the strategy market timestamp.
     """
 
-    def __init__(self, inner: EventStore, history: RiskHistory, *, strategy_id: str, effective_at: datetime) -> None:
+    def __init__(self, inner: EventStore, history: RiskHistory, *, strategy_id: str, effective_at: datetime,
+                 admission_state: AccountAdmissionState | None = None) -> None:
+        self.admission_state = admission_state
         self._inner = inner
         self.history = history
         self.strategy_id = strategy_id
@@ -73,15 +77,25 @@ class RiskHistoryEventStore(EventStore):
 
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Validate working state before writing; restore it on a failed write."""
+        if event_type == "order_events" and payload.get("status") == "created":
+            # An unadmitted proposal is evidence, not an active account obligation.
+            self._inner.record_event(event_type, payload)
+            self._audit_times[str(payload["client_order_id"])] = payload["created_at"]
+            return
         update = self._update(event_type, payload)
         if update is None and event_type in {"order_events", "fill_events"}:
             return
+        account_checkpoint = self.admission_state.checkpoint() if self.admission_state else None
         checkpoint = self.history.checkpoint()
         try:
             if update is not None:
                 self.history.apply(update)
+            if self.admission_state is not None:
+                self.admission_state.observe(event_type, payload, self.effective_at)
             self._inner.record_event(event_type, payload)
         except BaseException:
+            if account_checkpoint is not None:
+                self.admission_state.restore(account_checkpoint)
             self.history.restore(checkpoint)
             raise
         if update is not None:
@@ -96,12 +110,15 @@ class RiskHistoryEventStore(EventStore):
     @contextmanager
     def transaction(self):
         """Roll back memory with the outermost durable transaction, including nested baskets."""
+        account_checkpoint = self.admission_state.checkpoint() if self.admission_state else None
         checkpoint = self.history.checkpoint()
         last_order, audit_times = self._last_order, self._audit_times.copy()
         try:
             with self._inner.transaction():
                 yield
         except BaseException:
+            if account_checkpoint is not None:
+                self.admission_state.restore(account_checkpoint)
             self.history.restore(checkpoint)
             self._last_order, self._audit_times = last_order, audit_times
             raise
@@ -127,12 +144,15 @@ class RiskHistoryEventStore(EventStore):
     @contextmanager
     def admit_transition(self):
         """Restore history if the complete transition cannot be admitted."""
+        account_checkpoint = self.admission_state.checkpoint() if self.admission_state else None
         checkpoint = self.history.checkpoint()
         last_order, audit_times = self._last_order, self._audit_times.copy()
         try:
             with self._inner.admit_transition():
                 yield
         except BaseException:
+            if account_checkpoint is not None:
+                self.admission_state.restore(account_checkpoint)
             self.history.restore(checkpoint)
             self._last_order, self._audit_times = last_order, audit_times
             raise

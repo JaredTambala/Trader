@@ -539,3 +539,25 @@ local admission. Supply explicit `ReservationPolicy` for credit, gross limits or
 supplies cash. Retain policy/bounds in provenance when embedding this primitive. See the
 [full state contract](strategy_and_risk.md#pure-account-reservation-transitions) for cancellation, reconciliation and
 bounded replay/duplicate behavior.
+
+## Select account admission explicitly
+
+`BacktestRunner(..., reservation_policy=ReservationPolicy(capital="funded"))` reserves known cash and fees for
+final approved orders before any order in that strategy decision reaches the broker. Pending sales cannot finance
+pending buys. `ReservationPolicy(capital="credit", credit_limit=500)` names a finite additional cash allowance;
+it does not supply interest or stock-loan assumptions. Cash-only unconstrained policy still prohibits unsupported
+shorts. Omitting the parameter selects the retained research convention, explicitly recorded as unconstrained cash
+with unborrowed shorts; existing financed and complete-basket execution guards remain active.
+
+The executable [funded admission example](../../../examples/funded_admission.py) takes a caller-owned event store
+and immutable five-minute snapshot, runs ordinary custom Python strategy code through delayed execution, and retains
+its capital policy in `runs.config_snapshot.account_admission` and `result.review_scope.reservation_policy`.
+Its documentation check is `tests/trader/backtest/test_funded_replay_admission.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.portfolio.reservations import ReservationPolicy
+>>> policy = ReservationPolicy(capital="funded")
+>>> (policy.capital, policy.credit_limit, policy.allow_unborrowed_shorts)
+('funded', 0, False)
+```

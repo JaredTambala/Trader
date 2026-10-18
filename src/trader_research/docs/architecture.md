@@ -546,7 +546,10 @@ Managed risk initialization now returns validated terminal-history requirements 
 selects the declared subset of `RiskContext.history`; the codec reconstructs immutable core history values, including
 coverage, decision clock and host sequence. A missing required view is an error, not empty history. The host history
 owner never crosses JSON. Core `RiskPipeline` and research `RecordingRiskPipeline` union child requirements and trim
-views per manager. This transport contract does not itself provide paper recovery or cash reservations.
+views per manager. The codec now also transports typed `RiskAccountSnapshot` and final `admitted_count` values.
+The recording pipeline exposes leaf adapters through `components()`: durable core decisions retain each implementation
+identity while research retains its existing telemetry. These contracts do not grant paper recovery or broker authority.
+Runtime source changes require environment recapture and readmission, as for every managed Python contract change.
 
 ### Measuring custom Python transport before changing it
 
