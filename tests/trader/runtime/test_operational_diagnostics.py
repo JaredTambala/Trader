@@ -186,14 +186,18 @@ def test_buffered_worker_failure_is_safe_and_still_stops(diagnostics):
     """A real failed writer stops without raw provider prose or false completion."""
     from trader.event_store.buffered import BufferedEventStore
 
-    class FailingStore(NoOpEventStore):
-        def record_event(self, event_type, payload):
+    class FailingSink:
+        def commit(self, groups):
             raise RuntimeError("private-buffer-provider-response")
 
-    buffered = BufferedEventStore(FailingStore(), flush_interval_ms=10)
+        def close(self):
+            pass
+
+    buffered = BufferedEventStore(NoOpEventStore(), writer_factory=lambda stream, owner: FailingSink(),
+                                  flush_interval_ms=10)
     buffered.record_event("test", {"payload": "private-buffer-payload"})
-    buffered._worker.join(timeout=5)
-    assert not buffered._worker.is_alive()
+    buffered._writer._thread.join(timeout=5)
+    assert not buffered._writer._thread.is_alive()
     rows = [json.loads(line) for line in diagnostics[0].getvalue().splitlines()]
     assert [row["event"] for row in rows] == [
         "storage.batch.failed",
@@ -201,4 +205,5 @@ def test_buffered_worker_failure_is_safe_and_still_stops(diagnostics):
     ]
     assert "private-buffer" not in diagnostics[0].getvalue()
     assert diagnostics[1].failure_count == 0
-    buffered.close()
+    with pytest.raises(RuntimeError, match="Evidence writer failed"):
+        buffered.close()

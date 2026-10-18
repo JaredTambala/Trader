@@ -374,21 +374,22 @@ A failed individual replay or scope match publishes no comparison, while its exi
 
 ## Proposed asynchronous durability contract
 
-This is the TRD-534 decision proposal, pending PO acceptance before dependent integration. It changes no runtime
-behavior. Its purpose is to let E1–E8 compute while PostgreSQL writes evidence, while preserving reproducible successful
-results. The existing `BufferedEventStore` is not an implementation of this contract.
+The PO accepted this durability decision before the ordered-writer implementation. Its purpose is to let E1–E8
+compute while PostgreSQL writes evidence, while preserving reproducible successful results. The group/receipt core
+below is implemented; the full bounded-failure policy and replay/result/paper integrations remain subsequent work.
+Acceptance of the design is not qualification of those integrations.
 
 ### Existing behavior and cutover boundary
 
-The current buffer copies only the outer payload mapping, dequeues outside the write lock, has a no-op producer
-`transaction()`, and logs worker failure without retaining a terminal error for producers. An empty queue can coexist
-with an in-flight write; `flush()` does not establish a sequence barrier. `close()` uses a timed join. These properties
-are insufficient for immutable evidence, atomic producer groups, failure propagation or confirmed completion.
+The replaced buffer copied only the outer payload mapping, dequeued outside the write lock, had a no-op producer
+`transaction()`, and logged worker failure without retaining a terminal error for producers. Queue-empty/in-flight
+races made `flush()` insufficient, and timed joining could race connection closure. These paths have been removed;
+`BufferedEventStore` now delegates to the ordered writer described below.
 Recorded-open fills, complete baskets, corporate actions, financing and short charges correctly reject buffering through
-synchronous capability checks. Ordinary cycle entry currently calls `flush()`; that call is not proof of this proposed
-contract. Existing configuration should not be used to claim the asynchronous research optimization is delivered.
+synchronous capability checks. Ordinary cycle entry still calls `flush()`; it now confirms its captured prefix but does not qualify final-result
+publication or deferred account state. Existing configuration should not be used to claim the asynchronous research optimization is delivered.
 
-Replace the buffer in place after acceptance; do not add a second legacy facade. Keep `transaction()` a synchronous
+The buffer was replaced in place after acceptance; there is no second legacy facade. Keep `transaction()` a synchronous
 commit/rollback contract. Introduce an explicitly named group-building/admission operation for deferred evidence;
 it must not masquerade as synchronous atomic capability. Existing callers remain synchronous until their account,
 history, pending-order and diagnostic publication are migrated together. Core owns the ledger and commit receipt;
@@ -396,8 +397,9 @@ research and Console own their later artifact/job publication and consume that r
 
 ### Identity, ordering and atomicity
 
-- One writer owns one PostgreSQL connection for its lifetime. One producer owner assigns an ordered stream per run;
-  a new replay has a new run and stream identity. Concurrent submissions are serialized at admission. Two writers
+- One writer owns its PostgreSQL connection, recreating it only for a bounded connection-failure retry. Its stream
+  orders all operations for the store lifetime, which may contain multiple run lifecycles. Replay integration must
+  bind each run to its stream/sequence range; a fresh replay uses a new run identity. Concurrent submissions are serialized at admission. Two writers
   cannot own the same stream: database ownership/locking must enforce this, including after connection uncertainty.
 - Freeze the complete nested payload, event identities, event order, schema version and canonical content digest
   before admission. A group identity is `(stream_id, sequence)` with sequences starting at one. Failed admission
@@ -419,7 +421,7 @@ research and Console own their later artifact/job publication and consume that r
 
 ### Working state and reader visibility
 
-**Recommended decision:** research account/history/pending state may advance once its entire immutable group has been
+**Accepted decision:** research account/history/pending state may advance once its entire immutable group has been
 accepted into the bounded queue. Admission and local publication form one host-owned step; capacity/encoding failure
 leaves the previous local state intact. The writer may commit faster than the host publishes; a host failure in that
 small interval still invalidates the attempt. Subsequent strategy decisions use working memory rather than reading
@@ -511,3 +513,68 @@ intent barrier described in [execution](execution.md#proposed-paper-intent-durab
 real APIs, crashes and fresh-process reopen. Existing economics and ordered evidence stay exact; metadata additions are
 checked separately. Measure end-to-end elapsed time including final drain and publication, and producer wait separately.
 This proposal supplies no new throughput evidence and does not supersede the existing synchronous guarantees above.
+
+
+## Ordered evidence writer
+
+`BufferedEventStore` now uses `event_store.evidence` for frozen values, writer coordination and PostgreSQL persistence.
+`build_event_store` creates the read store on the caller and supplies a writer factory. The worker alone creates,
+uses, reconnects and closes its write connection. Direct constructor callers must supply `writer_factory(stream_id,
+owner_id)` returning a `GroupSink`; the old `write_store`/shared-connection constructor path is removed.
+
+`record_event` freezes nested mappings/sequences immediately into canonical typed JSON bytes. Datetime/date, Decimal,
+UUID and tuple values round-trip; unsupported objects, non-string mapping keys and nonfinite float values fail before
+admission. Existing lifecycle builders retain actual PostgreSQL upsert semantics through reserved operations.
+Research metadata writes also use the writer and wait for a receipt; they never bypass it on a caller-owned thread.
+
+- `with store.group() as group` collects an explicit deferred atomic transition. After successful outer exit,
+  `group.ticket` identifies admission; it is not proof of persistence. Empty scopes have no ticket. Scopes are
+  synchronous and producer-thread local: do not suspend across asynchronous task switches or share a builder.
+- Nested scopes merge in call order. A nested exception or payload-validation failure poisons the outer scope even if
+  caught. A failed scope admits nothing and consumes no sequence number. No external state rollback is implied.
+- `store.wait(group.ticket)` returns a `CommitReceipt` only after the entire admitted prefix has committed.
+  `store.flush()` captures the current admitted sequence under the coordination lock and waits for it; later producers
+  do not extend that barrier. Queue emptiness is irrelevant when a batch is in flight.
+- `with store.transaction()` uses the same whole-group builder but waits at successful outer exit. It is no longer
+  a no-op. Synchronous scopes cannot nest inside deferred scopes; flush/wait/close inside an unadmitted scope fails
+  early rather than deadlocking or promising durability. `supports_atomic_events` remains false: account/basket
+  consumers still require the existing synchronous adapter until their entire publication path is migrated.
+- Batches contain whole consecutive groups. The existing `max_batch_size` and `max_queue_size` now count groups;
+  outstanding capacity includes in-flight work. Nonblocking capacity rejection consumes no sequence. Admission wakes
+  the worker immediately; `flush_interval_ms` remains its maximum idle condition-wait interval.
+- A terminal worker error is sticky and wakes admission/barrier waiters. Close seals admission, drains and joins the
+  worker before closing reads, and surfaces failure. Byte/age budgets, stalled-writer deadlines and bounded shutdown
+  remain unqualified: this core must not yet be advertised as the complete accepted resource/failure policy.
+
+The PostgreSQL adapter commits group operations, `evidence_groups` identity/digest and `evidence_streams` contiguous
+watermark in one transaction. A row lock serializes the stream. Owner identity persists across the worker's reconnect;
+a different writer cannot take over that stream. There is no restart/resume/takeover API. Connection-class failures
+receive one reconnect/retry of the exact frozen batch. A matching ledger digest skips already-committed operations;
+changed content or a sequence gap fails. The stream lock resolves any prior transaction before retrying absent work.
+SQL/data errors roll back without retry; a second connection failure is terminal. PostgreSQL durability is unchanged.
+
+Ledger tables are internal producer metadata, excluded from generic `record_event` writes and the Console read contract.
+Historical event rows remain unchanged; no backfill invents group identities for them. Existing useful
+`storage.batch.completed`, `storage.batch.failed` and `storage.worker.failed` events remain; completion is emitted
+only after the sink confirms commitment. New progress-budget diagnostics belong to the next failure-policy tranche.
+
+Executable use of the immutable boundary (checked by the package documentation doctest):
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.event_store.evidence import FrozenWrite, EvidenceGroup
+>>> payload = {"nested": {"qty": 2}}
+>>> frozen = FrozenWrite.freeze("order_events", payload)
+>>> payload["nested"]["qty"] = 9
+>>> frozen.thaw()["nested"]["qty"]
+2
+>>> group = EvidenceGroup("example-stream", 1, (frozen,))
+>>> group.digest == EvidenceGroup("example-stream", 1, (frozen,)).digest
+True
+```
+
+Actual group, lifecycle, metadata, transaction and factory examples execute against guarded PostgreSQL in
+`tests/trader/event_store/test_evidence_groups_postgres.py`; threaded scope examples are in
+`tests/trader/event_store/test_evidence_writer.py`. See [verification](testing.md#ordered-evidence-writer-verification).
+This implements the storage primitive, not deferred research account mutation, final artifact/job barriers or paper
+pre-submit intent integration. Buffering stays disabled by default; no new full-run speedup is claimed.

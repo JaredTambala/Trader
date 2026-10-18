@@ -5,6 +5,7 @@ from __future__ import annotations
 from .adapters import NoOpEventStore
 from .base import EventStore
 from .buffered import BufferedEventStore
+from .evidence.postgres import PostgresGroupSink
 from .factory_config import resolve_event_store_factory_config
 from .postgres import PostgresEventStore
 
@@ -34,10 +35,10 @@ def build_event_store(config: object) -> EventStore:
     if settings.backend == "postgres":
         store = PostgresEventStore(**settings.postgres.kwargs())
         if settings.buffer.enabled:
-            write_store = PostgresEventStore(**settings.postgres.kwargs())
             store = BufferedEventStore(
                 store,
-                write_store=write_store,
+                writer_factory=lambda stream, owner: PostgresGroupSink(
+                    lambda: PostgresEventStore(**settings.postgres.kwargs()), stream, owner),
                 flush_interval_ms=settings.buffer.flush_interval_ms,
                 max_batch_size=settings.buffer.max_batch_size,
                 max_queue_size=settings.buffer.max_queue_size,

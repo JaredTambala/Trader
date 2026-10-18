@@ -644,7 +644,7 @@ repeated E1–E8 trials independent control without granting researcher workers 
 
 ## Proposed deferred evidence and successful results
 
-The [asynchronous durability proposal](event_store.md#proposed-asynchronous-durability-contract) is pending PO acceptance;
+The [asynchronous durability proposal](event_store.md#proposed-asynchronous-durability-contract) is accepted by the PO;
 current synchronous recorded-open/account/basket guarantees remain unchanged. The proposal allows working account,
 risk history and pending orders to advance after atomic queue admission, ahead of PostgreSQL. This is a deliberate
 change from commit-before-memory publication, not an already-delivered performance optimization.

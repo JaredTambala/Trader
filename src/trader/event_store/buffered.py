@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from trader.operational import operational_logging, operational_event, current_logger
-
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dataclass
-from queue import Empty, Full, Queue
-from threading import Event, Lock, Thread
+from dataclasses import dataclass, field
+from threading import local
 from typing import Any, Iterator, Mapping, Sequence
+
+from .evidence.models import CommitReceipt, FrozenWrite, GroupTicket
+from .evidence.writer import GroupSink, OrderedWriter
 
 from .base import EventStore
 from .buffered_events import (
@@ -21,8 +21,6 @@ from .buffered_events import (
     build_cycle_start_payload,
     build_run_session_finish_payload,
     build_run_session_start_payload,
-    plan_buffered_event_write,
-    write_buffered_event,
 )
 
 
@@ -32,8 +30,8 @@ class BufferedEventStoreSettings:
 
     Attributes:
         flush_interval_ms: Worker wake-up interval for draining queued events.
-        max_batch_size: Maximum number of events written in one transaction.
-        max_queue_size: Maximum pending events retained in memory.
+        max_batch_size: Maximum number of whole groups written in one transaction.
+        max_queue_size: Maximum outstanding groups, including in-flight work.
         block_on_full: Whether producers wait when the queue is full or fail
             immediately with `RuntimeError`.
     """
@@ -44,13 +42,26 @@ class BufferedEventStoreSettings:
     block_on_full: bool
 
 
-class BufferedEventStore(EventStore):
-    """Asynchronous write-through wrapper for event-store append operations.
+@dataclass
+class EvidenceGroupBuilder:
+    """Producer-local group scope; ticket is available only after successful outer exit.
 
-    Ordinary runtime events are queued in memory and flushed by a background
-    worker in bounded batches. Operations that must be visible immediately for
-    research metadata or reads call `flush()` first and then write synchronously
-    against the configured write store.
+    Attributes:
+        ticket: Admission identity, not a commit receipt; absent for empty/failed scopes.
+    """
+
+    ticket: GroupTicket | None = None
+    _writes: list[FrozenWrite] = field(default_factory=list, repr=False)
+    _failed: bool = False
+    _synchronous: bool = False
+
+
+class BufferedEventStore(EventStore):
+    """Event-store facade over one ordered writer and a separate read-side store.
+
+    Individual operations admit immutable groups. Explicit group scopes defer
+    commitment; transaction scopes wait for it. Existing synchronous atomic-event
+    capability remains false until replay/account integration is qualified.
     """
 
     _RUN_SESSION_START_EVENT = RUN_SESSION_START_EVENT
@@ -58,69 +69,80 @@ class BufferedEventStore(EventStore):
     _CYCLE_START_EVENT = CYCLE_START_EVENT
     _CYCLE_FINISH_EVENT = CYCLE_FINISH_EVENT
 
-    def __init__(
-        self,
-        inner: EventStore,
-        *,
-        write_store: EventStore | None = None,
-        flush_interval_ms: int = 250,
-        max_batch_size: int = 500,
-        max_queue_size: int = 10000,
-        block_on_full: bool = True,
-    ) -> None:
-        """Start a background flusher around an existing event store.
+    def __init__(self, inner: EventStore, *,
+                 writer_factory: Callable[[str, str], GroupSink],
+                 flush_interval_ms: int = 250, max_batch_size: int = 500,
+                 max_queue_size: int = 10000, block_on_full: bool = True) -> None:
+        """Create the writer through a factory executed exclusively on its worker.
 
-        Args:
-            inner: Store used for reads and default writes.
-            write_store: Optional separate store/connection used by the worker
-                to avoid sharing a connection with readers.
-            flush_interval_ms: Worker wake-up interval.
-            max_batch_size: Maximum queued events written per transaction.
-            max_queue_size: Maximum number of pending in-memory events.
-            block_on_full: Whether producers block or fail when the queue is
-                full.
-
-        Raises:
-            ValueError: If any positive queue or timing limit is invalid.
+        The caller owns no writer connection. Queue capacity counts whole groups,
+        including in-flight work. Factory/construction failures surface at barriers.
         """
-        if flush_interval_ms <= 0:
-            raise ValueError("flush_interval_ms must be positive")
-        if max_batch_size <= 0:
-            raise ValueError("max_batch_size must be positive")
-        if max_queue_size <= 0:
-            raise ValueError("max_queue_size must be positive")
+        for name, value in (("flush_interval_ms", flush_interval_ms), ("max_batch_size", max_batch_size),
+                            ("max_queue_size", max_queue_size)):
+            if type(value) is not int or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
         self._inner = inner
-        self._write_store = write_store or inner
-        self._settings = BufferedEventStoreSettings(
-            flush_interval_ms=flush_interval_ms,
-            max_batch_size=max_batch_size,
-            max_queue_size=max_queue_size,
-            block_on_full=block_on_full,
-        )
-        self._queue: Queue[tuple[str, Mapping[str, object]]] = Queue(maxsize=max_queue_size)
-        self._stop = Event()
-        self._write_lock = Lock()
-        self._diagnostic_logger = current_logger()
-        self._worker = Thread(target=self._run, name="event-store-flush", daemon=True)
-        self._worker.start()
+        self._local = local()
+        self._closed = False
+        self._settings = BufferedEventStoreSettings(flush_interval_ms, max_batch_size, max_queue_size, block_on_full)
+        self._writer = OrderedWriter(writer_factory, max_pending=max_queue_size, max_batch=max_batch_size,
+                                     block_on_full=block_on_full, flush_interval_ms=flush_interval_ms)
 
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
-        """Queue one event for asynchronous persistence.
-
-        Payloads are copied before enqueueing so caller-owned mappings can be
-        mutated after the call without changing the queued write.
-
-        Raises:
-            RuntimeError: If `block_on_full` is false and the queue has reached
-                `max_queue_size`.
-        """
+        """Freeze one operation now; admit it immediately unless building a group."""
+        builder = getattr(self._local, "builder", None)
         try:
-            if self._settings.block_on_full:
-                self._queue.put((event_type, dict(payload)))
-            else:
-                self._queue.put_nowait((event_type, dict(payload)))
-        except Full as exc:
-            raise RuntimeError("Buffered event queue is full") from exc
+            write = FrozenWrite.freeze(event_type, payload)
+        except (TypeError, ValueError):
+            if builder is not None:
+                builder._failed = True
+            raise
+        if builder is None:
+            self._writer.submit((write,))
+        else:
+            builder._writes.append(write)
+
+    @contextmanager
+    def group(self) -> Iterator[EvidenceGroupBuilder]:
+        """Collect one deferred atomic group; nested scopes merge and poison on error.
+
+        This is a synchronous producer-thread scope. Do not suspend it across
+        asynchronous task switches or share its builder with another producer.
+        """
+        with self._group_scope(synchronous=False) as builder:
+            yield builder
+
+    @contextmanager
+    def _group_scope(self, *, synchronous):
+        existing = getattr(self._local, "builder", None)
+        if existing is not None:
+            if synchronous and not existing._synchronous:
+                raise RuntimeError("Synchronous transaction cannot nest inside a deferred evidence group")
+            try:
+                yield existing
+            except BaseException:
+                existing._failed = True
+                raise
+            return
+        builder = EvidenceGroupBuilder(_synchronous=synchronous)
+        self._local.builder = builder
+        try:
+            yield builder
+            if builder._failed:
+                raise RuntimeError("Nested evidence group failed; outer group discarded")
+            if builder._writes:
+                builder.ticket = self._writer.submit(tuple(builder._writes))
+            if synchronous:
+                self._writer.wait(builder.ticket or self._writer.capture())
+        finally:
+            del self._local.builder
+
+    def wait(self, ticket: GroupTicket) -> CommitReceipt:
+        """Confirm every group through the admitted ticket, including in-flight writes."""
+        if getattr(self._local, "builder", None) is not None:
+            raise RuntimeError("Cannot wait for persistence inside an unadmitted group")
+        return self._writer.wait(ticket)
 
     def record_run_session_start(
         self,
@@ -243,9 +265,8 @@ class BufferedEventStore(EventStore):
     ) -> None:
         """Queue a cycle-finish event with terminal status and error context.
 
-        Finish records are enqueued in the same shape as synchronous stores use,
-        then flushed later under the writer lock so start and finish batches do not
-        interleave with synchronous research writes.
+        Finish records retain their synchronous-store shape and follow start and
+        research metadata operations in the same contiguous writer order.
         """
         self.record_event(
             self._CYCLE_FINISH_EVENT,
@@ -262,44 +283,26 @@ class BufferedEventStore(EventStore):
             ),
         )
 
-    def flush(self) -> None:
-        """Drain the pending queue and write all events before returning.
-
-        The method takes the same write lock as the worker so explicit flushes,
-        synchronous research writes, and background batches cannot interleave in
-        the middle of a transaction.
-        """
-        batch: list[tuple[str, Mapping[str, object]]] = []
-        while True:
-            try:
-                batch.append(self._queue.get_nowait())
-            except Empty:
-                break
-        if batch:
-            self._write_batch(batch)
+    def flush(self) -> CommitReceipt:
+        """Capture admitted sequence and wait for its contiguous committed prefix."""
+        return self.wait(self._writer.capture())
 
     def close(self) -> None:
-        """Stop the worker, persist pending events, and close owned stores.
-
-        Closing sets the stop flag, waits briefly for the worker, drains any
-        remaining queue items through `flush()`, then closes the read and write
-        stores without double-closing when both references point to the same store.
-        """
-        self._stop.set()
-        self._worker.join(timeout=5.0)
-        self.flush()
-        self._inner.close()
-        if self._write_store is not self._inner:
-            self._write_store.close()
+        """Seal admission, join the writer, then close reads; surface writer failure."""
+        if getattr(self._local, "builder", None) is not None:
+            raise RuntimeError("Cannot close inside an unadmitted group")
+        try:
+            self._writer.close()
+        finally:
+            if not self._closed:
+                self._inner.close()
+                self._closed = True
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        """Provide a no-op transaction scope for buffered producers.
-
-        Callers may group enqueue calls syntactically, but durability still
-        occurs later in the worker or explicit `flush()`.
-        """
-        yield
+        """Commit the complete outer scope before returning; exceptions admit nothing."""
+        with self._group_scope(synchronous=True):
+            yield
 
     def connection(self) -> Any:
         """Return the wrapped read-side connection without forcing a write flush.
@@ -323,12 +326,10 @@ class BufferedEventStore(EventStore):
     ) -> None:
         """Flush queued lifecycle events before synchronously writing experiment metadata.
 
-        Research metadata must be visible immediately to subsequent comparison
-        queries, so this method drains asynchronous events and writes under the
-        same lock used by the worker.
+        Research metadata must be visible to subsequent comparison queries, so
+        this operation joins the same ordered writer and waits for its receipt.
         """
-        self._write_synchronously(
-            lambda store: store.upsert_experiment(
+        self._record_metadata("__upsert_experiment__", dict(
                 experiment_id=experiment_id,
                 name=name,
                 description=description,
@@ -363,11 +364,10 @@ class BufferedEventStore(EventStore):
     ) -> None:
         """Flush queued lifecycle events before synchronously recording run start.
 
-        Experiment-run rows participate in later comparison queries, so the write
-        bypasses background buffering after pending events have been drained.
+        Experiment-run rows participate in comparison queries. The write uses
+        the same worker and waits for its receipt, including earlier groups.
         """
-        self._write_synchronously(
-            lambda store: store.record_experiment_run_start(
+        self._record_metadata("__experiment_run_start__", dict(
                 experiment_run_id=experiment_run_id,
                 experiment_id=experiment_id,
                 run_id=run_id,
@@ -405,12 +405,10 @@ class BufferedEventStore(EventStore):
     ) -> None:
         """Flush queued lifecycle events before synchronously recording run completion.
 
-        Completion metadata includes result summaries and artifact paths needed by
-        recommendation tools, so the write is serialized under the worker lock
-        rather than being delayed in the background queue.
+        Completion metadata includes result summaries and artifact paths. The
+        write uses the same worker and waits for a confirmed prefix receipt.
         """
-        self._write_synchronously(
-            lambda store: store.record_experiment_run_finish(
+        self._record_metadata("__experiment_run_finish__", dict(
                 experiment_run_id=experiment_run_id,
                 experiment_id=experiment_id,
                 run_id=run_id,
@@ -434,63 +432,7 @@ class BufferedEventStore(EventStore):
         self.flush()
         return self._inner.list_experiment_runs(experiment_id, limit=limit)
 
-    def _run(self) -> None:
-        """Background worker loop that periodically drains queued events."""
-        interval = self._settings.flush_interval_ms / 1000.0
-        while not self._stop.is_set():
-            try:
-                self._flush_batch()
-            except Exception:
-                # Preserve stop-on-failure behavior without Python's raw thread traceback.
-                with operational_logging(self._diagnostic_logger):
-                    operational_event('storage.worker.failed', 'Buffered writer stopped after failure', level='ERROR')
-                return
-            self._stop.wait(interval)
-
-    def _flush_batch(self) -> None:
-        """Write at most one configured batch of queued events."""
-        batch: list[tuple[str, Mapping[str, object]]] = []
-        while len(batch) < self._settings.max_batch_size:
-            try:
-                batch.append(self._queue.get_nowait())
-            except Empty:
-                break
-        if not batch:
-            return
-        self._write_batch(batch)
-
-    def _write_batch(self, batch: list[tuple[str, Mapping[str, object]]]) -> None:
-        """Observe one write scope; background batches may contain multiple runs."""
-        with operational_logging(self._diagnostic_logger):
-            try:
-                with self._write_lock:
-                    with self._write_store.transaction():
-                        for event_type, payload in batch:
-                            self._flush_event(event_type, payload)
-            except Exception:
-                operational_event('storage.batch.failed', 'Buffered event batch failed', level='ERROR',
-                                  fields={'event_count': len(batch)})
-                raise
-            operational_event('storage.batch.completed', 'Buffered event batch write scope completed', level='DEBUG',
-                              fields={'event_count': len(batch)})
-
-    def _write_synchronously(self, write: Callable[[EventStore], None]) -> None:
-        """Flush pending events, then serialize one immediate write-store call.
-
-        Research metadata writes bypass background buffering because later reads
-        expect them to be durable immediately. The explicit flush keeps their
-        ordering relative to queued lifecycle events intact.
-        """
-        self.flush()
-        with self._write_lock:
-            write(self._write_store)
-
-    def _flush_event(self, event_type: str, payload: Mapping[str, object]) -> None:
-        """Dispatch a queued event to the matching concrete store method.
-
-        Reserved lifecycle event types are expanded back into high-level store
-        calls. All other event types are written through as ordinary append-only
-        events.
-        """
-        write = plan_buffered_event_write(event_type, payload)
-        write_buffered_event(self._write_store, write)
+    def _record_metadata(self, event_type: str, payload: Mapping[str, object]) -> None:
+        """Use the same ordered writer for metadata; never mutate its connection here."""
+        with self.transaction():
+            self.record_event(event_type, payload)

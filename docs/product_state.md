@@ -1413,6 +1413,7 @@ This block makes E1–E8 execution inspectable and teachable. It does not qualif
 out-of-sample robustness, profitability or scientific programme acceptance, nor add a UI log viewer.
 
 The next hot-path storage change has a [durability proposal](../src/trader/docs/event_store.md#proposed-asynchronous-durability-contract)
-with executable decision examples. It is pending PO acceptance: compute may advance after bounded group admission,
-but successful results require confirmed final persistence. No asynchronous cutover, speedup, strategy resume or
-new paper-order guarantee is delivered by that design work.
+with executable decision examples, accepted by the PO. The intended integration permits compute after bounded group admission,
+but successful results require confirmed final persistence. The ordered writer now supplies immutable atomic groups, PostgreSQL identity/digest receipts and in-flight barriers.
+Bounded-failure qualification and replay/result/paper integration remain pending; no speedup, strategy resume or new
+paper-order guarantee is claimed.

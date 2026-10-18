@@ -360,7 +360,7 @@ review examples in `tests/trader/event_store/test_durability_proposal.py`. These
 atomic-group, ambiguous-commit, bounded-admission, incomplete-prefix and publication decisions concrete. They do not
 prove database durability, thread safety, measured memory bounds, real crash recovery or paper broker idempotency.
 No production Python, runtime settings or economic fixtures changed in this tranche; useful logs are untouched.
-Acceptance of the working-ahead/crash-tail tradeoff remains outstanding before dependent implementation.
+The PO subsequently accepted the working-ahead/crash-tail tradeoff; implementation evidence follows below.
 
 Checks run from the repository root:
 
@@ -374,3 +374,33 @@ Real PostgreSQL fault tests, replay parity and performance campaigns were intent
 contract with illustrative tests, not a runtime cutover. Later production tasks require those checks against real APIs
 and must include final drain/publication in elapsed measurements. No notebook, public runtime entry point or packaging
 changed, so their example/tutorial/build checks are not applicable; existing package documentation checks still run.
+
+## Ordered evidence writer verification
+
+The group/receipt core has real threaded and PostgreSQL evidence. This qualifies the storage primitive, not the full
+accepted resource policy, asynchronous account mutation or successful research/job/paper publication boundaries.
+
+- Frozen values survive caller mutation; nested scopes preserve operation order and discard on body/encoding errors.
+- Concurrent producers receive contiguous identities; flush and close wait when a dequeued batch is still in flight.
+  Count capacity includes that work, failed admission consumes no identity, and sticky writer failures wake waiters.
+- Actual PostgreSQL transactions publish all order/fill/account rows and ledger together or none. Independent readers
+  see no half-group. A lost acknowledgment after COMMIT and a rollback before COMMIT both resolve by exact retry;
+  fresh-process reopening finds one fill/account and the contiguous watermark. Conflicting content, sequence gaps
+  and a second writer owner fail. Schema bootstrap is repeatable and preserves existing evidence.
+- Lifecycle upserts and experiment metadata execute through the real factory/worker without bypassing ordering.
+  Existing storage diagnostic event names and safe payload handling are preserved.
+
+Checks from repository root (PostgreSQL commands use the guarded `PG_TEST_*` profile):
+
+- `uv run pytest tests/trader/event_store tests/trader/cycle tests/trader/backtest tests/trader/runtime -m 'not postgres' -q --tb=short` — 517 passed at the implementation checkpoint.
+- `uv run pytest tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_evidence_writer.py -q --tb=short` — 22 passed after the final group validation/visibility cases.
+- `uv run pytest tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 27 passed, including actual PostgreSQL writer, existing complete-basket rollback/reopen, and all E1–E8 extension profiles.
+- `uv run pytest tests/trader/event_store/test_evidence_writer.py tests/trader/runtime/test_operational_diagnostics.py -q --tb=short` — final focused check: 24 passed, including a later blocked group outside the captured flush prefix and worker startup failure.
+- `uv run ruff check src/trader/event_store/evidence src/trader/event_store/{buffered,factory,schema}.py tests/trader/event_store/test_evidence*.py tests/trader/runtime/test_operational_diagnostics.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including the new immutable-value doctest. An initial run found the not-yet-written verification-section anchor; adding this section repairs that link.
+- `git diff --check` — passed; Git status reviewed before explicit staging.
+
+Default synchronous replay/account behavior and economic fixtures are unchanged. The full five-pair timing campaign,
+whole-repository suite and external paper broker checks are intentionally deferred: this task does not integrate the
+new writer into those account/result paths or claim a speedup. Byte/age budgets, forced process-kill/stall qualification
+and bounded shutdown remain the next failure-policy task. No notebook or packaging changes require their extra checks.

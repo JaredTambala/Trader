@@ -117,5 +117,5 @@ read-only global snapshot independently of strategy work, and stale/unavailable 
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
 
 The [asynchronous durability proposal](docs/event_store.md#proposed-asynchronous-durability-contract) explains the
-working-state, crash and completion tradeoff for the next storage optimization. It is pending acceptance, not a
-new runtime option; existing buffered writes do not provide the proposed guarantees.
+working-state, crash and completion tradeoff for the next storage optimization. It is accepted; the [ordered evidence writer](docs/event_store.md#ordered-evidence-writer) now provides atomic groups
+and commit receipts. Bounded-failure qualification and replay/paper integration remain separate work.

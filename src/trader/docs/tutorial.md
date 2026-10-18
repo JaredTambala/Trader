@@ -322,3 +322,11 @@ True
 command. Use the [existing operator runbook](operations.md#global-halt-runbook) to change global authority. The actual
 cycle and PostgreSQL refresh examples are verified by `tests/trader/cycle/test_control_admission.py` and
 `tests/trader/runtime/test_control_snapshots_postgres.py`.
+
+## Distinguish evidence admission from commitment
+
+When inspecting the storage layer, a `GroupTicket` means the producer admitted an immutable group; a `CommitReceipt`
+means its entire prefix committed. An empty dispatch queue cannot prove completion because its writer may still be
+working. The [ordered writer example](event_store.md#ordered-evidence-writer) shows immutable values and links to
+executable PostgreSQL/threaded examples. The research tutorial still uses the existing synchronous account path;
+there is no new strategy-resume or asynchronous backtest option to enable in this tranche.

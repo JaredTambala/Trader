@@ -421,7 +421,8 @@ while reporting accepted behavior corrections separately.
 ## Proposed paper intent durability barrier
 
 This proposed boundary accompanies the [asynchronous durability contract](event_store.md#proposed-asynchronous-durability-contract)
-and requires acceptance before integration. Current stream execution records `submitted` before calling the broker;
+and is accepted by the PO; paper integration remains pending. Current stream execution records `submitted` before
+calling the broker;
 with the optional buffer that call is an enqueue, not confirmed intent durability. The proposal must replace that
 ambiguity rather than infer durable intent from an existing status label.
 

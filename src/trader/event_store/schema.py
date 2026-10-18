@@ -44,6 +44,19 @@ BAR_EVENT_TABLES: Final[frozenset[str]] = frozenset({"stock_bar_events", "crypto
 
 # Idempotent schema creation and migration statements for the event store.
 POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
+    """CREATE TABLE IF NOT EXISTS evidence_streams (
+        stream_id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        committed_sequence BIGINT NOT NULL DEFAULT 0 CHECK (committed_sequence >= 0)
+    )""",
+    """CREATE TABLE IF NOT EXISTS evidence_groups (
+        stream_id TEXT NOT NULL REFERENCES evidence_streams(stream_id),
+        sequence BIGINT NOT NULL CHECK (sequence > 0),
+        digest TEXT NOT NULL CHECK (length(digest) = 64),
+        event_count INTEGER NOT NULL CHECK (event_count > 0),
+        committed_at TIMESTAMPTZ NOT NULL DEFAULT transaction_timestamp(),
+        PRIMARY KEY (stream_id, sequence)
+    )""",
     """CREATE TABLE IF NOT EXISTS matched_account_comparisons (
         comparison_id TEXT PRIMARY KEY, payload JSONB NOT NULL
     )""",

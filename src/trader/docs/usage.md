@@ -452,3 +452,13 @@ Backtest runtime output now follows the [live replay narrative](backtesting.md#f
 Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
 select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
 application-owned sink. Other backend producer migrations remain separate.
+
+## Ordered evidence groups
+
+For storage contributors, `BufferedEventStore.group()` admits a whole deferred transition and exposes a `GroupTicket`
+after outer exit. `wait(ticket)` returns confirmed commitment; `flush()` confirms the prefix admitted at the call.
+`transaction()` waits for its complete outer group and is no longer a no-op. Writer construction requires a worker-side
+factory; metadata cannot bypass that writer. See the [API, executable value example and PostgreSQL usage tests](event_store.md#ordered-evidence-writer).
+
+The normal backtest API and default synchronous configuration are unchanged. Do not enable buffering to obtain the
+complete E1–E8 asynchronous replay optimization yet: bounded failure policy and replay/result publication remain pending.
