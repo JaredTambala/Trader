@@ -91,6 +91,9 @@ stream:
 trader_service:
   mode: real_time
   startup_recovery_mode: resume
+  paper_recovery:
+    account_id: ${ALPACA_ACCOUNT_ID}
+    coverage_start: ${PAPER_HISTORY_COVERAGE_START}
   cadence_seconds: 1.0
   min_trigger_interval_ms: 200
   notify_channel: market_data

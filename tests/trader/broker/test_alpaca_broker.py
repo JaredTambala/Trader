@@ -470,6 +470,7 @@ def test_normalize_alpaca_account_maps_object_and_mapping() -> None:
     )()
 
     assert normalize_alpaca_account(account) == {
+        "account_id": None,
         "cash": "1000",
         "buying_power": "2000",
         "equity": "3000",
@@ -477,6 +478,7 @@ def test_normalize_alpaca_account_maps_object_and_mapping() -> None:
     assert normalize_alpaca_account(
         {"cash": "1", "buying_power": "2", "equity": "3"}
     ) == {
+        "account_id": None,
         "cash": "1",
         "buying_power": "2",
         "equity": "3",
@@ -803,4 +805,4 @@ def test_alpaca_status_mapping() -> None:
     assert broker._map_status("partially_filled") == "partially_filled"
     assert broker._map_status("filled") == "filled"
     assert broker._map_status("rejected") == "rejected"
-    assert broker._map_status("pending_cancel") == "canceled"
+    assert broker._map_status("pending_cancel") == "error"

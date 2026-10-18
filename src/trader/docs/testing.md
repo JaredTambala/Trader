@@ -831,3 +831,40 @@ and test-architecture checks passed (55), the pure protocol/gate suite passed (1
 bounded-history tests passed (11), and six actual staged-worker fault/reset probes passed. Ruff and whitespace checks
 also passed. Full non-Postgres, notebook, packaging and release-scale suites were intentionally not repeated: no
 production Python, package surface, notebook or release qualification changed.
+
+## Scoped paper account recovery development qualification
+
+The retained [verification manifest](../../../artifacts/qualification/paper_account_recovery/verification.json)
+records the exact environment setup, commands, results and Python source fingerprint for the 2026-10-19 development
+qualification. It integrates gathered admission with scoped service recovery. A dedicated guarded PostgreSQL database
+supplied durable facts; broker fixtures supplied read-only observations and local acknowledgments. No provider credentials
+or external order calls were used.
+
+The focused 66 cases prove account/coverage isolation, bounded raw reads and retained history, partial-fill and
+fresh-session idempotence, original source provenance, fresh completed marks, uncertainty refusal, SQL deadlines and
+atomic publication. The actual-service test executes two real cycles: managers see scoped recovered history, admission
+counts zero then one and the `scoped_history` authority label. A real psycopg cursor tracer observes order inserts but
+rejects any cycle `SELECT`/`WITH` against `order_events`. This proves removal of per-risk history queries without claiming
+a measured throughput improvement.
+
+<!-- verified: integration:postgres tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/broker/test_alpaca_recovery_boundary.py -->
+```bash
+uv run --no-sync pytest tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/broker/test_alpaca_recovery_boundary.py -q --tb=short
+```
+
+Use the repository's guarded PostgreSQL verification environment. The recorded isolated environment was created with
+the agents, console, knowledge and optimization extras plus the docs group; SciPy 1.18.0 from the lockfile was installed
+explicitly for the qualified numerical environment. Documentation subprocess checks require that environment's `bin`
+directory on `PATH`.
+
+The broader runtime/broker/PostgreSQL schema run passed 234 tests and found one stale boundary assertion naming the
+removed cycle order-state module. Removing that obsolete list entry made all 12 tests in its owning boundary module
+pass. The combined package-documentation and distribution/core/test-architecture group passed 59 cases, including
+the new settings doctest and real managed Python admission examples. Initial documentation failures were missing SciPy
+and an incomplete shell `PATH`; the completed environment passed the whole group. Scoped Ruff and `git diff --check`
+also passed. No notebooks or distribution metadata changed.
+
+This qualification establishes a committed startup/reconciliation baseline and scoped risk handoff. Sustained external
+paper reservation/submission ownership, changed broker-refresh cadence and full paper release qualification remain
+separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
+public research journey and transport measurements retain their own qualification evidence and scientific limitations.

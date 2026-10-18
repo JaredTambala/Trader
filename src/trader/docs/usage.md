@@ -44,6 +44,13 @@ assumptions. `TraderService` owns the live service lifecycle and must perform re
 During replay, the runner supplies a bounded `RecentBarReader` over its loaded bars; ordinary runtime cycles leave the
 reader unset and use the event-store history path.
 
+For external paper execution, supply `PaperRecoverySettings` from `trader.runtime.account_recovery` through
+`TraderService(..., paper_recovery=settings)`, or include `trader_service.paper_recovery` in `config_snapshot`.
+The [executable configuration example](configuration.md#paper-account-recovery) names the required actual account ID,
+complete-history inception and bounded evidence budgets. Recovery commits account/history before any strategy callback;
+the baseline is available as `service.recovered_account`. Full paper reservation lifecycle qualification remains
+separate. Internal/no-op services and historical execution require no remote-account configuration.
+
 ## Result handling
 
 Use `serialize_backtest_result` for plain-data transport. Use `export_backtest_result_json`,

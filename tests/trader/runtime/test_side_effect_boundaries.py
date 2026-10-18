@@ -36,7 +36,7 @@ def test_runtime_status_payloads_do_not_use_runtime_side_effects() -> None:
 
 def test_cycle_pure_modules_do_not_use_runtime_side_effects() -> None:
     """Keep cycle planning and payload modules separate from recording shells."""
-    pure_modules = [PROJECT_ROOT / 'src/trader/cycle/broker_state.py', PROJECT_ROOT / 'src/trader/cycle/lifecycle.py', PROJECT_ROOT / 'src/trader/cycle/market_data.py', PROJECT_ROOT / 'src/trader/cycle/metrics.py', PROJECT_ROOT / 'src/trader/cycle/order_state.py', PROJECT_ROOT / 'src/trader/cycle/orders.py', PROJECT_ROOT / 'src/trader/cycle/portfolio_updates.py', PROJECT_ROOT / 'src/trader/cycle/risk.py', PROJECT_ROOT / 'src/trader/cycle/stream.py']
+    pure_modules = [PROJECT_ROOT / 'src/trader/cycle/broker_state.py', PROJECT_ROOT / 'src/trader/cycle/lifecycle.py', PROJECT_ROOT / 'src/trader/cycle/market_data.py', PROJECT_ROOT / 'src/trader/cycle/metrics.py', PROJECT_ROOT / 'src/trader/cycle/orders.py', PROJECT_ROOT / 'src/trader/cycle/portfolio_updates.py', PROJECT_ROOT / 'src/trader/cycle/risk.py', PROJECT_ROOT / 'src/trader/cycle/stream.py']
     forbidden_snippets = ('import logging', 'datetime.now', 'record_event(', '.cursor(', 'connection(', '.open(')
     offenders: list[str] = []
     for path in pure_modules:

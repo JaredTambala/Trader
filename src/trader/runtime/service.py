@@ -17,7 +17,7 @@ from typing import Mapping
 
 from ..control import ControlState, ControlRefresher, PostgresControlReader
 from ..config import Config
-from ..cycle import run_cycle
+from ..cycle import SessionAdmissionCounter, run_cycle
 from ..event_store import EventStore, build_event_store
 from ..identifiers import deterministic_run_session_id
 from ..market_data import NoOpMarketDataSource
@@ -25,16 +25,16 @@ from ..portfolio import Portfolio, persist_portfolio_snapshot
 from ..broker import Broker
 from ..strategies.base import Strategy
 from ..risk import RiskManager
+from ..risk.history import RiskHistory
 from .broker_factory import build_runtime_broker
 from .metrics import MetricsWorker
+from .account_recovery import (
+    PaperRecoverySettings, RecoveredPaperAccount, recover_paper_account, resolve_paper_recovery_settings,
+)
 from .orders import run_startup_recovery
 from .operator_control import consume_pending_operator_commands
 from .portfolio_sync import (
     build_initial_portfolio_seed,
-    build_broker_portfolio_sync_snapshot,
-    format_broker_portfolio_mismatch,
-    matched_position_log_records,
-    mismatched_position_log_records,
     resolve_initial_portfolio_seed_config,
 )
 from .service_config import (
@@ -72,6 +72,7 @@ class TraderService:
         notify_channel: str | None = None,
         max_iterations: int | None = None,
         config_snapshot: Mapping[str, object] | None = None,
+        paper_recovery: PaperRecoverySettings | None = None,
     ) -> None:
         """Create a trader service with injected strategy and risk dependencies.
 
@@ -86,6 +87,7 @@ class TraderService:
             notify_channel: Postgres channel used in realtime mode.
             max_iterations: Optional loop bound for tests and controlled runs.
             config_snapshot: Optional raw config persisted with run metadata.
+            paper_recovery: Explicit scoped startup settings for external paper accounts.
 
         Raises:
             ValueError: If strategy or risk manager is missing.
@@ -97,7 +99,13 @@ class TraderService:
         self._min_trigger_interval_ms = min_trigger_interval_ms if min_trigger_interval_ms is not None else 200
         self._notify_channel = _resolve_channel(notify_channel or "market_data")
         self._max_iterations = max_iterations
-        self._config_snapshot = config_snapshot
+        self._config_snapshot = dict(config_snapshot or {})
+        self._paper_recovery_settings = paper_recovery
+        self._recovery_failure: str | None = None
+        self.recovered_account: RecoveredPaperAccount | None = None
+        self._paper_portfolio: Portfolio | None = None
+        self.admission_counter = SessionAdmissionCounter()
+        self._run_id: str | None = None
         if strategy is None:
             raise ValueError("TraderService requires an injected strategy instance.")
         if risk_manager is None:
@@ -119,6 +127,10 @@ class TraderService:
         dispatches to once/loop/realtime execution. The run session is always
         finished in the event store before owned resources are closed.
         """
+        self.recovered_account = None
+        self._paper_portfolio = None
+        self._recovery_failure = None
+        self.admission_counter = SessionAdmissionCounter()
         _install_signal_handlers(self)
         strategy = self._strategy
         risk_manager = self._risk_manager
@@ -127,6 +139,7 @@ class TraderService:
         execution_mode = resolve_runtime_execution_mode(self._config.mode)
         started_at = datetime.now(timezone.utc)
         run_id = deterministic_run_session_id("trading", started_at)
+        self._run_id = run_id
         with operational_logging(identities={'run_id': run_id}):
             run_status = "success"
             run_error: str | None = None
@@ -145,6 +158,17 @@ class TraderService:
             )
             startup_recovery_mode = validate_startup_recovery_mode(self._config.trader_service_startup_recovery_mode)
             try:
+                if self._config.broker_type.lower() == "alpaca":
+                    try:
+                        self._paper_recovery_settings = self._paper_recovery_settings or resolve_paper_recovery_settings(self._config_snapshot)
+                    except Exception:
+                        operational_event(
+                            "runtime.recovery.blocked", "Paper account recovery configuration required or invalid",
+                            level="ERROR", fields={"run_id": run_id, "status": "blocked",
+                                                   "reason": "paper_recovery_configuration_invalid"},
+                        )
+                        raise
+                    self._config_snapshot["paper_account"] = self._paper_recovery_settings.scope_record()
                 self._event_store.record_run_session_start(
                     run_id=run_id,
                     run_type="trading",
@@ -155,45 +179,43 @@ class TraderService:
                     symbols=self._config.market_data_symbols,
                     timeframe=self._config.strategy_timeframe,
                 )
-                recovery = run_startup_recovery(
-                    event_store=self._event_store,
-                    broker=self._broker,
-                    configured_symbols=self._config.market_data_symbols,
-                    configured_asset_class=self._config.market_data_asset_class,
-                    mode=startup_recovery_mode,
-                    run_id=run_id,
-                )
-                operational_event(
-                    'trader.runtime.service.startup_recovery',
-                    'Startup recovery',
-                    level='INFO',
-                    fields={
-                        'mode': recovery.mode,
-                        'local_open_before': recovery.local_open_before,
-                        'local_closed_missing': recovery.local_closed_missing,
-                        'local_updated_from_broker': recovery.local_updated_from_broker,
-                        'adopted_broker_open': recovery.adopted_broker_open,
-                        'broker_open_in_scope': recovery.broker_open_in_scope,
-                        'broker_open_out_of_scope': recovery.broker_open_out_of_scope,
-                    },
-                )
-                self._last_order_reconciliation_at = time.monotonic()
-                _maybe_sync_portfolio_from_alpaca(
-                    self._event_store,
-                    self._config,
-                    self._config_snapshot,
-                    run_id=run_id,
-                    broker=self._broker,
-                )
-                _maybe_seed_portfolio(
-                    self._event_store,
-                    self._config,
-                    self._config_snapshot,
-                    run_id=run_id,
-                )
+                if self._config.broker_type.lower() == "alpaca":
+                    self._recover_account(mode=startup_recovery_mode)
+                else:
+                    recovery = run_startup_recovery(
+                        event_store=self._event_store,
+                        broker=self._broker,
+                        configured_symbols=self._config.market_data_symbols,
+                        configured_asset_class=self._config.market_data_asset_class,
+                        mode=startup_recovery_mode,
+                        run_id=run_id,
+                    )
+                    operational_event(
+                        'trader.runtime.service.startup_recovery',
+                        'Startup recovery',
+                        level='INFO',
+                        fields={
+                            'mode': recovery.mode,
+                            'local_open_before': recovery.local_open_before,
+                            'local_closed_missing': recovery.local_closed_missing,
+                            'local_updated_from_broker': recovery.local_updated_from_broker,
+                            'adopted_broker_open': recovery.adopted_broker_open,
+                            'broker_open_in_scope': recovery.broker_open_in_scope,
+                            'broker_open_out_of_scope': recovery.broker_open_out_of_scope,
+                        },
+                    )
+                    self._last_order_reconciliation_at = time.monotonic()
+                    _maybe_seed_portfolio(
+                        self._event_store,
+                        self._config,
+                        self._config_snapshot,
+                        run_id=run_id,
+                    )
                 self._start_control_worker()
                 self._start_metrics_worker(run_id=run_id)
                 self._consume_operator_commands()
+                if self._stop:
+                    return
                 operational_event(
                     'trader.runtime.service.trader_service_start',
                     'Trader service start',
@@ -215,6 +237,9 @@ class TraderService:
                 run_error = str(exc)
                 raise
             finally:
+                if self._recovery_failure is not None:
+                    run_status = "failed"
+                    run_error = self._recovery_failure
                 if self._control_refresher is not None:
                     self._control_refresher.close()
                 self._event_store.record_run_session_finish(
@@ -263,6 +288,9 @@ class TraderService:
             risk_manager=risk_manager,
             broker=self._broker,
             control=self._control,
+            risk_history=self.recovered_account.history if self.recovered_account else None,
+            admission_counter=self.admission_counter,
+            portfolio=self._paper_portfolio,
         )
 
     def _run_loop(self, *, run_id: str, strategy: Strategy, risk_manager: RiskManager) -> None:
@@ -281,8 +309,13 @@ class TraderService:
                 risk_manager=risk_manager,
                 broker=self._broker,
                 control=self._control,
+                risk_history=self.recovered_account.history if self.recovered_account else None,
+                admission_counter=self.admission_counter,
+                portfolio=self._paper_portfolio,
             )
             self._maybe_reconcile_orders(run_id=run_id)
+            if self._stop:
+                return
             iterations += 1
             if self._max_iterations is not None and iterations >= self._max_iterations:
                 operational_event(
@@ -384,8 +417,13 @@ class TraderService:
                                 risk_manager=risk_manager,
                                 broker=self._broker,
                                 control=self._control,
+                                risk_history=self.recovered_account.history if self.recovered_account else None,
+                                admission_counter=self.admission_counter,
+                                portfolio=self._paper_portfolio,
                             )
                             self._maybe_reconcile_orders(run_id=run_id)
+                            if self._stop:
+                                return
                             iterations += 1
                             if self._max_iterations is not None and iterations >= self._max_iterations:
                                 operational_event(
@@ -420,8 +458,13 @@ class TraderService:
                         risk_manager=risk_manager,
                         broker=self._broker,
                         control=self._control,
+                        risk_history=self.recovered_account.history if self.recovered_account else None,
+                        admission_counter=self.admission_counter,
+                        portfolio=self._paper_portfolio,
                     )
                     self._maybe_reconcile_orders(run_id=run_id)
+                    if self._stop:
+                        return
                     last_run = time.monotonic()
                     pending = False
                     iterations += 1
@@ -436,6 +479,8 @@ class TraderService:
                     )
                     break
                 self._maybe_reconcile_orders(run_id=run_id)
+                if self._stop:
+                    return
         except KeyboardInterrupt:
             operational_event(
                 'trader.runtime.service.realtime_loop_interrupted_stopping_service',
@@ -444,10 +489,39 @@ class TraderService:
             )
             self.stop()
 
+    def _recover_account(self, *, mode: str = "resume") -> int:
+        """Replace account/history together at startup or explicit reconciliation boundaries.
+
+        Failure invalidates readiness and stops dispatch. Successful recovery does
+        not reapply broker-reflected fills and never calls strategy code.
+        """
+        prior = self.recovered_account
+        self.recovered_account = None
+        self._paper_portfolio = None
+        try:
+            recovered = recover_paper_account(
+                event_store=self._event_store, broker=self._broker, settings=self._paper_recovery_settings,
+                run_id=self._run_id, symbols=self._config.market_data_symbols,
+                asset_class=self._config.market_data_asset_class, timeframe=self._config.strategy_timeframe,
+                requirements=self._risk_manager.history_requirements(), as_of=datetime.now(timezone.utc),
+                max_price_age_seconds=self._config.market_data_max_age_seconds, mode=mode,
+                state_version=prior.reservations.version + 1 if prior else 1,
+            )
+            self.recovered_account = recovered
+            self._paper_portfolio = Portfolio(positions=dict(recovered.reservations.portfolio.positions),
+                                              cash_balance=recovered.reservations.portfolio.cash_balance)
+            self._last_order_reconciliation_at = time.monotonic()
+            return recovered.reconciled_orders
+        except Exception as exc:
+            self._recovery_failure = str(exc)
+            self._stop = True
+            raise
+
     def _maybe_reconcile_orders(self, *, run_id: str, force: bool = False) -> None:
         """Periodically reconcile local open orders with the broker when supported."""
         interval = getattr(self._config, "trader_service_order_reconciliation_interval_seconds", 0)
-        reconciler = getattr(self._broker, "reconcile_orders", None)
+        paper_account = self._config.broker_type.lower() == "alpaca"
+        reconciler = self._recover_account if paper_account else getattr(self._broker, "reconcile_orders", None)
         now = time.monotonic()
         decision = decide_order_reconciliation(
             interval_seconds=interval,
@@ -483,7 +557,7 @@ class TraderService:
             'Periodic order reconciliation complete',
             level='INFO',
             fields={
-                'updates': len(updates or ()),
+                'updates': updates if paper_account else len(updates or ()),
             },
         )
 
@@ -494,6 +568,7 @@ class TraderService:
                 self._event_store,
                 stop_callback=self.stop,
                 broker=self._broker,
+                reconcile_callback=self._recover_account if self._config.broker_type.lower() == "alpaca" else None,
             )
         except Exception:  # pragma: no cover - storage/runtime dependent
             operational_event(
@@ -565,10 +640,13 @@ def _safe_run_cycle(
     risk_manager: RiskManager | None = None,
     broker: Broker | None = None,
     control: ControlState | None = None,
+    risk_history: RiskHistory | None = None,
+    admission_counter: SessionAdmissionCounter | None = None,
+    portfolio: Portfolio | None = None,
 ) -> None:
     """Run a full-symbol cycle and contain failures inside the service loop."""
     try:
-        portfolio = Portfolio.from_event_store(event_store)
+        portfolio = portfolio if portfolio is not None else Portfolio.from_event_store(event_store)
         if resolve_portfolio_source(config, None) == "alpaca":
             operational_event(
                 'trader.runtime.service.trader_service_cached_portfolio_state',
@@ -590,6 +668,8 @@ def _safe_run_cycle(
             risk_manager=risk_manager,
             broker=broker,
             control=control,
+            risk_history=risk_history,
+            admission_counter=admission_counter,
             portfolio=portfolio,
         )
     except Exception:
@@ -611,10 +691,13 @@ def _safe_run_cycle_for_notify(
     risk_manager: RiskManager | None = None,
     broker: Broker | None = None,
     control: ControlState | None = None,
+    risk_history: RiskHistory | None = None,
+    admission_counter: SessionAdmissionCounter | None = None,
+    portfolio: Portfolio | None = None,
 ) -> None:
     """Run a notification-scoped cycle and contain failures inside realtime mode."""
     try:
-        portfolio = Portfolio.from_event_store(event_store)
+        portfolio = portfolio if portfolio is not None else Portfolio.from_event_store(event_store)
         if resolve_portfolio_source(config, None) == "alpaca":
             operational_event(
                 'trader.runtime.service.trader_service_cached_portfolio_state',
@@ -640,6 +723,8 @@ def _safe_run_cycle_for_notify(
             risk_manager=risk_manager,
             broker=broker,
             control=control,
+            risk_history=risk_history,
+            admission_counter=admission_counter,
         )
     except Exception:
         operational_event(
@@ -732,131 +817,6 @@ def _maybe_seed_portfolio(
             'cash': seed_decision.cash,
         },
     )
-
-
-def _maybe_sync_portfolio_from_alpaca(
-    event_store: EventStore,
-    config: Config,
-    config_snapshot: Mapping[str, object] | None,
-    *,
-    run_id: str,
-    broker: Broker | None = None,
-) -> None:
-    """Replace local portfolio snapshots with broker state when configured.
-
-    Alpaca-backed portfolio state is treated as authoritative at startup. The
-    function logs matched/mismatched broker positions, clears old snapshots,
-    writes the fresh snapshot, and fails closed if any broker position is outside
-    the configured trading universe.
-    """
-    source = resolve_portfolio_source(config, config_snapshot)
-    if source != "alpaca":
-        return
-    if config.broker_type.lower() != "alpaca":
-        operational_event(
-            'trader.runtime.service.portfolio_source_alpaca_ignored',
-            'Portfolio source alpaca ignored;',
-            level='WARNING',
-            fields={
-                'broker_type': config.broker_type,
-            },
-        )
-        return
-    try:
-        if broker is None:
-            broker = build_runtime_broker(config, event_store)
-        operational_event(
-            'trader.runtime.service.broker_refresh_reason_startup_portfolio_sync',
-            'Broker refresh reason=startup_portfolio_sync',
-            level='INFO',
-            fields={
-                'run_id': run_id,
-            },
-        )
-        account = broker.get_account()
-        positions_raw = broker.get_positions()
-        sync_snapshot = build_broker_portfolio_sync_snapshot(
-            account=account,
-            positions_raw=positions_raw,
-            configured_symbols=config.market_data_symbols,
-            configured_asset_class=config.market_data_asset_class,
-        )
-        operational_event(
-            'trader.runtime.service.broker_account_summary',
-            'Broker account summary',
-            level='INFO',
-            fields={
-                'cash': sync_snapshot.cash,
-                'configured_symbols_count': len(','.join(sorted(sync_snapshot.configured_symbols)) if sync_snapshot.configured_symbols else '<none>'),
-                'matched_positions_count': len(matched_position_log_records(sync_snapshot)),
-                'mismatched_positions_count': len(mismatched_position_log_records(sync_snapshot)),
-            },
-        )
-        _clear_position_snapshots(event_store)
-        portfolio = Portfolio(
-            positions={position.symbol: position for position in sync_snapshot.positions},
-            cash_balance=sync_snapshot.cash,
-        )
-        snapshot = portfolio.snapshot(
-            asof_ts=datetime.now(timezone.utc),
-            run_id=run_id,
-            session_id=run_id,
-        )
-        persist_portfolio_snapshot(snapshot, event_store)
-        operational_event(
-            'trader.runtime.service.reset_local_portfolio_snapshot_from_alpaca',
-            'Reset local portfolio snapshot from Alpaca',
-            level='INFO',
-            fields={
-                'positions': len(sync_snapshot.positions),
-                'cash': sync_snapshot.cash,
-            },
-        )
-        if sync_snapshot.mismatches:
-            raise ValueError(format_broker_portfolio_mismatch(sync_snapshot.mismatches))
-        operational_event(
-            'trader.runtime.service.synced_alpaca_portfolio',
-            'Synced Alpaca portfolio',
-            level='INFO',
-            fields={
-                'positions': len(sync_snapshot.positions),
-                'cash': sync_snapshot.cash,
-            },
-        )
-    except Exception:  # pragma: no cover - external dependency
-        operational_event(
-            'trader.runtime.service.failed_to_sync_alpaca_portfolio',
-            'Failed to sync Alpaca portfolio',
-            level='ERROR',
-        )
-        raise
-
-
-def _clear_position_snapshots(event_store: EventStore) -> None:
-    """Remove existing position snapshots before syncing external portfolio state."""
-    connection = getattr(event_store, "connection", lambda: None)()
-    if connection is None:
-        operational_event(
-            'trader.runtime.service.position_snapshot_reset_skipped_event_store_has_no_connection',
-            'Position snapshot reset skipped; event store has no connection',
-            level='WARNING',
-        )
-        return
-    try:
-        with event_store.transaction():
-            if hasattr(connection, "cursor"):
-                with connection.cursor() as cursor:
-                    cursor.execute("DELETE FROM position_snapshots")
-                    cursor.execute("DELETE FROM portfolio_snapshots")
-            else:
-                connection.execute("DELETE FROM position_snapshots")
-                connection.execute("DELETE FROM portfolio_snapshots")
-    except Exception:  # pragma: no cover - depends on storage
-        operational_event(
-            'trader.runtime.service.failed_to_clear_position_snapshots',
-            'Failed to clear position snapshots',
-            level='WARNING',
-        )
 
 
 def _resolve_channel(channel: str) -> str:

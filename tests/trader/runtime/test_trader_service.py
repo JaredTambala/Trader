@@ -14,6 +14,8 @@ import pytest
 from trader.config import Config
 from trader.event_store import NoOpEventStore
 from trader.runtime.service import TraderService
+from trader.runtime.account_recovery import PaperRecoverySettings
+from datetime import UTC, datetime
 from tests.support.duckdb_store import DuckDBEventStore
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.strategies.noop import NoOpStrategy
@@ -38,7 +40,14 @@ class FakeAlpacaBroker:
         return []
 
     def get_account(self):
-        return {"cash": "100000"}
+        return {"account_id": "fixture-account", "cash": "100000"}
+
+    def list_open_orders(self, *, max_orders):
+        self.list_calls += 1
+        return []
+
+    def get_order_by_id(self, order_id):
+        return None
 
     def get_positions(self):
         return [
@@ -162,18 +171,19 @@ def test_trader_service_fails_closed_on_broker_position_mismatch(monkeypatch) ->
         max_iterations=1,
         strategy=NoOpStrategy(),
         risk_manager=NoOpRiskManager(),
+        paper_recovery=PaperRecoverySettings("fixture-account", datetime(2026, 1, 1, tzinfo=UTC)),
     )
 
-    with pytest.raises(ValueError, match="Broker portfolio mismatch"):
+    with pytest.raises(ValueError, match="broker_positions_out_of_scope"):
         service.run()
 
-    assert broker.list_calls == 1
+    assert broker.list_calls == 0
 
 
-def test_trader_service_resets_local_portfolio_from_alpaca_before_mismatch_failure(
+def test_trader_service_preserves_prior_portfolio_on_failed_recovery(
     monkeypatch, tmp_path
 ) -> None:
-    """Ensure broker truth is recorded locally before a mismatch stops service startup."""
+    """Ensure failed scope validation cannot replace the prior complete account snapshot."""
     broker = FakeAlpacaBroker()
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     store.record_event(
@@ -211,9 +221,10 @@ def test_trader_service_resets_local_portfolio_from_alpaca_before_mismatch_failu
         max_iterations=1,
         strategy=NoOpStrategy(),
         risk_manager=NoOpRiskManager(),
+        paper_recovery=PaperRecoverySettings("fixture-account", datetime(2026, 1, 1, tzinfo=UTC)),
     )
 
-    with pytest.raises(ValueError, match="Broker portfolio mismatch"):
+    with pytest.raises(ValueError, match="broker_positions_out_of_scope"):
         service.run()
 
     rows = (
@@ -227,7 +238,7 @@ def test_trader_service_resets_local_portfolio_from_alpaca_before_mismatch_failu
         )
         .fetchall()
     )
-    assert rows == [("BTC", -1.0, 39.77, 100000.0)]
+    assert rows == [("ETH/USD", 5.0, 2000.0, 12345.0)]
 
 
 def test_trader_service_periodic_reconcile_uses_broker_capability(monkeypatch) -> None:

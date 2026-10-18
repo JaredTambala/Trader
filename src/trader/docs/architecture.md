@@ -649,3 +649,15 @@ checks and strict ordered manager results. A run-owned lifecycle adapter mirrors
 reservation rollback with evidence admission. It never applies those fills twice to the execution portfolio. The book's
 prior immutable value supports rollback on failed admission. No runtime fallback,
 dual write or compatibility path is introduced. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions).
+
+
+### Paper startup ownership
+
+`runtime.account_recovery` owns the bounded broker/PostgreSQL recovery adapter, settings and recovered account result.
+Its repository reads only at startup or reconciliation boundaries under explicit row/time budgets. It initializes the
+existing `risk.history.RiskHistory` and `portfolio.reservations.ReservationBook`; it does not duplicate their domain
+rules. `TraderService` publishes the recovered history/current portfolio before cycle dispatch and invalidates both
+when reconciliation fails. The broker adapter owns actual account identity and complete bounded remote listing;
+`runtime.operator_control` accepts the service-owned recovery callback for human reconciliation. Atomic local
+publication does not imply atomic provider snapshots or external fills. Full paper reservation lifecycle integration
+remains a separate owner boundary.

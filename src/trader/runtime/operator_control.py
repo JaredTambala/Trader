@@ -149,10 +149,13 @@ def apply_operator_command(
     *,
     stop_callback: Callable[[], None] | None = None,
     broker: Broker | None = None,
+    reconcile_callback: Callable[[], int] | None = None,
     now: datetime | None = None,
 ) -> OperatorCommandOutcome:
     """Apply one claimed command through existing core operator primitives.
 
+    An injected service recovery callback replaces generic broker reconciliation
+    so owned account/history state is refreshed before further dispatch.
     Reconciliation failures are recorded as ``ambiguous`` because broker state
     cannot be inferred from a failed request. Every other failure is recorded as
     ``failed`` and leaves the global halt state untouched.
@@ -182,14 +185,17 @@ def apply_operator_command(
             set_halt_state(event_store, halted=False, reason="", now=completed_at)
             outcome = OperatorCommandOutcome(command.command_id, "completed", "halt_cleared", "Paper runtime halt cleared.", completed_at)
         else:
-            if broker is None or not callable(getattr(broker, "reconcile_orders", None)):
-                raise RuntimeError("The broker reconciliation operation is unavailable")
-            updates = getattr(broker, "reconcile_orders")()
+            if reconcile_callback is not None:
+                update_count = reconcile_callback()
+            else:
+                if broker is None or not callable(getattr(broker, "reconcile_orders", None)):
+                    raise RuntimeError("The broker reconciliation operation is unavailable")
+                update_count = len(getattr(broker, "reconcile_orders")() or ())
             outcome = OperatorCommandOutcome(
                 command.command_id,
                 "completed",
                 "reconciled",
-                f"Broker reconciliation completed with {len(updates or ())} updates.",
+                f"Broker reconciliation completed with {update_count} updates.",
                 completed_at,
             )
     except Exception as exc:
@@ -211,6 +217,7 @@ def consume_pending_operator_commands(
     *,
     stop_callback: Callable[[], None] | None = None,
     broker: Broker | None = None,
+    reconcile_callback: Callable[[], int] | None = None,
     limit: int = 20,
 ) -> tuple[OperatorCommandOutcome, ...]:
     """Claim and apply pending paper commands at runtime loop boundaries."""
@@ -220,6 +227,7 @@ def consume_pending_operator_commands(
             command,
             stop_callback=stop_callback,
             broker=broker,
+            reconcile_callback=reconcile_callback,
         )
         for command in claim_pending_operator_commands(event_store, limit=limit)
     )
