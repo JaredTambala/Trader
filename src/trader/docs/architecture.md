@@ -48,6 +48,11 @@ The system defaults to not trading when runtime truth is ambiguous. This is visi
 
 ### Explicit State Transitions
 
+The [proposed asynchronous durability boundary](event_store.md#proposed-asynchronous-durability-contract) separates
+research working state from confirmed PostgreSQL evidence. It remains pending PO acceptance and is not implemented.
+Core would own ordered groups/receipts; research and Console would confirm their own publication after core completion.
+Existing synchronous atomic-account guarantees remain authoritative until the qualified cutover.
+
 The engine does not treat trading as an opaque side effect. Order, fill, run, cycle, and position state are
 persisted as explicit, append-only event records. This supports reconstruction, audit, and post-hoc diagnosis.
 

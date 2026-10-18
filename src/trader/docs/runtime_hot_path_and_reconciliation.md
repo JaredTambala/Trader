@@ -459,3 +459,21 @@ place indefinitely when broker reality no longer supports them.
 
 Maintenance commands are intentionally separated from normal trading execution. `clean-start` is local-only so that
 maintenance does not silently become broker execution.
+
+## Proposed persistence ownership and publication boundary
+
+The [durability decision](event_store.md#proposed-asynchronous-durability-contract) is pending PO acceptance. It proposes
+one writer-owned PostgreSQL connection, immutable atomic groups, bounded deferred research evidence and receipts for a
+contiguous committed prefix. It does not change the implemented synchronous path or turn the current buffer's no-op
+transaction scope into an atomicity guarantee.
+
+The host would own working account/history state and publish it only after full group admission; the writer would own
+durable evidence and surface terminal failures to all producers/barriers. Research cannot consult lagging SQL to
+reconstruct its current working account. Required final draining precedes database-derived summaries, successful core
+completion and later research/Console publication. Runtime logs retain useful decision/fill evidence with explicit
+working/committed distinctions; existing committed-basket messages remain tied to actual commit receipts.
+
+Paper keeps a confirmed durable-intent barrier before external submission and resolves ambiguous outcomes by stable
+client identity. Restart reconciliation never treats a provisional account or an uncommitted intent as broker truth.
+This boundary makes future storage overlap usable for every E1–E8 trial without presenting incomplete evidence as a
+successful research result. Crash-tail loss and fresh replay are the explicit proposed tradeoff; strategy resume is absent.

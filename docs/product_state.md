@@ -1411,3 +1411,8 @@ Research development can resume; scientific acceptance remains separate.
 
 This block makes E1–E8 execution inspectable and teachable. It does not qualify an E1 estimator, historical cohort,
 out-of-sample robustness, profitability or scientific programme acceptance, nor add a UI log viewer.
+
+The next hot-path storage change has a [durability proposal](../src/trader/docs/event_store.md#proposed-asynchronous-durability-contract)
+with executable decision examples. It is pending PO acceptance: compute may advance after bounded group admission,
+but successful results require confirmed final persistence. No asynchronous cutover, speedup, strategy resume or
+new paper-order guarantee is delivered by that design work.

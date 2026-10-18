@@ -115,3 +115,7 @@ actual order/fill lifecycle, avoiding historical order scans as repeated E1–E8
 Trading uses [fresh host-owned control](docs/operations.md#freshness-and-failure-behavior): the service refreshes a
 read-only global snapshot independently of strategy work, and stale/unavailable authority blocks submission.
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
+
+The [asynchronous durability proposal](docs/event_store.md#proposed-asynchronous-durability-contract) explains the
+working-state, crash and completion tradeoff for the next storage optimization. It is pending acceptance, not a
+new runtime option; existing buffered writes do not provide the proposed guarantees.

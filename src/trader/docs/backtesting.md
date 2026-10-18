@@ -641,3 +641,21 @@ The optional `BacktestRunner(control=ControlState(replay=True, halted=...))` inp
 otherwise every run starts locally unhalted. Global paper authority is rejected. Local halt prevents new admission,
 not settlement of already-pending simulated orders, and is distinct from research job cancellation. This gives
 repeated E1–E8 trials independent control without granting researcher workers operator authority.
+
+## Proposed deferred evidence and successful results
+
+The [asynchronous durability proposal](event_store.md#proposed-asynchronous-durability-contract) is pending PO acceptance;
+current synchronous recorded-open/account/basket guarantees remain unchanged. The proposal allows working account,
+risk history and pending orders to advance after atomic queue admission, ahead of PostgreSQL. This is a deliberate
+change from commit-before-memory publication, not an already-delivered performance optimization.
+
+For E1–E8 the intended journey remains construct → backtest → inspect → challenge. A returned successful result must
+have all required evidence committed; compute reaching 100% means final draining/publication may still remain. A crash
+can lose only the uncommitted tail, leaves an incomplete attempt, and requires a fresh replay of pinned inputs under
+a new run ID. It does not resume arbitrary Python strategy state. Intermediate persisted rows are useful diagnostics,
+not an accepted trial. Research artifacts and comparisons must independently confirm their own publication afterward.
+
+The future integration must migrate recorded-open baskets, corporate actions, financing, short charges, terminal
+liquidation and history rollback together with their explicit group boundary. Do not enable the current optional buffer
+to bypass synchronous capability checks. The decision examples and subsequent production qualification gates are listed
+in the event-store contract; no backtest economics or runtime behavior changes in this decision tranche.

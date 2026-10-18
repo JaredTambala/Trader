@@ -352,3 +352,25 @@ queued orders cannot bypass an observed halt; backtest risk no longer consumes a
 fixture was regenerated. The entire repository and full-scale performance campaign were not rerun for this bounded
 tranche. No notebooks or packaging changed. Actual external broker mutation was not performed; the final local check
 cannot promise atomic distributed halt revocation or cancel already-sent orders.
+
+## Durability decision evidence
+
+The [asynchronous durability proposal](event_store.md#proposed-asynchronous-durability-contract) has 16 executable
+review examples in `tests/trader/event_store/test_durability_proposal.py`. These use a test-only ledger model to make
+atomic-group, ambiguous-commit, bounded-admission, incomplete-prefix and publication decisions concrete. They do not
+prove database durability, thread safety, measured memory bounds, real crash recovery or paper broker idempotency.
+No production Python, runtime settings or economic fixtures changed in this tranche; useful logs are untouched.
+Acceptance of the working-ahead/crash-tail tradeoff remains outstanding before dependent implementation.
+
+Checks run from the repository root:
+
+- `uv run pytest tests/trader/event_store/test_durability_proposal.py -q --tb=short` — 16 passed.
+- `uv run ruff check tests/trader/event_store/test_durability_proposal.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed.
+- `git diff --check` — passed. `git status --short` reviewed before explicit staging; unrelated Console projection,
+  scale test, trajectory and product-design document files remain outside this commit.
+
+Real PostgreSQL fault tests, replay parity and performance campaigns were intentionally not rerun: this is a design
+contract with illustrative tests, not a runtime cutover. Later production tasks require those checks against real APIs
+and must include final drain/publication in elapsed measurements. No notebook, public runtime entry point or packaging
+changed, so their example/tutorial/build checks are not applicable; existing package documentation checks still run.

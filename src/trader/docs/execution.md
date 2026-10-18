@@ -417,3 +417,32 @@ Focused executable evidence is in `tests/trader/cycle/test_risk_admission_baseli
 `tests/trader/backtest/test_complete_baskets.py` (existing research basket behavior). No benchmark is needed to review
 this decision. Subsequent runtime work must prove query-count reduction and exact parity for unchanged semantics,
 while reporting accepted behavior corrections separately.
+
+## Proposed paper intent durability barrier
+
+This proposed boundary accompanies the [asynchronous durability contract](event_store.md#proposed-asynchronous-durability-contract)
+and requires acceptance before integration. Current stream execution records `submitted` before calling the broker;
+with the optional buffer that call is an enqueue, not confirmed intent durability. The proposal must replace that
+ambiguity rather than infer durable intent from an existing status label.
+
+Before an external submission, freeze the final risk-approved order, broker/account scope, originating run/cycle,
+stable client-order identity, content digest and reservation linkage in an intent group. Await its confirmed commit
+receipt. Recheck control freshness/halt and account admission after that wait; invalid authority records an unsent
+outcome and releases only never-sent commitments. Intent persistence does not itself mean broker acceptance.
+
+After sending, persist actual broker response/fill facts with that same identity. On timeout, crash or lost response,
+retain the obligation as uncertain. Restart recovery queries the broker by the same client identity and reconciles
+before permitting further affected-account admission. Finding an existing order adopts its status; an inconclusive
+or temporarily missing broker result never authorizes a new identity or blind resubmission. Any eventual resubmission
+must be explicitly supported by the broker's idempotency contract and authoritative reconciliation; otherwise require
+operator resolution. A crash after durable intent but before send is deliberately indistinguishable from a lost
+acknowledgment until reconciliation establishes the outcome.
+
+Failure to persist the response stops new affected-account submissions; it does not undo the external order. Keep
+reservations until confirmed rejection/cancellation/fill resolves them. Targeted order reconciliation handles this
+uncertainty without waiting for every broad account refresh; periodic account refresh remains a separate coherence
+boundary. Neither a local evidence transaction nor an all-leg intent group promises atomic multi-leg venue fills.
+
+The test-only examples in `tests/trader/event_store/test_durability_proposal.py` distinguish queued/committed intent
+and ambiguous broker outcomes. Actual broker-adapter, restart and PostgreSQL fault qualification belongs to TRD-546
+and the paper release gate; this decision does not authorize any broker mutation.

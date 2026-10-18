@@ -371,3 +371,143 @@ identity and mark provenance survive restart; this does not grant external broke
 The `matched_account_comparisons` event retains a successfully matched set of real funded runs and daily account
 observations. `comparison_id` is content-derived; `payload` contains full streams, matching assumptions and exclusions.
 A failed individual replay or scope match publishes no comparison, while its existing run evidence remains inspectable.
+
+## Proposed asynchronous durability contract
+
+This is the TRD-534 decision proposal, pending PO acceptance before dependent integration. It changes no runtime
+behavior. Its purpose is to let E1–E8 compute while PostgreSQL writes evidence, while preserving reproducible successful
+results. The existing `BufferedEventStore` is not an implementation of this contract.
+
+### Existing behavior and cutover boundary
+
+The current buffer copies only the outer payload mapping, dequeues outside the write lock, has a no-op producer
+`transaction()`, and logs worker failure without retaining a terminal error for producers. An empty queue can coexist
+with an in-flight write; `flush()` does not establish a sequence barrier. `close()` uses a timed join. These properties
+are insufficient for immutable evidence, atomic producer groups, failure propagation or confirmed completion.
+Recorded-open fills, complete baskets, corporate actions, financing and short charges correctly reject buffering through
+synchronous capability checks. Ordinary cycle entry currently calls `flush()`; that call is not proof of this proposed
+contract. Existing configuration should not be used to claim the asynchronous research optimization is delivered.
+
+Replace the buffer in place after acceptance; do not add a second legacy facade. Keep `transaction()` a synchronous
+commit/rollback contract. Introduce an explicitly named group-building/admission operation for deferred evidence;
+it must not masquerade as synchronous atomic capability. Existing callers remain synchronous until their account,
+history, pending-order and diagnostic publication are migrated together. Core owns the ledger and commit receipt;
+research and Console own their later artifact/job publication and consume that receipt without core importing them.
+
+### Identity, ordering and atomicity
+
+- One writer owns one PostgreSQL connection for its lifetime. One producer owner assigns an ordered stream per run;
+  a new replay has a new run and stream identity. Concurrent submissions are serialized at admission. Two writers
+  cannot own the same stream: database ownership/locking must enforce this, including after connection uncertainty.
+- Freeze the complete nested payload, event identities, event order, schema version and canonical content digest
+  before admission. A group identity is `(stream_id, sequence)` with sequences starting at one. Failed admission
+  allocates no sequence. Retrying reuses the exact identity, payload and timestamps; never regenerate random fill IDs.
+- One group is one indivisible domain transition, not necessarily an entire cycle. A complete basket includes every
+  leg, order/fill/account row and its outcome. An action or charge includes the resulting complete account. Nested
+  builders merge into the outer group; a builder exception discards all tentative rows and state. Required evidence
+  cannot be filtered away. No external broker request or strategy callback runs inside a database transaction.
+- Persist all group rows, a unique identity/digest ledger record, and the contiguous committed watermark in one
+  PostgreSQL transaction. Reject a gap or identity/content conflict. Batching can combine whole compatible consecutive
+  groups, preserving their event order; no batch may split a group. A failed batch commits none of its new groups.
+- A commit receipt for N confirms every required group through N, including in-flight work. It is not a queue receipt,
+  row count, maximum observed sequence or a database sequence allocated before rollback. Normal PostgreSQL durability
+  remains enabled; do not use unlogged evidence or turn off synchronous commit/fsync to claim a gain.
+- An ambiguous commit is resolved on a healthy connection under the same stream serialization. A matching ledger
+  identity/digest proves commitment; an absent identity after the original transaction is resolved permits retry of
+  the exact group. A conflicting digest is terminal. If resolution remains unavailable, stop; never infer rollback
+  from a timeout or a temporarily absent row while the original transaction could still commit.
+
+### Working state and reader visibility
+
+**Recommended decision:** research account/history/pending state may advance once its entire immutable group has been
+accepted into the bounded queue. Admission and local publication form one host-owned step; capacity/encoding failure
+leaves the previous local state intact. The writer may commit faster than the host publishes; a host failure in that
+small interval still invalidates the attempt. Subsequent strategy decisions use working memory rather than reading
+lagging evidence back from SQL. Working sequence and confirmed committed sequence are distinct.
+
+Readers see only whole committed groups. Partial-run inspection is allowed but must identify the committed prefix
+and incomplete run status. Group payloads must retain run/stream identity; cross-table reads needing a coherent prefix
+use one database snapshot or an explicit receipt boundary. No asynchronous producer may bypass the group path to
+write successful lifecycle metadata. An independent failed/interrupted status repair may only invalidate a run; it
+cannot advance its watermark or publish success.
+
+Progress/logging may describe accepted simulation outcomes before commit, with explicit persistence state and group
+sequence. Existing useful signal/risk/fill messages remain; `execution.basket_committed` and other committed wording
+must be emitted only after receipt. Queue admission is never logged as durable success. Aggregate diagnostics expose
+pending groups/encoded bytes, oldest uncommitted age, accepted/committed sequences, backpressure duration, commit wait,
+final drain duration and terminal writer reason. Do not log whole payloads or credentials.
+
+### Completion, interruption and crashes
+
+1. Commit run-start/provenance before starting replay. Then compute with bounded deferred groups, including zero-trade
+   cycles and all enabled evidence. The selected evidence policy is frozen with the run.
+2. At normal end, seal producer admission and capture N. Await every group through N, including a dequeued/in-flight
+   batch. Database-backed trade/account reads require this barrier; queue emptiness is insufficient.
+3. Validate/build the final result and persist the core completion marker with its required final evidence and receipt
+   reference. Only confirmed commitment permits successful `BacktestResult` return and successful completion logs.
+   Result construction failure after draining must not leave a successful run marker.
+4. Research artifacts, experiment summaries, comparisons and Console job success follow core completion. Each owner
+   confirms its own persistence before reporting saved success. No distributed transaction is implied: a crash can
+   leave completed core evidence with an unfinished research/job publication. Reopen/reconcile by immutable identity;
+   do not rerun a strategy automatically to repair that publication.
+
+On cancellation, stop producing, seal and attempt a bounded drain of accepted groups, then record an interrupted
+outcome. A writer failure, admission timeout or drain timeout fails the attempt and wakes all waiters; neither a result
+nor a success marker is published. If the database is unavailable, do not claim the failure marker was saved. The
+caller/logs report failure, and durable status may remain started until its owner detects abandonment and repairs it.
+An unacknowledged final commit likewise requires readback before classifying it as success or failure.
+
+A process/host crash may lose the uncommitted tail; committed groups remain an inspectable prefix, never a completed
+research result by themselves. Detection of a dead owner marks an incomplete attempt interrupted/failed; expiry of a
+heartbeat alone is not proof of ownership loss without fencing. **No strategy checkpoint or mid-run resume is added.**
+The supported research recovery is a new run from the original pinned inputs/code/seed, preserving the failed attempt.
+Arbitrary custom Python internal state cannot be reconstructed from order evidence.
+
+### Bounded resource and shutdown policy
+
+Proposed initial defaults (to be measured and tuned during implementation; not current configuration):
+
+| Budget | Initial default | Behavior |
+| --- | ---: | --- |
+| Outstanding groups, queued plus in flight | 1,024 | Block admission when full; never drop or overwrite. |
+| Outstanding encoded payload bytes, queued plus in flight | 64 MiB | Account before admission; release only after confirmed commit. |
+| One encoded group | 8 MiB | Reject oversized transition before local publication; never split an atomic basket. |
+| Oldest uncommitted group age | 5 seconds | Stop new admission until caught up; already accepted work is not discarded. |
+| Continuous admission wait / final drain deadline | 30 seconds each | Fail the attempt on expiry and retain unresolved identities. |
+| Batch / flush wake-up | At most 128 groups and 8 MiB / 250 ms | Flush earlier for barriers; never split groups to fill a batch. |
+
+Count frozen groups, active builder reservations and in-flight/retry copies in resource accounting; reserve builder
+capacity before accumulating payloads. Validate finite positive settings and consistent single-group/total/batch
+limits. Encoded bytes are a payload budget, not a claim of equal process RSS; measure representation overhead and
+transient allocations separately. Use monotonic wall time for queue age/deadlines, never backtest market time.
+A stalled worker must be detected even with no further producer calls. Bounds apply across streams sharing a writer;
+a failed shared writer fails every attached run. All waits observe the sticky terminal failure promptly.
+
+Graceful close seals admission, waits for the captured sequence barrier and joins the writer before closing its
+connection. Timeout is an unsuccessful close, not permission to race connection teardown against a live worker.
+Unresolved work remains failed/unknown; a process supervisor can terminate the process after its shutdown deadline.
+Do not retry trading or report success because shutdown logged an exception and continued.
+
+### Executable decision examples and implementation gates
+
+`tests/trader/event_store/test_durability_proposal.py` is a **test-only decision model**, with no production database,
+worker or broker. It checks the following review examples; it does not qualify their implementation:
+
+| Example | Required outcome |
+| --- | --- |
+| Two-leg basket fails during construction or SQL write | No partial group/account; no receipt. |
+| Queue empty, group 1 still in flight | Barrier 1 still waits; results cannot publish. |
+| Group 2 observed without group 1 | No contiguous receipt or successful result. |
+| Commit succeeds, acknowledgment is lost | Exact retry resolves one committed group, with no duplicate events. |
+| Same identity reused with changed content | Terminal conflict, never an overwrite. |
+| Working state is at 3, PostgreSQL at 2, process crashes | Prefix 2 remains incomplete; rerun uses a new run identity. |
+| Capacity/age exhausted or writer failed | Stop admission before local publication; wake waiters on failure. |
+| Final evidence drained but completion not committed | No successful result; later artifact publication is also withheld. |
+| Paper intent queued or ambiguous | No broker submission until confirmed committed intent. |
+
+TRD-535 owns groups/receipts and real PostgreSQL atomicity/idempotency; TRD-536 owns bounded failures/shutdown;
+TRD-537 owns database batching; TRD-538/539 own replay cutover and result/publication barriers. TRD-546 owns the paper
+intent barrier described in [execution](execution.md#proposed-paper-intent-durability-barrier). Their tests must exercise
+real APIs, crashes and fresh-process reopen. Existing economics and ordered evidence stay exact; metadata additions are
+checked separately. Measure end-to-end elapsed time including final drain and publication, and producer wait separately.
+This proposal supplies no new throughput evidence and does not supersede the existing synchronous guarantees above.
