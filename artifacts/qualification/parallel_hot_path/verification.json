@@ -1,0 +1,172 @@
+{
+  "work_items": [
+    "TRD-541",
+    "TRD-543",
+    "TRD-549"
+  ],
+  "integration_commits": {
+    "TRD-541": "4f51818",
+    "TRD-543": "88e005b",
+    "TRD-549": "cfa3b30"
+  },
+  "verified_at": "2026-10-19 Europe/London",
+  "managed_journey_source": {
+    "python_files": 588,
+    "sha256": "8316cb98641a94f92d26526cd64a1461b8f4dbfa5ac900c7ecfe777adc5f8e4b",
+    "algorithm": "SHA256 of sorted repository-relative src/**/*.py path + NUL + bytes + NUL",
+    "frozen_before_and_after": true,
+    "main_matches_except_preserved_unrelated": [
+      "src/trader/event_store/console_read_contract.py"
+    ]
+  },
+  "checks": [
+    {
+      "cwd": "/home/jared/.codex/worktrees/paper-account-recovery/Trader",
+      "command": "set -a\nsource /tmp/trader-recovery.env\nset +a\nexport PATH=\"$PWD/.venv/bin:$PATH\"\n.venv/bin/python -m pytest tests/cross_package/workflows/test_python_research_journey_postgres.py -q --tb=short --junitxml=/tmp/trader-parallel-journey.xml > /tmp/trader-parallel-journey.log 2>&1",
+      "result": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "4",
+        "time": "204.809",
+        "timestamp": "2026-10-19T00:05:36.282068+01:00",
+        "hostname": "DESKTOP-VLBSIT8"
+      }
+    },
+    {
+      "cwd": "/home/jared/Trader",
+      "command": "export PATH=\"$PWD/.venv/bin:$PATH\"\nuv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py tests/cross_package/boundaries/test_runtime_logging.py tests/cross_package/boundaries/test_core_extension_surface.py tests/cross_package/boundaries/test_research_dependency_direction.py tests/cross_package/boundaries/test_retired_architecture_surfaces.py -q --tb=short --junitxml=/tmp/trader-parallel-docs.xml > /tmp/trader-parallel-docs.log 2>&1",
+      "result": {
+        "name": "pytest",
+        "errors": "0",
+        "failures": "0",
+        "skipped": "0",
+        "tests": "109",
+        "time": "44.843",
+        "timestamp": "2026-10-19T00:11:47.214707+01:00",
+        "hostname": "DESKTOP-VLBSIT8"
+      }
+    },
+    {
+      "command_argv": [
+        "uv",
+        "run",
+        "--no-sync",
+        "ruff",
+        "check",
+        "examples/funded_admission.py",
+        "src/trader/backtest/core.py",
+        "src/trader/backtest/execution/baskets.py",
+        "src/trader/backtest/execution/pending.py",
+        "src/trader/backtest/invocation.py",
+        "src/trader/backtest/review_scope.py",
+        "src/trader/broker/alpaca_domain.py",
+        "src/trader/broker/core.py",
+        "src/trader/cycle/__init__.py",
+        "src/trader/cycle/admission.py",
+        "src/trader/cycle/core.py",
+        "src/trader/cycle/pipeline.py",
+        "src/trader/cycle/proposals.py",
+        "src/trader/cycle/risk.py",
+        "src/trader/cycle/risk_history.py",
+        "src/trader/cycle/state.py",
+        "src/trader/cycle/stream.py",
+        "src/trader/cycle/stream_pipeline.py",
+        "src/trader/event_store/schema.py",
+        "src/trader/operational.py",
+        "src/trader/portfolio/reservations/capacity.py",
+        "src/trader/portfolio/reservations/models.py",
+        "src/trader/risk/__init__.py",
+        "src/trader/risk/context.py",
+        "src/trader/risk/manager.py",
+        "src/trader/risk/pipeline.py",
+        "src/trader/runtime/account_recovery/__init__.py",
+        "src/trader/runtime/account_recovery/core.py",
+        "src/trader/runtime/account_recovery/models.py",
+        "src/trader/runtime/account_recovery/repository.py",
+        "src/trader/runtime/operator_control.py",
+        "src/trader/runtime/portfolio_sync.py",
+        "src/trader/runtime/service.py",
+        "src/trader_research/experiments/backtests/execution.py",
+        "src/trader_research/experiments/implementations/isolation/codec.py",
+        "src/trader_standard/risk.py",
+        "tests/trader/backtest/admission_parity.py",
+        "tests/trader/backtest/test_admission_postgres.py",
+        "tests/trader/backtest/test_complete_baskets.py",
+        "tests/trader/backtest/test_funded_replay_admission.py",
+        "tests/trader/backtest/test_review_scope.py",
+        "tests/trader/backtest/test_risk_history_postgres.py",
+        "tests/trader/backtest/test_risk_history_replay.py",
+        "tests/trader/backtest/test_runtime_diagnostics.py",
+        "tests/trader/broker/test_alpaca_broker.py",
+        "tests/trader/broker/test_alpaca_recovery_boundary.py",
+        "tests/trader/cycle/test_gathered_admission.py",
+        "tests/trader/cycle/test_open_order_policy.py",
+        "tests/trader/cycle/test_pipeline.py",
+        "tests/trader/cycle/test_risk.py",
+        "tests/trader/cycle/test_risk_admission_baseline.py",
+        "tests/trader/cycle/test_stream.py",
+        "tests/trader/runtime/test_operator_control.py",
+        "tests/trader/runtime/test_paper_account_recovery_postgres.py",
+        "tests/trader/runtime/test_paper_recovered_cycle_postgres.py",
+        "tests/trader/runtime/test_paper_recovery_settings.py",
+        "tests/trader/runtime/test_side_effect_boundaries.py",
+        "tests/trader/runtime/test_trader_service.py",
+        "tests/trader_research/experiments/test_managed_risk_history_linux.py",
+        "tests/trader_research/experiments/test_risk_admission_attribution.py",
+        "tests/trader_research/experiments/test_transport_profile.py",
+        "tests/trader_research/experiments/transport_profile/__init__.py",
+        "tests/trader_research/experiments/transport_profile/campaign.py",
+        "tests/trader_research/experiments/transport_profile/instrumentation.py",
+        "tests/trader_research/experiments/transport_profile/probes.py",
+        "tests/trader_research/experiments/transport_profile/protocol.py",
+        "tests/trader_research/experiments/transport_profile/worker.py",
+        "tests/trader_research/experiments/transport_profile/workload.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "independent_artifact_review": {
+    "gathered_admission_exact_cases": 4,
+    "transport_paired_exact_cases": 10,
+    "transport_artifact_hashes_verified": true,
+    "transport_decisions_recomputed": true
+  },
+  "component_evidence": [
+    "artifacts/qualification/gathered_admission/comparison.json",
+    "artifacts/qualification/paper_account_recovery/verification.json",
+    "artifacts/qualification/python_transport/retained/verification.json",
+    "src/trader/docs/testing.md"
+  ],
+  "intentional_skips": [
+    "No repeated 100000-decision release campaign or new integrated throughput claim; prototype measurements apply only to frozen85db5db workloads.",
+    "No external broker credentials or network order submission; controlled broker fixtures and actual guarded PostgreSQL.",
+    "No full unrelated repository suite; component suites plus shared boundaries and actual public managed journeys exercised changed surfaces.",
+    "No notebook or wheel checks: no notebooks or packaging changed."
+  ],
+  "remaining_limits": [
+    "TRD-553: funded/finite-credit selection through managed research specifications remains unimplemented; direct core BacktestRunner/ResolvedBacktest can select policy.",
+    "TRD-544/545 and paper release: sustained paper account lifecycle and refresh cadence remain pending.",
+    "TRD-542 coordinator simplification and TRD-550 production window transport remain unimplemented.",
+    "Engineering correctness is not E1-E8 scientific acceptance."
+  ],
+  "local_logs": {
+    "/tmp/trader-parallel-journey.log": {
+      "sha256": "b80bddf6660d4af8693fd93bb531dd4cffeb9d2bc07b957d3fad0b71bdd11aa3"
+    },
+    "/tmp/trader-parallel-journey.xml": {
+      "sha256": "15062080529eb5ea3ebff75e26e8a4975cc1fd5b9db83bb96ea19ac1ee59a9c1"
+    },
+    "/tmp/trader-parallel-docs.log": {
+      "sha256": "feed68a6a5b65b4b5e9ad3ea83ff23cfa70e8a6b20f0b2eecb0df655d008e728"
+    },
+    "/tmp/trader-parallel-docs.xml": {
+      "sha256": "c311960852ed4f08c92c80978c12142ec1eb2d21d2c38688359689fadc10227f"
+    }
+  }
+}

@@ -1437,6 +1437,27 @@ This helps E1–E8 repeat simulations with their audit evidence intact; it does 
 The pure [account reservation primitive](../src/trader/docs/strategy_and_risk.md#pure-account-reservation-transitions)
 now implements ordered funded/credit commitments, fees, quantities, conditional short collateral, complete local basket
 admission and cumulative lifecycle reconciliation. Known-answer/sequence tests distinguish the accepted changed
-admissions from unchanged replay economics. It is not yet connected to the cycle or paper service: gathered strategy
-admission and runtime qualification must follow before E1–E8 experiments use those guarantees. Existing runtime logs,
-financial policies and experiment workflows remain in place.
+admissions from unchanged replay economics. Gathered strategy admission now connects this primitive to replay:
+required strategy work completes against detached account inputs before ordered manager evaluation, final commitments
+and broker submission. Stale account/control versions refuse the proposal; malformed manager output cannot silently
+submit an earlier prefix. Individual manager attribution survives research wrappers. Explicit funded policies reserve
+cash and costs; existing unconstrained research and financed/complete-basket conventions remain labelled policies,
+not claims of funded-account feasibility. These are research execution guarantees for E1–E8, not scientific acceptance.
+Explicit reservation-policy selection currently enters through `BacktestRunner`/`ResolvedBacktest`. Managed research
+specifications retain their labelled existing convention; selecting and retaining this policy through that public
+specification journey remains required before claiming funded managed E1 qualification.
+
+External paper startup now establishes explicit account ownership, bounded required history, actual broker holdings
+and outstanding commitments before strategy dispatch. Ambiguous outcomes, missing coverage and exhausted recovery
+budgets block readiness. The service passes recovered history into risk and repeats the bounded boundary during
+reconciliation. This prepares an E1–E8 candidate for controlled paper operation, but full paper reservation lifecycle
+integration and release qualification remain pending. See the
+[runtime recovery boundary](../src/trader/docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
+for the raw-history budget and provider-snapshot limitations. Existing useful runtime logs remain in place.
+
+Managed Python transport profiling identifies repeated market-window copying and serialization as a material cost
+for the measured eight-symbol, 256-bar workload. A qualification-only causal delta prototype preserves exact economic
+and persisted evidence while passing the improvement gate; the short single-symbol author/admit/run/reopen workload
+does not pass that gate. Production workers still receive full bounded windows. The retained
+[profile evidence](../artifacts/qualification/python_transport/retained/decision.json) applies to its frozen baseline,
+not to integrated release performance or scientific E1–E8 results.
