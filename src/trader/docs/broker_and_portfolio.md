@@ -347,3 +347,26 @@ Managed risk responses restore this typed clock before either immediate or pendi
 The broker's ordinary small lifecycle offset remains on immediate fills; pending fills use their exact selected
 historical open. This prevents JSON transport from changing a backtest's date. Missing clocks retain ordinary
 broker wall-clock behavior outside a replay context.
+
+
+## Reservation account arithmetic
+
+The pure [reservation book](strategy_and_risk.md#pure-account-reservation-transitions) separates actual holdings from
+commitments. It is available to host code but is not yet used by the execution loop. A 700 buy against 1000 cash leaves
+cash/holdings unchanged and reserves 700. A confirmed 200 fill leaves cash 800, holdings 200 and reserve 500: available
+cash is still 300. A cancellation request changes none of these amounts; confirmed cancellation releases the 500.
+Fees are additional, and all remaining fee budget stays reserved until charged or terminal acknowledgement.
+
+With `ShortBorrowPolicy(collateral_ratio=1.5, ...)`, a pending sale of 500 shares at a bound of 1 against empty holdings
+reserves 750 collateral from 1000 cash, leaving 250 available. After a confirmed 200 sale, actual cash is 1200, actual
+short liability 200 and remaining short commitment 300; total collateral is still 750 and free cash is 450. After full
+fill, cash is 1500, collateral 750 and free cash 750. This intentionally conservative independent-order admission does
+not anticipate sale proceeds. It is distinct from the existing complete-basket actual-final-account check, which can
+assess simultaneous legs under its explicit research execution policy.
+
+A pending cover reserves its buy cost without releasing current short collateral; a confirmed cover reduces the
+liability. Existing short availability, source coverage, price age and collateral conventions are reused, with no
+implicit broker margin model. Explicit finite credit supports long-only negative-cash commitments; interest and stock
+loan accrual remain separate services. Reconciliation here means applying cumulative known order facts, not overwriting
+balances from a lagging broker snapshot. Broker adoption and snapshot/delta reconciliation require their separate
+service integration.

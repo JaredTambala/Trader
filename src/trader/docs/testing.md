@@ -674,3 +674,27 @@ publication time.
 ```bash
 uv run pytest tests/cross_package/workflows/test_python_research_journey_postgres.py -q
 ```
+
+
+## Reservation transition verification
+
+The pure account commitment API is verified by production known-answer and sequence tests. These cover the accepted
+funded decision table, interleaved partial fills, fee budgets/overruns, confirmed cancellations versus uncertainty,
+late reconciled fills, stale account versions, bounded terminal retention, original basket membership, explicit credit,
+borrow/collateral/mark coverage and conservative independent-fill exposure. Existing portfolio, complete-basket and
+short-execution checks guard the reusable arithmetic boundary. No runtime coordinator or broker adapter changes here;
+there is no new speedup or full backtest-equivalence claim. Accepted changed admission examples remain separate.
+
+<!-- verified: manual development qualification; pure deterministic tests, no external services -->
+```text
+uv run pytest tests/trader/portfolio tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py tests/trader/backtest/test_short_account_execution.py -m 'not postgres' -q --tb=short --junitxml=/tmp/trd540-domain.xml
+uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short --junitxml=/tmp/trd540-docs.xml
+uv run ruff check src/trader/portfolio/reservations tests/trader/portfolio/test_reservations.py tests/trader/portfolio/test_reservation_capacity.py
+git diff --check
+```
+
+PostgreSQL/managed-worker/performance/paper campaigns are intentionally deferred to coordinator integration and release
+qualification: this tranche changes a standalone pure state machine, without persistence, broker calls, cycle wiring or
+managed transport. The executable public usage example runs in the package documentation check. The normal strategy
+research tutorial is unchanged because no researcher execution workflow changed. No notebook or packaging change needs
+additional qualification.

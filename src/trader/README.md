@@ -127,3 +127,8 @@ cycle-entry flushes and stale evidence reads. Final accounting and successful re
 Run-bound completion receipts now gate core metrics, research artifacts and account-report publication;
 [progress and readback](docs/backtesting.md#deferred-evidence-and-successful-results) distinguish computation from saving.
 Paper submission and release-scale qualification remain separate work.
+
+
+`trader.portfolio.reservations` provides [pure account commitment transitions](docs/strategy_and_risk.md#pure-account-reservation-transitions)
+for funded/credit cash, fees, quantities, exposure and conditional short collateral. It is a host library primitive;
+cycle and paper integration remain separate. See the [executable usage example](docs/usage.md#reserve-account-capacity-without-filling-orders).

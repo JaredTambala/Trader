@@ -503,3 +503,39 @@ The public `trader.backtest` facade exports `BacktestCompletion`, `load_backtest
 `require_backtest_completion(store, result.run_id, result.completion)` verifies the publication precondition.
 Only the completion loader requires success; the inspector also returns started/failed attempts.
 These public calls and fresh-process readback are executed by `tests/trader/backtest/test_completion_postgres.py`.
+
+
+## Reserve account capacity without filling orders
+
+This host-level API is not yet connected to the backtest/paper cycle. It proves the account commitment contract without
+SQL or a broker. Ordinary strategy authors continue using the existing tutorial; runtime integration will introduce
+policy/provenance into that journey. The example is executed by
+`uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.portfolio import PortfolioState
+>>> from trader.portfolio.reservations import ReservationBook, ReservationOrder, ReservationUpdate
+>>> now = datetime(2026, 1, 5, tzinfo=UTC)
+>>> account = ReservationBook("account", "trial", PortfolioState({}, 1000), {"A": 1}, now, now)
+>>> first = ReservationOrder(1, "first", "A", "buy", 700, 700, 1)
+>>> second = ReservationOrder(2, "second", "A", "buy", 700, 700, 1)
+>>> admitted = account.admit((first, second), expected_version=0)
+>>> admitted.outcomes
+(('first', None), ('second', 'insufficient_cash'))
+>>> admitted.book.portfolio.cash_balance, admitted.book.capacity.available_cash
+(1000, 300.0)
+>>> fill = ReservationUpdate("account", "trial", 1, "fill-1", "first", now, "partially_filled", 200, 200)
+>>> partial = admitted.book.apply(fill, expected_version=admitted.book.version)
+>>> partial.portfolio.cash_balance, partial.capacity.cash_reserved, partial.capacity.available_cash
+(800.0, 500.0, 300.0)
+>>> partial.apply(fill, expected_version=0) is partial
+True
+```
+
+A new admission must use the current version and fresh increasing ordinals. Pass original `basket_order_ids` for complete
+local admission. Supply explicit `ReservationPolicy` for credit, gross limits or conditional borrowing; no pending sale
+supplies cash. Retain policy/bounds in provenance when embedding this primitive. See the
+[full state contract](strategy_and_risk.md#pure-account-reservation-transitions) for cancellation, reconciliation and
+bounded replay/duplicate behavior.

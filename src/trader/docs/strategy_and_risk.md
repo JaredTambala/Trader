@@ -312,7 +312,7 @@ budgets. Core does not turn partial fills into a completed research result or au
 ## Proposed account snapshot and risk admission contract
 
 **Decision status: accepted by the Product Owner.** This section is the technical decision record for
-[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). The full admission/reservation API is not yet implemented; bounded replay history is implemented below.
+[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). The pure reservation state machine and bounded replay history are implemented below. Gathered runtime admission remains separate work.
 The accepted target is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
 and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
 capital and outstanding commitments explicit. History and admission remain separate capabilities. Notion owns delivery status.
@@ -329,7 +329,7 @@ Both batch market input and streaming input enter `cycle/stream_pipeline.py`. Th
   after two 700 buys. Negative cash is supported accounting, including explicit financing research; it is not proof
   of a funded-account constraint. Existing complete-basket mandate checks are a separate, stronger path.
 - `RiskContext` now copies position/price containers and deeply freezes nested order facts. Managed Python receives
-  immutable serialized history views. Account-version admission checks remain future work.
+  immutable serialized history views. The standalone reservation book checks versions; cycle integration remains future work.
 - `OpenBuyOrderLimitRiskManager` retains a private symbol set without release on downstream rejection or terminal
   order completion. Its configured limit also does not make that set a multi-slot reservation ledger.
 - `MaxOrdersPerRunRiskManager` limits one evaluation, not the lifetime run. Singleton calls each get the full limit.
@@ -485,3 +485,69 @@ Backtest lifecycle updates use the host replay clock, not order audit offsets. S
 terminal fills, rejections and cancellations update the owner outside optional order/fill logging filters. Disabling
 evidence cannot change risk knowledge. The replay observer retains only the latest fill identity per retained order;
 it is not a broker replay/deduplication service. Failed synchronous transactions restore the prior history snapshot.
+
+## Pure account reservation transitions
+
+`trader.portfolio.reservations` implements the accepted host accounting primitive. `ReservationBook` is a detached,
+immutable account/session value; `admit`, `apply` and `revalue` return new state. It performs no SQL, broker calls,
+callbacks, logging or implicit clock reads. The coordinator must serialize ownership and publish the returned state
+only after its corresponding evidence has been admitted. Keeping the previous value supplies rollback without a
+second mutable account ledger. This is not yet wired into `run_cycle`, `BacktestRunner` or `TraderService`.
+
+`ReservationOrder` carries the stable host ordinal, order identity, symbol/side, original requested quantity, final
+approved quantity (or `None` for rejection), conservative price bound including slippage, and total fee budget.
+Ordinals must increase in the strategy's declared priority order. Rejected attempts consume their ordinals too;
+retrying must not assign an old order a new ordinal. This prevents evicted identities reappearing through stale replay
+without retaining every order ever seen. Duplicate retained IDs and unordered ordinals fail before any transition.
+The coordinator, not this primitive, validates manager identity/cardinality and gathers final outputs.
+
+Admission reserves only final approved quantities. Independent proposals return ordered `(order_id, reason)` outcomes;
+`None` means accepted. Invalid authority raises `ReservationError`; ordinary infeasibility returns a reason such as
+`insufficient_cash`, `gross_limit`, `borrow_unavailable:A` or `active_capacity`. No silent resizing occurs.
+For dependent proposals, pass the full original ordered `basket_order_ids`: missing, resized, rejected, reordered or
+unaffordable legs reject the entire local reservation. This provides no external fill atomicity and does not replace
+the existing recorded-open complete-basket final-account execution policy.
+
+`ReservationPolicy` declares one of `funded`, finite `credit` with `credit_limit`, or explicitly `unconstrained`
+research cash. An optional absolute `max_gross_notional` limits the worst independently filled position interval per
+symbol; pending buys and sells cannot net away one another's exposure. Unknown held/admitted marks block admission.
+Unconstrained cash does not waive quantity, borrowing, marks or gross requirements and does not qualify paper use.
+The current conditional `ShortBorrowPolicy` can be supplied with funded cash; mixed generic credit/short margin is
+refused rather than invented. Financing accrual remains owned by `portfolio.financing`. The embedding runtime must
+retain the chosen policy and cost bounds in run provenance before this becomes an execution path.
+
+Cash reserve is remaining buy quantity times its price bound plus all remaining uncharged fee budgets. Partial fills
+do not assume proportional fee allocation. Pending sales reserve shares and contribute no cash. Without declared
+borrowing, total pending sales cannot exceed actual held quantity. With conditional borrowing, actual and pending
+short quantities share the supplied availability limit; actual marked liability plus incremental pending short
+liability at conservative bounds reserve cash collateral. Pending covers do not release collateral. Supplied borrow
+coverage and maximum mark age apply. Only confirmed sale fills add cash; they do not turn short collateral into free
+buying power. See [account arithmetic](broker_and_portfolio.md#reservation-account-arithmetic).
+
+`ReservationUpdate` supplies account/run scope, increasing host observation sequence, stable event identity, domain
+time, status and cumulative filled quantity/notional/fees. `apply` changes the actual portfolio only by the unseen
+cumulative difference, using the existing portfolio cost-basis transition. Fill execution prices update that symbol's
+mark; the conservative common mark-age clock advances only on a complete `revalue`. An observed price/fee overrun is
+retained, and any resulting deficit blocks further admission. Malformed or overfilled observations require explicit
+recovery; they are never silently clipped. Revaluation changes no balance and invalidates prior account versions.
+
+`error` and `cancel_requested` remain active with full remaining commitments. Only confirmed rejection, cancellation,
+expiry or full fill releases the remainder. Exact retained latest observations are no-ops even if their expected
+version is old. Conflicting or stale observations fail without changing state. Authoritative `reconciled=True` updates
+may repair a retained terminal record with late cumulative fills/fees, without reopening it or charging old fills twice.
+Unknown/evicted records require authoritative external recovery; this primitive cannot infer their missing deltas.
+There is no broker snapshot adoption or restart/resume API here.
+
+Active and terminal capacities are explicit. Active/uncertain commitments are never evicted; a full active book rejects
+new admission. Terminal records retain only the latest bounded observations for duplicate checks, not a second manager
+history service. `RiskHistory` continues to own manager history and coverage. Memory depends on current positions,
+marks and configured retained orders, not lifetime database rows. Capacity assessment groups active orders once by
+symbol; it performs no historical database reads.
+
+Production known-answer and sequence checks are `tests/trader/portfolio/test_reservations.py` and
+`tests/trader/portfolio/test_reservation_capacity.py`. They implement the accepted funded examples, conditional
+borrowing, permutations of interleaved cumulative fills, bounded eviction and stale authority refusal. These deliberately
+corrected admissions are separate from unchanged-economic-result/performance claims. E1–E3 gain the foundation for
+repeatable funded trials; E4–E7 gain shared commitments and complete local basket admission; E8 gains versioned state
+that can refuse stale strategy output. The next coordinator integration must make these guarantees observable in real
+experiments before claiming the research journey uses them.

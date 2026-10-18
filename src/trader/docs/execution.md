@@ -466,3 +466,22 @@ contract. Complete-basket diagnostics are published after the outer scope, not a
 messages carry explicit persistence state; `execution.basket_admitted` replaces committed wording only on the deferred
 path. A writer failure stops the attempt, while bounded capacity can pause admission. Final accounting and successful
 return still wait for confirmed persistence. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).
+
+
+## Reservation transition boundary
+
+`portfolio.reservations.ReservationBook` now supplies pure, immutable account commitment transitions. It is not yet
+connected to the cycle described above. The gathered-decision coordinator must freeze account/version inputs, validate
+manager output in configured order, reserve final proposals in strategy priority, check fresh control before submission,
+and publish lifecycle/evidence updates coherently. It must discard stale proposals without rerunning stateful strategy
+code. Its implementation and full runtime qualification remain separate tasks.
+
+The primitive distinguishes `cancel_requested` and uncertain `error` from confirmed terminal acknowledgements. Existing
+paper status mapping/recovery must be adapted and qualified before it may supply those acknowledgements; in particular,
+a provider's `pending_cancel` must not release reservations. No broker mapping was changed in this pure-state tranche.
+Local complete-basket reservation admission promises neither simultaneous external fills nor paper recovery.
+
+Returned admission reasons and version/cumulative facts are available for the coordinator's structured logs and event
+records. The primitive has no logging side effects; existing useful cycle, risk, order and persistence logs are unchanged.
+The [canonical contract](strategy_and_risk.md#pure-account-reservation-transitions) documents bounds, duplicate handling,
+policy selection and the remaining integration boundary.

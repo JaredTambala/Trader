@@ -18,7 +18,7 @@ Backtests now maintain bounded run-local order history for trusted and isolated 
 Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
 prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
 [history evidence](../src/trader/docs/testing.md#risk-history-development-evidence). This is a runtime foundation,
-not completion of the programme models, paper recovery, cash reservations or asynchronous persistence.
+not completion of the programme models or paper recovery. Asynchronous replay persistence is described below.
 Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
 execution; stale or unavailable authority blocks submission. See the [freshness limits](../src/trader/docs/operations.md#freshness-and-failure-behavior).
 
@@ -1432,3 +1432,11 @@ and successful return still wait for persistence. The [replay qualification](../
 distinguishes bounded development performance from the pending release-scale campaign. The real managed Python authoring journey now also verifies buffered receipts,
 publication failure and fresh-process reopening; this is bounded workflow qualification.
 This helps E1–E8 repeat simulations with their audit evidence intact; it does not establish alpha or scientific acceptance.
+
+
+The pure [account reservation primitive](../src/trader/docs/strategy_and_risk.md#pure-account-reservation-transitions)
+now implements ordered funded/credit commitments, fees, quantities, conditional short collateral, complete local basket
+admission and cumulative lifecycle reconciliation. Known-answer/sequence tests distinguish the accepted changed
+admissions from unchanged replay economics. It is not yet connected to the cycle or paper service: gathered strategy
+admission and runtime qualification must follow before E1–E8 experiments use those guarantees. Existing runtime logs,
+financial policies and experiment workflows remain in place.
