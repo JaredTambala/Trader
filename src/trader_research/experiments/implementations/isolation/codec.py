@@ -6,14 +6,17 @@ from typing import Any, Mapping
 
 from trader.portfolio import PortfolioState, Position
 from trader.risk import RiskContext
+from trader.risk.history.serialization import history_payload, history_from_payload
 from trader.signals import Bar, BarTiming
 from trader.strategies import DecisionContext, TrainingLabel
 
 
-def json_default(value: object) -> str:
-    """Encode clocks only; reject arbitrary Python objects at transport boundaries."""
+def json_default(value: object) -> object:
+    """Encode clocks and immutable mappings; reject arbitrary executable objects."""
     if isinstance(value, datetime):
         return value.isoformat()
+    if isinstance(value, Mapping):
+        return dict(value)
     raise TypeError(f"Unsupported worker JSON value: {type(value).__name__}")
 
 
@@ -56,7 +59,8 @@ def risk_payload(context: RiskContext) -> dict[str, object]:
     return {"positions": {s: asdict(p) for s, p in context.positions.items()},
             "open_orders": [dict(o) for o in context.open_orders], "price_lookup": dict(context.price_lookup),
             "run_id": context.run_id, "cycle_id": context.cycle_id,
-            "decision_ts": context.decision_ts.isoformat(), "halted": context.halted}
+            "decision_ts": context.decision_ts.isoformat(), "halted": context.halted,
+            "history": history_payload(context.history)}
 
 
 def risk_context(payload: Mapping[str, Any]) -> RiskContext:
@@ -64,4 +68,5 @@ def risk_context(payload: Mapping[str, Any]) -> RiskContext:
     return RiskContext(positions={s: Position(**p) for s, p in payload["positions"].items()},
                        open_orders=tuple(payload["open_orders"]), price_lookup=dict(payload["price_lookup"]),
                        run_id=payload["run_id"], cycle_id=payload["cycle_id"],
-                       decision_ts=datetime.fromisoformat(payload["decision_ts"]), halted=payload["halted"])
+                       decision_ts=datetime.fromisoformat(payload["decision_ts"]), halted=payload["halted"],
+                       history=history_from_payload(payload["history"]))

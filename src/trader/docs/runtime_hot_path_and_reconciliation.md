@@ -385,7 +385,7 @@ These are optimization candidates, not current correctness gaps.
 ## Proposed snapshot ownership and admission boundary
 
 The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
-is awaiting PO acceptance. It distinguishes correctness changes from the performance work; none of the following is
+is accepted by the PO. It distinguishes correctness changes from the performance work; none of the following is
 implemented by documenting it. Current unscoped history reads and mutable nested risk context are characterized there.
 
 One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever

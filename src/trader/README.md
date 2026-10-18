@@ -106,3 +106,6 @@ prove platform mechanics through real PostgreSQL replay; they do not claim fitte
 
 Scalar signals use `Signal.evaluate(bars) -> SignalEvaluation` from `trader.signals`. The returned `.value` and
 `.observations` share one calculation; see the [maintained signal tutorial](../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
+
+Use `trader.risk.history` for [bounded host-owned risk history](docs/strategy_and_risk.md#bounded-risk-history-values),
+with explicit manager requirements, capacity failures and detached immutable views.

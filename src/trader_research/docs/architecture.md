@@ -539,3 +539,11 @@ Data readiness uses the core market-data diagnostic scope with research-owned re
 result failures are observed as failures even when a service returns normally; retained snapshot, session-grid and
 eligibility summaries are emitted after storage returns successfully. This leaves policy, evidence identities,
 mutation journals and deterministic calculations unchanged.
+
+
+Managed risk initialization now returns validated terminal-history requirements through the worker descriptor.
+`ManagedRiskManager` stores those declarations without running custom Python on the host. Before each request it
+selects the declared subset of `RiskContext.history`; the codec reconstructs immutable core history values, including
+coverage, decision clock and host sequence. A missing required view is an error, not empty history. The host history
+owner never crosses JSON. Core `RiskPipeline` and research `RecordingRiskPipeline` union child requirements and trim
+views per manager. This transport contract does not itself provide paper recovery or cash reservations.

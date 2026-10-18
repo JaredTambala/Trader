@@ -93,7 +93,7 @@ def test_build_cycle_risk_context_uses_explicit_state_without_storage() -> None:
     )
 
     assert context.positions == {"AAPL": position}
-    assert context.open_orders == [open_order]
+    assert context.open_orders == (open_order,)
     assert context.price_lookup == {"AAPL": 105.0}
     assert context.run_id == "run_1"
     assert context.cycle_id == "cycle_1"

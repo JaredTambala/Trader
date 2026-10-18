@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Iterable, Mapping, Sequence, Tuple
 
 from .context import RiskContext
+from .history import HistoryRequirement
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,10 @@ class RiskManager(ABC):
     Implementations should be deterministic for a given `RiskContext` and leave
     persistence to the cycle, which records approved and rejected orders.
     """
+
+    def history_requirements(self) -> tuple[HistoryRequirement, ...]:
+        """Declare bounded terminal needs before execution; active orders are always available."""
+        return (HistoryRequirement(),)
 
     def risk_descriptor(self) -> Mapping[str, object]:
         """Return stable identity and typed parameters for risk evidence.

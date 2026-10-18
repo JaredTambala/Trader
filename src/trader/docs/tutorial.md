@@ -262,3 +262,26 @@ For buffered writes, a submitted snapshot is not yet a committed receipt. The no
 backtesting; service diagnostics do not require placing broker orders to learn the lifecycle.
 See [operations](operations.md#operational-services-storage-and-optional-inference). The bounded service, failure,
 thread and settings journey is exercised by `tests/trader/runtime/test_operational_diagnostics.py`.
+
+
+## Declare bounded risk history
+
+Managers declare terminal requirements before the host allocates state. This small library example exposes the
+coverage of a fresh trial, which legitimately has fewer completed orders than the requested count:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.risk.history import HistoryRequirement, HistoryLimits, RiskHistory
+>>> requirement = HistoryRequirement(count=5)
+>>> inception = datetime(2026, 1, 1, tzinfo=UTC)
+>>> owner = RiskHistory(account_id="research-account", run_id="trial-1", inception=inception,
+...                     requirements=(requirement,), limits=HistoryLimits(terminal_capacity=5))
+>>> view = owner.view(requirement, decision_ts=inception)
+>>> (view.terminal, view.active, view.coverage_start == inception)
+((), (), True)
+```
+
+The host applies `OrderHistoryUpdate` values as lifecycle facts become known. Sequence numbers and cumulative fills
+prevent old updates from silently replacing current state. Worker code receives the detached view, never `owner`.
+This does not create a cash reservation or establish durability; those are separate execution responsibilities.

@@ -391,7 +391,7 @@ a different portfolio. It does not change Alpaca execution or claim atomic fills
 ## Proposed risk admission decision and its limits
 
 The [risk admission decision record](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
-contains the current-code comparison and recommended policy, **awaiting PO acceptance**. The proposed gather boundary
+contains the current-code comparison and recommended policy, **accepted by the PO**. The proposed gather boundary
 is: capture account → compute complete strategy output → check snapshot/control versions → evaluate ordered risks →
 reserve final accepted commitments → submit. There is no production cutover in this design change.
 

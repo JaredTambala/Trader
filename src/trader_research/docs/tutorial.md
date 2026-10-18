@@ -505,3 +505,12 @@ For session-aware descriptive work, the retained grid and equity-quality events 
 stale decision windows and excluded samples. Reopen their retained reports for the actual observations and reasons;
 logs are a runtime guide, not scientific acceptance. See [data diagnostics](data.md#observe-readiness-loading-and-exclusions).
 The executable walkthrough of these outcomes is `tests/trader_research/data/test_research_data_diagnostics.py`.
+
+
+For custom risk code that needs completed-order history, override `RiskManager.history_requirements()` and return
+a tuple of `trader.risk.history.HistoryRequirement` values. Read the selected immutable summaries through
+`context.history.terminal` and unresolved orders through `context.history.active`. The host supplies coverage and
+decision time; do not fetch history from SQL or retain an unbounded private order list. A manager with a nonzero
+requirement cannot run with an ordinary empty `RiskContext`; supplied behavior cases must include a matching history
+view. See the [core history example](../../trader/docs/tutorial.md#declare-bounded-risk-history). Re-capture the runtime
+environment and readmit bundled code after updating Trader.

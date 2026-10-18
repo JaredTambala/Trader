@@ -6,6 +6,7 @@ import json
 import sys
 
 from trader.risk import RiskManager
+from trader.risk.history.serialization import requirement_payload
 from trader.strategies import DecisionResult, DecisionStrategy
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion
@@ -41,7 +42,8 @@ def _initialize(request):
                           "required_lookback": instance.required_lookback}
     if not isinstance(instance, RiskManager):
         raise ValueError("Managed risk factory must return RiskManager")
-    return instance, {"implementation_version_id": implementation.implementation_version_id}
+    return instance, {"implementation_version_id": implementation.implementation_version_id,
+                      "history_requirements": [requirement_payload(item) for item in instance.history_requirements()]}
 
 
 def main() -> None:

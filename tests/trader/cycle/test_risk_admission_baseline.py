@@ -107,12 +107,12 @@ def test_rejected_downstream_order_leaves_open_buy_reservation():
     assert second.rejected_orders[0]["rejection_reason"] == "open_buy_order_pending"
 
 
-def test_frozen_context_does_not_detach_mutable_account_containers():
-    """A frozen RiskContext still sees mutations to the supplied positions mapping."""
+def test_risk_context_detaches_mutable_account_containers():
+    """The accepted immutable-view cutover hides later host position mutations."""
     positions = {}
     context = _context(positions=positions)
     positions["AAPL"] = Position("AAPL", 7, 100)
-    assert context.positions["AAPL"].qty == 7
+    assert "AAPL" not in context.positions
 
 
 def test_history_reader_includes_other_runs_and_future_terminal_rows(tmp_path):

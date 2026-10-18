@@ -73,3 +73,14 @@ rejects spending reserved short proceeds; see [the account convention](broker_an
 resolver. Invalid settings fail before execution. `TRADER_LOG_FORMAT` selects human/JSON stderr. Legacy `LOG_LEVEL`
 is ignored; `logging.persist` still controls durable event recording independently. Service/operator examples no
 longer call `logging.basicConfig`. Verified by `tests/trader/runtime/test_operational_diagnostics.py`.
+
+
+## Bounded risk-history capacity
+
+`trader.risk.history.HistoryLimits` is an explicit Python value: `terminal_capacity=10_000`,
+`active_capacity=10_000`, `max_horizon=timedelta(days=365)` by default. A manager declares
+`HistoryRequirement(count=N, horizon=timedelta(...), strategy_id=...)`; defaults request no terminal rows.
+The owner rejects unsupported declarations at construction. A time-window requirement that exceeds count capacity
+during execution raises explicitly; it is never truncated. Terminal-only strategy filters never remove another
+strategy's active account obligations. `required_since` can demand coverage before inception, which must fail when
+that coverage is unavailable. These values configure the history owner, not an implicit YAML strategy loader.

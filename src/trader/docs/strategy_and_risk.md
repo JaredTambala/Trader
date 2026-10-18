@@ -310,12 +310,11 @@ budgets. Core does not turn partial fills into a completed research result or au
 
 ## Proposed account snapshot and risk admission contract
 
-**Decision status: proposed, awaiting Product Owner acceptance.** This section is the technical decision record for
+**Decision status: accepted by the Product Owner.** This section is the technical decision record for
 [TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). It is not an implemented runtime API.
-The recommendation is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
+The accepted target is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
 and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
-capital and outstanding commitments explicit. Acceptance must precede changes to financial behavior; the in-memory
-history and admission implementations remain separate work items. Notion owns their delivery status.
+capital and outstanding commitments explicit. The in-memory history and admission implementations remain separate work items. Notion owns their delivery status.
 
 ### What the current code actually does
 
@@ -447,7 +446,7 @@ The later asynchronous writer work must define durability separately; an in-memo
 
 ### Acceptance and qualification boundary
 
-PO acceptance is outstanding for ordered reservations, strict manager cardinality/reductions, account/run/as-of scoping,
+PO acceptance covers ordered reservations, strict manager cardinality/reductions, account/run/as-of scoping,
 reservation release, real run-level counting, stale-version rejection and fail-closed authority reads. These outcomes
 are intentionally different where the baseline is ambiguous or unsafe; they must have labelled new expected results.
 Do not regenerate existing parity fixtures or call changed trades unchanged. Supported financing, borrowing and existing
@@ -456,3 +455,26 @@ complete-basket semantics remain explicit policies; their valid results still re
 This contract enables E1–E3 to repeat trials without history from other runs affecting risk; E4–E7 gain explicit shared
 account commitments and complete-basket intent; E8 retains state within a trial while rejecting stale account-dependent
 actions. It does not implement the research strategies or prove their scientific acceptance criteria.
+
+
+## Bounded risk history values
+
+`trader.risk.history` owns `HistoryLimits`, `HistoryRequirement`, `OrderHistoryUpdate`, `RiskHistory` and
+`RiskHistoryView`. The host supplies explicit account/run identity, inception, monotonically ordered domain updates
+and the union of manager requirements. `RiskManager.history_requirements()` defaults to zero terminal history;
+`RiskPipeline` preserves all child declarations, including different strategy filters. Count and time requirements
+combine by union. Active/uncertain orders are independent of terminal eviction. Insufficient startup coverage,
+capacity exhaustion, conflicting duplicates and backward clocks raise `RiskHistoryError`; they never return empty
+history on failure. A retained latest event is idempotent; replay of an evicted old sequence is refused.
+
+The view is detached and immutable, with decision time, inception, version and chronological order summaries.
+`RiskContext` now also freezes nested order facts and copies position/price mappings. Its optional `history` field
+carries a typed view; `for_history(...)` selects only declared terminal requirements while retaining all active
+obligations. A declared requirement without a supplied view fails. Restart reconstructs a fresh owner; arbitrary
+historical queries after eviction are deliberately unsupported. The public library values do not themselves replace
+a runner's lifecycle integration or implement cash reservations.
+
+Managed Python risk factories declare requirements once at worker initialization. The host validates these plain
+values, selects the manager's bounded terminal subset before transport, and the worker reconstructs immutable core
+values. No SQL connection or history owner crosses the worker boundary. Changes to Trader source still require
+recapturing the Python environment and readmitting existing source bundles.

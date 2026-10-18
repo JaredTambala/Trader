@@ -554,3 +554,17 @@ Core's scalar signal port is `Signal.evaluate(bars) -> SignalEvaluation`: one va
 the same finite window. Maintained implementations and their persistence orchestration belong to `trader_standard`;
 core has no dependency on them. Full `DecisionStrategy` universe decisions remain a separate research interface.
 The runner measures elapsed time with a monotonic stopwatch independently of its reproducible historical run identity.
+
+
+## Host-owned bounded risk history
+
+`risk.history` separates validated lifecycle/requirement/view values from the deterministic mutable owner and its
+closed serialization boundary. The owner keeps active obligations plus declared terminal summaries, with a scalar
+sequence watermark instead of lifetime event-ID retention. Updates and decisions move forward in the host domain
+clock; audit row offsets are adapter concerns. A view has no persistence, broker or mutation authority. Manager
+composition unions declarations and selects a separate terminal subset per child. `RiskContext` detaches its nested
+input containers. Research owns worker transport over these core values; core does not import research.
+
+History is working state, not a reservation ledger or durable checkpoint. Account admission, paper recovery and
+asynchronous evidence commitment remain separate boundaries described in the accepted
+[risk decision](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
