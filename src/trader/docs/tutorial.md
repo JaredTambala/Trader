@@ -330,3 +330,24 @@ means its entire prefix committed. An empty dispatch queue cannot prove completi
 working. The [ordered writer example](event_store.md#ordered-evidence-writer) shows immutable values and links to
 executable PostgreSQL/threaded examples. The research tutorial still uses the existing synchronous account path;
 there is no new strategy-resume or asynchronous backtest option to enable in this tranche.
+
+
+A slow evidence writer now pauses admission within configured byte/count/age limits. A failed deadline raises an
+explicit failure instead of letting the research producer wait forever. Learn the policy independently of a database:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.event_store.evidence import WriterLimits, FrozenWrite
+>>> budget = WriterLimits(max_bytes=4096, max_group_bytes=1024, max_batch_bytes=2048)
+>>> budget.max_age_seconds < budget.stall_timeout_seconds
+True
+>>> FrozenWrite.freeze("sample", {"qty": 2}, max_bytes=budget.max_group_bytes).thaw()
+{'qty': 2}
+```
+
+For a running storage integration, `health().pending_bytes` includes the group currently being written; its
+`committed_sequence` advances only on acknowledgment. A `PersistenceFailure` means stop and inspect the attempt,
+even if the database later finishes the in-flight write. The actual disconnected, cancelled and killed-process
+examples are tested in `test_evidence_writer_limits.py` and `test_writer_lifecycle_postgres.py` under
+`tests/trader/event_store/`. Follow the [operator response](operations.md#evidence-writer-failure-response); the E1
+research tutorial continues using its existing synchronous account path until the integration gates are complete.

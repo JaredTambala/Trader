@@ -2,6 +2,8 @@
 
 from typing import Callable
 
+from trader.operational import operational_event
+
 from ..buffered_events import plan_buffered_event_write, write_buffered_event
 from ..postgres import PostgresEventStore, psycopg
 from .models import EvidenceGroup
@@ -30,7 +32,12 @@ class PostgresGroupSink:
         """Commit whole consecutive groups or resolve an exact retry without duplicate rows."""
         try:
             self._commit(groups)
-        except (psycopg.OperationalError, psycopg.InterfaceError):
+        except (psycopg.OperationalError, psycopg.InterfaceError) as exc:
+            state = exc.sqlstate
+            if state is not None and not (state.startswith("08") or state in {"57P01", "57P02", "57P03"}):
+                raise
+            operational_event("storage.writer.retry", "Retrying frozen evidence after connection uncertainty",
+                              level="WARNING", fields={"stream_id": self._stream_id, "retry_count": 1})
             self._store.close()
             self._store = self._factory()
             self._commit(groups)

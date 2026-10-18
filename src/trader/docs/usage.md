@@ -461,4 +461,10 @@ after outer exit. `wait(ticket)` returns confirmed commitment; `flush()` confirm
 factory; metadata cannot bypass that writer. See the [API, executable value example and PostgreSQL usage tests](event_store.md#ordered-evidence-writer).
 
 The normal backtest API and default synchronous configuration are unchanged. Do not enable buffering to obtain the
-complete E1–E8 asynchronous replay optimization yet: bounded failure policy and replay/result publication remain pending.
+complete E1–E8 asynchronous replay optimization yet: replay/result publication remains pending.
+
+Storage integrations can now pass `limits=WriterLimits(...)`, inspect `store.health()`, and supply a
+`threading.Event` as `cancel=` to `wait`, `flush` or `close`. Catch `PersistenceFailure` as a failed/uncertain attempt,
+never as permission to publish results. A timed-out close can leave the owning worker finishing an external call;
+do not close its connection from the caller. See [budgets](configuration.md#evidence-writer-budgets) and
+[the operator response](operations.md#evidence-writer-failure-response).

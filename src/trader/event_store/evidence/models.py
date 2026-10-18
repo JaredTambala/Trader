@@ -9,22 +9,7 @@ from typing import Mapping
 from uuid import UUID
 
 
-def _encode(value):
-    if value is None or isinstance(value, (str, bool, int, float)):
-        return ["scalar", value]
-    if isinstance(value, datetime):
-        return ["datetime", value.isoformat()]
-    if isinstance(value, date):
-        return ["date", value.isoformat()]
-    if isinstance(value, (Decimal, UUID)):
-        return [type(value).__name__, str(value)]
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) for key in value):
-            raise TypeError("Evidence mapping keys must be strings")
-        return ["mapping", [[key, _encode(value[key])] for key in sorted(value)]]
-    if isinstance(value, (tuple, list)):
-        return ["tuple" if isinstance(value, tuple) else "list", [_encode(item) for item in value]]
-    raise TypeError(f"Unsupported evidence value type: {type(value).__name__}")
+from .encoding import freeze_payload
 
 
 def _decode(value):
@@ -59,13 +44,26 @@ class FrozenWrite:
             raise TypeError("Frozen evidence payload must be immutable bytes")
 
     @classmethod
-    def freeze(cls, event_type: str, payload: Mapping[str, object]) -> "FrozenWrite":
+    def freeze(cls, event_type: str, payload: Mapping[str, object], *, max_bytes: int | None = None) -> "FrozenWrite":
         """Validate and freeze an operation before it can enter a producer group."""
         if not isinstance(event_type, str) or not event_type:
             raise ValueError("Evidence event type must be nonempty text")
         if not isinstance(payload, Mapping):
             raise TypeError("Evidence payload must be a mapping")
-        return cls(event_type, json.dumps(_encode(payload), separators=(",", ":"), allow_nan=False).encode())
+        # Reject huge names before allocating their UTF-8 representation.
+        if max_bytes is not None and len(event_type) > max_bytes:
+            raise ValueError("Atomic evidence group exceeds max_group_bytes")
+        # Event names also consume the encoded group budget.
+        name_bytes = len(event_type.encode("utf-8"))
+        remaining = None if max_bytes is None else max_bytes - name_bytes
+        if remaining is not None and remaining < 0:
+            raise ValueError("Atomic evidence group exceeds max_group_bytes")
+        return cls(event_type, freeze_payload(payload, max_bytes=remaining))
+
+    @property
+    def size_bytes(self) -> int:
+        """Encoded payload plus event-name bytes retained in the group budget."""
+        return len(self.payload) + len(self.event_type.encode("utf-8"))
 
     def thaw(self) -> dict[str, object]:
         """Decode a fresh writer-owned mapping; mutation cannot affect a retry."""

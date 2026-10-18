@@ -597,10 +597,13 @@ service. Control refresh is independent of pending account-state/reservation and
 ### Ordered storage ownership
 
 `event_store.evidence.models` owns immutable serialized operations and ticket/receipt values; `writer` owns queue
-coordination and the worker lifetime; `postgres` owns transactional group identity, ownership and retry. The existing
+coordination, builder reservations, the worker and an independent watchdog; `postgres` owns transactional group
+identity, ownership and retry. `policy` validates resource/deadline values and exposes detached health; `encoding`
+freezes bounded canonical payloads without a duplicate object tree. The existing
 buffered facade owns lifecycle translation and producer-local grouping, while its read-side store remains separate.
 The factory creates the write connection on the worker, which also closes it. Metadata writes share this sequence.
 
 This replaces the old buffer's no-op transaction and caller-side flushing. It does not move account mutation,
-research completion or paper submission behind asynchronous admission yet. Full resource/failure policy and the
-subsequent integration gates remain explicit in the [durability contract](event_store.md#proposed-asynchronous-durability-contract).
+research completion or paper submission behind asynchronous admission yet. The worker retains connection ownership
+even when a caller deadline expires; the watchdog wakes callers without closing that connection. Resource/failure
+policy and subsequent integration gates remain explicit in the [durability contract](event_store.md#proposed-asynchronous-durability-contract).

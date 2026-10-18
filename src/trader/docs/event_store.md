@@ -543,8 +543,8 @@ Research metadata writes also use the writer and wait for a receipt; they never 
   outstanding capacity includes in-flight work. Nonblocking capacity rejection consumes no sequence. Admission wakes
   the worker immediately; `flush_interval_ms` remains its maximum idle condition-wait interval.
 - A terminal worker error is sticky and wakes admission/barrier waiters. Close seals admission, drains and joins the
-  worker before closing reads, and surfaces failure. Byte/age budgets, stalled-writer deadlines and bounded shutdown
-  remain unqualified: this core must not yet be advertised as the complete accepted resource/failure policy.
+  worker on success and surfaces failure. The resource and deadline policy below also bounds failed drains; a caller
+  never closes a connection still owned by the writing thread.
 
 The PostgreSQL adapter commits group operations, `evidence_groups` identity/digest and `evidence_streams` contiguous
 watermark in one transaction. A row lock serializes the stream. Owner identity persists across the worker's reconnect;
@@ -556,7 +556,8 @@ SQL/data errors roll back without retry; a second connection failure is terminal
 Ledger tables are internal producer metadata, excluded from generic `record_event` writes and the Console read contract.
 Historical event rows remain unchanged; no backfill invents group identities for them. Existing useful
 `storage.batch.completed`, `storage.batch.failed` and `storage.worker.failed` events remain; completion is emitted
-only after the sink confirms commitment. New progress-budget diagnostics belong to the next failure-policy tranche.
+only after the sink confirms commitment. Bounded backlog observations and explicit deadline reasons augment these
+logs; payloads, credentials and provider exception prose remain excluded.
 
 Executable use of the immutable boundary (checked by the package documentation doctest):
 
@@ -578,3 +579,55 @@ Actual group, lifecycle, metadata, transaction and factory examples execute agai
 `tests/trader/event_store/test_evidence_writer.py`. See [verification](testing.md#ordered-evidence-writer-verification).
 This implements the storage primitive, not deferred research account mutation, final artifact/job barriers or paper
 pre-submit intent integration. Buffering stays disabled by default; no new full-run speedup is claimed.
+
+
+### Resource bounds and failed shutdown
+
+`BufferedEventStore(..., limits=WriterLimits(...))` owns one validated policy from `trader.event_store.evidence`.
+The equivalent YAML fields live under `database.buffering`; see [configuration](configuration.md#evidence-writer-budgets).
+Queue capacity counts accepted uncommitted groups **including in-flight batches**, plus active builder reservations.
+Before encoding, each outer group reserves one count and `max_group_bytes`. Successful admission converts that
+reservation to the actual UTF-8 event-name plus canonical payload bytes; commit acknowledgment releases them.
+Empty/failed scopes release reservations without consuming a sequence. Batches respect both byte and count limits
+without splitting a group. A single oversized group fails wholly with `ValueError`; it is never dropped or fragmented.
+
+The encoder streams scalar escaping and bounds nesting to 64, rejecting oversize input without a second normalized
+payload tree. These are encoded-payload limits, not a promise that process RSS equals `max_bytes`: Python objects,
+SQL encoding, connection buffers and caller-owned input also occupy memory. The maximum group reservation is
+conservative: 64 MiB total / 8 MiB per builder allows at most eight simultaneous empty builders, even with a larger
+count limit. Lower the individual group budget when the workload needs more concurrent small builders.
+
+`max_age_seconds` is a soft admission gate measured from each group's admission using a monotonic clock. Once the
+oldest uncommitted group exceeds it, new builders block (or immediately reject when `block_on_full=false`). Already
+reserved builders can still submit within their reserved capacity. Progress below the threshold reopens admission.
+A wait exceeding `admission_timeout_seconds` instead latches terminal failure. An independent watchdog detects
+startup, uncommitted-group or active-builder age beyond `stall_timeout_seconds`, even without another producer call.
+It polls at most every 100 ms (shorter for smaller policies); wall-clock limits have ordinary thread-scheduling tolerance.
+
+`wait(ticket, cancel=event)`, `flush(cancel=event)` and `close(cancel=event)` accept an optional `threading.Event`.
+Each barrier/close has one `drain_timeout_seconds` deadline; close includes connection teardown. Cancellation during
+an incomplete drain or expiration seals admission, latches `PersistenceFailure.reason`, and wakes waiting callers.
+Enqueue, barrier and close subsequently fail with that reason; `health()` remains readable. Successful close joins
+the worker. Failed close returns without joining an externally blocked call, closes only the separate read adapter,
+and leaves the writer connection with its owning thread. That thread closes it when it can safely finish. Python
+cannot forcibly terminate a blocked thread; an application supervisor may terminate the process after failed drain.
+
+The factory also configures writer connect/statement timeouts from the stall budget (rounded up to seconds/ms).
+These bound individual database operations, not every network or whole-batch failure; the independent watchdog is
+still required. Direct `writer_factory` implementations own their adapter timeouts and must obey worker ownership.
+Transient connection uncertainty gets one retry of the retained batch. A PostgreSQL query cancellation or permanent
+SQL error does not get a connection retry. A late successful commit after a caller deadline can advance the durable
+prefix, but never clears the latched failure or returns a successful receipt for that failed attempt.
+
+After process interruption, only committed groups survive. An already-started run can remain `started` with a shorter
+ledger prefix: it is **incomplete**, not successful and not resumable. A database outage cannot reliably persist a
+new failed-status row. Record the structured failure externally, inspect the durable prefix after recovery and start
+a fresh run. Run-level publication integration remains separate; the storage primitive alone cannot guarantee that
+every caller uses the completion barrier correctly.
+
+`health()` returns detached `WriterHealth` facts: pending/reserved groups and bytes, oldest uncommitted age,
+accepted/committed sequence, state/reason, cumulative admission/barrier wait and peak accounted capacity. The writer
+emits `storage.queue.health` at INFO at most once per five seconds while work/builders exist, `storage.queue.wait`
+at DEBUG on resumed admission, `storage.writer.retry` at WARNING, and `storage.drain.completed` at INFO after successful
+close. Failure uses the existing `storage.worker.failed` event. See [operator response](operations.md#evidence-writer-failure-response)
+and [measured verification](testing.md#bounded-writer-lifecycle-verification).

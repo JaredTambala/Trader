@@ -402,5 +402,80 @@ Checks from repository root (PostgreSQL commands use the guarded `PG_TEST_*` pro
 
 Default synchronous replay/account behavior and economic fixtures are unchanged. The full five-pair timing campaign,
 whole-repository suite and external paper broker checks are intentionally deferred: this task does not integrate the
-new writer into those account/result paths or claim a speedup. Byte/age budgets, forced process-kill/stall qualification
-and bounded shutdown remain the next failure-policy task. No notebook or packaging changes require their extra checks.
+new writer into those account/result paths or claim a speedup. At that checkpoint, byte/age budgets, forced
+process-kill/stall qualification and bounded shutdown were still pending; their subsequent evidence follows below. No notebook or packaging changes require their extra checks.
+
+
+## Bounded writer lifecycle verification
+
+This tranche qualifies the storage failure/resource boundary required before overlapping E1–E8 computation and
+persistence. Builder reservations, encoded byte/count bounds including in-flight work, oldest-age admission gating,
+independent startup/builder/writer stall detection, and cancellation/deadlines now have threaded proofs. Failed
+batches remain retained within the capacity budget; enqueue/barrier/close share a latched failure. A slow synchronous
+receipt caller no longer retains handed-off payloads in its group builder.
+
+Real PostgreSQL tests terminate the owned backend after domain writes, exercise statement cancellation without an
+inappropriate reconnect, and kill a child inside its completion transaction. A fresh process sees the earlier
+`started` run and committed prefix, with no partial fill or false success. Existing ambiguous-acknowledgment retry,
+permanent constraint rollback, mixed-group atomicity and independent-reader tests continue to pass. Existing
+basket and all E1–E8 known-answer tests pass without changing economic fixtures or tolerances. This verifies the
+existing supported journey; deferred account mutation and result/job/paper completion integration remain separate.
+
+The [raw paired summary](../../../artifacts/qualification/writer_lifecycle/summary.json), its twelve warmup/sample
+files and [memory soak](../../../artifacts/qualification/writer_lifecycle/memory-soak.json) are retained. The summary
+records the baseline commit, candidate source hashes, every paired change and medians. Each sample records Python,
+platform, PostgreSQL version, process peak RSS, elapsed/admission/drain distributions, candidate wait/queue health,
+reopened row counts and the canonical ledger digest. There are five alternating pairs after one warmup per version,
+500 four-operation order/fill/account groups plus start/completion. Every persisted group digest matches the clean
+`c4c3575` baseline exactly. The candidate adds an 8 KiB byte budget, 2 KiB group reservation and 8 KiB batch budget;
+both versions have eight outstanding groups and four groups per batch as count maxima. The byte reservation can
+bind before the count maximum, intentionally applying tighter capacity to the candidate. This is a development
+measurement of bounded storage behavior, not the large replay release workload or an isolated estimate of watchdog
+CPU cost. Setup/schema/start receipt and subsequent fresh-connection verification are outside the timed section;
+producer blocking, completion admission and final close/drain are inside it. Whole-process RSS includes imports and is not an encoded-queue measurement.
+
+| Median metric | Baseline | Bounded candidate |
+| --- | --- | --- |
+| Producer + final drain | 1.174 s | 1.289 s |
+| Producer including capacity wait | 1.162 s | 1.273 s |
+| Final drain/close | 11.85 ms | 15.66 ms |
+| Per-group admission p50 | 0.202 ms | 0.327 ms |
+| Per-group admission p95 | 9.102 ms | 9.134 ms |
+
+The observed median **paired** elapsed change is **+9.49%** (slower).
+These safeguards have a cost; this task claims no throughput improvement. The comparison also includes the tighter
+candidate byte bound, so it cannot isolate CPU overhead from extra backpressure. Timing is indicative development
+evidence: lightweight final lint/architecture checks overlapped part of the campaign. It is not a controlled release
+qualification or proof of the exact overhead percentage. Candidate health ends at 502 admitted/committed groups with
+zero pending/reserved bytes, and all reopened ledger digests agree. The subsequent batching task owns throughput
+improvement; full replay speed and asynchronous producer-wait targets remain open.
+
+Retained memory-soak peaks are 174,424 and 300,860 traced bytes. Assertions use broad
+bounded-memory tolerances, not an exact allocation count tied to the current allocator.
+
+The memory soak uses the actual writer and codec with a non-retaining controlled sink, 64 KiB total payload capacity,
+4 KiB group reservations and sixteen groups. Increasing completed groups from 500 to 5,000 passes both a 2 MB traced
+allocation ceiling and a 500 KB peak-growth allowance; payload/receipt state does not grow with lifetime throughput.
+A separate 5 MB caller string is rejected under a 1 KiB encoding budget with under 100 KB temporary traced allocation.
+These tests establish bounded retained writer payloads, not an exact process-RSS ceiling.
+
+Exact checks from the repository root; PostgreSQL uses the guarded `PG_TEST_*` profile in `/tmp/trader-hotpath.env`
+(the private profile and credentials are not committed):
+
+- `uv run pytest tests/trader/event_store tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config -m 'not postgres' -q --tb=short` — 546 passed at the implementation checkpoint.
+- `uv run pytest tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 30 passed.
+- `uv run pytest tests/trader/event_store/test_writer_lifecycle_postgres.py -q --tb=short` — final SQLSTATE diagnostic check: 3 passed.
+- `TRADER_WRITER_SOAK_OUTPUT=artifacts/qualification/writer_lifecycle/memory-soak.json uv run pytest tests/trader/event_store/test_evidence_writer_limits.py tests/trader/event_store/test_evidence_writer.py tests/trader/runtime/test_operational_diagnostics.py -q --tb=short` — final threaded/group/logging and memory check: 49 passed.
+- `uv run pytest tests/cross_package/boundaries/test_repository_test_architecture.py -q` — 10 passed.
+- `uv run ruff check src/trader/event_store/evidence src/trader/event_store/{buffered,factory,factory_config,postgres}.py src/trader/config/core.py src/trader/operational.py tests/trader/event_store/{test_evidence_writer_limits,test_writer_lifecycle_postgres,writer_lifecycle_campaign}.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including executable examples and anchors. An intermediate run found the pending verification-section anchor; this section supplies it.
+- Baseline preparation: `mkdir -p /tmp/trader-writer-baseline-c4c3575`, then `git archive c4c3575 | tar -x -C /tmp/trader-writer-baseline-c4c3575`.
+- With the guarded PostgreSQL profile loaded: `PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/event_store/writer_lifecycle_campaign.py --baseline-root /tmp/trader-writer-baseline-c4c3575 --baseline-label c4c3575918e58b82d682a6a82a34fecebd173dae --output artifacts/qualification/writer_lifecycle` — twelve successful runs, exact reopened ledger parity. The retained final campaign follows the final payload-handoff fix; earlier development measurements are superseded.
+- `git diff --check` and staged whitespace checks passed; `git status --short` reviewed before explicit staging.
+
+Intentionally skipped: the full 100,000-decision five-pair research release campaign, whole-repository/full-PostgreSQL
+suites, external broker mutations, notebook and wheel checks. This task does not change strategy/risk/account
+calculation, enable asynchronous replay/account publication, alter notebooks or packaging, or claim the initiative's
+25% speed target. Buffering remains off by default. New serialized configuration budgets are intentional metadata.
+Useful existing storage logs remain; safe health/wait/retry/drain observations and SQLSTATE enrich them. The next
+batching task must reduce database round trips and measure its own throughput gains before the replay cutover.

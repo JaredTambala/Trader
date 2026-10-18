@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from threading import local
+from threading import Event, local
 from typing import Any, Iterator, Mapping, Sequence
 
 from .evidence.models import CommitReceipt, FrozenWrite, GroupTicket
 from .evidence.writer import GroupSink, OrderedWriter
+from .evidence.policy import WriterHealth, WriterLimits
 
 from .base import EventStore
 from .buffered_events import (
@@ -54,6 +55,8 @@ class EvidenceGroupBuilder:
     _writes: list[FrozenWrite] = field(default_factory=list, repr=False)
     _failed: bool = False
     _synchronous: bool = False
+    _reservation: int = 0
+    _size: int = 0
 
 
 class BufferedEventStore(EventStore):
@@ -72,7 +75,8 @@ class BufferedEventStore(EventStore):
     def __init__(self, inner: EventStore, *,
                  writer_factory: Callable[[str, str], GroupSink],
                  flush_interval_ms: int = 250, max_batch_size: int = 500,
-                 max_queue_size: int = 10000, block_on_full: bool = True) -> None:
+                 max_queue_size: int = 10000, block_on_full: bool = True,
+                 limits: WriterLimits | None = None) -> None:
         """Create the writer through a factory executed exclusively on its worker.
 
         The caller owns no writer connection. Queue capacity counts whole groups,
@@ -82,26 +86,32 @@ class BufferedEventStore(EventStore):
                             ("max_queue_size", max_queue_size)):
             if type(value) is not int or value <= 0:
                 raise ValueError(f"{name} must be a positive integer")
+        self._limits = limits or WriterLimits()
         self._inner = inner
         self._local = local()
         self._closed = False
         self._settings = BufferedEventStoreSettings(flush_interval_ms, max_batch_size, max_queue_size, block_on_full)
         self._writer = OrderedWriter(writer_factory, max_pending=max_queue_size, max_batch=max_batch_size,
-                                     block_on_full=block_on_full, flush_interval_ms=flush_interval_ms)
+                                     block_on_full=block_on_full, flush_interval_ms=flush_interval_ms, limits=self._limits)
 
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Freeze one operation now; admit it immediately unless building a group."""
         builder = getattr(self._local, "builder", None)
-        try:
-            write = FrozenWrite.freeze(event_type, payload)
-        except (TypeError, ValueError):
-            if builder is not None:
-                builder._failed = True
-            raise
         if builder is None:
-            self._writer.submit((write,))
-        else:
-            builder._writes.append(write)
+            with self.group():
+                self.record_event(event_type, payload)
+            return
+        try:
+            write = FrozenWrite.freeze(event_type, payload, max_bytes=self._limits.max_group_bytes - builder._size)
+        except Exception:
+            builder._failed = True
+            raise
+        builder._writes.append(write)
+        builder._size += write.size_bytes
+
+    def health(self) -> WriterHealth:
+        """Inspect writer budgets and confirmed progress without waiting for persistence."""
+        return self._writer.health()
 
     @contextmanager
     def group(self) -> Iterator[EvidenceGroupBuilder]:
@@ -125,24 +135,27 @@ class BufferedEventStore(EventStore):
                 existing._failed = True
                 raise
             return
-        builder = EvidenceGroupBuilder(_synchronous=synchronous)
+        builder = EvidenceGroupBuilder(_synchronous=synchronous, _reservation=self._writer.reserve())
         self._local.builder = builder
         try:
             yield builder
             if builder._failed:
                 raise RuntimeError("Nested evidence group failed; outer group discarded")
             if builder._writes:
-                builder.ticket = self._writer.submit(tuple(builder._writes))
+                builder.ticket = self._writer.submit(tuple(builder._writes), builder._reservation)
+                builder._writes.clear()  # Transfer payload ownership before a synchronous receipt wait.
             if synchronous:
                 self._writer.wait(builder.ticket or self._writer.capture())
         finally:
+            builder._writes.clear()
+            self._writer.release(builder._reservation)
             del self._local.builder
 
-    def wait(self, ticket: GroupTicket) -> CommitReceipt:
+    def wait(self, ticket: GroupTicket, *, cancel: Event | None = None) -> CommitReceipt:
         """Confirm every group through the admitted ticket, including in-flight writes."""
         if getattr(self._local, "builder", None) is not None:
             raise RuntimeError("Cannot wait for persistence inside an unadmitted group")
-        return self._writer.wait(ticket)
+        return self._writer.wait(ticket, cancel=cancel)
 
     def record_run_session_start(
         self,
@@ -283,16 +296,16 @@ class BufferedEventStore(EventStore):
             ),
         )
 
-    def flush(self) -> CommitReceipt:
+    def flush(self, *, cancel: Event | None = None) -> CommitReceipt:
         """Capture admitted sequence and wait for its contiguous committed prefix."""
-        return self.wait(self._writer.capture())
+        return self.wait(self._writer.capture(), cancel=cancel)
 
-    def close(self) -> None:
-        """Seal admission, join the writer, then close reads; surface writer failure."""
+    def close(self, *, cancel: Event | None = None) -> None:
+        """Bound writer shutdown, then close reads; a failed drain may leave the writer finishing."""
         if getattr(self._local, "builder", None) is not None:
             raise RuntimeError("Cannot close inside an unadmitted group")
         try:
-            self._writer.close()
+            self._writer.close(cancel=cancel)
         finally:
             if not self._closed:
                 self._inner.close()

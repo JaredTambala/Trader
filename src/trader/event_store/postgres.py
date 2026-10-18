@@ -78,6 +78,8 @@ class PostgresEventStore(EventStore):
         dbname: str | None = None,
         user: str | None = None,
         password: str | None = None,
+        connect_timeout: int | None = None,
+        statement_timeout_ms: int | None = None,
     ) -> None:
         """Open a Postgres connection and ensure required tables exist.
 
@@ -89,6 +91,8 @@ class PostgresEventStore(EventStore):
             dbname: Database name used when `dsn` is absent.
             user: Database user used when `dsn` is absent.
             password: Database password used when `dsn` is absent.
+            connect_timeout: Optional connection timeout in whole seconds for bounded writers.
+            statement_timeout_ms: Optional server statement deadline, installed before schema setup.
 
         Raises:
             ImportError: If psycopg is not installed.
@@ -96,9 +100,13 @@ class PostgresEventStore(EventStore):
         """
         if psycopg is None:
             raise ImportError("psycopg is required to use PostgresEventStore")
+        for name, value in (("connect_timeout", connect_timeout), ("statement_timeout_ms", statement_timeout_ms)):
+            if value is not None and (type(value) is not int or value <= 0):
+                raise ValueError(f"{name} must be a positive integer")
+        connection_options = {} if connect_timeout is None else {"connect_timeout": connect_timeout}
         try:
             if dsn:
-                self._connection = psycopg.connect(dsn)
+                self._connection = psycopg.connect(dsn, **connection_options)
             else:
                 self._connection = psycopg.connect(
                     host=host,
@@ -106,10 +114,16 @@ class PostgresEventStore(EventStore):
                     dbname=dbname,
                     user=user,
                     password=password,
+                    **connection_options,
                 )
             self._connection.autocommit = True
+            if statement_timeout_ms is not None:
+                self._connection.execute("SELECT set_config('statement_timeout', %s, false)", (str(statement_timeout_ms),))
             self._ensure_schema()
         except Exception:
+            connection = getattr(self, "_connection", None)
+            if connection is not None:
+                connection.close()
             operational_event(
                 'storage.connection.failed',
                 'Postgres connection or schema initialization failed',

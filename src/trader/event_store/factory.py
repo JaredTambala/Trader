@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import ceil
+
 from .adapters import NoOpEventStore
 from .base import EventStore
 from .buffered import BufferedEventStore
@@ -38,11 +40,15 @@ def build_event_store(config: object) -> EventStore:
             store = BufferedEventStore(
                 store,
                 writer_factory=lambda stream, owner: PostgresGroupSink(
-                    lambda: PostgresEventStore(**settings.postgres.kwargs()), stream, owner),
+                    lambda: PostgresEventStore(**settings.postgres.kwargs(),
+                                              connect_timeout=ceil(settings.buffer.limits.stall_timeout_seconds),
+                                              statement_timeout_ms=ceil(settings.buffer.limits.stall_timeout_seconds * 1000)),
+                    stream, owner),
                 flush_interval_ms=settings.buffer.flush_interval_ms,
                 max_batch_size=settings.buffer.max_batch_size,
                 max_queue_size=settings.buffer.max_queue_size,
                 block_on_full=settings.buffer.block_on_full,
+                limits=settings.buffer.limits,
             )
         return store
     raise ValueError(f"Unsupported event store: {settings.backend}")

@@ -1,0 +1,15 @@
+{
+  "groups": [
+    500,
+    5000
+  ],
+  "peak_traced_bytes": [
+    174424,
+    300860
+  ],
+  "max_bytes": 65536,
+  "max_group_bytes": 4096,
+  "max_queue_size": 16,
+  "max_peak_bytes": 2000000,
+  "max_growth_bytes": 500000
+}
