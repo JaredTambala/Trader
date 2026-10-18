@@ -27,20 +27,23 @@ class PendingOrder:
 class PendingRecordedOpenBroker(Broker):
     """Queue approved orders; mutate the account only when replay reaches their open.
 
-    Terminal order/fill/account records commit together. A failed transaction
-    leaves both the queue and in-memory account unchanged. This adapter is for
+    Terminal order/fill/account records enter one atomic transition. A failed
+    admission leaves both the queue and in-memory account unchanged. Buffered
+    replay publishes working state after admission; synchronous stores commit first. This adapter is for
     a bounded replay, not durable mid-run strategy resumption or live execution.
     """
 
     def __init__(self, *, policy: RecordedOpenPolicy, prices: RecordedOpenIndex,
                  fill_broker: InternalPaperBroker, store: EventStore,
                  account_guard: Callable[[PortfolioState, datetime, Mapping[str, float]], str | None] | None = None, complete_baskets: bool = False) -> None:
-        """Require synchronous atomic fill and complete account persistence."""
-        if not store.supports_atomic_events(("order_events", "fill_events", "position_snapshots", "portfolio_snapshots")):
-            raise ValueError("Recorded-open execution requires synchronous atomic order/fill/account writes")
+        """Require atomic admitted fill and complete account persistence."""
+        if not store.supports_admitted_events(("order_events", "fill_events", "position_snapshots", "portfolio_snapshots")):
+            raise ValueError("Recorded-open execution requires atomic admitted order/fill/account writes")
+        if store.deferred and store.working_evidence is None:
+            raise ValueError("Deferred recorded-open execution requires fresh replay working state")
         self.policy, self.prices, self.fill_broker, self.store = policy, prices, fill_broker, store
-        if complete_baskets and not store.supports_atomic_events(("rebalance_plans", "rebalance_executions")):
-            raise ValueError("Complete baskets require synchronous plan and execution evidence")
+        if complete_baskets and not store.supports_admitted_events(("rebalance_plans", "rebalance_executions")):
+            raise ValueError("Complete baskets require admitted plan and execution evidence")
         self.complete_baskets = complete_baskets
         self._account_guard = account_guard
         self._pending: list[PendingOrder] = []
@@ -51,6 +54,14 @@ class PendingRecordedOpenBroker(Broker):
     def set_decision_time(self, timestamp: datetime) -> None:
         """Use the replay's information cutoff, never an order-supplied backdated clock."""
         self._decision_at = timestamp
+
+    def submission_checkpoint(self) -> object:
+        """Capture only pending intents; this simulation makes no external request."""
+        return tuple(self._pending)
+
+    def restore_submission(self, checkpoint: object) -> None:
+        """Restore simulated intents when their response transition is rejected."""
+        self._pending = list(checkpoint)
 
     def submit_orders(self, orders: Iterable[Mapping[str, object]]) -> Sequence[Mapping[str, object]]:
         """Acknowledge pending orders without inspecting future prices or updating cash."""
@@ -131,7 +142,7 @@ class PendingRecordedOpenBroker(Broker):
         payload = build_order_lifecycle_event_payload(
             {**order, "rejection_reason": reason}, status="filled" if response else ("canceled" if cancelled else "rejected"),
             broker_order_id=None, created_at=terminal_at, order_event_id="order_evt_" + uuid4().hex)
-        with self.store.transaction():
+        with self.store.admit_transition():
             self.store.record_event("order_events", payload.to_record())
             if response is not None:
                 fill = build_broker_fill_event_payload(order, response, fill_ts=timestamp)
@@ -148,9 +159,10 @@ class PendingRecordedOpenBroker(Broker):
         return response is not None
 
     def _log_outcome(self, pending, portfolio, timestamp, *, response=None, reason=None, cancelled=False):
-        """Publish committed execution/account facts; baskets call only after outer commit."""
+        """Publish accepted execution/account facts after the outer transition succeeds."""
         status = "filled" if response is not None else ("cancelled" if cancelled else "rejected")
         order_fact("execution." + status, "Recorded-open execution outcome", pending.order,
+                   **self.store.persistence_fields(),
                    decision_ts=pending.decision_at.isoformat(), fill_ts=timestamp.isoformat(), status=status,
                    reason_code=public_code(reason) if reason else "filled",
                    raw_price=(response or {}).get("raw_fill_price"), fill_price=(response or {}).get("fill_price"),

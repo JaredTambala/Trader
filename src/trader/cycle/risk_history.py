@@ -106,6 +106,37 @@ class RiskHistoryEventStore(EventStore):
             self._last_order, self._audit_times = last_order, audit_times
             raise
 
+    @property
+    def working_evidence(self):
+        """Preserve the run-owned retention boundary through this adapter."""
+        return self._inner.working_evidence
+
+    @property
+    def deferred(self) -> bool:
+        """Preserve the inner store's admission/commit distinction."""
+        return self._inner.deferred
+
+    def persistence_fields(self) -> dict[str, object]:
+        """Delegate progress facts without a database read."""
+        return self._inner.persistence_fields()
+
+    def supports_admitted_events(self, event_types: Sequence[str]) -> bool:
+        """Preserve explicit transition retention capability."""
+        return self._inner.supports_admitted_events(event_types)
+
+    @contextmanager
+    def admit_transition(self):
+        """Restore history if the complete transition cannot be admitted."""
+        checkpoint = self.history.checkpoint()
+        last_order, audit_times = self._last_order, self._audit_times.copy()
+        try:
+            with self._inner.admit_transition():
+                yield
+        except BaseException:
+            self.history.restore(checkpoint)
+            self._last_order, self._audit_times = last_order, audit_times
+            raise
+
     def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
         """Preserve the inner store's synchronous transaction capability."""
         return self._inner.supports_atomic_events(event_types)

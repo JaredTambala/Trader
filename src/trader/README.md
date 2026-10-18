@@ -117,8 +117,11 @@ read-only global snapshot independently of strategy work, and stale/unavailable 
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
 
 The [asynchronous durability proposal](docs/event_store.md#proposed-asynchronous-durability-contract) explains the
-working-state, crash and completion tradeoff for the next storage optimization. It is accepted; the [ordered evidence writer](docs/event_store.md#ordered-evidence-writer) now provides atomic groups
+working-state, crash and completion tradeoff for deferred evidence. It is accepted; the [ordered evidence writer](docs/event_store.md#ordered-evidence-writer) now provides atomic groups
 and commit receipts, bounded builder/queue capacity, stall detection and explicit failed-drain outcomes. See
 [budgets](docs/configuration.md#evidence-writer-budgets) and [failure response](docs/operations.md#evidence-writer-failure-response).
 The sink also [pipelines ordered SQL inside real transactions](docs/event_store.md#postgresql-statement-batching),
-with optional bounded gathering and unchanged receipt semantics. Replay/result/paper integration remains separate work.
+with optional bounded gathering and unchanged receipt semantics. Fresh backtests now
+[advance working state after atomic admission](docs/backtesting.md#deferred-evidence-and-successful-results), avoiding
+cycle-entry flushes and stale evidence reads. Final accounting and successful return still wait for committed evidence.
+Research/Console publication receipts and paper submission remain separate work.

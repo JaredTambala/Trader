@@ -460,20 +460,22 @@ place indefinitely when broker reality no longer supports them.
 Maintenance commands are intentionally separated from normal trading execution. `clean-start` is local-only so that
 maintenance does not silently become broker execution.
 
-## Proposed persistence ownership and publication boundary
+## Persistence ownership and publication boundary
 
-The [durability decision](event_store.md#proposed-asynchronous-durability-contract) is accepted by the PO. It proposes
-one writer-owned PostgreSQL connection, immutable atomic groups, bounded deferred research evidence and receipts for a
-contiguous committed prefix. It does not change the replay account publication path. The buffer now has real
-group/receipt semantics; its former no-op transaction scope has been removed.
+The accepted [durability contract](event_store.md#proposed-asynchronous-durability-contract) now has one writer-owned
+PostgreSQL connection, immutable atomic groups, bounded deferred evidence and contiguous-prefix receipts. Fresh core
+replay uses this boundary: `BacktestRunner` supplies a `ReplayEventStore` with bounded retention facts and existing
+risk history. Cycle entry skips its former flush only when this run-owned state is present. Policies, financing cursors,
+pending exposure and basket plans come from working memory rather than SQL behind the writer.
 
-The host would own working account/history state and publish it only after full group admission; the writer would own
-durable evidence and surface terminal failures to all producers/barriers. Research cannot consult lagging SQL to
-reconstruct its current working account. Required final draining precedes database-derived summaries, successful core
-completion and later research/Console publication. Runtime logs retain useful decision/fill evidence with explicit
-working/committed distinctions; existing committed-basket messages remain tied to actual commit receipts.
+Immediate response/fill/account groups and recorded-open transitions publish working account/history only after
+whole-group admission. Capacity or encoding failures restore local tentative state; a subsequent writer failure
+invalidates the attempt. Final drain precedes database-derived accounting, result construction and confirmed core
+success. Existing fill/decision logs remain; buffered baskets use `execution.basket_admitted` and expose stream
+accepted/committed sequences, while `execution.basket_committed` remains a synchronous commitment fact.
 
-Paper keeps a confirmed durable-intent barrier before external submission and resolves ambiguous outcomes by stable
-client identity. Restart reconciliation never treats a provisional account or an uncommitted intent as broker truth.
-This boundary makes future storage overlap usable for every E1–E8 trial without presenting incomplete evidence as a
-successful research result. Crash-tail loss and fresh replay are the explicit proposed tradeoff; strategy resume is absent.
+This lets E1–E8 trials overlap computation and evidence retention while preserving a readable completed core result.
+Crash-tail loss and fresh replay are the accepted tradeoff; strategy resume is absent. Explicit run-to-stream ranges,
+committed progress and outer research/Console artifact receipts remain the publication task. Paper durable-intent
+integration also remains separate: it must confirm intent before external submission and resolve ambiguous outcomes
+by stable client identity. This replay change grants no new paper-order guarantee or recovery permission.

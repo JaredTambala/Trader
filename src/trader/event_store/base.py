@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from contextlib import contextmanager
-from typing import Iterator, Mapping, Sequence
+from typing import TYPE_CHECKING, Iterator, Mapping, Sequence
+
+if TYPE_CHECKING:
+    from .evidence.retention import ReplayRetention
 
 from .lifecycle import (
     build_cycle_finish_record,
@@ -33,6 +36,41 @@ class EventStore(ABC):
         use this capability before coupling account state to durable evidence.
         """
         return False
+
+    @property
+    def working_evidence(self) -> ReplayRetention | None:
+        """Return run-owned retention state only within a fresh replay, otherwise None."""
+        return None
+
+    @property
+    def deferred(self) -> bool:
+        """Whether admission can precede durable commitment."""
+        return False
+
+    def supports_admitted_events(self, event_types: Sequence[str]) -> bool:
+        """Whether an indivisible transition can be retained before local publication."""
+        return self.supports_atomic_events(event_types)
+
+    @contextmanager
+    def admit_transition(self) -> Iterator[None]:
+        """Retain a whole transition; deferred implementations acknowledge admission only.
+
+        Callers must restore tentative memory on failed admission and explicitly
+        flush before database-dependent reads or successful run completion.
+        Synchronous stores retain their existing transaction semantics.
+        """
+        with self.transaction():
+            yield
+
+    @contextmanager
+    def group(self):
+        """Collect a transition; synchronous stores use their existing transaction."""
+        with self.transaction():
+            yield
+
+    def persistence_fields(self) -> dict[str, object]:
+        """Describe retention authority for execution diagnostics without reading SQL."""
+        return {"persistence_state": "synchronous"}
 
     @abstractmethod
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:

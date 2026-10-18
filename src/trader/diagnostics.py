@@ -26,7 +26,7 @@ class ReplayDiagnostics:
 
 
 _CURRENT: ContextVar[ReplayDiagnostics | None] = ContextVar("replay_diagnostics", default=None)
-_FIELDS = frozenset('''asset_class symbol symbol_count timeframe start end total processed decision_ts fill_ts target_ts
+_FIELDS = frozenset('''persistence_state stream_id accepted_sequence committed_sequence asset_class symbol symbol_count timeframe start end total processed decision_ts fill_ts target_ts
     scope count reason_code status manager_position manager_id before_qty after_qty qty side raw_price fill_price
     fee_amount slippage_amount cash_balance position_count outcome orders_emitted orders_validated orders_rejected
     orders_submitted broker_responses no_trade_cycles suppressed_details elapsed_seconds fill_model latency_ms

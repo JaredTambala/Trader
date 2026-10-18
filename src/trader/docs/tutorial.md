@@ -329,7 +329,7 @@ When inspecting the storage layer, a `GroupTicket` means the producer admitted a
 means its entire prefix committed. An empty dispatch queue cannot prove completion because its writer may still be
 working. The [ordered writer example](event_store.md#ordered-evidence-writer) shows immutable values and links to
 executable PostgreSQL/threaded examples. The research tutorial still uses the existing synchronous account path;
-there is no new strategy-resume or asynchronous backtest option to enable in this tranche.
+the configured buffered core runner is now supported as described below, but no strategy-resume API is provided.
 
 
 A slow evidence writer now pauses admission within configured byte/count/age limits. A failed deadline raises an
@@ -368,3 +368,21 @@ The first policy dispatches available work immediately; the second may gather a 
 or closing bypasses gathering. Both policies pipeline SQL in the same group order and wait for real COMMIT before
 confirming persistence. `tests/trader/event_store/test_writer_batching_postgres.py` demonstrates an independent reader
 seeing no rows after pipeline synchronization but before COMMIT; the receipt remains pending at that point.
+
+
+### Follow a buffered replay through completion
+
+When you supply the configured `BufferedEventStore` to `BacktestRunner`, follow the same strategy/risk/data journey.
+The runner now owns the working account/history and retention facts needed to keep decisions independent of writer
+latency. A fill log with `persistence_state=admitted` means the simulation accepted a complete transition; PostgreSQL
+may still show an earlier prefix. Compare `accepted_sequence` and `committed_sequence` for that `stream_id`.
+A complete basket uses `execution.basket_admitted` until confirmed persistence; synchronous stores retain the existing
+committed event name. Compute progress reaching its total still precedes final accounting and result publication.
+
+Wait for `run()` to return and `backtest.completed` before treating the core result as successful. The runner drains
+all evidence before final accounting, builds the result, then writes and confirms success. If the writer fails, keep
+the incomplete evidence for diagnosis and replay pinned inputs with a fresh run identity. Reusing a persisted run ID is
+rejected before it can overwrite prior success. This does not resume custom Python state, and outer research artifacts
+still require their own publication. The real-writer examples in
+`tests/trader/backtest/test_async_replay_postgres.py` demonstrate a held commit, rollback and failed result construction.
+See [qualification](testing.md#asynchronous-replay-development-qualification) for the exact executable check.

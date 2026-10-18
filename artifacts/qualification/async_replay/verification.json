@@ -1,0 +1,82 @@
+{
+  "work_item": "TRD-538",
+  "baseline": "5254183d046ae29e1e77c182e2c59e42a30918a1",
+  "environment": "Private /tmp/trader-hotpath.env supplies explicit disposable PG_TEST_* settings and OMP/OpenBLAS/MKL thread counts of one; credentials are not retained.",
+  "checks": [
+    {
+      "command": "uv run pytest tests/trader/backtest tests/trader/cycle tests/trader/event_store tests/trader/portfolio tests/trader/runtime tests/cross_package/qualification/test_hot_path_evidence.py -m 'not postgres' -q --tb=short -o addopts=''",
+      "result": "651 passed, 86 deselected; before final startup-only identity guard"
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest/test_replay_retention.py tests/cross_package/qualification/test_hot_path_evidence.py -m 'not postgres' -q --tb=short -o addopts=''",
+      "result": "15 passed, 1 deselected"
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest/test_async_replay_postgres.py tests/trader/backtest/test_recorded_open_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py tests/cross_package/qualification/test_hot_path_evidence.py -q --tb=short -o addopts=''",
+      "result": "49 passed with actual PostgreSQL configured; includes E1\u2013E8 synchronous engineering profiles, not an asynchronous managed publication campaign"
+    },
+    {
+      "command": "uv run pytest tests/cross_package/boundaries/test_repository_test_architecture.py tests/cross_package/boundaries/test_research_dependency_direction.py tests/cross_package/boundaries/test_runtime_logging.py -q --tb=short -o addopts=''",
+      "result": "44 passed"
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest -m 'not postgres' -q --tb=short -o addopts=''",
+      "result": "Final startup identity guard: 201 passed, 32 deselected"
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest/test_async_replay_postgres.py -q --tb=short -o addopts=''",
+      "result": "Final immediate/delayed/partial/rejected/basket/action/financing/rollback/failure/identity/logging contracts: 18 passed"
+    },
+    {
+      "command": "PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/backtest/async_replay_campaign.py --baseline-root /tmp/trader-replay-baseline-5254183 --output artifacts/qualification/async_replay",
+      "result": "One warmup pair, five measured alternating pairs; all four gates pass; exact economics and evidence; 96.9% less producer wait and 35.1% lower median full completion"
+    },
+    {
+      "command": "uv run ruff check src/trader/backtest src/trader/cycle src/trader/broker/contracts.py src/trader/event_store/base.py src/trader/event_store/adapters.py src/trader/event_store/buffered.py src/trader/event_store/evidence/retention.py src/trader/portfolio src/trader/diagnostics.py tests/trader/backtest/test_async_replay_postgres.py tests/trader/backtest/test_replay_retention.py tests/trader/backtest/async_replay_campaign.py tests/trader/portfolio/test_account_corporate_actions.py tests/cross_package/qualification/hot_path_evidence.py tests/cross_package/qualification/hot_path_campaign.py tests/cross_package/qualification/test_hot_path_evidence.py",
+      "result": "All checks passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "Passed"
+    },
+    {
+      "command": "uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q",
+      "result": "45 passed on final documentation/examples; exit 0"
+    },
+    {
+      "command": "git status --short",
+      "result": "Reviewed before staging; only 37 intended implementation/documentation/test files and 29 JSON evidence files staged. Unrelated paths listed below remain unstaged/untracked."
+    },
+    {
+      "command": "git diff --cached --check",
+      "result": "Passed"
+    }
+  ],
+  "notes": [
+    "Counts overlap; do not sum them as distinct tests.",
+    "Existing websockets.legacy deprecation warning remains.",
+    "Initial regressions exposed an extra perf_counter read, missing new diagnostic fields in the closed allowlist and an outdated error regex; all repaired and rerun.",
+    "Initial PostgreSQL smoke had matching economics and a run_events table hash mismatch under physical heap order. Shared oracle now orders lifecycle upserts by decision_ts/cycle_id for both trees; no retained fields or economic timestamps are excluded. Mutation tests protect decision timestamps and statuses. Initial smoke reports retained.",
+    "First five-pair passing campaign is retained under before-identity-guard. Final campaign repeats after SQL-backed replay now rejects previously retained run identities, in both storage modes. Prior success remains unchanged.",
+    "Diagnostic assertion was corrected to the logger component naming contract and preserved post-completion summary event ordering; final logging case passes.",
+    "Warmup samples are excluded; the five measured pairs run without concurrent validation jobs.",
+    "The initial baseline warmup was launched before the tail of the last async-test process finished. Warmups are excluded. The candidate warmup and all five measured pairs ran without concurrent validation jobs.",
+    "SHA-256 digests of every measured source file were checked against the final worktree: no drift. The unrelated Console contract file is included in the environment source inventory but is not staged in this tranche."
+  ],
+  "intentional_skips": [
+    "Full 100,000-decision, managed E1 worker and universe-snapshot paired release campaigns remain TRD-551. This is the predeclared 2,000-decision/200-fill development prefix; no whole-refactor release claim.",
+    "Research/Console publication receipts, committed progress and run-to-stream range binding remain TRD-539; only existing final core barriers are preserved here.",
+    "External Alpaca submission/recovery and paper-intent changes are outside this core replay task.",
+    "Notebook and packaging/wheel checks: no notebook or package-distribution changes.",
+    "Repository-wide unmarked/PostgreSQL suites were not repeated; relevant core, actual-PG, profile, logging, boundary and documentation suites were used."
+  ],
+  "unrelated_untouched": [
+    "src/trader/event_store/console_read_contract.py",
+    "tests/trader/event_store/test_console_curve_scale_postgres.py",
+    "agent-trajectory.json",
+    "agent-trajectory.jsonl",
+    "docs/Trader_Console_Product_and_Technical_Design.docx",
+    "docs/Trader_Console_Product_and_Technical_Design.docx:Zone.Identifier"
+  ],
+  "raw_logs": "Per-sample JSONL and process output remain local/ignored; JSON measurements, shared oracle, source digests and verification record are committed."
+}

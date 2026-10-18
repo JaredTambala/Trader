@@ -149,7 +149,7 @@ def test_account_action_rejects_filtered_or_nonpersistent_writes(tmp_path):
     portfolio = Portfolio({"SPY": Position("SPY", 10, 100)}, 1000)
     try:
         for unsupported in (NoOpEventStore(), FilteredEventStore(store, allowed_event_types={"account_action_events"})):
-            with pytest.raises(ValueError, match="synchronous atomic"):
+            with pytest.raises(ValueError, match="atomic admitted"):
                 persist_equity_account_action(event_store=unsupported, portfolio=portfolio,
                                                policy=policy, action=policy.evidence.actions[0], run_id="unsafe")
         assert portfolio.positions["SPY"].qty == 10

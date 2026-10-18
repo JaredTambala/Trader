@@ -50,8 +50,10 @@ The system defaults to not trading when runtime truth is ambiguous. This is visi
 
 The [proposed asynchronous durability boundary](event_store.md#proposed-asynchronous-durability-contract) separates
 research working state from confirmed PostgreSQL evidence. It is accepted by the PO; the ordered storage primitive
-is implemented, while replay integration remains pending. Core owns ordered groups/receipts; research and Console would confirm their own publication after core completion.
-Existing synchronous atomic-account guarantees remain authoritative until the qualified cutover.
+and fresh replay integration are implemented. Core owns ordered groups/receipts; research and Console must
+confirm their own publication after core completion.
+Fresh replay now uses the qualified admission cutover described below; ordinary transactions and external
+broker/research publication retain their separate durability boundaries.
 
 The engine does not treat trading as an opaque side effect. Order, fill, run, cycle, and position state are
 persisted as explicit, append-only event records. This supports reconstruction, audit, and post-hoc diagnosis.
@@ -530,9 +532,10 @@ Runner lifecycle, cycle recording and execution adapters publish safe projection
 account calculations do not log. Ordinary module INFO logs stay available outside replay. Inside replay their
 replaced detail is counted rather than duplicated; no global logger levels or handlers are changed.
 
-Pending fills publish only after their transaction returns successfully. Complete baskets suppress inner leg
-publication and emit final leg/account outcomes after outer commit; rollback emits no filled-leg claim. Immediate
-broker fill and account snapshot facts retain their separate persistence boundaries. Runner errors emit a safe code
+Pending fills publish after the outer transition succeeds: synchronous commit or explicit replay admission. Complete
+baskets suppress inner leg publication until that scope exits; rejected admission emits no filled-leg claim. Immediate
+replay response/fill/account evidence shares one transition. Diagnostic persistence fields identify admission versus
+commit; buffered baskets use `execution.basket_admitted`. Runner errors emit a safe code
 without raw exception text, and restore the diagnostic context before propagating the original failure.
 
 
@@ -577,7 +580,7 @@ asynchronous evidence commitment remain separate boundaries described in the acc
 `BacktestRunner` creates the run-local owner and passes it into both cycle scheduling scopes.
 `cycle.risk_history.RiskHistoryEventStore` observes order/fill facts outside the evidence filter and delegates existing
 store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
-Copy-on-write state checkpoints restore history on synchronous transaction failure, including nested basket writes.
+Copy-on-write state checkpoints restore history on transaction or admission failure, including nested basket writes.
 The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.
 
 
@@ -609,7 +612,18 @@ advances a receipt. The writer can optionally coalesce pending groups until an o
 capacity pressure, receipt requests and shutdown dispatch immediately. Transport synchronization never owns
 research completion authority.
 
-This replaces the old buffer's no-op transaction and caller-side flushing. It does not move account mutation,
-research completion or paper submission behind asynchronous admission yet. The worker retains connection ownership
+This replaces the old buffer's no-op transaction and caller-side flushing. Fresh replay account mutation now follows
+explicit admission, while research artifact publication and paper submission retain separate integration boundaries. The worker retains connection ownership
 even when a caller deadline expires; the watchdog wakes callers without closing that connection. Resource/failure
 policy and subsequent integration gates remain explicit in the [durability contract](event_store.md#proposed-asynchronous-durability-contract).
+
+
+`backtest.evidence.ReplayEventStore` owns the opt-in replay admission boundary. Its bounded
+`event_store.evidence.retention.ReplayRetention` stores policy identities, accrual cursors, current-clock deduplication
+facts and active basket plans. Active order exposure comes from the existing `RiskHistory`, not another order cache.
+The cycle history adapter coordinates history rollback; portfolio helpers publish after admission or restore on failed
+outer admission. `ReversibleSubmission` is a broker capability implemented only by the local pending simulation.
+No strategy or broker callback runs inside an open group. Unconditional cycle-entry flush and account retention reads
+are removed only when this run-owned state is present. Final SQL reads, status completion and owned-store teardown
+remain barriers. This preserves a readable completed core result while later research/Console publication work makes
+commit receipts and run-to-stream progress explicit. See the [replay contract](backtesting.md#deferred-evidence-and-successful-results).

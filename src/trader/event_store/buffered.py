@@ -94,6 +94,21 @@ class BufferedEventStore(EventStore):
         self._writer = OrderedWriter(writer_factory, max_pending=max_queue_size, max_batch=max_batch_size,
                                      block_on_full=block_on_full, flush_interval_ms=flush_interval_ms, limits=self._limits)
 
+    @property
+    def deferred(self) -> bool:
+        """Admission is not a commit receipt."""
+        return True
+
+    def supports_admitted_events(self, event_types: Sequence[str]) -> bool:
+        """Require the durable backend to retain every requested event atomically."""
+        return self._inner.supports_atomic_events(event_types)
+
+    def persistence_fields(self) -> dict[str, object]:
+        """Expose admission and confirmed prefix separately; never infer durability."""
+        health = self.health()
+        return {"persistence_state": "admitted", "stream_id": health.stream_id,
+                "accepted_sequence": health.accepted_sequence, "committed_sequence": health.committed_sequence}
+
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Freeze one operation now; admit it immediately unless building a group."""
         builder = getattr(self._local, "builder", None)

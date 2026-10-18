@@ -15,10 +15,18 @@ from .shorts import ShortBorrowPolicy,calculate_short_account_accrual
 
 def retain_short_borrow_policy(store:EventStore,policy:ShortBorrowPolicy,*,run_id:str) -> None:
     """Freeze conditional source/collateral assumptions before posting any stock-loan charges."""
-    if not store.supports_atomic_events(('short_borrow_policies','borrow_charge_events','cash_accrual_events',
+    if not store.supports_admitted_events(('short_borrow_policies','borrow_charge_events','cash_accrual_events',
                                         'portfolio_snapshots','position_snapshots')):
-        raise ValueError('Short accounts require synchronous atomic policy, loan, cash and snapshot evidence')
-    row=store.connection().execute('SELECT policy_id FROM short_borrow_policies WHERE run_id=%s',[run_id]).fetchone()
+        raise ValueError('Short accounts require atomic admitted policy, loan, cash and snapshot evidence')
+    working = store.working_evidence
+    if working is not None:
+        working.require_run(run_id)
+        retained = working.policies.get("short_borrow_policies")
+        row = (retained,) if retained is not None else None
+    else:
+        if store.deferred:
+            raise ValueError("Deferred short financing requires fresh replay working state")
+        row=store.connection().execute('SELECT policy_id FROM short_borrow_policies WHERE run_id=%s',[run_id]).fetchone()
     if row is not None:
         if row[0]!=policy.policy_id:
             raise ValueError('Short borrowing policy cannot change within a run')
@@ -41,15 +49,20 @@ def persist_short_account_accrual(*,store:EventStore,run_id:str,portfolio:Portfo
     retain_cash_financing_policy(store,cash_policy,run_id=run_id)
     retain_short_borrow_policy(store,short_policy,run_id=run_id)
     identity='short-accrual:'+hashlib.sha256(f'{run_id}:{start.isoformat()}:{end.isoformat()}'.encode()).hexdigest()
-    connection=store.connection()
-    if connection.execute('SELECT 1 FROM borrow_charge_events WHERE event_id=%s',[identity]).fetchone():
-        return False
-    latest=connection.execute('SELECT MAX(end_at) FROM borrow_charge_events WHERE run_id=%s',[run_id]).fetchone()[0]
-    if latest is not None and utc_timestamp(latest)!=start:
-        raise ValueError('Short-account accrual intervals must be contiguous and ordered')
+    working = store.working_evidence
+    if working is not None:
+        if working.interval_seen("borrow_charge_events", identity, start, end):
+            return False
+    else:
+        connection=store.connection()
+        if connection.execute('SELECT 1 FROM borrow_charge_events WHERE event_id=%s',[identity]).fetchone():
+            return False
+        latest=connection.execute('SELECT MAX(end_at) FROM borrow_charge_events WHERE run_id=%s',[run_id]).fetchone()[0]
+        if latest is not None and utc_timestamp(latest)!=start:
+            raise ValueError('Short-account accrual intervals must be contiguous and ordered')
     result=calculate_short_account_accrual(cash_policy=cash_policy,short_policy=short_policy,
         state=PortfolioState(portfolio.positions,portfolio.cash_balance),prices=prices,start=start,end=end)
-    with store.transaction():
+    with store.admit_transition():
         store.record_event('cash_accrual_events',{'event_id':identity+':cash','run_id':run_id,'policy_id':cash_policy.policy_id,
             'start_at':start,'end_at':end,'cash_before':result.cash_before,
             'cash_after':result.cash_before+result.cash_interest,'amount':result.cash_interest,'kind':'financing_charge' if result.cash_before<0 else 'collateral_cash_interest'})

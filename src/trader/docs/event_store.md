@@ -326,9 +326,10 @@ For exact columns and query examples, use [Schema](schema.md).
 `portfolio_snapshots` is the completion header for identified `position_snapshots` rows. Readers choose one header
 by timestamp and database sequence; they never merge the latest row for each historical symbol. The writer publishes
 rows before the header in one transaction. `account_action_events` joins its resulting snapshot in the same transaction;
-`EventStore.supports_atomic_events` must explicitly confirm synchronous retention of all three event types. Postgres
+`EventStore.supports_atomic_events` confirms synchronous retention; replay transition producers use
+`supports_admitted_events` with all required event types and the run-owned admission boundary below. Postgres
 uses native nested transactions/savepoints. Filtered stores delegate only when every required event type survives;
-buffered/no-op stores do not qualify. Legacy unidentified rows remain audit history, not recoverable accounts.
+no-op stores do not qualify. Buffered stores qualify only for explicit admitted transitions, not synchronous atomic capability. Legacy unidentified rows remain audit history, not recoverable accounts.
 
 Console final-position/exposure membership now follows one complete account per run, including empty accounts.
 Its direct initial-position projection uses only the first account group, rather than replaying action snapshots as
@@ -338,7 +339,8 @@ new seed positions. The full Console equity curve is not yet qualified for corpo
 
 `rebalance_plans` retains one complete typed plan per run/cycle before its net security orders are emitted. It includes
 zero and pending-blocked targets plus contributor attribution. It is enabled with signal evidence and the target
-adapter requires synchronous plan/order persistence. Order decision evidence links to the plan content ID. This
+adapter requires atomic plan/order retention. Fresh buffered replay uses working plan identities and active-order
+history rather than querying writes still in flight. Order decision evidence links to the plan content ID. This
 relation adds no Console read contract or agent write permission. Execution success still requires actual fill and
 account evidence; a retained plan alone is not an executed rebalance.
 
@@ -349,7 +351,7 @@ with its resulting identified account snapshot. The capability check includes po
 relations; unsupported stores fail preflight. The declared policy remains available when a charge transaction rolls
 back. No failed charge or partial account is published, and committed interval identities prevent duplicate accrual.
 
-Funded backtests require synchronous `backtest_account_boundaries` retention plus order/fill/complete-account writes.
+Funded backtests require atomic `backtest_account_boundaries` retention plus order/fill/complete-account writes.
 The terminal transaction publishes all closing legs and the outcome together. These records establish bounded
 end-of-run accounting and do not implement interrupted strategy resumption or multi-writer run ownership.
 
@@ -358,12 +360,12 @@ boundaries, action evidence and cash-rate policy. The account is read at bounded
 cannot replace those holdings. Publication only writes the derived series artifact. Exact repeats reuse content
 identity; fresh-process reads validate that identity. This does not introduce a warehouse-wide metrics schema.
 
-Complete research baskets require synchronous `rebalance_plans` and `rebalance_executions` alongside ordinary
+Complete research baskets require atomic `rebalance_plans` and `rebalance_executions` alongside ordinary
 order/fill/complete-account retention. The outer basket transaction encloses all leg publications and the outcome;
 rollback cannot leave a subset of fills committed. This is single-writer research simulation, not durable strategy
 resumption or a live broker transaction protocol.
 
-Conditional short replay requires synchronous loan-policy, borrow-charge, cash-accrual and complete-account writes.
+Conditional short replay requires atomic loan-policy, borrow-charge, cash-accrual and complete-account writes.
 One interval transaction posts both economics and its account state before memory changes. The rate/source/model
 identity and mark provenance survive restart; this does not grant external broker borrowing or resume strategy state.
 
@@ -376,7 +378,8 @@ A failed individual replay or scope match publishes no comparison, while its exi
 
 The PO accepted this durability decision before the ordered-writer implementation. Its purpose is to let E1–E8
 compute while PostgreSQL writes evidence, while preserving reproducible successful results. The group/receipt core
-below is implemented; the full bounded-failure policy and replay/result/paper integrations remain subsequent work.
+below, bounded-failure policy and fresh replay integration are implemented. Research/Console result publication
+and paper intent integration remain subsequent work.
 Acceptance of the design is not qualification of those integrations.
 
 ### Existing behavior and cutover boundary
@@ -385,9 +388,10 @@ The replaced buffer copied only the outer payload mapping, dequeued outside the 
 `transaction()`, and logged worker failure without retaining a terminal error for producers. Queue-empty/in-flight
 races made `flush()` insufficient, and timed joining could race connection closure. These paths have been removed;
 `BufferedEventStore` now delegates to the ordered writer described below.
-Recorded-open fills, complete baskets, corporate actions, financing and short charges correctly reject buffering through
-synchronous capability checks. Ordinary cycle entry still calls `flush()`; it now confirms its captured prefix but does not qualify final-result
-publication or deferred account state. Existing configuration should not be used to claim the asynchronous research optimization is delivered.
+Recorded-open fills, complete baskets, corporate actions, financing and short charges accept buffering only under
+the fresh replay owner. Ordinary standalone cycle entry still flushes; runner-owned replay skips that barrier and
+uses bounded working facts. Final core result construction and successful return require committed evidence.
+Outer research/Console artifact publication and full release-scale qualification remain separate gates.
 
 The buffer was replaced in place after acceptance; there is no second legacy facade. Keep `transaction()` a synchronous
 commit/rollback contract. Introduce an explicitly named group-building/admission operation for deferred evidence;
@@ -512,7 +516,8 @@ TRD-537 owns database batching; TRD-538/539 own replay cutover and result/public
 intent barrier described in [execution](execution.md#proposed-paper-intent-durability-barrier). Their tests must exercise
 real APIs, crashes and fresh-process reopen. Existing economics and ordered evidence stay exact; metadata additions are
 checked separately. Measure end-to-end elapsed time including final drain and publication, and producer wait separately.
-This proposal supplies no new throughput evidence and does not supersede the existing synchronous guarantees above.
+The proposal itself supplies no throughput evidence. The implemented replay cutover and its measured scope are
+described below; paper intent and outer research publication still have their own integration gates.
 
 
 ## Ordered evidence writer
@@ -662,3 +667,24 @@ The [configuration reference](configuration.md#evidence-writer-budgets) describe
 [qualification ledger](testing.md#postgresql-batching-qualification) retains measured protocol, latency and exact-row
 parity evidence. This optimization changes only the qualified storage primitive. It does not yet cut over replay
 account state, final research/job publication or paper pre-submit intent.
+
+## Replay transition admission
+
+`EventStore.admit_transition()` defaults to a synchronous transaction. `group()` also defaults to a transaction;
+`BufferedEventStore.group()` explicitly returns after bounded admission. `transaction()` retains synchronous commit
+semantics everywhere, including the buffer. `supports_admitted_events(required_types)` confirms the durable backend
+can retain all required rows atomically without misrepresenting deferred admission as synchronous commitment.
+Filters preserve both capabilities and reject requirements for excluded evidence.
+
+Only `backtest.evidence.ReplayEventStore` opts account producers into deferred groups. It owns one fresh run's
+`ReplayRetention`, coordinates rollback of tentative policy/interval/plan facts and delegates immutable writes to the
+existing writer. The risk-history adapter restores its own checkpoint on admission failure. Account producers restore
+or publish their working state at the same scope boundary. Helpers used outside a run-owned replay remain synchronous;
+helpers that would otherwise read stale policy/plan/order history reject an unowned deferred store.
+
+The buffer's reader does not flush implicitly. A replay avoids SQL for retention decisions and cycle entry, but retains
+start, final-accounting and terminal-status barriers. SQL readers observe complete committed groups; they must not
+interpret an admitted execution log or a completed simulation progress callback as a published result. The final core
+result is returned only after required evidence and success status commit. Cross-package publication receipts and
+run-to-stream range projection remain separate work. See [backtesting](backtesting.md#deferred-evidence-and-successful-results)
+for failure behavior and [testing](testing.md#asynchronous-replay-development-qualification) for measured scope.

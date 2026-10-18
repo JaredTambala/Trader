@@ -218,7 +218,8 @@ The maintained `trader_standard.strategies.TargetRebalanceStrategy` calls a supp
 universe decision with `TargetContext`: actual immutable account state and the bounded replay reader. It persists one
 `rebalance_plans` record before emitting net intents through normal risk and broker stages. Securities with an
 outstanding account order retain their new target but emit no duplicate until that order resolves. The strategy
-requires synchronous target and order logging; signal logging controls target-plan retention. A duplicate decision
+requires atomic target and order logging; fresh buffered replay uses run-owned plan identities and bounded active
+order history instead of querying outstanding writes; signal logging controls target-plan retention. A duplicate decision
 requires explicit recovery rather than silently re-emitting orders.
 
 This supports overlapping pairs, combined forecasts and allocator targets for E4–E8. It does not implement a signal or optimizer. The optional supplied mandate below checks aggregate target

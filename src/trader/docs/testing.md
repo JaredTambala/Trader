@@ -578,3 +578,79 @@ uv run ruff check src/trader/event_store/evidence src/trader/event_store/postgre
 ```text
 git diff --check
 ```
+
+## Asynchronous replay development qualification
+
+Freeze before the replay cutover: compare clean `5254183` synchronous replay with the candidate's opt-in buffered
+PostgreSQL writer on the existing order-bearing fixture, unchanged prices/strategy/costs/evidence/log level. Use
+2,000 decisions (200 fills), one warmup followed by five serial alternating pairs, with a 128-group queue,
+32-group batches and the established byte/deadline defaults. Include run-start, replay, final drain, result persistence,
+close and fresh-process readback. Measure startup separately and retain every sample. No other validation jobs run
+concurrently with measured pairs. Require at least 80% less producer database-write waiting inside cycles (including bounded capacity and
+barrier waits), no greater than 5% median full-completion regression, exact existing economic/evidence-oracle parity,
+and no hot-loop reads of just-written account/order/plan/charge evidence. Report cycle p50/p95 and final drain rather
+than moving unmeasured work into shutdown. Real recorded-open/action/financing/basket/terminal/short and E1–E8
+known-answer fixtures exercise correctness separately. The 100,000-decision, managed-worker and universe full-scale
+release campaign remains the dedicated release qualification; this bounded campaign proves the integration task's
+producer-wait target without claiming the initiative's full-run release target.
+
+
+The shared readback oracle now orders `run_events` lifecycle upserts by `(decision_ts, cycle_id)`, rather than `ctid`:
+PostgreSQL can relocate updated heap tuples when batching changes. Every retained field and economic timestamp is
+still hashed; append-only order/account journals retain append-order comparison. An initial 200-decision smoke pair
+had identical economic digests and a `run_events` hash mismatch under heap ordering. The correction is applied to
+both checkouts, has a mutation-sensitive contract test, and is recorded with those initial reports. No numerical
+values, decisions, risk outcomes or tolerances were normalized to pass a comparison. Qualification imports the same
+harness/oracle for both variants and asserts production code came from the selected checkout.
+
+A final identity review also requires every SQL-backed replay using fresh working facts to reject a previously retained
+run ID, including the synchronous path. Otherwise that cache could miss an old policy/charge from the same identity.
+This is an explicit fresh-attempt safety restriction, tested to leave prior success unchanged, not a change to valid
+backtest financial results. The first passing campaign is retained under `before-identity-guard/`; the final campaign
+is rerun after that guard. The existing paired-ratio spread rule (maximum minus minimum no greater than 0.15) also
+rejects inconclusive timing rather than accepting a noisy median.
+
+
+### Delivered replay measurements and checks
+
+Final five-pair medians against clean `5254183` on Python 3.12.9, PostgreSQL 16.11 and the 24-CPU WSL2 host, with
+native-thread settings fixed to one:
+
+| Measurement | Synchronous baseline | Buffered candidate |
+| --- | ---: | ---: |
+| Producer database-write wait inside cycles | 12.984 s | 0.406 s |
+| Full completion, persistence, close and fresh-process read | 20.095 s | 13.036 s |
+| Core replay including its final accounting/status barriers | 18.050 s | 10.638 s |
+| Cycle p50 | 5.948 ms | 3.223 ms |
+| Cycle p95 | 31.511 ms | 15.000 ms |
+| Post-result flush/close | 0.107 ms | 19.311 ms |
+
+Producer waiting falls **96.9%** and full completion **35.1%** on this bounded fixture. All five pairs have exact
+canonical economics and all fifteen retained-table fingerprints; candidate cycles issue no SQL reads or writes on
+the producer connection. All 7,204 accepted groups are committed on return from the campaign, with zero pending
+bytes/groups. Queue capacity reaches 128 groups, so measured producer waiting includes real backpressure. The
+paired full-time ratios range 0.608–0.675 (spread 0.067); the repeatability gate passes. Setup is measured separately.
+Post-result flush is not the total core barrier cost: the core drains before final SQL accounting and success, already
+included in core/full elapsed time. Raw reports expose cumulative writer barrier and SQL-connection timing as well.
+
+Evidence lives in `artifacts/qualification/async_replay/`: every measured/warmup JSON, source hashes, shared economic
+oracle identity, the earlier campaign, initial smoke and `verification.json`. Per-sample JSONL files remain local.
+The final baseline warmup overlapped the tail of the final test process; both warmups are excluded and all measured
+pairs ran alone. No 100,000-decision, managed E1 or universe-scale release result is inferred from this prefix.
+
+From the repository root with the guarded PostgreSQL profile configured and a clean archive of `5254183` at the
+named baseline path, the executed campaign command was:
+
+<!-- verified: integration:postgres tests/trader/backtest/async_replay_campaign.py -->
+```bash
+PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/backtest/async_replay_campaign.py --baseline-root /tmp/trader-replay-baseline-5254183 --output artifacts/qualification/async_replay
+```
+
+The exact development commands, results and intentional skips are retained in
+`artifacts/qualification/async_replay/verification.json`. The broader checkpoint passed 651 runtime/storage/account
+checks; the actual-PostgreSQL and E1–E8 profile selection passed 49. Final identity-guard regressions passed 201 core
+backtest checks; the asynchronous PostgreSQL workflow passed 18, including held commits, rejected admission, partial
+and rejected fills, action/financing/short/basket accounts, result-construction failure, failed writes, unchanged prior
+success and honest admission logs. Fifteen retention/oracle tests and 44 architecture/logging checks also pass. These
+counts overlap and must not be summed. Documentation/example checks and touched-Python Ruff are required before
+commit. No notebook, package distribution, external broker or managed-publication changes are qualified here.

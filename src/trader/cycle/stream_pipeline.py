@@ -10,6 +10,7 @@ from trader.diagnostics import active, order_fact, cycle_summary, public_code
 from typing import AsyncIterator, Mapping, Sequence
 
 from ..broker import Broker
+from ..broker.contracts import ReversibleSubmission
 from ..control import ControlState, ControlSnapshot
 from ..config import Config
 from ..event_store import EventStore
@@ -377,47 +378,77 @@ async def _submit_stream_orders(
             if authority.reason is not None:
                 return None, authority
             return runtime.broker.submit_orders([order]), authority
+        reversible = runtime.event_store.working_evidence is not None and isinstance(runtime.broker, ReversibleSubmission)
+        checkpoint = runtime.broker.submission_checkpoint() if reversible else None
         responses, authority = await asyncio.to_thread(submit)
         if authority.reason is not None:
             _block_control_order(runtime, state, order, authority)
             continue
         state.counters.orders_submitted += 1
-        _record_broker_responses(runtime.event_store, [order], responses)
-        for response in responses:
-            if response.get("status") in {"filled", "partially_filled"}:
-                order_fact("execution.fill_recorded", "Broker fill recorded", order,
-                    fill_ts=response.get("fill_ts").isoformat() if isinstance(response.get("fill_ts"), datetime) else None,
-                    raw_price=response.get("raw_fill_price"), fill_price=response.get("fill_price"),
-                    fee_amount=response.get("fee_amount"), slippage_amount=response.get("slippage_amount"))
-        state.counters.broker_responses += len(responses)
-        processed_order = order
-        if responses:
-            response = responses[0]
-            plan = _build_cycle_broker_response_plan(
-                order,
-                response,
-                sync_portfolio_on_fill=runtime.sync_portfolio_on_fill,
-                fallback_fill_ts=datetime.now(timezone.utc),
+        if runtime.event_store.working_evidence is None:
+            _apply_recorded_responses(runtime, state, order, responses)
+        else:
+            positions, cash = dict(runtime.portfolio.positions), runtime.portfolio.cash_balance
+            processed_count = len(state.processed_orders)
+            response_count = state.counters.broker_responses
+            try:
+                with runtime.event_store.admit_transition():
+                    _apply_recorded_responses(runtime, state, order, responses)
+            except BaseException:
+                runtime.portfolio.positions, runtime.portfolio.cash_balance = positions, cash
+                del state.processed_orders[processed_count:]
+                state.counters.broker_responses = response_count
+                if reversible:
+                    runtime.broker.restore_submission(checkpoint)
+                raise
+        _log_recorded_responses(runtime, order, responses)
+
+
+def _apply_recorded_responses(runtime, state, order, responses):
+    """Record responses and their complete working account without an asynchronous suspension."""
+    _record_broker_responses(runtime.event_store, [order], responses)
+    state.counters.broker_responses += len(responses)
+    processed_order = order
+    if responses:
+        response = responses[0]
+        plan = _build_cycle_broker_response_plan(
+            order,
+            response,
+            sync_portfolio_on_fill=runtime.sync_portfolio_on_fill,
+            fallback_fill_ts=datetime.now(timezone.utc),
+        )
+        if plan.processed_order is None:
+            return
+        processed_order = plan.processed_order
+        if plan.should_sync_portfolio:
+            _sync_portfolio_for_broker_response(
+                runtime=runtime,
+                order=order,
+                response=response,
+                fill_ts=plan.fill_ts,
             )
-            _log_order_status(
-                public_code(plan.status),
-                order,
-                run_id=runtime.run_id,
-                cycle_id=runtime.cycle_id,
-                broker_order_id=response.get("broker_order_id"),
-                reason=response.get("rejection_reason"),
-            )
-            if plan.processed_order is None:
-                continue
-            processed_order = plan.processed_order
-            if plan.should_sync_portfolio:
-                _sync_portfolio_for_broker_response(
-                    runtime=runtime,
-                    order=order,
-                    response=response,
-                    fill_ts=plan.fill_ts,
-                )
-        state.processed_orders.append(processed_order)
+    state.processed_orders.append(processed_order)
+
+
+def _log_recorded_responses(runtime, order, responses):
+    """Describe accepted outcomes only after their complete account transition is admitted."""
+    for response in responses:
+        if response.get("status") in {"filled", "partially_filled"}:
+            order_fact("execution.fill_recorded", "Broker fill recorded", order,
+                **runtime.event_store.persistence_fields(),
+                fill_ts=response.get("fill_ts").isoformat() if isinstance(response.get("fill_ts"), datetime) else None,
+                raw_price=response.get("raw_fill_price"), fill_price=response.get("fill_price"),
+                fee_amount=response.get("fee_amount"), slippage_amount=response.get("slippage_amount"))
+    if responses:
+        response = responses[0]
+        _log_order_status(
+            public_code(str(response.get("status", "submitted"))),
+            order,
+            run_id=runtime.run_id,
+            cycle_id=runtime.cycle_id,
+            broker_order_id=response.get("broker_order_id"),
+            reason=response.get("rejection_reason"),
+        )
 
 
 def _log_cycle_stream_summary(runtime: CycleStreamRuntime, state: CycleStreamState) -> None:

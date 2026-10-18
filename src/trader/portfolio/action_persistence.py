@@ -19,20 +19,27 @@ def persist_equity_account_action(*, event_store: EventStore, portfolio: Portfol
 
     A retry of an already committed event leaves the caller's current portfolio
     unchanged. Restore that portfolio from snapshots before continuing after a
-    process restart. Mutation occurs only after the event-store transaction commits.
+    process restart. Synchronous stores commit before mutation; a fresh replay
+    may publish working state after atomic admission and confirms durability at its final barrier.
     """
-    if not event_store.supports_atomic_events(("account_action_events", "position_snapshots", "portfolio_snapshots")):
-        raise ValueError("Account actions require synchronous atomic ledger and snapshot writes")
-    connection = event_store.connection()
-    if connection is None:
+    if not event_store.supports_admitted_events(("account_action_events", "position_snapshots", "portfolio_snapshots")):
+        raise ValueError("Account actions require atomic admitted ledger and snapshot writes")
+    working = event_store.working_evidence
+    connection = None if working is not None else event_store.connection()
+    if working is None and (connection is None or event_store.deferred):
         raise ValueError("Account actions require a persistent transactional event store")
     symbol = dict(policy.security_symbols).get(action.security_id)
     if symbol is None or action not in policy.evidence.actions:
         raise ValueError("Account action is not part of the declared policy evidence")
     event_id = "account-action:" + hashlib.sha256(f"{run_id}:{action.action_id}".encode()).hexdigest()
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT policy_id FROM account_action_events WHERE event_id = %s", [event_id])
-        existing = cursor.fetchone()
+    if working is not None:
+        working.require_run(run_id)
+        policy_id = working.action_policy(event_id, action.effective_at)
+        existing = None if policy_id is None else (policy_id,)
+    else:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT policy_id FROM account_action_events WHERE event_id = %s", [event_id])
+            existing = cursor.fetchone()
     if existing is not None:
         if existing[0] != policy.policy_id:
             raise ValueError("An applied corporate action cannot be replaced inside an existing run")
@@ -54,7 +61,7 @@ def persist_equity_account_action(*, event_store: EventStore, portfolio: Portfol
     }
     snapshot = PortfolioSnapshot(action.effective_at, tuple(after.positions.values()),
                                  after.cash_balance, run_id=run_id, session_id=run_id)
-    with event_store.transaction():
+    with event_store.admit_transition():
         event_store.record_event("account_action_events", payload)
         persist_portfolio_snapshot(snapshot, event_store)
     portfolio.positions = dict(after.positions)
