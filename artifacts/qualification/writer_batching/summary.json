@@ -1,0 +1,92 @@
+{
+  "source_sha256": {
+    "src/trader/event_store/evidence/models.py": "650dde94b7db1cb63af7f2e7161d0a029b2dd9f3076ea8b1b1afac61a9175d3f",
+    "src/trader/event_store/evidence/policy.py": "a5139bc6e1ede1b1ebb17246dae4d3874fe56dafa1f2a8c81963e54bc807c800",
+    "src/trader/event_store/evidence/writer.py": "6d149a0b75729986faecd1866c9a712d827fafdb710c779873c6e8357a80b38b",
+    "src/trader/event_store/evidence/postgres.py": "f31585e9ade6e9779312d735cf2acb57598e2236c8afa87f9a5055911143e3c3",
+    "src/trader/event_store/evidence/__init__.py": "bb27ca42116391b6384727e81e9dff63e44589d6a04ab83d7f257540cb1f724b",
+    "src/trader/event_store/evidence/encoding.py": "77f392534a0dfe762a16a19d0e26a7099829d14032a74feae2918388dbdadf26",
+    "src/trader/config/core.py": "63363964b4fbd90a5f0f70e7ac7db0977dff53353013a119e69deadfa089bc08",
+    "src/trader/event_store/postgres.py": "01e51356ea9f6e03cb2216f4986c3aaa2d062566663366d18f048d92fb13f418",
+    "tests/trader/event_store/writer_batch_campaign.py": "96d19e60b4aa6e8a5090b1d8b79543857d1b9e8f5de8a8f82ef25f23cf91103d"
+  },
+  "baseline": "d9de235245adaad477b20f5b4b42afd4a5650ea3",
+  "pairs": 5,
+  "groups": 256,
+  "results": {
+    "8": {
+      "medians": {
+        "baseline": {
+          "drain_seconds": 0.8635442769736983,
+          "total_seconds": 0.9605116849998012,
+          "producer_seconds": 0.7409690099884756,
+          "final_drain_seconds": 0.2090761439758353,
+          "startup_seconds": 0.4593753139488399,
+          "commit_p50_seconds": 0.026148730976274237,
+          "commit_p95_seconds": 0.032374689006246626,
+          "admission_p50_seconds": 0.0002868229930754751,
+          "admission_p95_seconds": 0.02742779697291553,
+          "round_trips_per_1000_events": 1562.5
+        },
+        "candidate": {
+          "drain_seconds": 0.39731105597456917,
+          "total_seconds": 0.4754287509713322,
+          "producer_seconds": 0.37543169100536034,
+          "final_drain_seconds": 0.09999592998065054,
+          "startup_seconds": 0.4821942549897358,
+          "commit_p50_seconds": 0.012030178011627868,
+          "commit_p95_seconds": 0.01576863700756803,
+          "admission_p50_seconds": 0.0002876049838960171,
+          "admission_p95_seconds": 0.012251793988980353,
+          "round_trips_per_1000_events": 156.25
+        }
+      },
+      "gates": {
+        "round_trips": true,
+        "drain": true,
+        "total": true,
+        "admission_p95": true,
+        "commit_p95": true
+      },
+      "rows_sha256": "ec0358dcef283a9ff0b3736407a9dc3605e8e02fe8550630944c327116584f2e",
+      "ledger_sha256": "f17c07a80fa23dca102b859e58ce3f7e67562d97fdcf37f0ad7f02d31336e462"
+    },
+    "32": {
+      "medians": {
+        "baseline": {
+          "drain_seconds": 0.7938175610033795,
+          "total_seconds": 0.9237392289796844,
+          "producer_seconds": 0.7680809989687987,
+          "final_drain_seconds": 0.15012887603370473,
+          "startup_seconds": 0.5121468449942768,
+          "commit_p50_seconds": 0.09574506999342702,
+          "commit_p95_seconds": 0.11346476402832195,
+          "admission_p50_seconds": 0.00028599347569979727,
+          "admission_p95_seconds": 0.0008138989796862006,
+          "round_trips_per_1000_events": 1328.125
+        },
+        "candidate": {
+          "drain_seconds": 0.315429892973043,
+          "total_seconds": 0.4139448229689151,
+          "producer_seconds": 0.3512040209607221,
+          "final_drain_seconds": 0.06164549296954647,
+          "startup_seconds": 0.4955016910098493,
+          "commit_p50_seconds": 0.039052486506989226,
+          "commit_p95_seconds": 0.04449981398647651,
+          "admission_p50_seconds": 0.0002789989812299609,
+          "admission_p95_seconds": 0.0007205629954114556,
+          "round_trips_per_1000_events": 39.0625
+        }
+      },
+      "gates": {
+        "round_trips": true,
+        "drain": true,
+        "total": true,
+        "admission_p95": true,
+        "commit_p95": true
+      },
+      "rows_sha256": "ec0358dcef283a9ff0b3736407a9dc3605e8e02fe8550630944c327116584f2e",
+      "ledger_sha256": "f17c07a80fa23dca102b859e58ce3f7e67562d97fdcf37f0ad7f02d31336e462"
+    }
+  }
+}

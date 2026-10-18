@@ -37,7 +37,7 @@ def persist_portfolio_snapshot(snapshot: PortfolioSnapshotInput, event_store: Ev
         asof_ts=snapshot.asof_ts, positions=snapshot.positions, cash_balance=snapshot.cash_balance,
         run_id=snapshot.run_id, cycle_id=snapshot.cycle_id, session_id=snapshot.session_id,
     )
-    with event_store.transaction():
+    with event_store.admit_transition():
         for event in events:
             event_store.record_event(event.event_type, event.payload)
 

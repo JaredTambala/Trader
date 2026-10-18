@@ -19,7 +19,10 @@ from trader_logging import RuntimeLogger, resolve_config
 from trader_research.experiments.diagnostics import research_logging, emit
 from trader.backtest.recent_bars import InMemoryRecentBarReader
 from trader.config import build_config
-from trader.event_store import PostgresEventStore
+from trader.operational import operational_logging
+from trader.event_store import BufferedEventStore, PostgresEventStore
+from trader.event_store.evidence.postgres import PostgresGroupSink
+from trader.backtest import BacktestCompletion, require_backtest_completion
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.queries.domain import BarRecord
@@ -119,7 +122,7 @@ def execute_trial(store, events, snapshots, manifest, strategy, risk, run_id):
         snapshot_store=snapshots, run_id=run_id), "backtest_run")
 
 
-def run_journey(dsn):
+def run_journey(dsn, *, buffered=False):
     """Retain failed/fixed authoring, four actual trials and independently checkable receipts."""
     schema = "python_journey_" + uuid4().hex
     with psycopg.connect(dsn, autocommit=True) as admin:
@@ -127,6 +130,9 @@ def run_journey(dsn):
     scoped_dsn = make_conninfo(dsn, options=f"-c search_path={schema}")
     store = PostgresResearchArtifactStore(dsn=scoped_dsn)
     events = PostgresEventStore(dsn=scoped_dsn)
+    if buffered:
+        events = BufferedEventStore(events, writer_factory=lambda stream, owner: PostgresGroupSink(
+            lambda: PostgresEventStore(dsn=scoped_dsn), stream, owner))
     try:
         with psycopg.connect(scoped_dsn, autocommit=True) as connection:
             snapshots, manifest = retain_inputs(connection)
@@ -160,6 +166,7 @@ def reopen(dsn, receipt):
     if not isinstance(schema, str) or not schema.startswith("python_journey_") or not schema.replace("_", "").isalnum():
         raise ValueError("Invalid tutorial schema")
     store = PostgresResearchArtifactStore(dsn=make_conninfo(dsn, options=f"-c search_path={schema}"), ensure_schema=False)
+    events = PostgresEventStore(dsn=make_conninfo(dsn, options=f"-c search_path={schema}"))
     try:
         load_passed_implementation(store, receipt["strategy_validation_id"], expected_kind="strategy")
         load_passed_implementation(store, receipt["risk_validation_id"], expected_kind="risk_manager")
@@ -171,10 +178,13 @@ def reopen(dsn, receipt):
             raise AssertionError("Failed revision became admitted")
         for row in receipt["runs"].values():
             run = require(get_backtest_results(run_id=row["run_id"], artifact_store=store), "backtest_run")
+            require_backtest_completion(events, row["run_id"],
+                BacktestCompletion.from_dict(run["bundle"]["result"]["completion"]))
             if json_payload_hash(run) != row["sha256"]:
                 raise AssertionError("Retained run identity changed")
         return {"status": "reopened", "schema": schema, "run_ids": [r["run_id"] for r in receipt["runs"].values()]}
     finally:
+        events.close()
         store.close()
 
 
@@ -184,17 +194,18 @@ def main():
     parser.add_argument("--dsn-env", default="TRADER_RESEARCH_DSN")
     parser.add_argument("--output", type=Path, default=Path("python-journey.json"))
     parser.add_argument("--reopen", type=Path)
+    parser.add_argument("--buffered", action="store_true", help="Use the ordered PostgreSQL evidence writer")
     parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
     parser.add_argument("--log-format", choices=["human", "json"])
     args = parser.parse_args()
     sink = RuntimeLogger("trader_research.journey", resolve_config(level=args.log_level, format=args.log_format))
-    with research_logging(sink):
+    with research_logging(sink), operational_logging(sink):
         try:
             dsn = os.environ[args.dsn_env]
             if args.reopen:
                 print(json.dumps(reopen(dsn, json.loads(args.reopen.read_text())), indent=2))
             else:
-                receipt = run_journey(dsn)
+                receipt = run_journey(dsn, buffered=args.buffered)
                 args.output.write_text(json.dumps(receipt, indent=2)+"\n")
                 print(json.dumps({"receipt": str(args.output), "schema": receipt["schema"],
                                   "run_ids": [r["run_id"] for r in receipt["runs"].values()]}, indent=2))

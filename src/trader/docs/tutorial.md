@@ -322,3 +322,78 @@ True
 command. Use the [existing operator runbook](operations.md#global-halt-runbook) to change global authority. The actual
 cycle and PostgreSQL refresh examples are verified by `tests/trader/cycle/test_control_admission.py` and
 `tests/trader/runtime/test_control_snapshots_postgres.py`.
+
+## Distinguish evidence admission from commitment
+
+When inspecting the storage layer, a `GroupTicket` means the producer admitted an immutable group; a `CommitReceipt`
+means its entire prefix committed. An empty dispatch queue cannot prove completion because its writer may still be
+working. The [ordered writer example](event_store.md#ordered-evidence-writer) shows immutable values and links to
+executable PostgreSQL/threaded examples. The research tutorial still uses the existing synchronous account path;
+the configured buffered core runner is now supported as described below, but no strategy-resume API is provided.
+
+
+A slow evidence writer now pauses admission within configured byte/count/age limits. A failed deadline raises an
+explicit failure instead of letting the research producer wait forever. Learn the policy independently of a database:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.event_store.evidence import WriterLimits, FrozenWrite
+>>> budget = WriterLimits(max_bytes=4096, max_group_bytes=1024, max_batch_bytes=2048)
+>>> budget.max_age_seconds < budget.stall_timeout_seconds
+True
+>>> FrozenWrite.freeze("sample", {"qty": 2}, max_bytes=budget.max_group_bytes).thaw()
+{'qty': 2}
+```
+
+For a running storage integration, `health().pending_bytes` includes the group currently being written; its
+`committed_sequence` advances only on acknowledgment. A `PersistenceFailure` means stop and inspect the attempt,
+even if the database later finishes the in-flight write. The actual disconnected, cancelled and killed-process
+examples are tested in `test_evidence_writer_limits.py` and `test_writer_lifecycle_postgres.py` under
+`tests/trader/event_store/`. Follow the [operator response](operations.md#evidence-writer-failure-response); the E1
+research tutorial continues using its existing synchronous account path until the integration gates are complete.
+
+
+Storage contributors can choose an explicit gathering window without changing the commit contract:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.event_store.evidence import WriterLimits
+>>> WriterLimits().batch_delay_seconds
+0.0
+>>> WriterLimits(batch_delay_seconds=0.002).batch_delay_seconds
+0.002
+```
+
+The first policy dispatches available work immediately; the second may gather a short burst. Requesting a receipt
+or closing bypasses gathering. Both policies pipeline SQL in the same group order and wait for real COMMIT before
+confirming persistence. `tests/trader/event_store/test_writer_batching_postgres.py` demonstrates an independent reader
+seeing no rows after pipeline synchronization but before COMMIT; the receipt remains pending at that point.
+
+
+### Follow a buffered replay through completion
+
+When you supply the configured `BufferedEventStore` to `BacktestRunner`, follow the same strategy/risk/data journey.
+The runner now owns the working account/history and retention facts needed to keep decisions independent of writer
+latency. A fill log with `persistence_state=admitted` means the simulation accepted a complete transition; PostgreSQL
+may still show an earlier prefix. Compare `accepted_sequence` and `committed_sequence` for that `stream_id`.
+A complete basket uses `execution.basket_admitted` until confirmed persistence; synchronous stores retain the existing
+committed event name. Compute progress reaching its total still precedes final accounting and result publication.
+
+Wait for `run()` to return and `backtest.completed` before treating the core result as successful. The runner drains
+all evidence before final accounting, builds the result, then writes and confirms success. If the writer fails, keep
+the incomplete evidence for diagnosis and replay pinned inputs with a fresh run identity. Reusing a persisted run ID is
+rejected before it can overwrite prior success. This does not resume custom Python state, and outer research artifacts
+still require their own publication. The real-writer examples in
+`tests/trader/backtest/test_async_replay_postgres.py` demonstrate a held commit, rollback and failed result construction.
+See [qualification](testing.md#asynchronous-replay-development-qualification) for the exact executable check.
+
+### Read the completion boundary
+
+Follow `backtest.progress` through `computing`, `draining` and `committed`. Reaching the total computed cycle count
+can precede saving the fills; compare accepted and committed group sequences to see the remaining writer work.
+After `run()` returns, inspect `result.completion`. With PostgreSQL, reopen the run using
+`load_backtest_completion(store, result.run_id)` and compare the returned receipt. Before completion, use
+`read_backtest_persistence` instead: it exposes the declared durable prefix without waiting on the running writer.
+The public tutorial path and delayed/failing commit behavior are verified in
+`tests/trader/backtest/test_completion_postgres.py`. Continue to the
+[managed Python journey](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) for canonical research publication.

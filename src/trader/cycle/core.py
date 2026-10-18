@@ -98,7 +98,8 @@ def _initialize_cycle_runtime(
     )
 
     filtered_event_store = _apply_event_filters(event_store, config)
-    filtered_event_store.flush()
+    if filtered_event_store.working_evidence is None:
+        filtered_event_store.flush()
 
     raw_broker_kind = config.broker_type.lower()
     execution_plan = _build_cycle_execution_plan(

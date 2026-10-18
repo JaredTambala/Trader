@@ -290,10 +290,13 @@ strategy/risk/execution events; warnings and failures remain observable.
 
 A snapshot or session finish **submitted** to an event-store API is not a durable receipt when buffering is enabled.
 `storage.transaction.completed` means the SQL scope exited; nested savepoints do not claim an outer commit.
-`storage.batch.completed` follows successful write-scope exit and records only batch count. Background batches can
-contain multiple runs and have a batch operation identity, rather than attributing all rows to one run. A failing
-background writer retains stop-on-failure behavior and emits a safe terminal event; no retry or persistence guarantee
-has been added. Explicit flush still propagates its failure.
+`storage.batch.completed` follows confirmed commitment and includes batch count plus safe queue/receipt facts.
+Background batches can contain multiple runs; the stream identity identifies storage progress, not every event's
+domain run. Writer/watchdog threads inherit the constructing operation context. A failing writer stops admission and
+emits the existing safe terminal event. One bounded connection retry resolves identical group evidence; permanent
+SQL failure, deadlines and cancellation remain sticky on enqueue, barrier and close. `storage.batch.failed`
+includes the safe five-character SQLSTATE in `code` when PostgreSQL supplies one (for example `57014` for statement
+cancellation); it excludes query text, parameters and exception prose.
 
 The optional MLflow adapter reports pinned-model loading and failure at INFO/ERROR, individual inference at DEBUG,
 and returned error/timeout at WARNING, with run/cycle identity, row count and latency. Model/connection URIs, input
@@ -318,3 +321,56 @@ A historical run start is identity metadata, not a timing reference. Existing st
 performance events remain. Signal evaluation failures retain `signal_compute_failed`; optional indicator evidence
 failures retain `indicator_values_failed` and do not erase an already computed scalar. The latter event describes
 evidence validation/persistence after `Signal.evaluate`, not a second indicator calculation.
+
+
+### Evidence writer failure response
+
+Inspect `store.health()` or the structured `storage.queue.health` fields before increasing a budget. Pending bytes
+include dequeued work; reserved bytes belong to producers still building a group. `oldest_age_seconds` covers accepted
+uncommitted evidence, while the watchdog separately checks active builder and startup age. A sustained increase means
+the database is falling behind. INFO observations are sampled every five seconds; DEBUG `storage.queue.wait` exposes
+individual resumed waits. Neither a queue ticket nor `pending_groups=0` alone is a successful-run certificate.
+
+| `PersistenceFailure.reason` | Response |
+| --- | --- |
+| `admission_timeout` | Stop the attempt; investigate sustained capacity/age backpressure before changing limits. |
+| `writer_stalled` | Inspect database availability/locks and any long-held producer group; do not keep producing. |
+| `writer_error` | Inspect safe SQL/connection diagnostics; the one connection retry is exhausted or an error is permanent. |
+| `drain_timeout` / `drain_cancelled` | Treat completion as incomplete or uncertain; inspect the committed prefix after recovery. |
+| `writer_close_error` | Treat shutdown as failed even if the last known prefix committed. |
+
+An oversized group raises `ValueError` without admission; nonblocking capacity/age rejection raises `RuntimeError`
+without consuming a sequence. Those rejected groups are not silently retained: the caller must handle the error.
+A terminal failure is different: it seals admission and remains visible even after an in-flight commit finishes late.
+Failed `close()` returns within its budget and never closes the worker's live connection from another thread. Keep
+that writer isolated until its owning thread exits; a supervisor may stop the process if the external call remains
+blocked. Do not reuse the failed facade or advertise a timeout as rollback certainty.
+
+After a killed process, a durable `started` run without confirmed completion is incomplete. Do not rewrite it as
+successful from queue counters or resume a lost strategy state. Retain the logs and ledger prefix, then use a fresh
+run identity after fixing the cause. This storage policy does not yet implement research-job completion gates or
+the paper pre-submit barrier. See [resource policy](event_store.md#resource-bounds-and-failed-shutdown) and
+[verification](testing.md#bounded-writer-lifecycle-verification).
+
+
+PostgreSQL evidence batches use pipeline transport inside explicit transactions. Connection/SQL failures retain the
+same retry, latch and shutdown policy above. An unavailable pipeline capability fails writer startup explicitly;
+verify Psycopg's libpq version before enabling buffered storage. The optional `batch_delay_seconds` is a gathering
+window (zero by default), not extra permission to exceed the age/stall budgets. Full queues, receipt requests and
+close bypass it. Existing `storage.batch.completed` remains after actual COMMIT acknowledgment, never merely after
+pipeline synchronization. See [batching qualification](testing.md#postgresql-batching-qualification).
+
+### Distinguish computed progress from saved results
+
+For a buffered replay, `backtest.progress.computed_cycles` (and existing `processed`) counts finished decisions.
+`accepted_sequence` and `committed_sequence` count whole writer groups. At `phase=draining`, computed work may be 100%
+while pending groups/bytes remain. Inspect `oldest_age_seconds`, `writer_state`, `writer_reason`, admission wait and
+barrier wait rather than treating that percentage as saved success. `backtest.evidence_committed` reports the final
+evidence drain duration; successful `backtest.completed` follows the separate lifecycle barrier and owned close.
+`research.run_persisted` follows the research store's own successful publication.
+
+After interruption, `read_backtest_persistence` reads one PostgreSQL snapshot of status, stream binding and committed
+prefix. Started/failed status or absent completion is incomplete. A final timeout can be followed by a late database
+commit; readback resolves that uncertainty, but it does not manufacture a missing research artifact. Do not rerun
+under the same ID. Logs are operational evidence; the retained receipt and canonical artifact are the readback basis.
+See [completion semantics](backtesting.md#deferred-evidence-and-successful-results).

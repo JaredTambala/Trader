@@ -147,8 +147,8 @@ The backtest returns and logs a summary with portfolio context:
 Both decision scopes share it across symbols and cycles. Manager declarations determine terminal retention; all
 active/uncertain orders remain visible. Immediate execution and recorded-open execution update the same owner
 before subsequent risk checks. Partial fills accumulate confirmed quantity; terminal summaries retain that quantity.
-The lifecycle observer wraps optional evidence filters, so logging flags cannot remove risk facts. Synchronous
-basket/write failures restore history with the existing transaction boundary.
+The lifecycle observer wraps optional evidence filters, so logging flags cannot remove risk facts.
+Basket/write admission failures restore history with the owning transaction or replay admission boundary.
 
 Risk order-history construction performs no SQL reads. The previous cross-run SQL scan is no longer reachable from
 backtest risk evaluation; order lifecycle timestamp ordering also uses memory. Control uses explicit run-local state and also performs zero SQL reads; a global paper halt cannot change
@@ -366,8 +366,9 @@ Pass `account_actions=EquityAccountActions.for_snapshot(data_snapshot, action_ev
 distribution_cash_timing="effective_at")` alongside the same `data_snapshot` to `BacktestRunner`.
 Evidence must completely cover the replay window and retained securities, with knowledge no later than effectiveness.
 Only raw USD split and cash-dividend accounting is supported. The review scope retains the entire policy and includes
-it in comparison identity. The synchronous store must retain `account_action_events`, `position_snapshots` and
-`portfolio_snapshots` atomically. This Python extension is not yet exposed as a Console or MCP command.
+it in comparison identity. The store must retain `account_action_events`, `position_snapshots` and
+`portfolio_snapshots` in one atomic transition. Synchronous stores commit before publication; buffered replay
+uses the [working-state admission boundary](#deferred-evidence-and-successful-results). This Python extension is not yet exposed as a Console or MCP command.
 
 The account waits for completed post-action raw prices before evaluating again. Pre-action decisions and final
 valuation use only prices already consumed at their decision cutoff, including when `max_runs` stops replay early.
@@ -391,7 +392,8 @@ This is a bar-reference research convention, not proof of a quoted opening price
 qualifies the reference retrospectively. Costs apply to the chosen raw open through the existing deterministic fee
 and slippage model. Pending orders do not change holdings or cash before execution. Due fills precede subsequent
 strategy decisions; optimistic same-boundary fills follow the decision that created them. Completed-bar history stays
-bounded independently. Fill/account persistence is atomic and requires synchronous order, fill and snapshot logging.
+bounded independently. Fill/account persistence is atomic and requires complete order, fill and snapshot logging. Buffered replay
+publishes working account/history after admission of that entire transition; successful return still waits for commit.
 A recorded fill can supply a valuation mark before its interval closes, without exposing that interval's future close.
 
 `RecordedOpenIndex.select` is the shared public selector for offline executable labels. It returns the exact target,
@@ -472,8 +474,8 @@ There is no previous-price or next-observation substitution. The aggregate manda
 open marks and actual fee/slippage costs, while retaining the supplied model's knowledge time and maximum age.
 The final account must also satisfy its declared account guard. No sequential resizing repairs a failed mandate.
 
-All lifecycle/fill/complete-account writes and one `rebalance_executions` outcome commit in one transaction. Failure
-restores the in-memory account and queue; the caller still owns explicit run recovery. A corporate-action cancellation
+All lifecycle/fill/complete-account writes and one `rebalance_executions` outcome enter one atomic transition.
+The writer commits the whole group together. Rejected admission restores the in-memory account and queue; the caller still owns explicit run recovery. A corporate-action cancellation
 of one leg cancels its whole pending basket. Already rejected risk legs retain their ordinary risk evidence; if every
 leg fails risk, no basket reaches the broker. Successful/rejected submitted groups retain actual reference/model
 assessment evidence and an explicit reason. Strategy intent remains in `rebalance_plans`.
@@ -587,15 +589,18 @@ Read the events in causal order:
 2. `strategy.proposed` reports a real candidate; `risk.approved`, `risk.transformed` and `risk.rejected` report each
    ordered manager's actual input/output quantity and public reason code.
 3. `execution.pending` and `execution.eligible` distinguish decision time from the later recorded-open boundary.
-4. `execution.filled`, `execution.rejected` or `execution.cancelled` describe committed recorded-open outcomes.
+   Pending is tentative local broker state; response admission can still fail and restore that queue.
+4. `execution.filled`, `execution.rejected` or `execution.cancelled` describe accepted recorded-open outcomes;
+   inspect `persistence_state` to distinguish synchronous commitment from buffered admission.
    Fills include adjusted/raw price, fees/slippage and resulting cash/position count. Basket legs publish only after
-   the outer transaction commits; `execution.basket_committed` links the collective outcome and retained plan.
+   the outer transition is accepted; `execution.basket_committed` is retained for synchronous commitment, while
+   `execution.basket_admitted` describes buffered admission and carries accepted/committed stream sequences.
 5. `backtest.progress` reports completed cycles and no-trade counts at most once per five seconds plus a final update.
    Performance, benchmark, relative metrics and portfolio summaries retain the earlier useful summary information.
 
-Immediate-close simulation reports `execution.fill_recorded` after fill persistence and `account.recorded` after
-its separate snapshot write. These are deliberately separate facts; a fill record is not a claim that all subsequent
-account writes succeeded. Historical timestamps are fields; envelope timestamps are wall time. `operation_id`,
+Immediate-close simulation reports `execution.fill_recorded` after its complete response/account transition is
+accepted, with explicit persistence state. `account.recorded` reports snapshot submission inside that scope and does
+not itself certify queue admission or commitment. A failed enclosing scope can discard that tentative submission. Historical timestamps are fields; envelope timestamps are wall time. `operation_id`,
 `run_id`, `cycle_id` and `order_id` connect the stages. Universe decisions retain one cycle identity across legs.
 
 For a bounded diagnosis, combine DEBUG with `log_cycle_details=True` to see individual decision starts/completions,
@@ -641,3 +646,65 @@ The optional `BacktestRunner(control=ControlState(replay=True, halted=...))` inp
 otherwise every run starts locally unhalted. Global paper authority is rejected. Local halt prevents new admission,
 not settlement of already-pending simulated orders, and is distinct from research job cancellation. This gives
 repeated E1–E8 trials independent control without granting researcher workers operator authority.
+
+## Deferred evidence and successful results
+
+The accepted [durability contract](event_store.md#proposed-asynchronous-durability-contract) is now implemented for
+fresh `BacktestRunner` replays with `BufferedEventStore`. The default synchronous store remains available. The runner
+owns bounded `ReplayRetention` facts and the existing risk history; a normal cycle no longer flushes the writer at
+entry. Strategy decisions see the working portfolio and pending exposure, even while independent SQL readers still
+see an earlier committed prefix. No strategy callback or broker invocation executes inside an evidence group.
+
+Immediate response/fill/complete-account writes enter one group. Recorded-open fills, complete baskets, actions,
+cash/borrow charges and terminal liquidation each retain their entire transition. Failed admission restores tentative
+account/history/retention facts; delayed broker acknowledgements also restore their local pending intents. Once
+admitted, a later writer failure invalidates the attempt rather than rolling the simulation back to a durable prefix.
+
+Run-local policy identities, contiguous accrual cursors, current-clock action/decision identities and outstanding
+basket plans replace queries of lagging writes. Identity capacity uses `risk_history_limits.active_capacity`; old plan
+payloads are discarded once no pending basket needs them. This is bounded working state, not arbitrary Python strategy
+resume. Every SQL-backed replay rejects an already-existing run ID before changing its lifecycle. A failed/interrupted attempt
+requires a fresh run of pinned inputs under a new identity.
+
+Before simulation, the started session is flushed. After simulation, all evidence is drained before final SQL
+accounting reads and result construction. Only then is the successful session marker written and flushed. The runner
+returns and emits `backtest.completed` only after those barriers; an owned store is closed before return. Failure
+attempts to retain a failed marker through the same writer. If that is impossible, the attempt remains incomplete and
+`backtest.failure_not_persisted` explains the missing confirmation. The original failure propagates.
+
+For E1–E8 this shortens the decision→backtest→inspect loop without removing its audit trail. Compute reaching 100%
+is still simulation progress, not permission to consume a research artifact. `persistence_state=admitted` and
+`stream_id`, `accepted_sequence`, `committed_sequence` distinguish working outcomes from durability in execution logs.
+Complete baskets use `execution.basket_admitted` with buffering; synchronous `execution.basket_committed` remains.
+Existing signal, risk, fill and account diagnostics remain available. External broker execution keeps its own policy.
+
+The [qualification protocol and measured evidence](testing.md#asynchronous-replay-development-qualification) cover
+actual PostgreSQL and exact economic/evidence comparison. A returned SQL-backed result now carries
+`BacktestCompletion`: run identity, retention mode, stream identity, exclusive `after_sequence` and inclusive
+`required_sequence`. The required sequence covers all replay evidence before final accounting. The later success
+record and its completion metadata must also commit before return. `runs.config_snapshot.evidence_binding` is retained
+before replay; `evidence_completion` is retained with final status. Synchronous SQL retention has no stream sequence.
+Replay and completion verification require an idle autocommit PostgreSQL connection: an enclosing caller transaction
+cannot establish committed success by reading its own uncommitted writes.
+Empty/non-SQL results carry no completion receipt and cannot be published as a durable successful research run.
+
+`backtest.progress` preserves `processed` and adds `computed_cycles`, `phase` (`computing`, `draining`, `committed`),
+accepted/committed **group sequences**, pending groups/bytes, oldest age, writer state/reason and cumulative admission/
+barrier wait. Group counts are not cycle counts. Facts are sampled only when the existing five-second log budget emits,
+plus the explicit drain/commit boundaries. The lease callback remains a computation callback. Core duration includes
+final evidence drain, lifecycle commitment and owned-store shutdown; research operation duration also includes artifact
+publication. An external store remains caller-owned.
+
+Use `load_backtest_completion(store, run_id)` to validate success and the required prefix; use
+`require_backtest_completion(store, run_id, result.completion)` before publishing derived evidence. The PostgreSQL
+`read_backtest_persistence(store, run_id)` inspector reads status, binding, completion and the durable stream watermark
+in one statement snapshot without flushing. It reports no invented accepted/computed counts after process loss.
+A stream range is conservative when a writer serves multiple runs: it can include other runs' groups.
+
+Research publication and reuse verify the core receipt. Core metrics publication does the same before the Console
+worker can finish. Daily account and matched-comparison publication use synchronous transaction barriers even with
+a buffered store. A failed artifact save can leave complete core evidence without a research result; reuse cannot
+rerun that identity automatically. A deadline can leave a late commit uncertain: inspect the retained status/prefix,
+never infer rollback from the missing acknowledgment. No mid-run strategy resume or full release-scale performance
+qualification is implied. These boundaries are exercised by `tests/trader/backtest/test_completion_postgres.py` and
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`.

@@ -533,3 +533,19 @@ including optional `provenance` (subject, decision/availability times, source re
 identifies `producer_kind=custom_strategy`, strategy ID, admitted implementation reference and typed diagnostics.
 Deployment/model/feature IDs are null for these rows. Diagnostics-only decisions have null `value_payload`, symbol,
 output, semantics and horizon; no-trade evidence does not require an order row. No schema change is required.
+
+## Evidence commit ledger
+
+`evidence_streams` contains `stream_id` (TEXT primary key), `owner_id` (TEXT, required), and `committed_sequence`
+(BIGINT, required, initially zero, nonnegative). `evidence_groups` contains `stream_id` (TEXT foreign key), `sequence`
+(positive BIGINT), `digest` (required 64-character SHA-256 text), `event_count` (positive INTEGER), and `committed_at`
+(TIMESTAMPTZ, default transaction timestamp). Its primary key is `(stream_id, sequence)`.
+
+Bootstrap adds these tables idempotently without rewriting old event rows or the Console interface. Only the group
+adapter writes them; they are not allowed generic event types. The adapter locks the stream row, checks owner and
+contiguous sequence, and commits ledger/domain rows together. Matching identity/digest repeats skip all domain writes;
+conflicts and gaps fail. `committed_at` is the transaction timestamp, not a measured commit-acknowledgment time.
+
+No ledger backfill or strategy resume is inferred for historical runs. There is no automatic stream takeover or ledger
+retention policy yet. Preserve ledger rows with their domain evidence: deleting identities would invalidate idempotent
+retry. Existing Console schema/version and external-role permissions are unchanged.

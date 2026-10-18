@@ -31,6 +31,19 @@ class Broker(ABC):
 
 
 @runtime_checkable
+class ReversibleSubmission(Protocol):
+    """Local simulation capability; never authorizes undoing an external venue operation."""
+
+    def submission_checkpoint(self) -> object:
+        """Capture tentative local pending state before simulated submission."""
+        ...
+
+    def restore_submission(self, checkpoint: object) -> None:
+        """Restore pending state when response evidence cannot be admitted."""
+        ...
+
+
+@runtime_checkable
 class AccountBroker(Protocol):
     """Broker capability for reading live account and position state.
 

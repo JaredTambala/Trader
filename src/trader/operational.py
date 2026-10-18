@@ -105,6 +105,10 @@ _FIELDS = frozenset(
         "cash_balance",
         "decision_ts",
         "paired_have",
+        "stream_id", "pending_groups", "pending_bytes", "reserved_groups", "reserved_bytes",
+        "oldest_age_seconds", "accepted_sequence", "committed_sequence", "writer_state",
+        "admission_wait_seconds", "barrier_wait_seconds", "peak_accounted_bytes", "peak_accounted_groups",
+        "wait_seconds", "drain_seconds", "retry_count",
     )
 )
 

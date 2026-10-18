@@ -115,3 +115,56 @@ Backtests use `ControlState(replay=True)` and do not consume paper control. An o
 supplied to `BacktestRunner`; global authority is rejected. Standalone trading `run_cycle` calls without injected
 control perform one startup load and expire after the configured maximum age. Long-running trading must use
 `TraderService` or an explicitly owned global state/refresher lifecycle; no missing-store fallback authorizes orders.
+
+
+## Evidence writer budgets
+
+Buffering remains opt-in (`database.buffering.enabled=false` by default). Existing group-count defaults are
+`max_queue_size=10000`, `max_batch_size=500`, `flush_interval_ms=250` and `block_on_full=true`.
+The additional fields below are normalized into `WriterLimits` before writer construction. Numeric strings are
+accepted; booleans, fractional byte counts and invalid/nonfinite limits fail. All budgets except the optional delay
+must be strictly positive. Require
+`max_group_bytes <= max_batch_bytes <= max_bytes` and `max_age_seconds < stall_timeout_seconds`.
+`batch_delay_seconds` alone may be zero; otherwise it must be finite, nonnegative and shorter than `max_age_seconds`.
+
+| `database.buffering` field | Default | Meaning |
+| --- | --- | --- |
+| `max_bytes` | 67108864 (64 MiB) | Encoded pending/in-flight bytes plus reserved builder capacity |
+| `max_group_bytes` | 8388608 (8 MiB) | Maximum indivisible group; reserved before encoding |
+| `max_batch_bytes` | 8388608 (8 MiB) | Maximum whole-group transaction batch |
+| `batch_delay_seconds` | 0.0 | Optional oldest-group gathering window; explicit receipts/close bypass it |
+| `max_age_seconds` | 5.0 | Oldest uncommitted age that pauses new builders |
+| `admission_timeout_seconds` | 30.0 | Maximum capacity/age wait before terminal failure |
+| `stall_timeout_seconds` | 30.0 | Hard startup, builder or uncommitted-group age |
+| `drain_timeout_seconds` | 30.0 | Barrier or close deadline, including writer teardown |
+
+The matching normalized `Config` attributes use a `buffer_` prefix. Defaults now appear in configuration snapshots;
+this is intentional metadata, not a change to strategy decisions or account economics. The factory applies the stall
+budget to writer connection and statement timeouts. The synchronous reader retains its normal settings.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.config import build_config
+>>> settings = build_config({"database": {"buffering": {
+...     "max_bytes": "10485760", "max_age_seconds": "2.5"}}})
+>>> (settings.buffer_max_bytes, settings.buffer_max_age_seconds, settings.buffer_drain_timeout_seconds)
+(10485760, 2.5, 30.0)
+```
+
+For direct Python construction, pass `WriterLimits` to `BufferedEventStore(limits=...)`. Resource limits and shutdown
+semantics are specified in [the event-store reference](event_store.md#resource-bounds-and-failed-shutdown). Enabling
+buffering does not yet qualify the pending asynchronous account/replay and paper-intent integrations.
+
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.config import build_config
+>>> batching = build_config({"database": {"buffering": {"batch_delay_seconds": "0.002"}}})
+>>> batching.buffer_batch_delay_seconds
+0.002
+```
+
+Keep zero delay for immediate dispatch or select a small positive window to gather sparse bursts. Explicit receipt
+requests, synchronous transactions, full capacity and shutdown bypass that delay. `flush_interval_ms` remains the
+idle wakeup bound and does not become a batching timer. Pipelined statements preserve order inside the same real
+transaction; pipeline flush is not COMMIT. See [statement batching](event_store.md#postgresql-statement-batching).

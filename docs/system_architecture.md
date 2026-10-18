@@ -424,3 +424,17 @@ At a process seam, transmit `capture_context()` as ordinary JSON and bind it usi
 arbitrary environment or logger instances. At a thread seam, capture before submission and bind inside the callable.
 Async tasks inherit their creation context; later changes in a parent do not rewrite existing child contexts.
 The shared module does not rate-limit domain events: producer migrations own progress aggregation and final counts.
+
+## Durable backtest publication boundary
+
+Core owns `BacktestCompletion`, the run's initial evidence-stream binding, its required committed prefix and successful
+lifecycle marker. Research verifies that receipt before saving or reusing a canonical passed result. The Console
+worker's aggregate-metrics publisher checks the same receipt before its command can complete. Core, research and
+Console retain separate commits; interruption between them requires reconciliation, never implicit replay.
+
+Computed progress/lease callbacks are not durability authority. Core logs expose computed cycles separately from
+accepted/committed groups and writer health. PostgreSQL partial inspection uses one statement snapshot of the run and
+stream watermark. Existing Console command progress remains computed cycles; its terminal status still follows
+successful result publication. No UI or read-view schema change is needed for this boundary. Details and executable
+qualification belong to [core backtesting](../src/trader/docs/backtesting.md#deferred-evidence-and-successful-results)
+and [research persistence](../src/trader_research/docs/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).

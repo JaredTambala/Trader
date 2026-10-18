@@ -1,0 +1,35 @@
+{
+  "bounded": true,
+  "groups": 500,
+  "producer_seconds": 1.2538969079614617,
+  "final_drain_seconds": 0.014156077988445759,
+  "elapsed_seconds": 1.2680535559775308,
+  "admission_p50_seconds": 0.0003185334790032357,
+  "admission_p95_seconds": 0.008976090990472585,
+  "health": {
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 502,
+    "committed_sequence": 502,
+    "writer_state": "closed",
+    "reason": null,
+    "admission_wait_seconds": 1.0866673106211238,
+    "barrier_wait_seconds": 0.27931525401072577,
+    "peak_accounted_bytes": 7580,
+    "peak_accounted_groups": 7
+  },
+  "tables": {
+    "order_events": 500,
+    "fill_events": 500,
+    "position_snapshots": 500,
+    "portfolio_snapshots": 500
+  },
+  "ledger_sha256": "9b99f3269bd541212ce61a28ec5b1b0708d26d3abfb7436b121494c07234d96a",
+  "max_rss_kib": 185372,
+  "python": "3.12.9",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "postgres_version": 160011
+}

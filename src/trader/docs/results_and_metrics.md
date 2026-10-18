@@ -217,3 +217,16 @@ risk composition and per-decision exposure inputs; differing holdings/turnover a
 return differences are emitted only for admissible policies and jointly eligible identical intervals. Missing or
 infeasible observations do not become zero excess returns. These results establish an economic comparison, not
 statistical significance, historical borrow availability or fitted causal controls.
+
+## Completion evidence and publication
+
+SQL-backed `BacktestResult.completion` identifies the required committed replay evidence. It is serialized with the
+result and retained with the successful run lifecycle. `persist_backtest_result` rejects a missing, mismatched or
+uncommitted receipt and waits for the metrics write before returning. Empty/no-store execution does not establish
+durable result evidence. Older records without the receipt are not silently upgraded or rerun by publication.
+
+Daily account series retain the verified completion alongside their source/account/calendar identity. Both daily
+series and matched-account comparisons support a buffered store, but return only after their own synchronous
+transaction barrier. The result is immediately readable through an independent connection. Their account mathematics,
+execution prices, fees and return denominators are unchanged. The publication tests in
+`tests/trader/backtest/test_completion_postgres.py` cover these boundaries and independent known-answer NAVs.

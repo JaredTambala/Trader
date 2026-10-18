@@ -10,6 +10,12 @@ from __future__ import annotations
 from trader.operational import operational_event
 
 import argparse
+from copy import deepcopy
+from dataclasses import replace
+from .evidence import ReplayEventStore
+from .completion import BacktestCompletion, completion_payload, require_completion_boundary
+from ..event_store.evidence.models import CommitReceipt
+from ..event_store.evidence.retention import ReplayRetention
 from datetime import datetime, timezone
 from time import perf_counter
 from trader_logging import RuntimeLogger, resolve_config, bind_context, capture_context
@@ -214,18 +220,18 @@ class BacktestRunner:
         self._data_snapshot = data_snapshot
         self._data_snapshot_id = data_snapshot.snapshot_id if data_snapshot is not None else None
         self._event_store = event_store or build_event_store(config)
-        if account_actions is not None and not self._event_store.supports_atomic_events(
+        if account_actions is not None and not self._event_store.supports_admitted_events(
                 ("account_action_events", "position_snapshots", "portfolio_snapshots")):
-            raise ValueError("Account-action replay requires synchronous atomic ledger and snapshot writes")
-        if cash_financing is not None and not self._event_store.supports_atomic_events(
+            raise ValueError("Account-action replay requires atomic admitted ledger and snapshot writes")
+        if cash_financing is not None and not self._event_store.supports_admitted_events(
                 ("cash_financing_policies", "cash_accrual_events", "position_snapshots", "portfolio_snapshots")):
-            raise ValueError("Cash financing requires synchronous atomic policy, charge and account retention")
-        if terminal_position_policy is not None and not self._event_store.supports_atomic_events(
+            raise ValueError("Cash financing requires atomic admitted policy, charge and account retention")
+        if terminal_position_policy is not None and not self._event_store.supports_admitted_events(
                 ("backtest_account_boundaries", "position_snapshots", "portfolio_snapshots")):
-            raise ValueError("Funded terminal policies require synchronous atomic boundary/account retention")
-        if short_borrow_policy is not None and not self._event_store.supports_atomic_events(
+            raise ValueError("Funded terminal policies require atomic admitted boundary/account retention")
+        if short_borrow_policy is not None and not self._event_store.supports_admitted_events(
                 ("short_borrow_policies", "borrow_charge_events", "cash_accrual_events", "portfolio_snapshots", "position_snapshots")):
-            raise ValueError("Short accounts require synchronous atomic loan and account evidence")
+            raise ValueError("Short accounts require atomic admitted loan and account evidence")
         self._owns_event_store = event_store is None
         self._initial_positions = list(initial_positions) if initial_positions else []
         self._initial_cash = float(initial_cash) if initial_cash is not None else 0.0
@@ -279,6 +285,8 @@ class BacktestRunner:
             The canonical backtest result; diagnostic failures do not alter execution.
         """
         from uuid import uuid4
+        self._session_started = False
+        self._run_snapshot = None
         elapsed_start = perf_counter()
         started_at = self._started_at or datetime.now(timezone.utc)
         run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
@@ -292,9 +300,24 @@ class BacktestRunner:
                     result = self._run(progress_callback=progress_callback,
                                        started_at=started_at, run_id=run_id,
                                        elapsed_start=elapsed_start)
+                    if self._owns_event_store:
+                        self._event_store.close()
+                    result = replace(result, duration_seconds=perf_counter() - elapsed_start)
                     _log_backtest_result(result)
                     return result
                 except BaseException as exc:
+                    try:
+                        if self._session_started:
+                            self._finish_session(run_id, started_at, status="failed", error=str(exc))
+                            self._event_store.flush()
+                    except BaseException:
+                        fact("backtest.failure_not_persisted", "Failed attempt status could not be confirmed",
+                             level="ERROR")
+                    if self._owns_event_store:
+                        try:
+                            self._event_store.close()
+                        except BaseException:
+                            pass  # Preserve the original failure; no success is reported.
                     fact("backtest.failed", "Backtest did not complete", level="ERROR",
                          duration_seconds=perf_counter() - elapsed_start,
                          error_code="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "execution_failed")
@@ -481,7 +504,9 @@ class BacktestRunner:
         control = self._control or ControlState(replay=True)
         history = RiskHistory(account_id=run_id, run_id=run_id, inception=self._spec.start,
                               requirements=risk_manager.history_requirements(), limits=self._risk_history_limits)
-        lifecycle_store = RiskHistoryEventStore(self._event_store, history,
+        replay_store = ReplayEventStore(self._event_store, ReplayRetention(run_id, history,
+            capacity=self._risk_history_limits.active_capacity))
+        lifecycle_store = RiskHistoryEventStore(replay_store, history,
                                                strategy_id=strategy_id, effective_at=self._spec.start)
         history_metadata = {"terminal_capacity": self._risk_history_limits.terminal_capacity,
                             "active_capacity": self._risk_history_limits.active_capacity,
@@ -499,11 +524,9 @@ class BacktestRunner:
                 complete_baskets=self._rebalance_execution_policy == "complete_basket")
             broker = pending_broker
             warnings.append("Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending.")
-        run_status = "success"
-        run_error: str | None = None
         seeded_positions = _filter_positions(self._initial_positions, set(self._symbols))
         seeded_positions = _fill_initial_avg_prices(
-            self._event_store,
+            replay_store,
             self._asset_class,
             self._spec.timeframe,
             self._spec.start,
@@ -519,18 +542,33 @@ class BacktestRunner:
                 actions=self._account_actions, fill_marks=lambda: pending_broker.marks)
             self._short_borrow_policy.validate_account(PortfolioState(portfolio.positions, portfolio.cash_balance),
                                                        initial_prices, self._spec.start)
-        self._event_store.record_run_session_start(
+        replay_store.flush()
+        connection = replay_store.connection()
+        if connection is not None:
+            require_completion_boundary(replay_store)
+            existing = connection.execute("SELECT 1 FROM runs WHERE run_id=%s", (run_id,)).fetchone()
+            if existing is not None:
+                raise ValueError("Replay requires a fresh run ID; resume is not supported")
+        persistence = replay_store.persistence_fields()
+        binding = {"mode": "ordered" if replay_store.deferred else "synchronous",
+                   "stream_id": persistence.get("stream_id"),
+                   "after_sequence": persistence.get("accepted_sequence")}
+        self._run_snapshot = {**deepcopy(dict(self._config_snapshot or {})), "risk_history": history_metadata,
+                              "evidence_binding": binding}
+        replay_store.record_run_session_start(
             run_id=run_id,
             run_type="backtest",
             started_at=started_at,
             strategy_id=strategy_id,
-            config_snapshot={**(self._config_snapshot or {}), "risk_history": history_metadata},
+            config_snapshot=self._run_snapshot,
             mode=self._config.mode,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
             start_ts=self._spec.start,
             end_ts=self._spec.end,
         )
+        replay_store.flush()  # Provenance must be durable before any simulation advances.
+        self._session_started = True
         review_scope = build_backtest_review_scope(
             data_snapshot_id=self._data_snapshot_id,
             account_action_policy=self._account_actions.to_dict() if self._account_actions else None,
@@ -558,7 +596,7 @@ class BacktestRunner:
         )
         if seeded_positions or self._initial_cash:
             _seed_positions(
-                self._event_store,
+                replay_store,
                 seeded_positions,
                 asof_ts=self._spec.start,
                 cash_balance=self._initial_cash,
@@ -602,7 +640,7 @@ class BacktestRunner:
             warnings=warnings,
         )
         if self._terminal_position_policy is not None:
-            record_account_boundary(self._event_store, run_id=run_id, kind="funded", timestamp=self._spec.start,
+            record_account_boundary(replay_store, run_id=run_id, kind="funded", timestamp=self._spec.start,
                 portfolio=portfolio, policy=self._terminal_position_policy,
                 details={"initial_nav": initial_nav, "initial_marks": initial_prices,
                          "data_snapshot_id": self._data_snapshot_id, "review_scope_id": review_scope.scope_fingerprint})
@@ -613,9 +651,9 @@ class BacktestRunner:
         if self._cash_financing is not None:
             financing_replay = short_replay or CashFinancingReplay(self._cash_financing, start=self._spec.start, end=self._spec.end)
             if self._short_borrow_policy is not None:
-                retain_short_borrow_policy(self._event_store, self._short_borrow_policy, run_id=run_id)
+                retain_short_borrow_policy(replay_store, self._short_borrow_policy, run_id=run_id)
                 warnings.append("Short borrowing is conditional research; supplied/assumed availability does not establish historical deployability.")
-            retain_cash_financing_policy(self._event_store, self._cash_financing, run_id=run_id)
+            retain_cash_financing_policy(replay_store, self._cash_financing, run_id=run_id)
         trade_stats: _TradeStats | None = None
         decision_timestamps = set(timestamps)
         timeline = set(timestamps)
@@ -638,9 +676,9 @@ class BacktestRunner:
                 stop = False
                 financed = False
                 if financing_replay is not None:
-                    financed = financing_replay.advance(ts, portfolio=portfolio, store=self._event_store, run_id=run_id)
+                    financed = financing_replay.advance(ts, portfolio=portfolio, store=replay_store, run_id=run_id)
                 if action_replay is not None:
-                    applied = action_replay.apply_through(ts, event_store=self._event_store,
+                    applied = action_replay.apply_through(ts, event_store=replay_store,
                                                          portfolio=portfolio, run_id=run_id)
                     if applied and pending_broker is not None:
                         mapping = dict(action_replay.policy.security_symbols)
@@ -653,7 +691,7 @@ class BacktestRunner:
                 if decision_scope == "universe_snapshot" and ts in decision_timestamps:
                     universe_data_source.set_as_of(ts)
                     run_cycle(
-                        event_store=self._event_store,
+                        event_store=replay_store,
                         config=self._config,
                         decision_ts=ts,
                         market_data_source=universe_data_source,
@@ -669,7 +707,7 @@ class BacktestRunner:
                         control=control,
                     )
                     count += 1
-                    progress(count, effective_limit or total_runs, ts)
+                    progress(count, effective_limit or total_runs, ts, persistence=replay_store.persistence_fields)
                     if progress_callback:
                         progress_callback(count, effective_limit or total_runs, ts)
                     if limit is not None and count >= limit:
@@ -682,7 +720,7 @@ class BacktestRunner:
                             continue
                         data_source.set_as_of(ts)
                         run_cycle(
-                            event_store=self._event_store,
+                            event_store=replay_store,
                             config=config,
                             decision_ts=ts,
                             market_data_source=data_source,
@@ -698,7 +736,7 @@ class BacktestRunner:
                             control=control,
                         )
                         count += 1
-                        progress(count, effective_limit or total_runs, ts)
+                        progress(count, effective_limit or total_runs, ts, persistence=replay_store.persistence_fields)
                         if progress_callback:
                             progress_callback(count, effective_limit or total_runs, ts)
                         if limit is not None and count >= limit:
@@ -706,6 +744,9 @@ class BacktestRunner:
                             break
                 if pending_broker is not None:
                     filled = pending_broker.advance(ts, portfolio) or filled
+                replay_store.working_evidence.retain_pending_plans(
+                    {str(item.order["cycle_id"]) for item in pending_broker._pending}
+                    if pending_broker is not None and pending_broker.complete_baskets else set())
                 if short_replay is not None:
                     continuation = short_replay.admission_reason(PortfolioState(portfolio.positions, portfolio.cash_balance), ts, {})
                     if continuation is not None:
@@ -758,38 +799,30 @@ class BacktestRunner:
                         exposure_samples.append((0.0, 0.0, 0.0))
                         final_marks.update(pending_broker.marks)
                 warnings.extend(pending_broker.warnings)
-            progress(count, effective_limit or total_runs, last_timestamp, final=True)
-        except Exception as exc:
-            failed += 1
-            run_status = "failed"
-            run_error = str(exc)
+            progress(count, effective_limit or total_runs, last_timestamp, final=True,
+                     persistence=replay_store.persistence_fields, phase="draining")
+        except BaseException:
+            # run() owns the failed marker/drain and resource teardown.
             raise
-        finally:
-            self._event_store.record_run_session_finish(
-                run_id=run_id,
-                run_type="backtest",
-                started_at=started_at,
-                finished_at=datetime.now(timezone.utc),
-                status=run_status,
-                error_message=run_error,
-                strategy_id=strategy_id,
-                mode=self._config.mode,
-                symbols=self._symbols,
-                timeframe=self._spec.timeframe,
-                start_ts=self._spec.start,
-                end_ts=self._spec.end,
-            )
-            summary = _build_portfolio_summary(
-                self._event_store,
-                self._asset_class,
-                self._spec.timeframe,
-                portfolio=portfolio,
-                valuation_prices=final_marks,
-            )
-            trade_stats = _compute_trade_stats(self._event_store, run_id, equity_curve, initial_positions=seeded_positions,
-                                               include_account_actions=action_replay is not None)
-            if self._owns_event_store:
-                self._event_store.close()
+
+        drain_start = perf_counter()
+        receipt = replay_store.flush()
+        completion = None
+        if connection is not None:
+            if replay_store.deferred and not isinstance(receipt, CommitReceipt):
+                raise RuntimeError("Deferred replay did not return a commit receipt")
+            completion = BacktestCompletion(run_id=run_id, **binding,
+                required_sequence=receipt.sequence if isinstance(receipt, CommitReceipt) else None)
+        fact("backtest.evidence_committed" if completion else "backtest.evidence_unretained",
+             "Required replay evidence committed" if completion else "Replay has no retained completion evidence",
+             drain_seconds=perf_counter() - drain_start,
+             values={**replay_store.persistence_fields(), "persistence_state": "committed" if completion else "not_retained"})
+        summary = _build_portfolio_summary(
+            replay_store, self._asset_class, self._spec.timeframe,
+            portfolio=portfolio, valuation_prices=final_marks,
+        )
+        trade_stats = _compute_trade_stats(replay_store, run_id, equity_curve,
+            initial_positions=seeded_positions, include_account_actions=action_replay is not None)
 
         trade_stats = trade_stats or _empty_trade_stats()
 
@@ -819,7 +852,7 @@ class BacktestRunner:
             failed_runs=failed,
             started_at=started_at,
             finished_at=finished_at,
-            duration_seconds=perf_counter() - elapsed_start,
+            duration_seconds=0.0,
             asset_class=self._asset_class,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
@@ -837,7 +870,25 @@ class BacktestRunner:
             review_scope=review_scope,
             variant=variant,
         )
-        return result
+        self._run_snapshot["evidence_completion"] = completion_payload(completion)
+        self._finish_session(run_id, started_at, status="success")
+        self._event_store.flush()
+        progress(count, effective_limit or total_runs, last_timestamp, final=True,
+                 persistence=replay_store.persistence_fields, phase="committed" if completion else "computed")
+        return replace(result, duration_seconds=perf_counter() - elapsed_start, completion=completion)
+
+    def _finish_session(self, run_id: str, started_at: datetime, *, status: str,
+                        error: str | None = None) -> None:
+        """Publish core lifecycle through the same ordered evidence owner."""
+        self._event_store.record_run_session_finish(
+            run_id=run_id, run_type="backtest", started_at=started_at,
+            finished_at=datetime.now(timezone.utc), status=status, error_message=error,
+            config_snapshot=self._run_snapshot,
+            strategy_id=resolve_strategy_info(self._strategy, fallback_id=self._config.strategy_id).strategy_id,
+            mode=self._config.mode, symbols=self._symbols, timeframe=self._spec.timeframe,
+            start_ts=self._spec.start, end_ts=self._spec.end,
+        )
+
 
 
 def _parse_datetime(value: str) -> datetime:

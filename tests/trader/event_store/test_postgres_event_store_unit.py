@@ -64,6 +64,7 @@ class RecordingConnection:
 def _postgres_store(connection: RecordingConnection) -> PostgresEventStore:
     store = object.__new__(PostgresEventStore)
     store._connection = connection  # type: ignore[attr-defined]
+    store._write_target = connection
     return store
 
 

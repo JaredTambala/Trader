@@ -144,3 +144,15 @@ SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying
 The event writer rejects tuple observations before any write. Custom observations without display metadata are
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
+
+## Ordered evidence identities
+
+A writer lifetime has a unique stream and owner identity. Each accepted whole group receives a contiguous positive
+sequence. `evidence_streams` stores ownership and the confirmed durable prefix; `evidence_groups` stores each group's
+canonical content digest and operation count. Both change in the same transaction as the domain rows. These identities
+support exact retry after an ambiguous acknowledgment without changing order/fill/account semantics.
+
+An admission `GroupTicket` differs from a `CommitReceipt`. The latter confirms the complete prefix, including in-flight
+work. The ledger is internal storage metadata, not a research artifact, complete-run marker, broker intent guarantee or
+strategy checkpoint. A stream may order multiple run lifecycles; future replay integration must bind run ranges before
+exposing prefix-aware research inspection. Existing domain run/cycle identifiers remain authoritative for event lineage.

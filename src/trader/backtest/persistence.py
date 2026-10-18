@@ -10,6 +10,7 @@ from ..event_store import EventStore, build_event_store
 from ..portfolio.models import Position
 from ..portfolio.action_persistence import load_account_splits
 from .models import BacktestResult, EquityPoint, TradeStats as _TradeStats
+from .completion import require_backtest_completion
 from .persistence_payloads import build_backtest_metrics_snapshot_payload
 from .trade_accounting import (
     _compute_trade_stats_from_events,
@@ -71,9 +72,14 @@ def persist_backtest_result(run_id: str, result: BacktestResult, config: Config)
     A fresh event store is built from config for the write and always closed
     afterward. The snapshot is keyed by `run_id`/`session_id` with no cycle ID
     because it represents the aggregate run outcome rather than one decision.
+    Publication requires matching committed core completion evidence; the write
+    is flushed before return. Missing receipts and identity drift raise ValueError.
     """
     event_store = build_event_store(config)
     try:
+        if result.run_id != run_id:
+            raise ValueError("Result publication requires the executed run identity")
+        require_backtest_completion(event_store, run_id, result.completion)
         event_store.record_event(
             "metrics_snapshots",
             build_backtest_metrics_snapshot_payload(
@@ -82,5 +88,6 @@ def persist_backtest_result(run_id: str, result: BacktestResult, config: Config)
                 ts=datetime.now(timezone.utc),
             ),
         )
+        event_store.flush()
     finally:
         event_store.close()

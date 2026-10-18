@@ -49,6 +49,19 @@ def result_economics(result: dict) -> dict:
             if key not in {"started_at", "finished_at", "duration_seconds"}}
 
 
+def evidence_order(table: str, primary_columns: list[str]) -> list[str]:
+    """Order lifecycle upserts by their logical clock, never mutable heap location.
+
+    Append-only order/account journals retain physical append order because their
+    random surrogate IDs do not encode sequence. All financial fields are hashed.
+    """
+    if table == "run_events":
+        return ["decision_ts", "cycle_id"]
+    if table in {"order_events", "portfolio_snapshots"}:
+        return []
+    return primary_columns
+
+
 def fingerprint_rows(table: str, rows, identities: dict | None = None) -> dict:
     """Hash an ordered row stream without sorting away order-sequence changes."""
     digest = hashlib.sha256()

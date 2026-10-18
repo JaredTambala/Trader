@@ -497,6 +497,7 @@ class DuckDBEventStore(EventStore):
         start_ts: object | None = None,
         end_ts: object | None = None,
     ) -> None:
+        config_snapshot = json.dumps(config_snapshot, default=str) if config_snapshot is not None else None
         self._connection.execute(
             """
             INSERT INTO runs (
@@ -580,6 +581,7 @@ class DuckDBEventStore(EventStore):
         start_ts: object | None = None,
         end_ts: object | None = None,
     ) -> None:
+        config_snapshot = json.dumps(config_snapshot, default=str) if config_snapshot is not None else None
         self._connection.execute(
             """
             INSERT INTO runs (
@@ -600,7 +602,8 @@ class DuckDBEventStore(EventStore):
             ON CONFLICT (run_id) DO UPDATE SET
                 finished_at = excluded.finished_at,
                 status = excluded.status,
-                error_message = excluded.error_message
+                error_message = excluded.error_message,
+                config_snapshot = COALESCE(excluded.config_snapshot, runs.config_snapshot)
             """,
             [
                 run_id,

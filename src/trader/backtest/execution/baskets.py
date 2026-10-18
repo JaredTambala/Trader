@@ -17,11 +17,17 @@ if TYPE_CHECKING:
 
 def _retained_plan(broker, group):
     first = group[0].order
-    row = broker.store.connection().execute("SELECT plan FROM rebalance_plans WHERE run_id=%s AND cycle_id=%s",
-                                           [first['run_id'],first['cycle_id']]).fetchone()
-    if row is None:
+    working = broker.store.working_evidence
+    if working is not None:
+        working.require_run(str(first['run_id']))
+        value = working.plans.get(str(first['cycle_id']))
+    else:
+        row = broker.store.connection().execute("SELECT plan FROM rebalance_plans WHERE run_id=%s AND cycle_id=%s",
+                                               [first['run_id'],first['cycle_id']]).fetchone()
+        value = row[0] if row else None
+    if value is None:
         return None
-    value = json.loads(row[0]) if isinstance(row[0],str) else row[0]
+    value = json.loads(value) if isinstance(value, str) else value
     return RebalancePlan(value['plan_id'],datetime.fromisoformat(value['decision_at']),value['netting_policy'],
         tuple(SecurityTarget(**target) for target in value['targets']),
         tuple(ContributionAllocation(**item) for item in value['contributions']),value.get('mandate_assessment'))
@@ -101,7 +107,7 @@ def execute_basket(broker: 'PendingRecordedOpenBroker', group: tuple['PendingOrd
          target_ts=at.isoformat(), count=len(group))
     positions,cash,marks,warnings = dict(portfolio.positions),portfolio.cash_balance,dict(broker.marks),list(broker.warnings)
     try:
-        with broker.store.transaction():
+        with broker.store.admit_transition():
             for index,pending in enumerate(group):
                 if reason:
                     broker._finish(pending,portfolio,at,reason=reason,cancelled=bool(cancellation),publish_diagnostics=False)
@@ -114,14 +120,16 @@ def execute_basket(broker: 'PendingRecordedOpenBroker', group: tuple['PendingOrd
                 'outcome':'canceled' if cancellation else ('rejected' if reason else 'filled'),
                 'evidence':json.dumps({'reason':reason,'reference_evidence':evidence,'mandate_assessment':assessment,
                     'submitted_symbols':sorted(p.order['symbol'] for p in group)},sort_keys=True,allow_nan=False)})
-    except Exception:
+    except BaseException:
         portfolio.positions,portfolio.cash_balance,broker.marks,broker.warnings = positions,cash,marks,warnings
         raise
     for index, pending in enumerate(group):
         broker._log_outcome(pending, portfolio, at, response=responses[index] if not reason else None,
                             reason=reason, cancelled=bool(cancellation))
         broker._pending.remove(pending)
-    fact("execution.basket_committed", "Basket outcome committed",
+    fact("execution.basket_admitted" if broker.store.deferred else "execution.basket_committed",
+         "Basket outcome admitted" if broker.store.deferred else "Basket outcome committed",
+         **broker.store.persistence_fields(),
          identities={**order_ids(group[0].order), **({"basket_id": plan.plan_id} if plan else {})},
          outcome="cancelled" if cancellation else ("rejected" if reason else "filled"),
          reason_code=public_code(reason) if reason else "filled", count=len(group), fill_ts=at.isoformat(),

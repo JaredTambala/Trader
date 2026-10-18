@@ -87,8 +87,9 @@ def apply_terminal_policy(*, broker: PendingRecordedOpenBroker, portfolio: Portf
         else:
             outcome = "liquidated" if references else "already_flat"
     positions_before, cash_before, marks_before = dict(portfolio.positions), portfolio.cash_balance, dict(broker.marks)
+    outcomes = []
     try:
-        with broker.store.transaction():
+        with broker.store.admit_transition():
             if outcome == "liquidated":
                 for symbol, price in references.items():
                     position = portfolio.positions[symbol]
@@ -97,7 +98,11 @@ def apply_terminal_policy(*, broker: PendingRecordedOpenBroker, portfolio: Portf
                              "symbol": symbol, "side": "sell" if position.qty > 0 else "buy", "qty": abs(position.qty),
                              "order_type": "market", "created_at": timestamp,
                              "decision_evidence": json.dumps({"terminal_policy": policy.to_dict()})}
-                    broker._finish(PendingOrder(order, timestamp, timestamp), portfolio, timestamp, price=price, check_account=False)
+                    pending = PendingOrder(order, timestamp, timestamp)
+                    response = broker.fill_broker.submit_orders([{**order, "price": price, "created_at": timestamp}])[0]
+                    broker._finish(pending, portfolio, timestamp, price=price, check_account=False,
+                                   prepared_response=response, publish_diagnostics=False)
+                    outcomes.append((pending, response))
             if outcome == "liquidated" and broker._account_guard is not None:
                 reason = broker._account_guard(PortfolioState(portfolio.positions, portfolio.cash_balance), timestamp, references)
                 if reason is not None:
@@ -105,7 +110,9 @@ def apply_terminal_policy(*, broker: PendingRecordedOpenBroker, portfolio: Portf
             record_account_boundary(broker.store, run_id=run_id, kind="terminal", timestamp=timestamp,
                 portfolio=portfolio, policy=policy, details={"outcome": outcome, "missing_exits": failures,
                                                           "execution_references": references})
-    except Exception:
+    except BaseException:
         portfolio.positions, portfolio.cash_balance, broker.marks = positions_before, cash_before, marks_before
         raise
+    for pending, response in outcomes:
+        broker._log_outcome(pending, portfolio, timestamp, response=response)
     return outcome

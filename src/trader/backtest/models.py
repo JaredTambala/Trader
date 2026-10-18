@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal, Mapping, cast
 
 if TYPE_CHECKING:
+    from .completion import BacktestCompletion
     from .review_scope import BacktestReviewScope, BacktestVariant
 
 
@@ -248,7 +249,9 @@ class BacktestResult:
     optional research provenance. It is intentionally plain data so it can be
     converted to JSON or CSV without reaching back into the event store. When
     present, ``review_scope`` contains producer-owned comparison identity and
-    ``variant`` contains intentional strategy/parameter variation.
+    ``variant`` contains intentional strategy/parameter variation. ``completion``
+    binds SQL-backed success to its retained evidence; absent means no durable
+    completion claim (for example, an empty or nonpersistent replay).
     """
 
     total_runs: int
@@ -289,6 +292,7 @@ class BacktestResult:
     evidence_coverage: BacktestEvidenceCoverage | None = None
     review_scope: "BacktestReviewScope" | None = None
     variant: "BacktestVariant" | None = None
+    completion: "BacktestCompletion" | None = None
 
 
 @dataclass(frozen=True)

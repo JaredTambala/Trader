@@ -49,6 +49,37 @@ class FilteredEventStore(EventStore):
         self._inner = inner
         self._filter_policy: EventFilterPolicy = build_event_filter_policy(allowed_event_types)
 
+    @property
+    def working_evidence(self):
+        """Preserve the run-owned retention boundary through this adapter."""
+        return self._inner.working_evidence
+
+    @property
+    def deferred(self) -> bool:
+        """Preserve the inner store's admission/commit distinction."""
+        return self._inner.deferred
+
+    def persistence_fields(self) -> dict[str, object]:
+        """Delegate progress facts without a database read."""
+        return self._inner.persistence_fields()
+
+    def supports_admitted_events(self, event_types: Sequence[str]) -> bool:
+        """Required transition evidence must pass every optional filter."""
+        return (all(self._filter_policy.allows(kind) for kind in event_types)
+                and self._inner.supports_admitted_events(event_types))
+
+    @contextmanager
+    def admit_transition(self):
+        """Preserve whole-group admission through filtering."""
+        with self._inner.admit_transition():
+            yield
+
+    @contextmanager
+    def group(self):
+        """Preserve explicit group semantics without altering synchronous transactions."""
+        with self._inner.group():
+            yield
+
     def supports_atomic_events(self, event_types: Sequence[str]) -> bool:
         """Preserve atomicity only when every required event passes the filter."""
         return (all(self._filter_policy.allows(event_type) for event_type in event_types)

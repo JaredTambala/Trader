@@ -1,5 +1,6 @@
 """Backtest package public API."""
 
+from .completion import BacktestCompletion, load_backtest_completion, read_backtest_persistence, require_backtest_completion
 from .core import (
     BacktestRunner,
     main,
@@ -44,6 +45,7 @@ from .execution.terminal import TerminalPositionPolicy
 from .comparisons import AccountPolicyCase, MatchedAccountSetup, run_matched_accounts, load_matched_accounts
 
 __all__ = [
+    "BacktestCompletion", "load_backtest_completion", "read_backtest_persistence", "require_backtest_completion",
     "TerminalPositionPolicy",
     "AccountPolicyCase", "MatchedAccountSetup", "run_matched_accounts", "load_matched_accounts",
     "RecordedOpenIndex",

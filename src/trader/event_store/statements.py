@@ -59,7 +59,8 @@ RUN_SESSION_FINISH_SQL = """
             ON CONFLICT (run_id) DO UPDATE SET
                 finished_at = excluded.finished_at,
                 status = excluded.status,
-                error_message = excluded.error_message
+                error_message = excluded.error_message,
+                config_snapshot = COALESCE(excluded.config_snapshot, runs.config_snapshot)
             """
 
 TRADING_SESSION_FINISH_SQL = """

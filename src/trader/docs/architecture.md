@@ -48,6 +48,13 @@ The system defaults to not trading when runtime truth is ambiguous. This is visi
 
 ### Explicit State Transitions
 
+The [proposed asynchronous durability boundary](event_store.md#proposed-asynchronous-durability-contract) separates
+research working state from confirmed PostgreSQL evidence. It is accepted by the PO; the ordered storage primitive
+and fresh replay integration are implemented. Core owns ordered groups/receipts; research and Console must
+confirm their own publication after core completion.
+Fresh replay now uses the qualified admission cutover described below; ordinary transactions and external
+broker/research publication retain their separate durability boundaries.
+
 The engine does not treat trading as an opaque side effect. Order, fill, run, cycle, and position state are
 persisted as explicit, append-only event records. This supports reconstruction, audit, and post-hoc diagnosis.
 
@@ -525,9 +532,10 @@ Runner lifecycle, cycle recording and execution adapters publish safe projection
 account calculations do not log. Ordinary module INFO logs stay available outside replay. Inside replay their
 replaced detail is counted rather than duplicated; no global logger levels or handlers are changed.
 
-Pending fills publish only after their transaction returns successfully. Complete baskets suppress inner leg
-publication and emit final leg/account outcomes after outer commit; rollback emits no filled-leg claim. Immediate
-broker fill and account snapshot facts retain their separate persistence boundaries. Runner errors emit a safe code
+Pending fills publish after the outer transition succeeds: synchronous commit or explicit replay admission. Complete
+baskets suppress inner leg publication until that scope exits; rejected admission emits no filled-leg claim. Immediate
+replay response/fill/account evidence shares one transition. Diagnostic persistence fields identify admission versus
+commit; buffered baskets use `execution.basket_admitted`. Runner errors emit a safe code
 without raw exception text, and restore the diagnostic context before propagating the original failure.
 
 
@@ -572,7 +580,7 @@ asynchronous evidence commitment remain separate boundaries described in the acc
 `BacktestRunner` creates the run-local owner and passes it into both cycle scheduling scopes.
 `cycle.risk_history.RiskHistoryEventStore` observes order/fill facts outside the evidence filter and delegates existing
 store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
-Copy-on-write state checkpoints restore history on synchronous transaction failure, including nested basket writes.
+Copy-on-write state checkpoints restore history on transaction or admission failure, including nested basket writes.
 The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.
 
 
@@ -588,3 +596,42 @@ executor. A failed/stale snapshot blocks independently of manager behavior. No s
 control mutation authority. Late reads cannot reauthorize a retired owner. Local backtest control neither expires on
 wall time nor consumes the paper halt. A standalone trading cycle loads once; continued refresh requires the owning
 service. Control refresh is independent of pending account-state/reservation and asynchronous evidence work.
+
+### Ordered storage ownership
+
+`event_store.evidence.models` owns immutable serialized operations and ticket/receipt values; `writer` owns queue
+coordination, builder reservations, the worker and an independent watchdog; `postgres` owns transactional group
+identity, ownership and retry. `policy` validates resource/deadline values and exposes detached health; `encoding`
+freezes bounded canonical payloads without a duplicate object tree. The existing
+buffered facade owns lifecycle translation and producer-local grouping, while its read-side store remains separate.
+The factory creates the write connection on the worker, which also closes it. Metadata writes share this sequence.
+The sink pipelines ordered statements inside the locked stream transaction. The store reuses one write cursor
+within that scope and restores the ordinary write target on every exit; read helpers retain independent cursors.
+Only outer COMMIT acknowledgment
+advances a receipt. The writer can optionally coalesce pending groups until an oldest-admission deadline, but
+capacity pressure, receipt requests and shutdown dispatch immediately. Transport synchronization never owns
+research completion authority.
+
+This replaces the old buffer's no-op transaction and caller-side flushing. Fresh replay account mutation now follows
+explicit admission, while research artifact publication and paper submission retain separate integration boundaries. The worker retains connection ownership
+even when a caller deadline expires; the watchdog wakes callers without closing that connection. Resource/failure
+policy and subsequent integration gates remain explicit in the [durability contract](event_store.md#proposed-asynchronous-durability-contract).
+
+
+`backtest.evidence.ReplayEventStore` owns the opt-in replay admission boundary. Its bounded
+`event_store.evidence.retention.ReplayRetention` stores policy identities, accrual cursors, current-clock deduplication
+facts and active basket plans. Active order exposure comes from the existing `RiskHistory`, not another order cache.
+The cycle history adapter coordinates history rollback; portfolio helpers publish after admission or restore on failed
+outer admission. `ReversibleSubmission` is a broker capability implemented only by the local pending simulation.
+No strategy or broker callback runs inside an open group. Unconditional cycle-entry flush and account retention reads
+are removed only when this run-owned state is present. Final SQL reads, status completion and owned-store teardown
+remain barriers. This preserves a readable completed core result while later research/Console publication work makes
+commit receipts and run-to-stream progress explicit. See the [replay contract](backtesting.md#deferred-evidence-and-successful-results).
+
+### Completed evidence and downstream publishers
+
+The runner owns initial stream binding and final `BacktestCompletion`; the event store atomically updates completion
+metadata with terminal status. Progress samples writer memory without per-cycle SQL. The core publication validator
+reads successful lifecycle and required commitment before metrics, account-derived reports or research publication.
+Research and Console retain separate application publication boundaries. An independent PostgreSQL inspector reads
+incomplete status plus the durable stream prefix in one statement. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).

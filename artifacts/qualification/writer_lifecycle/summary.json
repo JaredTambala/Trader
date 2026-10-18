@@ -1,0 +1,49 @@
+{
+  "baseline_commit": "c4c3575918e58b82d682a6a82a34fecebd173dae",
+  "pairs": 5,
+  "groups_per_trial": 500,
+  "max_queue_size": 8,
+  "max_batch_size": 4,
+  "identical_ledger_digest": "9b99f3269bd541212ce61a28ec5b1b0708d26d3abfb7436b121494c07234d96a",
+  "candidate_source_sha256": {
+    "src/trader/config/core.py": "e9277426f5f1958bca55c3d75324c28f61630f8bd8750dc12d95614da1a541ae",
+    "src/trader/event_store/buffered.py": "e49dfb33a0f254bfe7782b61103e1558bc1304444ff6c2b73e5db9189c8086c0",
+    "src/trader/event_store/evidence/__init__.py": "bb27ca42116391b6384727e81e9dff63e44589d6a04ab83d7f257540cb1f724b",
+    "src/trader/event_store/evidence/encoding.py": "77f392534a0dfe762a16a19d0e26a7099829d14032a74feae2918388dbdadf26",
+    "src/trader/event_store/evidence/models.py": "650dde94b7db1cb63af7f2e7161d0a029b2dd9f3076ea8b1b1afac61a9175d3f",
+    "src/trader/event_store/evidence/policy.py": "b02921211ecb26ffd06c135f0aa23f74443837a3b3fd291924376470b2fdfa58",
+    "src/trader/event_store/evidence/postgres.py": "925a6a25eddd654478dcf81884391a3a21550b6d9738ede54190154684987f08",
+    "src/trader/event_store/evidence/writer.py": "bbebb0673c5ef5808e51d44af01e7a6f46ca3e99f489929491d4d23370c949dc",
+    "src/trader/event_store/factory.py": "d2c37cca70c04a7dbdecf08ad86d4b7651eaab7d54f8fc8730875d4f04ddbdc0",
+    "src/trader/event_store/factory_config.py": "de62a2fb19721dcca1f899ff80a79cc92d74809e0148533b853b09297b50f392",
+    "src/trader/event_store/postgres.py": "ffd467ee81c30c98c59ace74248fb9cbc423d3ddc7798e0f809321148d4e2546",
+    "src/trader/operational.py": "169d2493efd37feadfd2db7cdbd1287953ba1707cdc289efd56c4da39a8b1dd4",
+    "tests/trader/event_store/writer_lifecycle_campaign.py": "21e880f1446fd53a32fd301c0d49ef3abd8c2e7f62976d095430ba4058d0f028"
+  },
+  "measurements": {
+    "baseline": {
+      "elapsed_seconds": 1.174175454012584,
+      "producer_seconds": 1.1623235020088032,
+      "final_drain_seconds": 0.011849782022181898,
+      "admission_p50_seconds": 0.00020224499166943133,
+      "admission_p95_seconds": 0.009102453012019396,
+      "max_rss_kib": 184648
+    },
+    "candidate": {
+      "elapsed_seconds": 1.2889915520208888,
+      "producer_seconds": 1.2733186740078963,
+      "final_drain_seconds": 0.015661545970942825,
+      "admission_p50_seconds": 0.0003266595012973994,
+      "admission_p95_seconds": 0.009134004998486489,
+      "max_rss_kib": 185040
+    }
+  },
+  "paired_elapsed_change_percent": [
+    9.488097425620644,
+    9.108200212352546,
+    3.9787503746568476,
+    9.73398708002522,
+    12.80254642442622
+  ],
+  "median_paired_elapsed_change_percent": 9.488097425620644
+}

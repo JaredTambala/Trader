@@ -1,0 +1,144 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 2000,
+  "economics_sha256": "b84711fa5ad650097523a4321a874fad64ec755c562bf4d2285fbed37014f295",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "dcc4cf351e695fe7f44f5bf1774d758f67307bd6765134ed772b6c3407404dfa"
+    },
+    "run_events": {
+      "count": 2000,
+      "sha256": "5d56019da9fe85a702f4cca4b3d7ce07b27205b86b087ac84e48d6d6f6cce4b9"
+    },
+    "signal_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "indicator_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_events": {
+      "count": 800,
+      "sha256": "0a3c926c6b1a77014e145f4d56c6f0ff1a22462f301dc59779a6512a44823077"
+    },
+    "fill_events": {
+      "count": 200,
+      "sha256": "f27c6ab8478f5cc14de1121af66f3cfcd422ba6e9b2d5c263e604f7090008ad3"
+    },
+    "position_snapshots": {
+      "count": 401,
+      "sha256": "56f7f3852f6d4dd8b75e41703276d655d467c9e5f624da5724112183217c7e7e"
+    },
+    "portfolio_snapshots": {
+      "count": 401,
+      "sha256": "62a43f87272d273a2373dfa3592d8658fb1386d8a030cde3546bd5779934b026"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+    },
+    "risk_decisions": {
+      "count": 200,
+      "sha256": "3c9e774bfa9cb05a97237fbeda3bcc401e2b25b35c46cf9e0254a754801b0fbe"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": null,
+    "admissions": []
+  },
+  "count": 2000,
+  "mode": "buffered",
+  "full_seconds": 10.131910853029694,
+  "replay_seconds": 8.267787072982173,
+  "setup_seconds": 0.578881689987611,
+  "producer_db_wait_seconds": 0.5651179619599134,
+  "cycle_sql_counts": {},
+  "cycle_p50_seconds": 0.0024563740007579327,
+  "cycle_p95_seconds": 0.011587335960939527,
+  "post_result_drain_seconds": 0.016841033997479826,
+  "writer_health": {
+    "stream_id": "ad83b3b521154fd394c3f827f723ad2f",
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 7204,
+    "committed_sequence": 7204,
+    "writer_state": "ready",
+    "reason": null,
+    "admission_wait_seconds": 0.5651179619599134,
+    "barrier_wait_seconds": 0.13422569603426382,
+    "peak_accounted_bytes": 8473037,
+    "peak_accounted_groups": 128
+  },
+  "sql_connections": [
+    {
+      "producer": true,
+      "seconds": {
+        "write": 0.0008890999015420675,
+        "read": 0.004684763960540295,
+        "fetch": 0.0005169259966351092
+      },
+      "counts": {
+        "write": 4,
+        "read": 3,
+        "rows_fetched": 1000
+      }
+    },
+    {
+      "producer": false,
+      "seconds": {
+        "write": 5.282464927644469,
+        "read": 0.352273452852387
+      },
+      "counts": {
+        "write": 15669,
+        "read": 230
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/home/jared/Trader/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "input_digest": "equity-snapshot-v1:6f48549e2129dcc6e92dc1f8e108b6155cf07d10222d37d8d0b034719a912bd9",
+  "schema": "hot_path_464ce379e220456d8683e809072ea375"
+}

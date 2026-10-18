@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+
+from .evidence.policy import WriterLimits
 
 __all__ = [
     "BufferedEventStoreConfig",
@@ -44,6 +46,7 @@ class BufferedEventStoreConfig:
     max_batch_size: int
     max_queue_size: int
     block_on_full: bool
+    limits: WriterLimits
 
 
 @dataclass(frozen=True)
@@ -73,5 +76,8 @@ def resolve_event_store_factory_config(config: object) -> EventStoreFactoryConfi
             max_batch_size=getattr(config, "buffer_max_batch_size", 500),
             max_queue_size=getattr(config, "buffer_max_queue_size", 10000),
             block_on_full=getattr(config, "buffer_block_on_full", True),
+            limits=WriterLimits.from_mapping({item.name: getattr(config, "buffer_" + item.name,
+                                                                getattr(WriterLimits(), item.name))
+                                              for item in fields(WriterLimits)}),
         ),
     )

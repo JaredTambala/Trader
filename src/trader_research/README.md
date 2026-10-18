@@ -139,3 +139,7 @@ The [runtime research narrative](docs/experiments.md#runtime-research-narrative)
 persistence as they happen. Managed Python adds correlated lifecycle, bounded waiting and safe terminal causes;
 waiting reports process presence rather than scientific progress. The tutorial commands share human/JSON stderr
 settings while keeping stdout reserved for machine-readable results.
+
+The [buffered authoring journey](docs/tutorial.md#run-the-authoring-journey-with-deferred-evidence) retains a core
+completion receipt in each canonical result and verifies it during fresh-process reopen. Computed progress, committed
+runtime evidence and saved research artifacts are separate, observable milestones.

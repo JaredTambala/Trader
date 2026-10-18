@@ -271,7 +271,8 @@ The public policy is shared with executable label producers. The complete runner
 True
 ```
 
-Pass `execution_policy=minute_policy` to `BacktestRunner` with raw inputs and synchronous order/fill/account logging.
+Pass `execution_policy=minute_policy` to `BacktestRunner` with raw inputs and complete atomic order/fill/account logging. Buffered execution requires the runner-owned
+working state and final barriers described in [backtesting](backtesting.md#deferred-evidence-and-successful-results).
 Use `RecordedOpenIndex(bars_by_symbol).select(symbol=..., decision_at=..., policy=minute_policy)` for an offline label
 reference under precisely the same convention. Missing targets return an exclusion reason; they are not shifted to a
 later row. For a complete executable label, both its entry and exit windows must still pass the label producer's gates.
@@ -452,3 +453,53 @@ Backtest runtime output now follows the [live replay narrative](backtesting.md#f
 Use the shared INFO human/JSON sink to follow decisions, ordered risk outcomes, delayed execution and final evidence;
 select DEBUG plus `log_cycle_details=True` for bounded cycle inspection. The injected example demonstrates an
 application-owned sink. Other backend producer migrations remain separate.
+
+## Ordered evidence groups
+
+For storage contributors, `BufferedEventStore.group()` admits a whole deferred transition and exposes a `GroupTicket`
+after outer exit. `wait(ticket)` returns confirmed commitment; `flush()` confirms the prefix admitted at the call.
+`transaction()` waits for its complete outer group and is no longer a no-op. Writer construction requires a worker-side
+factory; metadata cannot bypass that writer. See the [API, executable value example and PostgreSQL usage tests](event_store.md#ordered-evidence-writer).
+
+The normal backtest API and default synchronous configuration are unchanged. Do not enable buffering to obtain the
+full E1–E8 release qualification: fresh core replay is integrated, while outer research/Console result publication
+receipts and release-scale performance remain pending.
+
+Storage integrations can now pass `limits=WriterLimits(...)`, inspect `store.health()`, and supply a
+`threading.Event` as `cancel=` to `wait`, `flush` or `close`. Catch `PersistenceFailure` as a failed/uncertain attempt,
+never as permission to publish results. A timed-out close can leave the owning worker finishing an external call;
+do not close its connection from the caller. See [budgets](configuration.md#evidence-writer-budgets) and
+[the operator response](operations.md#evidence-writer-failure-response).
+
+
+The PostgreSQL writer pipelines statements automatically without changing group APIs or ordering. Optional
+`WriterLimits(batch_delay_seconds=0.002)` gathers arrivals for at most two milliseconds from the oldest admission;
+default zero adds no intentional delay. `flush`, `wait`, synchronous `transaction` and `close` bypass that window.
+A pipeline flush still does not certify persistence; keep using confirmed receipts. See
+[batching semantics and executable tests](event_store.md#postgresql-statement-batching).
+
+
+### Buffered core replay
+
+Keep the existing strategy, risk manager, captured bars and execution policies when supplying a configured
+`BufferedEventStore` to `BacktestRunner`. Only the runner creates `ReplayEventStore` and its run-owned retention facts;
+do not construct this internal adapter to bypass standalone helper capability checks. Each persisted replay needs a
+fresh run ID. An externally supplied store remains caller-owned; close it after use. Successful `run()` return confirms
+core evidence and status, while `progress_callback` describes simulation progress and may run before final drain.
+
+The PostgreSQL examples below exercise immediate partial/rejected fills, delayed fills, baskets, financing, actions,
+held commits and failure/rollback. They require the guarded `PG_TEST_*` profile documented in [testing](testing.md).
+
+<!-- verified: integration:postgres tests/trader/backtest/test_async_replay_postgres.py -->
+```bash
+uv run pytest tests/trader/backtest/test_async_replay_postgres.py -q
+```
+
+### Verify a completed replay or inspect its durable prefix
+
+The public `trader.backtest` facade exports `BacktestCompletion`, `load_backtest_completion`,
+`require_backtest_completion` and `read_backtest_persistence`. For an existing PostgreSQL store, call
+`read_backtest_persistence(store, run_id)` to inspect incomplete work without draining it. After successful replay,
+`require_backtest_completion(store, result.run_id, result.completion)` verifies the publication precondition.
+Only the completion loader requires success; the inspector also returns started/failed attempts.
+These public calls and fresh-process readback are executed by `tests/trader/backtest/test_completion_postgres.py`.

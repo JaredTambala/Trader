@@ -419,7 +419,7 @@ Read the journey as a sequence of claims with different authority:
 | Is the research result saved? | `research.run_persisted` | The canonical result reference; `backtest.completed` alone does not prove research-artifact persistence |
 | Did reopening execute anything? | Reopen/reuse with no new replay start | The original run identity and unchanged retained result |
 
-The same journey is qualified in both human and JSON rendering by
+The same journey is qualified with synchronous and buffered evidence, in both human and JSON rendering, by
 `tests/cross_package/workflows/test_python_research_journey_postgres.py`. Failure qualification deliberately
 rejects a canonical result save after replay: completed execution must then report research failure, with no
 `research.run_persisted` claim. Separate real-process tests cover timeout/cancellation; the
@@ -519,3 +519,21 @@ Standard risk admission smoke checks now supply a fresh-run history with the man
 behavior cases still need explicit matching history when the manager requires it. During replay, `BacktestRunner`
 updates the real history and the managed adapter sends only the manager's declared terminal subset plus active orders.
 The isolated admission path is verified by `tests/trader_research/experiments/test_managed_risk_history_linux.py`.
+
+### Run the authoring journey with deferred evidence
+
+With the same `TRADER_RESEARCH_DSN` and Linux/Bubblewrap dependencies as the authoring tutorial, add `--buffered`.
+The following commands are exercised by the real managed Python/PostgreSQL journey test. The input remains synthetic;
+this proves authoring, execution and retained evidence rather than scientific E1 efficacy.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_python_research_journey_postgres.py -->
+```bash
+uv run python examples/python_research_journey.py --buffered --log-format json --output python-journey.json
+uv run python examples/python_research_journey.py --reopen python-journey.json --log-format json
+```
+
+During replay, `computed_cycles` can reach `total` before `committed_sequence` catches `accepted_sequence`.
+`phase=draining` makes that wait explicit. Each returned result includes a `completion` receipt; the second command
+verifies that exact receipt against core PostgreSQL in a fresh process and reopens the same canonical artifact.
+`backtest.completed` confirms core evidence, while `research.run_persisted` confirms the additional artifact save.
+A publication failure produces no saved-result claim and does not authorize an automatic strategy rerun.

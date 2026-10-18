@@ -26,7 +26,7 @@ from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 
 from hot_path_evidence import (BASELINE, BUDGETS, TABLES, WORKLOADS, encoded,
-                               fingerprint_rows, json_value, result_economics)
+                               evidence_order, fingerprint_rows, json_value, result_economics)
 from hot_path_instrumentation import measure_phases
 from hot_path_workloads import START, TimedConnection, managed_trial, runner, snapshot
 from trader.backtest import serialize_backtest_result
@@ -58,9 +58,7 @@ def reopen(schema):
             columns = connection.execute("""SELECT a.attname FROM pg_index i
                 JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=ANY(i.indkey)
                 WHERE i.indrelid=%s::regclass AND i.indisprimary ORDER BY a.attnum""", (table,)).fetchall()
-            order = [sql.Identifier(row["attname"]) for row in columns]
-            if table in {"order_events", "portfolio_snapshots"}:
-                order = []  # Random surrogate IDs are normalized in append order.
+            order = [sql.Identifier(name) for name in evidence_order(table, [row["attname"] for row in columns])]
             # Primary keys preserve event sequence where the producer uses identities;
             # stable logical IDs otherwise make ordering reproducible across fresh schemas.
             query = sql.SQL("SELECT * FROM {} ORDER BY {}").format(

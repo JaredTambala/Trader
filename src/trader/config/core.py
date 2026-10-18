@@ -133,6 +133,14 @@ class Config:
     log_fill_events: bool
     log_position_snapshots: bool
     broker_type: str
+    buffer_max_bytes: int = 64 * 1024 * 1024
+    buffer_max_group_bytes: int = 8 * 1024 * 1024
+    buffer_max_batch_bytes: int = 8 * 1024 * 1024
+    buffer_batch_delay_seconds: float = 0.0
+    buffer_max_age_seconds: float = 5.0
+    buffer_admission_timeout_seconds: float = 30.0
+    buffer_stall_timeout_seconds: float = 30.0
+    buffer_drain_timeout_seconds: float = 30.0
     internal_broker_reject_probability: float = 0.0
     internal_broker_fill_delay_ms_mean: float = 0.0
     internal_broker_fill_delay_ms_stddev: float = 0.0
@@ -206,6 +214,8 @@ def build_config(data: Mapping[str, Any]) -> Config:
     default_short = _as_int(strategy.get("sma_short_window"), max(1, fallback_window // 2))
 
     buffering = _get_section(database, "buffering")
+    from trader.event_store.evidence.policy import WriterLimits
+    writer_limits = WriterLimits.from_mapping(buffering)
     logging_cfg = _get_section(data, "logging")
     persist_cfg = _get_section(logging_cfg, "persist")
     metrics_cfg = _get_section(data, "metrics")
@@ -250,6 +260,15 @@ def build_config(data: Mapping[str, Any]) -> Config:
         buffer_max_batch_size=_as_int(buffering.get("max_batch_size"), 500),
         buffer_max_queue_size=_as_int(buffering.get("max_queue_size"), 10000),
         buffer_block_on_full=_as_bool(buffering.get("block_on_full"), True),
+        buffer_max_bytes=writer_limits.max_bytes,
+        buffer_max_group_bytes=writer_limits.max_group_bytes,
+        buffer_max_batch_bytes=writer_limits.max_batch_bytes,
+        buffer_batch_delay_seconds=writer_limits.batch_delay_seconds,
+        buffer_max_age_seconds=writer_limits.max_age_seconds,
+        buffer_admission_timeout_seconds=writer_limits.admission_timeout_seconds,
+        buffer_stall_timeout_seconds=writer_limits.stall_timeout_seconds,
+        buffer_drain_timeout_seconds=writer_limits.drain_timeout_seconds,
+
         log_signal_events=_as_bool(persist_cfg.get("signals"), True),
         log_indicator_events=_as_bool(persist_cfg.get("indicators"), True),
         log_order_events=_as_bool(persist_cfg.get("orders"), True),

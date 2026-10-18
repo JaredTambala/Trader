@@ -733,3 +733,12 @@ acceptance for E1–E8.
 Executable checks: `tests/trader_console_api/application/test_console_request_diagnostics.py` and
 `tests/trader_console_api/services/test_console_worker_diagnostics.py` cover request admission, concurrent
 requests/jobs, thread correlation, safe errors, cancellation, heartbeat budgets and failed transaction exits.
+
+### Computed progress and durable backtest completion
+
+`processed_cycles` in execution-command progress counts computed decisions and may reach the total before storage
+finishes. It is not a saved-results percentage. The worker only completes after core returns and the PostgreSQL
+metrics publisher verifies `BacktestCompletion` and commits its snapshot. Publication failures retain the existing
+`reconciliation_required` behavior. The core logs expose queued/committed group sequences and lag; no new browser
+progress widget or read-view schema is introduced. See the core
+[publication contract](../../trader/docs/backtesting.md#deferred-evidence-and-successful-results).

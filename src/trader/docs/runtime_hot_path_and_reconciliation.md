@@ -459,3 +459,23 @@ place indefinitely when broker reality no longer supports them.
 
 Maintenance commands are intentionally separated from normal trading execution. `clean-start` is local-only so that
 maintenance does not silently become broker execution.
+
+## Persistence ownership and publication boundary
+
+The accepted [durability contract](event_store.md#proposed-asynchronous-durability-contract) now has one writer-owned
+PostgreSQL connection, immutable atomic groups, bounded deferred evidence and contiguous-prefix receipts. Fresh core
+replay uses this boundary: `BacktestRunner` supplies a `ReplayEventStore` with bounded retention facts and existing
+risk history. Cycle entry skips its former flush only when this run-owned state is present. Policies, financing cursors,
+pending exposure and basket plans come from working memory rather than SQL behind the writer.
+
+Immediate response/fill/account groups and recorded-open transitions publish working account/history only after
+whole-group admission. Capacity or encoding failures restore local tentative state; a subsequent writer failure
+invalidates the attempt. Final drain precedes database-derived accounting, result construction and confirmed core
+success. Existing fill/decision logs remain; buffered baskets use `execution.basket_admitted` and expose stream
+accepted/committed sequences, while `execution.basket_committed` remains a synchronous commitment fact.
+
+This lets E1–E8 trials overlap computation and evidence retention while preserving a readable completed core result.
+Crash-tail loss and fresh replay are the accepted tradeoff; strategy resume is absent. Explicit run-to-stream ranges,
+committed progress and outer research/Console artifact receipts remain the publication task. Paper durable-intent
+integration also remains separate: it must confirm intent before external submission and resolve ambiguous outcomes
+by stable client identity. This replay change grants no new paper-order guarantee or recovery permission.

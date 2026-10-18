@@ -101,3 +101,19 @@ def test_postgres_campaign_reopens_identical_evidence(postgres_settings, tmp_pat
         outputs.append(json.loads(path.read_text()))
     assert_equivalent(*outputs)
     assert outputs[0]["tables"]["fill_events"]["count"] == 2
+
+
+def test_cycle_upserts_use_market_clock_and_preserve_all_fields():
+    """Batching may relocate heap rows; the logical cycle sequence and economic fields remain exact."""
+    from tests.cross_package.qualification.hot_path_evidence import evidence_order
+    assert evidence_order("run_events", []) == ["decision_ts", "cycle_id"]
+    assert evidence_order("order_events", ["order_event_id"]) == []
+    assert evidence_order("portfolio_snapshots", ["snapshot_id"]) == []
+    first = {"cycle_id": "a", "decision_ts": "2026-01-01", "status": "success"}
+    second = {"cycle_id": "b", "decision_ts": "2026-01-02", "status": "success"}
+    def order(row):
+        return tuple(row[name] for name in evidence_order("run_events", []))
+    baseline = fingerprint_rows("run_events", [first, second])
+    assert baseline == fingerprint_rows("run_events", sorted([second, first], key=order))
+    assert baseline != fingerprint_rows("run_events", [first, {**second, "status": "failed"}])
+    assert baseline != fingerprint_rows("run_events", [first, {**second, "decision_ts": "2026-01-03"}])

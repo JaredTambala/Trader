@@ -656,7 +656,13 @@ canonical `backtest_run` containing summary metrics, complete result, curves, tr
 exposure, risk decisions/breaches/measures, warnings, blockers, and full implementation/specification/dataset lineage.
 Execution is idempotent by deterministic run ID: a complete persisted run is returned only after record identity,
 domain authority, producer operation, status, specification, source hashes, dataset hashes, result identity, sidecar completeness, and provenance
-revalidate. Drift blocks the call; valid persisted evidence is not overwritten or replayed.
+revalidate. A passed result now includes `bundle.result.completion`: the core run identity, synchronous/ordered
+retention mode and, for ordered writers, stream identity plus exclusive/inclusive evidence boundaries. Execution
+publication and reuse verify that receipt against committed core evidence; result lookup/comparison reject a missing
+or mismatched receipt identity. Drift blocks the call; valid persisted evidence is not overwritten or replayed.
+Core completion and canonical artifact publication remain separate commits; failure between them does not authorize
+re-execution under the same run ID. The contract is owned by
+[research persistence](../../trader_research/docs/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
 `research_get_backtest_results` accepts exactly one run ID or DB URI. Comparison accepts 2-50 canonical run refs plus a
 numeric ranking metric/order. No new execution service reads or returns a durable filesystem path.
 

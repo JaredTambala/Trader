@@ -1,0 +1,338 @@
+2026-10-18 21:04:57.585468	F	10	Query	 "BEGIN"
+2026-10-18 21:04:57.586074	B	10	CommandComplete	 "BEGIN"
+2026-10-18 21:04:57.586119	B	5	ReadyForQuery	 T
+2026-10-18 21:04:57.586289	F	105	Parse	 "" "INSERT INTO evidence_streams (stream_id, owner_id) VALUES ($1, $2) ON CONFLICT DO NOTHING" 2 0 0
+2026-10-18 21:04:57.586292	F	36	Bind	 "" "" 2 0 0 2 5 'trace' 5 'owner' 1 0
+2026-10-18 21:04:57.586293	F	6	Describe	 P ""
+2026-10-18 21:04:57.586294	F	9	Execute	 "" 0
+2026-10-18 21:04:57.586295	F	4	Sync
+2026-10-18 21:04:57.587476	B	4	ParseComplete
+2026-10-18 21:04:57.587480	B	4	BindComplete
+2026-10-18 21:04:57.587481	B	4	NoData
+2026-10-18 21:04:57.587483	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.587489	B	5	ReadyForQuery	 T
+2026-10-18 21:04:57.587600	F	101	Parse	 "" "SELECT owner_id, committed_sequence FROM evidence_streams WHERE stream_id = $1 FOR UPDATE" 1 0
+2026-10-18 21:04:57.587602	F	25	Bind	 "" "" 1 0 1 5 'trace' 1 0
+2026-10-18 21:04:57.587604	F	6	Describe	 P ""
+2026-10-18 21:04:57.587605	F	9	Execute	 "" 0
+2026-10-18 21:04:57.587605	F	4	Sync
+2026-10-18 21:04:57.588424	B	4	ParseComplete
+2026-10-18 21:04:57.588427	B	4	BindComplete
+2026-10-18 21:04:57.588430	B	70	RowDescription	 2 "owner_id" 543471 2 25 65535 -1 0 "committed_sequence" 543471 3 20 8 -1 0
+2026-10-18 21:04:57.588433	B	20	DataRow	 2 5 'owner' 1 '0'
+2026-10-18 21:04:57.588434	B	13	CommandComplete	 "SELECT 1"
+2026-10-18 21:04:57.588438	B	5	ReadyForQuery	 T
+2026-10-18 21:04:57.588769	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.588773	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-0' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-0' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.588776	F	6	Describe	 P ""
+2026-10-18 21:04:57.588777	F	9	Execute	 "" 0
+2026-10-18 21:04:57.589000	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.589003	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-0' 12 'trace-fill-0' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.589007	F	6	Describe	 P ""
+2026-10-18 21:04:57.589008	F	9	Execute	 "" 0
+2026-10-18 21:04:57.589238	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.589241	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-0' 3 'SPY' 1 0
+2026-10-18 21:04:57.589244	F	6	Describe	 P ""
+2026-10-18 21:04:57.589245	F	9	Execute	 "" 0
+2026-10-18 21:04:57.589495	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.589498	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe8' 2 '\x00\x01' 5 'trace' 15 'trace-account-0' 1 0
+2026-10-18 21:04:57.589501	F	6	Describe	 P ""
+2026-10-18 21:04:57.589501	F	9	Execute	 "" 0
+2026-10-18 21:04:57.589716	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.589719	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x01' 64 '672dde2f47776bb2985014ee8f0166c15ab3d5a663fa4788342bfa85168e593e' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.589721	F	6	Describe	 P ""
+2026-10-18 21:04:57.589722	F	9	Execute	 "" 0
+2026-10-18 21:04:57.589917	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.589920	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-1' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-1' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.589923	F	6	Describe	 P ""
+2026-10-18 21:04:57.589923	F	9	Execute	 "" 0
+2026-10-18 21:04:57.590165	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.590168	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-1' 12 'trace-fill-1' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.590172	F	6	Describe	 P ""
+2026-10-18 21:04:57.590172	F	9	Execute	 "" 0
+2026-10-18 21:04:57.590394	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.590397	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-1' 3 'SPY' 1 0
+2026-10-18 21:04:57.590401	F	6	Describe	 P ""
+2026-10-18 21:04:57.590401	F	9	Execute	 "" 0
+2026-10-18 21:04:57.590628	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.590631	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe7' 2 '\x00\x01' 5 'trace' 15 'trace-account-1' 1 0
+2026-10-18 21:04:57.590634	F	6	Describe	 P ""
+2026-10-18 21:04:57.590635	F	9	Execute	 "" 0
+2026-10-18 21:04:57.590771	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.590774	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x02' 64 '72f84cf79141a2db846a1000253a9cc1bbacb77a14fee5db9a0ba5f6e4d82cdd' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.590776	F	6	Describe	 P ""
+2026-10-18 21:04:57.590777	F	9	Execute	 "" 0
+2026-10-18 21:04:57.590971	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.590974	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-2' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-2' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.590977	F	6	Describe	 P ""
+2026-10-18 21:04:57.590977	F	9	Execute	 "" 0
+2026-10-18 21:04:57.591186	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.591189	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-2' 12 'trace-fill-2' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.591192	F	6	Describe	 P ""
+2026-10-18 21:04:57.591193	F	9	Execute	 "" 0
+2026-10-18 21:04:57.591387	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.591390	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-2' 3 'SPY' 1 0
+2026-10-18 21:04:57.591394	F	6	Describe	 P ""
+2026-10-18 21:04:57.591394	F	9	Execute	 "" 0
+2026-10-18 21:04:57.591591	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.591595	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe6' 2 '\x00\x01' 5 'trace' 15 'trace-account-2' 1 0
+2026-10-18 21:04:57.591597	F	6	Describe	 P ""
+2026-10-18 21:04:57.591598	F	9	Execute	 "" 0
+2026-10-18 21:04:57.591729	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.591732	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x03' 64 '59e9b80817a7aa8bd1e67df3b48fab88d2d4489e8eebda50e91d62ad2cb53e79' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.591734	F	6	Describe	 P ""
+2026-10-18 21:04:57.591735	F	9	Execute	 "" 0
+2026-10-18 21:04:57.592058	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.592062	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-3' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-3' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.592064	F	6	Describe	 P ""
+2026-10-18 21:04:57.592065	F	9	Execute	 "" 0
+2026-10-18 21:04:57.592317	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.592320	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-3' 12 'trace-fill-3' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.592323	F	6	Describe	 P ""
+2026-10-18 21:04:57.592324	F	9	Execute	 "" 0
+2026-10-18 21:04:57.592527	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.592530	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-3' 3 'SPY' 1 0
+2026-10-18 21:04:57.592533	F	6	Describe	 P ""
+2026-10-18 21:04:57.592534	F	9	Execute	 "" 0
+2026-10-18 21:04:57.592729	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.592732	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe5' 2 '\x00\x01' 5 'trace' 15 'trace-account-3' 1 0
+2026-10-18 21:04:57.592735	F	6	Describe	 P ""
+2026-10-18 21:04:57.592736	F	9	Execute	 "" 0
+2026-10-18 21:04:57.592863	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.592866	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x04' 64 '6bffcb9007eb74ba9a19030cbd773a571475395e7bed3068db28a42b33b6278f' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.592868	F	6	Describe	 P ""
+2026-10-18 21:04:57.592869	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593060	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.593062	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-4' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-4' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.593065	F	6	Describe	 P ""
+2026-10-18 21:04:57.593066	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593250	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.593252	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-4' 12 'trace-fill-4' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.593256	F	6	Describe	 P ""
+2026-10-18 21:04:57.593257	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593474	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.593477	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-4' 3 'SPY' 1 0
+2026-10-18 21:04:57.593481	F	6	Describe	 P ""
+2026-10-18 21:04:57.593482	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593654	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.593656	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe4' 2 '\x00\x01' 5 'trace' 15 'trace-account-4' 1 0
+2026-10-18 21:04:57.593658	F	6	Describe	 P ""
+2026-10-18 21:04:57.593659	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593768	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.593770	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x05' 64 '6844e72901068c4b6af51e40b4e0c063ee9f0a8c774e2521d53b3befa991f396' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.593772	F	6	Describe	 P ""
+2026-10-18 21:04:57.593772	F	9	Execute	 "" 0
+2026-10-18 21:04:57.593945	F	160	Parse	 "_pg3_0" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:04:57.593983	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-5' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-5' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.593986	F	6	Describe	 P ""
+2026-10-18 21:04:57.593987	F	9	Execute	 "" 0
+2026-10-18 21:04:57.594159	F	179	Parse	 "_pg3_1" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:04:57.594211	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-5' 12 'trace-fill-5' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.594216	F	6	Describe	 P ""
+2026-10-18 21:04:57.594217	F	9	Execute	 "" 0
+2026-10-18 21:04:57.594418	F	169	Parse	 "_pg3_2" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:04:57.594466	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-5' 3 'SPY' 1 0
+2026-10-18 21:04:57.594471	F	6	Describe	 P ""
+2026-10-18 21:04:57.594472	F	9	Execute	 "" 0
+2026-10-18 21:04:57.594634	F	166	Parse	 "_pg3_3" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:04:57.594685	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe3' 2 '\x00\x01' 5 'trace' 15 'trace-account-5' 1 0
+2026-10-18 21:04:57.594689	F	6	Describe	 P ""
+2026-10-18 21:04:57.594689	F	9	Execute	 "" 0
+2026-10-18 21:04:57.594794	F	124	Parse	 "_pg3_4" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:04:57.594817	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x06' 64 'ee1993abc6257c8205a71790686a48ebf8da90ceb0214d84154a566873a0b0f7' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.594820	F	6	Describe	 P ""
+2026-10-18 21:04:57.594821	F	9	Execute	 "" 0
+2026-10-18 21:04:57.595195	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-6' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-6' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.595199	F	6	Describe	 P ""
+2026-10-18 21:04:57.595200	F	9	Execute	 "" 0
+2026-10-18 21:04:57.595629	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-6' 12 'trace-fill-6' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.595634	F	6	Describe	 P ""
+2026-10-18 21:04:57.595635	F	9	Execute	 "" 0
+2026-10-18 21:04:57.595847	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-6' 3 'SPY' 1 0
+2026-10-18 21:04:57.595852	F	6	Describe	 P ""
+2026-10-18 21:04:57.595853	F	9	Execute	 "" 0
+2026-10-18 21:04:57.596465	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe2' 2 '\x00\x01' 5 'trace' 15 'trace-account-6' 1 0
+2026-10-18 21:04:57.596477	F	6	Describe	 P ""
+2026-10-18 21:04:57.596478	F	9	Execute	 "" 0
+2026-10-18 21:04:57.596628	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x07' 64 '86816473c9042902ec8dec385e861080f7ed7ed7b98beb90a88745391045d567' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.596654	F	6	Describe	 P ""
+2026-10-18 21:04:57.596656	F	9	Execute	 "" 0
+2026-10-18 21:04:57.596828	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-7' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-7' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:04:57.596831	F	6	Describe	 P ""
+2026-10-18 21:04:57.596832	F	9	Execute	 "" 0
+2026-10-18 21:04:57.596985	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-7' 12 'trace-fill-7' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:04:57.596989	F	6	Describe	 P ""
+2026-10-18 21:04:57.596989	F	9	Execute	 "" 0
+2026-10-18 21:04:57.597130	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-7' 3 'SPY' 1 0
+2026-10-18 21:04:57.597134	F	6	Describe	 P ""
+2026-10-18 21:04:57.597134	F	9	Execute	 "" 0
+2026-10-18 21:04:57.597269	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe1' 2 '\x00\x01' 5 'trace' 15 'trace-account-7' 1 0
+2026-10-18 21:04:57.597272	F	6	Describe	 P ""
+2026-10-18 21:04:57.597273	F	9	Execute	 "" 0
+2026-10-18 21:04:57.597366	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x08' 64 '53563694e8fd8e79f34b57e42febc4fd1264a56927209a8a2b518458258e70f3' 2 '\x00\x04' 1 0
+2026-10-18 21:04:57.597369	F	6	Describe	 P ""
+2026-10-18 21:04:57.597369	F	9	Execute	 "" 0
+2026-10-18 21:04:57.597470	F	88	Parse	 "" "UPDATE evidence_streams SET committed_sequence = $1 WHERE stream_id = $2" 2 21 0
+2026-10-18 21:04:57.597472	F	33	Bind	 "" "" 2 1 0 2 2 '\x00\x08' 5 'trace' 1 0
+2026-10-18 21:04:57.597473	F	6	Describe	 P ""
+2026-10-18 21:04:57.597474	F	9	Execute	 "" 0
+2026-10-18 21:04:57.597525	F	4	Sync
+2026-10-18 21:04:57.597553	F	4	Flush
+2026-10-18 21:04:57.597855	B	4	ParseComplete
+2026-10-18 21:04:57.597858	B	4	BindComplete
+2026-10-18 21:04:57.597859	B	4	NoData
+2026-10-18 21:04:57.597860	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.597884	B	4	ParseComplete
+2026-10-18 21:04:57.597885	B	4	BindComplete
+2026-10-18 21:04:57.597885	B	4	NoData
+2026-10-18 21:04:57.597885	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.597920	B	4	ParseComplete
+2026-10-18 21:04:57.597921	B	4	BindComplete
+2026-10-18 21:04:57.597921	B	4	NoData
+2026-10-18 21:04:57.597922	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.597936	B	4	ParseComplete
+2026-10-18 21:04:57.597936	B	4	BindComplete
+2026-10-18 21:04:57.597937	B	4	NoData
+2026-10-18 21:04:57.597937	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598139	B	4	ParseComplete
+2026-10-18 21:04:57.598141	B	4	BindComplete
+2026-10-18 21:04:57.598142	B	4	NoData
+2026-10-18 21:04:57.598142	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598156	B	4	ParseComplete
+2026-10-18 21:04:57.598156	B	4	BindComplete
+2026-10-18 21:04:57.598157	B	4	NoData
+2026-10-18 21:04:57.598157	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598350	B	4	ParseComplete
+2026-10-18 21:04:57.598352	B	4	BindComplete
+2026-10-18 21:04:57.598353	B	4	NoData
+2026-10-18 21:04:57.598354	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598370	B	4	ParseComplete
+2026-10-18 21:04:57.598371	B	4	BindComplete
+2026-10-18 21:04:57.598372	B	4	NoData
+2026-10-18 21:04:57.598372	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598388	B	4	ParseComplete
+2026-10-18 21:04:57.598549	B	4	BindComplete
+2026-10-18 21:04:57.598551	B	4	NoData
+2026-10-18 21:04:57.598552	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598578	B	4	ParseComplete
+2026-10-18 21:04:57.598579	B	4	BindComplete
+2026-10-18 21:04:57.598579	B	4	NoData
+2026-10-18 21:04:57.598580	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598596	B	4	ParseComplete
+2026-10-18 21:04:57.598597	B	4	BindComplete
+2026-10-18 21:04:57.598597	B	4	NoData
+2026-10-18 21:04:57.598598	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598606	B	4	ParseComplete
+2026-10-18 21:04:57.598607	B	4	BindComplete
+2026-10-18 21:04:57.598607	B	4	NoData
+2026-10-18 21:04:57.598608	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598620	B	4	ParseComplete
+2026-10-18 21:04:57.598621	B	4	BindComplete
+2026-10-18 21:04:57.598621	B	4	NoData
+2026-10-18 21:04:57.598621	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598637	B	4	ParseComplete
+2026-10-18 21:04:57.598638	B	4	BindComplete
+2026-10-18 21:04:57.598669	B	4	NoData
+2026-10-18 21:04:57.598671	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598852	B	4	ParseComplete
+2026-10-18 21:04:57.598855	B	4	BindComplete
+2026-10-18 21:04:57.598856	B	4	NoData
+2026-10-18 21:04:57.598857	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598878	B	4	ParseComplete
+2026-10-18 21:04:57.598878	B	4	BindComplete
+2026-10-18 21:04:57.598879	B	4	NoData
+2026-10-18 21:04:57.598879	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598889	B	4	ParseComplete
+2026-10-18 21:04:57.598889	B	4	BindComplete
+2026-10-18 21:04:57.598890	B	4	NoData
+2026-10-18 21:04:57.598890	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598907	B	4	ParseComplete
+2026-10-18 21:04:57.598908	B	4	BindComplete
+2026-10-18 21:04:57.598908	B	4	NoData
+2026-10-18 21:04:57.598909	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598926	B	4	ParseComplete
+2026-10-18 21:04:57.598926	B	4	BindComplete
+2026-10-18 21:04:57.598927	B	4	NoData
+2026-10-18 21:04:57.598928	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598975	B	4	ParseComplete
+2026-10-18 21:04:57.598978	B	4	BindComplete
+2026-10-18 21:04:57.598978	B	4	NoData
+2026-10-18 21:04:57.598979	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.598998	B	4	ParseComplete
+2026-10-18 21:04:57.598998	B	4	BindComplete
+2026-10-18 21:04:57.598999	B	4	NoData
+2026-10-18 21:04:57.598999	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599010	B	4	ParseComplete
+2026-10-18 21:04:57.599010	B	4	BindComplete
+2026-10-18 21:04:57.599011	B	4	NoData
+2026-10-18 21:04:57.599011	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599039	B	4	ParseComplete
+2026-10-18 21:04:57.599040	B	4	BindComplete
+2026-10-18 21:04:57.599040	B	4	NoData
+2026-10-18 21:04:57.599041	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599056	B	4	ParseComplete
+2026-10-18 21:04:57.599057	B	4	BindComplete
+2026-10-18 21:04:57.599057	B	4	NoData
+2026-10-18 21:04:57.599058	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599072	B	4	ParseComplete
+2026-10-18 21:04:57.599073	B	4	BindComplete
+2026-10-18 21:04:57.599073	B	4	NoData
+2026-10-18 21:04:57.599073	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599088	B	4	ParseComplete
+2026-10-18 21:04:57.599095	B	4	BindComplete
+2026-10-18 21:04:57.599095	B	4	NoData
+2026-10-18 21:04:57.599097	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599102	B	4	ParseComplete
+2026-10-18 21:04:57.599113	B	4	BindComplete
+2026-10-18 21:04:57.599114	B	4	NoData
+2026-10-18 21:04:57.599115	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599119	B	4	ParseComplete
+2026-10-18 21:04:57.599131	B	4	BindComplete
+2026-10-18 21:04:57.599132	B	4	NoData
+2026-10-18 21:04:57.599132	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599137	B	4	ParseComplete
+2026-10-18 21:04:57.599145	B	4	BindComplete
+2026-10-18 21:04:57.599146	B	4	NoData
+2026-10-18 21:04:57.599146	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599152	B	4	ParseComplete
+2026-10-18 21:04:57.599162	B	4	BindComplete
+2026-10-18 21:04:57.599163	B	4	NoData
+2026-10-18 21:04:57.599163	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599167	B	4	BindComplete
+2026-10-18 21:04:57.599168	B	4	NoData
+2026-10-18 21:04:57.599168	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599176	B	4	BindComplete
+2026-10-18 21:04:57.599177	B	4	NoData
+2026-10-18 21:04:57.599177	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599279	B	4	BindComplete
+2026-10-18 21:04:57.599282	B	4	NoData
+2026-10-18 21:04:57.599283	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599302	B	4	BindComplete
+2026-10-18 21:04:57.599304	B	4	NoData
+2026-10-18 21:04:57.599305	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599317	B	4	BindComplete
+2026-10-18 21:04:57.599318	B	4	NoData
+2026-10-18 21:04:57.599319	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599328	B	4	BindComplete
+2026-10-18 21:04:57.599328	B	4	NoData
+2026-10-18 21:04:57.599329	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599336	B	4	BindComplete
+2026-10-18 21:04:57.599337	B	4	NoData
+2026-10-18 21:04:57.599337	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599346	B	4	BindComplete
+2026-10-18 21:04:57.599347	B	4	NoData
+2026-10-18 21:04:57.599348	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599356	B	4	BindComplete
+2026-10-18 21:04:57.599357	B	4	NoData
+2026-10-18 21:04:57.599358	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599367	B	4	BindComplete
+2026-10-18 21:04:57.599368	B	4	NoData
+2026-10-18 21:04:57.599368	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:04:57.599377	B	4	ParseComplete
+2026-10-18 21:04:57.599378	B	4	BindComplete
+2026-10-18 21:04:57.599378	B	4	NoData
+2026-10-18 21:04:57.599379	B	13	CommandComplete	 "UPDATE 1"
+2026-10-18 21:04:57.599392	B	5	ReadyForQuery	 T
+2026-10-18 21:04:57.599432	F	11	Query	 "COMMIT"
+2026-10-18 21:04:57.601443	B	11	CommandComplete	 "COMMIT"
+2026-10-18 21:04:57.601463	B	5	ReadyForQuery	 I

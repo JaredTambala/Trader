@@ -20,8 +20,12 @@ __all__ = [
 def _log_backtest_result(result: BacktestResult) -> None:
     """Emit human-readable summary logs for a completed backtest result."""
     from trader.diagnostics import fact
+    completion = result.completion
+    fields = {"persistence_state": "committed" if completion is not None else "not_retained",
+              "stream_id": completion.stream_id if completion else None,
+              "required_sequence": completion.required_sequence if completion else None}
     fact("backtest.completed", "Backtest complete", total=result.total_runs, success=result.success_runs,
-         failed=result.failed_runs, duration_seconds=result.duration_seconds)
+         failed=result.failed_runs, duration_seconds=result.duration_seconds, values=fields)
     fact("backtest.portfolio", "Final portfolio", position_count=result.position_count,
          long=result.long_positions, short=result.short_positions, net_qty=result.net_qty,
          gross_qty=result.gross_qty, net_notional=result.net_notional, gross_notional=result.gross_notional)

@@ -80,8 +80,8 @@ def run_matched_accounts(*, setup: MatchedAccountSetup, cases: Sequence[AccountP
     if (len(cases) < 2 or len({case.name for case in cases}) != len(cases)
             or sum(case.role == "reference" for case in cases) != 1):
         raise ValueError("Matched comparison needs unique cases and exactly one reference")
-    if not event_store.supports_atomic_events(("matched_account_comparisons",)):
-        raise ValueError("Matched account evidence requires synchronous retention")
+    if not event_store.supports_admitted_events(("matched_account_comparisons",)):
+        raise ValueError("Matched account evidence requires atomic retention")
     strategies = [case.strategy_factory(setup.mandate) for case in cases]
     risks = [risk_factory() for _ in cases]
     if len({id(s) for s in strategies}) != len(cases) or len({id(r) for r in risks}) != len(cases):
@@ -120,8 +120,9 @@ def run_matched_accounts(*, setup: MatchedAccountSetup, cases: Sequence[AccountP
                "limitations": ["Roles are supplied policies, not estimated causal controls.",
                                "Recorded opens and conditional borrow assumptions do not prove venue deployability."]}
     identity = _identity(payload)
-    event_store.record_event("matched_account_comparisons", {"comparison_id": identity,
-        "payload": json.dumps(payload, sort_keys=True, allow_nan=False)})
+    with event_store.transaction():
+        event_store.record_event("matched_account_comparisons", {"comparison_id": identity,
+            "payload": json.dumps(payload, sort_keys=True, allow_nan=False)})
     return {"comparison_id": identity, **payload}
 
 

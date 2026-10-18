@@ -52,13 +52,16 @@ def _rendered_records(text, log_format):
 
 @pytest.mark.postgres
 @pytest.mark.parametrize("log_format", ["human", "json"])
-def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monkeypatch, log_format):
+@pytest.mark.parametrize("buffered", [False, True])
+def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monkeypatch, log_format, buffered):
     """Actual fills match independent price/fee arithmetic across edits and fresh trials."""
     dsn = make_conninfo(**postgres_settings)
     path = tmp_path / "receipt.json"
     process = subprocess.run([sys.executable, "examples/python_research_journey.py", "--output", str(path),
-        "--log-format", log_format], env={**os.environ, "TRADER_RESEARCH_DSN": dsn},
-        capture_output=True, text=True, timeout=240, check=True, cwd=Path(__file__).resolve().parents[3])
+        "--log-format", log_format, *(["--buffered"] if buffered else [])], env={**os.environ, "TRADER_RESEARCH_DSN": dsn},
+        capture_output=True, text=True, timeout=240, check=False, cwd=Path(__file__).resolve().parents[3])
+    (tmp_path / "journey.stderr").write_text(process.stderr)
+    assert process.returncode == 0, "Journey failed; inspect retained journey.stderr"
     receipt = json.loads(path.read_text())
     stdout = json.loads(process.stdout)
     logs = _rendered_records(process.stderr, log_format)
@@ -78,6 +81,13 @@ def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monk
             progress = next(row for row in events if row["event"] == "backtest.progress")
             assert progress["fields"]["elapsed_seconds"] >= 0
             assert progress["fields"]["decision_ts"]
+            assert progress["fields"]["computed_cycles"] == progress["fields"]["processed"]
+            completion = run["result"]["completion"]
+            assert completion["run_id"] == run["run_id"]
+            assert completion["mode"] == ("ordered" if buffered else "synchronous")
+            if buffered:
+                assert completion["required_sequence"] > completion["after_sequence"]
+                assert progress["fields"]["accepted_sequence"] >= progress["fields"]["committed_sequence"]
         results = {label: row["result"] for label, row in receipt["runs"].items()}
         for label, qty in (("base", 2), ("repeat", 2), ("risk_edit", 1)):
             result = results[label]
@@ -132,6 +142,9 @@ def test_python_authoring_executes_and_reopens(postgres_settings, tmp_path, monk
                         failed = run_backtest_specification(**arguments, run_id=receipt["schema"] + "_save_failure")
                     assert not failed.ok
                     assert failed.errors[0]["code"] == "backtest_run_persistence_failed"
+                    retry = run_backtest_specification(**arguments, run_id=receipt["schema"] + "_save_failure")
+                    assert not retry.ok
+                    assert retry.errors[0]["code"] == "backtest_specification_execution_ambiguous"
                 (tmp_path / "reuse-and-persistence-failure.jsonl").write_text(stream.getvalue())
                 evidence = [json.loads(line) for line in stream.getvalue().splitlines()]
                 names = [row["event"] for row in evidence]

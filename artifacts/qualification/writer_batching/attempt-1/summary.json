@@ -1,0 +1,91 @@
+{
+  "source_sha256": {
+    "src/trader/event_store/evidence/models.py": "650dde94b7db1cb63af7f2e7161d0a029b2dd9f3076ea8b1b1afac61a9175d3f",
+    "src/trader/event_store/evidence/policy.py": "a5139bc6e1ede1b1ebb17246dae4d3874fe56dafa1f2a8c81963e54bc807c800",
+    "src/trader/event_store/evidence/writer.py": "6d149a0b75729986faecd1866c9a712d827fafdb710c779873c6e8357a80b38b",
+    "src/trader/event_store/evidence/postgres.py": "638a99a7b4a49a57ed74afe062ab38956f2aa5aa2d9860aaa9eec410b214dc88",
+    "src/trader/event_store/evidence/__init__.py": "bb27ca42116391b6384727e81e9dff63e44589d6a04ab83d7f257540cb1f724b",
+    "src/trader/event_store/evidence/encoding.py": "77f392534a0dfe762a16a19d0e26a7099829d14032a74feae2918388dbdadf26",
+    "src/trader/config/core.py": "63363964b4fbd90a5f0f70e7ac7db0977dff53353013a119e69deadfa089bc08",
+    "tests/trader/event_store/writer_batch_campaign.py": "c7757e5d78287b82be865c6bcd06d59788842eca6b9b003495a41f289bf5f38c"
+  },
+  "baseline": "d9de235245adaad477b20f5b4b42afd4a5650ea3",
+  "pairs": 5,
+  "groups": 256,
+  "results": {
+    "8": {
+      "medians": {
+        "baseline": {
+          "drain_seconds": 0.8360924439621158,
+          "total_seconds": 0.9228181189973839,
+          "producer_seconds": 0.7174054110073484,
+          "final_drain_seconds": 0.20954696199623868,
+          "startup_seconds": 0.4776247340487316,
+          "commit_p50_seconds": 0.025831787002971396,
+          "commit_p95_seconds": 0.02995678101433441,
+          "admission_p50_seconds": 0.00028095548623241484,
+          "admission_p95_seconds": 0.026110497012268752,
+          "round_trips_per_1000_events": 1562.5
+        },
+        "candidate": {
+          "drain_seconds": 0.4065109780058265,
+          "total_seconds": 0.5538218109868467,
+          "producer_seconds": 0.45146987604675815,
+          "final_drain_seconds": 0.10489055200014263,
+          "startup_seconds": 0.4500140689779073,
+          "commit_p50_seconds": 0.012327604985330254,
+          "commit_p95_seconds": 0.016780061007011682,
+          "admission_p50_seconds": 0.0002854890190064907,
+          "admission_p95_seconds": 0.01265054102987051,
+          "round_trips_per_1000_events": 156.25
+        }
+      },
+      "gates": {
+        "round_trips": true,
+        "drain": true,
+        "total": true,
+        "admission_p95": true,
+        "commit_p95": true
+      },
+      "rows_sha256": "ec0358dcef283a9ff0b3736407a9dc3605e8e02fe8550630944c327116584f2e",
+      "ledger_sha256": "f17c07a80fa23dca102b859e58ce3f7e67562d97fdcf37f0ad7f02d31336e462"
+    },
+    "32": {
+      "medians": {
+        "baseline": {
+          "drain_seconds": 0.7679444060195237,
+          "total_seconds": 0.8213574339752086,
+          "producer_seconds": 0.6859247999964282,
+          "final_drain_seconds": 0.13543178397230804,
+          "startup_seconds": 0.48264867399120703,
+          "commit_p50_seconds": 0.0958802129898686,
+          "commit_p95_seconds": 0.10490121098700911,
+          "admission_p50_seconds": 0.00027578650042414665,
+          "admission_p95_seconds": 0.0007799260201863945,
+          "round_trips_per_1000_events": 1328.125
+        },
+        "candidate": {
+          "drain_seconds": 0.4150970950140618,
+          "total_seconds": 0.5542774649802595,
+          "producer_seconds": 0.3467958059627563,
+          "final_drain_seconds": 0.15463132300646976,
+          "startup_seconds": 0.47596187301678583,
+          "commit_p50_seconds": 0.03898055697209202,
+          "commit_p95_seconds": 0.1312844179919921,
+          "admission_p50_seconds": 0.00028027701773680747,
+          "admission_p95_seconds": 0.000732471002265811,
+          "round_trips_per_1000_events": 39.0625
+        }
+      },
+      "gates": {
+        "round_trips": true,
+        "drain": true,
+        "total": true,
+        "admission_p95": true,
+        "commit_p95": false
+      },
+      "rows_sha256": "ec0358dcef283a9ff0b3736407a9dc3605e8e02fe8550630944c327116584f2e",
+      "ledger_sha256": "f17c07a80fa23dca102b859e58ce3f7e67562d97fdcf37f0ad7f02d31336e462"
+    }
+  }
+}

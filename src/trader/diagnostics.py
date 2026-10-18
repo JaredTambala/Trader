@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 import re
 from time import monotonic
-from typing import Iterator, Mapping
+from typing import Callable, Iterator, Mapping
 
 from trader_logging import RuntimeLogger, Scalar, bind_context
 
@@ -26,7 +26,7 @@ class ReplayDiagnostics:
 
 
 _CURRENT: ContextVar[ReplayDiagnostics | None] = ContextVar("replay_diagnostics", default=None)
-_FIELDS = frozenset('''asset_class symbol symbol_count timeframe start end total processed decision_ts fill_ts target_ts
+_FIELDS = frozenset('''required_sequence phase computed_cycles pending_groups pending_bytes oldest_age_seconds writer_state writer_reason admission_wait_seconds barrier_wait_seconds drain_seconds persistence_state stream_id accepted_sequence committed_sequence asset_class symbol symbol_count timeframe start end total processed decision_ts fill_ts target_ts
     scope count reason_code status manager_position manager_id before_qty after_qty qty side raw_price fill_price
     fee_amount slippage_amount cash_balance position_count outcome orders_emitted orders_validated orders_rejected
     orders_submitted broker_responses no_trade_cycles suppressed_details elapsed_seconds fill_model latency_ms
@@ -106,7 +106,8 @@ def cycle_summary(*, run_id: str, cycle_id: str, emitted: int, validated: int,
          broker_responses=responses, reason_code="reason_unavailable" if emitted == 0 else "orders_proposed")
 
 
-def progress(processed: int, total: int, timestamp: datetime, *, final: bool = False) -> None:
+def progress(processed: int, total: int, timestamp: datetime, *, final: bool = False,
+             persistence: Callable[[], Mapping[str, Scalar]] | None = None, phase: str = "computing") -> None:
     """Emit at most one progress update per five seconds, plus an explicit final update."""
     state = _CURRENT.get()
     if state is None:
@@ -114,7 +115,11 @@ def progress(processed: int, total: int, timestamp: datetime, *, final: bool = F
     now = monotonic()
     if final or now - state.last_progress >= 5:
         state.last_progress = now
-        fact("backtest.progress", "Replay progress", processed=processed, total=total,
+        saved = dict(persistence()) if persistence is not None else {}
+        if phase == "committed":
+            saved["persistence_state"] = "committed"
+        fact("backtest.progress", "Replay progress", processed=processed, computed_cycles=processed, total=total,
+             phase=phase, **saved,
              decision_ts=timestamp.isoformat(), elapsed_seconds=now-state.started_at, no_trade_cycles=state.counts["no_trade_cycles"],
              suppressed_details=state.counts["suppressed_details"])
 
