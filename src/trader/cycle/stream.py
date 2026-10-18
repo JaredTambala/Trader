@@ -14,6 +14,7 @@ from ..market_data.availability import event_available_at
 from ..market_data import RecentBarReader
 from ..portfolio import Portfolio
 from ..risk import RiskManager
+from ..risk.history import RiskHistory
 from ..strategies import Strategy
 from .readiness import MarketDataEventFreshness, assess_market_data_event_freshness
 
@@ -37,6 +38,7 @@ class CycleStreamRuntime:
     config: Config
     risk_manager: RiskManager
     recent_bar_reader: RecentBarReader | None = None
+    risk_history: RiskHistory | None = None
 
 
 @dataclass

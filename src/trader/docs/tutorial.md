@@ -285,3 +285,10 @@ coverage of a fresh trial, which legitimately has fewer completed orders than th
 The host applies `OrderHistoryUpdate` values as lifecycle facts become known. Sequence numbers and cumulative fills
 prevent old updates from silently replacing current state. Worker code receives the detached view, never `owner`.
 This does not create a cash reservation or establish durability; those are separate execution responsibilities.
+
+In a normal backtest you do not drive this owner manually: override `history_requirements()` on your risk manager,
+read `context.history`, and let `BacktestRunner` apply the actual order/fill lifecycle. Supply `risk_history_limits`
+when the default capacity is unsuitable. A fresh trial may have fewer than N terminal orders; use the explicit
+coverage start to distinguish fresh-run history from missing required prehistory. Actual integration examples are
+verified by `tests/trader/backtest/test_risk_history_replay.py` and the real PostgreSQL counterpart
+`tests/trader/backtest/test_risk_history_postgres.py`. Cash admission and paper recovery remain separate work.

@@ -76,6 +76,8 @@ class OrderHistoryUpdate:
         qty: Current requested quantity.
         filled_qty: Cumulative confirmed filled quantity, never a delta.
         status: Canonical lifecycle state; error remains active/uncertain.
+        last_fill_id: Most recent fill identity for bounded host duplicate detection.
+        last_fill_qty: Quantity of that fill, distinct from cumulative filled_qty.
     """
 
     account_id: str
@@ -90,6 +92,8 @@ class OrderHistoryUpdate:
     qty: float
     filled_qty: float
     status: str
+    last_fill_id: str | None = None
+    last_fill_qty: float = 0.0
 
     def __post_init__(self) -> None:
         for value in (self.account_id, self.run_id, self.event_id, self.client_order_id, self.strategy_id, self.symbol):
@@ -99,10 +103,14 @@ class OrderHistoryUpdate:
             raise ValueError("Risk event sequence must be a positive integer")
         if self.side not in {"buy", "sell"} or self.status not in ACTIVE_STATUSES | TERMINAL_STATUSES:
             raise ValueError("Unknown risk order side/status")
-        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in (self.qty, self.filled_qty)):
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in (self.qty, self.filled_qty, self.last_fill_qty)):
             raise ValueError("Risk quantities must be finite numbers")
         if self.qty <= 0 or not 0 <= self.filled_qty <= self.qty:
             raise ValueError("Risk quantities require 0 <= filled_qty <= positive qty")
+        if self.last_fill_id is not None and (not isinstance(self.last_fill_id, str) or not self.last_fill_id):
+            raise ValueError("Last fill identity must be a nonempty string")
+        if not 0 <= self.last_fill_qty <= self.filled_qty:
+            raise ValueError("Last fill quantity must fit the cumulative fill")
         object.__setattr__(self, "occurred_at", utc(self.occurred_at))
 
 

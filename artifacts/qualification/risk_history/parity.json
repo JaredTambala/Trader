@@ -1,0 +1,82 @@
+{
+  "status": "passed",
+  "reference_commit": "0c6a86a",
+  "classification": "short development parity; not full-scale speedup qualification",
+  "workloads": {
+    "orders": {
+      "decisions": 200,
+      "economics_sha256": "affae87fdb08a72ab45597656e73b2d6e2ffb37e0177c7644371df8cfbfe1aaf",
+      "unchanged_evidence": "exact",
+      "managed_intent": "not applicable",
+      "verified_run_metadata_additions": [
+        {
+          "requirements": [
+            {
+              "count": 0,
+              "strategy_id": null,
+              "required_since": null,
+              "horizon_seconds": 0.0
+            }
+          ],
+          "active_capacity": 10000,
+          "terminal_capacity": 10000,
+          "max_horizon_seconds": 31536000.0
+        }
+      ],
+      "reference_history_reads": 20,
+      "candidate_history_reads": 0,
+      "reference_full_seconds": 2.1729446799727157,
+      "candidate_full_seconds": 2.0929098930209875
+    },
+    "universe": {
+      "decisions": 200,
+      "economics_sha256": "d8a4a4a4da9610958448698431afb3a62063a6f2ccae6c98c08f3cb739737c23",
+      "unchanged_evidence": "exact",
+      "managed_intent": "not applicable",
+      "verified_run_metadata_additions": [
+        {
+          "requirements": [
+            {
+              "count": 0,
+              "strategy_id": null,
+              "required_since": null,
+              "horizon_seconds": 0.0
+            }
+          ],
+          "active_capacity": 10000,
+          "terminal_capacity": 10000,
+          "max_horizon_seconds": 31536000.0
+        }
+      ],
+      "reference_history_reads": 40,
+      "candidate_history_reads": 0,
+      "reference_full_seconds": 2.354586280998774,
+      "candidate_full_seconds": 2.2730393349775113
+    },
+    "managed": {
+      "decisions": 200,
+      "economics_sha256": "1c29d0923dbde63e4e1525b41d0005da13782ecc05e305d1e41e87427e3dd616",
+      "unchanged_evidence": "exact",
+      "managed_intent": "exact source/parameters/environment/admission outputs; added history=null and derived case identity verified",
+      "verified_run_metadata_additions": [
+        {
+          "requirements": [
+            {
+              "count": 0,
+              "strategy_id": null,
+              "required_since": null,
+              "horizon_seconds": 0.0
+            }
+          ],
+          "active_capacity": 10000,
+          "terminal_capacity": 10000,
+          "max_horizon_seconds": 31536000.0
+        }
+      ],
+      "reference_history_reads": 1,
+      "candidate_history_reads": 0,
+      "reference_full_seconds": 16.768144881993067,
+      "candidate_full_seconds": 16.783964637026656
+    }
+  }
+}

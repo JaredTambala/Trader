@@ -30,6 +30,9 @@ from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
 from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
 from ..strategies import Strategy
 from ..risk import RiskManager
+from ..risk.history import HistoryLimits, RiskHistory
+from ..risk.history.serialization import requirement_payload
+from ..cycle.risk_history import RiskHistoryEventStore
 from ..strategy_metadata import resolve_strategy_info
 from ..market_data.queries.runtime import load_bar_window
 from .data import (
@@ -123,6 +126,7 @@ class BacktestRunner:
         terminal_position_policy: TerminalPositionPolicy | None = None,
         rebalance_execution_policy: str = "independent_legs",
         short_borrow_policy: ShortBorrowPolicy | None = None,
+        risk_history_limits: HistoryLimits = HistoryLimits(),
     ) -> None:
         """Configure a reproducible backtest run.
 
@@ -148,10 +152,12 @@ class BacktestRunner:
             terminal_position_policy: Explicit funded-capital and terminal exit convention.
             rebalance_execution_policy: Independent legs or complete research baskets.
             short_borrow_policy: Explicit conditional borrowing, collateral and fee assumptions.
+            risk_history_limits: Explicit bounded terminal/active risk-state capacity for this run.
 
         Raises:
             ValueError: If strategy or risk manager dependencies are missing.
         """
+        self._risk_history_limits = risk_history_limits
         self._spec = spec
         self._symbols = _normalize_backtest_symbols(symbols, config_symbols=config.market_data_symbols)
         self._asset_class = _resolve_backtest_asset_class(
@@ -466,12 +472,20 @@ class BacktestRunner:
              decision_clock=self._assumptions.data.decision_clock, performance_clock=self._assumptions.data.performance_clock)
         strategy = self._strategy
         risk_manager = self._risk_manager
+        history = RiskHistory(account_id=run_id, run_id=run_id, inception=self._spec.start,
+                              requirements=risk_manager.history_requirements(), limits=self._risk_history_limits)
+        lifecycle_store = RiskHistoryEventStore(self._event_store, history,
+                                               strategy_id=strategy_id, effective_at=self._spec.start)
+        history_metadata = {"terminal_capacity": self._risk_history_limits.terminal_capacity,
+                            "active_capacity": self._risk_history_limits.active_capacity,
+                            "max_horizon_seconds": self._risk_history_limits.max_horizon.total_seconds(),
+                            "requirements": [requirement_payload(item) for item in history.requirements]}
         broker = _build_backtest_broker(self._assumptions)
         pending_broker = None
         short_replay = None
         if self._execution_policy is not None:
             pending_broker = PendingRecordedOpenBroker(policy=self._execution_policy,
-                prices=RecordedOpenIndex(bars_by_symbol), fill_broker=broker, store=self._event_store,
+                prices=RecordedOpenIndex(bars_by_symbol), fill_broker=broker, store=lifecycle_store,
                 account_guard=(lambda state, at, prices: short_replay.admission_reason(state, at, prices))
                     if self._short_borrow_policy is not None else
                     ((lambda state, at, prices: self._cash_financing.validate_account(state)) if self._cash_financing else None),
@@ -503,7 +517,7 @@ class BacktestRunner:
             run_type="backtest",
             started_at=started_at,
             strategy_id=strategy_id,
-            config_snapshot=self._config_snapshot,
+            config_snapshot={**(self._config_snapshot or {}), "risk_history": history_metadata},
             mode=self._config.mode,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
@@ -612,6 +626,7 @@ class BacktestRunner:
         last_timestamp = self._spec.start
         try:
             for ts in sorted(timeline):
+                lifecycle_store.set_clock(ts)
                 last_timestamp = ts
                 stop = False
                 financed = False
@@ -643,6 +658,7 @@ class BacktestRunner:
                         run_id=run_id,
                         run_type="backtest",
                         recent_bar_reader=recent_bar_reader.at_cutoff(ts),
+                        risk_history=history,
                     )
                     count += 1
                     progress(count, effective_limit or total_runs, ts)
@@ -670,6 +686,7 @@ class BacktestRunner:
                             run_id=run_id,
                             run_type="backtest",
                             recent_bar_reader=recent_bar_reader.at_cutoff(ts),
+                            risk_history=history,
                         )
                         count += 1
                         progress(count, effective_limit or total_runs, ts)

@@ -514,3 +514,8 @@ decision time; do not fetch history from SQL or retain an unbounded private orde
 requirement cannot run with an ordinary empty `RiskContext`; supplied behavior cases must include a matching history
 view. See the [core history example](../../trader/docs/tutorial.md#declare-bounded-risk-history). Re-capture the runtime
 environment and readmit bundled code after updating Trader.
+
+Standard risk admission smoke checks now supply a fresh-run history with the manager's declarations. Representative
+behavior cases still need explicit matching history when the manager requires it. During replay, `BacktestRunner`
+updates the real history and the managed adapter sends only the manager's declared terminal subset plus active orders.
+The isolated admission path is verified by `tests/trader_research/experiments/test_managed_risk_history_linux.py`.

@@ -44,9 +44,26 @@ class RiskHistory:
         return self._sequence
 
     @property
+    def decision_time(self) -> datetime:
+        """Return the latest host domain clock, never an order-supplied timestamp."""
+        return self._clock
+
+    @property
     def retained_count(self) -> int:
         """Return total active and terminal records, excluding any durable database."""
         return len(self._active) + len(self._terminal)
+
+    def latest(self, client_order_id: str) -> OrderHistoryUpdate | None:
+        """Return a retained immutable latest record for a host lifecycle adapter."""
+        return self._active.get(client_order_id) or self._terminal.get(client_order_id)
+
+    def checkpoint(self) -> tuple:
+        """Capture constant-cost host state for a surrounding synchronous transaction."""
+        return (self._active, self._terminal, self._clock, self._sequence)
+
+    def restore(self, checkpoint: tuple) -> None:
+        """Restore a checkpoint after the owning synchronous transaction rolls back."""
+        self._active, self._terminal, self._clock, self._sequence = checkpoint
 
     def apply(self, update: OrderHistoryUpdate) -> bool:
         """Apply one cumulative lifecycle state, or refuse it without mutating state.
@@ -72,6 +89,9 @@ class RiskHistory:
                 raise RiskHistoryError("Cumulative risk fills cannot decrease")
             if previous.status in TERMINAL_STATUSES and update.status != previous.status:
                 raise RiskHistoryError("Terminal order cannot be reopened without reconciliation")
+            ranks = {"created": 0, "validated": 1, "submitted": 2, "accepted": 3, "partially_filled": 4}
+            if previous.status in ranks and update.status in ranks and ranks[update.status] < ranks[previous.status]:
+                raise RiskHistoryError("Risk lifecycle status cannot regress")
         active = self._active.copy()
         terminal = self._terminal.copy()
         active.pop(update.client_order_id, None)

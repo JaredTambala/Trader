@@ -365,8 +365,12 @@ def _latest_order_event_ts(
     Postgres-style connections because timestamp ordering is used by both unit
     tests and production broker reconciliation.
     """
+    from .risk_history import RiskHistoryEventStore
+
     if not client_order_id:
         return None
+    if isinstance(event_store, RiskHistoryEventStore):
+        return event_store.latest_order_timestamp(client_order_id)
     events = getattr(event_store, "events", None)
     if isinstance(events, dict):
         latest: datetime | None = None

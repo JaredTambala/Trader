@@ -141,6 +141,26 @@ The backtest returns and logs a summary with portfolio context:
   portfolio state, and execution/data assumptions.
 - `variant`: Explicit strategy and parameter identity that may vary inside a matching review scope.
 
+## Run-local risk history
+
+`BacktestRunner` creates one bounded `RiskHistory` owner per run, with account identity equal to the run identity.
+Both decision scopes share it across symbols and cycles. Manager declarations determine terminal retention; all
+active/uncertain orders remain visible. Immediate execution and recorded-open execution update the same owner
+before subsequent risk checks. Partial fills accumulate confirmed quantity; terminal summaries retain that quantity.
+The lifecycle observer wraps optional evidence filters, so logging flags cannot remove risk facts. Synchronous
+basket/write failures restore history with the existing transaction boundary.
+
+Risk order-history construction performs no SQL reads. The previous cross-run SQL scan is no longer reachable from
+backtest risk evaluation; order lifecycle timestamp ordering also uses memory. Halt/control reads are unchanged and
+remain a separate optimization. History clocks use replay time, independent of audit timestamp offsets. Capacity or
+coverage errors propagate through the existing failed-cycle/run logging; no empty-history fallback is used.
+
+Pass `risk_history_limits=HistoryLimits(...)` to `BacktestRunner` to set explicit capacities. The limits and declared
+requirements are retained in `runs.config_snapshot.risk_history`. Every trial starts fresh from explicit inputs;
+existing rows never seed another trial, and this creates no resume/checkpoint feature. Callers driving several
+standalone `run_cycle(run_type="backtest", ...)` calls must supply the same `risk_history` owner themselves.
+See the [manager declaration example](tutorial.md#declare-bounded-risk-history).
+
 ## Risk evidence
 
 Each run publishes the ordered risk-manager composition with stable manager IDs, manager types, catalogue version,

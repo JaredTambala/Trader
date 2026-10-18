@@ -311,12 +311,12 @@ budgets. Core does not turn partial fills into a completed research result or au
 ## Proposed account snapshot and risk admission contract
 
 **Decision status: accepted by the Product Owner.** This section is the technical decision record for
-[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). It is not an implemented runtime API.
+[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). The full admission/reservation API is not yet implemented; bounded replay history is implemented below.
 The accepted target is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
 and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
-capital and outstanding commitments explicit. The in-memory history and admission implementations remain separate work items. Notion owns their delivery status.
+capital and outstanding commitments explicit. History and admission remain separate capabilities. Notion owns delivery status.
 
-### What the current code actually does
+### Characterization and delivered corrections
 
 Both batch market input and streaming input enter `cycle/stream_pipeline.py`. The validator calls
 `_evaluate_cycle_order_risk` separately for each order; it does not pass the complete strategy output to each manager.
@@ -327,13 +327,14 @@ Both batch market input and streaming input enter `cycle/stream_pipeline.py`. Th
 - `RiskContext` has no cash or buying-power field. Ordinary internal immediate fills can take 1,000 cash to -400
   after two 700 buys. Negative cash is supported accounting, including explicit financing research; it is not proof
   of a funded-account constraint. Existing complete-basket mandate checks are a separate, stronger path.
-- A frozen `RiskContext` does not copy/freeze its nested position/order containers. Host mutation can change what a
-  manager sees. Managed Python receives serialized copies, but has no account-version admission check.
+- `RiskContext` now copies position/price containers and deeply freezes nested order facts. Managed Python receives
+  immutable serialized history views. Account-version admission checks remain future work.
 - `OpenBuyOrderLimitRiskManager` retains a private symbol set without release on downstream rejection or terminal
   order completion. Its configured limit also does not make that set a multi-slot reservation ledger.
 - `MaxOrdersPerRunRiskManager` limits one evaluation, not the lifetime run. Singleton calls each get the full limit.
-- `_load_latest_order_events` loads latest rows across all runs, including terminal records, with no decision cutoff.
-  Its name and the `open_orders` field do not describe a bounded active-only view. Read errors return empty history.
+- Backtests now use run-local `RiskHistory`: `open_orders` contains active obligations and `history.terminal` contains
+  declared completed-order summaries. The unscoped SQL reader and its empty-on-error behavior remain only on the
+  paper path, pending its separate recovery work.
 - The validator records all returned approvals but enqueues only the first. Cardinality and identity validation must
   precede evidence publication; expanding or duplicating an order is not a supported manager transformation.
 
@@ -471,10 +472,15 @@ The view is detached and immutable, with decision time, inception, version and c
 `RiskContext` now also freezes nested order facts and copies position/price mappings. Its optional `history` field
 carries a typed view; `for_history(...)` selects only declared terminal requirements while retaining all active
 obligations. A declared requirement without a supplied view fails. Restart reconstructs a fresh owner; arbitrary
-historical queries after eviction are deliberately unsupported. The public library values do not themselves replace
-a runner's lifecycle integration or implement cash reservations.
+historical queries after eviction are deliberately unsupported. `BacktestRunner` owns one history per trial and
+updates it from actual lifecycle facts before dependent checks. This does not implement cash reservations.
 
 Managed Python risk factories declare requirements once at worker initialization. The host validates these plain
 values, selects the manager's bounded terminal subset before transport, and the worker reconstructs immutable core
 values. No SQL connection or history owner crosses the worker boundary. Changes to Trader source still require
 recapturing the Python environment and readmitting existing source bundles.
+
+Backtest lifecycle updates use the host replay clock, not order audit offsets. Submissions, cumulative partial fills,
+terminal fills, rejections and cancellations update the owner outside optional order/fill logging filters. Disabling
+evidence cannot change risk knowledge. The replay observer retains only the latest fill identity per retained order;
+it is not a broker replay/deduplication service. Failed synchronous transactions restore the prior history snapshot.

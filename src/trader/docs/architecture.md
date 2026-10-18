@@ -568,3 +568,9 @@ input containers. Research owns worker transport over these core values; core do
 History is working state, not a reservation ledger or durable checkpoint. Account admission, paper recovery and
 asynchronous evidence commitment remain separate boundaries described in the accepted
 [risk decision](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+
+`BacktestRunner` creates the run-local owner and passes it into both cycle scheduling scopes.
+`cycle.risk_history.RiskHistoryEventStore` observes order/fill facts outside the evidence filter and delegates existing
+store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
+Copy-on-write state checkpoints restore history on synchronous transaction failure, including nested basket writes.
+The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.

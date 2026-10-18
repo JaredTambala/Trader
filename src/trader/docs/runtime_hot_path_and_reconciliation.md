@@ -166,7 +166,7 @@ Candidate orders are enriched with runtime metadata and passed through `RiskPipe
 The pipeline receives `RiskContext`, which includes:
 
 - current positions
-- open local orders
+- active local orders (run-local memory in backtests; existing SQL projection in paper)
 - price lookup
 - run and cycle identifiers
 - decision timestamp
@@ -249,7 +249,7 @@ Risk runs after order enrichment and before broker submission.
 make consistent decisions:
 
 - positions
-- open orders
+- active orders and, in backtests, declared immutable terminal history
 - prices
 - run/cycle identity
 - decision timestamp
@@ -386,7 +386,8 @@ These are optimization candidates, not current correctness gaps.
 
 The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
 is accepted by the PO. It distinguishes correctness changes from the performance work; none of the following is
-implemented by documenting it. Current unscoped history reads and mutable nested risk context are characterized there.
+implemented by documenting it. The history/context portion is now delivered: backtests use bounded run-local state
+and immutable nested risk inputs. Paper recovery and full account admission remain separate.
 
 One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever
 cash, positions, active orders, reservations or economic account actions change. Capture detached strategy inputs at
@@ -424,8 +425,11 @@ insufficient retained history, active capacity exhaustion and stale control, wit
 the account/control versions used. Do not log entire history buffers or worker payloads. Current SQL read-failure logs
 must survive removal of the silent empty-history/not-halted fallback as explicit failed-state evidence.
 
-The in-memory history implementation, backtest integration and control refresh are separate deliverables. This decision
-does not promise restart/resume, asynchronous persistence, faster execution or a qualified paper refresh service.
+The in-memory history implementation and backtest integration are delivered. The replay risk phase no longer scans
+order history or reads SQL for lifecycle timestamp ordering. Halt/control reads remain unchanged until their separate
+refresh work. Existing cycle/order/risk logs and synchronous persistence remain in place. See
+[measured history scaling and parity](testing.md#risk-history-development-evidence) for bounded performance evidence.
+This does not implement restart/resume, asynchronous persistence, reservations or a qualified paper refresh service.
 
 ## Failure Modes
 

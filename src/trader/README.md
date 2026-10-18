@@ -108,4 +108,5 @@ Scalar signals use `Signal.evaluate(bars) -> SignalEvaluation` from `trader.sign
 `.observations` share one calculation; see the [maintained signal tutorial](../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
 
 Use `trader.risk.history` for [bounded host-owned risk history](docs/strategy_and_risk.md#bounded-risk-history-values),
-with explicit manager requirements, capacity failures and detached immutable views.
+with explicit manager requirements, capacity failures and detached immutable views. Backtests maintain it from the
+actual order/fill lifecycle, avoiding historical order scans as repeated E1–E8 trials accumulate in PostgreSQL.

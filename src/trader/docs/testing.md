@@ -275,7 +275,47 @@ observation and warmup/error behavior. Only elapsed metadata and expected runtim
 Terminal-history measurements at 0/10,000/100,000 rows retain identical row fingerprints; no history speedup is claimed.
 
 The signal phase is the demonstrated optimization. Timing differences in the unchanged order, managed and universe
-paths establish the regression gate, not additional causal speedup claims. Synchronous writes and repeated history
-reads still dominate substantial workloads: each large replay records 400,005 writes, 130,002 reads and 200,040,000
+paths establish the regression gate, not additional causal speedup claims. At this recorded first-tranche baseline, synchronous writes and repeated history
+reads dominated substantial workloads: each large replay records 400,005 writes, 130,002 reads and 200,040,000
 returned rows, including 10,000 risk-history queries. The initiative's later 25% full-run target remains future work.
 These synthetic engineering inputs qualify runtime changes; they do not establish scientific E1–E8 results.
+
+
+## Risk-history development evidence
+
+The bounded replay-history change has focused evidence in `artifacts/qualification/risk_history/`. This is a
+subsequent development check against `0c6a86a`, not a replacement for the frozen full-scale release campaign above.
+
+- Real PostgreSQL risk-context construction plus manager evaluation, with four active orders and eight retained
+  terminal summaries: p95 **207,821 ns at 10,000 rows; 206,792 ns at 100,000 rows** (ratio 0.9950, within 1.10).
+  ABBA blocks retain 5,000 raw samples per size. Both phases execute zero SQL. The unchanged historical SQL reader
+  alone has median 43.46 ms / 522.46 ms, respectively; this is a phase comparison, not full-run speedup.
+- Working records remain 12. Separately measured temporary Python allocation peaks are 7,754 / 7,604 bytes;
+  these are phase allocations, not whole-process RSS. `scaling.json` retains raw samples, block distributions and bounds.
+- Three 200-decision real PostgreSQL reference/candidate replays (orders, universe, managed Python) reopen with
+  exact economic digests and unchanged ordered event evidence. History queries fall from 20/40/1 to 0/0/0.
+  `parity.json` records the comparisons. One pair per workload is insufficient for a release speedup claim.
+- Two intentional metadata changes are checked separately: `runs.config_snapshot.risk_history`, and the managed
+  admission case's `history=null` field with its correctly derived case identity. Runtime-source identities also
+  change as declared by the original managed oracle. Researcher source, parameters, other environment facts,
+  admission outputs and all unchanged evidence remain exact; no economic timestamp or numeric tolerance is relaxed.
+- All eight E1–E8 profile economic digests match the retained first-tranche oracle (`equity-parity.json`). Actual
+  PostgreSQL fresh-process recovery/replay also passed. These prove engineering mechanics, not fitted alpha models.
+
+Verification commands for this tranche (from repository root, guarded `PG_TEST_*` profile for PostgreSQL):
+
+- `uv run pytest tests/trader/cycle tests/trader/backtest tests/trader_standard/risk tests/trader_research/experiments/test_managed_risk_history_linux.py tests/trader_research/experiments/test_managed_python_linux.py -m 'not postgres' -q --tb=short` — 316 passed.
+- `uv run pytest tests/trader_research/experiments/test_managed_risk_history_linux.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 22 passed.
+- `TRADER_RISK_HISTORY_EVIDENCE=artifacts/qualification/risk_history/scaling.json uv run pytest tests/trader/backtest/test_risk_history_postgres.py -q --tb=short` — 5 passed.
+- `TRADER_EQUITY_QUALIFICATION_OUTPUT=artifacts/qualification/risk_history/equity-candidate.json uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py -m postgres -q --tb=short` — 1 passed, 16 deselected; captures digests for exact comparison.
+- For each of `orders`, `universe`, `managed`, run `hot_path_campaign.py run --count 200 --workload WORKLOAD --output artifacts/qualification/risk_history/LABEL-WORKLOAD.json`, with the selected reference or candidate root first on `PYTHONPATH` and the same Python executable. Reference was an archive of `0c6a86a`; labels are `reference` and `candidate`. The actual command entry point is `tests/cross_package/qualification/hot_path_campaign.py`.
+- `uv run python tests/cross_package/qualification/risk_history_parity.py artifacts/qualification/risk_history` — passed; it reads only campaign-owned schemas, comparing the separately verified metadata changes above.
+- `uv run ruff check src/trader/backtest/core.py src/trader/cycle/{core,pipeline,recording,risk,risk_history,stream,stream_pipeline}.py src/trader/risk/history/{models,state}.py src/trader_research/experiments/implementations/runtime.py tests/trader/backtest/test_risk_history*.py tests/trader_research/experiments/test_managed_risk_history_linux.py tests/cross_package/qualification/risk_history_parity.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including the history tutorial doctest.
+
+Existing logs remain intact. New state/capacity failures propagate to the existing failed-cycle/run diagnostics.
+The accepted run-scope, immutable-input and host-clock corrections have separate tests; they are not described as
+unchanged behavior. SQL history remains on the paper path pending recovery work; halt reads remain until control
+snapshot work. No notebook or packaging changed. The whole-repository suite and full five-pair 100,000-decision
+campaign are intentionally deferred to release qualification; relevant runtime, real PostgreSQL, isolated-worker
+and documentation checks cover this tranche.

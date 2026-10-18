@@ -12,7 +12,13 @@ dependencies, and delivery progress. Use the repository
 [capability roadmap](../plans/research_capability_roadmap.md) only for its retained architecture, dependency,
 acceptance, and migration context.
 
-Last reviewed: 2026-10-16.
+Last reviewed: 2026-10-18.
+
+Backtests now maintain bounded run-local order history for trusted and isolated custom Python risk managers.
+Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
+prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
+[history evidence](../src/trader/docs/testing.md#risk-history-development-evidence). This is a runtime foundation,
+not completion of the programme models, paper recovery, cash reservations or asynchronous persistence.
 
 ## Equity programme qualification boundary
 

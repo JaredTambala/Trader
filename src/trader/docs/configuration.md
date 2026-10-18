@@ -84,3 +84,7 @@ The owner rejects unsupported declarations at construction. A time-window requir
 during execution raises explicitly; it is never truncated. Terminal-only strategy filters never remove another
 strategy's active account obligations. `required_since` can demand coverage before inception, which must fail when
 that coverage is unavailable. These values configure the history owner, not an implicit YAML strategy loader.
+
+`BacktestRunner(..., risk_history_limits=HistoryLimits(...))` configures the run-owned history. Manager declarations
+and limits are persisted in `runs.config_snapshot.risk_history`; default terminal retention remains zero unless a
+manager requests it. Direct multi-cycle backtest drivers supply one shared `risk_history` to `run_cycle`.

@@ -414,13 +414,19 @@ def smoke_risk_manager(manager: RiskManager) -> tuple[Mapping[str, object], ...]
         "qty": 1.0,
         "order_type": "market",
     }
+    from trader.risk.history import RiskHistory
+
+    decision_ts = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    history = RiskHistory(account_id="implementation-validation", run_id="implementation-validation",
+                          inception=decision_ts, requirements=manager.history_requirements())
     context = RiskContext(
         positions={},
         open_orders=(),
         price_lookup={"SYNTH": 100.0},
         run_id="implementation-validation",
         cycle_id="fixture",
-        decision_ts=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        decision_ts=decision_ts,
+        history=history.view(decision_ts=decision_ts),
     )
     approved, rejected = manager.evaluate([order], context)
     return tuple(dict(item) for item in (*approved, *rejected))

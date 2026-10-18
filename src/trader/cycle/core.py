@@ -20,11 +20,13 @@ from ..event_store import EventStore, build_event_store
 from ..market_data import MarketDataSource, RecentBarReader
 from ..portfolio import Portfolio
 from ..strategies import Strategy
+from ..risk.history import RiskHistory
 from ..risk import RiskManager, RiskPipeline, build_risk_composition
 from ..strategy_metadata import resolve_strategy_id, resolve_strategy_type
 from . import state as cycle_state
 from .adapters import _apply_event_filters, _build_broker
 from .cli import main
+from .risk_history import RiskHistoryEventStore
 from .lifecycle import (
     CycleExecutionPlan,
     CycleIdentity,
@@ -147,6 +149,7 @@ def _execute_cycle_workflow(
     portfolio: Portfolio | None,
     ingest_market_data: bool,
     recent_bar_reader: RecentBarReader | None,
+    risk_history: RiskHistory | None = None,
 ) -> CycleWorkflowResult:
     """Run the side-effecting cycle workflow after setup is complete."""
     event_store.record_cycle_start(
@@ -209,6 +212,7 @@ def _execute_cycle_workflow(
         market_data_source=market_data_source,
         ingest_market_data=ingest_market_data,
         recent_bar_reader=recent_bar_reader,
+        risk_history=risk_history,
     )
     processed_orders = market_data_result.processed_orders
     market_data_events = market_data_result.market_data_events
@@ -267,6 +271,7 @@ def run_cycle(
     run_id: str | None = None,
     run_type: str | None = None,
     recent_bar_reader: RecentBarReader | None = None,
+    risk_history: RiskHistory | None = None,
 ) -> CycleResult:
     """Execute a cycle and record run events.
 
@@ -284,6 +289,7 @@ def run_cycle(
         run_id: Optional run session identifier (backtest or trading).
         run_type: Optional run type override (backtest/trading).
         recent_bar_reader: Optional typed reader for replay strategy history.
+        risk_history: Run-owned backtest order state; a standalone cycle creates a fresh owner.
 
     Returns:
         CycleResult describing the run outcome.
@@ -329,6 +335,16 @@ def run_cycle(
     cycle_identity = runtime_setup.cycle_identity
     run_id = cycle_identity.run_id
     cycle_id = cycle_identity.cycle_id
+    if run_type == "backtest":
+        risk_history = risk_history or RiskHistory(
+            account_id=run_id, run_id=run_id, inception=decision_ts,
+            requirements=risk_manager.history_requirements(),
+        )
+        if risk_history.run_id != run_id:
+            raise ValueError("Replay cycle and risk history run identities differ")
+        event_store = RiskHistoryEventStore(event_store, risk_history, strategy_id=strategy_id, effective_at=decision_ts)
+    elif risk_history is not None:
+        raise ValueError("Paper risk recovery is not yet integrated; replay history cannot be supplied")
     with operational_logging(identities={'run_id': run_id, 'cycle_id': cycle_id}):
         owns_run_session = cycle_identity.owns_run_session
         owns_event_store = runtime_setup.owns_event_store
@@ -373,6 +389,7 @@ def run_cycle(
                 portfolio=portfolio,
                 ingest_market_data=ingest_market_data,
                 recent_bar_reader=recent_bar_reader,
+                risk_history=risk_history,
             )
             run_session_outcome = workflow_result.run_session_outcome
         except Exception as exc:

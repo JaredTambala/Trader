@@ -4,7 +4,7 @@ Subject: Host-enforced terminal subset and immutable order facts in Python worke
 Level: Real Linux/Bubblewrap integration and closed-codec validation.
 Collaborators: Actual managed factory, core history owner and JSON codec.
 Guarantees: A worker receives only requested terminal history and cannot mutate facts.
-Non-goals: Backtest integration, paper authority, full admission or performance claims.
+Non-goals: Backtest integration, paper authority or performance claims.
 """
 
 from datetime import timedelta
@@ -18,6 +18,8 @@ from tests.trader_research.experiments.test_managed_python_linux import implemen
 from trader.risk import RiskContext
 from trader.risk.history import HistoryRequirement
 from trader_research.experiments.implementations import close_runtime_instance, instantiate_risk_manager
+from trader_research.experiments.implementations import validate_risk_manager_implementation
+from trader_research.foundation import InMemoryResearchArtifactStore
 from trader_research.experiments.implementations.isolation.codec import json_default, risk_context, risk_payload
 
 
@@ -75,3 +77,24 @@ def test_codec_roundtrip_validates_scope_clock_and_unknown_fields():
     payload["history"]["database"] = "not-authority"
     with pytest.raises(ValueError, match="fields"):
         risk_context(payload)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Requires actual Linux namespace worker")
+def test_history_declaring_custom_risk_can_pass_normal_admission():
+    """The normal smoke admits a declared-history manager against explicit fresh-run coverage."""
+    source = '''from trader.risk import RiskManager
+from trader.risk.history import HistoryRequirement
+class Risk(RiskManager):
+    def history_requirements(self):
+        return (HistoryRequirement(count=5),)
+    def validate(self, orders, context):
+        assert context.history.coverage_start == context.decision_ts
+        assert context.history.terminal == ()
+        return list(orders)
+def build_risk():
+    return Risk()
+'''
+    artifacts = InMemoryResearchArtifactStore()
+    impl = implementation(source, kind="risk_manager", store=artifacts)
+    report = validate_risk_manager_implementation(implementation_version_id=impl.implementation_version_id, artifact_store=artifacts)
+    assert report.ok, report.errors
