@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "check": "final_runtime",
+      "command": "uv run pytest tests/trader/event_store tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config -m 'not postgres' -q --tb=short -o addopts=''",
+      "result": "562 passed, 59 deselected, 1 warning in 103.68s (0:01:43)"
+    },
+    {
+      "check": "final_postgres",
+      "command": "source /tmp/trader-hotpath.env\nuv run pytest tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/event_store/test_postgres_event_store.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short -o addopts=''",
+      "result": "44 passed, 1 warning in 105.36s (0:01:45)"
+    },
+    {
+      "check": "final_docs",
+      "command": "uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q -o addopts=''",
+      "result": "45 passed, 1 warning in 32.78s"
+    },
+    {
+      "check": "architecture",
+      "command": "uv run pytest tests/cross_package/boundaries/test_repository_test_architecture.py -q -o addopts=''",
+      "result": "10 passed, 1 warning in 5.21s"
+    },
+    {
+      "check": "ruff",
+      "command": "uv run ruff check src/trader/event_store/evidence src/trader/event_store/postgres.py src/trader/config/core.py tests/trader/event_store/test_writer_batching.py tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_postgres_event_store_unit.py tests/trader/event_store/writer_batch_campaign.py",
+      "result": "All checks passed"
+    },
+    {
+      "check": "whitespace",
+      "command": "git diff --check",
+      "result": "passed"
+    },
+    {
+      "check": "pipeline_and_cursor_faults",
+      "command": "source /tmp/trader-hotpath.env\nuv run pytest tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/event_store/test_postgres_event_store_unit.py -q --tb=short",
+      "result": "20 passed"
+    },
+    {
+      "check": "initial_pipeline_faults",
+      "command": "source /tmp/trader-hotpath.env\nuv run pytest tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py -q --tb=short",
+      "result": "11 passed"
+    },
+    {
+      "check": "initial_batching",
+      "command": "source /tmp/trader-hotpath.env\nuv run pytest tests/trader/event_store/test_writer_batching.py tests/trader/event_store/test_writer_batching_postgres.py -q --tb=short",
+      "result": "18 passed before later PostgreSQL cases were added"
+    },
+    {
+      "check": "runtime_checkpoint",
+      "command": "uv run pytest tests/trader/event_store tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config -m 'not postgres' -q --tb=short",
+      "result": "562 passed before cursor reuse"
+    },
+    {
+      "check": "postgres_checkpoint",
+      "command": "source /tmp/trader-hotpath.env\nuv run pytest tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short",
+      "result": "34 passed before cursor reuse"
+    },
+    {
+      "check": "paired_campaign",
+      "command": "source /tmp/trader-hotpath.env\nPYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/event_store/writer_batch_campaign.py --baseline-root /tmp/trader-writer-baseline-d9de235 --output artifacts/qualification/writer_batching",
+      "result": "Initial campaign failed 32-group commit p95; retained in attempt-1. Cursor-allocation fix followed by complete final campaign: every frozen gate passed at both batch sizes; exact domain-row and ledger parity. No concurrent validation jobs."
+    },
+    {
+      "check": "retained_diagnostic_style",
+      "command": "uv run ruff format artifacts/qualification/writer_batching/diagnose_writer_gc.py\nuv run ruff check artifacts/qualification/writer_batching/diagnose_writer_gc.py",
+      "result": "Initial check reported four E701 single-line statement style errors; formatting only, final check passed. No production or benchmark measurement changes."
+    }
+  ],
+  "counts_overlap": true,
+  "intentional_skips": [
+    "Full repository and full PostgreSQL suite; relevant owning/runtime and actual PostgreSQL suites run",
+    "Full 100000-decision release qualification: storage development only, replay integration pending",
+    "External brokers: no broker changes",
+    "Notebook execution/wheel build: no notebook or packaging changes"
+  ]
+}

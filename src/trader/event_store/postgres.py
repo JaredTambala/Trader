@@ -120,6 +120,7 @@ class PostgresEventStore(EventStore):
             if statement_timeout_ms is not None:
                 self._connection.execute("SELECT set_config('statement_timeout', %s, false)", (str(statement_timeout_ms),))
             self._ensure_schema()
+            self._write_target = self._connection
         except Exception:
             connection = getattr(self, "_connection", None)
             if connection is not None:
@@ -163,7 +164,7 @@ class PostgresEventStore(EventStore):
             Exception: If Postgres rejects the generated insert.
         """
         plan = build_postgres_event_insert_plan(event_type, payload)
-        self._connection.execute(_event_insert_query(plan), list(plan.values))
+        self._write_target.execute(_event_insert_query(plan), list(plan.values))
 
     def record_run_session_start(
         self,
@@ -186,7 +187,7 @@ class PostgresEventStore(EventStore):
         also get a `trading_sessions` row keyed by the same run ID so operator
         status queries can distinguish live service state.
         """
-        self._connection.execute(
+        self._write_target.execute(
             RUN_SESSION_START_SQL,
             run_session_start_parameters(
                 run_id=run_id,
@@ -202,7 +203,7 @@ class PostgresEventStore(EventStore):
             ),
         )
         if run_type == "trading":
-            self._connection.execute(
+            self._write_target.execute(
                 TRADING_SESSION_START_SQL,
                 trading_session_start_parameters(
                     run_id=run_id,
@@ -241,7 +242,7 @@ class PostgresEventStore(EventStore):
         finish timestamps and errors to a start row created earlier by the same
         process or a buffered writer.
         """
-        self._connection.execute(
+        self._write_target.execute(
             RUN_SESSION_FINISH_SQL,
             run_session_finish_parameters(
                 run_id=run_id,
@@ -259,7 +260,7 @@ class PostgresEventStore(EventStore):
             ),
         )
         if run_type == "trading":
-            self._connection.execute(
+            self._write_target.execute(
                 TRADING_SESSION_FINISH_SQL,
                 trading_session_finish_parameters(
                     run_id=run_id,
@@ -292,7 +293,7 @@ class PostgresEventStore(EventStore):
         existing row means the cycle start was already recorded and should not be
         duplicated.
         """
-        self._connection.execute(
+        self._write_target.execute(
             CYCLE_START_SQL,
             cycle_start_parameters(
                 run_id=run_id,
@@ -322,7 +323,7 @@ class PostgresEventStore(EventStore):
         to fill in status, error text, and finish timestamp after the start row
         has already been inserted.
         """
-        self._connection.execute(
+        self._write_target.execute(
             CYCLE_FINISH_SQL,
             cycle_finish_parameters(
                 run_id=run_id,
@@ -354,7 +355,7 @@ class PostgresEventStore(EventStore):
         row is updated with the latest description, tags, timestamps, and JSON
         metadata instead of creating duplicate experiment groups.
         """
-        self._connection.execute(
+        self._write_target.execute(
             UPSERT_EXPERIMENT_SQL,
             upsert_experiment_parameters(
                 experiment_id=experiment_id,
@@ -395,7 +396,7 @@ class PostgresEventStore(EventStore):
         assumptions, provenance, data quality, and artifact location. Conflicts
         update the row so retried orchestration can repair incomplete metadata.
         """
-        self._connection.execute(
+        self._write_target.execute(
             EXPERIMENT_RUN_START_SQL,
             experiment_run_start_parameters(
                 experiment_run_id=experiment_run_id,
@@ -440,7 +441,7 @@ class PostgresEventStore(EventStore):
         provenance, data-quality payload, and error message. This gives research
         comparison queries a single row per `experiment_run_id`.
         """
-        self._connection.execute(
+        self._write_target.execute(
             EXPERIMENT_RUN_FINISH_SQL,
             experiment_run_finish_parameters(
                 experiment_run_id=experiment_run_id,
@@ -481,6 +482,27 @@ class PostgresEventStore(EventStore):
     def close(self) -> None:
         """Close the Postgres connection owned by this event store instance after use."""
         self._connection.close()
+
+    @contextmanager
+    def pipeline_writes(self) -> Iterator[None]:
+        """Pipeline ordered writes using one cursor inside an existing transaction.
+
+        This worker-owned scope reduces per-statement cursor allocations. It
+        synchronizes statement results on exit; the enclosing transaction still
+        owns COMMIT and rollback. Read helpers retain their independent cursors.
+
+        Raises:
+            RuntimeError: If the scope is nested or has no explicit transaction.
+        """
+        if self._write_target is not self._connection or self._connection.info.transaction_status != psycopg.pq.TransactionStatus.INTRANS:
+            raise RuntimeError("Pipelined writes require one owner and an explicit transaction")
+        with self._connection.cursor() as cursor:
+            self._write_target = cursor
+            try:
+                with self._connection.pipeline():
+                    yield
+            finally:
+                self._write_target = self._connection
 
     @contextmanager
     def transaction(self) -> Iterator[None]:

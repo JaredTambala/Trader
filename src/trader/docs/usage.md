@@ -468,3 +468,10 @@ Storage integrations can now pass `limits=WriterLimits(...)`, inspect `store.hea
 never as permission to publish results. A timed-out close can leave the owning worker finishing an external call;
 do not close its connection from the caller. See [budgets](configuration.md#evidence-writer-budgets) and
 [the operator response](operations.md#evidence-writer-failure-response).
+
+
+The PostgreSQL writer pipelines statements automatically without changing group APIs or ordering. Optional
+`WriterLimits(batch_delay_seconds=0.002)` gathers arrivals for at most two milliseconds from the oldest admission;
+default zero adds no intentional delay. `flush`, `wait`, synchronous `transaction` and `close` bypass that window.
+A pipeline flush still does not certify persistence; keep using confirmed receipts. See
+[batching semantics and executable tests](event_store.md#postgresql-statement-batching).

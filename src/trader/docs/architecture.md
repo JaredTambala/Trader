@@ -602,6 +602,12 @@ identity, ownership and retry. `policy` validates resource/deadline values and e
 freezes bounded canonical payloads without a duplicate object tree. The existing
 buffered facade owns lifecycle translation and producer-local grouping, while its read-side store remains separate.
 The factory creates the write connection on the worker, which also closes it. Metadata writes share this sequence.
+The sink pipelines ordered statements inside the locked stream transaction. The store reuses one write cursor
+within that scope and restores the ordinary write target on every exit; read helpers retain independent cursors.
+Only outer COMMIT acknowledgment
+advances a receipt. The writer can optionally coalesce pending groups until an oldest-admission deadline, but
+capacity pressure, receipt requests and shutdown dispatch immediately. Transport synchronization never owns
+research completion authority.
 
 This replaces the old buffer's no-op transaction and caller-side flushing. It does not move account mutation,
 research completion or paper submission behind asynchronous admission yet. The worker retains connection ownership

@@ -479,3 +479,102 @@ calculation, enable asynchronous replay/account publication, alter notebooks or 
 25% speed target. Buffering remains off by default. New serialized configuration budgets are intentional metadata.
 Useful existing storage logs remain; safe health/wait/retry/drain observations and SQLSTATE enrich them. The next
 batching task must reduce database round trips and measure its own throughput gains before the replay cutover.
+
+## PostgreSQL batching qualification
+
+Frozen development protocol before changing the writer: compare clean `d9de235` with the candidate using
+`tests/trader/event_store/writer_batch_campaign.py`. Each sample uses 256 deterministic four-operation
+order/fill/position/account groups, batch limits of 8 and 32, one warmup and five alternating pairs per batch size.
+Direct sink drain includes actual commit acknowledgments and close; a separate producer run includes immutable
+admission, capacity waits and final close/drain. Both use the same queue/byte limits and zero optional coalescing delay.
+Setup is measured separately. Actual libpq trace counts `ReadyForQuery` synchronization boundaries in an **untimed**
+extra batch; these are protocol round-trip boundaries, not execute-call or TCP-packet counts. Fresh connections compare
+all domain row values in insertion order and canonical group digests, ignoring only generated stream IDs and ledger
+commit timestamps. Run timings without other validation jobs.
+
+Frozen gates at both batch sizes: at least 80% fewer round trips per 1,000 domain events, at least 20% lower median
+direct drain, no more than 5% regression in median producer-plus-final-drain time. Median sample admission p95 must
+be no greater than max(baseline p95 × 1.10, 25 ms); commit p95 no greater than max(baseline p95 × 1.10, 50 ms).
+The absolute floors avoid treating sub-millisecond host scheduling differences as latency failures. Sparse flush and
+shutdown must bypass optional coalescing delay; fault tests must preserve receipts and full transaction rollback.
+These are storage-development gates, not the full 100,000-decision research release qualification.
+
+
+### Measured storage outcome
+
+The final isolated five-pair campaign passes every frozen gate at both batch sizes. Values below are medians
+across the five measured samples; each sample's commit/admission p95 uses the frozen rank convention (with eight
+32-group commits, that sample's p95 is its maximum). Setup and the extra protocol trace are excluded from timed
+work; final drain and actual COMMIT acknowledgment are included.
+
+| Metric | Batch 8 baseline → candidate | Batch 32 baseline → candidate |
+| --- | --- | --- |
+| Protocol round trips / 1,000 domain events | 1562.5 → 156.25 (90.0% fewer) | 1328.125 → 39.0625 (97.1% fewer) |
+| Direct writer drain | 0.863544s → 0.397311s (54.0% lower) | 0.793818s → 0.315430s (60.3% lower) |
+| Producer plus final drain | 0.960512s → 0.475429s | 0.923739s → 0.413945s |
+| Commit p95 | 32.375ms → 15.769ms | 113.465ms → 44.500ms |
+| Admission p95 | 27.428ms → 12.252ms | 0.814ms → 0.721ms |
+
+Every measured baseline/candidate has identical durable domain rows, insertion order and canonical group digests.
+The independent reader checks committed prefixes and fill-to-order identity. Trigger/foreign-key tests additionally
+prove interleaved statement order, full rollback after a mid-pipeline error and exact duplicate/reconnect behavior.
+A held-COMMIT test proves pipeline synchronization cannot release a receipt or expose rows to another connection.
+Psycopg 3.3.2 / libpq 18.0 / PostgreSQL 16.11 ran with `synchronous_commit`, `fsync` and `full_page_writes` on;
+Python 3.12.9 ran on the 24-CPU WSL2 host with OMP/OpenBLAS/MKL thread counts fixed to one.
+
+The first campaign is retained, not discarded: its 32-group commit-p95 gate failed (131.284ms versus a 115.391ms
+budget). Profiling located the spike in cursor allocation; GC callbacks recorded a 65.3ms full collection within a
+100.6ms direct commit. Reusing one write cursor inside the pipeline scope removed that collection in the retained
+diagnostic sample. The final campaign changes neither the workload nor the thresholds, does not disable or schedule
+GC outside the measurement, and retains all per-commit durations. This is measured storage improvement, not a claim
+that the full research journey is already asynchronous or meets the initiative's whole-run release target.
+
+Evidence lives under `artifacts/qualification/writer_batching/`: `summary.json`, raw paired JSON, actual untimed
+protocol traces, source hashes, `attempt-1/` with the failed campaign, and the cursor-allocation diagnostic/script.
+The preliminary baseline sample is also retained. No credentials or real trading data are present in these artifacts.
+
+Benchmark command (private environment file supplies the disposable database and fixed native-thread settings):
+
+```text
+source /tmp/trader-hotpath.env
+PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/event_store/writer_batch_campaign.py --baseline-root /tmp/trader-writer-baseline-d9de235 --output artifacts/qualification/writer_batching
+```
+
+The clean baseline directory was populated with `git archive d9de235`; both processes use their selected checkout
+through `PYTHONPATH`. The harness asserts the imported writer path. No other validation jobs ran during either
+campaign. Tests below ran separately from timing. Buffering remains opt-in; asynchronous account/replay integration
+and canonical result publication are still subsequent tasks. Full 100,000-decision release campaigns, the full
+repository/PostgreSQL suite, external broker tests, notebook execution and wheel builds were intentionally not run:
+this task changes the storage primitive, with no notebook, packaging, broker or strategy-model changes.
+
+### Batching verification commands
+
+Final regression: **562 passed / 59 deselected** in the non-PostgreSQL runtime suite; **44 passed** in real
+PostgreSQL/event-store/basket/E1–E8 checks; **45 passed** in documentation and executable examples; **10 passed**
+in test ownership/architecture. Ruff and whitespace checks passed. Counts overlap with earlier focused runs.
+Exact earlier checkpoints and intentional skips are retained in `artifacts/qualification/writer_batching/verification.json`.
+
+```text
+uv run pytest tests/trader/event_store tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config -m 'not postgres' -q --tb=short -o addopts=''
+```
+
+```text
+source /tmp/trader-hotpath.env
+uv run pytest tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/event_store/test_postgres_event_store.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short -o addopts=''
+```
+
+```text
+uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q -o addopts=''
+```
+
+```text
+uv run pytest tests/cross_package/boundaries/test_repository_test_architecture.py -q -o addopts=''
+```
+
+```text
+uv run ruff check src/trader/event_store/evidence src/trader/event_store/postgres.py src/trader/config/core.py tests/trader/event_store/test_writer_batching.py tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_postgres_event_store_unit.py tests/trader/event_store/writer_batch_campaign.py
+```
+
+```text
+git diff --check
+```

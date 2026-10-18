@@ -13,6 +13,7 @@ class WriterLimits:
         max_bytes: Total encoded payload capacity, including builder reservations.
         max_group_bytes: Reserved before a builder starts; oversized groups fail whole.
         max_batch_bytes: Maximum bytes in one unsplit worker batch.
+        batch_delay_seconds: Optional oldest-group coalescing window; barriers bypass it.
         max_age_seconds: Oldest uncommitted age that stops further admission.
         admission_timeout_seconds: Maximum continuous capacity wait.
         stall_timeout_seconds: Hard age for startup, a builder or uncommitted evidence.
@@ -22,6 +23,7 @@ class WriterLimits:
     max_bytes: int = 64 * 1024 * 1024
     max_group_bytes: int = 8 * 1024 * 1024
     max_batch_bytes: int = 8 * 1024 * 1024
+    batch_delay_seconds: float = 0.0
     max_age_seconds: float = 5.0
     admission_timeout_seconds: float = 30.0
     stall_timeout_seconds: float = 30.0
@@ -60,6 +62,11 @@ class WriterLimits:
                 raise ValueError(f"{name} must be finite and positive")
         if not self.max_group_bytes <= self.max_batch_bytes <= self.max_bytes:
             raise ValueError("Require max_group_bytes <= max_batch_bytes <= max_bytes")
+        delay = self.batch_delay_seconds
+        if isinstance(delay, bool) or not isinstance(delay, (int, float)) or not isfinite(delay) or delay < 0:
+            raise ValueError("batch_delay_seconds must be finite and nonnegative")
+        if delay >= self.max_age_seconds:
+            raise ValueError("batch_delay_seconds must be shorter than max_age_seconds")
         if self.max_age_seconds >= self.stall_timeout_seconds:
             raise ValueError("max_age_seconds must be shorter than stall_timeout_seconds")
 

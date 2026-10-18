@@ -1420,3 +1420,11 @@ verified, including real disconnect/rollback and process interruption. Five pair
 backpressure and final drain; [the ledger](../src/trader/docs/testing.md#bounded-writer-lifecycle-verification) distinguishes
 that evidence from full replay performance. Replay/result/paper integration remains pending; no full-run speedup,
 strategy resume or new paper-order guarantee is claimed.
+
+
+The ordered PostgreSQL sink now pipelines mixed evidence statements inside each real transaction, preserving
+statement order, exact-retry identities and outer COMMIT receipts. Optional gathering defaults to zero delay and
+is bypassed by capacity pressure, explicit receipts and shutdown. The
+[storage batching qualification](../src/trader/docs/testing.md#postgresql-batching-qualification) records its bounded
+performance and fault evidence. This remains a storage primitive: asynchronous replay/account/result and paper
+integration are still pending, so it does not establish a new end-to-end E1 research speedup.

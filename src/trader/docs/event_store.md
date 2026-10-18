@@ -631,3 +631,34 @@ emits `storage.queue.health` at INFO at most once per five seconds while work/bu
 at DEBUG on resumed admission, `storage.writer.retry` at WARNING, and `storage.drain.completed` at INFO after successful
 close. Failure uses the existing `storage.worker.failed` event. See [operator response](operations.md#evidence-writer-failure-response)
 and [measured verification](testing.md#bounded-writer-lifecycle-verification).
+
+
+### PostgreSQL statement batching
+
+The ordered PostgreSQL sink now sends each batch's existing event, lifecycle, experiment-metadata and ledger
+statements through a Psycopg pipeline **inside** its explicit transaction. The stream row is locked before emitting
+its work. Statement order, group order, conflict behavior and original SQL writers are retained; events are not
+regrouped by table. Exact duplicate groups, including duplicates within the same batch, still resolve through their
+ledger digest. A failed statement rolls back the entire transaction, including earlier groups in that batch.
+`PostgresEventStore.pipeline_writes()` reuses one write cursor for event, lifecycle and experiment statements
+within that worker-owned scope, reducing allocation/garbage-collection pressure. It requires an explicit transaction,
+rejects nesting and restores ordinary writes even after failure; read helpers retain independent cursors.
+
+Pipeline exit synchronizes statement results. The outer transaction must then acknowledge COMMIT before the sink
+returns and the writer advances its receipt. A pipeline flush alone is never a durability acknowledgment, and
+`synchronous_commit` is unchanged. Connection uncertainty still receives only the existing single exact-batch retry;
+permanent SQL errors remain terminal. Current verification uses Psycopg 3.3.2 with libpq 18 and PostgreSQL 16.
+Pipelining requires a capable Psycopg/libpq installation (libpq 14 or newer); startup checks that capability before
+opening the writer connection and fails explicitly if unavailable, without a hidden unbatched fallback.
+See the [driver pipeline contract](https://www.psycopg.org/psycopg3/docs/advanced/pipeline.html).
+
+`WriterLimits.batch_delay_seconds` adds an optional coalescing window, default **0.0**. Zero preserves immediate
+opportunistic dispatch. With a positive value, the deadline is anchored to the oldest pending group's admission;
+later arrivals cannot extend it. Reaching group/byte batch bounds, exhausting queue capacity, requesting a receipt,
+or sealing the writer for close bypasses this optional wait. Groups are still indivisible. This is a maximum
+intentional gathering delay, not a bound on SQL execution or commit time; the existing stall/drain policy applies.
+
+The [configuration reference](configuration.md#evidence-writer-budgets) describes the field; the
+[qualification ledger](testing.md#postgresql-batching-qualification) retains measured protocol, latency and exact-row
+parity evidence. This optimization changes only the qualified storage primitive. It does not yet cut over replay
+account state, final research/job publication or paper pre-submit intent.

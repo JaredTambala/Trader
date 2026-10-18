@@ -25,6 +25,9 @@ class PostgresGroupSink:
 
     def __init__(self, factory: Callable[[], PostgresEventStore], stream_id: str, owner_id: str):
         """Open the writer connection on the calling worker thread."""
+        if psycopg is None:
+            raise ImportError("psycopg is required for PostgreSQL evidence batching")
+        psycopg.capabilities.has_pipeline(check=True)
         self._factory, self._stream_id, self._owner_id = factory, stream_id, owner_id
         self._store = factory()
 
@@ -55,35 +58,38 @@ class PostgresGroupSink:
             ).fetchone()
             if owner != self._owner_id:
                 raise ValueError("Evidence stream already belongs to a different writer")
-            for group in groups:
-                if group.stream_id != self._stream_id:
-                    raise ValueError("Evidence stream identity mismatch")
-                if group.sequence <= committed:
-                    row = connection.execute(
-                        "SELECT digest FROM evidence_groups WHERE stream_id = %s AND sequence = %s",
-                        (group.stream_id, group.sequence),
-                    ).fetchone()
-                    if row is None or row[0] != group.digest:
-                        raise ValueError("Evidence group identity/content conflict")
-                    continue
-                if group.sequence != committed + 1:
-                    raise ValueError("Evidence group sequence gap")
-                for write in group.writes:
-                    payload = write.thaw()
-                    method = _METADATA_OPERATIONS.get(write.event_type)
-                    if method is not None:
-                        getattr(self._store, method)(**payload)
-                    else:
-                        write_buffered_event(self._store, plan_buffered_event_write(write.event_type, payload))
+            # Pipeline synchronization confirms statement results, not COMMIT.
+            # Keep it inside the real transaction so receipts still follow its exit.
+            with self._store.pipeline_writes():
+                for group in groups:
+                    if group.stream_id != self._stream_id:
+                        raise ValueError("Evidence stream identity mismatch")
+                    if group.sequence <= committed:
+                        row = connection.execute(
+                            "SELECT digest FROM evidence_groups WHERE stream_id = %s AND sequence = %s",
+                            (group.stream_id, group.sequence),
+                        ).fetchone()
+                        if row is None or row[0] != group.digest:
+                            raise ValueError("Evidence group identity/content conflict")
+                        continue
+                    if group.sequence != committed + 1:
+                        raise ValueError("Evidence group sequence gap")
+                    for write in group.writes:
+                        payload = write.thaw()
+                        method = _METADATA_OPERATIONS.get(write.event_type)
+                        if method is not None:
+                            getattr(self._store, method)(**payload)
+                        else:
+                            write_buffered_event(self._store, plan_buffered_event_write(write.event_type, payload))
+                    connection.execute(
+                        "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES (%s, %s, %s, %s)",
+                        (group.stream_id, group.sequence, group.digest, len(group.writes)),
+                    )
+                    committed = group.sequence
                 connection.execute(
-                    "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES (%s, %s, %s, %s)",
-                    (group.stream_id, group.sequence, group.digest, len(group.writes)),
+                    "UPDATE evidence_streams SET committed_sequence = %s WHERE stream_id = %s",
+                    (committed, self._stream_id),
                 )
-                committed = group.sequence
-            connection.execute(
-                "UPDATE evidence_streams SET committed_sequence = %s WHERE stream_id = %s",
-                (committed, self._stream_id),
-            )
 
     def close(self) -> None:
         """Close only on the owning worker, after it has stopped committing."""

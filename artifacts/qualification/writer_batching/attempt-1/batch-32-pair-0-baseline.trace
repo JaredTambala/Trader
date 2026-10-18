@@ -1,0 +1,1387 @@
+2026-10-18 21:05:48.143323	F	10	Query	 "BEGIN"
+2026-10-18 21:05:48.143940	B	10	CommandComplete	 "BEGIN"
+2026-10-18 21:05:48.143948	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.144061	F	105	Parse	 "" "INSERT INTO evidence_streams (stream_id, owner_id) VALUES ($1, $2) ON CONFLICT DO NOTHING" 2 0 0
+2026-10-18 21:05:48.144064	F	36	Bind	 "" "" 2 0 0 2 5 'trace' 5 'owner' 1 0
+2026-10-18 21:05:48.144066	F	6	Describe	 P ""
+2026-10-18 21:05:48.144067	F	9	Execute	 "" 0
+2026-10-18 21:05:48.144067	F	4	Sync
+2026-10-18 21:05:48.145132	B	4	ParseComplete
+2026-10-18 21:05:48.145144	B	4	BindComplete
+2026-10-18 21:05:48.145145	B	4	NoData
+2026-10-18 21:05:48.145149	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.145165	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.145355	F	101	Parse	 "" "SELECT owner_id, committed_sequence FROM evidence_streams WHERE stream_id = $1 FOR UPDATE" 1 0
+2026-10-18 21:05:48.145358	F	25	Bind	 "" "" 1 0 1 5 'trace' 1 0
+2026-10-18 21:05:48.145359	F	6	Describe	 P ""
+2026-10-18 21:05:48.145360	F	9	Execute	 "" 0
+2026-10-18 21:05:48.145361	F	4	Sync
+2026-10-18 21:05:48.145965	B	4	ParseComplete
+2026-10-18 21:05:48.145968	B	4	BindComplete
+2026-10-18 21:05:48.145971	B	70	RowDescription	 2 "owner_id" 546496 2 25 65535 -1 0 "committed_sequence" 546496 3 20 8 -1 0
+2026-10-18 21:05:48.145974	B	20	DataRow	 2 5 'owner' 1 '0'
+2026-10-18 21:05:48.145976	B	13	CommandComplete	 "SELECT 1"
+2026-10-18 21:05:48.145982	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.146316	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.146320	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-0' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-0' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.146323	F	6	Describe	 P ""
+2026-10-18 21:05:48.146323	F	9	Execute	 "" 0
+2026-10-18 21:05:48.146324	F	4	Sync
+2026-10-18 21:05:48.147209	B	4	ParseComplete
+2026-10-18 21:05:48.147215	B	4	BindComplete
+2026-10-18 21:05:48.147216	B	4	NoData
+2026-10-18 21:05:48.147217	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.147224	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.147485	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.147487	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-0' 12 'trace-fill-0' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.147490	F	6	Describe	 P ""
+2026-10-18 21:05:48.147491	F	9	Execute	 "" 0
+2026-10-18 21:05:48.147491	F	4	Sync
+2026-10-18 21:05:48.147996	B	4	ParseComplete
+2026-10-18 21:05:48.148000	B	4	BindComplete
+2026-10-18 21:05:48.148000	B	4	NoData
+2026-10-18 21:05:48.148002	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.148006	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.148176	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.148178	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-0' 3 'SPY' 1 0
+2026-10-18 21:05:48.148181	F	6	Describe	 P ""
+2026-10-18 21:05:48.148182	F	9	Execute	 "" 0
+2026-10-18 21:05:48.148182	F	4	Sync
+2026-10-18 21:05:48.148629	B	4	ParseComplete
+2026-10-18 21:05:48.148631	B	4	BindComplete
+2026-10-18 21:05:48.148632	B	4	NoData
+2026-10-18 21:05:48.148633	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.148636	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.148796	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.148799	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe8' 2 '\x00\x01' 5 'trace' 15 'trace-account-0' 1 0
+2026-10-18 21:05:48.148801	F	6	Describe	 P ""
+2026-10-18 21:05:48.148802	F	9	Execute	 "" 0
+2026-10-18 21:05:48.148803	F	4	Sync
+2026-10-18 21:05:48.149504	B	4	ParseComplete
+2026-10-18 21:05:48.149511	B	4	BindComplete
+2026-10-18 21:05:48.149511	B	4	NoData
+2026-10-18 21:05:48.149513	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.149522	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.149914	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.149918	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x01' 64 '672dde2f47776bb2985014ee8f0166c15ab3d5a663fa4788342bfa85168e593e' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.149921	F	6	Describe	 P ""
+2026-10-18 21:05:48.149922	F	9	Execute	 "" 0
+2026-10-18 21:05:48.149922	F	4	Sync
+2026-10-18 21:05:48.150863	B	4	ParseComplete
+2026-10-18 21:05:48.150866	B	4	BindComplete
+2026-10-18 21:05:48.150867	B	4	NoData
+2026-10-18 21:05:48.150868	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.150871	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.151051	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.151054	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-1' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-1' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.151057	F	6	Describe	 P ""
+2026-10-18 21:05:48.151058	F	9	Execute	 "" 0
+2026-10-18 21:05:48.151058	F	4	Sync
+2026-10-18 21:05:48.151486	B	4	ParseComplete
+2026-10-18 21:05:48.151489	B	4	BindComplete
+2026-10-18 21:05:48.151489	B	4	NoData
+2026-10-18 21:05:48.151490	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.151495	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.151674	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.151676	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-1' 12 'trace-fill-1' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.151679	F	6	Describe	 P ""
+2026-10-18 21:05:48.151679	F	9	Execute	 "" 0
+2026-10-18 21:05:48.151680	F	4	Sync
+2026-10-18 21:05:48.152020	B	4	ParseComplete
+2026-10-18 21:05:48.152023	B	4	BindComplete
+2026-10-18 21:05:48.152024	B	4	NoData
+2026-10-18 21:05:48.152025	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.152029	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.152211	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.152214	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-1' 3 'SPY' 1 0
+2026-10-18 21:05:48.152218	F	6	Describe	 P ""
+2026-10-18 21:05:48.152219	F	9	Execute	 "" 0
+2026-10-18 21:05:48.152219	F	4	Sync
+2026-10-18 21:05:48.152564	B	4	ParseComplete
+2026-10-18 21:05:48.152567	B	4	BindComplete
+2026-10-18 21:05:48.152568	B	4	NoData
+2026-10-18 21:05:48.152569	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.152573	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.152762	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.152765	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe7' 2 '\x00\x01' 5 'trace' 15 'trace-account-1' 1 0
+2026-10-18 21:05:48.152768	F	6	Describe	 P ""
+2026-10-18 21:05:48.152768	F	9	Execute	 "" 0
+2026-10-18 21:05:48.152769	F	4	Sync
+2026-10-18 21:05:48.153176	B	4	ParseComplete
+2026-10-18 21:05:48.153178	B	4	BindComplete
+2026-10-18 21:05:48.153178	B	4	NoData
+2026-10-18 21:05:48.153180	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.153184	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.153317	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.153320	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x02' 64 '72f84cf79141a2db846a1000253a9cc1bbacb77a14fee5db9a0ba5f6e4d82cdd' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.153322	F	6	Describe	 P ""
+2026-10-18 21:05:48.153323	F	9	Execute	 "" 0
+2026-10-18 21:05:48.153324	F	4	Sync
+2026-10-18 21:05:48.153854	B	4	ParseComplete
+2026-10-18 21:05:48.153857	B	4	BindComplete
+2026-10-18 21:05:48.153857	B	4	NoData
+2026-10-18 21:05:48.153858	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.153862	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.154017	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.154020	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-2' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-2' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.154023	F	6	Describe	 P ""
+2026-10-18 21:05:48.154023	F	9	Execute	 "" 0
+2026-10-18 21:05:48.154024	F	4	Sync
+2026-10-18 21:05:48.154337	B	4	ParseComplete
+2026-10-18 21:05:48.154340	B	4	BindComplete
+2026-10-18 21:05:48.154340	B	4	NoData
+2026-10-18 21:05:48.154341	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.154344	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.154519	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.154522	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-2' 12 'trace-fill-2' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.154524	F	6	Describe	 P ""
+2026-10-18 21:05:48.154525	F	9	Execute	 "" 0
+2026-10-18 21:05:48.154525	F	4	Sync
+2026-10-18 21:05:48.154865	B	4	ParseComplete
+2026-10-18 21:05:48.154871	B	4	BindComplete
+2026-10-18 21:05:48.154871	B	4	NoData
+2026-10-18 21:05:48.154873	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.154881	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.155135	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.155138	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-2' 3 'SPY' 1 0
+2026-10-18 21:05:48.155141	F	6	Describe	 P ""
+2026-10-18 21:05:48.155142	F	9	Execute	 "" 0
+2026-10-18 21:05:48.155142	F	4	Sync
+2026-10-18 21:05:48.155500	B	4	ParseComplete
+2026-10-18 21:05:48.155503	B	4	BindComplete
+2026-10-18 21:05:48.155503	B	4	NoData
+2026-10-18 21:05:48.155504	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.155508	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.155684	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.155687	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe6' 2 '\x00\x01' 5 'trace' 15 'trace-account-2' 1 0
+2026-10-18 21:05:48.155690	F	6	Describe	 P ""
+2026-10-18 21:05:48.155691	F	9	Execute	 "" 0
+2026-10-18 21:05:48.155691	F	4	Sync
+2026-10-18 21:05:48.156036	B	4	ParseComplete
+2026-10-18 21:05:48.156039	B	4	BindComplete
+2026-10-18 21:05:48.156040	B	4	NoData
+2026-10-18 21:05:48.156041	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.156045	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.156176	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.156179	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x03' 64 '59e9b80817a7aa8bd1e67df3b48fab88d2d4489e8eebda50e91d62ad2cb53e79' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.156181	F	6	Describe	 P ""
+2026-10-18 21:05:48.156181	F	9	Execute	 "" 0
+2026-10-18 21:05:48.156181	F	4	Sync
+2026-10-18 21:05:48.156591	B	4	ParseComplete
+2026-10-18 21:05:48.156594	B	4	BindComplete
+2026-10-18 21:05:48.156595	B	4	NoData
+2026-10-18 21:05:48.156596	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.156601	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.156821	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.156824	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-3' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-3' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.156828	F	6	Describe	 P ""
+2026-10-18 21:05:48.156828	F	9	Execute	 "" 0
+2026-10-18 21:05:48.156829	F	4	Sync
+2026-10-18 21:05:48.157151	B	4	ParseComplete
+2026-10-18 21:05:48.157153	B	4	BindComplete
+2026-10-18 21:05:48.157154	B	4	NoData
+2026-10-18 21:05:48.157155	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.157159	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.157318	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.157321	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-3' 12 'trace-fill-3' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.157325	F	6	Describe	 P ""
+2026-10-18 21:05:48.157326	F	9	Execute	 "" 0
+2026-10-18 21:05:48.157327	F	4	Sync
+2026-10-18 21:05:48.157740	B	4	ParseComplete
+2026-10-18 21:05:48.157743	B	4	BindComplete
+2026-10-18 21:05:48.157744	B	4	NoData
+2026-10-18 21:05:48.157745	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.157749	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.157995	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.157999	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-3' 3 'SPY' 1 0
+2026-10-18 21:05:48.158004	F	6	Describe	 P ""
+2026-10-18 21:05:48.158004	F	9	Execute	 "" 0
+2026-10-18 21:05:48.158005	F	4	Sync
+2026-10-18 21:05:48.158377	B	4	ParseComplete
+2026-10-18 21:05:48.158381	B	4	BindComplete
+2026-10-18 21:05:48.158381	B	4	NoData
+2026-10-18 21:05:48.158383	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.158388	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.158584	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.158587	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe5' 2 '\x00\x01' 5 'trace' 15 'trace-account-3' 1 0
+2026-10-18 21:05:48.158591	F	6	Describe	 P ""
+2026-10-18 21:05:48.158591	F	9	Execute	 "" 0
+2026-10-18 21:05:48.158592	F	4	Sync
+2026-10-18 21:05:48.158983	B	4	ParseComplete
+2026-10-18 21:05:48.158986	B	4	BindComplete
+2026-10-18 21:05:48.158986	B	4	NoData
+2026-10-18 21:05:48.158987	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.158991	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.159152	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.159154	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x04' 64 '6bffcb9007eb74ba9a19030cbd773a571475395e7bed3068db28a42b33b6278f' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.159157	F	6	Describe	 P ""
+2026-10-18 21:05:48.159158	F	9	Execute	 "" 0
+2026-10-18 21:05:48.159158	F	4	Sync
+2026-10-18 21:05:48.159608	B	4	ParseComplete
+2026-10-18 21:05:48.159610	B	4	BindComplete
+2026-10-18 21:05:48.159611	B	4	NoData
+2026-10-18 21:05:48.159612	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.159615	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.159741	F	154	Parse	 "" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.159743	F	95	Bind	 "" "" 5 0 1 0 0 0 5 13 'trace-order-4' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-4' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.159745	F	6	Describe	 P ""
+2026-10-18 21:05:48.159746	F	9	Execute	 "" 0
+2026-10-18 21:05:48.159746	F	4	Sync
+2026-10-18 21:05:48.160060	B	4	ParseComplete
+2026-10-18 21:05:48.160063	B	4	BindComplete
+2026-10-18 21:05:48.160064	B	4	NoData
+2026-10-18 21:05:48.160066	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.160072	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.160369	F	173	Parse	 "" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.160372	F	104	Bind	 "" "" 6 0 0 1 1 1 0 6 13 'trace-order-4' 12 'trace-fill-4' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.160376	F	6	Describe	 P ""
+2026-10-18 21:05:48.160377	F	9	Execute	 "" 0
+2026-10-18 21:05:48.160378	F	4	Sync
+2026-10-18 21:05:48.160717	B	4	ParseComplete
+2026-10-18 21:05:48.160720	B	4	BindComplete
+2026-10-18 21:05:48.160721	B	4	NoData
+2026-10-18 21:05:48.160722	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.160727	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.160934	F	163	Parse	 "" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.160937	F	97	Bind	 "" "" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-4' 3 'SPY' 1 0
+2026-10-18 21:05:48.160941	F	6	Describe	 P ""
+2026-10-18 21:05:48.160942	F	9	Execute	 "" 0
+2026-10-18 21:05:48.160942	F	4	Sync
+2026-10-18 21:05:48.161393	B	4	ParseComplete
+2026-10-18 21:05:48.161396	B	4	BindComplete
+2026-10-18 21:05:48.161397	B	4	NoData
+2026-10-18 21:05:48.161398	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.161402	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.161584	F	160	Parse	 "" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.161587	F	76	Bind	 "" "" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe4' 2 '\x00\x01' 5 'trace' 15 'trace-account-4' 1 0
+2026-10-18 21:05:48.161590	F	6	Describe	 P ""
+2026-10-18 21:05:48.161591	F	9	Execute	 "" 0
+2026-10-18 21:05:48.161592	F	4	Sync
+2026-10-18 21:05:48.161960	B	4	ParseComplete
+2026-10-18 21:05:48.161962	B	4	BindComplete
+2026-10-18 21:05:48.161963	B	4	NoData
+2026-10-18 21:05:48.161964	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.161968	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.162105	F	118	Parse	 "" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.162107	F	111	Bind	 "" "" 4 0 1 0 1 4 5 'trace' 2 '\x00\x05' 64 '6844e72901068c4b6af51e40b4e0c063ee9f0a8c774e2521d53b3befa991f396' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.162109	F	6	Describe	 P ""
+2026-10-18 21:05:48.162110	F	9	Execute	 "" 0
+2026-10-18 21:05:48.162111	F	4	Sync
+2026-10-18 21:05:48.162497	B	4	ParseComplete
+2026-10-18 21:05:48.162500	B	4	BindComplete
+2026-10-18 21:05:48.162501	B	4	NoData
+2026-10-18 21:05:48.162501	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.162505	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.162650	F	160	Parse	 "_pg3_0" "INSERT INTO "order_events" ("client_order_id", "created_at", "order_event_id", "run_id", "status") VALUES ($1, $2, $3, $4, $5)" 5 0 1184 0 0 0
+2026-10-18 21:05:48.162652	F	4	Sync
+2026-10-18 21:05:48.163113	B	4	ParseComplete
+2026-10-18 21:05:48.163126	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.163139	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-5' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-5' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.163142	F	6	Describe	 P ""
+2026-10-18 21:05:48.163142	F	9	Execute	 "" 0
+2026-10-18 21:05:48.163143	F	4	Sync
+2026-10-18 21:05:48.163450	B	4	BindComplete
+2026-10-18 21:05:48.163453	B	4	NoData
+2026-10-18 21:05:48.163454	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.163458	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.163626	F	179	Parse	 "_pg3_1" "INSERT INTO "fill_events" ("client_order_id", "fill_event_id", "fill_price", "fill_qty", "fill_ts", "run_id") VALUES ($1, $2, $3, $4, $5, $6)" 6 0 0 701 701 1184 0
+2026-10-18 21:05:48.163629	F	4	Sync
+2026-10-18 21:05:48.163954	B	4	ParseComplete
+2026-10-18 21:05:48.163960	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.163969	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-5' 12 'trace-fill-5' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.163972	F	6	Describe	 P ""
+2026-10-18 21:05:48.163973	F	9	Execute	 "" 0
+2026-10-18 21:05:48.163974	F	4	Sync
+2026-10-18 21:05:48.164281	B	4	BindComplete
+2026-10-18 21:05:48.164284	B	4	NoData
+2026-10-18 21:05:48.164286	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.164290	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.164437	F	169	Parse	 "_pg3_2" "INSERT INTO "position_snapshots" ("asof_ts", "avg_price", "qty", "run_id", "snapshot_id", "symbol") VALUES ($1, $2, $3, $4, $5, $6)" 6 1184 701 701 0 0 0
+2026-10-18 21:05:48.164439	F	4	Sync
+2026-10-18 21:05:48.164733	B	4	ParseComplete
+2026-10-18 21:05:48.164740	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.164747	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-5' 3 'SPY' 1 0
+2026-10-18 21:05:48.164751	F	6	Describe	 P ""
+2026-10-18 21:05:48.164752	F	9	Execute	 "" 0
+2026-10-18 21:05:48.164753	F	4	Sync
+2026-10-18 21:05:48.165141	B	4	BindComplete
+2026-10-18 21:05:48.165144	B	4	NoData
+2026-10-18 21:05:48.165145	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.165149	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.165293	F	166	Parse	 "_pg3_3" "INSERT INTO "portfolio_snapshots" ("asof_ts", "cash_balance", "position_count", "run_id", "snapshot_id") VALUES ($1, $2, $3, $4, $5)" 5 1184 21 21 0 0
+2026-10-18 21:05:48.165296	F	4	Sync
+2026-10-18 21:05:48.165598	B	4	ParseComplete
+2026-10-18 21:05:48.165607	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.165618	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe3' 2 '\x00\x01' 5 'trace' 15 'trace-account-5' 1 0
+2026-10-18 21:05:48.165620	F	6	Describe	 P ""
+2026-10-18 21:05:48.165621	F	9	Execute	 "" 0
+2026-10-18 21:05:48.165621	F	4	Sync
+2026-10-18 21:05:48.165927	B	4	BindComplete
+2026-10-18 21:05:48.165929	B	4	NoData
+2026-10-18 21:05:48.165930	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.165934	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.166121	F	124	Parse	 "_pg3_4" "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES ($1, $2, $3, $4)" 4 0 21 0 21
+2026-10-18 21:05:48.166124	F	4	Sync
+2026-10-18 21:05:48.166376	B	4	ParseComplete
+2026-10-18 21:05:48.166382	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.166389	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x06' 64 'ee1993abc6257c8205a71790686a48ebf8da90ceb0214d84154a566873a0b0f7' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.166391	F	6	Describe	 P ""
+2026-10-18 21:05:48.166392	F	9	Execute	 "" 0
+2026-10-18 21:05:48.166392	F	4	Sync
+2026-10-18 21:05:48.166773	B	4	BindComplete
+2026-10-18 21:05:48.166775	B	4	NoData
+2026-10-18 21:05:48.166776	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.166780	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.166965	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-6' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-6' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.166968	F	6	Describe	 P ""
+2026-10-18 21:05:48.166969	F	9	Execute	 "" 0
+2026-10-18 21:05:48.166969	F	4	Sync
+2026-10-18 21:05:48.167230	B	4	BindComplete
+2026-10-18 21:05:48.167233	B	4	NoData
+2026-10-18 21:05:48.167233	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.167237	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.167383	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-6' 12 'trace-fill-6' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.167386	F	6	Describe	 P ""
+2026-10-18 21:05:48.167387	F	9	Execute	 "" 0
+2026-10-18 21:05:48.167387	F	4	Sync
+2026-10-18 21:05:48.167719	B	4	BindComplete
+2026-10-18 21:05:48.167722	B	4	NoData
+2026-10-18 21:05:48.167723	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.167727	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.167878	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-6' 3 'SPY' 1 0
+2026-10-18 21:05:48.168081	F	6	Describe	 P ""
+2026-10-18 21:05:48.168082	F	9	Execute	 "" 0
+2026-10-18 21:05:48.168083	F	4	Sync
+2026-10-18 21:05:48.168379	B	4	BindComplete
+2026-10-18 21:05:48.168383	B	4	NoData
+2026-10-18 21:05:48.168385	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.168390	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.168581	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe2' 2 '\x00\x01' 5 'trace' 15 'trace-account-6' 1 0
+2026-10-18 21:05:48.168586	F	6	Describe	 P ""
+2026-10-18 21:05:48.168587	F	9	Execute	 "" 0
+2026-10-18 21:05:48.168588	F	4	Sync
+2026-10-18 21:05:48.168887	B	4	BindComplete
+2026-10-18 21:05:48.168889	B	4	NoData
+2026-10-18 21:05:48.168891	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.168895	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.169011	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x07' 64 '86816473c9042902ec8dec385e861080f7ed7ed7b98beb90a88745391045d567' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.169015	F	6	Describe	 P ""
+2026-10-18 21:05:48.169016	F	9	Execute	 "" 0
+2026-10-18 21:05:48.169017	F	4	Sync
+2026-10-18 21:05:48.169386	B	4	BindComplete
+2026-10-18 21:05:48.169389	B	4	NoData
+2026-10-18 21:05:48.169390	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.169394	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.169614	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-7' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-7' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.169617	F	6	Describe	 P ""
+2026-10-18 21:05:48.169618	F	9	Execute	 "" 0
+2026-10-18 21:05:48.169619	F	4	Sync
+2026-10-18 21:05:48.169939	B	4	BindComplete
+2026-10-18 21:05:48.169943	B	4	NoData
+2026-10-18 21:05:48.169944	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.169950	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.170158	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-7' 12 'trace-fill-7' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.170163	F	6	Describe	 P ""
+2026-10-18 21:05:48.170164	F	9	Execute	 "" 0
+2026-10-18 21:05:48.170164	F	4	Sync
+2026-10-18 21:05:48.170535	B	4	BindComplete
+2026-10-18 21:05:48.170537	B	4	NoData
+2026-10-18 21:05:48.170538	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.170541	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.170699	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-7' 3 'SPY' 1 0
+2026-10-18 21:05:48.170705	F	6	Describe	 P ""
+2026-10-18 21:05:48.170706	F	9	Execute	 "" 0
+2026-10-18 21:05:48.170706	F	4	Sync
+2026-10-18 21:05:48.171069	B	4	BindComplete
+2026-10-18 21:05:48.171071	B	4	NoData
+2026-10-18 21:05:48.171073	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.171076	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.171222	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe1' 2 '\x00\x01' 5 'trace' 15 'trace-account-7' 1 0
+2026-10-18 21:05:48.171226	F	6	Describe	 P ""
+2026-10-18 21:05:48.171227	F	9	Execute	 "" 0
+2026-10-18 21:05:48.171227	F	4	Sync
+2026-10-18 21:05:48.171606	B	4	BindComplete
+2026-10-18 21:05:48.171608	B	4	NoData
+2026-10-18 21:05:48.171609	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.171613	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.171729	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x08' 64 '53563694e8fd8e79f34b57e42febc4fd1264a56927209a8a2b518458258e70f3' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.171732	F	6	Describe	 P ""
+2026-10-18 21:05:48.171733	F	9	Execute	 "" 0
+2026-10-18 21:05:48.171734	F	4	Sync
+2026-10-18 21:05:48.172182	B	4	BindComplete
+2026-10-18 21:05:48.172185	B	4	NoData
+2026-10-18 21:05:48.172186	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.172190	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.172365	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-8' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-8' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.172369	F	6	Describe	 P ""
+2026-10-18 21:05:48.172370	F	9	Execute	 "" 0
+2026-10-18 21:05:48.172370	F	4	Sync
+2026-10-18 21:05:48.172798	B	4	BindComplete
+2026-10-18 21:05:48.172801	B	4	NoData
+2026-10-18 21:05:48.172802	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.172805	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.172966	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-8' 12 'trace-fill-8' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.172972	F	6	Describe	 P ""
+2026-10-18 21:05:48.172972	F	9	Execute	 "" 0
+2026-10-18 21:05:48.172973	F	4	Sync
+2026-10-18 21:05:48.173379	B	4	BindComplete
+2026-10-18 21:05:48.173387	B	4	NoData
+2026-10-18 21:05:48.173389	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.173401	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.173807	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-8' 3 'SPY' 1 0
+2026-10-18 21:05:48.173814	F	6	Describe	 P ""
+2026-10-18 21:05:48.173815	F	9	Execute	 "" 0
+2026-10-18 21:05:48.173815	F	4	Sync
+2026-10-18 21:05:48.174200	B	4	BindComplete
+2026-10-18 21:05:48.174203	B	4	NoData
+2026-10-18 21:05:48.174204	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.174209	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.174385	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xe0' 2 '\x00\x01' 5 'trace' 15 'trace-account-8' 1 0
+2026-10-18 21:05:48.174389	F	6	Describe	 P ""
+2026-10-18 21:05:48.174390	F	9	Execute	 "" 0
+2026-10-18 21:05:48.174391	F	4	Sync
+2026-10-18 21:05:48.174733	B	4	BindComplete
+2026-10-18 21:05:48.174736	B	4	NoData
+2026-10-18 21:05:48.174737	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.174742	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.174900	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x09' 64 'a533569e99fb499921b221fb5ea2118af3d8c9ed323e5873e83e679e6aa2c3f4' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.174904	F	6	Describe	 P ""
+2026-10-18 21:05:48.174905	F	9	Execute	 "" 0
+2026-10-18 21:05:48.174905	F	4	Sync
+2026-10-18 21:05:48.175317	B	4	BindComplete
+2026-10-18 21:05:48.175320	B	4	NoData
+2026-10-18 21:05:48.175321	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.175325	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.175485	F	101	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 13 'trace-order-9' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 19 'trace-order-event-9' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.175489	F	6	Describe	 P ""
+2026-10-18 21:05:48.175490	F	9	Execute	 "" 0
+2026-10-18 21:05:48.175490	F	4	Sync
+2026-10-18 21:05:48.175846	B	4	BindComplete
+2026-10-18 21:05:48.175851	B	4	NoData
+2026-10-18 21:05:48.175852	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.175857	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.176132	F	110	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 13 'trace-order-9' 12 'trace-fill-9' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.176137	F	6	Describe	 P ""
+2026-10-18 21:05:48.176138	F	9	Execute	 "" 0
+2026-10-18 21:05:48.176138	F	4	Sync
+2026-10-18 21:05:48.176501	B	4	BindComplete
+2026-10-18 21:05:48.176506	B	4	NoData
+2026-10-18 21:05:48.176507	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.176514	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.176753	F	103	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 15 'trace-account-9' 3 'SPY' 1 0
+2026-10-18 21:05:48.176760	F	6	Describe	 P ""
+2026-10-18 21:05:48.176760	F	9	Execute	 "" 0
+2026-10-18 21:05:48.176761	F	4	Sync
+2026-10-18 21:05:48.177096	B	4	BindComplete
+2026-10-18 21:05:48.177099	B	4	NoData
+2026-10-18 21:05:48.177100	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.177104	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.177272	F	82	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xdf' 2 '\x00\x01' 5 'trace' 15 'trace-account-9' 1 0
+2026-10-18 21:05:48.177276	F	6	Describe	 P ""
+2026-10-18 21:05:48.177277	F	9	Execute	 "" 0
+2026-10-18 21:05:48.177278	F	4	Sync
+2026-10-18 21:05:48.177690	B	4	BindComplete
+2026-10-18 21:05:48.177693	B	4	NoData
+2026-10-18 21:05:48.177694	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.177699	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.177836	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0a' 64 '2c62e94439f3b6ff1133b97d891dea5089e672180e05542f04fe9140a4cea987' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.177839	F	6	Describe	 P ""
+2026-10-18 21:05:48.177840	F	9	Execute	 "" 0
+2026-10-18 21:05:48.177840	F	4	Sync
+2026-10-18 21:05:48.178256	B	4	BindComplete
+2026-10-18 21:05:48.178259	B	4	NoData
+2026-10-18 21:05:48.178261	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.178264	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.178422	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-10' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-10' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.178425	F	6	Describe	 P ""
+2026-10-18 21:05:48.178426	F	9	Execute	 "" 0
+2026-10-18 21:05:48.178426	F	4	Sync
+2026-10-18 21:05:48.178815	B	4	BindComplete
+2026-10-18 21:05:48.178820	B	4	NoData
+2026-10-18 21:05:48.178821	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.178827	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.179113	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-10' 13 'trace-fill-10' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.179117	F	6	Describe	 P ""
+2026-10-18 21:05:48.179118	F	9	Execute	 "" 0
+2026-10-18 21:05:48.179119	F	4	Sync
+2026-10-18 21:05:48.179493	B	4	BindComplete
+2026-10-18 21:05:48.179496	B	4	NoData
+2026-10-18 21:05:48.179497	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.179501	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.179715	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-10' 3 'SPY' 1 0
+2026-10-18 21:05:48.179719	F	6	Describe	 P ""
+2026-10-18 21:05:48.179720	F	9	Execute	 "" 0
+2026-10-18 21:05:48.179720	F	4	Sync
+2026-10-18 21:05:48.180053	B	4	BindComplete
+2026-10-18 21:05:48.180056	B	4	NoData
+2026-10-18 21:05:48.180057	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.180061	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.180222	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xde' 2 '\x00\x01' 5 'trace' 16 'trace-account-10' 1 0
+2026-10-18 21:05:48.180226	F	6	Describe	 P ""
+2026-10-18 21:05:48.180226	F	9	Execute	 "" 0
+2026-10-18 21:05:48.180227	F	4	Sync
+2026-10-18 21:05:48.180555	B	4	BindComplete
+2026-10-18 21:05:48.180559	B	4	NoData
+2026-10-18 21:05:48.180560	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.180565	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.180707	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0b' 64 'a9ea0d28154bf52b677b0ad7515b8456b0efd19648deb5f02208432adf453fca' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.180711	F	6	Describe	 P ""
+2026-10-18 21:05:48.180712	F	9	Execute	 "" 0
+2026-10-18 21:05:48.180712	F	4	Sync
+2026-10-18 21:05:48.181468	B	4	BindComplete
+2026-10-18 21:05:48.181475	B	4	NoData
+2026-10-18 21:05:48.181477	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.181484	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.181733	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-11' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-11' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.181737	F	6	Describe	 P ""
+2026-10-18 21:05:48.181738	F	9	Execute	 "" 0
+2026-10-18 21:05:48.181739	F	4	Sync
+2026-10-18 21:05:48.182037	B	4	BindComplete
+2026-10-18 21:05:48.182040	B	4	NoData
+2026-10-18 21:05:48.182041	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.182046	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.182236	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-11' 13 'trace-fill-11' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.182241	F	6	Describe	 P ""
+2026-10-18 21:05:48.182242	F	9	Execute	 "" 0
+2026-10-18 21:05:48.182243	F	4	Sync
+2026-10-18 21:05:48.182557	B	4	BindComplete
+2026-10-18 21:05:48.182560	B	4	NoData
+2026-10-18 21:05:48.182561	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.182565	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.182717	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-11' 3 'SPY' 1 0
+2026-10-18 21:05:48.182720	F	6	Describe	 P ""
+2026-10-18 21:05:48.182721	F	9	Execute	 "" 0
+2026-10-18 21:05:48.182722	F	4	Sync
+2026-10-18 21:05:48.183003	B	4	BindComplete
+2026-10-18 21:05:48.183006	B	4	NoData
+2026-10-18 21:05:48.183007	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.183011	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.183231	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xdd' 2 '\x00\x01' 5 'trace' 16 'trace-account-11' 1 0
+2026-10-18 21:05:48.183235	F	6	Describe	 P ""
+2026-10-18 21:05:48.183236	F	9	Execute	 "" 0
+2026-10-18 21:05:48.183236	F	4	Sync
+2026-10-18 21:05:48.183545	B	4	BindComplete
+2026-10-18 21:05:48.183548	B	4	NoData
+2026-10-18 21:05:48.183549	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.183552	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.183656	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0c' 64 '761b588e59b7627924789db862b560bf82e67d71bb4374316a620eb574bf8700' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.183659	F	6	Describe	 P ""
+2026-10-18 21:05:48.183660	F	9	Execute	 "" 0
+2026-10-18 21:05:48.183660	F	4	Sync
+2026-10-18 21:05:48.184023	B	4	BindComplete
+2026-10-18 21:05:48.184026	B	4	NoData
+2026-10-18 21:05:48.184027	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.184030	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.184149	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-12' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-12' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.184152	F	6	Describe	 P ""
+2026-10-18 21:05:48.184153	F	9	Execute	 "" 0
+2026-10-18 21:05:48.184153	F	4	Sync
+2026-10-18 21:05:48.184428	B	4	BindComplete
+2026-10-18 21:05:48.184430	B	4	NoData
+2026-10-18 21:05:48.184431	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.184433	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.184551	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-12' 13 'trace-fill-12' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.184554	F	6	Describe	 P ""
+2026-10-18 21:05:48.184555	F	9	Execute	 "" 0
+2026-10-18 21:05:48.184555	F	4	Sync
+2026-10-18 21:05:48.184823	B	4	BindComplete
+2026-10-18 21:05:48.184826	B	4	NoData
+2026-10-18 21:05:48.184828	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.184832	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.184997	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-12' 3 'SPY' 1 0
+2026-10-18 21:05:48.185001	F	6	Describe	 P ""
+2026-10-18 21:05:48.185002	F	9	Execute	 "" 0
+2026-10-18 21:05:48.185002	F	4	Sync
+2026-10-18 21:05:48.185237	B	4	BindComplete
+2026-10-18 21:05:48.185239	B	4	NoData
+2026-10-18 21:05:48.185240	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.185243	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.185359	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xdc' 2 '\x00\x01' 5 'trace' 16 'trace-account-12' 1 0
+2026-10-18 21:05:48.185362	F	6	Describe	 P ""
+2026-10-18 21:05:48.185363	F	9	Execute	 "" 0
+2026-10-18 21:05:48.185363	F	4	Sync
+2026-10-18 21:05:48.185593	B	4	BindComplete
+2026-10-18 21:05:48.185595	B	4	NoData
+2026-10-18 21:05:48.185596	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.185600	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.185692	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0d' 64 'b18710e79fc6cc42a61de812e784d98488b0a1abe7b9549dee9c8083bdf17c97' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.185696	F	6	Describe	 P ""
+2026-10-18 21:05:48.185697	F	9	Execute	 "" 0
+2026-10-18 21:05:48.185698	F	4	Sync
+2026-10-18 21:05:48.186100	B	4	BindComplete
+2026-10-18 21:05:48.186103	B	4	NoData
+2026-10-18 21:05:48.186104	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.186109	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.186299	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-13' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-13' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.186303	F	6	Describe	 P ""
+2026-10-18 21:05:48.186304	F	9	Execute	 "" 0
+2026-10-18 21:05:48.186304	F	4	Sync
+2026-10-18 21:05:48.186651	B	4	BindComplete
+2026-10-18 21:05:48.186654	B	4	NoData
+2026-10-18 21:05:48.186655	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.186660	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.186839	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-13' 13 'trace-fill-13' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.186844	F	6	Describe	 P ""
+2026-10-18 21:05:48.186844	F	9	Execute	 "" 0
+2026-10-18 21:05:48.186845	F	4	Sync
+2026-10-18 21:05:48.187133	B	4	BindComplete
+2026-10-18 21:05:48.187137	B	4	NoData
+2026-10-18 21:05:48.187138	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.187143	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.187329	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-13' 3 'SPY' 1 0
+2026-10-18 21:05:48.187333	F	6	Describe	 P ""
+2026-10-18 21:05:48.187334	F	9	Execute	 "" 0
+2026-10-18 21:05:48.187334	F	4	Sync
+2026-10-18 21:05:48.187611	B	4	BindComplete
+2026-10-18 21:05:48.187613	B	4	NoData
+2026-10-18 21:05:48.187614	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.187618	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.187759	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xdb' 2 '\x00\x01' 5 'trace' 16 'trace-account-13' 1 0
+2026-10-18 21:05:48.187763	F	6	Describe	 P ""
+2026-10-18 21:05:48.187764	F	9	Execute	 "" 0
+2026-10-18 21:05:48.187764	F	4	Sync
+2026-10-18 21:05:48.188121	B	4	BindComplete
+2026-10-18 21:05:48.188124	B	4	NoData
+2026-10-18 21:05:48.188125	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.188129	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.188256	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0e' 64 'e873060ae9b3c16fcd7a8879ea53819877f91747de2aa4e1cc81a41484298a5a' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.188260	F	6	Describe	 P ""
+2026-10-18 21:05:48.188261	F	9	Execute	 "" 0
+2026-10-18 21:05:48.188262	F	4	Sync
+2026-10-18 21:05:48.188786	B	4	BindComplete
+2026-10-18 21:05:48.188789	B	4	NoData
+2026-10-18 21:05:48.188790	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.188794	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.188953	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-14' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-14' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.188957	F	6	Describe	 P ""
+2026-10-18 21:05:48.188958	F	9	Execute	 "" 0
+2026-10-18 21:05:48.188959	F	4	Sync
+2026-10-18 21:05:48.189291	B	4	BindComplete
+2026-10-18 21:05:48.189302	B	4	NoData
+2026-10-18 21:05:48.189304	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.189312	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.189650	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-14' 13 'trace-fill-14' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.189657	F	6	Describe	 P ""
+2026-10-18 21:05:48.189658	F	9	Execute	 "" 0
+2026-10-18 21:05:48.189659	F	4	Sync
+2026-10-18 21:05:48.190008	B	4	BindComplete
+2026-10-18 21:05:48.190011	B	4	NoData
+2026-10-18 21:05:48.190012	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.190016	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.190172	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-14' 3 'SPY' 1 0
+2026-10-18 21:05:48.190178	F	6	Describe	 P ""
+2026-10-18 21:05:48.190179	F	9	Execute	 "" 0
+2026-10-18 21:05:48.190179	F	4	Sync
+2026-10-18 21:05:48.190543	B	4	BindComplete
+2026-10-18 21:05:48.190546	B	4	NoData
+2026-10-18 21:05:48.190547	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.190551	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.190714	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xda' 2 '\x00\x01' 5 'trace' 16 'trace-account-14' 1 0
+2026-10-18 21:05:48.190719	F	6	Describe	 P ""
+2026-10-18 21:05:48.190719	F	9	Execute	 "" 0
+2026-10-18 21:05:48.190720	F	4	Sync
+2026-10-18 21:05:48.191020	B	4	BindComplete
+2026-10-18 21:05:48.191023	B	4	NoData
+2026-10-18 21:05:48.191024	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.191028	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.191138	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x0f' 64 'a8763bc492cb73ac268c725ff665be4c95c6bf8d2ca32d5454af7c274c8ca40a' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.191141	F	6	Describe	 P ""
+2026-10-18 21:05:48.191142	F	9	Execute	 "" 0
+2026-10-18 21:05:48.191143	F	4	Sync
+2026-10-18 21:05:48.191525	B	4	BindComplete
+2026-10-18 21:05:48.191528	B	4	NoData
+2026-10-18 21:05:48.191530	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.191535	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.191795	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-15' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-15' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.191800	F	6	Describe	 P ""
+2026-10-18 21:05:48.191801	F	9	Execute	 "" 0
+2026-10-18 21:05:48.191801	F	4	Sync
+2026-10-18 21:05:48.192272	B	4	BindComplete
+2026-10-18 21:05:48.192275	B	4	NoData
+2026-10-18 21:05:48.192276	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.192281	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.192506	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-15' 13 'trace-fill-15' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.192512	F	6	Describe	 P ""
+2026-10-18 21:05:48.192513	F	9	Execute	 "" 0
+2026-10-18 21:05:48.192513	F	4	Sync
+2026-10-18 21:05:48.192817	B	4	BindComplete
+2026-10-18 21:05:48.192819	B	4	NoData
+2026-10-18 21:05:48.192821	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.192824	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.192982	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-15' 3 'SPY' 1 0
+2026-10-18 21:05:48.192987	F	6	Describe	 P ""
+2026-10-18 21:05:48.192988	F	9	Execute	 "" 0
+2026-10-18 21:05:48.192988	F	4	Sync
+2026-10-18 21:05:48.193278	B	4	BindComplete
+2026-10-18 21:05:48.193281	B	4	NoData
+2026-10-18 21:05:48.193282	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.193285	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.193426	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd9' 2 '\x00\x01' 5 'trace' 16 'trace-account-15' 1 0
+2026-10-18 21:05:48.193430	F	6	Describe	 P ""
+2026-10-18 21:05:48.193430	F	9	Execute	 "" 0
+2026-10-18 21:05:48.193431	F	4	Sync
+2026-10-18 21:05:48.193755	B	4	BindComplete
+2026-10-18 21:05:48.193758	B	4	NoData
+2026-10-18 21:05:48.193759	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.193763	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.193871	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x10' 64 '82592e7da73cf55148b68bd3a8f117e0c3dcf60be0d88bc1591f38164da9384a' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.193874	F	6	Describe	 P ""
+2026-10-18 21:05:48.193875	F	9	Execute	 "" 0
+2026-10-18 21:05:48.193875	F	4	Sync
+2026-10-18 21:05:48.194278	B	4	BindComplete
+2026-10-18 21:05:48.194284	B	4	NoData
+2026-10-18 21:05:48.194286	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.194292	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.194488	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-16' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-16' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.194491	F	6	Describe	 P ""
+2026-10-18 21:05:48.194492	F	9	Execute	 "" 0
+2026-10-18 21:05:48.194493	F	4	Sync
+2026-10-18 21:05:48.194848	B	4	BindComplete
+2026-10-18 21:05:48.194851	B	4	NoData
+2026-10-18 21:05:48.194852	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.194856	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.195063	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-16' 13 'trace-fill-16' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.195069	F	6	Describe	 P ""
+2026-10-18 21:05:48.195069	F	9	Execute	 "" 0
+2026-10-18 21:05:48.195070	F	4	Sync
+2026-10-18 21:05:48.195401	B	4	BindComplete
+2026-10-18 21:05:48.195403	B	4	NoData
+2026-10-18 21:05:48.195405	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.195408	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.195560	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-16' 3 'SPY' 1 0
+2026-10-18 21:05:48.195566	F	6	Describe	 P ""
+2026-10-18 21:05:48.195567	F	9	Execute	 "" 0
+2026-10-18 21:05:48.195568	F	4	Sync
+2026-10-18 21:05:48.195867	B	4	BindComplete
+2026-10-18 21:05:48.195870	B	4	NoData
+2026-10-18 21:05:48.195871	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.195875	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.196007	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd8' 2 '\x00\x01' 5 'trace' 16 'trace-account-16' 1 0
+2026-10-18 21:05:48.196011	F	6	Describe	 P ""
+2026-10-18 21:05:48.196011	F	9	Execute	 "" 0
+2026-10-18 21:05:48.196012	F	4	Sync
+2026-10-18 21:05:48.196309	B	4	BindComplete
+2026-10-18 21:05:48.196313	B	4	NoData
+2026-10-18 21:05:48.196314	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.196320	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.196452	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x11' 64 '7178d18e4c72b679b750c63fb9f4d770ce940eb449cc9ee64657b6829791565c' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.196455	F	6	Describe	 P ""
+2026-10-18 21:05:48.196456	F	9	Execute	 "" 0
+2026-10-18 21:05:48.196456	F	4	Sync
+2026-10-18 21:05:48.196706	B	4	BindComplete
+2026-10-18 21:05:48.196709	B	4	NoData
+2026-10-18 21:05:48.196710	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.196714	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.196865	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-17' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-17' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.196869	F	6	Describe	 P ""
+2026-10-18 21:05:48.196870	F	9	Execute	 "" 0
+2026-10-18 21:05:48.196870	F	4	Sync
+2026-10-18 21:05:48.197300	B	4	BindComplete
+2026-10-18 21:05:48.197303	B	4	NoData
+2026-10-18 21:05:48.197304	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.197309	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.197462	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-17' 13 'trace-fill-17' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.197467	F	6	Describe	 P ""
+2026-10-18 21:05:48.197468	F	9	Execute	 "" 0
+2026-10-18 21:05:48.197469	F	4	Sync
+2026-10-18 21:05:48.197821	B	4	BindComplete
+2026-10-18 21:05:48.197825	B	4	NoData
+2026-10-18 21:05:48.197826	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.197831	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.198013	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-17' 3 'SPY' 1 0
+2026-10-18 21:05:48.198018	F	6	Describe	 P ""
+2026-10-18 21:05:48.198019	F	9	Execute	 "" 0
+2026-10-18 21:05:48.198020	F	4	Sync
+2026-10-18 21:05:48.198322	B	4	BindComplete
+2026-10-18 21:05:48.198325	B	4	NoData
+2026-10-18 21:05:48.198326	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.198329	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.198477	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd7' 2 '\x00\x01' 5 'trace' 16 'trace-account-17' 1 0
+2026-10-18 21:05:48.198481	F	6	Describe	 P ""
+2026-10-18 21:05:48.198482	F	9	Execute	 "" 0
+2026-10-18 21:05:48.198483	F	4	Sync
+2026-10-18 21:05:48.198817	B	4	BindComplete
+2026-10-18 21:05:48.198819	B	4	NoData
+2026-10-18 21:05:48.198820	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.198824	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.198932	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x12' 64 '4aa4fbfced2b9af3686807c3914907a561b1bf59e28c6ba01da997989251b6ba' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.198936	F	6	Describe	 P ""
+2026-10-18 21:05:48.198937	F	9	Execute	 "" 0
+2026-10-18 21:05:48.198937	F	4	Sync
+2026-10-18 21:05:48.199253	B	4	BindComplete
+2026-10-18 21:05:48.199256	B	4	NoData
+2026-10-18 21:05:48.199257	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.199261	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.199425	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-18' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-18' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.199430	F	6	Describe	 P ""
+2026-10-18 21:05:48.199431	F	9	Execute	 "" 0
+2026-10-18 21:05:48.199431	F	4	Sync
+2026-10-18 21:05:48.199826	B	4	BindComplete
+2026-10-18 21:05:48.199828	B	4	NoData
+2026-10-18 21:05:48.199829	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.199833	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.199964	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-18' 13 'trace-fill-18' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.199969	F	6	Describe	 P ""
+2026-10-18 21:05:48.199970	F	9	Execute	 "" 0
+2026-10-18 21:05:48.199971	F	4	Sync
+2026-10-18 21:05:48.200279	B	4	BindComplete
+2026-10-18 21:05:48.200283	B	4	NoData
+2026-10-18 21:05:48.200284	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.200290	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.200501	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-18' 3 'SPY' 1 0
+2026-10-18 21:05:48.200505	F	6	Describe	 P ""
+2026-10-18 21:05:48.200506	F	9	Execute	 "" 0
+2026-10-18 21:05:48.200506	F	4	Sync
+2026-10-18 21:05:48.200821	B	4	BindComplete
+2026-10-18 21:05:48.200824	B	4	NoData
+2026-10-18 21:05:48.200825	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.200829	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.201007	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd6' 2 '\x00\x01' 5 'trace' 16 'trace-account-18' 1 0
+2026-10-18 21:05:48.201012	F	6	Describe	 P ""
+2026-10-18 21:05:48.201013	F	9	Execute	 "" 0
+2026-10-18 21:05:48.201014	F	4	Sync
+2026-10-18 21:05:48.201405	B	4	BindComplete
+2026-10-18 21:05:48.201408	B	4	NoData
+2026-10-18 21:05:48.201409	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.201414	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.201760	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x13' 64 'd8f29ba9bee7737886f6e72c59bc50c71fe90ce8f4ca744ba3487106f107faeb' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.201765	F	6	Describe	 P ""
+2026-10-18 21:05:48.201767	F	9	Execute	 "" 0
+2026-10-18 21:05:48.201767	F	4	Sync
+2026-10-18 21:05:48.202177	B	4	BindComplete
+2026-10-18 21:05:48.202180	B	4	NoData
+2026-10-18 21:05:48.202181	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.202185	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.202355	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-19' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-19' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.202360	F	6	Describe	 P ""
+2026-10-18 21:05:48.202361	F	9	Execute	 "" 0
+2026-10-18 21:05:48.202361	F	4	Sync
+2026-10-18 21:05:48.202627	B	4	BindComplete
+2026-10-18 21:05:48.202630	B	4	NoData
+2026-10-18 21:05:48.202631	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.202635	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.202889	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-19' 13 'trace-fill-19' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.202894	F	6	Describe	 P ""
+2026-10-18 21:05:48.202895	F	9	Execute	 "" 0
+2026-10-18 21:05:48.202896	F	4	Sync
+2026-10-18 21:05:48.203266	B	4	BindComplete
+2026-10-18 21:05:48.203269	B	4	NoData
+2026-10-18 21:05:48.203271	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.203275	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.203424	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-19' 3 'SPY' 1 0
+2026-10-18 21:05:48.203428	F	6	Describe	 P ""
+2026-10-18 21:05:48.203429	F	9	Execute	 "" 0
+2026-10-18 21:05:48.203429	F	4	Sync
+2026-10-18 21:05:48.203672	B	4	BindComplete
+2026-10-18 21:05:48.203675	B	4	NoData
+2026-10-18 21:05:48.203676	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.203680	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.203825	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd5' 2 '\x00\x01' 5 'trace' 16 'trace-account-19' 1 0
+2026-10-18 21:05:48.203829	F	6	Describe	 P ""
+2026-10-18 21:05:48.203829	F	9	Execute	 "" 0
+2026-10-18 21:05:48.203830	F	4	Sync
+2026-10-18 21:05:48.204091	B	4	BindComplete
+2026-10-18 21:05:48.204093	B	4	NoData
+2026-10-18 21:05:48.204094	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.204097	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.204203	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x14' 64 '097743861c7f3cdd57b6ad10ac943bbe6a7e152f9380d133696f99161a900749' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.204207	F	6	Describe	 P ""
+2026-10-18 21:05:48.204208	F	9	Execute	 "" 0
+2026-10-18 21:05:48.204209	F	4	Sync
+2026-10-18 21:05:48.204673	B	4	BindComplete
+2026-10-18 21:05:48.204675	B	4	NoData
+2026-10-18 21:05:48.204676	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.204679	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.204800	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-20' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-20' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.204803	F	6	Describe	 P ""
+2026-10-18 21:05:48.204804	F	9	Execute	 "" 0
+2026-10-18 21:05:48.204804	F	4	Sync
+2026-10-18 21:05:48.205057	B	4	BindComplete
+2026-10-18 21:05:48.205060	B	4	NoData
+2026-10-18 21:05:48.205062	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.205066	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.205274	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-20' 13 'trace-fill-20' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.205279	F	6	Describe	 P ""
+2026-10-18 21:05:48.205280	F	9	Execute	 "" 0
+2026-10-18 21:05:48.205281	F	4	Sync
+2026-10-18 21:05:48.205615	B	4	BindComplete
+2026-10-18 21:05:48.205617	B	4	NoData
+2026-10-18 21:05:48.205618	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.205622	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.205745	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-20' 3 'SPY' 1 0
+2026-10-18 21:05:48.205749	F	6	Describe	 P ""
+2026-10-18 21:05:48.205749	F	9	Execute	 "" 0
+2026-10-18 21:05:48.205750	F	4	Sync
+2026-10-18 21:05:48.206041	B	4	BindComplete
+2026-10-18 21:05:48.206043	B	4	NoData
+2026-10-18 21:05:48.206045	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.206049	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.206238	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd4' 2 '\x00\x01' 5 'trace' 16 'trace-account-20' 1 0
+2026-10-18 21:05:48.206243	F	6	Describe	 P ""
+2026-10-18 21:05:48.206244	F	9	Execute	 "" 0
+2026-10-18 21:05:48.206245	F	4	Sync
+2026-10-18 21:05:48.206589	B	4	BindComplete
+2026-10-18 21:05:48.206592	B	4	NoData
+2026-10-18 21:05:48.206593	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.206597	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.206695	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x15' 64 'ca341f4c2746562e785ffb886f1e0571f078b1e2b440868b1bad5c325ebca366' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.206697	F	6	Describe	 P ""
+2026-10-18 21:05:48.206698	F	9	Execute	 "" 0
+2026-10-18 21:05:48.206699	F	4	Sync
+2026-10-18 21:05:48.206998	B	4	BindComplete
+2026-10-18 21:05:48.207002	B	4	NoData
+2026-10-18 21:05:48.207003	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.207007	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.207161	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-21' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-21' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.207165	F	6	Describe	 P ""
+2026-10-18 21:05:48.207165	F	9	Execute	 "" 0
+2026-10-18 21:05:48.207166	F	4	Sync
+2026-10-18 21:05:48.207508	B	4	BindComplete
+2026-10-18 21:05:48.207511	B	4	NoData
+2026-10-18 21:05:48.207512	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.207516	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.207680	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-21' 13 'trace-fill-21' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.207684	F	6	Describe	 P ""
+2026-10-18 21:05:48.207685	F	9	Execute	 "" 0
+2026-10-18 21:05:48.207686	F	4	Sync
+2026-10-18 21:05:48.207984	B	4	BindComplete
+2026-10-18 21:05:48.207987	B	4	NoData
+2026-10-18 21:05:48.207989	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.207993	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.208152	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-21' 3 'SPY' 1 0
+2026-10-18 21:05:48.208157	F	6	Describe	 P ""
+2026-10-18 21:05:48.208157	F	9	Execute	 "" 0
+2026-10-18 21:05:48.208158	F	4	Sync
+2026-10-18 21:05:48.208482	B	4	BindComplete
+2026-10-18 21:05:48.208486	B	4	NoData
+2026-10-18 21:05:48.208487	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.208497	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.208777	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd3' 2 '\x00\x01' 5 'trace' 16 'trace-account-21' 1 0
+2026-10-18 21:05:48.208780	F	6	Describe	 P ""
+2026-10-18 21:05:48.208781	F	9	Execute	 "" 0
+2026-10-18 21:05:48.208781	F	4	Sync
+2026-10-18 21:05:48.209123	B	4	BindComplete
+2026-10-18 21:05:48.209126	B	4	NoData
+2026-10-18 21:05:48.209127	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.209132	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.209317	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x16' 64 '36c6888cb3733ccef4c96553405119db40b34489fbda6e6d7b813142e88cc586' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.209321	F	6	Describe	 P ""
+2026-10-18 21:05:48.209322	F	9	Execute	 "" 0
+2026-10-18 21:05:48.209322	F	4	Sync
+2026-10-18 21:05:48.209709	B	4	BindComplete
+2026-10-18 21:05:48.209712	B	4	NoData
+2026-10-18 21:05:48.209713	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.209717	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.209869	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-22' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-22' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.209873	F	6	Describe	 P ""
+2026-10-18 21:05:48.209873	F	9	Execute	 "" 0
+2026-10-18 21:05:48.209873	F	4	Sync
+2026-10-18 21:05:48.210217	B	4	BindComplete
+2026-10-18 21:05:48.210220	B	4	NoData
+2026-10-18 21:05:48.210221	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.210224	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.210373	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-22' 13 'trace-fill-22' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.210377	F	6	Describe	 P ""
+2026-10-18 21:05:48.210378	F	9	Execute	 "" 0
+2026-10-18 21:05:48.210378	F	4	Sync
+2026-10-18 21:05:48.210794	B	4	BindComplete
+2026-10-18 21:05:48.210799	B	4	NoData
+2026-10-18 21:05:48.210800	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.210805	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.211053	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-22' 3 'SPY' 1 0
+2026-10-18 21:05:48.211059	F	6	Describe	 P ""
+2026-10-18 21:05:48.211060	F	9	Execute	 "" 0
+2026-10-18 21:05:48.211061	F	4	Sync
+2026-10-18 21:05:48.211515	B	4	BindComplete
+2026-10-18 21:05:48.211518	B	4	NoData
+2026-10-18 21:05:48.211519	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.211523	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.211676	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd2' 2 '\x00\x01' 5 'trace' 16 'trace-account-22' 1 0
+2026-10-18 21:05:48.211680	F	6	Describe	 P ""
+2026-10-18 21:05:48.211681	F	9	Execute	 "" 0
+2026-10-18 21:05:48.211681	F	4	Sync
+2026-10-18 21:05:48.212013	B	4	BindComplete
+2026-10-18 21:05:48.212017	B	4	NoData
+2026-10-18 21:05:48.212018	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.212023	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.212201	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x17' 64 'b3c58d7ab92fc31d16f580ccb7a8ee997fb74bf7de24b9102acfd9aa26a54fa2' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.212205	F	6	Describe	 P ""
+2026-10-18 21:05:48.212206	F	9	Execute	 "" 0
+2026-10-18 21:05:48.212206	F	4	Sync
+2026-10-18 21:05:48.212549	B	4	BindComplete
+2026-10-18 21:05:48.212552	B	4	NoData
+2026-10-18 21:05:48.212553	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.212557	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.212721	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-23' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-23' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.212724	F	6	Describe	 P ""
+2026-10-18 21:05:48.212725	F	9	Execute	 "" 0
+2026-10-18 21:05:48.212726	F	4	Sync
+2026-10-18 21:05:48.213099	B	4	BindComplete
+2026-10-18 21:05:48.213103	B	4	NoData
+2026-10-18 21:05:48.213105	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.213110	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.213320	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-23' 13 'trace-fill-23' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.213324	F	6	Describe	 P ""
+2026-10-18 21:05:48.213325	F	9	Execute	 "" 0
+2026-10-18 21:05:48.213326	F	4	Sync
+2026-10-18 21:05:48.213641	B	4	BindComplete
+2026-10-18 21:05:48.213644	B	4	NoData
+2026-10-18 21:05:48.213645	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.213650	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.213825	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-23' 3 'SPY' 1 0
+2026-10-18 21:05:48.213831	F	6	Describe	 P ""
+2026-10-18 21:05:48.213831	F	9	Execute	 "" 0
+2026-10-18 21:05:48.213832	F	4	Sync
+2026-10-18 21:05:48.214175	B	4	BindComplete
+2026-10-18 21:05:48.214178	B	4	NoData
+2026-10-18 21:05:48.214179	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.214183	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.214337	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd1' 2 '\x00\x01' 5 'trace' 16 'trace-account-23' 1 0
+2026-10-18 21:05:48.214341	F	6	Describe	 P ""
+2026-10-18 21:05:48.214342	F	9	Execute	 "" 0
+2026-10-18 21:05:48.214343	F	4	Sync
+2026-10-18 21:05:48.214649	B	4	BindComplete
+2026-10-18 21:05:48.214653	B	4	NoData
+2026-10-18 21:05:48.214654	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.214659	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.214793	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x18' 64 '5706810dbd5c0838699c702edc76420ee622e3f579fc2fcd5eac65eccfb72e89' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.214797	F	6	Describe	 P ""
+2026-10-18 21:05:48.214797	F	9	Execute	 "" 0
+2026-10-18 21:05:48.214798	F	4	Sync
+2026-10-18 21:05:48.215182	B	4	BindComplete
+2026-10-18 21:05:48.215185	B	4	NoData
+2026-10-18 21:05:48.215186	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.215190	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.215337	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-24' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-24' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.215340	F	6	Describe	 P ""
+2026-10-18 21:05:48.215341	F	9	Execute	 "" 0
+2026-10-18 21:05:48.215342	F	4	Sync
+2026-10-18 21:05:48.215636	B	4	BindComplete
+2026-10-18 21:05:48.215639	B	4	NoData
+2026-10-18 21:05:48.215640	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.215644	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.215820	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-24' 13 'trace-fill-24' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.215824	F	6	Describe	 P ""
+2026-10-18 21:05:48.215825	F	9	Execute	 "" 0
+2026-10-18 21:05:48.215826	F	4	Sync
+2026-10-18 21:05:48.216117	B	4	BindComplete
+2026-10-18 21:05:48.216120	B	4	NoData
+2026-10-18 21:05:48.216121	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.216125	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.216323	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-24' 3 'SPY' 1 0
+2026-10-18 21:05:48.216328	F	6	Describe	 P ""
+2026-10-18 21:05:48.216329	F	9	Execute	 "" 0
+2026-10-18 21:05:48.216329	F	4	Sync
+2026-10-18 21:05:48.216699	B	4	BindComplete
+2026-10-18 21:05:48.216702	B	4	NoData
+2026-10-18 21:05:48.216703	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.216729	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.216858	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xd0' 2 '\x00\x01' 5 'trace' 16 'trace-account-24' 1 0
+2026-10-18 21:05:48.216861	F	6	Describe	 P ""
+2026-10-18 21:05:48.216862	F	9	Execute	 "" 0
+2026-10-18 21:05:48.216862	F	4	Sync
+2026-10-18 21:05:48.217084	B	4	BindComplete
+2026-10-18 21:05:48.217086	B	4	NoData
+2026-10-18 21:05:48.217087	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.217090	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.217190	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x19' 64 '483661f4af5cb98a586687d0ed8c25a9f393ee158175c5bab06671665d5f5636' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.217193	F	6	Describe	 P ""
+2026-10-18 21:05:48.217193	F	9	Execute	 "" 0
+2026-10-18 21:05:48.217193	F	4	Sync
+2026-10-18 21:05:48.217482	B	4	BindComplete
+2026-10-18 21:05:48.217485	B	4	NoData
+2026-10-18 21:05:48.217486	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.217490	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.217640	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-25' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-25' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.217643	F	6	Describe	 P ""
+2026-10-18 21:05:48.217644	F	9	Execute	 "" 0
+2026-10-18 21:05:48.217645	F	4	Sync
+2026-10-18 21:05:48.217888	B	4	BindComplete
+2026-10-18 21:05:48.217890	B	4	NoData
+2026-10-18 21:05:48.217891	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.217895	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.218033	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-25' 13 'trace-fill-25' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.218037	F	6	Describe	 P ""
+2026-10-18 21:05:48.218038	F	9	Execute	 "" 0
+2026-10-18 21:05:48.218038	F	4	Sync
+2026-10-18 21:05:48.218247	B	4	BindComplete
+2026-10-18 21:05:48.218249	B	4	NoData
+2026-10-18 21:05:48.218250	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.218253	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.218381	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-25' 3 'SPY' 1 0
+2026-10-18 21:05:48.218384	F	6	Describe	 P ""
+2026-10-18 21:05:48.218385	F	9	Execute	 "" 0
+2026-10-18 21:05:48.218385	F	4	Sync
+2026-10-18 21:05:48.218612	B	4	BindComplete
+2026-10-18 21:05:48.218614	B	4	NoData
+2026-10-18 21:05:48.218615	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.218617	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.218738	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xcf' 2 '\x00\x01' 5 'trace' 16 'trace-account-25' 1 0
+2026-10-18 21:05:48.218741	F	6	Describe	 P ""
+2026-10-18 21:05:48.218742	F	9	Execute	 "" 0
+2026-10-18 21:05:48.218742	F	4	Sync
+2026-10-18 21:05:48.219073	B	4	BindComplete
+2026-10-18 21:05:48.219078	B	4	NoData
+2026-10-18 21:05:48.219080	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.219098	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.219278	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1a' 64 '7a696537a919de6463f71630f211669dbf703b753d3ab984a50f82fea0589aa1' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.219281	F	6	Describe	 P ""
+2026-10-18 21:05:48.219282	F	9	Execute	 "" 0
+2026-10-18 21:05:48.219283	F	4	Sync
+2026-10-18 21:05:48.219609	B	4	BindComplete
+2026-10-18 21:05:48.219613	B	4	NoData
+2026-10-18 21:05:48.219614	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.219618	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.219818	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-26' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-26' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.219823	F	6	Describe	 P ""
+2026-10-18 21:05:48.219824	F	9	Execute	 "" 0
+2026-10-18 21:05:48.219824	F	4	Sync
+2026-10-18 21:05:48.220105	B	4	BindComplete
+2026-10-18 21:05:48.220108	B	4	NoData
+2026-10-18 21:05:48.220109	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.220113	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.220258	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-26' 13 'trace-fill-26' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.220263	F	6	Describe	 P ""
+2026-10-18 21:05:48.220264	F	9	Execute	 "" 0
+2026-10-18 21:05:48.220264	F	4	Sync
+2026-10-18 21:05:48.220557	B	4	BindComplete
+2026-10-18 21:05:48.220561	B	4	NoData
+2026-10-18 21:05:48.220562	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.220567	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.220723	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-26' 3 'SPY' 1 0
+2026-10-18 21:05:48.220726	F	6	Describe	 P ""
+2026-10-18 21:05:48.220727	F	9	Execute	 "" 0
+2026-10-18 21:05:48.220727	F	4	Sync
+2026-10-18 21:05:48.220992	B	4	BindComplete
+2026-10-18 21:05:48.220995	B	4	NoData
+2026-10-18 21:05:48.220996	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.221000	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.221140	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xce' 2 '\x00\x01' 5 'trace' 16 'trace-account-26' 1 0
+2026-10-18 21:05:48.221143	F	6	Describe	 P ""
+2026-10-18 21:05:48.221144	F	9	Execute	 "" 0
+2026-10-18 21:05:48.221144	F	4	Sync
+2026-10-18 21:05:48.221479	B	4	BindComplete
+2026-10-18 21:05:48.221484	B	4	NoData
+2026-10-18 21:05:48.221488	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.221499	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.221690	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1b' 64 '6d0bf230fd37f6b0510a4731ba26dc87fe95296aa6a77009e05accdb0ff2ced6' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.221694	F	6	Describe	 P ""
+2026-10-18 21:05:48.221695	F	9	Execute	 "" 0
+2026-10-18 21:05:48.221695	F	4	Sync
+2026-10-18 21:05:48.222069	B	4	BindComplete
+2026-10-18 21:05:48.222072	B	4	NoData
+2026-10-18 21:05:48.222073	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.222077	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.222243	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-27' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-27' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.222247	F	6	Describe	 P ""
+2026-10-18 21:05:48.222248	F	9	Execute	 "" 0
+2026-10-18 21:05:48.222249	F	4	Sync
+2026-10-18 21:05:48.222520	B	4	BindComplete
+2026-10-18 21:05:48.222523	B	4	NoData
+2026-10-18 21:05:48.222524	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.222528	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.222694	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-27' 13 'trace-fill-27' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.222699	F	6	Describe	 P ""
+2026-10-18 21:05:48.222700	F	9	Execute	 "" 0
+2026-10-18 21:05:48.222701	F	4	Sync
+2026-10-18 21:05:48.223002	B	4	BindComplete
+2026-10-18 21:05:48.223004	B	4	NoData
+2026-10-18 21:05:48.223005	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.223008	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.223162	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-27' 3 'SPY' 1 0
+2026-10-18 21:05:48.223167	F	6	Describe	 P ""
+2026-10-18 21:05:48.223168	F	9	Execute	 "" 0
+2026-10-18 21:05:48.223169	F	4	Sync
+2026-10-18 21:05:48.223488	B	4	BindComplete
+2026-10-18 21:05:48.223491	B	4	NoData
+2026-10-18 21:05:48.223492	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.223495	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.223655	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xcd' 2 '\x00\x01' 5 'trace' 16 'trace-account-27' 1 0
+2026-10-18 21:05:48.223660	F	6	Describe	 P ""
+2026-10-18 21:05:48.223661	F	9	Execute	 "" 0
+2026-10-18 21:05:48.223661	F	4	Sync
+2026-10-18 21:05:48.223956	B	4	BindComplete
+2026-10-18 21:05:48.223959	B	4	NoData
+2026-10-18 21:05:48.223960	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.223964	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.224089	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1c' 64 '0fc507196993c4157d0254d0e37c56da8f4c08a47ff7505b11f240a4fd8582d6' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.224092	F	6	Describe	 P ""
+2026-10-18 21:05:48.224093	F	9	Execute	 "" 0
+2026-10-18 21:05:48.224093	F	4	Sync
+2026-10-18 21:05:48.224420	B	4	BindComplete
+2026-10-18 21:05:48.224423	B	4	NoData
+2026-10-18 21:05:48.224424	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.224428	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.224587	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-28' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-28' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.224592	F	6	Describe	 P ""
+2026-10-18 21:05:48.224593	F	9	Execute	 "" 0
+2026-10-18 21:05:48.224593	F	4	Sync
+2026-10-18 21:05:48.224940	B	4	BindComplete
+2026-10-18 21:05:48.224942	B	4	NoData
+2026-10-18 21:05:48.224943	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.224947	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.225108	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-28' 13 'trace-fill-28' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.225113	F	6	Describe	 P ""
+2026-10-18 21:05:48.225114	F	9	Execute	 "" 0
+2026-10-18 21:05:48.225114	F	4	Sync
+2026-10-18 21:05:48.225439	B	4	BindComplete
+2026-10-18 21:05:48.225450	B	4	NoData
+2026-10-18 21:05:48.225453	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.225468	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.225900	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-28' 3 'SPY' 1 0
+2026-10-18 21:05:48.225907	F	6	Describe	 P ""
+2026-10-18 21:05:48.225908	F	9	Execute	 "" 0
+2026-10-18 21:05:48.225909	F	4	Sync
+2026-10-18 21:05:48.226264	B	4	BindComplete
+2026-10-18 21:05:48.226268	B	4	NoData
+2026-10-18 21:05:48.226269	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.226274	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.226457	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xcc' 2 '\x00\x01' 5 'trace' 16 'trace-account-28' 1 0
+2026-10-18 21:05:48.226460	F	6	Describe	 P ""
+2026-10-18 21:05:48.226461	F	9	Execute	 "" 0
+2026-10-18 21:05:48.226461	F	4	Sync
+2026-10-18 21:05:48.226876	B	4	BindComplete
+2026-10-18 21:05:48.226879	B	4	NoData
+2026-10-18 21:05:48.226881	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.226885	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.227025	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1d' 64 '7fd4a349be7ff44b2ef07900aef973ca473dd2fedcb53f4808caa9b6ff67fcb2' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.227029	F	6	Describe	 P ""
+2026-10-18 21:05:48.227029	F	9	Execute	 "" 0
+2026-10-18 21:05:48.227030	F	4	Sync
+2026-10-18 21:05:48.227384	B	4	BindComplete
+2026-10-18 21:05:48.227388	B	4	NoData
+2026-10-18 21:05:48.227389	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.227393	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.227583	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-29' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-29' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.227587	F	6	Describe	 P ""
+2026-10-18 21:05:48.227588	F	9	Execute	 "" 0
+2026-10-18 21:05:48.227588	F	4	Sync
+2026-10-18 21:05:48.227979	B	4	BindComplete
+2026-10-18 21:05:48.227981	B	4	NoData
+2026-10-18 21:05:48.227982	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.227986	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.228117	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-29' 13 'trace-fill-29' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.228121	F	6	Describe	 P ""
+2026-10-18 21:05:48.228121	F	9	Execute	 "" 0
+2026-10-18 21:05:48.228122	F	4	Sync
+2026-10-18 21:05:48.228401	B	4	BindComplete
+2026-10-18 21:05:48.228404	B	4	NoData
+2026-10-18 21:05:48.228405	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.228410	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.228552	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-29' 3 'SPY' 1 0
+2026-10-18 21:05:48.228556	F	6	Describe	 P ""
+2026-10-18 21:05:48.228556	F	9	Execute	 "" 0
+2026-10-18 21:05:48.228557	F	4	Sync
+2026-10-18 21:05:48.228846	B	4	BindComplete
+2026-10-18 21:05:48.228849	B	4	NoData
+2026-10-18 21:05:48.228850	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.228854	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.229039	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xcb' 2 '\x00\x01' 5 'trace' 16 'trace-account-29' 1 0
+2026-10-18 21:05:48.229044	F	6	Describe	 P ""
+2026-10-18 21:05:48.229045	F	9	Execute	 "" 0
+2026-10-18 21:05:48.229046	F	4	Sync
+2026-10-18 21:05:48.229358	B	4	BindComplete
+2026-10-18 21:05:48.229362	B	4	NoData
+2026-10-18 21:05:48.229363	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.229368	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.229494	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1e' 64 '56c1af0f3e450bc0346b210bd3085d3230047e7f8b4e4e06811feddad7273149' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.229497	F	6	Describe	 P ""
+2026-10-18 21:05:48.229498	F	9	Execute	 "" 0
+2026-10-18 21:05:48.229498	F	4	Sync
+2026-10-18 21:05:48.229968	B	4	BindComplete
+2026-10-18 21:05:48.229981	B	4	NoData
+2026-10-18 21:05:48.229983	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.229996	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.230162	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-30' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-30' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.230165	F	6	Describe	 P ""
+2026-10-18 21:05:48.230166	F	9	Execute	 "" 0
+2026-10-18 21:05:48.230166	F	4	Sync
+2026-10-18 21:05:48.230527	B	4	BindComplete
+2026-10-18 21:05:48.230529	B	4	NoData
+2026-10-18 21:05:48.230530	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.230534	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.230664	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-30' 13 'trace-fill-30' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.230668	F	6	Describe	 P ""
+2026-10-18 21:05:48.230668	F	9	Execute	 "" 0
+2026-10-18 21:05:48.230669	F	4	Sync
+2026-10-18 21:05:48.231009	B	4	BindComplete
+2026-10-18 21:05:48.231013	B	4	NoData
+2026-10-18 21:05:48.231014	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.231019	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.231216	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-30' 3 'SPY' 1 0
+2026-10-18 21:05:48.231220	F	6	Describe	 P ""
+2026-10-18 21:05:48.231221	F	9	Execute	 "" 0
+2026-10-18 21:05:48.231221	F	4	Sync
+2026-10-18 21:05:48.231507	B	4	BindComplete
+2026-10-18 21:05:48.231510	B	4	NoData
+2026-10-18 21:05:48.231511	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.231514	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.231695	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xca' 2 '\x00\x01' 5 'trace' 16 'trace-account-30' 1 0
+2026-10-18 21:05:48.231700	F	6	Describe	 P ""
+2026-10-18 21:05:48.231701	F	9	Execute	 "" 0
+2026-10-18 21:05:48.231702	F	4	Sync
+2026-10-18 21:05:48.232058	B	4	BindComplete
+2026-10-18 21:05:48.232061	B	4	NoData
+2026-10-18 21:05:48.232062	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.232066	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.232165	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00\x1f' 64 '691a7132fee60f8992ad702aeb27e122949f307f5e24e379fd3aa69014087978' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.232168	F	6	Describe	 P ""
+2026-10-18 21:05:48.232169	F	9	Execute	 "" 0
+2026-10-18 21:05:48.232169	F	4	Sync
+2026-10-18 21:05:48.232462	B	4	BindComplete
+2026-10-18 21:05:48.232465	B	4	NoData
+2026-10-18 21:05:48.232466	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.232469	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.232618	F	103	Bind	 "" "_pg3_0" 5 0 1 0 0 0 5 14 'trace-order-31' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 20 'trace-order-event-31' 5 'trace' 6 'filled' 1 0
+2026-10-18 21:05:48.232622	F	6	Describe	 P ""
+2026-10-18 21:05:48.232622	F	9	Execute	 "" 0
+2026-10-18 21:05:48.232623	F	4	Sync
+2026-10-18 21:05:48.232933	B	4	BindComplete
+2026-10-18 21:05:48.232938	B	4	NoData
+2026-10-18 21:05:48.232939	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.232945	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.233121	F	112	Bind	 "" "_pg3_1" 6 0 0 1 1 1 0 6 14 'trace-order-31' 13 'trace-fill-31' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '\x00\x02\xeaG\x0a\xe8`\x00' 5 'trace' 1 0
+2026-10-18 21:05:48.233125	F	6	Describe	 P ""
+2026-10-18 21:05:48.233125	F	9	Execute	 "" 0
+2026-10-18 21:05:48.233126	F	4	Sync
+2026-10-18 21:05:48.233423	B	4	BindComplete
+2026-10-18 21:05:48.233426	B	4	NoData
+2026-10-18 21:05:48.233427	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.233432	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.233683	F	104	Bind	 "" "_pg3_2" 6 1 1 1 0 0 0 6 8 '\x00\x02\xeaG\x0a\xe8`\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 8 '?\xf0\x00\x00\x00\x00\x00\x00' 5 'trace' 16 'trace-account-31' 3 'SPY' 1 0
+2026-10-18 21:05:48.233689	F	6	Describe	 P ""
+2026-10-18 21:05:48.233690	F	9	Execute	 "" 0
+2026-10-18 21:05:48.233690	F	4	Sync
+2026-10-18 21:05:48.234025	B	4	BindComplete
+2026-10-18 21:05:48.234028	B	4	NoData
+2026-10-18 21:05:48.234029	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.234047	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.234235	F	83	Bind	 "" "_pg3_3" 5 1 1 1 0 0 5 8 '\x00\x02\xeaG\x0a\xe8`\x00' 2 '\x03\xc9' 2 '\x00\x01' 5 'trace' 16 'trace-account-31' 1 0
+2026-10-18 21:05:48.234238	F	6	Describe	 P ""
+2026-10-18 21:05:48.234239	F	9	Execute	 "" 0
+2026-10-18 21:05:48.234239	F	4	Sync
+2026-10-18 21:05:48.234540	B	4	BindComplete
+2026-10-18 21:05:48.234542	B	4	NoData
+2026-10-18 21:05:48.234544	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.234547	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.234669	F	117	Bind	 "" "_pg3_4" 4 0 1 0 1 4 5 'trace' 2 '\x00 ' 64 '7d2a0a6cacda45fd8247ede0fddba23aaf0a7f5ea82972652d28a974890aa85b' 2 '\x00\x04' 1 0
+2026-10-18 21:05:48.234673	F	6	Describe	 P ""
+2026-10-18 21:05:48.234673	F	9	Execute	 "" 0
+2026-10-18 21:05:48.234674	F	4	Sync
+2026-10-18 21:05:48.235010	B	4	BindComplete
+2026-10-18 21:05:48.235014	B	4	NoData
+2026-10-18 21:05:48.235015	B	15	CommandComplete	 "INSERT 0 1"
+2026-10-18 21:05:48.235021	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.235099	F	88	Parse	 "" "UPDATE evidence_streams SET committed_sequence = $1 WHERE stream_id = $2" 2 21 0
+2026-10-18 21:05:48.235102	F	33	Bind	 "" "" 2 1 0 2 2 '\x00 ' 5 'trace' 1 0
+2026-10-18 21:05:48.235103	F	6	Describe	 P ""
+2026-10-18 21:05:48.235104	F	9	Execute	 "" 0
+2026-10-18 21:05:48.235105	F	4	Sync
+2026-10-18 21:05:48.235541	B	4	ParseComplete
+2026-10-18 21:05:48.235543	B	4	BindComplete
+2026-10-18 21:05:48.235544	B	4	NoData
+2026-10-18 21:05:48.235545	B	13	CommandComplete	 "UPDATE 1"
+2026-10-18 21:05:48.235549	B	5	ReadyForQuery	 T
+2026-10-18 21:05:48.235602	F	11	Query	 "COMMIT"
+2026-10-18 21:05:48.238905	B	11	CommandComplete	 "COMMIT"
+2026-10-18 21:05:48.238916	B	5	ReadyForQuery	 I

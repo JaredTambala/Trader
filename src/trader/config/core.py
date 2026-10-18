@@ -136,6 +136,7 @@ class Config:
     buffer_max_bytes: int = 64 * 1024 * 1024
     buffer_max_group_bytes: int = 8 * 1024 * 1024
     buffer_max_batch_bytes: int = 8 * 1024 * 1024
+    buffer_batch_delay_seconds: float = 0.0
     buffer_max_age_seconds: float = 5.0
     buffer_admission_timeout_seconds: float = 30.0
     buffer_stall_timeout_seconds: float = 30.0
@@ -262,6 +263,7 @@ def build_config(data: Mapping[str, Any]) -> Config:
         buffer_max_bytes=writer_limits.max_bytes,
         buffer_max_group_bytes=writer_limits.max_group_bytes,
         buffer_max_batch_bytes=writer_limits.max_batch_bytes,
+        buffer_batch_delay_seconds=writer_limits.batch_delay_seconds,
         buffer_max_age_seconds=writer_limits.max_age_seconds,
         buffer_admission_timeout_seconds=writer_limits.admission_timeout_seconds,
         buffer_stall_timeout_seconds=writer_limits.stall_timeout_seconds,

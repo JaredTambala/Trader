@@ -56,6 +56,7 @@ class OrderedWriter:
         self._reservations: dict[int, float] = {}
         self._reservation_id = self._accepted = self._committed = self._bytes = 0
         self._peak_bytes = self._peak_groups = 0
+        self._drain_through = 0
         self._admission_wait = self._barrier_wait = 0.0
         self._sealed = self._ready = False
         self._error: PersistenceFailure | None = None
@@ -171,6 +172,8 @@ class OrderedWriter:
             if (ticket.stream_id != self.stream_id or type(ticket.sequence) is not int
                     or not 0 <= ticket.sequence <= self._accepted):
                 raise ValueError("Commit barrier requires a ticket from this writer")
+            self._drain_through = max(self._drain_through, ticket.sequence)
+            self._condition.notify_all()
             try:
                 while True:
                     self._check()
@@ -220,6 +223,22 @@ class OrderedWriter:
             size += item.size
         return tuple(batch)
 
+    def _coalescing_wait(self) -> float:
+        """Bound optional batching by oldest admission; full budgets/barriers never wait."""
+        if (not self.limits.batch_delay_seconds or self._sealed or self._drain_through > self._committed
+                or self._accounted_groups() >= self._capacity
+                or self._accounted_bytes() + self.limits.max_group_bytes > self.limits.max_bytes):
+            return 0.0
+        remaining = self._pending[0].admitted_at + self.limits.batch_delay_seconds - monotonic()
+        if remaining <= 0:
+            return 0.0
+        size = 0
+        for count, item in enumerate(self._pending, 1):
+            size += item.size
+            if count >= self._batch_size or size >= self.limits.max_batch_bytes:
+                return 0.0
+        return min(remaining, self._interval)
+
     def _run(self):
         sink = None
         try:
@@ -236,6 +255,10 @@ class OrderedWriter:
                         if self._sealed:
                             return
                         continue
+                    while not self._error and (delay := self._coalescing_wait()) > 0:
+                        self._condition.wait(delay)
+                    if self._error:
+                        return
                     batch = self._inflight = self._take_batch()
                 try:
                     sink.commit(tuple(item.group for item in batch))

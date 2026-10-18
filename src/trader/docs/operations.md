@@ -351,3 +351,11 @@ successful from queue counters or resume a lost strategy state. Retain the logs 
 run identity after fixing the cause. This storage policy does not yet implement research-job completion gates or
 the paper pre-submit barrier. See [resource policy](event_store.md#resource-bounds-and-failed-shutdown) and
 [verification](testing.md#bounded-writer-lifecycle-verification).
+
+
+PostgreSQL evidence batches use pipeline transport inside explicit transactions. Connection/SQL failures retain the
+same retry, latch and shutdown policy above. An unavailable pipeline capability fails writer startup explicitly;
+verify Psycopg's libpq version before enabling buffered storage. The optional `batch_delay_seconds` is a gathering
+window (zero by default), not extra permission to exceed the age/stall budgets. Full queues, receipt requests and
+close bypass it. Existing `storage.batch.completed` remains after actual COMMIT acknowledgment, never merely after
+pipeline synchronization. See [batching qualification](testing.md#postgresql-batching-qualification).

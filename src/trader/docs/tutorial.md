@@ -351,3 +351,20 @@ even if the database later finishes the in-flight write. The actual disconnected
 examples are tested in `test_evidence_writer_limits.py` and `test_writer_lifecycle_postgres.py` under
 `tests/trader/event_store/`. Follow the [operator response](operations.md#evidence-writer-failure-response); the E1
 research tutorial continues using its existing synchronous account path until the integration gates are complete.
+
+
+Storage contributors can choose an explicit gathering window without changing the commit contract:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.event_store.evidence import WriterLimits
+>>> WriterLimits().batch_delay_seconds
+0.0
+>>> WriterLimits(batch_delay_seconds=0.002).batch_delay_seconds
+0.002
+```
+
+The first policy dispatches available work immediately; the second may gather a short burst. Requesting a receipt
+or closing bypasses gathering. Both policies pipeline SQL in the same group order and wait for real COMMIT before
+confirming persistence. `tests/trader/event_store/test_writer_batching_postgres.py` demonstrates an independent reader
+seeing no rows after pipeline synchronization but before COMMIT; the receipt remains pending at that point.
