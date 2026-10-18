@@ -137,7 +137,8 @@ underlying execution authority; the comparison is immutable derived evidence, no
 
 ### Typed signal evidence
 
-`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+`Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
+`IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
 scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
 SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
 The event writer rejects tuple observations before any write. Custom observations without display metadata are

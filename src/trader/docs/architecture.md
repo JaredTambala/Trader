@@ -549,3 +549,42 @@ correlation, metrics threads capture it explicitly, and buffered write batches o
 The replay diagnostic context retains precedence during backtests and suppresses duplicate routine adapter narration.
 No global stdlib handlers or module-level logger mutation are installed. Persistence, control and calculation contracts
 are unchanged; see [operations](operations.md#operational-services-storage-and-optional-inference) for outcome semantics.
+
+Core's scalar signal port is `Signal.evaluate(bars) -> SignalEvaluation`: one value plus typed observations from
+the same finite window. Maintained implementations and their persistence orchestration belong to `trader_standard`;
+core has no dependency on them. Full `DecisionStrategy` universe decisions remain a separate research interface.
+The runner measures elapsed time with a monotonic stopwatch independently of its reproducible historical run identity.
+
+
+## Host-owned bounded risk history
+
+`risk.history` separates validated lifecycle/requirement/view values from the deterministic mutable owner and its
+closed serialization boundary. The owner keeps active obligations plus declared terminal summaries, with a scalar
+sequence watermark instead of lifetime event-ID retention. Updates and decisions move forward in the host domain
+clock; audit row offsets are adapter concerns. A view has no persistence, broker or mutation authority. Manager
+composition unions declarations and selects a separate terminal subset per child. `RiskContext` detaches its nested
+input containers. Research owns worker transport over these core values; core does not import research.
+
+History is working state, not a reservation ledger or durable checkpoint. Account admission, paper recovery and
+asynchronous evidence commitment remain separate boundaries described in the accepted
+[risk decision](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+
+`BacktestRunner` creates the run-local owner and passes it into both cycle scheduling scopes.
+`cycle.risk_history.RiskHistoryEventStore` observes order/fill facts outside the evidence filter and delegates existing
+store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
+Copy-on-write state checkpoints restore history on synchronous transaction failure, including nested basket writes.
+The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.
+
+
+## Host-owned control authority
+
+`control.state` owns immutable `ControlSnapshot` values and a thread-safe `ControlState`. `control.refresh` owns the
+strict authoritative reader, its dedicated PostgreSQL connection and a service-owned periodic worker. `TraderService`
+starts and closes that worker and passes the owner through cycle orchestration. The reader uses the same existing
+global database/schema control scope; it does not install schema, consume operator commands or mutate broker state.
+
+The cycle reads memory at entry, risk construction, queue admission and immediately before broker invocation in the
+executor. A failed/stale snapshot blocks independently of manager behavior. No strategy or isolated worker receives
+control mutation authority. Late reads cannot reauthorize a retired owner. Local backtest control neither expires on
+wall time nor consumes the paper halt. A standalone trading cycle loads once; continued refresh requires the owning
+service. Control refresh is independent of pending account-state/reservation and asynchronous evidence work.

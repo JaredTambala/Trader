@@ -301,3 +301,18 @@ its verifier. No live-model or scientific qualification is implied.
 serves all backend packages without importing any of them. Cross-package boundary tests own its common rendering,
 safe fields, process/thread/async correlation and import/handler isolation. Domain-specific logging tests remain
 with each producer's existing package/context. The module is shipped explicitly via setuptools `py-modules`.
+
+## Hot-path evidence ownership
+
+`tests/cross_package/qualification/hot_path_campaign.py` exercises real replay, research admission, PostgreSQL and
+fresh-process evidence readback across separately selected source trees. The pure equivalence and budget oracle lives
+in `hot_path_evidence.py`; deterministic workloads, phase measurements and instrumentation have separate helper modules.
+The suite retains five alternating pairs and explicit pass/fail/inconclusive verdicts. Microbenchmarks explain a
+result but cannot qualify full-run throughput or durability. See the [core testing guide](../src/trader/docs/testing.md#hot-path-performance-and-equivalence).
+
+Maintained scalar/observation characterizations and calculation-count checks belong to
+`tests/trader_standard/strategies/test_signal_evaluation.py`, with frozen reference inputs/results in its `fixtures`
+directory. These parameterized edge cases share one evaluation contract; they are kept together so the same numerical
+and failure oracle applies to all maintained signals. Runner timing and log clocks belong to
+`tests/trader/backtest/test_elapsed_time.py`. The existing E1–E8 public-extension qualification supplies independent
+known-answer economic checks; matching two implementations alone is insufficient.

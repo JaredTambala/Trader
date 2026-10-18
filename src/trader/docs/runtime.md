@@ -96,7 +96,7 @@ Realtime cycle flow:
 2. `TraderService` receives and parses the payload.
 3. Duplicate triggers are suppressed.
 4. Single-flight execution prevents overlapping cycles.
-5. `run_cycle` checks global halt state before strategy execution.
+5. `run_cycle` checks fresh host-owned control before strategy execution and again before broker submission.
 6. `run_cycle` loads market context, applies strategy/risk, submits orders, records results, and finishes the cycle.
 
 Live orchestration records a `trading_sessions` row for the service lifetime and `run_events` rows for each cycle.
@@ -210,3 +210,9 @@ The Sprint 5 discovery CLI keeps the same constraint and exposes only `trend_fol
 - Single-flight live execution prioritizes safety over throughput.
 - The component guarantees clear invocation boundaries and lifecycle records, not strategy quality or venue fill
   realism.
+
+
+The service owns periodic [control refresh](operations.md#freshness-and-failure-behavior) on a dedicated read-only
+connection. A failed read blocks immediately; stale snapshots cannot authorize orders. Global halt SELECTs have been
+removed from cycle risk/submission loops. This preserves the existing human operator command boundary and does not
+make queued Console commands immediately applied or promise atomic revocation at an external venue.

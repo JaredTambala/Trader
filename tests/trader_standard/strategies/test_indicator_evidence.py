@@ -13,7 +13,7 @@ import pytest
 
 from trader.event_store import NoOpEventStore
 from trader.indicators import IndicatorObservation
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 from trader_standard.bar_signals import record_indicator_events
 from trader_standard.indicators import RsiIndicator, SmaIndicator
 from trader_standard.signals import RsiThresholdSignal, SmaStretchSignal, BollingerBwmaActionSignal
@@ -29,7 +29,7 @@ def _bars():
 def test_maintained_observations_preserve_values_and_explicit_units(signal):
     """RSI, SMA stretch and band components retain typed numeric evidence and identities."""
     bars = _bars()
-    observations = signal.indicator_values(bars)
+    observations = signal.evaluate(bars).observations
     assert all(isinstance(value, IndicatorObservation) for value in observations)
     assert all(value.ts == bars[0].ts for value in observations)
     if isinstance(signal, RsiThresholdSignal):
@@ -62,13 +62,9 @@ class _Signal(Signal):
     def __init__(self, observations):
         self.observations = observations
 
-    def compute(self, bars):
-        """Return a neutral custom signal."""
-        return 0
-
-    def indicator_values(self, bars):
-        """Supply explicit evidence for boundary validation."""
-        return self.observations
+    def evaluate(self, bars):
+        """Return a neutral scalar and explicit evidence in one evaluation."""
+        return SignalEvaluation(0, tuple(self.observations))
 
 
 def test_unknown_display_is_not_inferred_from_series_name():
@@ -76,7 +72,7 @@ def test_unknown_display_is_not_inferred_from_series_name():
     store = _Store()
     observation = IndicatorObservation('sma_custom', _bars()[0].ts, 1.5)
     record_indicator_events(store, run_id='run', cycle_id='cycle', symbol='X',
-                            signal=_Signal([observation]), bars=_bars())
+                            signal=_Signal([observation]), observations=(observation,))
     payload = json.loads(store.events[0][1]['payload'])
     assert payload['metadata']['display']['pane'] == 'unknown'
     assert payload['metadata']['series_id'] == 'sma_custom'
@@ -89,5 +85,5 @@ def test_tuple_observations_are_rejected_before_any_event_write():
     observations = [IndicatorObservation('valid', _bars()[0].ts, 1), ('old', 1, _bars()[0].ts)]
     with pytest.raises(TypeError, match='IndicatorObservation'):
         record_indicator_events(store, run_id='run', cycle_id='cycle', symbol='X',
-                                signal=_Signal(observations), bars=_bars())
+                                signal=_Signal(observations), observations=observations)
     assert store.events == []

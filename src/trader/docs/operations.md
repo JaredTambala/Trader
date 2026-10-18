@@ -168,14 +168,42 @@ uv run python run_operator.py configs/example.yaml halt set --reason "manual saf
 uv run python run_operator.py configs/example.yaml health --json
 ```
 
-While halted, live `run_cycle` records `run_events.status='halted'` with `error_message='global_halt'` and submits no
-orders. Clear the halt only after the event store, broker account, and open-order state are understood:
+At cycle entry, an observed global halt records `run_events.status='halted'` with `error_message='global_halt'`.
+Unavailable or expired authority instead records `control_unavailable` or `control_stale`. If authority changes after
+strategy work starts, each remaining validated order is rejected before broker invocation with the applicable reason.
+A successful cycle can therefore contain control-rejected orders; already-submitted orders are not automatically
+cancelled. Clear the halt only after the event store, broker account, and open-order state are understood:
 
 <!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
 ```bash
 uv run python run_operator.py configs/example.yaml halt clear
 uv run python run_operator.py configs/example.yaml status --json
 ```
+
+### Freshness and failure behavior
+
+`TraderService` loads control at startup and refreshes it independently of strategy execution, using a dedicated
+read-only PostgreSQL connection. Defaults are one-second refresh and five-second maximum age; see
+[configuration](configuration.md#control-freshness). The cycle reads the host snapshot at entry and during risk; broker
+submission checks it again after executor scheduling. No halt SELECT runs in the risk/order loop.
+
+A known failed read blocks immediately, preserving the last observed halt. A stalled reader expires at the maximum
+age even when no error has returned. Recovery requires a successful authoritative read; an empty/malformed stored
+value is an error, while an absent key after a successful query retains the existing unhalted default. Stop/shutdown
+permanently withdraws that service owner's authority, including late responses from in-flight reads.
+
+All services in the same existing global database/schema scope observe the same flag with their own freshness clocks.
+No subscription is required: periodic refresh covers missed notifications, and hints cannot clear halt or authorize.
+An unobserved remote halt has a polling/freshness delay; this is not instantaneous distributed revocation. A halt
+committed just after the final check can race an external submission. The operator must still reconcile sent orders.
+
+Existing CLI writes and the Console's human-authorized command admission remain authoritative. Console commands are
+consumed at service loop boundaries; a queued request is not yet an applied halt. Applied commands trigger a refresh
+before the next cycle. Strategy/risk workers do not receive the owner or the reader and cannot clear control.
+
+Watch `runtime.control.changed`, `runtime.control.order_blocked`, and the retained
+`trader.cycle.state.risk_context_halt_query_failed` warning. Logs include bounded reason codes, control version, age and
+applicable run/cycle/order identifiers. Versions are host-local observations, not globally comparable SQL revisions.
 
 ## Recovery Decision Tree
 
@@ -284,3 +312,9 @@ Postgres reads; rollback must produce no committed-fill claims. The explicit sca
 alternating INFO/CRITICAL pairs of 100,000 decisions, preserving counts and reporting sink time separately.
 The opt-in timing check is outside ordinary quick tests; its flag and evidence semantics are documented in the matrix.
 Always distinguish lifecycle diagnostics from durable results, and worker waiting from scientific progress.
+
+Backtest completion and failure diagnostics report monotonic `duration_seconds` in both human and JSON output.
+A historical run start is identity metadata, not a timing reference. Existing start/progress/risk/fill/account and
+performance events remain. Signal evaluation failures retain `signal_compute_failed`; optional indicator evidence
+failures retain `indicator_values_failed` and do not erase an already computed scalar. The latter event describes
+evidence validation/persistence after `Signal.evaluate`, not a second indicator calculation.

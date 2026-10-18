@@ -262,3 +262,63 @@ For buffered writes, a submitted snapshot is not yet a committed receipt. The no
 backtesting; service diagnostics do not require placing broker orders to learn the lifecycle.
 See [operations](operations.md#operational-services-storage-and-optional-inference). The bounded service, failure,
 thread and settings journey is exercised by `tests/trader/runtime/test_operational_diagnostics.py`.
+
+
+## Declare bounded risk history
+
+Managers declare terminal requirements before the host allocates state. This small library example exposes the
+coverage of a fresh trial, which legitimately has fewer completed orders than the requested count:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.risk.history import HistoryRequirement, HistoryLimits, RiskHistory
+>>> requirement = HistoryRequirement(count=5)
+>>> inception = datetime(2026, 1, 1, tzinfo=UTC)
+>>> owner = RiskHistory(account_id="research-account", run_id="trial-1", inception=inception,
+...                     requirements=(requirement,), limits=HistoryLimits(terminal_capacity=5))
+>>> view = owner.view(requirement, decision_ts=inception)
+>>> (view.terminal, view.active, view.coverage_start == inception)
+((), (), True)
+```
+
+The host applies `OrderHistoryUpdate` values as lifecycle facts become known. Sequence numbers and cumulative fills
+prevent old updates from silently replacing current state. Worker code receives the detached view, never `owner`.
+This does not create a cash reservation or establish durability; those are separate execution responsibilities.
+
+In a normal backtest you do not drive this owner manually: override `history_requirements()` on your risk manager,
+read `context.history`, and let `BacktestRunner` apply the actual order/fill lifecycle. Supply `risk_history_limits`
+when the default capacity is unsuitable. A fresh trial may have fewer than N terminal orders; use the explicit
+coverage start to distinguish fresh-run history from missing required prehistory. Actual integration examples are
+verified by `tests/trader/backtest/test_risk_history_replay.py` and the real PostgreSQL counterpart
+`tests/trader/backtest/test_risk_history_postgres.py`. Cash admission and paper recovery remain separate work.
+
+
+## Inspect control authority
+
+Research replay does not depend on the current paper halt. A host can explicitly supply local control to a backtest;
+isolated strategy/risk code only receives its normal inputs and has no control owner. Trading service startup owns
+refresh automatically. Inspect reason and age when diagnosing a blocked submission:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.control import ControlState
+>>> local = ControlState(replay=True)
+>>> (local.snapshot().scope, local.snapshot().reason)
+('replay', None)
+>>> clock = [0.0]
+>>> paper = ControlState(clock=lambda: clock[0], max_age_seconds=5)
+>>> paper.snapshot().reason
+'control_unavailable'
+>>> paper.observe(False, observed_at=clock[0])
+>>> paper.snapshot().reason is None
+True
+>>> clock[0] = 5.0
+>>> paper.snapshot().reason
+'control_stale'
+```
+
+`observe` is a host adapter operation after a successful authoritative read, not a researcher or operator clear
+command. Use the [existing operator runbook](operations.md#global-halt-runbook) to change global authority. The actual
+cycle and PostgreSQL refresh examples are verified by `tests/trader/cycle/test_control_admission.py` and
+`tests/trader/runtime/test_control_snapshots_postgres.py`.

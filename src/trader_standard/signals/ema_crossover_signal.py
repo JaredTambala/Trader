@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from trader.indicators import IndicatorObservation
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 from trader_standard.indicators import EmaIndicator
 
@@ -32,12 +32,8 @@ class EmaCrossoverSignal(Signal):
         """Return the larger EMA window plus one bar needed to detect a crossover."""
         return max(self.fast.window, self.slow.window) + 1
 
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Return the latest EMA crossover action from current and previous values.
-
-        A fast EMA cross above the slow EMA returns `1.0`, a cross below returns
-        `-1.0`, and unchanged ordering returns `0.0`.
-        """
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Return the action and audit observations from one finite-window calculation."""
         fast_series = self.fast.compute_series(bars)
         slow_series = self.slow.compute_series(bars)
         if len(fast_series) < 2 or len(slow_series) < 2:
@@ -47,19 +43,14 @@ class EmaCrossoverSignal(Signal):
         current_fast = fast_series[0]
         current_slow = slow_series[0]
         if prev_fast <= prev_slow and current_fast > current_slow:
-            return 1.0
-        if prev_fast >= prev_slow and current_fast < current_slow:
-            return -1.0
-        return 0.0
+            action = 1.0
+        elif prev_fast >= prev_slow and current_fast < current_slow:
+            action = -1.0
+        else:
+            action = 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return current fast and slow EMA observations for signal audit payloads."""
-        fast_series = self.fast.compute_series(bars)
-        slow_series = self.slow.compute_series(bars)
-        if not fast_series or not slow_series:
-            raise ValueError("Insufficient bars for EMA indicator values")
         bar_ts = bars[0].ts
-        return (
+        observations = (
             IndicatorObservation(
                 indicator_name=f"ema_fast_{self.fast.period}",
                 ts=bar_ts,
@@ -73,3 +64,4 @@ class EmaCrossoverSignal(Signal):
                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "ema", "period": self.slow.period, "role": "slow"},
             ),
         )
+        return SignalEvaluation(action, observations)

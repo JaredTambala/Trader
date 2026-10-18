@@ -18,6 +18,7 @@ from tests.trader.cycle.factories import (
     build_cycle_config as _base_config,
     stock_event as _stock_event,
 )
+from trader.control import ControlState
 from trader.cycle.stream import (
     CycleStreamRuntime,
     _build_cycle_stream_state,
@@ -163,6 +164,7 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
         await event_queue.put(None)
         await _generate_universe_snapshot_orders(
             runtime=CycleStreamRuntime(
+                control=ControlState(replay=True),
                 event_store=store,
                 strategy=strategy,
                 broker=_UnusedBroker(),

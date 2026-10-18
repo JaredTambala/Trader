@@ -141,6 +141,7 @@ cycle execution. This is an existing optimization and also a correctness guard.
 - the injected risk manager
 - the event store
 - the loaded config
+- the service-owned control snapshot provider
 
 This preserves object reuse and avoids rebuilding core runtime dependencies in the hot path.
 
@@ -166,7 +167,7 @@ Candidate orders are enriched with runtime metadata and passed through `RiskPipe
 The pipeline receives `RiskContext`, which includes:
 
 - current positions
-- open local orders
+- active local orders (run-local memory in backtests; existing SQL projection in paper)
 - price lookup
 - run and cycle identifiers
 - decision timestamp
@@ -249,7 +250,7 @@ Risk runs after order enrichment and before broker submission.
 make consistent decisions:
 
 - positions
-- open orders
+- active orders and, in backtests, declared immutable terminal history
 - prices
 - run/cycle identity
 - decision timestamp
@@ -381,6 +382,57 @@ control plane.
 - Review remaining hot-path queries against the event store for opportunities to reduce repeated reads.
 
 These are optimization candidates, not current correctness gaps.
+
+## Proposed snapshot ownership and admission boundary
+
+The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
+is accepted by the PO. It distinguishes correctness changes from the performance work; none of the following is
+implemented by documenting it. The history/context portion is now delivered: backtests use bounded run-local state
+and immutable nested risk inputs. Paper recovery and full account admission remain separate.
+
+One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever
+cash, positions, active orders, reservations or economic account actions change. Capture detached strategy inputs at
+version V. Independent signal/indicator calculations may run concurrently inside strategy work, but all results gather
+before risk or submission. Risk managers execute in declared order, with no concurrent account mutation during local
+admission. The proposal retains explicit output ordering and separates actual balances from commitments.
+
+Before admission, compare V with current account state and recheck a separate control version. A changed account makes
+the proposal stale: record the reason and submit none. Do not rerun a stateful Python strategy invisibly or pretend its
+internal state rolled back. The next scheduled decision receives current state. A backtest normally has no external
+fill racing its callback; its chronological event loop applies due fills/actions before snapshot capture.
+
+Before each external submission, check current control authority again. A later confirmed fill updates the account and
+revalues remaining reservations; if the new state cannot support unsubmitted commitments, stop new submissions and
+release only commitments never sent. Already-sent orders remain obligations until confirmed terminal. A multi-order
+external operation can partially succeed even if local admission was atomic. Paper orchestration must retain explicit
+partial/uncertain state and reconciliation; no simulated complete-basket promise extends to Alpaca.
+
+Implemented halt ownership:
+
+- Backtests use explicit run-local halt state, initially false unless supplied; process cancellation remains separate.
+  They do not consume a paper account's global halt row inside each risk check.
+- Paper loads authoritative control at startup, with a default maximum age of five seconds and refresh interval
+  of one second, both configurable with refresh strictly shorter than maximum age. Measure age using a monotonic clock.
+- Notifications may accelerate refresh but do not renew authority without a successful authoritative read. Periodic
+  refresh covers missed notifications; query failure never renews freshness or clears an existing halt. A known control
+  read failure blocks new admission immediately, even before the age budget expires.
+- An observed halt applies immediately; a halt not yet observed has the explicitly declared freshness bound. A current
+  unhalted snapshot is not a claim of zero-latency distributed halt delivery. Stale/unavailable authority blocks submit.
+- Only existing authorized operator commands clear a halt. Risk code and research workers cannot clear it. Every session
+  sharing the account's control scope must observe the same authority, with its own freshness validation.
+
+Existing order/cycle/risk logs remain. Control emits `runtime.control.changed` and `runtime.control.order_blocked`
+with `global_halt`, `replay_halt`, `control_stale` or `control_unavailable`, host-local version, age and applicable
+run/cycle/client-order identity. The existing `risk_context_halt_query_failed` warning now means admission is blocked;
+its former not-halted fallback is removed. No history buffers or worker payloads are logged. Account-version and
+reservation-specific reasons remain part of the later admission implementation.
+
+The in-memory history implementation and backtest integration are delivered. The replay risk phase no longer scans
+order history or reads SQL for lifecycle timestamp ordering. Backtests now also use explicit run-local control
+without SQL halt reads. Paper service control refresh uses its own read-only connection and never executes a halt
+SELECT in the risk/order loop. Standalone trading cycles load once and fail closed when that authority expires. Existing cycle/order/risk logs and synchronous persistence remain in place. See
+[measured history scaling and parity](testing.md#risk-history-development-evidence) for bounded performance evidence.
+This does not implement restart/resume, asynchronous persistence, reservations or complete paper release qualification.
 
 ## Failure Modes
 

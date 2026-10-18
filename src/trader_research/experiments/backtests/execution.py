@@ -79,6 +79,10 @@ class RecordingRiskPipeline(RiskManager):
         for _, manager in self._managers:
             close_runtime_instance(manager)
 
+    def history_requirements(self):
+        """Retain the complete union of child manager terminal-history declarations."""
+        return tuple(requirement for _, manager in self._managers for requirement in manager.history_requirements())
+
     @property
     def decisions(self) -> tuple[Mapping[str, Any], ...]:
         """Return recorded decisions in execution order."""
@@ -107,7 +111,7 @@ class RecordingRiskPipeline(RiskManager):
         rejected_all: list[Mapping[str, object]] = []
         for index, (implementation_id, manager) in enumerate(self._managers):
             input_count = len(approved)
-            next_approved, rejected = manager.evaluate(approved, context)
+            next_approved, rejected = manager.evaluate(approved, context.for_history(manager.history_requirements()))
             approved = tuple(next_approved)
             rejected_tuple = tuple(rejected)
             rejected_all.extend(rejected_tuple)

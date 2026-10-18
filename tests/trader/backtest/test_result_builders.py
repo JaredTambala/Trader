@@ -38,13 +38,14 @@ def test_build_empty_backtest_result_uses_explicit_values() -> None:
         assumptions=assumptions,
         run_id="run_empty",
         timestamp=timestamp,
+        duration_seconds=0.25,
         warning="No bars found for backtest window.",
     )
 
     assert result.run_id == "run_empty"
     assert result.started_at == timestamp
     assert result.finished_at == timestamp
-    assert result.duration_seconds == 0.0
+    assert result.duration_seconds == 0.25
     assert result.asset_class == "stocks"
     assert result.symbols == ("AAPL", "MSFT")
     assert result.assumptions == assumptions
@@ -87,6 +88,7 @@ def test_build_completed_backtest_result_maps_summaries_and_metrics() -> None:
         failed_runs=1,
         started_at=started_at,
         finished_at=finished_at,
+        duration_seconds=12.0,
         asset_class="stocks",
         symbols=("AAPL",),
         timeframe="1Min",
@@ -131,7 +133,7 @@ def test_build_completed_backtest_result_maps_summaries_and_metrics() -> None:
     assert result.total_runs == 3
     assert result.success_runs == 2
     assert result.failed_runs == 1
-    assert result.duration_seconds == 60.0
+    assert result.duration_seconds == 12.0
     assert result.positions == (position,)
     assert result.trades == (trade,)
     assert result.total_fees == 0.1

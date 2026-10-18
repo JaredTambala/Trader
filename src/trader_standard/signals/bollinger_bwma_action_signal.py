@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from trader.indicators import IndicatorObservation
 from typing import Sequence
 
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 from trader_standard.indicators import BollingerBandsIndicator
 
@@ -56,30 +56,21 @@ class BollingerBwmaActionSignal(Signal):
         """Return the maintained Bollinger indicator configured for this signal calculation and audit."""
         return BollingerBandsIndicator(period=self.period, stddev_multiplier=self.stddev_multiplier)
 
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Return the latest band action from the current close and computed bands.
-
-        A close below the lower band returns `1.0`, a close above the upper band
-        returns `-1.0`, and a close inside the band returns `0.0`.
-        """
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Return the action and audit observations from one finite-window calculation."""
         series = self.indicator.compute_series(bars)
         current = series[0]
         current_close = float(bars[0].close)
         if current_close < current.lower:
-            return 1.0
-        if current_close > current.upper:
-            return -1.0
-        return 0.0
+            action = 1.0
+        elif current_close > current.upper:
+            action = -1.0
+        else:
+            action = 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return current maintained band components as typed observations for events."""
-        series = self.indicator.compute_series(bars)
-        if not series:
-            raise ValueError("Insufficient bars for Bollinger/BWMA action signal indicator values")
-        current = series[0]
         suffix = f"{self.period}_{str(self.stddev_multiplier).replace('.', '_')}"
         bar_ts = bars[0].ts
-        return (
+        observations = (
             IndicatorObservation(f"bollinger_bwma_middle_{suffix}", bar_ts, current.middle,
                                  payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}}),
             IndicatorObservation(f"bollinger_bwma_upper_{suffix}", bar_ts, current.upper,
@@ -89,3 +80,4 @@ class BollingerBwmaActionSignal(Signal):
             IndicatorObservation(f"bollinger_bwma_bandwidth_{suffix}", bar_ts, current.bandwidth,
                                  payload={"display": {'pane': 'secondary', 'scale_group': 'volatility', 'unit': 'ratio', 'series_kind': 'line'}}),
         )
+        return SignalEvaluation(action, observations)

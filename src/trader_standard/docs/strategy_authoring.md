@@ -10,7 +10,7 @@ The engine is split into operational components:
 - Market data writes bars into Postgres.
 - Indicator code computes derived values from bar windows.
 - Indicator observations can be audited independently, including structured model outputs.
-- Signal code converts indicators and bars into scalar decision values.
+- Signal code returns a scalar and typed observations from one `evaluate` call.
 - Strategy code reads market context, evaluates signals, and emits candidate orders.
 - Risk code approves or rejects those orders.
 - The backtest broker simulates deterministic fills with configured cost assumptions.
@@ -99,7 +99,8 @@ extension path. When indicator persistence is enabled, scalar indicator observat
 
 ### Typed signal evidence
 
-`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+`Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
+`IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
 scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
 SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
 The event writer rejects tuple observations before any write. Custom observations without display metadata are
@@ -121,3 +122,7 @@ Custom research code does not need to become a maintained `trader_standard` cata
 for source bundles, representative failures, corrected revisions, managed execution, explicit delayed fills and
 fresh-process evidence. That example calls the same canonical research services directly from Python; its controlled
 prices qualify mechanics and accounting rather than the scientific usefulness of a strategy.
+
+For a complete custom `Signal.evaluate` example, follow [evaluate a signal once](tutorial.md#evaluate-a-signal-once).
+Return `SignalEvaluation(value, observations)` and reuse the computed series for both fields. The retired two-method
+signal interface has no compatibility fallback. This does not change arbitrary Python `DecisionStrategy` authoring.

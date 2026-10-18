@@ -6,6 +6,7 @@ from typing import Iterable, Mapping, Sequence, Tuple
 
 from .context import RiskContext
 from .manager import RiskEvaluation, RiskManager
+from .history import HistoryRequirement
 
 
 def evaluate_risk_pipeline(
@@ -27,7 +28,7 @@ def evaluate_risk_pipeline(
     approved: Sequence[Mapping[str, object]] = list(orders)
     rejected_all: list[Mapping[str, object]] = []
     for manager in managers:
-        approved, rejected = manager.evaluate(approved, context)
+        approved, rejected = manager.evaluate(approved, context.for_history(manager.history_requirements()))
         rejected_all.extend(rejected)
         if not approved:
             break
@@ -47,6 +48,10 @@ class RiskPipeline(RiskManager):
     def add(self, manager: RiskManager) -> None:
         """Append a risk manager that will run after currently registered managers."""
         self._managers.append(manager)
+
+    def history_requirements(self) -> tuple[HistoryRequirement, ...]:
+        """Declare the union of child requirements without discarding strategy scopes."""
+        return tuple(requirement for manager in self._managers for requirement in manager.history_requirements())
 
     @property
     def managers(self) -> Sequence[RiskManager]:

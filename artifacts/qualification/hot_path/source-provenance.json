@@ -1,0 +1,28 @@
+{
+  "baseline_commit": "0da86ecd40b2e261558d3f387532994f46de5e61",
+  "candidate_changed_source_files": [
+    "src/trader/__init__.py",
+    "src/trader/backtest/core.py",
+    "src/trader/backtest/result_builders.py",
+    "src/trader/signals/__init__.py",
+    "src/trader/signals/signal.py",
+    "src/trader_research/methodology/implementation/fixture_helpers.py",
+    "src/trader_standard/bar_signals.py",
+    "src/trader_standard/signals/bollinger_band_signal.py",
+    "src/trader_standard/signals/bollinger_bwma_action_signal.py",
+    "src/trader_standard/signals/ema_crossover_signal.py",
+    "src/trader_standard/signals/macd_crossover_signal.py",
+    "src/trader_standard/signals/rsi_threshold_signal.py",
+    "src/trader_standard/signals/sma_crossover_signal.py",
+    "src/trader_standard/signals/sma_stretch_signal.py"
+  ],
+  "candidate_matches_intended_workspace_source": true,
+  "unchanged_journey_and_dependency_files": {
+    "pyproject.toml": "f16a30ad03ec27b28513e6e6b2c89993bdf3fdff1b941da80cd3d9a9527b84ae",
+    "uv.lock": "a1fface81afb703b9b9bcf3bbc4e55d1d4e1588572f82e9fc6dd1e914a85ec9b",
+    "examples/python_research_journey.py": "58dffc46f7ec3ae3aa1db7c0cfaecc1d03b6d870b8e22b03e4860b4227a4bc90",
+    "examples/python_research/risk.py": "5cffecccecc59ef3f01a66c8fcd37523c7ce4a8a7cd250744a65cb9a19fcd918",
+    "examples/python_research/strategy.py": "6ed5b9f985df3aeb8149aee48f29e727301c47fd747dd4f36435e189605a7632"
+  },
+  "scope": "Supplemental source provenance. Frozen runtime/harness manifests and per-run actual environment remain in paired/manifest.json and paired/summary.json."
+}

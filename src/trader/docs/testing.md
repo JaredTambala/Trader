@@ -171,3 +171,184 @@ PostgreSQL test cannot satisfy this gate. Set `TRADER_EQUITY_QUALIFICATION_OUTPU
 ```bash
 uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py tests/trader/backtest/test_account_qualification.py tests/trader/backtest/test_account_qualification_postgres.py -q
 ```
+
+## Hot-path performance and equivalence
+
+### Development checks and release qualification
+
+Match verification cost to the change. A design decision needs executable examples and documentation checks, not a
+full performance campaign. During implementation, use focused behavior tests, small real-store query-count and parity
+checks, and measurements of the affected phase. These are development evidence, not substitutes for the frozen release
+budgets below. Run the full paired campaign when qualifying a substantive runtime tranche or the release; report its
+expected cost first. The retained order workload alone takes about 17 minutes per sample on the measured host, so ten
+measured samples cost roughly 2.8 hours before warmup and other workloads.
+
+The proposed account-admission decision is checked with:
+
+<!-- verified: integration:repository tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -->
+```bash
+uv run pytest tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -q --tb=short
+```
+
+These 34 checks characterize current code, verify the test-only funded-account decision table and preserve existing
+complete-basket behavior. They do not implement or qualify the proposed production policy. No PostgreSQL campaign,
+worker qualification or performance claim is appropriate for this documentation/test-only change. Notion records the
+decision's acceptance state and exact delivery checks; the technical proposal is in [strategy and risk](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+
+### Controlled campaign
+
+The controlled campaign is `tests/cross_package/qualification/hot_path_suite.py`, with the real runner in
+`hot_path_campaign.py`. Use an explicit disposable `PG_TEST_*` profile from this guide, Linux/Bubblewrap for the
+managed case, and two immutable source directories. Reference source is clean commit `0da86ec`; candidate source
+must contain only the intended changes. The shared virtual environment and database settings must be unchanged.
+Run no other tests or benchmarks during retained samples. The suite records complete source/harness SHA-256 manifests,
+Python/platform/CPU and PostgreSQL settings, and pins native numerical library threads to one. Synthetic input
+generation has no random draw; managed researcher bundles pin the `research` seed to 7. Credentials are never artifacts.
+
+| Workload | Frozen scale and scope | What it proves |
+| --- | --- | --- |
+| `orders` | 100,000 decisions, 10,000 alternating orders/fills, actual PostgreSQL | Order-bearing full-run cost and complete retained accounting |
+| `managed` | 10,000 decisions, actual public custom-Python admission and isolated strategy/risk workers | Researcher code, delayed fills, IPC and canonical research execution |
+| `universe` | 10,000 aligned decisions, two symbols sharing one account | Universe scheduling and multi-symbol economic parity |
+| `signals` | 10,000 real replay decisions with SMA/EMA/RSI and indicator writes | End-to-end impact when the optimized maintained helper is used |
+| `phase` | 10,000 signal-map evaluations over fixed 257-bar windows | Compute plus exact observation construction; explicitly excludes database durability |
+| `history` | 0 / 10,000 / 100,000 terminal order rows in PostgreSQL | Current risk-history scaling; no in-memory-buffer speedup is claimed |
+
+Full-run timing starts before runner construction (or managed admission), includes canonical result persistence and
+store close/drain, and stops after a new process reads committed evidence. Schema/input preparation is reported as
+`setup_seconds` outside that interval. Five pairs alternate reference/candidate order after warmup; raw samples,
+medians, cycle p50/p95, CPU, RSS, child CPU/RSS, and every verdict are retained. Phase measurements are inclusive and
+overlap: managed roundtrip includes serialization, worker compute and scheduling, not pure worker CPU. Host payload
+construction and worker startup are separate counters. SQL counts/waits cover the execution event-store connection;
+research admission's separate connections and readback contribute to full time but not those query counters.
+Synchronous autocommit write time includes commit waits; queue bytes/lag and enqueue time are zero.
+
+The exact oracle hashes ordered decision, signal, indicator, order, risk, fill, account, action/financing and curve
+evidence. Only declared wall-time fields and random surrogate IDs are normalized; ID relationships are preserved.
+For private append-only tables with random primary keys, physical append order (`ctid`) is read without rewriting or
+vacuum-full operations between execution and readback. Financial timestamps and float values are never rounded.
+Managed bundle and admission identities are revalidated against each checkout; their expected runtime-code identities
+are retained separately while researcher sources, seeds, parameters, dependency versions and admission evidence must
+match. The independent E1–E8 public-extension suite must also pass, including nontrading E3, delayed execution,
+corporate actions, E8 state and future-input rejection. These are engineering fixtures, not scientific E1–E8 studies.
+
+The frozen first-tranche gate requires at least 20% less signal/evidence construction time and no more than 5% median
+full-run regression. A paired ratio spread above 0.15 or fewer than five pairs is inconclusive. The later initiative's
+25% full-run gain is recorded as a future target, not a first-tranche claim. Changed fills, missing risk facts, altered
+event order and false completion must fail the oracle. Do not loosen budgets or shrink workloads after seeing results.
+
+After exporting the guarded database profile and selecting source directories:
+
+<!-- verified: integration:postgres tests/cross_package/qualification/test_hot_path_evidence.py -->
+```bash
+uv run python tests/cross_package/qualification/hot_path_suite.py --reference-root /tmp/trader-hotpath-baseline --candidate-root /tmp/trader-hotpath-candidate --output artifacts/qualification/hot_path/local-comparison
+```
+
+The runner refuses an existing output directory with a retained manifest. Choose a fresh output directory for each
+campaign; `paired/` contains the retained first-tranche evidence and is not a new-run destination. Preserve unsuccessful and noisy attempts.
+Each sample retains its owned PostgreSQL schema for independent readback and its structured runtime log; only
+campaign-owned schemas may be removed after investigation. Unit/smoke tests prove the harness boundaries but cannot
+substitute for the actual full-size campaign. The committed `artifacts/qualification/hot_path/paired/summary.json`
+contains the retained raw measurements and verdicts; `paired/manifest.json` pins runtime and harness source files.
+`source-provenance.json` also verifies the unchanged researcher journey and dependency files against the clean
+reference. `equity-parity.json` records the eight independent programme-profile comparisons, and `verification.json`
+records the exact check commands and results. Individual sample JSON files and structured JSONL logs remain local
+for diagnosis; the committed summary retains every measured sample, including the terminal-history series.
+
+### Retained first-tranche measurements
+
+The 2026-10-18 campaign against clean `0da86ec` passed every frozen first-tranche gate. Each row below is the median
+of five alternating reference/candidate pairs after warmup. Replay rows include real PostgreSQL persistence and
+fresh-process readback; the calculation row is explicitly a compute/evidence-construction measurement.
+
+| Workload | Reference seconds | Candidate seconds | Interpretation |
+| --- | ---: | ---: | --- |
+| Signal calculation and observation construction, 10,000 evaluations | 7.810 | 5.017 | 35.8% reduction; exceeds the 20% phase target |
+| Maintained-signal replay, 10,000 decisions | 131.970 | 128.757 | 2.4% observed full-run reduction |
+| Order-bearing replay, 100,000 decisions / 10,000 fills | 1007.827 | 1003.760 | No-regression gate passed |
+| Admitted custom Python, 10,000 decisions | 61.574 | 61.411 | No-regression gate passed |
+| Universe replay, 10,000 decisions / two symbols | 88.678 | 83.372 | No-regression gate passed |
+
+All replay pairs have exact economic and retained-evidence parity under the declared volatile-field rules. The
+independent E1–E8 campaign's eight economic digests also match, and 168 pre-change signal cases retain exact scalar,
+observation and warmup/error behavior. Only elapsed metadata and expected runtime-source identities change.
+Terminal-history measurements at 0/10,000/100,000 rows retain identical row fingerprints; no history speedup is claimed.
+
+The signal phase is the demonstrated optimization. Timing differences in the unchanged order, managed and universe
+paths establish the regression gate, not additional causal speedup claims. At this recorded first-tranche baseline, synchronous writes and repeated history
+reads dominated substantial workloads: each large replay records 400,005 writes, 130,002 reads and 200,040,000
+returned rows, including 10,000 risk-history queries. The initiative's later 25% full-run target remains future work.
+These synthetic engineering inputs qualify runtime changes; they do not establish scientific E1–E8 results.
+
+
+## Risk-history development evidence
+
+The bounded replay-history change has focused evidence in `artifacts/qualification/risk_history/`. This is a
+subsequent development check against `0c6a86a`, not a replacement for the frozen full-scale release campaign above.
+
+- Real PostgreSQL risk-context construction plus manager evaluation, with four active orders and eight retained
+  terminal summaries: p95 **207,821 ns at 10,000 rows; 206,792 ns at 100,000 rows** (ratio 0.9950, within 1.10).
+  ABBA blocks retain 5,000 raw samples per size. Both phases execute zero SQL. The unchanged historical SQL reader
+  alone has median 43.46 ms / 522.46 ms, respectively; this is a phase comparison, not full-run speedup.
+- Working records remain 12. Separately measured temporary Python allocation peaks are 7,754 / 7,604 bytes;
+  these are phase allocations, not whole-process RSS. `scaling.json` retains raw samples, block distributions and bounds.
+- Three 200-decision real PostgreSQL reference/candidate replays (orders, universe, managed Python) reopen with
+  exact economic digests and unchanged ordered event evidence. History queries fall from 20/40/1 to 0/0/0.
+  `parity.json` records the comparisons. One pair per workload is insufficient for a release speedup claim.
+- Two intentional metadata changes are checked separately: `runs.config_snapshot.risk_history`, and the managed
+  admission case's `history=null` field with its correctly derived case identity. Runtime-source identities also
+  change as declared by the original managed oracle. Researcher source, parameters, other environment facts,
+  admission outputs and all unchanged evidence remain exact; no economic timestamp or numeric tolerance is relaxed.
+- All eight E1–E8 profile economic digests match the retained first-tranche oracle (`equity-parity.json`). Actual
+  PostgreSQL fresh-process recovery/replay also passed. These prove engineering mechanics, not fitted alpha models.
+
+Verification commands for this tranche (from repository root, guarded `PG_TEST_*` profile for PostgreSQL):
+
+- `uv run pytest tests/trader/cycle tests/trader/backtest tests/trader_standard/risk tests/trader_research/experiments/test_managed_risk_history_linux.py tests/trader_research/experiments/test_managed_python_linux.py -m 'not postgres' -q --tb=short` — 316 passed.
+- `uv run pytest tests/trader_research/experiments/test_managed_risk_history_linux.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 22 passed.
+- `TRADER_RISK_HISTORY_EVIDENCE=artifacts/qualification/risk_history/scaling.json uv run pytest tests/trader/backtest/test_risk_history_postgres.py -q --tb=short` — 5 passed.
+- `TRADER_EQUITY_QUALIFICATION_OUTPUT=artifacts/qualification/risk_history/equity-candidate.json uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py -m postgres -q --tb=short` — 1 passed, 16 deselected; captures digests for exact comparison.
+- For each of `orders`, `universe`, `managed`, run `hot_path_campaign.py run --count 200 --workload WORKLOAD --output artifacts/qualification/risk_history/LABEL-WORKLOAD.json`, with the selected reference or candidate root first on `PYTHONPATH` and the same Python executable. Reference was an archive of `0c6a86a`; labels are `reference` and `candidate`. The actual command entry point is `tests/cross_package/qualification/hot_path_campaign.py`.
+- `uv run python tests/cross_package/qualification/risk_history_parity.py artifacts/qualification/risk_history` — passed; it reads only campaign-owned schemas, comparing the separately verified metadata changes above.
+- `uv run ruff check src/trader/backtest/core.py src/trader/cycle/{core,pipeline,recording,risk,risk_history,stream,stream_pipeline}.py src/trader/risk/history/{models,state}.py src/trader_research/experiments/implementations/runtime.py tests/trader/backtest/test_risk_history*.py tests/trader_research/experiments/test_managed_risk_history_linux.py tests/cross_package/qualification/risk_history_parity.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including the history tutorial doctest.
+
+Existing logs remain intact. New state/capacity failures propagate to the existing failed-cycle/run diagnostics.
+The accepted run-scope, immutable-input and host-clock corrections have separate tests; they are not described as
+unchanged behavior. At that history-only checkpoint, SQL history remained on paper and halt reads awaited control
+snapshot work; the subsequent control evidence is recorded below. No notebook or packaging changed. The whole-repository suite and full five-pair 100,000-decision
+campaign are intentionally deferred to release qualification; relevant runtime, real PostgreSQL, isolated-worker
+and documentation checks cover this tranche.
+
+
+## Control snapshot development evidence
+
+`artifacts/qualification/control_snapshots/` retains short real PostgreSQL replays against the prior `04498d2`
+evidence in `artifacts/qualification/risk_history/`. Three 200-decision workloads compare exact economics and ordered
+event facts after fresh-process reopen. SQL reads fall **222 → 2 (orders), 242 → 2 (universe), 204 → 3 (managed)**.
+Actual PostgreSQL tests also assert zero halt/history queries in both decision scopes and immediate/delayed policies,
+even when global paper control is halted. The remaining reads belong to other lifecycle/result operations.
+
+The comparator explicitly verifies the managed run's two added configuration defaults (refresh interval 1.0 seconds,
+maximum age 5.0 seconds); every other run field follows the unchanged oracle. Managed researcher intent and all
+other ordered evidence remain exact. Existing event-name counts are unchanged (130/210/76 observations). All eight
+E1–E8 engineering economic digests match the retained reference, including fresh-process PostgreSQL recovery/replay.
+These are controlled development checks, not five-pair full-size release timing qualification or scientific results.
+
+Verification commands, executed from repository root (use the explicit guarded `PG_TEST_*` profile for PostgreSQL):
+
+- `uv run pytest tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config tests/trader_console_api/services/test_paper_operator_commands.py -m 'not postgres' -q --tb=short` — 417 passed at the implementation checkpoint.
+- `uv run pytest tests/trader/runtime/test_control_snapshots_postgres.py tests/trader/runtime/test_control_snapshots.py tests/trader/cycle/test_control_admission.py -q --tb=short` — 33 passed, including eight actual PostgreSQL cases. Coverage includes startup, stale state, failed SQL, terminated connection/reconnect, periodic refresh without notifications, multiple sessions, mid-strategy halt, service lifecycle and final executor admission.
+- `uv run pytest tests/trader/runtime/test_control_snapshots.py tests/trader_console_api/services/test_paper_operator_commands.py -q --tb=short` — 25 passed after adding background-log correlation/redaction and explicit human/agent clear-halt authorization cases.
+- `uv run pytest tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_control_snapshots.py tests/trader/cycle/test_control_admission.py tests/trader_console_api/services/test_paper_operator_commands.py -q --tb=short` — final focused check: 36 passed.
+- `TRADER_EQUITY_QUALIFICATION_OUTPUT=artifacts/qualification/control_snapshots/equity-candidate.json uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 17 passed.
+- For each of `orders`, `universe`, `managed`: `PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/cross_package/qualification/hot_path_campaign.py run --count 200 --workload WORKLOAD --output artifacts/qualification/control_snapshots/WORKLOAD.json` — each completed and reopened. The previous retained candidate reports are the reference; raw current reports/logs are retained alongside `parity.json`.
+- `uv run python tests/cross_package/qualification/control_snapshot_parity.py` — passed; verifies exact retained semantics and the explicit configuration additions, log event counts and all eight economic digests.
+- `uv run ruff check src/trader/control src/trader/cycle src/trader/runtime/service.py src/trader/backtest/core.py src/trader/config/core.py src/trader/operational.py tests/trader/runtime/test_control_snapshots*.py tests/trader/cycle/test_control_admission.py tests/trader/cycle/test_open_order_policy.py tests/trader/cycle/test_stream.py tests/trader/cycle/test_lifecycle.py tests/trader_console_api/services/test_paper_operator_commands.py tests/cross_package/qualification/control_snapshot_parity.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including both new control doctests.
+
+Intentional behavior changes are separately tested: failed reads no longer mean unhalted; stale paper authority blocks;
+queued orders cannot bypass an observed halt; backtest risk no longer consumes a global paper halt. No economic
+fixture was regenerated. The entire repository and full-scale performance campaign were not rerun for this bounded
+tranche. No notebooks or packaging changed. Actual external broker mutation was not performed; the final local check
+cannot promise atomic distributed halt revocation or cancel already-sent orders.

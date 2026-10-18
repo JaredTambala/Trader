@@ -10,16 +10,19 @@ from trader.diagnostics import active, order_fact, cycle_summary, public_code
 from typing import AsyncIterator, Mapping, Sequence
 
 from ..broker import Broker
+from ..control import ControlState, ControlSnapshot
 from ..config import Config
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent, RecentBarReader
 from ..portfolio import Portfolio
+from ..risk.history import RiskHistory
 from ..risk import RiskManager
 from ..strategies import Strategy
 from . import state as cycle_state
 from .broker_state import _build_cycle_broker_response_plan
 from .orders import _attach_order_metadata
 from .portfolio_state import _sync_portfolio_for_broker_response
+from .risk_history import active_order_mappings
 from .recording import _record_broker_responses, _record_order_events, _record_risk_decisions
 from .risk import _build_cycle_risk_context, _evaluate_cycle_order_risk
 from .stream import (
@@ -92,6 +95,8 @@ def _run_market_event_stream_pipeline(
     broker_kind: str,
     risk_manager: RiskManager,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
+    risk_history: RiskHistory | None = None,
 ) -> tuple[Sequence[Mapping[str, object]], Mapping[str, float]]:
     """Run a market-event stream through strategy, risk, and broker stages."""
     return asyncio.run(
@@ -112,6 +117,8 @@ def _run_market_event_stream_pipeline(
             config=config,
             risk_manager=risk_manager,
             recent_bar_reader=recent_bar_reader,
+            risk_history=risk_history,
+            control=control,
         )
     )
 
@@ -280,15 +287,19 @@ async def _validate_stream_orders(
         if order is None:
             await validated_queue.put(None)
             break
+        history = (runtime.risk_history.view(decision_ts=runtime.risk_history.decision_time)
+                   if runtime.risk_history is not None else None)
         context = _build_cycle_risk_context(
             positions=runtime.portfolio.positions,
-            open_orders=cycle_state._load_latest_order_events(runtime.event_store),
+            open_orders=(active_order_mappings(history)
+                         if history is not None else cycle_state._load_latest_order_events(runtime.event_store)),
             latest_prices=state.latest_prices,
             order=order,
             run_id=runtime.run_id,
             cycle_id=runtime.cycle_id,
-            halted=cycle_state._load_halt_flag(runtime.event_store),
+            halted=runtime.control.snapshot().reason is not None,
             fallback_ts=datetime.now(timezone.utc),
+            history=history,
         )
 
         evaluation = _evaluate_cycle_order_risk(
@@ -320,6 +331,25 @@ async def _validate_stream_orders(
             await validated_queue.put(evaluation.approved_orders[0])
 
 
+def _block_control_order(runtime: CycleStreamRuntime, state: CycleStreamState, order: Mapping[str, object],
+                         authority: ControlSnapshot | None = None) -> bool:
+    """Reject queued work against current host authority without reading SQL."""
+    authority = authority or runtime.control.snapshot()
+    if authority.reason is None:
+        return False
+    rejected = {**order, "rejection_reason": authority.reason}
+    _record_order_events(runtime.event_store, [rejected], status="rejected")
+    state.counters.orders_rejected_locally += 1
+    _log_order_status("rejected", rejected, run_id=runtime.run_id, cycle_id=runtime.cycle_id,
+                      reason=authority.reason)
+    operational_event('runtime.control.order_blocked', 'Order blocked by control authority', level='WARNING',
+                      fields={'run_id': runtime.run_id, 'cycle_id': runtime.cycle_id,
+                              'client_order_id': order.get('client_order_id'), 'symbol': order.get('symbol'),
+                              'code': authority.reason, 'control_version': authority.version,
+                              'age_seconds': authority.age_seconds, 'scope': authority.scope})
+    return True
+
+
 async def _submit_stream_orders(
     *,
     runtime: CycleStreamRuntime,
@@ -331,6 +361,8 @@ async def _submit_stream_orders(
         order = await validated_queue.get()
         if order is None:
             break
+        if _block_control_order(runtime, state, order):
+            continue
         _record_order_events(runtime.event_store, [order], status="submitted")
         _log_order_status(
             "submitted",
@@ -338,8 +370,18 @@ async def _submit_stream_orders(
             run_id=runtime.run_id,
             cycle_id=runtime.cycle_id,
         )
+        def submit():
+            # Check in the executor as well: scheduling and intent persistence may
+            # have delayed this call since the queue-side admission check.
+            authority = runtime.control.snapshot()
+            if authority.reason is not None:
+                return None, authority
+            return runtime.broker.submit_orders([order]), authority
+        responses, authority = await asyncio.to_thread(submit)
+        if authority.reason is not None:
+            _block_control_order(runtime, state, order, authority)
+            continue
         state.counters.orders_submitted += 1
-        responses = await asyncio.to_thread(runtime.broker.submit_orders, [order])
         _record_broker_responses(runtime.event_store, [order], responses)
         for response in responses:
             if response.get("status") in {"filled", "partially_filled"}:
@@ -419,6 +461,8 @@ async def _process_market_stream_async(
     config: Config,
     risk_manager: RiskManager,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
+    risk_history: RiskHistory | None = None,
 ) -> tuple[Sequence[Mapping[str, object]], Mapping[str, float]]:
     """Run streaming market events through signal, risk, and broker stages."""
     event_queue: asyncio.Queue[MarketDataEvent | None] = asyncio.Queue()
@@ -440,6 +484,8 @@ async def _process_market_stream_async(
         config=config,
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
+        risk_history=risk_history,
+        control=control,
     )
     state = _build_cycle_stream_state()
 

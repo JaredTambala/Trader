@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "reference_commit": "04498d2",
+  "workloads": {
+    "orders": {
+      "parity": "exact unchanged semantics",
+      "verified_config_additions": {},
+      "economics_sha256": "affae87fdb08a72ab45597656e73b2d6e2ffb37e0177c7644371df8cfbfe1aaf",
+      "decisions": 200,
+      "log_events_preserved": 130,
+      "sql_reads_before": 222,
+      "sql_reads_after": 2
+    },
+    "universe": {
+      "parity": "exact unchanged semantics",
+      "verified_config_additions": {},
+      "economics_sha256": "d8a4a4a4da9610958448698431afb3a62063a6f2ccae6c98c08f3cb739737c23",
+      "decisions": 200,
+      "log_events_preserved": 210,
+      "sql_reads_before": 242,
+      "sql_reads_after": 2
+    },
+    "managed": {
+      "parity": "exact unchanged semantics",
+      "verified_config_additions": {
+        "trader_service_control_max_age_seconds": 5.0,
+        "trader_service_control_refresh_interval_seconds": 1.0
+      },
+      "economics_sha256": "1c29d0923dbde63e4e1525b41d0005da13782ecc05e305d1e41e87427e3dd616",
+      "decisions": 200,
+      "log_events_preserved": 76,
+      "sql_reads_before": 204,
+      "sql_reads_after": 3
+    }
+  },
+  "equity_profiles": {
+    "E1": "29c31961d60210b220d269b5481a767d607cd2a614b405a33b34a1567bfaacac",
+    "E2": "8114370705e419ad1a5007323ad8236f114c448756f7fe2b98eb46ec1953b555",
+    "E3": "d1dea2dee0b630154adbc856eb34e21fb9dd80666454b16186713e4157961490",
+    "E4": "fe84d3f535392e6efc771f1c76768bdf3395330e1891453ed7402c1af99df7d1",
+    "E5": "69c5e902e79c4d10e4d729ad8011211f307a647e94f2ec627ec6e724ad086aa2",
+    "E6": "7eef64c7fb49d3b79cf6a3776fc23d179ce7020aeafc3665966305820b45a846",
+    "E7": "279964e3bb5cad8630f05c633083f8c2ba1f59aa28334aca9ac7a863fcd76790",
+    "E8": "cbeffea698d763dbe82418b93f7540d4b3e68619c5b824979f49fad3488d9293"
+  },
+  "classification": "development parity/query evidence; not release timing qualification"
+}

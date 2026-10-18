@@ -42,32 +42,6 @@ def _load_latest_order_events(event_store: EventStore) -> Sequence[Mapping[str, 
     return _dedupe_latest_order_event_rows(rows or [])
 
 
-def _load_halt_flag(event_store: EventStore) -> bool:
-    """Read the operator halt flag used to block non-backtest trading."""
-    connection = getattr(event_store, "connection", lambda: None)()
-    if connection is None:
-        return False
-    query = "SELECT value FROM config_kv WHERE key = 'halt' LIMIT 1"
-    try:
-        if hasattr(connection, "cursor"):
-            with connection.cursor() as cursor:
-                cursor.execute(query)
-                row = cursor.fetchone()
-        else:
-            row = connection.execute(query).fetchone()
-    except Exception:
-        operational_event(
-            'trader.cycle.state.risk_context_halt_query_failed',
-            'Risk context halt query failed',
-            level='WARNING',
-        )
-        return False
-    if not row:
-        return False
-    value = str(row[0]).strip().lower()
-    return value in {"1", "true", "yes", "y", "on"}
-
-
 def _load_recent_market_data(
     event_store: EventStore,
     config: Config,

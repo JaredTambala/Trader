@@ -3,6 +3,8 @@
 from typing import Any, Iterable, Mapping, Sequence
 
 from trader.risk import RiskContext, RiskManager
+from trader.risk.history import HistoryRequirement
+from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
 from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy
 from .codec import decision_payload, risk_payload
@@ -55,6 +57,15 @@ class ManagedRiskManager(RiskManager):
         self._worker = worker
         self._implementation_id = implementation_id
         self._run_id: str | None = None
+        try:
+            self._history_requirements = tuple(requirement_from_payload(item) for item in worker.descriptor["history_requirements"])
+        except Exception:
+            worker.close()
+            raise
+
+    def history_requirements(self) -> tuple[HistoryRequirement, ...]:
+        """Return validated declarations captured once during isolated initialization."""
+        return self._history_requirements
 
     def risk_descriptor(self) -> Mapping[str, object]:
         """Identify isolated code without executing an arbitrary descriptor callback."""
@@ -70,6 +81,7 @@ class ManagedRiskManager(RiskManager):
         if self._run_id is not None and self._run_id != context.run_id:
             raise ValueError("Managed risk instance cannot cross runs; construct a fresh instance")
         self._run_id = context.run_id
+        context = context.for_history(self.history_requirements())
         reply = self._worker.request({"operation": "risk", "orders": list(orders), "context": risk_payload(context)})
         if not isinstance(reply, dict) or set(reply) != {"approved", "rejected"}:
             raise ValueError("Managed risk returned an invalid result")

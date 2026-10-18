@@ -1028,7 +1028,7 @@ Method-card set contracts:
 - The manifest must have `runtime_contract="trader.signals.Signal"`; indicator manifests fail closed with
   `code="invalid_runtime_contract"`.
 - Fixture inputs use ascending close values. The service builds latest-first `Bar` sequences and calls
-  `Signal.compute(bars) -> float`.
+  `Signal.evaluate(bars) -> SignalEvaluation` and checks its scalar `.value`.
 - Fixture payloads use `expected` for the scalar output and may use `expected_prefix` for no-lookahead/warmup checks.
   An `expected_prefix` value of `null` means the prefix should raise warmup `ValueError`; a numeric value must match the
   scalar output for that prefix.

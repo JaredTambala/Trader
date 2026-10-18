@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Mapping, Sequence
 
 from ..portfolio import Position
+from ..risk.history import RiskHistoryView
 from ..risk import RiskContext, RiskManager, RiskPipeline
 from ..risk.evidence import (
     RiskComposition,
@@ -79,6 +80,7 @@ def _build_cycle_risk_context(
     cycle_id: str,
     halted: bool,
     fallback_ts: datetime,
+    history: RiskHistoryView | None = None,
 ) -> RiskContext:
     """Build a risk context from explicit cycle state without storage access."""
     return RiskContext(
@@ -87,8 +89,9 @@ def _build_cycle_risk_context(
         price_lookup=_build_stream_risk_price_lookup(latest_prices, order),
         run_id=run_id,
         cycle_id=cycle_id,
-        decision_ts=_resolve_order_decision_ts(order, fallback_ts),
+        decision_ts=history.decision_ts if history is not None else _resolve_order_decision_ts(order, fallback_ts),
         halted=halted,
+        history=history,
     )
 
 
@@ -107,7 +110,7 @@ def _evaluate_cycle_order_risk(
     composition = build_risk_composition(managers)
     for manager_position, manager in enumerate(managers):
         manager_input = tuple(approved_orders)
-        approved_orders, rejected = manager.evaluate(manager_input, context)
+        approved_orders, rejected = manager.evaluate(manager_input, context.for_history(manager.history_requirements()))
         approved_orders = tuple(approved_orders)
         rejected = tuple(rejected)
         descriptor = composition.managers[manager_position]

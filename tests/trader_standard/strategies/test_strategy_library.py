@@ -174,29 +174,29 @@ def test_signals_cover_crossovers_thresholds_and_band_reentry() -> None:
         fast=EmaIndicator(period=2), slow=EmaIndicator(period=4)
     )
     assert (
-        ema_signal.compute(
+        ema_signal.evaluate(
             _bars_from_closes([8.43, 10.27, 9.22, 10.62, 10.75, 7.39, 7.08, 12.02])
-        )
+        ).value
         == 1.0
     )
     assert (
-        ema_signal.compute(
+        ema_signal.evaluate(
             _bars_from_closes([8.56, 8.41, 12.97, 9.82, 12.02, 9.86, 10.83, 7.9])
-        )
+        ).value
         == -1.0
     )
 
     rsi_signal = RsiThresholdSignal(
         indicator=RsiIndicator(period=5), oversold=30.0, overbought=70.0
     )
-    assert rsi_signal.compute(_bars_from_closes([10, 9, 8, 7, 6, 5])) == 1.0
-    assert rsi_signal.compute(_bars_from_closes([1, 2, 3, 4, 5, 6])) == -1.0
+    assert rsi_signal.evaluate(_bars_from_closes([10, 9, 8, 7, 6, 5])).value == 1.0
+    assert rsi_signal.evaluate(_bars_from_closes([1, 2, 3, 4, 5, 6])).value == -1.0
 
     macd_signal = MacdCrossoverSignal(
         indicator=MacdIndicator(fast_period=3, slow_period=6, signal_period=3)
     )
     assert (
-        macd_signal.compute(
+        macd_signal.evaluate(
             _bars_from_closes(
                 [
                     9.77,
@@ -213,11 +213,11 @@ def test_signals_cover_crossovers_thresholds_and_band_reentry() -> None:
                     12.52,
                 ]
             )
-        )
+        ).value
         == 1.0
     )
     assert (
-        macd_signal.compute(
+        macd_signal.evaluate(
             _bars_from_closes(
                 [
                     12.45,
@@ -234,7 +234,7 @@ def test_signals_cover_crossovers_thresholds_and_band_reentry() -> None:
                     8.47,
                 ]
             )
-        )
+        ).value
         == -1.0
     )
 
@@ -242,7 +242,7 @@ def test_signals_cover_crossovers_thresholds_and_band_reentry() -> None:
         indicator=BollingerBandsIndicator(period=5, stddev_multiplier=1.0)
     )
     assert (
-        bollinger_signal.compute(_bars_from_closes([10, 10, 10, 10, 10, 7, 8])) == 1.0
+        bollinger_signal.evaluate(_bars_from_closes([10, 10, 10, 10, 10, 7, 8])).value == 1.0
     )
 
 

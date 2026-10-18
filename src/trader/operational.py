@@ -40,6 +40,7 @@ _FIELDS = frozenset(
         "channel",
         "client_order_id",
         "code",
+        "control_version",
         "command",
         "command_id",
         "configured_symbols_count",

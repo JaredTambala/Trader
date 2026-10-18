@@ -123,7 +123,7 @@ The backtest returns and logs a summary with portfolio context:
 
 - `total_runs`: Number of cycle executions.
 - `success_runs` / `failed_runs`: Cycle outcomes.
-- `duration_seconds`: Wall-clock runtime of the backtest.
+- `duration_seconds`: Monotonic elapsed execution time, independent of the historical `started_at` metadata.
 - `position_count`: Number of open positions at the end.
 - `long_positions` / `short_positions`: Count of long and short positions.
 - `net_qty`: Sum of position quantities (long minus short).
@@ -140,6 +140,26 @@ The backtest returns and logs a summary with portfolio context:
 - `review_scope`: Producer-owned comparison identity covering the replay bars, benchmark construction, initial
   portfolio state, and execution/data assumptions.
 - `variant`: Explicit strategy and parameter identity that may vary inside a matching review scope.
+
+## Run-local risk history
+
+`BacktestRunner` creates one bounded `RiskHistory` owner per run, with account identity equal to the run identity.
+Both decision scopes share it across symbols and cycles. Manager declarations determine terminal retention; all
+active/uncertain orders remain visible. Immediate execution and recorded-open execution update the same owner
+before subsequent risk checks. Partial fills accumulate confirmed quantity; terminal summaries retain that quantity.
+The lifecycle observer wraps optional evidence filters, so logging flags cannot remove risk facts. Synchronous
+basket/write failures restore history with the existing transaction boundary.
+
+Risk order-history construction performs no SQL reads. The previous cross-run SQL scan is no longer reachable from
+backtest risk evaluation; order lifecycle timestamp ordering also uses memory. Control uses explicit run-local state and also performs zero SQL reads; a global paper halt cannot change
+replay risk decisions. History clocks use replay time, independent of audit timestamp offsets. Capacity or
+coverage errors propagate through the existing failed-cycle/run logging; no empty-history fallback is used.
+
+Pass `risk_history_limits=HistoryLimits(...)` to `BacktestRunner` to set explicit capacities. The limits and declared
+requirements are retained in `runs.config_snapshot.risk_history`. Every trial starts fresh from explicit inputs;
+existing rows never seed another trial, and this creates no resume/checkpoint feature. Callers driving several
+standalone `run_cycle(run_type="backtest", ...)` calls must supply the same `risk_history` owner themselves.
+See the [manager declaration example](tutorial.md#declare-bounded-risk-history).
 
 ## Risk evidence
 
@@ -602,3 +622,22 @@ Per-run ContextVars replace process-global logger-level suppression, so concurre
 and verbosity. The [research-service narrative](../../trader_research/docs/experiments.md#runtime-research-narrative)
 adds preparation, persistence, reuse and reopen events using the same operation identity and sink. Managed-worker
 lifecycle and bounded waiting are described in the research reference; waiting is not proof of useful computation.
+
+## Elapsed time and reproducible results
+
+`BacktestRunner.run` starts a `perf_counter` stopwatch before replay setup and samples it after accounting and
+summary calculation. Empty results report actual elapsed work; exceptions report elapsed seconds in `backtest.failed`.
+The success log and serialized result use the same `duration_seconds`. Clock adjustments and injected historical
+start timestamps cannot inflate or reverse that duration. Market clocks, deterministic IDs and economic timestamps
+are unchanged. This runner duration excludes the caller's subsequent export, external persistence and fresh-process
+readback; the [performance campaign](testing.md#hot-path-performance-and-equivalence) measures those separately.
+
+The maintained signal path evaluates each finite bar window once and persists the returned observations. It retains
+window-seeded SMA/EMA/RSI and other indicator mathematics; it introduces no shared state, lifetime EMA accumulator,
+concurrency or buffered writes. See the [signal interface](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
+
+
+The optional `BacktestRunner(control=ControlState(replay=True, halted=...))` input supplies replay-local host control;
+otherwise every run starts locally unhalted. Global paper authority is rejected. Local halt prevents new admission,
+not settlement of already-pending simulated orders, and is distinct from research job cancellation. This gives
+repeated E1–E8 trials independent control without granting researcher workers operator authority.

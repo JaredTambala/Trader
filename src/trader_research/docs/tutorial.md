@@ -283,6 +283,13 @@ inspect `implementation_validation_report.blockers` and `fixture.behavior_cases`
 orders and actual results, fix the source or incorrect expectation, then resubmit. Source admission failures retain
 the cases without running them. Invalid requests that cannot be registered return actionable errors.
 
+A bundle also pins Trader's runtime source digest. After a platform-code upgrade, capture the new environment and
+submit a new admitted revision before executing; old environment identities are not silently translated. If your
+strategy composes scalar `Signal` helpers, use `signal.evaluate(bars).value` and its `.observations` tuple, or implement
+`evaluate` returning `SignalEvaluation` for a custom helper. The previous scalar `compute`/`indicator_values` interface
+is removed; `DecisionStrategy.decide` itself is unchanged. See the
+[custom signal example](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
+
 Use `PostgresResearchArtifactStore` for durable revisions. Both successful and failed reports survive restart;
 only a passed validation reference can enter specifications and Console's canonical lineage resolver. This adds
 Python authoring from an IDE/notebook, not a browser source editor. The entry-threshold and risk-cap edit oracles
@@ -498,3 +505,17 @@ For session-aware descriptive work, the retained grid and equity-quality events 
 stale decision windows and excluded samples. Reopen their retained reports for the actual observations and reasons;
 logs are a runtime guide, not scientific acceptance. See [data diagnostics](data.md#observe-readiness-loading-and-exclusions).
 The executable walkthrough of these outcomes is `tests/trader_research/data/test_research_data_diagnostics.py`.
+
+
+For custom risk code that needs completed-order history, override `RiskManager.history_requirements()` and return
+a tuple of `trader.risk.history.HistoryRequirement` values. Read the selected immutable summaries through
+`context.history.terminal` and unresolved orders through `context.history.active`. The host supplies coverage and
+decision time; do not fetch history from SQL or retain an unbounded private order list. A manager with a nonzero
+requirement cannot run with an ordinary empty `RiskContext`; supplied behavior cases must include a matching history
+view. See the [core history example](../../trader/docs/tutorial.md#declare-bounded-risk-history). Re-capture the runtime
+environment and readmit bundled code after updating Trader.
+
+Standard risk admission smoke checks now supply a fresh-run history with the manager's declarations. Representative
+behavior cases still need explicit matching history when the manager requires it. During replay, `BacktestRunner`
+updates the real history and the managed adapter sends only the manager's declared terminal subset plus active orders.
+The isolated admission path is verified by `tests/trader_research/experiments/test_managed_risk_history_linux.py`.

@@ -165,3 +165,41 @@ The core [E1–E8 profile matrix](../../trader/docs/backtesting.md#qualified-e1e
 supplied pair legs, forecast-to-target policies, scheduled ranks and stateful first-action plans through the maintained
 target adapter. It preserves actual holdings between declared decisions, including action-adjusted share quantities.
 The experiment author supplies the model, schedule and numerical acceptance; no model is hidden in the adapter.
+
+## Evaluate a signal once
+
+A signal's scalar and its indicator observations are one result. A strategy uses `.value`; the event writer uses
+`.observations`. For example, this custom Python signal computes its change once and returns evidence from that value:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timedelta, timezone
+>>> from trader.signals import Bar, Signal, SignalEvaluation
+>>> from trader.indicators import IndicatorObservation
+>>> class CloseChange(Signal):
+...     name = "close_change"
+...     window = 2
+...     def evaluate(self, bars):
+...         if len(bars) < self.window:
+...             raise ValueError("CloseChange requires two completed bars")
+...         change = bars[0].close - bars[1].close
+...         observation = IndicatorObservation("close_change", bars[0].ts, change,
+...             payload={"display": {"pane": "secondary", "scale_group": "change",
+...                                  "unit": "price", "series_kind": "line"}})
+...         return SignalEvaluation(float(change > 0), (observation,))
+>>> ts = datetime(2026, 1, 5, tzinfo=timezone.utc)
+>>> bars = (Bar(ts, 12, 12, 12, 12, 1, None, None),
+...         Bar(ts - timedelta(minutes=1), 10, 10, 10, 10, 1, None, None))
+>>> evaluation = CloseChange().evaluate(bars)
+>>> evaluation.value, evaluation.observations[0].scalar_value
+(1.0, 2.0)
+>>> from trader_standard.bar_signals import compute_signal_map
+>>> compute_signal_map(signals=(CloseChange(),), bars=bars)
+{'close_change': 1.0}
+```
+
+Pass the signal to a maintained strategy as before. The helper evaluates it once even when indicator persistence is
+enabled. Implement `evaluate`; the previous scalar `compute` and separate `indicator_values` methods are removed.
+`Indicator.compute` remains available for independently evaluating an indicator. Optional evidence failures are
+logged without removing a valid scalar, while an exception from `evaluate` means that signal is unavailable.
+Full custom universe strategies can use `DecisionStrategy` directly and need not compose scalar signals.

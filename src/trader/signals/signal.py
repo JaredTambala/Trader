@@ -3,11 +3,24 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import Sequence
 
 from trader.indicators import IndicatorObservation
 
 from .bar import Bar
+
+
+@dataclass(frozen=True)
+class SignalEvaluation:
+    """One scalar decision and the typed observations from the same calculation.
+
+    Supply observations as a tuple. They describe this finite input window only;
+    no mutable indicator cache or history shared between runs is implied.
+    """
+
+    value: float
+    observations: tuple[IndicatorObservation, ...] = ()
 
 
 class Signal(ABC):
@@ -27,23 +40,14 @@ class Signal(ABC):
         """Return the minimum latest-first bar count required before signal computation runs."""
 
     @abstractmethod
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Compute a scalar signal value from a bar window.
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Compute a scalar and its evidence together from one bar window.
 
         Args:
             bars: Bars in descending timestamp order (latest first).
 
         Returns:
-            Scalar signal value.
+            Scalar signal value and typed observations with producer-declared
+            metadata, reusing calculated indicator series. Implementations may
+            return no observations. Raise when the signal cannot be evaluated.
         """
-
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return indicator values derived from a bar window.
-
-        Args:
-            bars: Bars in descending timestamp order (latest first).
-
-        Returns:
-            Typed auditable observations with producer-declared metadata.
-        """
-        return ()
