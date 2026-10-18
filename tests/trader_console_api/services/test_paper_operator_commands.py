@@ -113,12 +113,13 @@ def _admission(**broker_scope: object) -> dict[str, object]:
     }
 
 
-def test_submit_requires_human_operator_and_matching_admission() -> None:
+@pytest.mark.parametrize("command", ["pause", "clear_halt"])
+def test_submit_requires_human_operator_and_matching_admission(command) -> None:
     """Reject an agent identity before any command can reach persistence."""
     repository = _Repository(_admission())
     service = PaperOperatorCommandService(repository, _scope())
     with pytest.raises(PaperOperatorAuthorityError):
-        asyncio.run(service.submit(_request(), TraderPrincipal(principal_id="agent:research")))
+        asyncio.run(service.submit(_request(command=command), TraderPrincipal(principal_id="agent:research")))
     assert repository.session_value.submitted is None
 
 
@@ -142,3 +143,12 @@ def test_submit_rejects_expired_or_mismatched_admission() -> None:
     mismatched = _admission(account="other-account")
     with pytest.raises(PaperAdmissionUnavailable, match="broker_account_mismatch"):
         asyncio.run(PaperOperatorCommandService(_Repository(mismatched), _scope()).submit(_request(), TraderPrincipal(principal_id="human:test")))
+
+
+def test_authorized_human_clear_uses_existing_approved_command_boundary() -> None:
+    """A valid human clear is queued through admission, without directly changing control state."""
+    repository = _Repository(_admission())
+    service = PaperOperatorCommandService(repository, _scope())
+    asyncio.run(service.submit(_request(command="clear_halt"), TraderPrincipal(principal_id="human:operator")))
+    request, principal = repository.session_value.submitted
+    assert request.command == "clear_halt" and principal == "human:operator"

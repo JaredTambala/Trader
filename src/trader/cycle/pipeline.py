@@ -9,6 +9,7 @@ from trader.diagnostics import fact, active
 from typing import Sequence
 
 from ..broker import Broker
+from ..control import ControlState
 from ..config import Config
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent, MarketDataIngestor, MarketDataSource, RecentBarReader
@@ -48,6 +49,7 @@ def _run_market_data_pipeline_for_plan(
     market_data_source: MarketDataSource | None,
     ingest_market_data: bool,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
     risk_history: RiskHistory | None = None,
 ) -> CycleMarketDataPipelineResult:
     """Run the market-data/order pipeline selected by the execution plan."""
@@ -71,6 +73,7 @@ def _run_market_data_pipeline_for_plan(
             risk_manager=risk_manager,
             recent_bar_reader=recent_bar_reader,
             risk_history=risk_history,
+            control=control,
         )
     return _run_batch_market_data_pipeline(
         event_store=event_store,
@@ -88,6 +91,7 @@ def _run_market_data_pipeline_for_plan(
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
 
 
@@ -106,6 +110,7 @@ def _run_streaming_market_data_pipeline(
     broker_kind: str,
     risk_manager: RiskManager,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
     risk_history: RiskHistory | None = None,
 ) -> CycleMarketDataPipelineResult:
     """Run stream ingestion with recent-bar fallback when the stream is empty."""
@@ -128,6 +133,7 @@ def _run_streaming_market_data_pipeline(
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
     if event_counter["count"] != 0:
         return CycleMarketDataPipelineResult(
@@ -152,6 +158,7 @@ def _run_streaming_market_data_pipeline(
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
 
 
@@ -171,6 +178,7 @@ def _run_batch_market_data_pipeline(
     broker_kind: str,
     risk_manager: RiskManager,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
     risk_history: RiskHistory | None = None,
 ) -> CycleMarketDataPipelineResult:
     """Run non-stream market-data ingestion/fetching through the order pipeline."""
@@ -205,6 +213,7 @@ def _run_batch_market_data_pipeline(
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
 
 
@@ -223,6 +232,7 @@ def _run_market_data_events_pipeline(
     broker_kind: str,
     risk_manager: RiskManager,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
     risk_history: RiskHistory | None = None,
 ) -> CycleMarketDataPipelineResult:
     """Run already-loaded market-data events through freshness and order stages."""
@@ -270,6 +280,7 @@ def _run_market_data_events_pipeline(
         risk_manager=risk_manager,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
     return CycleMarketDataPipelineResult(
         processed_orders=processed_orders,

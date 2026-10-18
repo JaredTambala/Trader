@@ -19,6 +19,8 @@ Repeated trials no longer scan prior trials' order rows to construct risk input.
 prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
 [history evidence](../src/trader/docs/testing.md#risk-history-development-evidence). This is a runtime foundation,
 not completion of the programme models, paper recovery, cash reservations or asynchronous persistence.
+Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
+execution; stale or unavailable authority blocks submission. See the [freshness limits](../src/trader/docs/operations.md#freshness-and-failure-behavior).
 
 ## Equity programme qualification boundary
 

@@ -292,3 +292,33 @@ when the default capacity is unsuitable. A fresh trial may have fewer than N ter
 coverage start to distinguish fresh-run history from missing required prehistory. Actual integration examples are
 verified by `tests/trader/backtest/test_risk_history_replay.py` and the real PostgreSQL counterpart
 `tests/trader/backtest/test_risk_history_postgres.py`. Cash admission and paper recovery remain separate work.
+
+
+## Inspect control authority
+
+Research replay does not depend on the current paper halt. A host can explicitly supply local control to a backtest;
+isolated strategy/risk code only receives its normal inputs and has no control owner. Trading service startup owns
+refresh automatically. Inspect reason and age when diagnosing a blocked submission:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.control import ControlState
+>>> local = ControlState(replay=True)
+>>> (local.snapshot().scope, local.snapshot().reason)
+('replay', None)
+>>> clock = [0.0]
+>>> paper = ControlState(clock=lambda: clock[0], max_age_seconds=5)
+>>> paper.snapshot().reason
+'control_unavailable'
+>>> paper.observe(False, observed_at=clock[0])
+>>> paper.snapshot().reason is None
+True
+>>> clock[0] = 5.0
+>>> paper.snapshot().reason
+'control_stale'
+```
+
+`observe` is a host adapter operation after a successful authoritative read, not a researcher or operator clear
+command. Use the [existing operator runbook](operations.md#global-halt-runbook) to change global authority. The actual
+cycle and PostgreSQL refresh examples are verified by `tests/trader/cycle/test_control_admission.py` and
+`tests/trader/runtime/test_control_snapshots_postgres.py`.

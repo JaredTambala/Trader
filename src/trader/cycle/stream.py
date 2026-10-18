@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Mapping
 
 from ..broker import Broker
+from ..control import ControlState
 from ..config import Config
 from ..event_store import EventStore
 from ..market_data import MarketDataEvent
@@ -37,6 +38,7 @@ class CycleStreamRuntime:
     broker_type: str
     config: Config
     risk_manager: RiskManager
+    control: ControlState
     recent_bar_reader: RecentBarReader | None = None
     risk_history: RiskHistory | None = None
 

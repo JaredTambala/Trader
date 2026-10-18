@@ -173,8 +173,9 @@ def _record_halted_cycle_finish(
     mode: str,
     decision_ts: datetime,
     started_at: datetime,
+    reason: str = "global_halt",
 ) -> None:
-    """Record global-halt completion for one decision cycle."""
+    """Record the explicit halt/stale/unavailable reason at cycle entry."""
     _record_terminal_cycle_finish(
         event_store=event_store,
         run_id=run_id,
@@ -184,7 +185,7 @@ def _record_halted_cycle_finish(
         decision_ts=decision_ts,
         started_at=started_at,
         status="halted",
-        error_message="global_halt",
+        error_message=reason,
     )
 
 

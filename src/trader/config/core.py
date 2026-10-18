@@ -6,6 +6,7 @@ from trader_logging import resolve_config
 
 from dataclasses import dataclass
 import os
+from math import isfinite
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -92,6 +93,8 @@ class Config:
         random_buy_probability: Probability of emitting a buy order.
         random_sell_probability: Probability of emitting a sell order.
         toggle_order_qty: Unit size for toggle strategy orders.
+        trader_service_control_max_age_seconds: Maximum age of paper control authority.
+        trader_service_control_refresh_interval_seconds: Independent authoritative refresh cadence.
         trader_service_startup_recovery_mode: Startup recovery policy for live trading (resume/fail_closed).
         trader_service_portfolio_source: Source for live portfolio state (db/alpaca).
         trader_service_order_reconciliation_interval_seconds: Periodic open-order reconciliation interval; 0 disables.
@@ -145,9 +148,18 @@ class Config:
     metrics_interval_seconds: int = 0
     metrics_window_seconds: int | None = None
     metrics_enable_snapshots: bool = False
+    trader_service_control_max_age_seconds: float = 5.0
+    trader_service_control_refresh_interval_seconds: float = 1.0
     trader_service_startup_recovery_mode: str = "resume"
     trader_service_portfolio_source: str = ""
     trader_service_order_reconciliation_interval_seconds: int = 0
+
+
+    def __post_init__(self) -> None:
+        maximum = self.trader_service_control_max_age_seconds
+        interval = self.trader_service_control_refresh_interval_seconds
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in (maximum, interval)) or not 0 < interval < maximum:
+            raise ValueError("Control refresh interval must be positive and shorter than maximum age")
 
 
 def load_yaml_config(path: str | Path) -> dict[str, Any]:
@@ -259,6 +271,8 @@ def build_config(data: Mapping[str, Any]) -> Config:
         metrics_interval_seconds=_as_int(metrics_cfg.get("interval_seconds"), 0),
         metrics_window_seconds=window_seconds,
         metrics_enable_snapshots=_as_bool(metrics_cfg.get("enable_snapshots"), False),
+        trader_service_control_max_age_seconds=_as_float(trader_service_cfg.get("control_max_age_seconds"), 5.0),
+        trader_service_control_refresh_interval_seconds=_as_float(trader_service_cfg.get("control_refresh_interval_seconds"), 1.0),
         trader_service_startup_recovery_mode=str(trader_service_cfg.get("startup_recovery_mode", "resume")),
         trader_service_portfolio_source=str(
             trader_service_cfg.get("portfolio_source", default_portfolio_source)

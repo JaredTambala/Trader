@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from typing import Mapping
 
 from ..broker import Broker
+from ..control import ControlState
 from ..config import Config
 from ..event_store import EventStore, build_event_store
 from ..market_data import MarketDataSource, RecentBarReader
@@ -23,7 +24,6 @@ from ..strategies import Strategy
 from ..risk.history import RiskHistory
 from ..risk import RiskManager, RiskPipeline, build_risk_composition
 from ..strategy_metadata import resolve_strategy_id, resolve_strategy_type
-from . import state as cycle_state
 from .adapters import _apply_event_filters, _build_broker
 from .cli import main
 from .risk_history import RiskHistoryEventStore
@@ -36,7 +36,6 @@ from .lifecycle import (
     _build_cycle_identity,
     _build_cycle_run_session_outcome,
     _resolve_decision_ts,
-    _should_halt_cycle,
 )
 from .pipeline import _run_market_data_pipeline_for_plan
 from .portfolio_state import (
@@ -149,6 +148,7 @@ def _execute_cycle_workflow(
     portfolio: Portfolio | None,
     ingest_market_data: bool,
     recent_bar_reader: RecentBarReader | None,
+    control: ControlState,
     risk_history: RiskHistory | None = None,
 ) -> CycleWorkflowResult:
     """Run the side-effecting cycle workflow after setup is complete."""
@@ -163,14 +163,16 @@ def _execute_cycle_workflow(
     fact("decision.started", "Strategy decision started", detail=True,
          identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=decision_ts.isoformat(),
          scope=strategy.decision_scope, symbol_count=len(config.market_data_symbols))
-    if _should_halt_cycle(run_type=execution_plan.run_type, halted=cycle_state._load_halt_flag(event_store)):
+    authority = control.snapshot()
+    if authority.reason is not None:
         operational_event(
             'trader.cycle.core.cycle_halted_by_global_halt',
-            'Cycle halted by global halt',
+            'Cycle blocked by control authority',
             level='WARNING',
             fields={
                 'run_id': run_id,
-                'cycle_id': cycle_id,
+                'cycle_id': cycle_id, 'code': authority.reason, 'control_version': authority.version,
+                'age_seconds': authority.age_seconds,
             },
         )
         _record_halted_cycle_finish(
@@ -181,10 +183,11 @@ def _execute_cycle_workflow(
             mode=config.mode,
             decision_ts=decision_ts,
             started_at=started_at,
+            reason=authority.reason,
         )
         return CycleWorkflowResult(
             cycle_result=CycleResult(run_id=run_id, cycle_id=cycle_id, status="halted"),
-            run_session_outcome=_build_cycle_run_session_outcome("halted", "global_halt"),
+            run_session_outcome=_build_cycle_run_session_outcome("halted", authority.reason),
         )
 
     loaded_portfolio = _load_cycle_portfolio(
@@ -213,6 +216,7 @@ def _execute_cycle_workflow(
         ingest_market_data=ingest_market_data,
         recent_bar_reader=recent_bar_reader,
         risk_history=risk_history,
+        control=control,
     )
     processed_orders = market_data_result.processed_orders
     market_data_events = market_data_result.market_data_events
@@ -271,6 +275,7 @@ def run_cycle(
     run_id: str | None = None,
     run_type: str | None = None,
     recent_bar_reader: RecentBarReader | None = None,
+    control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
 ) -> CycleResult:
     """Execute a cycle and record run events.
@@ -289,6 +294,7 @@ def run_cycle(
         run_id: Optional run session identifier (backtest or trading).
         run_type: Optional run type override (backtest/trading).
         recent_bar_reader: Optional typed reader for replay strategy history.
+        control: Host-owned authority; replay defaults local, standalone trading loads once.
         risk_history: Run-owned backtest order state; a standalone cycle creates a fresh owner.
 
     Returns:
@@ -335,6 +341,14 @@ def run_cycle(
     cycle_identity = runtime_setup.cycle_identity
     run_id = cycle_identity.run_id
     cycle_id = cycle_identity.cycle_id
+    if control is None:
+        control = ControlState(replay=run_type == "backtest", max_age_seconds=config.trader_service_control_max_age_seconds)
+        if not control.replay:
+            from ..control import ControlRefresher, read_halt
+            ControlRefresher(control, lambda: read_halt(getattr(event_store, "connection", lambda: None)()),
+                             interval_seconds=config.trader_service_control_refresh_interval_seconds).refresh()
+    if control.replay != (run_type == "backtest"):
+        raise ValueError("Cycle and control authority scopes differ")
     if run_type == "backtest":
         risk_history = risk_history or RiskHistory(
             account_id=run_id, run_id=run_id, inception=decision_ts,
@@ -390,6 +404,7 @@ def run_cycle(
                 ingest_market_data=ingest_market_data,
                 recent_bar_reader=recent_bar_reader,
                 risk_history=risk_history,
+                control=control,
             )
             run_session_outcome = workflow_result.run_session_outcome
         except Exception as exc:

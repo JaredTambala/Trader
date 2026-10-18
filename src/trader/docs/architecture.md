@@ -574,3 +574,17 @@ asynchronous evidence commitment remain separate boundaries described in the acc
 store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
 Copy-on-write state checkpoints restore history on synchronous transaction failure, including nested basket writes.
 The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.
+
+
+## Host-owned control authority
+
+`control.state` owns immutable `ControlSnapshot` values and a thread-safe `ControlState`. `control.refresh` owns the
+strict authoritative reader, its dedicated PostgreSQL connection and a service-owned periodic worker. `TraderService`
+starts and closes that worker and passes the owner through cycle orchestration. The reader uses the same existing
+global database/schema control scope; it does not install schema, consume operator commands or mutate broker state.
+
+The cycle reads memory at entry, risk construction, queue admission and immediately before broker invocation in the
+executor. A failed/stale snapshot blocks independently of manager behavior. No strategy or isolated worker receives
+control mutation authority. Late reads cannot reauthorize a retired owner. Local backtest control neither expires on
+wall time nor consumes the paper halt. A standalone trading cycle loads once; continued refresh requires the owning
+service. Control refresh is independent of pending account-state/reservation and asynchronous evidence work.

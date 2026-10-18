@@ -20,7 +20,6 @@ from trader.cycle.lifecycle import (
     _resolve_cycle_snapshot_ts,
     _resolve_decision_ts,
     _resolve_portfolio_asof_ts,
-    _should_halt_cycle,
     _should_load_broker_portfolio,
 )
 from trader.cycle.recording import (
@@ -210,13 +209,6 @@ def test_resolve_decision_ts_uses_current_time_and_normalizes_naive_values() -> 
     assert _resolve_decision_ts(naive_ts, current_ts=current_ts) == naive_ts.replace(
         tzinfo=timezone.utc
     )
-
-
-def test_should_halt_cycle_never_halts_backtests() -> None:
-    """Apply the global halt only to trading runs, never historical backtests."""
-    assert _should_halt_cycle(run_type="trading", halted=True) is True
-    assert _should_halt_cycle(run_type="trading", halted=False) is False
-    assert _should_halt_cycle(run_type="backtest", halted=True) is False
 
 
 def test_cycle_timestamp_resolvers_keep_backtest_time_deterministic() -> None:

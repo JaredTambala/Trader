@@ -141,6 +141,7 @@ cycle execution. This is an existing optimization and also a correctness guard.
 - the injected risk manager
 - the event store
 - the loaded config
+- the service-owned control snapshot provider
 
 This preserves object reuse and avoids rebuilding core runtime dependencies in the hot path.
 
@@ -406,11 +407,11 @@ release only commitments never sent. Already-sent orders remain obligations unti
 external operation can partially succeed even if local admission was atomic. Paper orchestration must retain explicit
 partial/uncertain state and reconciliation; no simulated complete-basket promise extends to Alpaca.
 
-Proposed halt ownership:
+Implemented halt ownership:
 
 - Backtests use explicit run-local halt state, initially false unless supplied; process cancellation remains separate.
   They do not consume a paper account's global halt row inside each risk check.
-- Paper loads authoritative control at startup, with a proposed default maximum age of five seconds and refresh interval
+- Paper loads authoritative control at startup, with a default maximum age of five seconds and refresh interval
   of one second, both configurable with refresh strictly shorter than maximum age. Measure age using a monotonic clock.
 - Notifications may accelerate refresh but do not renew authority without a successful authoritative read. Periodic
   refresh covers missed notifications; query failure never renews freshness or clears an existing halt. A known control
@@ -420,16 +421,18 @@ Proposed halt ownership:
 - Only existing authorized operator commands clear a halt. Risk code and research workers cannot clear it. Every session
   sharing the account's control scope must observe the same authority, with its own freshness validation.
 
-Preserve existing order/cycle/risk logs. Future implementation must add bounded reason codes for stale-account proposal,
-insufficient retained history, active capacity exhaustion and stale control, with run/cycle/client-order identity and
-the account/control versions used. Do not log entire history buffers or worker payloads. Current SQL read-failure logs
-must survive removal of the silent empty-history/not-halted fallback as explicit failed-state evidence.
+Existing order/cycle/risk logs remain. Control emits `runtime.control.changed` and `runtime.control.order_blocked`
+with `global_halt`, `replay_halt`, `control_stale` or `control_unavailable`, host-local version, age and applicable
+run/cycle/client-order identity. The existing `risk_context_halt_query_failed` warning now means admission is blocked;
+its former not-halted fallback is removed. No history buffers or worker payloads are logged. Account-version and
+reservation-specific reasons remain part of the later admission implementation.
 
 The in-memory history implementation and backtest integration are delivered. The replay risk phase no longer scans
-order history or reads SQL for lifecycle timestamp ordering. Halt/control reads remain unchanged until their separate
-refresh work. Existing cycle/order/risk logs and synchronous persistence remain in place. See
+order history or reads SQL for lifecycle timestamp ordering. Backtests now also use explicit run-local control
+without SQL halt reads. Paper service control refresh uses its own read-only connection and never executes a halt
+SELECT in the risk/order loop. Standalone trading cycles load once and fail closed when that authority expires. Existing cycle/order/risk logs and synchronous persistence remain in place. See
 [measured history scaling and parity](testing.md#risk-history-development-evidence) for bounded performance evidence.
-This does not implement restart/resume, asynchronous persistence, reservations or a qualified paper refresh service.
+This does not implement restart/resume, asynchronous persistence, reservations or complete paper release qualification.
 
 ## Failure Modes
 

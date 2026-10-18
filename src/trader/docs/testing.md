@@ -315,7 +315,40 @@ Verification commands for this tranche (from repository root, guarded `PG_TEST_*
 
 Existing logs remain intact. New state/capacity failures propagate to the existing failed-cycle/run diagnostics.
 The accepted run-scope, immutable-input and host-clock corrections have separate tests; they are not described as
-unchanged behavior. SQL history remains on the paper path pending recovery work; halt reads remain until control
-snapshot work. No notebook or packaging changed. The whole-repository suite and full five-pair 100,000-decision
+unchanged behavior. At that history-only checkpoint, SQL history remained on paper and halt reads awaited control
+snapshot work; the subsequent control evidence is recorded below. No notebook or packaging changed. The whole-repository suite and full five-pair 100,000-decision
 campaign are intentionally deferred to release qualification; relevant runtime, real PostgreSQL, isolated-worker
 and documentation checks cover this tranche.
+
+
+## Control snapshot development evidence
+
+`artifacts/qualification/control_snapshots/` retains short real PostgreSQL replays against the prior `04498d2`
+evidence in `artifacts/qualification/risk_history/`. Three 200-decision workloads compare exact economics and ordered
+event facts after fresh-process reopen. SQL reads fall **222 → 2 (orders), 242 → 2 (universe), 204 → 3 (managed)**.
+Actual PostgreSQL tests also assert zero halt/history queries in both decision scopes and immediate/delayed policies,
+even when global paper control is halted. The remaining reads belong to other lifecycle/result operations.
+
+The comparator explicitly verifies the managed run's two added configuration defaults (refresh interval 1.0 seconds,
+maximum age 5.0 seconds); every other run field follows the unchanged oracle. Managed researcher intent and all
+other ordered evidence remain exact. Existing event-name counts are unchanged (130/210/76 observations). All eight
+E1–E8 engineering economic digests match the retained reference, including fresh-process PostgreSQL recovery/replay.
+These are controlled development checks, not five-pair full-size release timing qualification or scientific results.
+
+Verification commands, executed from repository root (use the explicit guarded `PG_TEST_*` profile for PostgreSQL):
+
+- `uv run pytest tests/trader/cycle tests/trader/backtest tests/trader/runtime tests/trader/config tests/trader_console_api/services/test_paper_operator_commands.py -m 'not postgres' -q --tb=short` — 417 passed at the implementation checkpoint.
+- `uv run pytest tests/trader/runtime/test_control_snapshots_postgres.py tests/trader/runtime/test_control_snapshots.py tests/trader/cycle/test_control_admission.py -q --tb=short` — 33 passed, including eight actual PostgreSQL cases. Coverage includes startup, stale state, failed SQL, terminated connection/reconnect, periodic refresh without notifications, multiple sessions, mid-strategy halt, service lifecycle and final executor admission.
+- `uv run pytest tests/trader/runtime/test_control_snapshots.py tests/trader_console_api/services/test_paper_operator_commands.py -q --tb=short` — 25 passed after adding background-log correlation/redaction and explicit human/agent clear-halt authorization cases.
+- `uv run pytest tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_control_snapshots.py tests/trader/cycle/test_control_admission.py tests/trader_console_api/services/test_paper_operator_commands.py -q --tb=short` — final focused check: 36 passed.
+- `TRADER_EQUITY_QUALIFICATION_OUTPUT=artifacts/qualification/control_snapshots/equity-candidate.json uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short` — 17 passed.
+- For each of `orders`, `universe`, `managed`: `PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/cross_package/qualification/hot_path_campaign.py run --count 200 --workload WORKLOAD --output artifacts/qualification/control_snapshots/WORKLOAD.json` — each completed and reopened. The previous retained candidate reports are the reference; raw current reports/logs are retained alongside `parity.json`.
+- `uv run python tests/cross_package/qualification/control_snapshot_parity.py` — passed; verifies exact retained semantics and the explicit configuration additions, log event counts and all eight economic digests.
+- `uv run ruff check src/trader/control src/trader/cycle src/trader/runtime/service.py src/trader/backtest/core.py src/trader/config/core.py src/trader/operational.py tests/trader/runtime/test_control_snapshots*.py tests/trader/cycle/test_control_admission.py tests/trader/cycle/test_open_order_policy.py tests/trader/cycle/test_stream.py tests/trader/cycle/test_lifecycle.py tests/trader_console_api/services/test_paper_operator_commands.py tests/cross_package/qualification/control_snapshot_parity.py` — passed.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` — 45 passed, including both new control doctests.
+
+Intentional behavior changes are separately tested: failed reads no longer mean unhalted; stale paper authority blocks;
+queued orders cannot bypass an observed halt; backtest risk no longer consumes a global paper halt. No economic
+fixture was regenerated. The entire repository and full-scale performance campaign were not rerun for this bounded
+tranche. No notebooks or packaging changed. Actual external broker mutation was not performed; the final local check
+cannot promise atomic distributed halt revocation or cancel already-sent orders.

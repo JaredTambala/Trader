@@ -201,11 +201,6 @@ def _resolve_decision_ts(
     return resolved
 
 
-def _should_halt_cycle(*, run_type: str, halted: bool) -> bool:
-    """Return whether the global halt flag should stop this cycle."""
-    return run_type != "backtest" and halted
-
-
 __all__ = [
     "CycleExecutionPlan",
     "CycleIdentity",

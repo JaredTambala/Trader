@@ -44,8 +44,9 @@ A single cycle performs:
 
 1) Ensure a `runs` session exists (`status=started`).
 2) Record `run_events` cycle start (`status=started`).
-3) Check the global halt state for live runs.
-   - If halted, record `run_events.status='halted'` with `error_message='global_halt'` and submit no orders.
+3) Read host-owned control authority (fresh global state for trading, explicit local state for replay).
+   - If blocked, record `run_events.status='halted'` with the halt/stale/unavailable reason and submit no orders.
+   - Recheck current authority before each broker invocation, including after executor scheduling; queued orders cannot bypass an observed halt.
 4) Load portfolio state.
    - `portfolio_source: alpaca` refreshes cash/positions from Alpaca.
    - `portfolio_source: db` uses local `position_snapshots`.

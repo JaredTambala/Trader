@@ -15,6 +15,7 @@ import time
 from datetime import datetime, timezone
 from typing import Mapping
 
+from ..control import ControlState, ControlRefresher, PostgresControlReader
 from ..config import Config
 from ..cycle import run_cycle
 from ..event_store import EventStore, build_event_store
@@ -105,6 +106,8 @@ class TraderService:
         self._risk_manager = risk_manager
         self._broker = build_runtime_broker(self._config, self._event_store)
         self._stop = False
+        self._control = ControlState(max_age_seconds=config.trader_service_control_max_age_seconds)
+        self._control_refresher: ControlRefresher | None = None
         self._metrics_worker: MetricsWorker | None = None
         self._last_order_reconciliation_at = 0.0
 
@@ -188,6 +191,7 @@ class TraderService:
                     self._config_snapshot,
                     run_id=run_id,
                 )
+                self._start_control_worker()
                 self._start_metrics_worker(run_id=run_id)
                 self._consume_operator_commands()
                 operational_event(
@@ -211,6 +215,8 @@ class TraderService:
                 run_error = str(exc)
                 raise
             finally:
+                if self._control_refresher is not None:
+                    self._control_refresher.close()
                 self._event_store.record_run_session_finish(
                     run_id=run_id,
                     run_type="trading",
@@ -237,6 +243,8 @@ class TraderService:
         service shutdown request.
         """
         self._stop = True
+        if self._control_refresher is not None:
+            self._control_refresher.stop()
         self._stop_metrics_worker()
 
     def _run_once(self, *, run_id: str, strategy: Strategy, risk_manager: RiskManager) -> None:
@@ -254,6 +262,7 @@ class TraderService:
             strategy=strategy,
             risk_manager=risk_manager,
             broker=self._broker,
+            control=self._control,
         )
 
     def _run_loop(self, *, run_id: str, strategy: Strategy, risk_manager: RiskManager) -> None:
@@ -271,6 +280,7 @@ class TraderService:
                 strategy=strategy,
                 risk_manager=risk_manager,
                 broker=self._broker,
+                control=self._control,
             )
             self._maybe_reconcile_orders(run_id=run_id)
             iterations += 1
@@ -373,6 +383,7 @@ class TraderService:
                                 strategy=strategy,
                                 risk_manager=risk_manager,
                                 broker=self._broker,
+                                control=self._control,
                             )
                             self._maybe_reconcile_orders(run_id=run_id)
                             iterations += 1
@@ -408,6 +419,7 @@ class TraderService:
                         strategy=strategy,
                         risk_manager=risk_manager,
                         broker=self._broker,
+                        control=self._control,
                     )
                     self._maybe_reconcile_orders(run_id=run_id)
                     last_run = time.monotonic()
@@ -490,6 +502,8 @@ class TraderService:
                 level='WARNING',
             )
             return
+        if outcomes and self._control_refresher is not None:
+            self._control_refresher.refresh()
         for outcome in outcomes:
             operational_event(
                 'trader.runtime.service.operator_command_applied',
@@ -501,6 +515,15 @@ class TraderService:
                     'code': outcome.outcome_code,
                 },
             )
+
+    def _start_control_worker(self) -> None:
+        """Own a separate read-only PostgreSQL connection for control freshness."""
+        connection = getattr(self._event_store, "connection", lambda: None)()
+        self._control_refresher = ControlRefresher(
+            self._control, PostgresControlReader(connection),
+            interval_seconds=self._config.trader_service_control_refresh_interval_seconds,
+        )
+        self._control_refresher.start()
 
     def _start_metrics_worker(self, *, run_id: str) -> None:
         """Start background metrics sampling if configured."""
@@ -541,6 +564,7 @@ def _safe_run_cycle(
     strategy: Strategy | None = None,
     risk_manager: RiskManager | None = None,
     broker: Broker | None = None,
+    control: ControlState | None = None,
 ) -> None:
     """Run a full-symbol cycle and contain failures inside the service loop."""
     try:
@@ -565,6 +589,7 @@ def _safe_run_cycle(
             strategy=strategy,
             risk_manager=risk_manager,
             broker=broker,
+            control=control,
             portfolio=portfolio,
         )
     except Exception:
@@ -585,6 +610,7 @@ def _safe_run_cycle_for_notify(
     strategy: Strategy | None = None,
     risk_manager: RiskManager | None = None,
     broker: Broker | None = None,
+    control: ControlState | None = None,
 ) -> None:
     """Run a notification-scoped cycle and contain failures inside realtime mode."""
     try:
@@ -613,6 +639,7 @@ def _safe_run_cycle_for_notify(
             strategy=strategy,
             risk_manager=risk_manager,
             broker=broker,
+            control=control,
         )
     except Exception:
         operational_event(

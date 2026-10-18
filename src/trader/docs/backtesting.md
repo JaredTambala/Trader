@@ -151,8 +151,8 @@ The lifecycle observer wraps optional evidence filters, so logging flags cannot 
 basket/write failures restore history with the existing transaction boundary.
 
 Risk order-history construction performs no SQL reads. The previous cross-run SQL scan is no longer reachable from
-backtest risk evaluation; order lifecycle timestamp ordering also uses memory. Halt/control reads are unchanged and
-remain a separate optimization. History clocks use replay time, independent of audit timestamp offsets. Capacity or
+backtest risk evaluation; order lifecycle timestamp ordering also uses memory. Control uses explicit run-local state and also performs zero SQL reads; a global paper halt cannot change
+replay risk decisions. History clocks use replay time, independent of audit timestamp offsets. Capacity or
 coverage errors propagate through the existing failed-cycle/run logging; no empty-history fallback is used.
 
 Pass `risk_history_limits=HistoryLimits(...)` to `BacktestRunner` to set explicit capacities. The limits and declared
@@ -635,3 +635,9 @@ readback; the [performance campaign](testing.md#hot-path-performance-and-equival
 The maintained signal path evaluates each finite bar window once and persists the returned observations. It retains
 window-seeded SMA/EMA/RSI and other indicator mathematics; it introduces no shared state, lifetime EMA accumulator,
 concurrency or buffered writes. See the [signal interface](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
+
+
+The optional `BacktestRunner(control=ControlState(replay=True, halted=...))` input supplies replay-local host control;
+otherwise every run starts locally unhalted. Global paper authority is rejected. Local halt prevents new admission,
+not settlement of already-pending simulated orders, and is distinct from research job cancellation. This gives
+repeated E1–E8 trials independent control without granting researcher workers operator authority.

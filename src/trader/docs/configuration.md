@@ -88,3 +88,30 @@ that coverage is unavailable. These values configure the history owner, not an i
 `BacktestRunner(..., risk_history_limits=HistoryLimits(...))` configures the run-owned history. Manager declarations
 and limits are persisted in `runs.config_snapshot.risk_history`; default terminal retention remains zero unless a
 manager requests it. Direct multi-cycle backtest drivers supply one shared `risk_history` to `run_cycle`.
+
+
+## Control freshness
+
+`trader_service.control_refresh_interval_seconds` defaults to **1.0** and
+`trader_service.control_max_age_seconds` defaults to **5.0**. Both must be positive and finite; refresh must be strictly
+shorter than maximum age. `Config` validates these bounds even for direct Python construction. Age uses a monotonic
+clock starting before the authoritative SQL read; a slow successful response cannot appear newly fresh.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.config import build_config
+>>> settings = build_config({"trader_service": {
+...     "control_refresh_interval_seconds": 0.5, "control_max_age_seconds": 3.0}})
+>>> (settings.trader_service_control_refresh_interval_seconds, settings.trader_service_control_max_age_seconds)
+(0.5, 3.0)
+```
+
+The service owns a separate read-only PostgreSQL connection in the event store's configured database/schema scope.
+Connection establishment has a two-second timeout and statements have a one-second timeout. These bounds may exceed
+an unusually short configured freshness budget; in that case admission blocks as stale, rather than extending the
+budget. Periodic reads operate without notifications. A wakeup hint alone never renews authority.
+
+Backtests use `ControlState(replay=True)` and do not consume paper control. An optional replay-local `control` can be
+supplied to `BacktestRunner`; global authority is rejected. Standalone trading `run_cycle` calls without injected
+control perform one startup load and expire after the configured maximum age. Long-running trading must use
+`TraderService` or an explicitly owned global state/refresher lifecycle; no missing-store fallback authorizes orders.

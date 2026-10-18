@@ -30,6 +30,7 @@ from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
 from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
 from ..strategies import Strategy
 from ..risk import RiskManager
+from ..control import ControlState
 from ..risk.history import HistoryLimits, RiskHistory
 from ..risk.history.serialization import requirement_payload
 from ..cycle.risk_history import RiskHistoryEventStore
@@ -127,6 +128,7 @@ class BacktestRunner:
         rebalance_execution_policy: str = "independent_legs",
         short_borrow_policy: ShortBorrowPolicy | None = None,
         risk_history_limits: HistoryLimits = HistoryLimits(),
+        control: ControlState | None = None,
     ) -> None:
         """Configure a reproducible backtest run.
 
@@ -152,11 +154,15 @@ class BacktestRunner:
             terminal_position_policy: Explicit funded-capital and terminal exit convention.
             rebalance_execution_policy: Independent legs or complete research baskets.
             short_borrow_policy: Explicit conditional borrowing, collateral and fee assumptions.
+            control: Optional replay-local host control; global paper authority is rejected.
             risk_history_limits: Explicit bounded terminal/active risk-state capacity for this run.
 
         Raises:
             ValueError: If strategy or risk manager dependencies are missing.
         """
+        if control is not None and not control.replay:
+            raise ValueError("Backtests require replay-local control authority")
+        self._control = control
         self._risk_history_limits = risk_history_limits
         self._spec = spec
         self._symbols = _normalize_backtest_symbols(symbols, config_symbols=config.market_data_symbols)
@@ -472,6 +478,7 @@ class BacktestRunner:
              decision_clock=self._assumptions.data.decision_clock, performance_clock=self._assumptions.data.performance_clock)
         strategy = self._strategy
         risk_manager = self._risk_manager
+        control = self._control or ControlState(replay=True)
         history = RiskHistory(account_id=run_id, run_id=run_id, inception=self._spec.start,
                               requirements=risk_manager.history_requirements(), limits=self._risk_history_limits)
         lifecycle_store = RiskHistoryEventStore(self._event_store, history,
@@ -659,6 +666,7 @@ class BacktestRunner:
                         run_type="backtest",
                         recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                         risk_history=history,
+                        control=control,
                     )
                     count += 1
                     progress(count, effective_limit or total_runs, ts)
@@ -687,6 +695,7 @@ class BacktestRunner:
                             run_type="backtest",
                             recent_bar_reader=recent_bar_reader.at_cutoff(ts),
                             risk_history=history,
+                            control=control,
                         )
                         count += 1
                         progress(count, effective_limit or total_runs, ts)

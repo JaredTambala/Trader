@@ -110,3 +110,8 @@ Scalar signals use `Signal.evaluate(bars) -> SignalEvaluation` from `trader.sign
 Use `trader.risk.history` for [bounded host-owned risk history](docs/strategy_and_risk.md#bounded-risk-history-values),
 with explicit manager requirements, capacity failures and detached immutable views. Backtests maintain it from the
 actual order/fill lifecycle, avoiding historical order scans as repeated E1–E8 trials accumulate in PostgreSQL.
+
+
+Trading uses [fresh host-owned control](docs/operations.md#freshness-and-failure-behavior): the service refreshes a
+read-only global snapshot independently of strategy work, and stale/unavailable authority blocks submission.
+Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
