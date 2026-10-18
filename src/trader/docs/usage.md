@@ -494,3 +494,12 @@ held commits and failure/rollback. They require the guarded `PG_TEST_*` profile 
 ```bash
 uv run pytest tests/trader/backtest/test_async_replay_postgres.py -q
 ```
+
+### Verify a completed replay or inspect its durable prefix
+
+The public `trader.backtest` facade exports `BacktestCompletion`, `load_backtest_completion`,
+`require_backtest_completion` and `read_backtest_persistence`. For an existing PostgreSQL store, call
+`read_backtest_persistence(store, run_id)` to inspect incomplete work without draining it. After successful replay,
+`require_backtest_completion(store, result.run_id, result.completion)` verifies the publication precondition.
+Only the completion loader requires success; the inspector also returns started/failed attempts.
+These public calls and fresh-process readback are executed by `tests/trader/backtest/test_completion_postgres.py`.

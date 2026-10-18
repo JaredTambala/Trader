@@ -11,6 +11,7 @@ from trader.market_data.equity.sessions import ExchangeCalendar, NEW_YORK
 from trader.market_data.equity.snapshots import EquitySnapshot
 from trader.portfolio import PortfolioState, Position
 from trader.portfolio.financing import CashFinancingPolicy, CashRatePoint
+from ..completion import completion_payload, load_backtest_completion
 from .daily import DailyAccountPolicy, add_net_return, value_account_observation
 
 
@@ -57,12 +58,13 @@ def publish_daily_account_series(*, event_store: EventStore, run_id: str, snapsh
     """
     if snapshot.source.adjustment != "raw":
         raise ValueError("Daily account holdings require raw price inputs")
-    if not event_store.supports_atomic_events(("daily_account_series",)):
-        raise ValueError("Daily evidence requires synchronous artifact retention")
+    if not event_store.supports_admitted_events(("daily_account_series",)):
+        raise ValueError("Daily evidence requires atomic artifact retention")
     connection = event_store.connection()
     run = connection.execute("SELECT status FROM runs WHERE run_id=%s",[run_id]).fetchone()
     if run is None or run[0] != "success":
         raise ValueError("Daily evidence requires a successful completed run")
+    completion = load_backtest_completion(event_store, run_id)
     boundaries = {kind:(utc_timestamp(at),_json_record(value)) for kind,at,value in connection.execute(
         "SELECT kind,occurred_at,evidence FROM backtest_account_boundaries WHERE run_id=%s",[run_id]).fetchall()}
     if set(boundaries) != {"funded","terminal"}:
@@ -113,14 +115,15 @@ def publish_daily_account_series(*, event_store: EventStore, run_id: str, snapsh
     tail = None
     if not observations or prior_at < end:
         tail = add_net_return(observe(end),prior_nav=prior_nav,prior_at=prior_at,initial_nav=funded["initial_nav"],kind="terminal_stub")
-    payload = {"schema_version":1,"run_id":run_id,"source_snapshot_id":snapshot.snapshot_id,
+    payload = {"schema_version":1,"run_id":run_id,"completion":completion_payload(completion),"source_snapshot_id":snapshot.snapshot_id,
                "calendar":calendar.to_dict(),"calendar_id":calendar.calendar_id,"policy":policy.to_dict(),
                "financing_policy":financing.to_dict(),"short_borrow_policy":loan_policy,"funded":funded,"terminal":terminal,
                "observations":observations,"terminal_stub":tail}
     identity = daily_series_identity(payload)
     if connection.execute("SELECT 1 FROM daily_account_series WHERE series_id=%s",[identity]).fetchone() is None:
-        event_store.record_event("daily_account_series",{"series_id":identity,"run_id":run_id,
-            "payload":json.dumps(payload,sort_keys=True,allow_nan=False)})
+        with event_store.transaction():
+            event_store.record_event("daily_account_series",{"series_id":identity,"run_id":run_id,
+                "payload":json.dumps(payload,sort_keys=True,allow_nan=False)})
     return {"series_id":identity,**payload}
 
 

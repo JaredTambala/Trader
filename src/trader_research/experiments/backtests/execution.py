@@ -28,6 +28,7 @@ from datetime import datetime
 from typing import Any, Mapping, Sequence
 
 from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumptions
+from trader.backtest.completion import BacktestCompletion, require_backtest_completion
 from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.export_payloads import _build_equity_curve_csv_rows, _build_trade_csv_rows, serialize_backtest_result
 from trader.config import Config
@@ -258,6 +259,9 @@ def run_backtest_specification(
             risk_lineage=risk_lineage,
         )
         if persisted is not None:
+            if persisted.payload["status"] == "passed":
+                require_backtest_completion(event_store, run_id, BacktestCompletion.from_dict(
+                    persisted.payload["bundle"]["result"].get("completion")))
             emit("research.run_reused", "Matching retained run reused",
                  artifact_uri=persisted.reference().to_dict()["uri"], run_id=run_id)
             return _backtest_application_result(
@@ -311,6 +315,8 @@ def run_backtest_specification(
                 log_cycle_details=bool(specification.get("log_cycle_details")),
                 progress_callback=progress_callback, runtime_logger=current_logger(),
             )
+            if backtest_result.total_runs > 0 and backtest_result.failed_runs == 0:
+                require_backtest_completion(event_store, run_id, backtest_result.completion)
     except BacktestExecutionInterrupted as exc:
         return _error(command, "backtest_specification_execution_ambiguous", str(exc))
     except ReplayDataIdentityMismatch as exc:
@@ -626,6 +632,14 @@ def _backtest_application_result(
     )
 
 
+def _require_saved_completion(payload: Mapping[str, Any]) -> None:
+    if payload.get("status") == "passed":
+        result = (payload.get("bundle") or {}).get("result") or {}
+        receipt = BacktestCompletion.from_dict(result.get("completion"))
+        if receipt.run_id != payload.get("run_id") or result.get("run_id") != receipt.run_id:
+            raise ValueError("Canonical result completion identity mismatch")
+
+
 @observed("research.reopen")
 def get_backtest_results(
     *,
@@ -650,7 +664,8 @@ def get_backtest_results(
         return _error(command, "backtest_run_ref_required", "Exactly one run_id or backtest_run_uri is required.")
     try:
         payload = load_artifact_ref(artifact_store, BACKTEST_RUN, str(backtest_run_uri or run_id or ""))
-    except ResearchArtifactStoreError as exc:
+        _require_saved_completion(payload)
+    except (ValueError, ResearchArtifactStoreError) as exc:
         return _error(command, "backtest_result_lookup_failed", str(exc))
     return success_result(
         command=command,
@@ -696,6 +711,7 @@ def compare_backtest_results(
         runs = [load_artifact_ref(artifact_store, BACKTEST_RUN, ref) for ref in backtest_run_refs]
         rows = []
         for run in runs:
+            _require_saved_completion(run)
             value = (run.get("summary") or {}).get(ranking_metric)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f"run {run.get('run_id')} lacks numeric metric {ranking_metric}")

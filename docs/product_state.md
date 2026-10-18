@@ -1418,8 +1418,8 @@ but successful results require confirmed final persistence. The ordered writer n
 Bounded writer capacity, independent stall detection, cancellation/deadlines and safe worker-owned shutdown are now
 verified, including real disconnect/rollback and process interruption. Five paired storage measurements include
 backpressure and final drain; [the ledger](../src/trader/docs/testing.md#bounded-writer-lifecycle-verification) distinguishes
-that evidence from full replay performance. Fresh replay integration is now implemented as described below. Research/Console publication receipts and paper
-integration remain pending; no strategy resume or new paper-order guarantee is claimed.
+that evidence from full replay performance. Fresh replay integration is now implemented as described below. Run-bound receipts now gate research/Console publication; paper
+integration remains pending; no strategy resume or new paper-order guarantee is claimed.
 
 
 The ordered PostgreSQL sink now pipelines mixed evidence statements inside each real transaction, preserving
@@ -1429,5 +1429,6 @@ is bypassed by capacity pressure, explicit receipts and shutdown. The
 performance and fault evidence. Fresh replay now admits complete response/account, recorded-open, basket, action and financing transitions to that
 writer. Later decisions use bounded working state instead of flushing or reading lagging evidence. Final core accounting
 and successful return still wait for persistence. The [replay qualification](../src/trader/docs/testing.md#asynchronous-replay-development-qualification)
-distinguishes bounded development performance from the pending release-scale and managed-publication campaigns.
+distinguishes bounded development performance from the pending release-scale campaign. The real managed Python authoring journey now also verifies buffered receipts,
+publication failure and fresh-process reopening; this is bounded workflow qualification.
 This helps E1–E8 repeat simulations with their audit evidence intact; it does not establish alpha or scientific acceptance.

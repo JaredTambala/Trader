@@ -627,3 +627,11 @@ No strategy or broker callback runs inside an open group. Unconditional cycle-en
 are removed only when this run-owned state is present. Final SQL reads, status completion and owned-store teardown
 remain barriers. This preserves a readable completed core result while later research/Console publication work makes
 commit receipts and run-to-stream progress explicit. See the [replay contract](backtesting.md#deferred-evidence-and-successful-results).
+
+### Completed evidence and downstream publishers
+
+The runner owns initial stream binding and final `BacktestCompletion`; the event store atomically updates completion
+metadata with terminal status. Progress samples writer memory without per-cycle SQL. The core publication validator
+reads successful lifecycle and required commitment before metrics, account-derived reports or research publication.
+Research and Console retain separate application publication boundaries. An independent PostgreSQL inspector reads
+incomplete status plus the durable stream prefix in one statement. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).

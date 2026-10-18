@@ -547,3 +547,11 @@ selects the declared subset of `RiskContext.history`; the codec reconstructs imm
 coverage, decision clock and host sequence. A missing required view is an error, not empty history. The host history
 owner never crosses JSON. Core `RiskPipeline` and research `RecordingRiskPipeline` union child requirements and trim
 views per manager. This transport contract does not itself provide paper recovery or cash reservations.
+
+### Runtime completion before research publication
+
+Backtest execution consumes the core `BacktestCompletion` contract. Core owns the run-to-stream binding and committed
+prefix; Experiments verifies it before publishing or reusing a passed canonical run. It retains the receipt inside
+the serialized result. The research store confirms its own artifact write separately. This dependency remains inward
+and adds no research callback to the hot path. Publication interruption leaves explicit incomplete outer work and
+cannot trigger automatic strategy replay. See [persistence](artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).

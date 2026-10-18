@@ -10,8 +10,11 @@ from __future__ import annotations
 from trader.operational import operational_event
 
 import argparse
+from copy import deepcopy
 from dataclasses import replace
 from .evidence import ReplayEventStore
+from .completion import BacktestCompletion, completion_payload, require_completion_boundary
+from ..event_store.evidence.models import CommitReceipt
 from ..event_store.evidence.retention import ReplayRetention
 from datetime import datetime, timezone
 from time import perf_counter
@@ -283,6 +286,7 @@ class BacktestRunner:
         """
         from uuid import uuid4
         self._session_started = False
+        self._run_snapshot = None
         elapsed_start = perf_counter()
         started_at = self._started_at or datetime.now(timezone.utc)
         run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
@@ -298,6 +302,7 @@ class BacktestRunner:
                                        elapsed_start=elapsed_start)
                     if self._owns_event_store:
                         self._event_store.close()
+                    result = replace(result, duration_seconds=perf_counter() - elapsed_start)
                     _log_backtest_result(result)
                     return result
                 except BaseException as exc:
@@ -540,15 +545,22 @@ class BacktestRunner:
         replay_store.flush()
         connection = replay_store.connection()
         if connection is not None:
+            require_completion_boundary(replay_store)
             existing = connection.execute("SELECT 1 FROM runs WHERE run_id=%s", (run_id,)).fetchone()
             if existing is not None:
                 raise ValueError("Replay requires a fresh run ID; resume is not supported")
+        persistence = replay_store.persistence_fields()
+        binding = {"mode": "ordered" if replay_store.deferred else "synchronous",
+                   "stream_id": persistence.get("stream_id"),
+                   "after_sequence": persistence.get("accepted_sequence")}
+        self._run_snapshot = {**deepcopy(dict(self._config_snapshot or {})), "risk_history": history_metadata,
+                              "evidence_binding": binding}
         replay_store.record_run_session_start(
             run_id=run_id,
             run_type="backtest",
             started_at=started_at,
             strategy_id=strategy_id,
-            config_snapshot={**(self._config_snapshot or {}), "risk_history": history_metadata},
+            config_snapshot=self._run_snapshot,
             mode=self._config.mode,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,
@@ -695,7 +707,7 @@ class BacktestRunner:
                         control=control,
                     )
                     count += 1
-                    progress(count, effective_limit or total_runs, ts)
+                    progress(count, effective_limit or total_runs, ts, persistence=replay_store.persistence_fields)
                     if progress_callback:
                         progress_callback(count, effective_limit or total_runs, ts)
                     if limit is not None and count >= limit:
@@ -724,7 +736,7 @@ class BacktestRunner:
                             control=control,
                         )
                         count += 1
-                        progress(count, effective_limit or total_runs, ts)
+                        progress(count, effective_limit or total_runs, ts, persistence=replay_store.persistence_fields)
                         if progress_callback:
                             progress_callback(count, effective_limit or total_runs, ts)
                         if limit is not None and count >= limit:
@@ -787,12 +799,24 @@ class BacktestRunner:
                         exposure_samples.append((0.0, 0.0, 0.0))
                         final_marks.update(pending_broker.marks)
                 warnings.extend(pending_broker.warnings)
-            progress(count, effective_limit or total_runs, last_timestamp, final=True)
+            progress(count, effective_limit or total_runs, last_timestamp, final=True,
+                     persistence=replay_store.persistence_fields, phase="draining")
         except BaseException:
             # run() owns the failed marker/drain and resource teardown.
             raise
 
-        replay_store.flush()
+        drain_start = perf_counter()
+        receipt = replay_store.flush()
+        completion = None
+        if connection is not None:
+            if replay_store.deferred and not isinstance(receipt, CommitReceipt):
+                raise RuntimeError("Deferred replay did not return a commit receipt")
+            completion = BacktestCompletion(run_id=run_id, **binding,
+                required_sequence=receipt.sequence if isinstance(receipt, CommitReceipt) else None)
+        fact("backtest.evidence_committed" if completion else "backtest.evidence_unretained",
+             "Required replay evidence committed" if completion else "Replay has no retained completion evidence",
+             drain_seconds=perf_counter() - drain_start,
+             values={**replay_store.persistence_fields(), "persistence_state": "committed" if completion else "not_retained"})
         summary = _build_portfolio_summary(
             replay_store, self._asset_class, self._spec.timeframe,
             portfolio=portfolio, valuation_prices=final_marks,
@@ -846,9 +870,12 @@ class BacktestRunner:
             review_scope=review_scope,
             variant=variant,
         )
+        self._run_snapshot["evidence_completion"] = completion_payload(completion)
         self._finish_session(run_id, started_at, status="success")
         self._event_store.flush()
-        return replace(result, duration_seconds=perf_counter() - elapsed_start)
+        progress(count, effective_limit or total_runs, last_timestamp, final=True,
+                 persistence=replay_store.persistence_fields, phase="committed" if completion else "computed")
+        return replace(result, duration_seconds=perf_counter() - elapsed_start, completion=completion)
 
     def _finish_session(self, run_id: str, started_at: datetime, *, status: str,
                         error: str | None = None) -> None:
@@ -856,6 +883,7 @@ class BacktestRunner:
         self._event_store.record_run_session_finish(
             run_id=run_id, run_type="backtest", started_at=started_at,
             finished_at=datetime.now(timezone.utc), status=status, error_message=error,
+            config_snapshot=self._run_snapshot,
             strategy_id=resolve_strategy_info(self._strategy, fallback_id=self._config.strategy_id).strategy_id,
             mode=self._config.mode, symbols=self._symbols, timeframe=self._spec.timeframe,
             start_ts=self._spec.start, end_ts=self._spec.end,

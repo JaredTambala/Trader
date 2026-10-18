@@ -627,7 +627,7 @@ prefix, but never clears the latched failure or returns a successful receipt for
 After process interruption, only committed groups survive. An already-started run can remain `started` with a shorter
 ledger prefix: it is **incomplete**, not successful and not resumable. A database outage cannot reliably persist a
 new failed-status row. Record the structured failure externally, inspect the durable prefix after recovery and start
-a fresh run. Run-level publication integration remains separate; the storage primitive alone cannot guarantee that
+a fresh run. Run-level publication uses the completion contract below; the storage primitive alone cannot guarantee that
 every caller uses the completion barrier correctly.
 
 `health()` returns detached `WriterHealth` facts: pending/reserved groups and bytes, oldest uncommitted age,
@@ -685,6 +685,21 @@ helpers that would otherwise read stale policy/plan/order history reject an unow
 The buffer's reader does not flush implicitly. A replay avoids SQL for retention decisions and cycle entry, but retains
 start, final-accounting and terminal-status barriers. SQL readers observe complete committed groups; they must not
 interpret an admitted execution log or a completed simulation progress callback as a published result. The final core
-result is returned only after required evidence and success status commit. Cross-package publication receipts and
-run-to-stream range projection remain separate work. See [backtesting](backtesting.md#deferred-evidence-and-successful-results)
+result is returned only after required evidence and success status commit. Run-bound publication receipts are described below;
+see [backtesting](backtesting.md#deferred-evidence-and-successful-results)
 for failure behavior and [testing](testing.md#asynchronous-replay-development-qualification) for measured scope.
+
+### Run-bound completion receipts
+
+Replay stores `evidence_binding` in the initial `runs.config_snapshot` and `evidence_completion` in the final snapshot.
+Run-session finish updates a supplied complete config snapshot together with status; omitting it preserves the stored
+snapshot. The runner preserves its original config/risk-history metadata when adding completion evidence. The ordered
+receipt's inclusive required sequence precedes final accounting; the successful lifecycle marker is a later group
+whose commitment is separately awaited. There are no extra per-cycle SQL reads or progress writes.
+
+`BacktestCompletion` and its readback checks belong to `backtest.completion`; no research dependency enters storage.
+`read_backtest_persistence` joins the run and writer watermark in one statement snapshot for partial-run inspection.
+Publication checks require matching run/binding and sufficient committed prefix. Synchronous SQL results explicitly
+carry no writer identity. These receipts are neither Python-state checkpoints nor automatic retry permission.
+Final account/report publishers may use `supports_admitted_events` to admit a capable backend, but must still use
+`transaction()` when their public return promises commitment. See [results](results_and_metrics.md#completion-evidence-and-publication).

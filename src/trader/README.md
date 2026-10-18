@@ -124,4 +124,6 @@ The sink also [pipelines ordered SQL inside real transactions](docs/event_store.
 with optional bounded gathering and unchanged receipt semantics. Fresh backtests now
 [advance working state after atomic admission](docs/backtesting.md#deferred-evidence-and-successful-results), avoiding
 cycle-entry flushes and stale evidence reads. Final accounting and successful return still wait for committed evidence.
-Research/Console publication receipts and paper submission remain separate work.
+Run-bound completion receipts now gate core metrics, research artifacts and account-report publication;
+[progress and readback](docs/backtesting.md#deferred-evidence-and-successful-results) distinguish computation from saving.
+Paper submission and release-scale qualification remain separate work.

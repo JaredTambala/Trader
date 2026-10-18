@@ -10,6 +10,7 @@ Non-goals: Performance measurement (the separate PostgreSQL campaign owns that).
 from datetime import datetime, timedelta, timezone
 import io
 import json
+from itertools import chain, repeat
 
 import pytest
 
@@ -29,7 +30,7 @@ from tests.trader.backtest.test_recorded_open_execution import BuyOnce, open_cap
 def test_elapsed_duration_is_separate_from_wall_and_market_clocks(tmp_path, monkeypatch, outcome, format, wall_year, injected):
     """Every exit reports elapsed seconds even when wall time moves across the historical start."""
     historical_start = datetime(2026, 1, 5, tzinfo=timezone.utc)
-    ticks = iter((50.0, 52.5))
+    ticks = chain((50.0,), repeat(52.5))
     monkeypatch.setattr("trader.backtest.core.perf_counter", lambda: next(ticks))
     wall_starts = iter(()) if injected else iter((historical_start,))
 

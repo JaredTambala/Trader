@@ -359,3 +359,18 @@ verify Psycopg's libpq version before enabling buffered storage. The optional `b
 window (zero by default), not extra permission to exceed the age/stall budgets. Full queues, receipt requests and
 close bypass it. Existing `storage.batch.completed` remains after actual COMMIT acknowledgment, never merely after
 pipeline synchronization. See [batching qualification](testing.md#postgresql-batching-qualification).
+
+### Distinguish computed progress from saved results
+
+For a buffered replay, `backtest.progress.computed_cycles` (and existing `processed`) counts finished decisions.
+`accepted_sequence` and `committed_sequence` count whole writer groups. At `phase=draining`, computed work may be 100%
+while pending groups/bytes remain. Inspect `oldest_age_seconds`, `writer_state`, `writer_reason`, admission wait and
+barrier wait rather than treating that percentage as saved success. `backtest.evidence_committed` reports the final
+evidence drain duration; successful `backtest.completed` follows the separate lifecycle barrier and owned close.
+`research.run_persisted` follows the research store's own successful publication.
+
+After interruption, `read_backtest_persistence` reads one PostgreSQL snapshot of status, stream binding and committed
+prefix. Started/failed status or absent completion is incomplete. A final timeout can be followed by a late database
+commit; readback resolves that uncertainty, but it does not manufacture a missing research artifact. Do not rerun
+under the same ID. Logs are operational evidence; the retained receipt and canonical artifact are the readback basis.
+See [completion semantics](backtesting.md#deferred-evidence-and-successful-results).

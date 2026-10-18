@@ -107,7 +107,11 @@ class BufferedEventStore(EventStore):
         """Expose admission and confirmed prefix separately; never infer durability."""
         health = self.health()
         return {"persistence_state": "admitted", "stream_id": health.stream_id,
-                "accepted_sequence": health.accepted_sequence, "committed_sequence": health.committed_sequence}
+                "accepted_sequence": health.accepted_sequence, "committed_sequence": health.committed_sequence,
+                "pending_groups": health.pending_groups, "pending_bytes": health.pending_bytes,
+                "oldest_age_seconds": health.oldest_age_seconds, "writer_state": health.writer_state,
+                "writer_reason": health.reason, "admission_wait_seconds": health.admission_wait_seconds,
+                "barrier_wait_seconds": health.barrier_wait_seconds}
 
     def record_event(self, event_type: str, payload: Mapping[str, object]) -> None:
         """Freeze one operation now; admit it immediately unless building a group."""

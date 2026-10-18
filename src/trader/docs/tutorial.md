@@ -386,3 +386,14 @@ rejected before it can overwrite prior success. This does not resume custom Pyth
 still require their own publication. The real-writer examples in
 `tests/trader/backtest/test_async_replay_postgres.py` demonstrate a held commit, rollback and failed result construction.
 See [qualification](testing.md#asynchronous-replay-development-qualification) for the exact executable check.
+
+### Read the completion boundary
+
+Follow `backtest.progress` through `computing`, `draining` and `committed`. Reaching the total computed cycle count
+can precede saving the fills; compare accepted and committed group sequences to see the remaining writer work.
+After `run()` returns, inspect `result.completion`. With PostgreSQL, reopen the run using
+`load_backtest_completion(store, result.run_id)` and compare the returned receipt. Before completion, use
+`read_backtest_persistence` instead: it exposes the declared durable prefix without waiting on the running writer.
+The public tutorial path and delayed/failing commit behavior are verified in
+`tests/trader/backtest/test_completion_postgres.py`. Continue to the
+[managed Python journey](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) for canonical research publication.

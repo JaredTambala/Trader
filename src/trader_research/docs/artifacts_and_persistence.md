@@ -161,3 +161,19 @@ and validation hashes, and optional parent/reason amendment lineage. Its content
 Reopening checks the identity and current canonical admission evidence; changes fail closed. Canonical backtests retain
 `assumptions.study` and exact input snapshots in their existing specification provenance. This is a declaration and
 run-admission contract, not a completed study ledger or independent scientific review.
+
+## Backtest completion and separate artifact publication
+
+A passed canonical `backtest_run.bundle.result.completion` retains the core run receipt. The execution service verifies
+it against successful runtime status, initial stream binding and the required committed prefix before saving the
+artifact. Matching-run reuse repeats that check and never invokes the strategy. Missing/drifted completion fails
+closed. An empty run remains blocked and has no durable-success receipt.
+
+Core evidence and research artifacts have separate owners and commits. A failed or interrupted artifact save can
+leave complete core evidence with no canonical research result. A retry may return the existing immutable artifact
+if the save actually committed; otherwise the existing core run prevents automatic replay under that ID. Inspection
+and an explicit new run identity remain available. No distributed transaction or publication-resume mechanism is
+claimed. `get_backtest_results` returns retained canonical evidence; the tutorial's fresh-process reopen additionally
+checks that receipt against runtime PostgreSQL. Verification is in
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`, including real isolated Python, synchronous
+and buffered evidence, idempotent reuse, publication failure and fresh-process reopening.

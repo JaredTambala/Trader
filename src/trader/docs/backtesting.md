@@ -679,6 +679,32 @@ Complete baskets use `execution.basket_admitted` with buffering; synchronous `ex
 Existing signal, risk, fill and account diagnostics remain available. External broker execution keeps its own policy.
 
 The [qualification protocol and measured evidence](testing.md#asynchronous-replay-development-qualification) cover
-actual PostgreSQL and exact economic/evidence comparison. Explicit run-to-stream range metadata, committed-progress
-projection and research/Console artifact publication receipts remain the next publication boundary. This core cutover
-alone does not qualify managed research publication, strategy resume or the full release-scale performance campaign.
+actual PostgreSQL and exact economic/evidence comparison. A returned SQL-backed result now carries
+`BacktestCompletion`: run identity, retention mode, stream identity, exclusive `after_sequence` and inclusive
+`required_sequence`. The required sequence covers all replay evidence before final accounting. The later success
+record and its completion metadata must also commit before return. `runs.config_snapshot.evidence_binding` is retained
+before replay; `evidence_completion` is retained with final status. Synchronous SQL retention has no stream sequence.
+Replay and completion verification require an idle autocommit PostgreSQL connection: an enclosing caller transaction
+cannot establish committed success by reading its own uncommitted writes.
+Empty/non-SQL results carry no completion receipt and cannot be published as a durable successful research run.
+
+`backtest.progress` preserves `processed` and adds `computed_cycles`, `phase` (`computing`, `draining`, `committed`),
+accepted/committed **group sequences**, pending groups/bytes, oldest age, writer state/reason and cumulative admission/
+barrier wait. Group counts are not cycle counts. Facts are sampled only when the existing five-second log budget emits,
+plus the explicit drain/commit boundaries. The lease callback remains a computation callback. Core duration includes
+final evidence drain, lifecycle commitment and owned-store shutdown; research operation duration also includes artifact
+publication. An external store remains caller-owned.
+
+Use `load_backtest_completion(store, run_id)` to validate success and the required prefix; use
+`require_backtest_completion(store, run_id, result.completion)` before publishing derived evidence. The PostgreSQL
+`read_backtest_persistence(store, run_id)` inspector reads status, binding, completion and the durable stream watermark
+in one statement snapshot without flushing. It reports no invented accepted/computed counts after process loss.
+A stream range is conservative when a writer serves multiple runs: it can include other runs' groups.
+
+Research publication and reuse verify the core receipt. Core metrics publication does the same before the Console
+worker can finish. Daily account and matched-comparison publication use synchronous transaction barriers even with
+a buffered store. A failed artifact save can leave complete core evidence without a research result; reuse cannot
+rerun that identity automatically. A deadline can leave a late commit uncertain: inspect the retained status/prefix,
+never infer rollback from the missing acknowledgment. No mid-run strategy resume or full release-scale performance
+qualification is implied. These boundaries are exercised by `tests/trader/backtest/test_completion_postgres.py` and
+`tests/cross_package/workflows/test_python_research_journey_postgres.py`.

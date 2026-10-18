@@ -654,3 +654,23 @@ and rejected fills, action/financing/short/basket accounts, result-construction 
 success and honest admission logs. Fifteen retention/oracle tests and 44 architecture/logging checks also pass. These
 counts overlap and must not be summed. Documentation/example checks and touched-Python Ruff are required before
 commit. No notebook, package distribution, external broker or managed-publication changes are qualified here.
+
+### Completion and publication qualification
+
+`tests/trader/backtest/test_completion_postgres.py` holds final commits, injects failure/deadline expiry, verifies
+independent prefix inspection and fresh-process receipts, rejects an enclosing SQL transaction, and checks delayed
+progress plus funded daily/matched report publication. `tests/trader/event_store/test_console_completion_postgres.py`
+proves the existing read view cannot display core success before the final commit. Research receipt-shape/identity
+failures are checked by `tests/trader_research/experiments/test_backtest_completion.py`.
+
+The managed authoring journey runs both synchronous and buffered PostgreSQL, human and JSON logs, actual isolated
+strategy/risk code, failed publication and same-identity retry rejection, idempotent saved-result reuse, and fresh-process
+readback. Freeze the runtime Python source throughout this test: admission pins its digest, so editing it during the
+run correctly invalidates that qualification attempt. These are bounded correctness checks, not the release-scale
+performance campaign. Core elapsed time includes final drain and owned-store shutdown; research logs include artifact
+publication time.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_python_research_journey_postgres.py -->
+```bash
+uv run pytest tests/cross_package/workflows/test_python_research_journey_postgres.py -q
+```

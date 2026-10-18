@@ -1,0 +1,218 @@
+{
+  "work_item": "TRD-539",
+  "classification": "bounded completion/publication correctness qualification; no new speedup claim",
+  "base_commit": "8296898e5c4aad4993416b3192d40c92d97e63da",
+  "environment": "Task-specific guarded PG_TEST_* profile from /tmp/trader-hotpath.env; Linux Bubblewrap managed workers; native numerical threads pinned to 1",
+  "checks": [
+    {
+      "command": "uv run pytest tests/trader/backtest tests/trader/event_store tests/trader_research/experiments/test_backtest_completion.py tests/trader_research/experiments/test_research_runtime_diagnostics.py tests/trader_console_api/services/test_backtest_executor.py tests/trader_console_api/services/test_backtest_worker.py tests/trader_console_api/services/test_research_job_worker.py -m 'not postgres' -q --tb=short --junitxml=/tmp/trd539-core-final.xml",
+      "passed": 371,
+      "failures": 0
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest/test_completion_postgres.py tests/trader/backtest/test_async_replay_postgres.py tests/trader/backtest/test_daily_account_postgres.py tests/trader/event_store/test_console_completion_postgres.py tests/trader/event_store/test_console_read_contract_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short",
+      "passed": 50,
+      "failures": 0
+    },
+    {
+      "command": "uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py tests/cross_package/boundaries/test_runtime_logging.py -q --tb=short --junitxml=/tmp/trd539-docs-final.xml",
+      "passed": 71,
+      "failures": 0
+    },
+    {
+      "command": "uv run pytest tests/cross_package/workflows/test_python_research_journey_postgres.py -q --tb=short -x",
+      "passed": 4,
+      "failures": 0
+    },
+    {
+      "command": "uv run ruff check examples/python_research_journey.py src/trader/backtest/__init__.py src/trader/backtest/accounts/persistence.py src/trader/backtest/comparisons/service.py src/trader/backtest/core.py src/trader/backtest/models.py src/trader/backtest/persistence.py src/trader/backtest/results.py src/trader/diagnostics.py src/trader/event_store/buffered.py src/trader/event_store/postgres.py src/trader/event_store/statements.py src/trader_research/experiments/backtests/execution.py tests/cross_package/workflows/test_python_research_journey_postgres.py tests/support/duckdb_store.py tests/trader/backtest/test_elapsed_time.py src/trader/backtest/completion.py tests/trader/backtest/test_completion_postgres.py tests/trader/event_store/test_console_completion_postgres.py tests/trader_research/experiments/test_backtest_completion.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "exact_economic_parity": {
+    "synchronous_human": {
+      "base": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "repeat": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "entry_edit": {
+        "sha256": "d6226f9c411957c348a0970d1dcad8ed6e55b4a9be9185a09b306819d8c48314",
+        "total_runs": 3,
+        "trade_count": 0,
+        "final_equity": 1000.0,
+        "total_fees": 0.0
+      },
+      "risk_edit": {
+        "sha256": "488c4c91df70b0622b0cfe5ad08177e0d40b7d7ed78c092f65799253559bfe4b",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.898,
+        "total_fees": 1.0
+      }
+    },
+    "synchronous_json": {
+      "base": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "repeat": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "entry_edit": {
+        "sha256": "d6226f9c411957c348a0970d1dcad8ed6e55b4a9be9185a09b306819d8c48314",
+        "total_runs": 3,
+        "trade_count": 0,
+        "final_equity": 1000.0,
+        "total_fees": 0.0
+      },
+      "risk_edit": {
+        "sha256": "488c4c91df70b0622b0cfe5ad08177e0d40b7d7ed78c092f65799253559bfe4b",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.898,
+        "total_fees": 1.0
+      }
+    },
+    "buffered_human": {
+      "base": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "repeat": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "entry_edit": {
+        "sha256": "d6226f9c411957c348a0970d1dcad8ed6e55b4a9be9185a09b306819d8c48314",
+        "total_runs": 3,
+        "trade_count": 0,
+        "final_equity": 1000.0,
+        "total_fees": 0.0
+      },
+      "risk_edit": {
+        "sha256": "488c4c91df70b0622b0cfe5ad08177e0d40b7d7ed78c092f65799253559bfe4b",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.898,
+        "total_fees": 1.0
+      }
+    },
+    "buffered_json": {
+      "base": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "repeat": {
+        "sha256": "453bf6fd963233e8043b0f5de44d97bbcd6edaae8baa9bde73bfb210ef50fc28",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.796,
+        "total_fees": 1.0
+      },
+      "entry_edit": {
+        "sha256": "d6226f9c411957c348a0970d1dcad8ed6e55b4a9be9185a09b306819d8c48314",
+        "total_runs": 3,
+        "trade_count": 0,
+        "final_equity": 1000.0,
+        "total_fees": 0.0
+      },
+      "risk_edit": {
+        "sha256": "488c4c91df70b0622b0cfe5ad08177e0d40b7d7ed78c092f65799253559bfe4b",
+        "total_runs": 3,
+        "trade_count": 1,
+        "final_equity": 998.898,
+        "total_fees": 1.0
+      }
+    }
+  },
+  "parity_scope": "All serialized result fields compared exactly after removing declared run/wall-time/completion metadata and trade identity fields. Trade ordering, quantities, economic timestamps, costs, account curves, final positions and numerical metrics retained. Completion metadata independently validated by PostgreSQL/fault/readback tests. This is same-source synchronous-versus-buffered parity, not the old-baseline release benchmark.",
+  "removed_fields": {
+    "result": [
+      "run_id",
+      "completion",
+      "started_at",
+      "finished_at",
+      "duration_seconds"
+    ],
+    "trades": [
+      "client_order_id",
+      "cycle_id"
+    ]
+  },
+  "timing_scope": "Core duration includes final drain/status barriers and owned shutdown. Held-final-commit tests prove waiting is included; research operation logs include canonical publication. No release-scale timing campaign repeated.",
+  "source_sha256": {
+    "examples/python_research_journey.py": "c375435a1e6cc7a718e00a777a51ce4ac8e60b4a86f47ebf109767238d07ea38",
+    "src/trader/backtest/__init__.py": "6b482581641f241120cd45b662aa582d0b2f7d542d34743c5f0174a4ba2cbc73",
+    "src/trader/backtest/accounts/persistence.py": "30daebceb026d914545787a807ed9313141ed99d49530948e64c7117880ffb07",
+    "src/trader/backtest/comparisons/service.py": "8299b2d5262027f6802a7e29175dae7f55ad961cdabe999a9f9e162741a5254b",
+    "src/trader/backtest/core.py": "8499cbd4c24455254f700c84bcb34d5ea9b166fb36a235f8ce6647c4ce867919",
+    "src/trader/backtest/models.py": "752aa845aad921c4c29f40b2dab699b7a55de8cf01c9a0eac488157f0a9362c8",
+    "src/trader/backtest/persistence.py": "daf97cd6e6687c1bcf8407df16d909d5d4ac966b77811beb80e8a07f802f6cc3",
+    "src/trader/backtest/results.py": "4f6f6071673cac423ff1d918512023e1087f1f5260298f6624361c10fd474e25",
+    "src/trader/diagnostics.py": "a286c10be4fa8f39fca9fe12440e8dddd96d235a01d90c134aba69c26d4a9b96",
+    "src/trader/event_store/buffered.py": "af65f39c5830a3c827dba3d1093b4d68efb9a341f48fe1be3bac777013b2f641",
+    "src/trader/event_store/postgres.py": "50522e43575f77ee606bf0fa602b1a36a53da60eef6bc43cf86c7b50b431c4ff",
+    "src/trader/event_store/statements.py": "d2ebb2177253afa92f8ffa1899b52bf26d2cfe8fabaddf20aa6fce58ee4c04ce",
+    "src/trader_research/experiments/backtests/execution.py": "d07f13db542ee21d5b6b80e241bee035c3d359e16d52f84c4fb0c38e8bb703c6",
+    "tests/cross_package/workflows/test_python_research_journey_postgres.py": "b8f0c955ec456e55d1c131881f5dd552e18f7a166ccd5b945c38556a8388e575",
+    "tests/support/duckdb_store.py": "7dbf32ae16304d74a74b0024bc56ae49632c7f631eea973d11f6c82a788782ab",
+    "tests/trader/backtest/test_elapsed_time.py": "d2dbc3a6ab1d4d6e8ff9fbca55aefe740383c34a7a6b3c73a4e02e69be20f411",
+    "src/trader/backtest/completion.py": "7e4f4b0c6cba7ba59823611cfefa1dce8be822b750867bbb34b4874ff34f4fc3",
+    "tests/trader/backtest/test_completion_postgres.py": "29837ba0a8a53cda395cb2b23be65e1a8eb37e1b0ffdc5505ac84da7488ea26a",
+    "tests/trader/event_store/test_console_completion_postgres.py": "37b03892081d7f24958766a110dd1a6aef90255542d8fb3c72c6e34ef07bc95e",
+    "tests/trader_research/experiments/test_backtest_completion.py": "d99476ecfa2565ef117061f04e4f8b5b9a8a36f3df621b51286b25f7bb834244"
+  },
+  "development_failures_resolved": [
+    "Elapsed-clock test double exhausted after added drain/shutdown timing: changed it to a stable controlled clock.",
+    "DuckDB test double had stored Python repr rather than JSON config; aligned it with the production JSON boundary. An intermediate fixture edit was corrected before final checks.",
+    "Managed runs spanning source edits rejected pinned-runtime identity drift. Final managed suite ran with frozen production Python.",
+    "Buffered tutorial shutdown initially used the default renderer; bound the entire writer lifetime to the selected operational logger.",
+    "Saved-result validation helper initially inherited the reopen decorator; restored the decorator to the public service and added direct lookup/comparison regression cases."
+  ],
+  "known_warning": "Existing websockets.legacy deprecation warning.",
+  "intentionally_skipped": [
+    "Full repository non-Postgres suite: targeted shared-core/storage/consumer, package-boundary and affected research checks run.",
+    "Entire PostgreSQL suite: affected core, read-view, account and E1-E8 profile suites run.",
+    "100k order-heavy / 10k managed / universe release-scale performance campaign (TRD-551); no new throughput claim.",
+    "Notebooks and wheel packaging checks: neither notebook nor packaging changed.",
+    "External broker/paper execution and mid-run resume: outside this research publication tranche."
+  ],
+  "unrelated_files_left_untouched": [
+    "src/trader/event_store/console_read_contract.py",
+    "tests/trader/event_store/test_console_curve_scale_postgres.py",
+    "agent-trajectory.json",
+    "agent-trajectory.jsonl",
+    "docs/Trader_Console_Product_and_Technical_Design.docx",
+    "docs/Trader_Console_Product_and_Technical_Design.docx:Zone.Identifier"
+  ]
+}

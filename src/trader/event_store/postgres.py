@@ -240,7 +240,8 @@ class PostgresEventStore(EventStore):
 
         The row is updated on conflict so late completion writes can attach
         finish timestamps and errors to a start row created earlier by the same
-        process or a buffered writer.
+        process or a buffered writer. A supplied complete config snapshot replaces
+        the previous snapshot in that same write; None preserves it.
         """
         self._write_target.execute(
             RUN_SESSION_FINISH_SQL,
