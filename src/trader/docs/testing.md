@@ -174,6 +174,29 @@ uv run pytest tests/cross_package/qualification/test_equity_programme_extension_
 
 ## Hot-path performance and equivalence
 
+### Development checks and release qualification
+
+Match verification cost to the change. A design decision needs executable examples and documentation checks, not a
+full performance campaign. During implementation, use focused behavior tests, small real-store query-count and parity
+checks, and measurements of the affected phase. These are development evidence, not substitutes for the frozen release
+budgets below. Run the full paired campaign when qualifying a substantive runtime tranche or the release; report its
+expected cost first. The retained order workload alone takes about 17 minutes per sample on the measured host, so ten
+measured samples cost roughly 2.8 hours before warmup and other workloads.
+
+The proposed account-admission decision is checked with:
+
+<!-- verified: integration:repository tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -->
+```bash
+uv run pytest tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -q --tb=short
+```
+
+These 34 checks characterize current code, verify the test-only funded-account decision table and preserve existing
+complete-basket behavior. They do not implement or qualify the proposed production policy. No PostgreSQL campaign,
+worker qualification or performance claim is appropriate for this documentation/test-only change. Notion records the
+decision's acceptance state and exact delivery checks; the technical proposal is in [strategy and risk](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+
+### Controlled campaign
+
 The controlled campaign is `tests/cross_package/qualification/hot_path_suite.py`, with the real runner in
 `hot_path_campaign.py`. Use an explicit disposable `PG_TEST_*` profile from this guide, Linux/Bubblewrap for the
 managed case, and two immutable source directories. Reference source is clean commit `0da86ec`; candidate source

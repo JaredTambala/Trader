@@ -387,3 +387,32 @@ costs and reassesses aggregate feasibility. The cycle still owns per-order risk 
 all-or-reject simulation and atomic publication. This prevents a per-order rejection/resize from silently creating
 a different portfolio. It does not change Alpaca execution or claim atomic fills at a real venue. See
 [complete-basket backtesting](backtesting.md#complete-research-rebalance-baskets).
+
+## Proposed risk admission decision and its limits
+
+The [risk admission decision record](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
+contains the current-code comparison and recommended policy, **awaiting PO acceptance**. The proposed gather boundary
+is: capture account → compute complete strategy output → check snapshot/control versions → evaluate ordered risks →
+reserve final accepted commitments → submit. There is no production cutover in this design change.
+
+The current immediate internal broker does not enforce a generic funded-cash limit. A 1,000 cash account can fill two
+700 orders and report -400 cash; explicit financing models may deliberately allow negative cash. The proposal enforces
+the selected account mandate, reserving costs and outstanding commitments before a new funded buy. That is an economic
+policy change wherever the old setup admitted otherwise unaffordable orders, not a performance-only optimization.
+
+Independent orders retain explicit strategy priority. Dependent complete baskets require unchanged complete membership;
+any missing/rejected/resized leg rejects the whole proposed basket before submission. Existing recorded-open
+complete-basket execution still reassesses prices/costs and publishes the simulated account atomically. Other execution
+policies do not gain that guarantee automatically, and no local reservation makes external broker fills atomic.
+
+Under the proposed contract, `error` remains a persisted lifecycle outcome but is **unresolved for risk capacity**.
+Cancellation requests and ambiguous submit acknowledgements retain commitments; only definitive terminal reconciliation
+releases them. Partial fills move filled quantity into actual cash/positions while keeping unfilled capacity reserved.
+Unknown short/borrow/collateral requirements or inadequate history prevent admission. Existing explicit short and
+financing research capabilities must be preserved and tested under their own account policies.
+
+Focused executable evidence is in `tests/trader/cycle/test_risk_admission_baseline.py` (actual current components),
+`tests/trader/cycle/test_risk_admission_proposal.py` (test-only decision arithmetic) and
+`tests/trader/backtest/test_complete_baskets.py` (existing research basket behavior). No benchmark is needed to review
+this decision. Subsequent runtime work must prove query-count reduction and exact parity for unchanged semantics,
+while reporting accepted behavior corrections separately.

@@ -382,6 +382,51 @@ control plane.
 
 These are optimization candidates, not current correctness gaps.
 
+## Proposed snapshot ownership and admission boundary
+
+The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
+is awaiting PO acceptance. It distinguishes correctness changes from the performance work; none of the following is
+implemented by documenting it. Current unscoped history reads and mutable nested risk context are characterized there.
+
+One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever
+cash, positions, active orders, reservations or economic account actions change. Capture detached strategy inputs at
+version V. Independent signal/indicator calculations may run concurrently inside strategy work, but all results gather
+before risk or submission. Risk managers execute in declared order, with no concurrent account mutation during local
+admission. The proposal retains explicit output ordering and separates actual balances from commitments.
+
+Before admission, compare V with current account state and recheck a separate control version. A changed account makes
+the proposal stale: record the reason and submit none. Do not rerun a stateful Python strategy invisibly or pretend its
+internal state rolled back. The next scheduled decision receives current state. A backtest normally has no external
+fill racing its callback; its chronological event loop applies due fills/actions before snapshot capture.
+
+Before each external submission, check current control authority again. A later confirmed fill updates the account and
+revalues remaining reservations; if the new state cannot support unsubmitted commitments, stop new submissions and
+release only commitments never sent. Already-sent orders remain obligations until confirmed terminal. A multi-order
+external operation can partially succeed even if local admission was atomic. Paper orchestration must retain explicit
+partial/uncertain state and reconciliation; no simulated complete-basket promise extends to Alpaca.
+
+Proposed halt ownership:
+
+- Backtests use explicit run-local halt state, initially false unless supplied; process cancellation remains separate.
+  They do not consume a paper account's global halt row inside each risk check.
+- Paper loads authoritative control at startup, with a proposed default maximum age of five seconds and refresh interval
+  of one second, both configurable with refresh strictly shorter than maximum age. Measure age using a monotonic clock.
+- Notifications may accelerate refresh but do not renew authority without a successful authoritative read. Periodic
+  refresh covers missed notifications; query failure never renews freshness or clears an existing halt. A known control
+  read failure blocks new admission immediately, even before the age budget expires.
+- An observed halt applies immediately; a halt not yet observed has the explicitly declared freshness bound. A current
+  unhalted snapshot is not a claim of zero-latency distributed halt delivery. Stale/unavailable authority blocks submit.
+- Only existing authorized operator commands clear a halt. Risk code and research workers cannot clear it. Every session
+  sharing the account's control scope must observe the same authority, with its own freshness validation.
+
+Preserve existing order/cycle/risk logs. Future implementation must add bounded reason codes for stale-account proposal,
+insufficient retained history, active capacity exhaustion and stale control, with run/cycle/client-order identity and
+the account/control versions used. Do not log entire history buffers or worker payloads. Current SQL read-failure logs
+must survive removal of the silent empty-history/not-halted fallback as explicit failed-state evidence.
+
+The in-memory history implementation, backtest integration and control refresh are separate deliverables. This decision
+does not promise restart/resume, asynchronous persistence, faster execution or a qualified paper refresh service.
+
 ## Failure Modes
 
 ### Stale or missing market data

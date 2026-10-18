@@ -307,3 +307,152 @@ composition remains useful and is not relabelled as isolated execution.
 Managed research worker failures propagate through the existing cycle and replay exception path. Core records a failed
 cycle/run and preserves earlier accepted events; research owns the bounded worker receipt, cancellation and resource
 budgets. Core does not turn partial fills into a completed research result or automatically retry the callback.
+
+## Proposed account snapshot and risk admission contract
+
+**Decision status: proposed, awaiting Product Owner acceptance.** This section is the technical decision record for
+[TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). It is not an implemented runtime API.
+The recommendation is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
+and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
+capital and outstanding commitments explicit. Acceptance must precede changes to financial behavior; the in-memory
+history and admission implementations remain separate work items. Notion owns their delivery status.
+
+### What the current code actually does
+
+Both batch market input and streaming input enter `cycle/stream_pipeline.py`. The validator calls
+`_evaluate_cycle_order_risk` separately for each order; it does not pass the complete strategy output to each manager.
+`RiskPipeline.evaluate` can process a batch when called directly, which is a different invocation shape.
+
+- `MaxGrossExposureRiskManager` accumulates projected exposure within one call. Two singleton buys of 700 against
+  empty holdings can both pass its 1,000 limit; calling it once with both orders rejects the second.
+- `RiskContext` has no cash or buying-power field. Ordinary internal immediate fills can take 1,000 cash to -400
+  after two 700 buys. Negative cash is supported accounting, including explicit financing research; it is not proof
+  of a funded-account constraint. Existing complete-basket mandate checks are a separate, stronger path.
+- A frozen `RiskContext` does not copy/freeze its nested position/order containers. Host mutation can change what a
+  manager sees. Managed Python receives serialized copies, but has no account-version admission check.
+- `OpenBuyOrderLimitRiskManager` retains a private symbol set without release on downstream rejection or terminal
+  order completion. Its configured limit also does not make that set a multi-slot reservation ledger.
+- `MaxOrdersPerRunRiskManager` limits one evaluation, not the lifetime run. Singleton calls each get the full limit.
+- `_load_latest_order_events` loads latest rows across all runs, including terminal records, with no decision cutoff.
+  Its name and the `open_orders` field do not describe a bounded active-only view. Read errors return empty history.
+- The validator records all returned approvals but enqueues only the first. Cardinality and identity validation must
+  precede evidence publication; expanding or duplicating an order is not a supported manager transformation.
+
+These are characterization findings, not new invariants to preserve forever. Executable baseline examples live in
+`tests/trader/cycle/test_risk_admission_baseline.py`. The negative-cash example uses the real cycle, internal broker and
+DuckDB adapter; it does not claim external-broker behavior. Other examples isolate the actual manager/context/history
+boundaries. Existing complete-basket rejection/resize behavior is covered in
+`tests/trader/backtest/test_complete_baskets.py`.
+
+| Case | Current boundary | Consequence of the proposal |
+| --- | --- | --- |
+| Competing buys | No cash field; batch gross projection resets for singleton calls | Declared funded cash/exposure is shared across commitments |
+| Pending sell proceeds | No generic cash reservation ledger; specialized basket mandates assess a complete book | Independent pending sells cannot fund buys; actual complete-basket reassessment remains explicit |
+| Partial fills | Cycle applies observed fill quantities; order-history projection retains original qty and status, without remaining reserved cash | Track cumulative fills and the remaining commitment separately |
+| Resize then rejection | Ordered manager traces exist; private open-buy reservations survive later rejection | Keep trace order and release tentative capacity on rejection |
+| Dependent legs | Existing opt-in recorded-open complete baskets reject missing/resized legs; independent legs can proceed separately | Preserve explicit basket policy and refuse partial local admission for dependent legs |
+| Fill during strategy work | No account-version comparison; trusted callbacks can retain mutable portfolio references | Freeze inputs and refuse stale output before any submission |
+
+This comparison uses source inspection for the lifecycle boundaries as well as the executable examples. The proposed
+model does not qualify real asynchronous fill races, control polling or broker recovery; their owning implementation
+tasks must exercise those collaborators.
+
+### Alternatives and recommended policy
+
+| Alternative | Consequence | Recommendation |
+| --- | --- | --- |
+| Retain singleton checks without shared reservations | Least change, but pending orders can consume the same capacity and scheduling affects the account seen by risk | Insufficient as the final account contract |
+| Give every manager the whole batch | Allows aggregate projection, but changes custom-manager invocation and lets an early manager's tentative approvals affect later rejected orders | Do not make this the implicit manager contract |
+| Gather strategy output, evaluate orders in declared order with shared host reservations | Stable priority, final transformed quantities consume capacity, rejected proposals consume none | Recommended |
+
+Strategy output order is intentional priority, retained in evidence. The host never sorts it by symbol, price or worker
+completion. Each order passes through managers in configured composition order. A manager returns exactly one approved
+or rejected outcome for each input ID; it may reduce positive quantity, but cannot add orders, duplicate IDs, change
+symbol/side/identity, increase quantity or reorder inputs. Invalid output fails the decision before submission. This
+tightens today's trusted-host behavior and must be included in the accepted changes. Later managers see earlier
+quantity reductions. A final host feasibility check protects constraints against any transformation; no silent resize
+or partial automatic allocation is performed at admission.
+
+Managers see the detached actual account plus earlier **fully approved** commitments and all pre-existing active
+orders. Reservations do not masquerade as fills or change actual cash/holdings. Temporary per-order projections are
+discarded on any later rejection. Manager code is deterministic for these inputs and must not mutate host state;
+cross-order financial memory belongs in the host ledger. Strategy state may remain stateful within its trial.
+
+The account policy is explicit and retained in run provenance. The examples below select a funded long-only cash
+policy: buy notional at a declared conservative price bound plus fees is reserved, and unfilled sells reserve held
+quantity but contribute no spendable proceeds. Unknown required prices/cost bounds prevent admission. Reprice and
+revalidate at actual simulated execution; a bound is not a guarantee of an external market fill price. Existing
+financed/short experiments must retain their declared credit, collateral and borrow constraints, not inherit an
+implicit zero-cash floor. Unconstrained simulations must be labelled explicitly; none qualifies paper admission.
+Changing account policy is a changed experiment identity, not an optimization of the old experiment.
+
+| Decision-table example (no fees unless stated) | Recommended outcome |
+| --- | --- |
+| Two independent 700 buys, cash 1,000 | First reserves 700, second rejects; 300 remains available. Reversing the input reverses priority. |
+| Cash 300, pending sell expected to raise 700 | A 700 buy rejects until a confirmed sale fill supplies the cash. |
+| Reserved buy 700 fills 200 | Cash becomes 800, remaining reserve 500, available cash remains 300. |
+| Remaining 500 receives cancellation acknowledgement | Release 500; available cash becomes 800. A cancellation request alone releases nothing. |
+| Manager reduces 700 to 300 | Reserve 300 after the full manager chain; a following 700 buy can pass. |
+| Later manager rejects the first order | Reserve nothing for it; following orders use the full remaining capacity. |
+| Dependent basket has a missing, resized, rejected or unaffordable leg | Reject the complete basket, release all tentative reservations, submit none. |
+| Buy 999 plus fee 1 against cash 1,000 | Admit exactly at the boundary; buy 1,000 plus fee 1 rejects. |
+| Fill changes account version while strategy computes | Discard stale proposal before admission; do not silently rerun a stateful callback. |
+| Halt or stale control authority before submission | Submit no new order; retain already-submitted commitments for reconciliation. |
+
+The funded arithmetic examples are executable in `tests/trader/cycle/test_risk_admission_proposal.py`. Its tiny
+test-only model is an illustrative specification, not production admission or proof of a complete short/margin model.
+It reserves final transformed costs and checks stale versions; runtime integration must later prove the same outcomes.
+
+### History declarations and immutable views
+
+The proposed host history owner is keyed by account and execution session. Each backtest/trial starts with its own empty
+order state and explicit initial account; it cannot inherit another trial's orders. Paper uses an explicit broker
+environment/account identity, retaining unresolved commitments across service sessions. Active account obligations
+cannot be filtered away merely because another strategy created them. Strategy filters apply only to requested
+terminal research history. A database without explicit account identity requires a deliberate scoped startup mapping;
+it must never infer one by loading every row or matching symbols alone.
+
+Each manager declares terminal history requirements before execution: last N completed order summaries, an elapsed
+decision-clock horizon, or both (the union), plus optional terminal-history strategy scope. The default requirement is
+zero terminal history, with active orders still supplied. Terminal summaries describe one order's final outcome and
+cumulative fills; they are not an unbounded log of lifecycle transitions. All initial declarations enter provenance.
+No implicit lifetime history or SQL fallback is permitted.
+
+The host config supplies finite terminal count capacity, maximum supported time horizon and active-order capacity.
+Reject declarations exceeding configured capability at startup. Evict terminal summaries only when no manager needs
+them. If a required time window fills terminal capacity, fail explicitly before the next decision instead of dropping
+required history. Count requests with fewer than N orders since known run inception return those available and explicit
+coverage; unavailable pre-inception history is an error when requested. Retain a bounded coverage watermark, not an
+ever-growing set of evicted IDs. Orderly sequence/high-water marks reject stale replay instead of resurrecting evicted
+orders. Conflicting duplicate identities require reconciliation; exact duplicates are idempotent.
+
+Active records include created/reserved, validated, submitted, accepted, partially filled and uncertain/error orders.
+They are never evicted to meet terminal limits. Reject new admission on active-capacity exhaustion, retain existing
+obligations and reconcile. An unexpectedly adopted broker order that exceeds capacity blocks trading rather than being
+silently dropped. Fill evidence updates cumulative quantity/cash exactly once; uncertainty and cancel requests cannot
+release reserves. Confirmed rejection, cancellation, expiry or full fill releases the remaining commitment.
+
+Views are recursively immutable and detached, ordered chronologically by domain event time and stable host sequence.
+Use the host decision clock and known-at sequence, never `datetime.now()` inside risk. Audit microsecond offsets used
+to order persistence rows are not future economic events; preserve separate effective time and processing sequence.
+Select the latest eligible state **as of** the decision, not the globally latest row then discard it. Future records
+must neither leak nor hide a valid earlier state. A history owner cannot serve backwards decisions after eviction;
+restart/replay reconstructs a fresh owner. Managed workers receive only their requested bounded terminal view plus
+necessary active account facts, with no database/broker authority or mutable host objects.
+
+Backtests initialize from explicit run inputs with no implicit resume. Paper loads bounded required terminal history
+and all unresolved account orders once, reconciles with broker authority, and refuses startup on missing coverage or
+unresolved ownership. Lifecycle events then update memory independently of whether optional evidence logging is enabled.
+The later asynchronous writer work must define durability separately; an in-memory update is not a committed record.
+
+### Acceptance and qualification boundary
+
+PO acceptance is outstanding for ordered reservations, strict manager cardinality/reductions, account/run/as-of scoping,
+reservation release, real run-level counting, stale-version rejection and fail-closed authority reads. These outcomes
+are intentionally different where the baseline is ambiguous or unsafe; they must have labelled new expected results.
+Do not regenerate existing parity fixtures or call changed trades unchanged. Supported financing, borrowing and existing
+complete-basket semantics remain explicit policies; their valid results still require exact regression checks.
+
+This contract enables E1–E3 to repeat trials without history from other runs affecting risk; E4–E7 gain explicit shared
+account commitments and complete-basket intent; E8 retains state within a trial while rejecting stale account-dependent
+actions. It does not implement the research strategies or prove their scientific acceptance criteria.
