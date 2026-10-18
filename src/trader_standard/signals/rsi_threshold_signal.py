@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from trader.indicators import IndicatorObservation
 from typing import Sequence
 
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 from trader_standard.indicators import RsiIndicator
 
@@ -39,28 +39,20 @@ class RsiThresholdSignal(Signal):
         """Return the underlying RSI warmup window required for threshold signal evaluation."""
         return self.indicator.window
 
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Return the latest RSI threshold action for oversold, overbought, or neutral.
-
-        The first completed RSI value is compared with configured thresholds:
-        oversold returns `1.0`, overbought returns `-1.0`, and middle values return
-        `0.0`.
-        """
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Return the action and audit observations from one finite-window calculation."""
         series = self.indicator.compute_series(bars)
         value = series[0]
         if value <= self.oversold:
-            return 1.0
-        if value >= self.overbought:
-            return -1.0
-        return 0.0
+            action = 1.0
+        elif value >= self.overbought:
+            action = -1.0
+        else:
+            action = 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return the current RSI value as a typed observation for events."""
-        series = self.indicator.compute_series(bars)
-        if not series:
-            raise ValueError("Insufficient bars for RSI indicator values")
-        return (IndicatorObservation(f"rsi_{self.indicator.period}", bars[0].ts, float(series[0]),
+        observations = (IndicatorObservation(f"rsi_{self.indicator.period}", bars[0].ts, float(series[0]),
                                      payload={"display": {'pane': 'secondary', 'scale_group': 'momentum', 'unit': 'index', 'series_kind': 'line'}}),)
+        return SignalEvaluation(action, observations)
 
 
 def _format_threshold(value: float) -> str:

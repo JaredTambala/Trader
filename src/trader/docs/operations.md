@@ -284,3 +284,9 @@ Postgres reads; rollback must produce no committed-fill claims. The explicit sca
 alternating INFO/CRITICAL pairs of 100,000 decisions, preserving counts and reporting sink time separately.
 The opt-in timing check is outside ordinary quick tests; its flag and evidence semantics are documented in the matrix.
 Always distinguish lifecycle diagnostics from durable results, and worker waiting from scientific progress.
+
+Backtest completion and failure diagnostics report monotonic `duration_seconds` in both human and JSON output.
+A historical run start is identity metadata, not a timing reference. Existing start/progress/risk/fill/account and
+performance events remain. Signal evaluation failures retain `signal_compute_failed`; optional indicator evidence
+failures retain `indicator_values_failed` and do not erase an already computed scalar. The latter event describes
+evidence validation/persistence after `Signal.evaluate`, not a second indicator calculation.

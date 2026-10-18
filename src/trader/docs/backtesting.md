@@ -123,7 +123,7 @@ The backtest returns and logs a summary with portfolio context:
 
 - `total_runs`: Number of cycle executions.
 - `success_runs` / `failed_runs`: Cycle outcomes.
-- `duration_seconds`: Wall-clock runtime of the backtest.
+- `duration_seconds`: Monotonic elapsed execution time, independent of the historical `started_at` metadata.
 - `position_count`: Number of open positions at the end.
 - `long_positions` / `short_positions`: Count of long and short positions.
 - `net_qty`: Sum of position quantities (long minus short).
@@ -602,3 +602,16 @@ Per-run ContextVars replace process-global logger-level suppression, so concurre
 and verbosity. The [research-service narrative](../../trader_research/docs/experiments.md#runtime-research-narrative)
 adds preparation, persistence, reuse and reopen events using the same operation identity and sink. Managed-worker
 lifecycle and bounded waiting are described in the research reference; waiting is not proof of useful computation.
+
+## Elapsed time and reproducible results
+
+`BacktestRunner.run` starts a `perf_counter` stopwatch before replay setup and samples it after accounting and
+summary calculation. Empty results report actual elapsed work; exceptions report elapsed seconds in `backtest.failed`.
+The success log and serialized result use the same `duration_seconds`. Clock adjustments and injected historical
+start timestamps cannot inflate or reverse that duration. Market clocks, deterministic IDs and economic timestamps
+are unchanged. This runner duration excludes the caller's subsequent export, external persistence and fresh-process
+readback; the [performance campaign](testing.md#hot-path-performance-and-equivalence) measures those separately.
+
+The maintained signal path evaluates each finite bar window once and persists the returned observations. It retains
+window-seeded SMA/EMA/RSI and other indicator mathematics; it introduces no shared state, lifetime EMA accumulator,
+concurrency or buffered writes. See the [signal interface](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).

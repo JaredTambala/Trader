@@ -283,6 +283,13 @@ inspect `implementation_validation_report.blockers` and `fixture.behavior_cases`
 orders and actual results, fix the source or incorrect expectation, then resubmit. Source admission failures retain
 the cases without running them. Invalid requests that cannot be registered return actionable errors.
 
+A bundle also pins Trader's runtime source digest. After a platform-code upgrade, capture the new environment and
+submit a new admitted revision before executing; old environment identities are not silently translated. If your
+strategy composes scalar `Signal` helpers, use `signal.evaluate(bars).value` and its `.observations` tuple, or implement
+`evaluate` returning `SignalEvaluation` for a custom helper. The previous scalar `compute`/`indicator_values` interface
+is removed; `DecisionStrategy.decide` itself is unchanged. See the
+[custom signal example](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
+
 Use `PostgresResearchArtifactStore` for durable revisions. Both successful and failed reports survive restart;
 only a passed validation reference can enter specifications and Console's canonical lineage resolver. This adds
 Python authoring from an IDE/notebook, not a browser source editor. The entry-threshold and risk-cap edit oracles

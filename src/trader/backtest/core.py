@@ -11,6 +11,7 @@ from trader.operational import operational_event
 
 import argparse
 from datetime import datetime, timezone
+from time import perf_counter
 from trader_logging import RuntimeLogger, resolve_config, bind_context, capture_context
 from trader.diagnostics import replay_diagnostics, fact, progress
 from typing import Callable, Mapping, Sequence
@@ -266,6 +267,7 @@ class BacktestRunner:
             The canonical backtest result; diagnostic failures do not alter execution.
         """
         from uuid import uuid4
+        elapsed_start = perf_counter()
         started_at = self._started_at or datetime.now(timezone.utc)
         run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
         sink = runtime_logger if runtime_logger is not None else RuntimeLogger("trader.backtest", resolve_config())
@@ -276,11 +278,13 @@ class BacktestRunner:
                      start=self._spec.start.isoformat(), end=self._spec.end.isoformat())
                 try:
                     result = self._run(progress_callback=progress_callback,
-                                       started_at=started_at, run_id=run_id)
+                                       started_at=started_at, run_id=run_id,
+                                       elapsed_start=elapsed_start)
                     _log_backtest_result(result)
                     return result
                 except BaseException as exc:
                     fact("backtest.failed", "Backtest did not complete", level="ERROR",
+                         duration_seconds=perf_counter() - elapsed_start,
                          error_code="cancelled" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "execution_failed")
                     raise
 
@@ -289,6 +293,7 @@ class BacktestRunner:
         *,
         started_at: datetime,
         run_id: str,
+        elapsed_start: float,
         progress_callback: Callable[[int, int, datetime | None], None] | None = None,
     ) -> BacktestResult:
         """Execute the replay and aggregate persisted accounting evidence.
@@ -325,6 +330,7 @@ class BacktestRunner:
                 assumptions=self._assumptions,
                 run_id=run_id,
                 timestamp=now,
+                duration_seconds=perf_counter() - elapsed_start,
                 warning="No symbols configured for backtest.",
                 evidence_coverage=self._evidence_coverage(replayed=False),
                 review_scope=build_backtest_review_scope(
@@ -416,6 +422,7 @@ class BacktestRunner:
                 assumptions=self._assumptions,
                 run_id=run_id,
                 timestamp=now,
+                duration_seconds=perf_counter() - elapsed_start,
                 warning="No bars found for backtest window.",
                 evidence_coverage=self._evidence_coverage(replayed=False),
                 review_scope=build_backtest_review_scope(
@@ -786,6 +793,7 @@ class BacktestRunner:
             failed_runs=failed,
             started_at=started_at,
             finished_at=finished_at,
+            duration_seconds=perf_counter() - elapsed_start,
             asset_class=self._asset_class,
             symbols=self._symbols,
             timeframe=self._spec.timeframe,

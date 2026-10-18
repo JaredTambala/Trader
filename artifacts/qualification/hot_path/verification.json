@@ -1,0 +1,55 @@
+{
+  "database_profile": "explicit PG_TEST_* disposable database; credentials intentionally excluded",
+  "checks": [
+    {
+      "command": "uv run pytest tests/trader/backtest/test_result_builders.py tests/trader/backtest/test_elapsed_time.py tests/trader/backtest/test_runtime_diagnostics.py -q --tb=short",
+      "result": "27 passed before expansion of wall-clock cases; superseded by the final 44-check selection below"
+    },
+    {
+      "command": "uv run pytest tests/trader_standard/strategies/test_signal_evaluation.py tests/trader_standard/strategies/test_indicator_evidence.py tests/trader_standard/strategies/test_strategy_library.py tests/trader_standard/strategies/test_btc_bollinger_backtest_config.py tests/trader_research/methodology/test_method_implementation_validation.py -q --tb=short",
+      "result": "206 passed"
+    },
+    {
+      "command": "uv run pytest -m 'not postgres' -q --tb=short",
+      "result": "2168 passed, 7 skipped",
+      "output": "non-postgres-checks.log"
+    },
+    {
+      "command": "uv run pytest tests/cross_package/qualification/test_hot_path_evidence.py -q --tb=short",
+      "result": "12 passed including actual PostgreSQL smoke",
+      "output": "oracle-final-checks.log"
+    },
+    {
+      "command": "uv run pytest tests/trader/backtest/test_result_builders.py tests/trader/backtest/test_elapsed_time.py tests/trader/backtest/test_runtime_diagnostics.py tests/cross_package/workflows/test_indicator_evidence_postgres.py -q --tb=short",
+      "result": "44 passed, including 32 clock/exit/format/injected-start combinations and actual PostgreSQL projection",
+      "output": "elapsed-final-checks.log"
+    },
+    {
+      "command": "TRADER_EQUITY_QUALIFICATION_OUTPUT=/home/jared/Trader/artifacts/qualification/hot_path/candidate-equity-profiles.json uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short",
+      "result": "17 passed; eight before/after economic digests exact; real PostgreSQL and fresh-process reexecution",
+      "output": "candidate-equity-checks.log"
+    },
+    {
+      "command": "uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/documentation/test_tutorial_notebooks.py -q --tb=short",
+      "result": "49 passed after final documentation/evidence prose; includes executable examples and tutorial notebook checks",
+      "output": "documentation-final-checks.log"
+    },
+    {
+      "command": ".venv/bin/python tests/cross_package/qualification/hot_path_suite.py --reference-root /tmp/trader-hotpath-baseline --candidate-root /tmp/trader-hotpath-candidate --output artifacts/qualification/hot_path/paired > artifacts/qualification/hot_path/paired-progress.log 2>&1",
+      "result": "exit 0; phase, managed, universe, signals and orders pass all frozen first-tranche gates; history baseline recorded; all exact comparisons pass",
+      "output": "paired/summary.json"
+    },
+    {
+      "command": "uv run ruff check src/trader/__init__.py src/trader/backtest/core.py src/trader/backtest/result_builders.py src/trader/signals/__init__.py src/trader/signals/signal.py src/trader_research/methodology/implementation/fixture_helpers.py src/trader_standard/bar_signals.py src/trader_standard/signals/bollinger_band_signal.py src/trader_standard/signals/bollinger_bwma_action_signal.py src/trader_standard/signals/ema_crossover_signal.py src/trader_standard/signals/macd_crossover_signal.py src/trader_standard/signals/rsi_threshold_signal.py src/trader_standard/signals/sma_crossover_signal.py src/trader_standard/signals/sma_stretch_signal.py tests/cross_package/qualification/hot_path_campaign.py tests/cross_package/qualification/hot_path_evidence.py tests/cross_package/qualification/hot_path_instrumentation.py tests/cross_package/qualification/hot_path_phases.py tests/cross_package/qualification/hot_path_suite.py tests/cross_package/qualification/hot_path_workloads.py tests/cross_package/qualification/test_hot_path_evidence.py tests/cross_package/workflows/test_indicator_evidence_postgres.py tests/trader/backtest/test_elapsed_time.py tests/trader/backtest/test_result_builders.py tests/trader_standard/strategies/test_btc_bollinger_backtest_config.py tests/trader_standard/strategies/test_indicator_evidence.py tests/trader_standard/strategies/test_signal_evaluation.py tests/trader_standard/strategies/test_strategy_library.py",
+      "result": "All checks passed!",
+      "output": "ruff-final-checks.log"
+    },
+    {
+      "command": "git diff --check",
+      "result": "exit 0; no whitespace errors"
+    }
+  ],
+  "scope": "Full unmarked regression suite plus targeted real PostgreSQL qualification; full PostgreSQL suite and external broker tests not run.",
+  "environment_setup": "source /tmp/trader-hotpath.env; explicit guarded disposable PG_TEST_* profile and one native numerical thread; credentials are not retained here",
+  "source_verification": "All candidate runtime source hashes match the intended workspace files; the unrelated Console read-contract change is excluded. All frozen harness hashes match. source-provenance.json verifies 14 intended changes and five unchanged journey/dependency files."
+}

@@ -66,19 +66,29 @@ def compute_signal_map(
     for signal in signals:
         try:
             subset = bars[: signal.window]
-            output[signal.name] = float(signal.compute(subset))
+            evaluation = signal.evaluate(subset)
+            output[signal.name] = float(evaluation.value)
+        except Exception:
+            operational_event(
+                'trader_standard.bar_signals.signal_compute_failed',
+                'Signal compute failed',
+                level='WARNING',
+                fields={'signal': signal.name, 'symbol': symbol or '<unknown>'},
+            )
+            continue
+        try:
             record_indicator_events(
                 event_store,
                 run_id=run_id,
                 cycle_id=cycle_id,
                 symbol=symbol,
                 signal=signal,
-                bars=subset,
+                observations=evaluation.observations,
             )
         except Exception:
             operational_event(
-                'trader_standard.bar_signals.signal_compute_failed',
-                'Signal compute failed',
+                'trader_standard.bar_signals.indicator_values_failed',
+                'Indicator values failed',
                 level='WARNING',
                 fields={
                     'signal': signal.name,
@@ -95,7 +105,7 @@ def record_indicator_events(
     cycle_id: str | None,
     symbol: str | None,
     signal: Signal,
-    bars: Sequence[Bar],
+    observations: Sequence[IndicatorObservation],
 ) -> None:
     """Persist normalized indicator telemetry for one signal evaluation.
 
@@ -104,22 +114,9 @@ def record_indicator_events(
     """
     if event_store is None or not run_id or not cycle_id or not symbol:
         return
-    try:
-        indicators = signal.indicator_values(bars)
-    except Exception:
-        operational_event(
-            'trader_standard.bar_signals.indicator_values_failed',
-            'Indicator values failed',
-            level='WARNING',
-            fields={
-                'signal': signal.name,
-                'symbol': symbol,
-            },
-        )
-        return
-    indicators = tuple(indicators)
+    indicators = tuple(observations)
     if any(not isinstance(indicator, IndicatorObservation) for indicator in indicators):
-        raise TypeError("Signal.indicator_values must return IndicatorObservation values")
+        raise TypeError("SignalEvaluation.observations must contain IndicatorObservation values")
     for indicator in indicators:
         indicator_name, value, bar_ts = indicator.indicator_name, indicator.scalar_value, indicator.ts
         payload_document = indicator.to_payload()

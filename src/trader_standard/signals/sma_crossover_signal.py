@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from trader.indicators import IndicatorObservation
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 from trader_standard.indicators import SmaIndicator
 
@@ -32,8 +32,8 @@ class SmaCrossoverSignal(Signal):
         """Return the larger SMA window plus one bar needed to detect a crossover."""
         return max(self.short.window, self.long.window) + 1
 
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Return the latest SMA crossover action from current and previous values as -1/0/1."""
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Return the action and audit observations from one finite-window calculation."""
         short_series = self.short.compute_series(bars)
         long_series = self.long.compute_series(bars)
         if len(short_series) < 2 or len(long_series) < 2:
@@ -45,19 +45,14 @@ class SmaCrossoverSignal(Signal):
         current_long = long_series[0]
 
         if prev_short <= prev_long and current_short > current_long:
-            return 1.0
-        if prev_short >= prev_long and current_short < current_long:
-            return -1.0
-        return 0.0
+            action = 1.0
+        elif prev_short >= prev_long and current_short < current_long:
+            action = -1.0
+        else:
+            action = 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return current short and long SMA observations used for audit payloads."""
-        short_series = self.short.compute_series(bars)
-        long_series = self.long.compute_series(bars)
-        if not short_series or not long_series:
-            raise ValueError("Insufficient bars for SMA indicator values")
         bar_ts = bars[0].ts
-        return (
+        observations = (
             IndicatorObservation(
                 indicator_name=f"sma_short_{self.short.period}",
                 ts=bar_ts,
@@ -71,3 +66,4 @@ class SmaCrossoverSignal(Signal):
                 payload={"display": {'pane': 'price', 'scale_group': 'price', 'unit': 'price', 'series_kind': 'line'}, "base_indicator": "sma", "period": self.long.period, "role": "long"},
             ),
         )
+        return SignalEvaluation(action, observations)

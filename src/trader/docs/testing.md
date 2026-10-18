@@ -171,3 +171,88 @@ PostgreSQL test cannot satisfy this gate. Set `TRADER_EQUITY_QUALIFICATION_OUTPU
 ```bash
 uv run pytest tests/cross_package/qualification/test_equity_programme_extension_points.py tests/trader/backtest/test_account_qualification.py tests/trader/backtest/test_account_qualification_postgres.py -q
 ```
+
+## Hot-path performance and equivalence
+
+The controlled campaign is `tests/cross_package/qualification/hot_path_suite.py`, with the real runner in
+`hot_path_campaign.py`. Use an explicit disposable `PG_TEST_*` profile from this guide, Linux/Bubblewrap for the
+managed case, and two immutable source directories. Reference source is clean commit `0da86ec`; candidate source
+must contain only the intended changes. The shared virtual environment and database settings must be unchanged.
+Run no other tests or benchmarks during retained samples. The suite records complete source/harness SHA-256 manifests,
+Python/platform/CPU and PostgreSQL settings, and pins native numerical library threads to one. Synthetic input
+generation has no random draw; managed researcher bundles pin the `research` seed to 7. Credentials are never artifacts.
+
+| Workload | Frozen scale and scope | What it proves |
+| --- | --- | --- |
+| `orders` | 100,000 decisions, 10,000 alternating orders/fills, actual PostgreSQL | Order-bearing full-run cost and complete retained accounting |
+| `managed` | 10,000 decisions, actual public custom-Python admission and isolated strategy/risk workers | Researcher code, delayed fills, IPC and canonical research execution |
+| `universe` | 10,000 aligned decisions, two symbols sharing one account | Universe scheduling and multi-symbol economic parity |
+| `signals` | 10,000 real replay decisions with SMA/EMA/RSI and indicator writes | End-to-end impact when the optimized maintained helper is used |
+| `phase` | 10,000 signal-map evaluations over fixed 257-bar windows | Compute plus exact observation construction; explicitly excludes database durability |
+| `history` | 0 / 10,000 / 100,000 terminal order rows in PostgreSQL | Current risk-history scaling; no in-memory-buffer speedup is claimed |
+
+Full-run timing starts before runner construction (or managed admission), includes canonical result persistence and
+store close/drain, and stops after a new process reads committed evidence. Schema/input preparation is reported as
+`setup_seconds` outside that interval. Five pairs alternate reference/candidate order after warmup; raw samples,
+medians, cycle p50/p95, CPU, RSS, child CPU/RSS, and every verdict are retained. Phase measurements are inclusive and
+overlap: managed roundtrip includes serialization, worker compute and scheduling, not pure worker CPU. Host payload
+construction and worker startup are separate counters. SQL counts/waits cover the execution event-store connection;
+research admission's separate connections and readback contribute to full time but not those query counters.
+Synchronous autocommit write time includes commit waits; queue bytes/lag and enqueue time are zero.
+
+The exact oracle hashes ordered decision, signal, indicator, order, risk, fill, account, action/financing and curve
+evidence. Only declared wall-time fields and random surrogate IDs are normalized; ID relationships are preserved.
+For private append-only tables with random primary keys, physical append order (`ctid`) is read without rewriting or
+vacuum-full operations between execution and readback. Financial timestamps and float values are never rounded.
+Managed bundle and admission identities are revalidated against each checkout; their expected runtime-code identities
+are retained separately while researcher sources, seeds, parameters, dependency versions and admission evidence must
+match. The independent E1–E8 public-extension suite must also pass, including nontrading E3, delayed execution,
+corporate actions, E8 state and future-input rejection. These are engineering fixtures, not scientific E1–E8 studies.
+
+The frozen first-tranche gate requires at least 20% less signal/evidence construction time and no more than 5% median
+full-run regression. A paired ratio spread above 0.15 or fewer than five pairs is inconclusive. The later initiative's
+25% full-run gain is recorded as a future target, not a first-tranche claim. Changed fills, missing risk facts, altered
+event order and false completion must fail the oracle. Do not loosen budgets or shrink workloads after seeing results.
+
+After exporting the guarded database profile and selecting source directories:
+
+<!-- verified: integration:postgres tests/cross_package/qualification/test_hot_path_evidence.py -->
+```bash
+uv run python tests/cross_package/qualification/hot_path_suite.py --reference-root /tmp/trader-hotpath-baseline --candidate-root /tmp/trader-hotpath-candidate --output artifacts/qualification/hot_path/local-comparison
+```
+
+The runner refuses an existing output directory with a retained manifest. Choose a fresh output directory for each
+campaign; `paired/` contains the retained first-tranche evidence and is not a new-run destination. Preserve unsuccessful and noisy attempts.
+Each sample retains its owned PostgreSQL schema for independent readback and its structured runtime log; only
+campaign-owned schemas may be removed after investigation. Unit/smoke tests prove the harness boundaries but cannot
+substitute for the actual full-size campaign. The committed `artifacts/qualification/hot_path/paired/summary.json`
+contains the retained raw measurements and verdicts; `paired/manifest.json` pins runtime and harness source files.
+`source-provenance.json` also verifies the unchanged researcher journey and dependency files against the clean
+reference. `equity-parity.json` records the eight independent programme-profile comparisons, and `verification.json`
+records the exact check commands and results. Individual sample JSON files and structured JSONL logs remain local
+for diagnosis; the committed summary retains every measured sample, including the terminal-history series.
+
+### Retained first-tranche measurements
+
+The 2026-10-18 campaign against clean `0da86ec` passed every frozen first-tranche gate. Each row below is the median
+of five alternating reference/candidate pairs after warmup. Replay rows include real PostgreSQL persistence and
+fresh-process readback; the calculation row is explicitly a compute/evidence-construction measurement.
+
+| Workload | Reference seconds | Candidate seconds | Interpretation |
+| --- | ---: | ---: | --- |
+| Signal calculation and observation construction, 10,000 evaluations | 7.810 | 5.017 | 35.8% reduction; exceeds the 20% phase target |
+| Maintained-signal replay, 10,000 decisions | 131.970 | 128.757 | 2.4% observed full-run reduction |
+| Order-bearing replay, 100,000 decisions / 10,000 fills | 1007.827 | 1003.760 | No-regression gate passed |
+| Admitted custom Python, 10,000 decisions | 61.574 | 61.411 | No-regression gate passed |
+| Universe replay, 10,000 decisions / two symbols | 88.678 | 83.372 | No-regression gate passed |
+
+All replay pairs have exact economic and retained-evidence parity under the declared volatile-field rules. The
+independent E1–E8 campaign's eight economic digests also match, and 168 pre-change signal cases retain exact scalar,
+observation and warmup/error behavior. Only elapsed metadata and expected runtime-source identities change.
+Terminal-history measurements at 0/10,000/100,000 rows retain identical row fingerprints; no history speedup is claimed.
+
+The signal phase is the demonstrated optimization. Timing differences in the unchanged order, managed and universe
+paths establish the regression gate, not additional causal speedup claims. Synchronous writes and repeated history
+reads still dominate substantial workloads: each large replay records 400,005 writes, 130,002 reads and 200,040,000
+returned rows, including 10,000 risk-history queries. The initiative's later 25% full-run target remains future work.
+These synthetic engineering inputs qualify runtime changes; they do not establish scientific E1–E8 results.

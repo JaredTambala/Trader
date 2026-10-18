@@ -91,3 +91,16 @@ Prediction mappers preserve raw observation provenance, uncertainty, batch model
 in mapped metadata. They check output meaning, horizon and units against their admitted configuration. Core owns
 semantic value validation; research owns custom producer invocation and event persistence. Scores and ordinal ranks
 are not silently promoted into forecasts or target weights.
+
+## One signal evaluation and its evidence
+
+Core owns `SignalEvaluation(value, observations)` and the `Signal.evaluate` interface. A maintained signal calculates
+its component series once for the supplied latest-first finite window, derives its scalar and builds typed
+observations from those same values. `bar_signals.compute_signal_map` gathers the evaluations; its writer serializes
+already computed observations without calling indicator code. Missing persistence context skips writes. A failed
+evaluation is logged and skipped; failed optional evidence logs a warning while retaining the valid scalar.
+
+There is no old `Signal.compute`/`indicator_values` path, compatibility alias, cross-cycle cache or implicit shared
+indicator deduplication. Reusing one indicator in two distinct signals still means two evaluations. EMA seeding,
+warmup errors, thresholds, NaNs and metadata retain their finite-window behaviour. Full universe research remains
+available through `DecisionStrategy`; this scalar helper contract does not constrain custom strategy algorithms.

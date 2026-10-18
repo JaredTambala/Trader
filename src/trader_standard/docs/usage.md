@@ -122,8 +122,9 @@ producer state and selects only the first planned action. Its marked PostgreSQL 
 
 ## Emit typed indicator evidence
 
-A custom signal returns observations from `indicator_values`; declare the display meaning at the producer.
-The event writer supplies series identity and signal correlation. Tuple returns are no longer accepted.
+A custom signal implements `evaluate(bars) -> SignalEvaluation`. Compute each indicator series once, then return
+the scalar and typed observation tuple together; declare the display meaning at the producer.
+The event writer supplies series identity and signal correlation. Untyped observation entries are rejected before any event write.
 
 <!-- verified: doctest -->
 ```pycon
@@ -131,8 +132,10 @@ The event writer supplies series identity and signal correlation. Tuple returns 
 >>> from trader.indicators import IndicatorObservation
 >>> observation = IndicatorObservation("research_ratio", datetime(2026, 1, 1, tzinfo=timezone.utc), 0.02,
 ...     payload={"display": {"pane": "secondary", "scale_group": "stretch", "unit": "ratio", "series_kind": "line"}})
->>> observation.scalar_value
-0.02
+>>> from trader.signals import SignalEvaluation
+>>> evaluation = SignalEvaluation(1.0, (observation,))
+>>> evaluation.value, evaluation.observations[0].scalar_value
+(1.0, 0.02)
 >>> observation.to_payload()["metadata"]["display"]["unit"]
 'ratio'
 ```

@@ -103,3 +103,6 @@ supplied-exposure policies through the same funded-account runner and constraint
 The [qualified E1–E8 extension profiles](docs/backtesting.md#qualified-e1e8-public-extension-profiles) show verified
 public starting points, known-answer results, negative cases and the research/data work still required. The examples
 prove platform mechanics through real PostgreSQL replay; they do not claim fitted experiments or a complete Console journey.
+
+Scalar signals use `Signal.evaluate(bars) -> SignalEvaluation` from `trader.signals`. The returned `.value` and
+`.observations` share one calculation; see the [maintained signal tutorial](../trader_standard/docs/tutorial.md#evaluate-a-signal-once).

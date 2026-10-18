@@ -135,9 +135,9 @@ That is the bridge for research code such as a PyTorch classifier: the model out
 observable indicator fact, with model version, probabilities, features hash, or retraining metadata in the payload.
 
 An indicator becomes actionable when a signal or strategy uses it. For the generic policy-driven strategy, wrap the
-indicator in a `trader.signals.Signal` and pass that signal into `LongFlatSignalStrategy`. The signal's optional
-`indicator_values(...)` method is what writes derived indicator telemetry into `indicator_events` when indicator
-persistence is enabled. `indicator_events.value` stores the scalar path; `indicator_events.payload` stores structured
+indicator in a `trader.signals.Signal` and pass that signal into `LongFlatSignalStrategy`. The signal's
+`evaluate(...)` method computes its scalar and typed observations together. The strategy helper persists those
+observations to `indicator_events` when indicator persistence is enabled; it never recomputes the indicators. `indicator_events.value` stores the scalar path; `indicator_events.payload` stores structured
 observations for audit, diagnostics, and future retraining workflows.
 
 Risk parameters can also live in YAML:
@@ -256,7 +256,8 @@ risk/fill differences; target feasibility alone does not prove execution feasibi
 
 ### Typed signal evidence
 
-`Signal.indicator_values` returns only `IndicatorObservation` objects. Maintained signals declare display pane,
+`Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
+`IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
 scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
 SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
 The event writer rejects tuple observations before any write. Custom observations without display metadata are

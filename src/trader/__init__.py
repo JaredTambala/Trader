@@ -45,7 +45,7 @@ from .portfolio import Portfolio, PortfolioSnapshot, Position
 from .risk import RiskContext, RiskManager, RiskPipeline
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from .signal_generators import SignalGenerator
-from .signals import Bar, Signal
+from .signals import Bar, Signal, SignalEvaluation
 from .strategies import Strategy
 from .strategy_metadata import StrategyInfo, resolve_strategy_info
 from .runtime.service import TraderService
@@ -95,6 +95,7 @@ __all__ = [
     "MarketDataIngestor",
     "Bar",
     "Signal",
+    "SignalEvaluation",
     "SignalGenerator",
     "RiskContext",
     "RiskManager",

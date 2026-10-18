@@ -549,3 +549,8 @@ correlation, metrics threads capture it explicitly, and buffered write batches o
 The replay diagnostic context retains precedence during backtests and suppresses duplicate routine adapter narration.
 No global stdlib handlers or module-level logger mutation are installed. Persistence, control and calculation contracts
 are unchanged; see [operations](operations.md#operational-services-storage-and-optional-inference) for outcome semantics.
+
+Core's scalar signal port is `Signal.evaluate(bars) -> SignalEvaluation`: one value plus typed observations from
+the same finite window. Maintained implementations and their persistence orchestration belong to `trader_standard`;
+core has no dependency on them. Full `DecisionStrategy` universe decisions remain a separate research interface.
+The runner measures elapsed time with a monotonic stopwatch independently of its reproducible historical run identity.

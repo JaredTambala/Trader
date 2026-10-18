@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 from trader.indicators import IndicatorObservation
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 from trader_standard.indicators import MacdIndicator
 
@@ -34,31 +34,22 @@ class MacdCrossoverSignal(Signal):
         """Return the MACD warmup window plus one bar required for crossover detection."""
         return self.indicator.window + 1
 
-    def compute(self, bars: Sequence[Bar]) -> float:
-        """Return the latest MACD crossover action from current and previous components.
-
-        A MACD-line cross above the signal line returns `1.0`, a cross below
-        returns `-1.0`, and no crossover returns `0.0`.
-        """
+    def evaluate(self, bars: Sequence[Bar]) -> SignalEvaluation:
+        """Return the action and audit observations from one finite-window calculation."""
         series = self.indicator.compute_series(bars)
         if len(series) < 2:
             raise ValueError("Insufficient bars for MACD crossover computation")
         prev = series[1]
         current = series[0]
         if prev.macd_line <= prev.signal_line and current.macd_line > current.signal_line:
-            return 1.0
-        if prev.macd_line >= prev.signal_line and current.macd_line < current.signal_line:
-            return -1.0
-        return 0.0
+            action = 1.0
+        elif prev.macd_line >= prev.signal_line and current.macd_line < current.signal_line:
+            action = -1.0
+        else:
+            action = 0.0
 
-    def indicator_values(self, bars: Sequence[Bar]) -> Sequence[IndicatorObservation]:
-        """Return current MACD components in a structured indicator observation payload for events."""
-        series = self.indicator.compute_series(bars)
-        if not series:
-            raise ValueError("Insufficient bars for MACD indicator values")
-        current = series[0]
         suffix = f"{self.indicator.fast_period}_{self.indicator.slow_period}_{self.indicator.signal_period}"
-        return (
+        observations = (
             IndicatorObservation(
                 indicator_name=f"macd_{suffix}",
                 ts=bars[0].ts,
@@ -74,3 +65,4 @@ class MacdCrossoverSignal(Signal):
                 },
             ),
         )
+        return SignalEvaluation(action, observations)

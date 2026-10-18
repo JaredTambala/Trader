@@ -80,7 +80,7 @@ def run_signal_fixture(signal: Signal, fixture: Mapping[str, Any]) -> dict[str, 
     warnings: list[str] = []
     bars = bars_from_ascending_closes(closes)
     try:
-        actual = signal.compute(bars)
+        actual = signal.evaluate(bars).value
     except ValueError as exc:
         return {
             "fixture_id": fixture_id,
@@ -102,7 +102,7 @@ def run_signal_fixture(signal: Signal, fixture: Mapping[str, Any]) -> dict[str, 
         prefix_bars = bars_from_ascending_closes(prefix_closes)
         prefix_error: str | None
         try:
-            prefix_actual = signal.compute(prefix_bars)
+            prefix_actual = signal.evaluate(prefix_bars).value
         except ValueError as exc:
             prefix_actual = None
             prefix_error = str(exc)

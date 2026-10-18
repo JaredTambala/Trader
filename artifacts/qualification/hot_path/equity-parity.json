@@ -1,0 +1,47 @@
+{
+  "profiles": [
+    {
+      "profile": "E1",
+      "economic_digest": "29c31961d60210b220d269b5481a767d607cd2a614b405a33b34a1567bfaacac",
+      "parity": "exact"
+    },
+    {
+      "profile": "E2",
+      "economic_digest": "8114370705e419ad1a5007323ad8236f114c448756f7fe2b98eb46ec1953b555",
+      "parity": "exact"
+    },
+    {
+      "profile": "E3",
+      "economic_digest": "d1dea2dee0b630154adbc856eb34e21fb9dd80666454b16186713e4157961490",
+      "parity": "exact"
+    },
+    {
+      "profile": "E4",
+      "economic_digest": "fe84d3f535392e6efc771f1c76768bdf3395330e1891453ed7402c1af99df7d1",
+      "parity": "exact"
+    },
+    {
+      "profile": "E5",
+      "economic_digest": "69c5e902e79c4d10e4d729ad8011211f307a647e94f2ec627ec6e724ad086aa2",
+      "parity": "exact"
+    },
+    {
+      "profile": "E6",
+      "economic_digest": "7eef64c7fb49d3b79cf6a3776fc23d179ce7020aeafc3665966305820b45a846",
+      "parity": "exact"
+    },
+    {
+      "profile": "E7",
+      "economic_digest": "279964e3bb5cad8630f05c633083f8c2ba1f59aa28334aca9ac7a863fcd76790",
+      "parity": "exact"
+    },
+    {
+      "profile": "E8",
+      "economic_digest": "cbeffea698d763dbe82418b93f7540d4b3e68619c5b824979f49fad3488d9293",
+      "parity": "exact"
+    }
+  ],
+  "status": "pass",
+  "baseline_checks": 17,
+  "candidate_checks": 17
+}

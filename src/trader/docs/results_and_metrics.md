@@ -17,7 +17,11 @@ exports, metrics snapshots, and the API result serializer.
 
 ## Backtest operation
 
-Backtest outputs are centered on `BacktestResult`.
+Backtest outputs are centered on `BacktestResult`. `duration_seconds` is measured with a monotonic stopwatch,
+including replay setup, accounting and summary calculation. It is not `finished_at - started_at`: callers may inject
+a historical `started_at` for reproducible run identity. Empty results retain their existing timestamp convention
+and report actual elapsed work. JSON/CSV/API serialization preserves this measured duration without recomputing it.
+Historical fill and equity timestamps retain their economic meaning; this timing correction does not change returns.
 
 Included result fields:
 

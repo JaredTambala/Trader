@@ -1,0 +1,4505 @@
+{
+  "reference_commit": "0da86ec",
+  "cases": [
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "flat",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "flat",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "flat",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "zero",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "zero",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "zero",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "rising",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "rising",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 107.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 104.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "rising",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 117.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 114.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "falling",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "falling",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 93.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 95.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "falling",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 83.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 85.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 96.7784476168744,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 103.57461920751014,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 107.3332128149621,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 103.78139323037581,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "nan",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA crossover computation"
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "nan",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaCrossoverSignal",
+      "shape": "nan",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_short_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 3,
+              "role": "short"
+            }
+          },
+          {
+            "indicator_name": "sma_long_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "sma",
+              "period": 8,
+              "role": "long"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "flat",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "flat",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "flat",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "zero",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "zero",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "zero",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "rising",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "rising",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 107.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 104.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "rising",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 117.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 114.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "falling",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "falling",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 93.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 95.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "falling",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 83.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 85.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 96.39828528584374,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 101.83425626448408,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "oscillating",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 106.03749682518453,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 104.50655093745411,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "nan",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for EMA crossover computation"
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "nan",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "EmaCrossoverSignal",
+      "shape": "nan",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "ema_fast_3",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 3,
+              "role": "fast"
+            }
+          },
+          {
+            "indicator_name": "ema_slow_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              },
+              "base_indicator": "ema",
+              "period": 8,
+              "role": "slow"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "flat",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "flat",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "flat",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "zero",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "zero",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "zero",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "rising",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "rising",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "rising",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "falling",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "falling",
+      "count": 9,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "falling",
+      "count": 19,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "oscillating",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 36.24891767880936,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "oscillating",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 54.58918438924553,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "nan",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for RSI computation"
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "nan",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "RsiThresholdSignal",
+      "shape": "nan",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "rsi_8",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "momentum",
+                "unit": "index",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "flat",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "flat",
+      "count": 8,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "flat",
+      "count": 18,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "zero",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "zero",
+      "count": 8,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "zero",
+      "count": 18,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "rising",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "rising",
+      "count": 8,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 103.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.033816425120772944,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "rising",
+      "count": 18,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 113.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.030837004405286344,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "falling",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "falling",
+      "count": 8,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 96.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": -0.03626943005181347,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "falling",
+      "count": 18,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 86.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": -0.04046242774566474,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "oscillating",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "expected": {
+        "value": 1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 104.52062232664505,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": -0.07681215845090299,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "oscillating",
+      "count": 18,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 102.0675897804947,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.057974145940605036,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "nan",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for SMA computation"
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "nan",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "SmaStretchSignal",
+      "shape": "nan",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "sma_mean_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "sma_stretch_pct_8",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "stretch",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "flat",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "flat",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 0.0,
+              "signal_line": 0.0,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "flat",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 0.0,
+              "signal_line": 0.0,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "zero",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "zero",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 0.0,
+              "signal_line": 0.0,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "zero",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 0.0,
+              "signal_line": 0.0,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "rising",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "rising",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 2.5,
+              "signal_line": 2.5,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "rising",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": 2.5,
+              "signal_line": 2.5,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "falling",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "falling",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": -2.5,
+              "signal_line": -2.5,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "falling",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": -2.5,
+              "signal_line": -2.5,
+              "histogram": 0.0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "oscillating",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "oscillating",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": -0.12484966037344769,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": -5.427986099687146,
+              "signal_line": -5.303136439313699,
+              "histogram": -0.12484966037344769
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "oscillating",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": -1.8285487431667404,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": -2.785967656842402,
+              "signal_line": -0.9574189136756617,
+              "histogram": -1.8285487431667404
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "nan",
+      "count": 10,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for MACD crossover computation"
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "nan",
+      "count": 11,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:10:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": NaN,
+              "signal_line": NaN,
+              "histogram": NaN
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "MacdCrossoverSignal",
+      "shape": "nan",
+      "count": 21,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "macd_3_8_3",
+            "ts": "2026-01-05T00:20:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "macd",
+                "unit": "value",
+                "series_kind": "bar"
+              },
+              "fast_period": 3,
+              "slow_period": 8,
+              "signal_period": 3,
+              "macd_line": NaN,
+              "signal_line": NaN,
+              "histogram": NaN
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "flat",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "flat",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "flat",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "zero",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "zero",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "zero",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "rising",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "rising",
+      "count": 9,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 104.5,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 109.08257569495584,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 99.91742430504416,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.08770479798958537,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "rising",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 114.5,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 119.08257569495584,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 109.91742430504416,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.08004499030490542,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "falling",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "falling",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 95.5,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 100.08257569495584,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 90.91742430504416,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.09597017162211173,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "falling",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 85.5,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 90.08257569495584,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 80.91742430504416,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.10719475309838211,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "oscillating",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 103.57461920751014,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 115.43082176029102,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 91.71841665472925,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": 0.22894030687242342,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "oscillating",
+      "count": 19,
+      "expected": {
+        "value": -1.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 103.78139323037581,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 115.1302927415333,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 92.43249371921833,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": 0.21870778870669025,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "nan",
+      "count": 8,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "nan",
+      "count": 9,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:08:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBandSignal",
+      "shape": "nan",
+      "count": 19,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_middle_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "middle",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_upper_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "upper",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_lower_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "lower",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:18:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "base_indicator": "bollinger",
+              "component": "bandwidth",
+              "period": 8,
+              "stddev_multiplier": 2.0,
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "flat",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "flat",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "flat",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "flat",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 100.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "zero",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "zero",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "zero",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "zero",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.0,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "rising",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "rising",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "rising",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 103.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 108.08257569495584,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 98.91742430504416,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.08855218734214175,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "rising",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 113.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 118.08257569495584,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 108.91742430504416,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.08075023251023498,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "falling",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "falling",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "falling",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 96.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 101.08257569495584,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 91.91742430504416,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.09497566207162353,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "falling",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 86.5,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 91.08257569495584,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 81.91742430504416,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.10595550739782278,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "oscillating",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "oscillating",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "oscillating",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 104.52062232664505,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 113.53724825664278,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 95.50399639664732,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": 0.17253295530176257,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "oscillating",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 102.0675897804947,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 116.43346097219998,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 87.70171858878942,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": 0.2814972161603962,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "nan",
+      "count": 0,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "nan",
+      "count": 7,
+      "error": {
+        "type": "ValueError",
+        "message": "Insufficient bars for Bollinger Band computation"
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "nan",
+      "count": 8,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:07:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "class": "BollingerBwmaActionSignal",
+      "shape": "nan",
+      "count": 18,
+      "expected": {
+        "value": 0.0,
+        "observations": [
+          {
+            "indicator_name": "bollinger_bwma_middle_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_upper_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_lower_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "price",
+                "scale_group": "price",
+                "unit": "price",
+                "series_kind": "line"
+              }
+            }
+          },
+          {
+            "indicator_name": "bollinger_bwma_bandwidth_8_2_0",
+            "ts": "2026-01-05T00:17:00+00:00",
+            "value": NaN,
+            "metadata": {
+              "display": {
+                "pane": "secondary",
+                "scale_group": "volatility",
+                "unit": "ratio",
+                "series_kind": "line"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

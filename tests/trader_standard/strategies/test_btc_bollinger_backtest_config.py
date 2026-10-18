@@ -55,7 +55,7 @@ def test_bollinger_signal_emits_typed_price_and_volatility_series() -> None:
     ][::-1]
     observations = BollingerBandSignal(
         indicator=BollingerBandsIndicator(period=20, stddev_multiplier=2.0),
-    ).indicator_values(bars)
+    ).evaluate(bars).observations
 
     assert all(isinstance(observation, IndicatorObservation) for observation in observations)
     displays = [observation.payload["display"] for observation in observations]

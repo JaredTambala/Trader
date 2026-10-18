@@ -38,3 +38,6 @@ whole target book before orders and retains the full assessment. See [usage](doc
 
 Maintained cash/passive target producers support [charged baseline comparisons](docs/usage.md#cash-and-passive-target-producers)
 through the same strategy/risk/account path as supplied research targets.
+
+Scalar signals use `Signal.evaluate(bars) -> SignalEvaluation` from `trader.signals`. The returned `.value` and
+`.observations` share one calculation; see the [maintained signal tutorial](../trader_standard/docs/tutorial.md#evaluate-a-signal-once).

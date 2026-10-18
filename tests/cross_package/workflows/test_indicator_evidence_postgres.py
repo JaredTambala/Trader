@@ -39,8 +39,9 @@ def test_typed_and_historical_indicator_values_project_without_name_inference(in
     start = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [Bar(start+timedelta(minutes=i), 10+i, 10+i, 10+i, 10+i, 0, None, None)
             for i in reversed(range(5))]
+    signal = SmaStretchSignal(SmaIndicator(5))
     record_indicator_events(store, run_id='indicator-review', cycle_id='cycle', symbol='X',
-                            signal=SmaStretchSignal(SmaIndicator(5)), bars=bars)
+                            signal=signal, observations=signal.evaluate(bars).observations)
     store.record_event('indicator_events', dict(run_id='indicator-review', session_id='indicator-review',
         cycle_id='old-cycle', symbol='X', indicator_name='sma_historical', value=12, bar_ts=start, payload='{}'))
     rows = store.connection().execute(
