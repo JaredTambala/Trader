@@ -1443,9 +1443,28 @@ and broker submission. Stale account/control versions refuse the proposal; malfo
 submit an earlier prefix. Individual manager attribution survives research wrappers. Explicit funded policies reserve
 cash and costs; existing unconstrained research and financed/complete-basket conventions remain labelled policies,
 not claims of funded-account feasibility. These are research execution guarantees for E1–E8, not scientific acceptance.
-Explicit reservation-policy selection currently enters through `BacktestRunner`/`ResolvedBacktest`. Managed research
-specifications retain their labelled existing convention; selecting and retaining this policy through that public
-specification journey remains required before claiming funded managed E1 qualification.
+Researchers can select funded, finite-credit or explicitly unconstrained admission through the public Python research
+specification service and its MCP adapter. The saved policy participates in specification identity, validation,
+execution and comparison evidence. New requests that omit it retain the labelled unconstrained research convention;
+persisted specifications with missing or changed policy cannot silently acquire a default. This exposes the existing
+core reservation contract through the managed custom Python journey. Finite credit is an admission allowance, not an
+interest model. Conditional short financing remains available in core APIs but cannot be selected through this managed
+specification until its financing and terminal-policy inputs are retained there.
+
+Backtests and the paper service now reuse one cycle coordinator for their run. The internal per-cycle queues,
+acknowledgment futures and per-order executor dispatch are removed: custom async computation gathers fully before
+ordered admission and account mutation. Stable risk composition and execution setup are prepared once; decision
+inputs and logging context remain current. Cleanup failures cannot certify successful terminal completion.
+This reduces orchestration work in the shared E1–E8 execution path without changing strategy scheduling or evidence
+cadence. The [coordinator qualification](../src/trader/docs/testing.md#cycle-coordinator-qualification) distinguishes
+bounded development measurements from the remaining release-scale performance gates.
+Against the preceding integrated source, five alternating pairs measured 52.2% less coordination overhead in the
+minimal control. Complete PostgreSQL runs improved by 7.1% for orders, 4.8% for maintained signals and 5.6% for universe
+decisions; the short managed Python workload was effectively unchanged (+0.036%). Economics and ordered evidence
+match. Managed risk evidence requires an explicitly verified source-derived admission-ID crosswalk; original raw
+rows/hashes and the independent readback audit are retained. These figures do not establish the full-refactor release
+target or a speedup for every researcher workload. Timing isolates the coordinator before research-specification policy
+integration; the final combined qualification checks functional behavior rather than asserting a combined speedup.
 
 External paper startup now establishes explicit account ownership, bounded required history, actual broker holdings
 and outstanding commitments before strategy dispatch. Ambiguous outcomes, missing coverage and exhausted recovery
