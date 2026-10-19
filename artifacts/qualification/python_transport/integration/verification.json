@@ -1,0 +1,114 @@
+{
+  "task": "TRD-550",
+  "status": "Tested integration; indicative development evidence, not release certification",
+  "source": "Candidate runtime exactly matches frozen delta source in manifest.json; clean main baseline 4dca309 plus original transport 9ff5e65. Unrelated Console/user changes excluded and byte-preserved.",
+  "scope": "Keep the public strategy/risk interface and all OS/source/environment authority. Only the managed strategy window wire representation changes; account, labels and risk remain fresh snapshots.",
+  "e1_regression_resolution": "Original failed short samples retained. Their replay improved but startup/admission regressed. Three matched serial pairs pass unchanged 5% budget; no further speculative runtime fix was added.",
+  "short_e1": {
+    "pairs": 3,
+    "median_paired_improvement": 0.01961417217587269,
+    "maximum_allowed_regression": 0.05,
+    "pass": true,
+    "exact_parity": true
+  },
+  "long_and_universe": {
+    "universe_pairs": 2,
+    "universe_median_paired_improvement": 0.6444435132731738,
+    "minimum_gain": 0.1,
+    "long_e1_paired_improvement": 0.059312837765484905,
+    "pass": true,
+    "exact_parity": true
+  },
+  "parity": "All six paired economics, researcher intent, inputs and ordered row facts match. Risk source-derived identities normalized with reference checks. Order evidence uses verified insertion transaction/command order, not heap location; original failure and row diagnostics retained.",
+  "corrected_comparisons": [
+    "e1-short-1-command-order-comparison.json",
+    "e1-short-2-command-order-comparison.json",
+    "e1-short-3-command-order-comparison.json",
+    "e1-long-command-order-comparison.json",
+    "universe-1-command-order-comparison.json",
+    "universe-2-comparison.json"
+  ],
+  "checks": [
+    {
+      "name": "contracts",
+      "command": "uv run --no-sync pytest tests/trader_research/experiments/test_transport_profile.py tests/trader_research/experiments/test_decision_context.py tests/trader_research/experiments/test_python_authoring.py -q --tb=short -o addopts=''",
+      "result": "33 passed",
+      "retained_output": "contracts-verification.txt",
+      "sha256": "03d665a714178d52848eca62cbf9f2a0d79d6169c2e1a0a8b4b6cc47bdf822c9"
+    },
+    {
+      "name": "linux",
+      "command": "PYTHONPATH=\"$PWD/src:$PWD\" UV_PROJECT_ENVIRONMENT=/home/jared/Trader/.venv uv run --no-sync pytest tests/trader_research/experiments/test_managed_python_linux.py tests/trader_research/experiments/test_managed_supervision_linux.py tests/trader_research/experiments/test_managed_risk_history_linux.py tests/trader_research/experiments/test_transport_insertion_evidence.py -q --tb=short -o addopts=''",
+      "result": "36 passed",
+      "retained_output": "linux-verification.txt",
+      "sha256": "4e515a4ffc007832f9076a7b4f4aae1345187c68fff494e04650112e3e69a22e"
+    },
+    {
+      "name": "journey",
+      "command": "source /tmp/trader-hotpath.env\nPYTHONPATH=\"$PWD/src:$PWD\" UV_PROJECT_ENVIRONMENT=/home/jared/Trader/.venv flock /tmp/trader-hotpath-optional-pg.lock uv run --no-sync pytest tests/trader_research/experiments/test_python_authoring_postgres.py 'tests/cross_package/workflows/test_python_research_journey_postgres.py::test_python_authoring_executes_and_reopens[True-json]' -m postgres -q --tb=short -o addopts=''",
+      "result": "2 passed",
+      "retained_output": "journey-verification.txt",
+      "sha256": "f36f7c60b50accc2ade00156205ef524a86957e4642934c3fc1d59994f476016"
+    },
+    {
+      "name": "docs",
+      "command": "PYTHONPATH=\"$PWD/src:$PWD\" UV_PROJECT_ENVIRONMENT=/home/jared/Trader/.venv uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short -o addopts=''",
+      "result": "55 passed",
+      "retained_output": "docs-verification.txt",
+      "sha256": "90c2cf54201b594d16f6f974b48f6df35fb2ed67ac8f3c4475b350fcd0d6b703"
+    },
+    {
+      "name": "ruff",
+      "command": "UV_PROJECT_ENVIRONMENT=/home/jared/Trader/.venv uv run --no-sync ruff check src/trader_research/experiments/implementations/isolation/adapters.py src/trader_research/experiments/implementations/isolation/window_transport.py src/trader_research/experiments/implementations/isolation/worker.py tests/trader_research/experiments/test_managed_python_linux.py tests/trader_research/experiments/test_managed_supervision_linux.py tests/trader_research/experiments/test_transport_profile.py tests/trader_research/experiments/test_transport_insertion_evidence.py tests/trader_research/experiments/transport_profile/production.py tests/trader_research/experiments/transport_profile/insertion_evidence.py",
+      "result": "All checks passed"
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "result": "Passed"
+    }
+  ],
+  "measurement_log_sha256": {
+    "e1-long-delta.jsonl": "5c3e0dc72c54c0c43607d5ca5b4d48920d2c30fffc52a35f8cb8843a6947735c",
+    "e1-long-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-long-full.jsonl": "b1f6204a1ece7cd63044e4153c23db3d2812cbc9b9c5c59df5ea94ef07021874",
+    "e1-long-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-1-delta.jsonl": "2278824e6c8f752a51a466bca57867f5f5a55e18969114b21fffee0ca2776199",
+    "e1-short-1-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-1-full.jsonl": "25f37bfcf0625ed09802c77dcb1bf9a69968e6894a60e12ffde2e392ddfe68b8",
+    "e1-short-1-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-2-delta.jsonl": "0a07b30585338bb50beafad62825edaaa222a5248e13a2072dc57a54f606488d",
+    "e1-short-2-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-2-full.jsonl": "c865f92cfd817af46fe5b9d2c95e25804c19b2c987561fa554f8eb7496175904",
+    "e1-short-2-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-3-delta.jsonl": "38e972ea57114912cc4aa69975e23d055c48ea1c41f0554e8e808a7d830d1904",
+    "e1-short-3-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "e1-short-3-full.jsonl": "a0d025405adea17d4e8788e0bf76a97de6f1de1de7651bb30abc32e1c78278fb",
+    "e1-short-3-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universe-1-delta.jsonl": "66cad9df1ad1cff1cf3ed34e0c2cda7994bf75140931cb9172f4230f7c589aad",
+    "universe-1-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universe-1-full.jsonl": "861a8c5d296e0e1c6548b646312d6dda1c38a64739e05c36dce941265d2a21c6",
+    "universe-1-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universe-2-delta.jsonl": "0c82516931d9b700c98b96f8851e49a7dd8c5bf8d7751e007466e20c1bc63c8f",
+    "universe-2-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "universe-2-full.jsonl": "8ea383ccfb3453be4a22b6c8fc7e40531fdd6ac9400df179cd465467883a41c7",
+    "universe-2-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "warmup-delta.jsonl": "2788faad9d227fc646e98af1f7c27fd459a08e14f2dc6738d89cf05fb3bc20e4",
+    "warmup-delta.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "warmup-full.jsonl": "5faa75fddeea233802a6c17e67744ff23d594ccd6ba61c28a1e2d1065b49e325",
+    "warmup-full.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "local_log_root": "/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/artifacts/qualification/python_transport/integration",
+  "log_retention": "Large raw JSONL logs and empty stderr files retained locally; exact sample reports, comparisons, diagnostics, runner receipts and this hash index committed.",
+  "intentional_skips": [
+    "No exhaustive five-pair release campaign or whole-repository test suite under the indicative scope.",
+    "Notebook and wheel checks not run: no notebook/packaging changes.",
+    "No live broker action. Paper tranche evidence is separately retained in artifacts/qualification/paper_execution/integration.json."
+  ],
+  "limitations": [
+    "Timing applies to named synthetic engineering workloads, not scientific E1-E8 acceptance.",
+    "Fresh-schema order comparator assumes this harness serial writer and rejects ambiguous/nonrepresentable transaction identities; not a general database recovery API.",
+    "Existing managed runtime environment pins need recapture/readmission.",
+    "Protocol still reconstructs the bounded context; startup and fresh risk snapshots remain costs."
+  ]
+}

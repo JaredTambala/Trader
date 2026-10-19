@@ -374,13 +374,13 @@ The `matched_account_comparisons` event retains a successfully matched set of re
 observations. `comparison_id` is content-derived; `payload` contains full streams, matching assumptions and exclusions.
 A failed individual replay or scope match publishes no comparison, while its existing run evidence remains inspectable.
 
-## Proposed asynchronous durability contract
+## Asynchronous durability contract
 
 The PO accepted this durability decision before the ordered-writer implementation. Its purpose is to let E1–E8
-compute while PostgreSQL writes evidence, while preserving reproducible successful results. The group/receipt core
-below, bounded-failure policy and fresh replay integration are implemented. Research/Console result publication
-and paper intent integration remain subsequent work.
-Acceptance of the design is not qualification of those integrations.
+compute while PostgreSQL writes evidence, while preserving reproducible successful results. The group/receipt core, bounded-failure policy, fresh replay admission and run-bound completion validation are
+implemented. Research publication consumes the completion contract and Console can inspect committed progress.
+External paper pre-submit intent is not integrated. Full release qualification is deferred; current measurements
+are [development evidence](testing.md#indicative-integrated-development-evidence).
 
 ### Existing behavior and cutover boundary
 
@@ -391,13 +391,14 @@ races made `flush()` insufficient, and timed joining could race connection closu
 Recorded-open fills, complete baskets, corporate actions, financing and short charges accept buffering only under
 the fresh replay owner. Ordinary standalone cycle entry still flushes; runner-owned replay skips that barrier and
 uses bounded working facts. Final core result construction and successful return require committed evidence.
-Outer research/Console artifact publication and full release-scale qualification remain separate gates.
+Research artifact publication is a separate implemented application step after core completion. Full release-scale
+qualification remains deferred, not implied by that functional contract.
 
-The buffer was replaced in place after acceptance; there is no second legacy facade. Keep `transaction()` a synchronous
-commit/rollback contract. Introduce an explicitly named group-building/admission operation for deferred evidence;
-it must not masquerade as synchronous atomic capability. Existing callers remain synchronous until their account,
-history, pending-order and diagnostic publication are migrated together. Core owns the ledger and commit receipt;
-research and Console own their later artifact/job publication and consume that receipt without core importing them.
+The buffer was replaced in place; there is no second legacy facade. `transaction()` remains a synchronous
+commit/rollback contract. Explicit `group()` and `admit_transition()` operations distinguish deferred admission from
+commitment. The run-owned replay path coordinates account, history and pending facts with admission; standalone
+helpers retain synchronous contracts. Core owns the ledger and commit receipt. Research and Console own application
+artifact/job publication and consume core evidence without core importing them.
 
 ### Identity, ordering and atomicity
 
@@ -445,54 +446,42 @@ final drain duration and terminal writer reason. Do not log whole payloads or cr
 
 ### Completion, interruption and crashes
 
-1. Commit run-start/provenance before starting replay. Then compute with bounded deferred groups, including zero-trade
+`BacktestRunner` implements this order:
+
+1. Commit run-start/provenance before simulation. Then compute with bounded deferred groups, including zero-trade
    cycles and all enabled evidence. The selected evidence policy is frozen with the run.
-2. At normal end, seal producer admission and capture N. Await every group through N, including a dequeued/in-flight
-   batch. Database-backed trade/account reads require this barrier; queue emptiness is insufficient.
-3. Validate/build the final result and persist the core completion marker with its required final evidence and receipt
-   reference. Only confirmed commitment permits successful `BacktestResult` return and successful completion logs.
-   Result construction failure after draining must not leave a successful run marker.
+2. Close the compute coordinator, capture the admitted prefix N with `flush()` and await its receipt, including any
+   dequeued/in-flight batch. Database-backed final accounting follows this barrier. Queue emptiness is insufficient.
+   This barrier does **not** seal the writer: terminal lifecycle metadata still has to be written.
+3. Build the result and its run-bound `BacktestCompletion`, then write the successful session marker containing that
+   completion and flush again. If the runner owns the store, `run()` closes/drains it before reporting success.
+   Result construction failure enters failure handling instead of publishing a successful run marker.
 4. Research artifacts, experiment summaries, comparisons and Console job success follow core completion. Each owner
-   confirms its own persistence before reporting saved success. No distributed transaction is implied: a crash can
-   leave completed core evidence with an unfinished research/job publication. Reopen/reconcile by immutable identity;
-   do not rerun a strategy automatically to repair that publication.
+   confirms its own persistence before reporting saved success. There is no distributed transaction: core evidence
+   may be complete while application publication is unfinished. A completed core prefix is not itself a saved research
+   artifact; callers validate the publication they intend to consume.
 
-On cancellation, stop producing, seal and attempt a bounded drain of accepted groups, then record an interrupted
-outcome. A writer failure, admission timeout or drain timeout fails the attempt and wakes all waiters; neither a result
-nor a success marker is published. If the database is unavailable, do not claim the failure marker was saved. The
-caller/logs report failure, and durable status may remain started until its owner detects abandonment and repairs it.
-An unacknowledged final commit likewise requires readback before classifying it as success or failure.
+On any escaping `BaseException`, the runner attempts to write and flush a `failed` session marker if the session
+started, closes an owned store, emits `backtest.failed` and re-raises. `KeyboardInterrupt` and `SystemExit` use the
+`cancelled` diagnostic code; this is not an `interrupted` core session status or a strategy checkpoint. If the marker
+cannot be confirmed, `backtest.failure_not_persisted` says so. A writer error/deadline can prevent the failure write;
+durable status can remain `started`. A late commit cannot turn the failed caller result into reported success.
 
-A process/host crash may lose the uncommitted tail; committed groups remain an inspectable prefix, never a completed
-research result by themselves. Detection of a dead owner marks an incomplete attempt interrupted/failed; expiry of a
-heartbeat alone is not proof of ownership loss without fencing. **No strategy checkpoint or mid-run resume is added.**
-The supported research recovery is a new run from the original pinned inputs/code/seed, preserving the failed attempt.
-Arbitrary custom Python internal state cannot be reconstructed from order evidence.
+A process/host crash may lose the uncommitted tail. Committed groups remain an inspectable prefix, not a completed
+research result. The core writer has no abandoned-run sweeper, stream takeover or mid-run resume API. Application job
+owners have their own recovery policies; the storage primitive does not supply those policies. Research replay starts
+a new run from the pinned inputs/code/seed while preserving the failed attempt. Arbitrary custom Python internal state
+cannot be reconstructed from order evidence.
 
 ### Bounded resource and shutdown policy
 
-Proposed initial defaults (to be measured and tuned during implementation; not current configuration):
+Current budgets live in `WriterLimits` and `database.buffering`, with defaults in the
+[configuration reference](configuration.md#evidence-writer-budgets). The [implemented resource policy](#resource-bounds-and-failed-shutdown)
+describes builder reservations, encoded byte accounting, soft age gating, watchdog deadlines and failed close. These
+are current configuration and behavior; the original proposed budget table is no longer a separate contract.
 
-| Budget | Initial default | Behavior |
-| --- | ---: | --- |
-| Outstanding groups, queued plus in flight | 1,024 | Block admission when full; never drop or overwrite. |
-| Outstanding encoded payload bytes, queued plus in flight | 64 MiB | Account before admission; release only after confirmed commit. |
-| One encoded group | 8 MiB | Reject oversized transition before local publication; never split an atomic basket. |
-| Oldest uncommitted group age | 5 seconds | Stop new admission until caught up; already accepted work is not discarded. |
-| Continuous admission wait / final drain deadline | 30 seconds each | Fail the attempt on expiry and retain unresolved identities. |
-| Batch / flush wake-up | At most 128 groups and 8 MiB / 250 ms | Flush earlier for barriers; never split groups to fill a batch. |
-
-Count frozen groups, active builder reservations and in-flight/retry copies in resource accounting; reserve builder
-capacity before accumulating payloads. Validate finite positive settings and consistent single-group/total/batch
-limits. Encoded bytes are a payload budget, not a claim of equal process RSS; measure representation overhead and
-transient allocations separately. Use monotonic wall time for queue age/deadlines, never backtest market time.
-A stalled worker must be detected even with no further producer calls. Bounds apply across streams sharing a writer;
-a failed shared writer fails every attached run. All waits observe the sticky terminal failure promptly.
-
-Graceful close seals admission, waits for the captured sequence barrier and joins the writer before closing its
-connection. Timeout is an unsuccessful close, not permission to race connection teardown against a live worker.
-Unresolved work remains failed/unknown; a process supervisor can terminate the process after its shutdown deadline.
-Do not retry trading or report success because shutdown logged an exception and continued.
+Successful close seals admission, waits for the captured prefix and joins the writer. Failed close does not tear down
+a connection still owned by a blocked writer thread. The sticky failure remains visible even if a late commit succeeds.
 
 ### Executable decision examples and implementation gates
 
@@ -509,15 +498,15 @@ worker or broker. It checks the following review examples; it does not qualify t
 | Working state is at 3, PostgreSQL at 2, process crashes | Prefix 2 remains incomplete; rerun uses a new run identity. |
 | Capacity/age exhausted or writer failed | Stop admission before local publication; wake waiters on failure. |
 | Final evidence drained but completion not committed | No successful result; later artifact publication is also withheld. |
-| Paper intent queued or ambiguous | No broker submission until confirmed committed intent. |
+| Paper intent queued or ambiguous (unimplemented paper barrier) | Target: no broker submission until confirmed committed intent; ordinary buffered submit does not yet guarantee this. |
 
 TRD-535 owns groups/receipts and real PostgreSQL atomicity/idempotency; TRD-536 owns bounded failures/shutdown;
 TRD-537 owns database batching; TRD-538/539 own replay cutover and result/publication barriers. TRD-546 owns the paper
 intent barrier described in [execution](execution.md#proposed-paper-intent-durability-barrier). Their tests must exercise
 real APIs, crashes and fresh-process reopen. Existing economics and ordered evidence stay exact; metadata additions are
 checked separately. Measure end-to-end elapsed time including final drain and publication, and producer wait separately.
-The proposal itself supplies no throughput evidence. The implemented replay cutover and its measured scope are
-described below; paper intent and outer research publication still have their own integration gates.
+The design examples themselves supply no throughput evidence. Replay and publication are implemented below;
+external paper intent remains a separate integration. Historical component measurements retain their source identity.
 
 
 ## Ordered evidence writer
@@ -542,8 +531,9 @@ Research metadata writes also use the writer and wait for a receipt; they never 
   do not extend that barrier. Queue emptiness is irrelevant when a batch is in flight.
 - `with store.transaction()` uses the same whole-group builder but waits at successful outer exit. It is no longer
   a no-op. Synchronous scopes cannot nest inside deferred scopes; flush/wait/close inside an unadmitted scope fails
-  early rather than deadlocking or promising durability. `supports_atomic_events` remains false: account/basket
-  consumers still require the existing synchronous adapter until their entire publication path is migrated.
+  early rather than deadlocking or promising durability. `supports_atomic_events` remains false for the buffered facade. Migrated replay account/basket
+  consumers explicitly use `supports_admitted_events` and the run-owned admission boundary instead; standalone
+  helpers cannot silently substitute queued writes for their synchronous return contract.
 - Batches contain whole consecutive groups. The existing `max_batch_size` and `max_queue_size` now count groups;
   outstanding capacity includes in-flight work. Nonblocking capacity rejection consumes no sequence. Admission wakes
   the worker immediately; `flush_interval_ms` remains its maximum idle condition-wait interval.
@@ -582,8 +572,9 @@ True
 Actual group, lifecycle, metadata, transaction and factory examples execute against guarded PostgreSQL in
 `tests/trader/event_store/test_evidence_groups_postgres.py`; threaded scope examples are in
 `tests/trader/event_store/test_evidence_writer.py`. See [verification](testing.md#ordered-evidence-writer-verification).
-This implements the storage primitive, not deferred research account mutation, final artifact/job barriers or paper
-pre-submit intent integration. Buffering stays disabled by default; no new full-run speedup is claimed.
+The storage primitive underpins the implemented replay admission and completion boundaries described below.
+It does not implement paper pre-submit intent. Buffering stays disabled by default; component timing alone is not
+a full-run speedup claim.
 
 
 ### Resource bounds and failed shutdown
@@ -667,8 +658,8 @@ intentional gathering delay, not a bound on SQL execution or commit time; the ex
 
 The [configuration reference](configuration.md#evidence-writer-budgets) describes the field; the
 [qualification ledger](testing.md#postgresql-batching-qualification) retains measured protocol, latency and exact-row
-parity evidence. This optimization changes only the qualified storage primitive. It does not yet cut over replay
-account state, final research/job publication or paper pre-submit intent.
+parity evidence. The storage primitive is used by the implemented replay admission/publication paths below.
+Paper pre-submit intent still requires its separate durability integration.
 
 ## Replay transition admission
 
@@ -706,13 +697,10 @@ carry no writer identity. These receipts are neither Python-state checkpoints no
 Final account/report publishers may use `supports_admitted_events` to admit a capable backend, but must still use
 `transaction()` when their public return promises commitment. See [results](results_and_metrics.md#completion-evidence-and-publication).
 
-Before ledger consolidation, the release-scale writer pipelined domain writes and one ledger INSERT per newly
-admitted group. The sink now consolidates only those ledger inserts within the same transaction. The first
-100,000-decision corrected release pair retains 340,004 individually identified groups and 96.18 seconds
-of producer admission waiting at the fixed 128-group bound. See the
-[full-scale checkpoint](testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure) for the
-measured scope and remaining optimisation. These observations do not change group atomicity, queue
-limits, durable receipts or supported public configuration.
+The sink inserts each batch's new ledger identities together, preserving every group digest and domain-operation
+order within the same transaction. See [ledger consolidation](testing.md#ledger-insert-consolidation) for component
+measurements and [integrated development evidence](testing.md#indicative-integrated-development-evidence) for whole-run
+measurements. Older wait figures in the testing history apply only to their named pre-consolidation revision.
 
 The ledger optimisation changes no public API, writer limit, log event, research tutorial step or completion
 contract. The [ledger batching qualification](testing.md#ledger-insert-consolidation) distinguishes direct-writer

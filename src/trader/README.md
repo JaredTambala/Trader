@@ -51,7 +51,9 @@ Research models should consume these public interfaces; programme qualification 
 
 1. Follow the [tutorial](docs/tutorial.md) to understand composition and reach a first deterministic result.
 2. Use the [usage reference](docs/usage.md) for imports, configuration, and lifecycle entry points.
-3. Read the [architecture](docs/architecture.md) before changing a boundary or state owner.
+3. Read the [architecture](docs/architecture.md) for package ownership, then the
+   [code-level execution walkthrough](docs/runtime_hot_path_and_reconciliation.md#hot-path-overview) for call order,
+   state ownership, blocking, failure restoration and durable completion.
 4. Continue into the focused guides for [configuration](docs/configuration.md), [market data](docs/market_data.md),
    [strategy and risk](docs/strategy_and_risk.md), [backtesting](docs/backtesting.md), and
    [runtime operation](docs/operations.md).
@@ -116,7 +118,7 @@ Trading uses [fresh host-owned control](docs/operations.md#freshness-and-failure
 read-only global snapshot independently of strategy work, and stale/unavailable authority blocks submission.
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
 
-The [asynchronous durability proposal](docs/event_store.md#proposed-asynchronous-durability-contract) explains the
+The [asynchronous durability contract](docs/event_store.md#asynchronous-durability-contract) explains the
 working-state, crash and completion tradeoff for deferred evidence. It is accepted; the [ordered evidence writer](docs/event_store.md#ordered-evidence-writer) now provides atomic groups
 and commit receipts, bounded builder/queue capacity, stall detection and explicit failed-drain outcomes. See
 [budgets](docs/configuration.md#evidence-writer-budgets) and [failure response](docs/operations.md#evidence-writer-failure-response).
@@ -136,8 +138,9 @@ for funded/credit cash, fees, quantities, exposure and conditional short collate
 External Alpaca services now use [bounded account recovery](docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
 before strategy execution. Configure actual account identity and complete history coverage, then inspect readiness,
 retained risk counts and outstanding reservations. See [settings](docs/configuration.md#paper-account-recovery) and
-[the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Full paper reservation lifecycle
-integration remains separate from this recovered baseline.
+[the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Recovered paper sessions apply
+confirmed cumulative execution updates to the single account owner through synchronous submission responses or
+`TraderService.apply_paper_execution_update`. See [broker and portfolio](docs/broker_and_portfolio.md#live-operation).
 
 
 Backtests and services reuse a [run-owned cycle coordinator](docs/execution.md#coordinator-ownership-and-complete-compute)

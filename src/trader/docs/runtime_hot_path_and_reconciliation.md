@@ -1,8 +1,15 @@
 # Runtime Hot Path And Reconciliation
 
-This document explains the live execution path in implementation terms. It focuses on how data becomes a trading
-cycle, where risk is applied, how broker and local state are reconciled, and where the current runtime already
-optimizes for correctness and latency.
+This is the code-level walkthrough of the integrated execution path: resource ownership, decision computation,
+account admission, evidence persistence and failure handling. Start here; [execution](execution.md) defines lifecycle
+semantics, [strategy and risk](strategy_and_risk.md) defines account/manager contracts, and
+[event store](event_store.md) defines storage primitives.
+
+The source map covers the research runtime based on `ff060ec` and the integrated confirmed-paper execution owner
+from `83977b3`, plus the integrated causal managed-worker protocol from `9ff5e65`. The transport integration evidence
+separates startup-sensitive short E1 measurements from replay cost. Shared indicator caching has no retained implementation.
+[Product state](../../../docs/product_state.md#current-integrated-development-evidence) separates implemented behavior,
+indicative measurements and deferred release qualification. Notion owns task status.
 
 ## Console read projection
 
@@ -34,21 +41,142 @@ may add a separate check, while funded-live execution and profitability remain o
 
 ## Hot Path Overview
 
-The live path is triggered by new market data, not by a fixed schedule alone.
+There is one ordered execution dependency: acquire causal inputs, fully gather a strategy decision, validate and
+reserve approved orders, execute, update the account and record evidence. The storage worker can commit earlier
+admitted evidence while a replay computes its next decision. Risk and broker mutation do not run as independent
+concurrent pipeline stages.
 
-At a high level:
+### Source and ownership map
 
-1. market-data ingestion persists a new bar
-2. Postgres emits a notification
-3. `TraderService` receives the notification and coalesces execution
-4. `run_cycle(...)` loads the decision context
-5. the injected strategy emits candidate orders
-6. the injected risk pipeline filters them
-7. the broker submits surviving orders
-8. broker responses, fills, and portfolio refreshes are persisted
+Paths below are relative to `src/trader/` unless they explicitly name another package. Links open the implementation;
+tests in the [contract verification map](testing.md#hot-path-documentation-contract-map) exercise these boundaries.
 
-This is the system’s hot path because it is the latency-sensitive loop that determines whether a fresh market event
-becomes a trade decision.
+| Boundary | Implementation owner | Lifetime and effects |
+| --- | --- | --- |
+| Replay scheduling and terminal result | [`backtest/core.py`](../backtest/core.py), [`backtest/replay.py`](../backtest/replay.py) | One run; initial SQL/capture reads, chronological simulation, final SQL accounting and completion barriers |
+| Cycle shell | [`cycle/core.py`](../cycle/core.py), [`cycle/pipeline.py`](../cycle/pipeline.py) | One cycle; lifecycle evidence, authority checks, portfolio/data selection and outcome |
+| Compute resource | [`cycle/coordinator.py`](../cycle/coordinator.py) | One `asyncio.Runner` per run; same-thread, single-flight gather and cleanup |
+| Strategy/risk transition | [`cycle/proposals.py`](../cycle/proposals.py), [`cycle/stream_pipeline.py`](../cycle/stream_pipeline.py) | Detached snapshot, complete proposal, ordered manager results, ordered submission |
+| Account commitments | [`cycle/admission.py`](../cycle/admission.py), [`portfolio/reservations`](../portfolio/reservations) | Replay or recovered-paper reservation book, with confirmed lifecycle updates |
+| Risk facts | [`risk/history`](../risk/history), [`cycle/risk_history.py`](../cycle/risk_history.py) | Bounded lifecycle owner, immutable views and rollback checkpoints |
+| Halt authority | [`control`](../control) | Replay-local memory or service-owned independently refreshed global snapshot |
+| Deferred replay evidence | [`backtest/evidence.py`](../backtest/evidence.py) | One fresh run's working facts, grouped admission and failure restoration |
+| Storage coordination | [`event_store/evidence/writer.py`](../event_store/evidence/writer.py), [`event_store/evidence/postgres.py`](../event_store/evidence/postgres.py) | Writer thread owns write connection; watchdog observes deadlines; producer can block on bounded admission or receipts |
+| Successful publication | [`backtest/completion.py`](../backtest/completion.py), [`research execution`](../../trader_research/experiments/backtests/execution.py) | Core durability validation precedes separate research artifact publication |
+| External service recovery | [`runtime/account_recovery`](../runtime/account_recovery), [`runtime/service.py`](../runtime/service.py) | Scoped startup/periodic recovery, independent control/metrics workers, serial cycle dispatch |
+
+### Execution modes and their remaining I/O
+
+| Concern | `BacktestRunner` | Standalone `run_cycle` | Alpaca `TraderService` |
+| --- | --- | --- | --- |
+| Strategy lifetime | Injected object reused for the run; author owns state partitioning | Caller supplies object; reuse is caller-owned | Injected object reused for service run |
+| Compute loop | One run-owned coordinator | Owns/closes one unless supplied | One run-owned coordinator |
+| Bar reads | Preloaded causal replay reader; no per-decision strategy-history SQL | Supplied reader or ordinary stored reads | Stored recent bars after trigger/ingestion |
+| Risk history | Fresh bounded owner shared across symbols | Backtest callers share their owner; external callers require recovered history and execution owner | Recovered account-scoped memory required before external dispatch |
+| Portfolio/reservations | Shared working portfolio and run-owned commitments | Caller supplies reusable state; external Alpaca requires recovered execution owner | Recovered portfolio/history/commitments; confirmed fills update locally; periodic recovery still polls |
+| Persistence | Synchronous default; opt-in deferred replay owner | Flushes at entry without run-owned working evidence | Ordinary cycle barriers remain; buffered `submitted` is not a pre-submit durability receipt |
+| Control | Local state, no SQL or wall-clock expiry | Supplied authority, or one initial trading read | Dedicated refresh worker; cycle reads memory with freshness checks |
+
+### One replay decision, in code order
+
+1. `BacktestRunner.run()` starts `perf_counter`, binds diagnostic context and owns `CycleCoordinator`. Setup loads
+   bars/capture timing, builds the portfolio, bounded history and admission owner, and records the run. The started
+   session is flushed before simulation. A SQL-backed attempt cannot reuse an existing run identity.
+2. The runner schedules completed-information timestamps. `per_symbol` invokes a cycle for each newly available
+   symbol; `universe_snapshot` invokes one decision only with complete aligned coverage. Both share the account.
+   With recorded-open execution, due account actions and pending fills are applied at their scheduled boundaries
+   before later decisions. See [the chronological policy](execution.md#chronological-recorded-open-replay).
+3. `run_cycle()` prepares stable strategy/risk metadata through the coordinator, applies evidence filters, and flushes
+   only if `working_evidence` is absent. It records cycle start and checks current control. Replay supplies its
+   portfolio and cutoff-bound reader; external paper paths have different loading behavior, as the table shows.
+4. The coordinator runs data acquisition and strategy gathering. `gather_proposal()` captures a detached actual
+   portfolio/account version and control version, consumes the entire selected strategy iterator, normalizes order
+   identities/quantities/prices and closes the iterator. A late raised exception cannot submit an earlier yielded
+   order. Optional maintained scalar signals can still log/skip individual failures; complete gather does not turn
+   a helper's deliberately caught exception into a required-computation failure.
+5. `admit_proposal()` rechecks account/control versions. It rejects a stale whole proposal without retrying arbitrary
+   stateful strategy code. Manager leaves execute in declared order for each proposal; malformed identity/cardinality
+   or quantity expansion fails. Each final approval reserves capacity before the next order is considered. Created
+   evidence is not itself an obligation. History, actual holdings and outstanding commitments are distinct inputs.
+6. `_admit_orders()` publishes created/rejected/validated order facts and per-manager evidence together. Only after
+   successful admission does it replace the account book and final admission count. Failure restores the prior book.
+7. `_submit_orders()` handles approved orders in proposal order. It checks control, records submitted intent, then
+   checks control again immediately before the synchronous broker invocation. There is no per-order executor hop.
+   Broker calls occur outside evidence builders. A local pending broker may supply a reversible submission checkpoint;
+   external broker requests cannot be rolled back by a local transaction.
+8. Replay response, fill and complete-account writes enter `admit_transition()`. The lifecycle observer updates risk
+   history and commitments outside optional evidence filters. Failed admission restores tentative portfolio/history,
+   counters and reversible local broker state. After admission, later writer failure invalidates the attempt; it does
+   not restore Python strategy state or rewind simulation to a committed prefix. The next decision can see admitted
+   working state while an independent SQL reader sees only the earlier committed prefix.
+9. Cycle metrics, snapshots and outcome use the same owner. `decision.completed` means a decision completed, not that
+   the backtest result is durably published. The coordinator cancels/awaits outstanding child tasks before reuse.
+   Native compute or custom async work is allowed inside strategy computation; no host calculation pool is introduced.
+
+### Persistence, blocking and completion
+
+`ReplayEventStore` coordinates bounded policy/interval/basket facts with the existing risk owner. It avoids querying
+writes that may still be queued. The producer freezes each evidence group before admission. Payload encoding and
+validation still cost producer time; a full/old queue can block it. Backpressure is deliberate, not dropped evidence.
+
+The writer owns the PostgreSQL write connection. It commits complete consecutive groups, domain rows, ledger digests
+and the stream watermark in one transaction. Domain operations retain their order; new ledger identities share one
+bounded INSERT. Only acknowledged commitment advances receipts. The producer's read connection is separate and does
+not silently flush. `transaction()` waits for commitment even on a buffered store; `group()`/replay admission can return
+with a ticket. A ticket proves acceptance, not persistence. See [writer semantics](event_store.md#ordered-evidence-writer).
+
+After simulation, the runner closes compute and drains before reading SQL for final trade/account statistics.
+It constructs the result and completion metadata, records terminal status, and waits for that later lifecycle write.
+Owned store teardown must also succeed before `BacktestRunner.run()` returns successfully. Research closes its
+managed implementations and verifies core completion before publishing its separate canonical artifact; publication
+failure is not permission to rerun strategy code under the same identity. Empty/failed/partial runs retain their
+explicit coverage/status rather than acquiring a successful replay receipt by inference.
+
+The stopwatch includes runner setup/replay/accounting and owned cleanup. It excludes an outer application's artifact
+save and fresh-process reopen; integrated measurements include those separately. No timing budget relaxes financial
+comparison, and an enqueue-only measurement is not a complete-run speedup.
+
+### Failure and recovery boundaries
+
+| Failure | What is restored or refused | What is not promised |
+| --- | --- | --- |
+| Gather/validation failure | No earlier yielded proposal reaches broker submission | Rollback of arbitrary strategy-private state |
+| Stale account/control | Whole proposal rejected, or unsent order blocked at submit check | Automatic strategy retry or zero-latency distributed halt |
+| Evidence admission failure | Tentative account/history/retention state restored; local reversible intent restored where supported | Undoing an external order |
+| Background SQL failure | Sticky writer failure stops admission/receipt success; attempt cannot publish success | Automatic rewind/resume from durable prefix |
+| Timeout/blocked writer | Waiters fail within policy; writer retains connection ownership until safe closure | Killing a blocked Python thread or caller closing its connection |
+| External broker uncertainty | Retain explicit error; scoped recovery requires positive resolution | Treating missing lookup as cancellation or exactly-once network execution |
+
+### Managed Python and maintained computation
+
+[`ManagedDecisionStrategy`](../../trader_research/experiments/implementations/isolation/adapters.py) sends one full
+initial window, then ordered identities and changed bar values through
+[`WindowEncoder`](../../trader_research/experiments/implementations/isolation/window_transport.py). The worker validates
+consecutive sequence/predecessor, scope, cardinality and cutoff before reconstructing the complete `DecisionContext`.
+Removed identities evict old bars; revisions replace their values. Both ends retain only the previous bounded window.
+Account, training labels and manager-selected risk history remain fresh complete snapshots. The worker still rebuilds
+closed bar values and the host still waits for a complete `DecisionResult`; delta transport removes repeated host
+serialization, not all per-window work. There is one managed protocol, with no fallback full-window reader.
+
+Fresh workers/trials start with a reset and fresh researcher state. Runtime/source changes require recapture and
+readmission. Worker startup, supervision, serialization and terminal cleanup remain costs; no database/broker authority
+or new mount is introduced. See [the protocol](../../trader_research/docs/architecture.md#causal-managed-python-window-transport)
+and [integration evidence](testing.md#managed-window-transport-integration).
+
+Maintained [`compute_signal_map`](../../trader_standard/bar_signals.py) calls `Signal.evaluate` once per signal and
+uses the returned value and indicator observations. It does not share an indicator cache across signals or maintain
+incremental EMA/RSI state. This preserves finite-window math and keeps custom Python authoring ordinary.
+
+### Observability and verification
+
+Run/cycle/order identities connect strategy, risk, execution and storage logs. Human and JSON rendering share the
+same structured event vocabulary; ContextVar state is copied for each coordinator call. Thread/process boundaries
+carry explicit diagnostic context. Logs describe computation, admission, drain and publication separately; progress
+counts and writer health do not certify publication. Useful existing diagnostic events are retained; no bar/history
+payloads or credentials are required to explain the path.
+
+The [contract map](testing.md#hot-path-documentation-contract-map) links these statements to code and behavioral tests.
+Documentation link/example checks alone do not establish semantic agreement with prose.
 
 ## Startup Path
 
@@ -111,12 +239,10 @@ Changed order facts, newly observed fill deltas and a complete account snapshot 
 transaction. A failure rolls back the whole publication. Repeating the recovery or starting a fresh service session
 with the same evidence does not duplicate order/fill facts. Readiness is logged only after successful publication.
 
-The service supplies its scoped history and recovered actual portfolio to every cycle. Risk consumes that history
-instead of performing a global order-event query for each decision. The configured `alpaca` portfolio path still
-refreshes account state at cycle entry and after fills; `db` portfolio mode uses the supplied in-memory account.
-Changing those refresh boundaries belongs to the remaining paper integration. One `SessionAdmissionCounter`
-retains actual final admission counts across cycles and recovery baselines; it does not claim ownership of broker
-balances or the full paper reservation lifecycle. Periodic and human-requested reconciliation use
+The service supplies scoped history, actual portfolio and its reservation owner to every cycle. Risk consumes memory,
+not a global order-history query. Both portfolio-source modes use the recovered account. Confirmed broker executions
+advance cumulative quantity/notional/fees without broad per-fill or cycle-entry account reads. One
+`SessionAdmissionCounter` retains final admissions across cycles and recovery baselines. Periodic and human-requested reconciliation use
 the same bounded recovery boundary; failure invalidates readiness, stops further dispatch and records the enclosing
 service run as failed. Reconciliation advances
 the baseline version. Existing order/cycle/control logs remain, with `runtime.recovery.ready` adding state version,
@@ -126,10 +252,13 @@ The existing `trader.runtime.service.broker_account_summary` remains useful: aft
 actual cash, configured symbol count, matched position count, zero mismatches and the baseline version. A blocked
 recovery cannot emit this successful baseline summary; obsolete snapshot-deletion/reset logs are removed.
 
-The recovered reservation book is a **startup/reconciliation baseline**. Full paper reservation lifecycle ownership,
-external submission uncertainty and periodic broker account-refresh policy remain separate integration work. Local
-recovery and admission never imply atomic external fills. The internal/no-op service and operator local-clean-start
-workflow retain their existing local recovery semantics.
+The execution owner starts from the recovered immutable reservation baseline and advances it for admissions and
+confirmed executions. Stable broker/execution identities and cumulative economics prevent duplicate charges.
+The owner lock serializes snapshot capture, admission and account publication; strategy computation occurs outside
+that lock, so a delivered fill changes the version and invalidates stale proposals. Unknown/conflicting evidence
+blocks for recovery. The public `recovered_account.reservations` remains the last recovery baseline, not the changing
+working book. Existing recovery continues to poll; this tranche installs no external event subscription and changes
+no periodic refresh policy. Local reservations never imply atomic external fills.
 
 ### 6. Metrics worker startup
 
@@ -173,10 +302,11 @@ This preserves object reuse and avoids rebuilding core runtime dependencies in t
 
 ### 4. Portfolio source after recovery
 
-The service supplies the recovered actual portfolio with scoped risk history. With `portfolio_source=alpaca`, the
-existing cycle path still loads current broker account state and validates positions against the configured universe.
-With `portfolio_source=db`, it uses the supplied in-memory portfolio rather than reading a global cached snapshot.
-Replacing cycle/post-fill account refreshes with a periodic account owner remains separate paper integration work.
+The service supplies the same actual portfolio, history and execution owner in both portfolio-source modes.
+Synchronous submission responses and `TraderService.apply_paper_execution_update` apply normalized cumulative broker
+facts to that owner and publish complete account snapshots. Neither path polls balances per fill. An external direct
+cycle missing the recovered execution owner is rejected before strategy or broker submission. Periodic/human recovery
+still supplies replacement baselines; the explicit update entry does not install a broker streaming subscription.
 
 ### 5. Market-data readiness and staleness checks
 
@@ -185,12 +315,14 @@ trading if no usable fresh data exists.
 
 ### 6. Strategy emission
 
-The injected strategy receives the market context and emits candidate orders. The strategy is responsible only for
-expressing trade intent, not for authorizing or reconciling that intent.
+The injected strategy receives detached account and market inputs. The coordinator fully gathers and closes the
+selected decision iterator before risk. Strategy code expresses intent; the host owns authorization and reconciliation.
 
 ### 7. Risk filtering
 
-Candidate orders are enriched with runtime metadata and passed through `RiskPipeline`.
+Candidate orders are enriched with runtime metadata. `admit_proposal()` evaluates the injected manager composition
+leaves in configured order, validates each result and reserves final approvals in proposal order. A `RiskPipeline`
+provides composition, but the host admission boundary owns complete-proposal validation and account mutation.
 
 The pipeline receives `RiskContext`, which includes:
 
@@ -250,16 +382,17 @@ sequenceDiagram
     PG-->>Service: notification payload
     Service->>Cycle: invoke cycle with persistent broker/strategy/risk
     Cycle->>PG: load recent bars / record cycle start
-    Cycle->>Broker: get_account + get_positions
-    Cycle->>Strategy: emit candidate orders
-    Strategy-->>Cycle: orders
-    Cycle->>Risk: evaluate orders with RiskContext
-    Risk-->>Cycle: approved + rejected
+    Cycle->>Cycle: read recovered account/version
+    Cycle->>Strategy: capture detached account; gather complete decision
+    Strategy-->>Cycle: complete ordered proposal
+    Cycle->>Cycle: recheck account/control versions
+    Cycle->>Risk: ordered manager leaves with scoped RiskContext
+    Risk-->>Cycle: validated outcomes; reserve final approvals
     Cycle->>PG: persist rejected order events
     Cycle->>Broker: submit approved orders
     Broker-->>Cycle: normalized broker responses
     Cycle->>PG: persist order/fill/run events
-    Cycle->>Broker: refresh portfolio after fills when needed
+    Cycle->>Cycle: apply confirmed cumulative fill delta
     Cycle->>PG: persist portfolio snapshot / cycle finish
 ```
 
@@ -284,9 +417,9 @@ make consistent decisions:
 - decision timestamp
 - halt state
 
-Risk approval/rejection splitting is implemented as a pure functional-core helper. Orders with explicit
-`client_order_id` are matched by that ID; anonymous order intents are matched by object identity so one approved
-anonymous order does not accidentally approve every anonymous order in the batch.
+Before risk, the host assigns stable client-order identities and rejects duplicate proposal identities. Each manager
+returns an outcome for the original order identity with validated cardinality and non-expanding quantity. The
+standalone `RiskPipeline` API and pure helper utilities do not replace this gathered runtime admission contract.
 
 Before risk evaluation, strategy order intents are normalized and enriched through immutable cycle-order helpers. Those
 helpers own deterministic client-order IDs, price attachment, run/cycle identity, asset class, and time-in-force fields;
@@ -328,8 +461,8 @@ converted into a deterministic JSON payload before the event-store write.
 - `resume`
 - `fail_closed`
 
-`resume` is the normal live mode. `fail_closed` is for cases where any unresolved broker-open state should prevent
-the service from starting.
+`resume` accepts a fully resolved baseline that can include outstanding obligations. `fail_closed` rejects a baseline
+with any remaining active obligations. Both modes reject unresolved broker state.
 
 ### Local-open uncertainty
 
@@ -398,65 +531,29 @@ control plane.
 - Single-flight behavior prevents overlapping work in the realtime loop.
 - Submit-time reconciliation avoids repeated broad `GET /v2/orders` scans when a targeted broker lookup is sufficient.
 
-### Pending optimizations
+### Remaining implementation boundaries
 
-- Reduce repeated `get_account` / `get_positions` calls across metrics sampling and cycle execution.
-- Make broker refresh boundaries more explicit so metrics and trading do not duplicate the same remote reads unnecessarily.
-- Profile strategy and risk execution for reusable bar-window or price-lookup work.
-- Review remaining hot-path queries against the event store for opportunities to reduce repeated reads.
+The integrated replay avoids repeated risk-history SQL, per-cycle loop construction, duplicate signal/evidence
+calculation and unconditional cycle-entry writer drains. [Indicative complete-run evidence](testing.md#indicative-integrated-development-evidence)
+measures these changes together without claiming scientific E1–E8 acceptance or release certification.
 
-These are optimization candidates, not current correctness gaps.
+Confirmed paper updates now advance the recovered account owner without broad cycle-entry or per-fill balance reads.
+Coherent periodic account merging and durable pre-submit intent remain separate. No new external execution subscription
+is installed; existing reconciliation polls for undelivered outcomes. Metrics use their configured source, with local
+snapshots as the default. These remaining paper limits do not block historical E1 research.
 
-## Proposed snapshot ownership and admission boundary
+Shared indicator reuse and host compute parallelism are not implemented. Managed workers use bounded causal bar
+deltas while retaining full account/risk context. Measurements apply to their named workloads, not every research idea.
+See the [current source boundary](#hot-path-overview).
 
-The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
-is accepted by the PO. It distinguishes correctness changes from the performance work; none of the following is
-implemented by documenting it. The history/context portion is now delivered: backtests use bounded run-local state
-and immutable nested risk inputs. Scoped Alpaca startup/reconciliation now hydrates that history and a reservation baseline; full paper reservation lifecycle ownership remains separate.
+## Snapshot ownership and admission boundary
 
-One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever
-cash, positions, active orders, reservations or economic account actions change. Capture detached strategy inputs at
-version V. Independent signal/indicator calculations may run concurrently inside strategy work, but all results gather
-before risk or submission. Risk managers execute in declared order, with no concurrent account mutation during local
-admission. The proposal retains explicit output ordering and separates actual balances from commitments.
-
-Before admission, compare V with current account state and recheck a separate control version. A changed account makes
-the proposal stale: record the reason and submit none. Do not rerun a stateful Python strategy invisibly or pretend its
-internal state rolled back. The next scheduled decision receives current state. A backtest normally has no external
-fill racing its callback; its chronological event loop applies due fills/actions before snapshot capture.
-
-Before each external submission, check current control authority again. A later confirmed fill updates the account and
-revalues remaining reservations; if the new state cannot support unsubmitted commitments, stop new submissions and
-release only commitments never sent. Already-sent orders remain obligations until confirmed terminal. A multi-order
-external operation can partially succeed even if local admission was atomic. Paper orchestration must retain explicit
-partial/uncertain state and reconciliation; no simulated complete-basket promise extends to Alpaca.
-
-Implemented halt ownership:
-
-- Backtests use explicit run-local halt state, initially false unless supplied; process cancellation remains separate.
-  They do not consume a paper account's global halt row inside each risk check.
-- Paper loads authoritative control at startup, with a default maximum age of five seconds and refresh interval
-  of one second, both configurable with refresh strictly shorter than maximum age. Measure age using a monotonic clock.
-- Notifications may accelerate refresh but do not renew authority without a successful authoritative read. Periodic
-  refresh covers missed notifications; query failure never renews freshness or clears an existing halt. A known control
-  read failure blocks new admission immediately, even before the age budget expires.
-- An observed halt applies immediately; a halt not yet observed has the explicitly declared freshness bound. A current
-  unhalted snapshot is not a claim of zero-latency distributed halt delivery. Stale/unavailable authority blocks submit.
-- Only existing authorized operator commands clear a halt. Risk code and research workers cannot clear it. Every session
-  sharing the account's control scope must observe the same authority, with its own freshness validation.
-
-Existing order/cycle/risk logs remain. Control emits `runtime.control.changed` and `runtime.control.order_blocked`
-with `global_halt`, `replay_halt`, `control_stale` or `control_unavailable`, host-local version, age and applicable
-run/cycle/client-order identity. The existing `risk_context_halt_query_failed` warning now means admission is blocked;
-its former not-halted fallback is removed. No history buffers or worker payloads are logged. Account-version and
-reservation-specific reasons remain part of the later admission implementation.
-
-The in-memory history implementation and backtest integration are delivered. The replay risk phase no longer scans
-order history or reads SQL for lifecycle timestamp ordering. Backtests now also use explicit run-local control
-without SQL halt reads. Paper service control refresh uses its own read-only connection and never executes a halt
-SELECT in the risk/order loop. Standalone trading cycles load once and fail closed when that authority expires. Existing cycle/order/risk logs and synchronous persistence remain in place. See
-[measured history scaling and parity](testing.md#risk-history-development-evidence) for bounded performance evidence.
-Scoped external paper restart now uses the bounded recovery boundary above. This does not establish complete paper reservation lifecycle integration, asynchronous paper submission or paper release qualification.
+Replay implements detached strategy inputs, complete gathered proposals, ordered risk and host reservations.
+See [the implemented admission contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+External services share recovered history, actual holdings, reservations and a session counter across cycles.
+Both paths check the independently owned [control snapshot](operations.md#freshness-and-failure-behavior).
+The detailed replay sequence and rollback boundary are described above; the
+[paper intent design](execution.md#proposed-paper-intent-durability-barrier) is explicitly not integrated.
 
 ## Failure Modes
 
@@ -486,23 +583,15 @@ maintenance does not silently become broker execution.
 
 ## Persistence ownership and publication boundary
 
-The accepted [durability contract](event_store.md#proposed-asynchronous-durability-contract) now has one writer-owned
-PostgreSQL connection, immutable atomic groups, bounded deferred evidence and contiguous-prefix receipts. Fresh core
-replay uses this boundary: `BacktestRunner` supplies a `ReplayEventStore` with bounded retention facts and existing
-risk history. Cycle entry skips its former flush only when this run-owned state is present. Policies, financing cursors,
-pending exposure and basket plans come from working memory rather than SQL behind the writer.
+The [execution walkthrough above](#persistence-blocking-and-completion) distinguishes local group admission,
+committed evidence and successful result publication. All three are implemented for fresh replay: working state
+advances after admission, core success waits for required evidence and terminal metadata, and research publication
+validates the core completion before committing its own artifact. Run-to-stream ranges and committed-prefix
+inspection are part of this implementation; they are not pending publication work.
 
-Immediate response/fill/account groups and recorded-open transitions publish working account/history only after
-whole-group admission. Capacity or encoding failures restore local tentative state; a subsequent writer failure
-invalidates the attempt. Final drain precedes database-derived accounting, result construction and confirmed core
-success. Existing fill/decision logs remain; buffered baskets use `execution.basket_admitted` and expose stream
-accepted/committed sequences, while `execution.basket_committed` remains a synchronous commitment fact.
-
-This lets E1–E8 trials overlap computation and evidence retention while preserving a readable completed core result.
-Crash-tail loss and fresh replay are the accepted tradeoff; strategy resume is absent. Explicit run-to-stream ranges,
-committed progress and outer research/Console artifact receipts remain the publication task. Paper durable-intent
-integration also remains separate: it must confirm intent before external submission and resolve ambiguous outcomes
-by stable client identity. This replay change grants no new paper-order guarantee or recovery permission.
+Paper durable intent remains a separate boundary: ordinary buffered `submitted` evidence is not proof of a
+committed intent before an external broker call. See the [current storage contract](event_store.md#asynchronous-durability-contract)
+and the explicitly [unimplemented paper barrier](execution.md#proposed-paper-intent-durability-barrier).
 
 
 ## Complete strategy decision boundary
@@ -523,5 +612,6 @@ Core and research composites expose their individual leaves through `RiskManager
 implementation identity and per-manager traces. Managed risk receives a typed detached account snapshot and run count
 through the closed JSON contract. See [policy and changed outcomes](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
 
-Paper injects its recovered scoped history into the same cycle. Full reservation/account reflection integration is
-still a separate paper boundary: a successful startup snapshot alone cannot authorize continuing from stale state.
+Paper injects recovered history and the execution owner into the same cycle. Confirmed delivered fills advance its
+account; uncertain outcomes block further admission. A successful startup snapshot alone cannot certify freshness
+indefinitely: periodic recovery and delivered events still determine the ongoing paper account evidence.

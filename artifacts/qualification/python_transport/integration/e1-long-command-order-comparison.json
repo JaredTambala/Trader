@@ -1,0 +1,20 @@
+{
+  "exact_parity": true,
+  "order_insertion_evidence": {
+    "count": 325,
+    "sha256": "0b7a7a204023f1f9a17e8d806a0e2f19d7ee4e0cc80ac8a11e93c76a762c8f87"
+  },
+  "normalized_source_bound_tables": [
+    "risk_compositions",
+    "risk_decisions"
+  ],
+  "normalized_source_identity_digests": [
+    "4e9443c23f028a6b5743d2b732d1146c03f93f8a78c6e3bfba8b61659fe9305c",
+    "8fbac9d8b33f9da4981ffeb4369f47748396d28b3932c3750413e838db7331ec"
+  ],
+  "baseline_seconds": 23.505526738008484,
+  "candidate_seconds": 22.11134724400472,
+  "paired_improvement": 0.059312837765484905,
+  "workload": "e1",
+  "count": 1000
+}

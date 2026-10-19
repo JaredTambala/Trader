@@ -309,11 +309,11 @@ Managed research worker failures propagate through the existing cycle and replay
 cycle/run and preserves earlier accepted events; research owns the bounded worker receipt, cancellation and resource
 budgets. Core does not turn partial fills into a completed research result or automatically retry the callback.
 
-## Proposed account snapshot and risk admission contract
+## Account snapshot and risk admission contract
 
 **Decision status: accepted by the Product Owner.** This section is the technical decision record for
 [TRD-530](https://app.notion.com/p/3fde5fade8318178b28bc8c978ca6983). The pure reservation state machine, bounded history and gathered replay admission are implemented below. Paper reconciliation and release-scale qualification remain separate work.
-The accepted target is an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
+The implemented replay contract uses an immutable strategy snapshot, a complete gathered proposal, ordered per-order risk evaluation,
 and one host-owned account reservation ledger. It preserves custom Python strategy/risk authoring and makes available
 capital and outstanding commitments explicit. History and admission remain separate capabilities. Notion owns delivery status.
 
@@ -333,19 +333,18 @@ The original decision-table examples remain historical characterization. Product
 quantity reductions, rejection release, whole-basket rejection and stale account/control refusal. Affordable unchanged
 cases retain their separate economic oracle. These corrections are not a performance-equivalence claim.
 
-### Alternatives and recommended policy
+### Ordered manager and account contract
 
-| Alternative | Consequence | Recommendation |
-| --- | --- | --- |
-| Retain singleton checks without shared reservations | Least change, but pending orders can consume the same capacity and scheduling affects the account seen by risk | Insufficient as the final account contract |
-| Give every manager the whole batch | Allows aggregate projection, but changes custom-manager invocation and lets an early manager's tentative approvals affect later rejected orders | Do not make this the implicit manager contract |
-| Gather strategy output, evaluate orders in declared order with shared host reservations | Stable priority, final transformed quantities consume capacity, rejected proposals consume none | Recommended |
+Gathered host admission keeps ordinary per-order manager composition while reserving only final approvals. A manager
+need not understand an entire strategy basket, and an early manager's tentative approval cannot consume capacity
+when a later manager rejects it. The original alternative designs are historical rationale in Git/Notion; the runtime
+contract below is current.
 
 Strategy output order is intentional priority, retained in evidence. The host never sorts it by symbol, price or worker
 completion. Each order passes through managers in configured composition order. A manager returns exactly one approved
 or rejected outcome for each input ID; it may reduce positive quantity, but cannot add orders, duplicate IDs, change
 symbol/side/identity, increase quantity or reorder inputs. Invalid output fails the decision before submission. This
-tightens today's trusted-host behavior and must be included in the accepted changes. Later managers see earlier
+is the implemented validation contract for trusted-host and managed risk adapters. Later managers see earlier
 quantity reductions. A final host feasibility check protects constraints against any transformation; no silent resize
 or partial automatic allocation is performed at admission.
 
@@ -362,7 +361,7 @@ financed/short experiments must retain their declared credit, collateral and bor
 implicit zero-cash floor. Unconstrained simulations must be labelled explicitly; none qualifies paper admission.
 Changing account policy is a changed experiment identity, not an optimization of the old experiment.
 
-| Decision-table example (no fees unless stated) | Recommended outcome |
+| Funded decision example (no fees unless stated) | Implemented outcome |
 | --- | --- |
 | Two independent 700 buys, cash 1,000 | First reserves 700, second rejects; 300 remains available. Reversing the input reverses priority. |
 | Cash 300, pending sell expected to raise 700 | A 700 buy rejects until a confirmed sale fill supplies the cash. |
@@ -377,11 +376,12 @@ Changing account policy is a changed experiment identity, not an optimization of
 
 The funded arithmetic examples are executable in `tests/trader/cycle/test_risk_admission_proposal.py`. Its tiny
 test-only model is an illustrative specification, not production admission or proof of a complete short/margin model.
-It reserves final transformed costs and checks stale versions; runtime integration must later prove the same outcomes.
+Production integration is verified separately by `test_gathered_admission.py`, `tests/trader/portfolio/test_reservations.py` and
+`test_admission_postgres.py`; test-only arithmetic is not a substitute for those runtime contracts.
 
 ### History declarations and immutable views
 
-The proposed host history owner is keyed by account and execution session. Each backtest/trial starts with its own empty
+The host history owner is keyed by account and execution session. Each backtest/trial starts with its own empty
 order state and explicit initial account; it cannot inherit another trial's orders. Paper uses an explicit broker
 environment/account identity, retaining unresolved commitments across service sessions. Active account obligations
 cannot be filtered away merely because another strategy created them. Strategy filters apply only to requested
@@ -467,7 +467,9 @@ it is not a broker replay/deduplication service. Failed synchronous transactions
 immutable account/session value; `admit`, `apply` and `revalue` return new state. It performs no SQL, broker calls,
 callbacks, logging or implicit clock reads. The coordinator must serialize ownership and publish the returned state
 only after its corresponding evidence has been admitted. Keeping the previous value supplies rollback without a
-second mutable account ledger. `cycle.admission.AccountAdmissionState` now owns it throughout `BacktestRunner` replay and supplies it to `run_cycle`; paper ownership/reconciliation remains separately qualified.
+second mutable account ledger. `cycle.admission.AccountAdmissionState` owns it throughout `BacktestRunner` replay and
+recovered Alpaca service execution. Confirmed paper observations advance the working book under the owner lock;
+periodic recovery supplies a replacement baseline. Paper durability and refresh policy remain separately qualified.
 
 `ReservationOrder` carries the stable host ordinal, order identity, symbol/side, original requested quantity, final
 approved quantity (or `None` for rejection), conservative price bound including slippage, and total fee budget.
@@ -560,7 +562,7 @@ failure cannot execute its yielded prefix. A subsequent decision waits for this 
 Strategy code receives an immutable, detached `PortfolioState`. Mutating a host account during computation does not
 change that snapshot: admission compares captured account version and actual cash/holdings, then rechecks control
 version/freshness. Stale proposals are explicitly rejected without rerunning a stateful strategy. The host rechecks
-control immediately before every broker call, including after executor scheduling. This is local sequencing, not a
+control immediately before every broker call, including after submitted-intent persistence. This is local sequencing, not a
 claim of atomic external execution or race-free broker reconciliation.
 
 Each proposal passes through the flattened `RiskManager.components()` leaves in configured order. Each leaf returns

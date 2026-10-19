@@ -37,8 +37,12 @@ class StrategyProposal:
 async def gather_proposal(runtime: CycleStreamRuntime, prices: Mapping[str, float], timestamp: datetime,
                           factory: Callable[[PortfolioState], AsyncIterator[Mapping[str, object]]]) -> StrategyProposal:
     """Finish required strategy work against detached account inputs before risk."""
+    if runtime.admission_state.paper_reconciliation_required:
+        from .paper_events import PaperReconciliationRequired
+        raise PaperReconciliationRequired(runtime.admission_state.paper_reconciliation_required)
     account_clock = timestamp if runtime.control.replay else getattr(runtime.event_store, "effective_at", timestamp)
-    account = runtime.admission_state.prepare(runtime.portfolio, prices, account_clock)
+    with runtime.admission_state.lock:
+        account = runtime.admission_state.prepare(runtime.portfolio, prices, account_clock)
     authority = runtime.control.snapshot()
     async with closing_stream(factory(account.portfolio)) as orders_stream:
         raw = [deepcopy(dict(order)) async for order in orders_stream]

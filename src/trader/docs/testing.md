@@ -319,7 +319,8 @@ Terminal-history measurements at 0/10,000/100,000 rows retain identical row fing
 The signal phase is the demonstrated optimization. Timing differences in the unchanged order, managed and universe
 paths establish the regression gate, not additional causal speedup claims. At this recorded first-tranche baseline, synchronous writes and repeated history
 reads dominated substantial workloads: each large replay records 400,005 writes, 130,002 reads and 200,040,000
-returned rows, including 10,000 risk-history queries. The initiative's later 25% full-run target remains future work.
+returned rows, including 10,000 risk-history queries. Those counts describe this historical baseline; current whole-run
+results are in [indicative integrated development evidence](#indicative-integrated-development-evidence).
 These synthetic engineering inputs qualify runtime changes; they do not establish scientific E1–E8 results.
 
 
@@ -397,7 +398,7 @@ cannot promise atomic distributed halt revocation or cancel already-sent orders.
 
 ## Durability decision evidence
 
-The [asynchronous durability proposal](event_store.md#proposed-asynchronous-durability-contract) has 16 executable
+The [asynchronous durability contract](event_store.md#asynchronous-durability-contract) has 16 executable
 review examples in `tests/trader/event_store/test_durability_proposal.py`. These use a test-only ledger model to make
 atomic-group, ambiguous-commit, bounded-admission, incomplete-prefix and publication decisions concrete. They do not
 prove database durability, thread safety, measured memory bounds, real crash recovery or paper broker idempotency.
@@ -489,8 +490,8 @@ These safeguards have a cost; this task claims no throughput improvement. The co
 candidate byte bound, so it cannot isolate CPU overhead from extra backpressure. Timing is indicative development
 evidence: lightweight final lint/architecture checks overlapped part of the campaign. It is not a controlled release
 qualification or proof of the exact overhead percentage. Candidate health ends at 502 admitted/committed groups with
-zero pending/reserved bytes, and all reopened ledger digests agree. The subsequent batching task owns throughput
-improvement; full replay speed and asynchronous producer-wait targets remain open.
+zero pending/reserved bytes, and all reopened ledger digests agree. This bounds-only checkpoint preceded batching;
+its overhead is not the current whole-replay verdict. Later batching and integrated measurements are retained below.
 
 Retained memory-soak peaks are 174,424 and 300,860 traced bytes. Assertions use broad
 bounded-memory tolerances, not an exact allocation count tied to the current allocator.
@@ -584,9 +585,9 @@ PYTHONPATH=/home/jared/Trader/src:/home/jared/Trader uv run python tests/trader/
 
 The clean baseline directory was populated with `git archive d9de235`; both processes use their selected checkout
 through `PYTHONPATH`. The harness asserts the imported writer path. No other validation jobs ran during either
-campaign. Tests below ran separately from timing. Buffering remains opt-in; asynchronous account/replay integration
-and canonical result publication are still subsequent tasks. Full 100,000-decision release campaigns, the full
-repository/PostgreSQL suite, external broker tests, notebook execution and wheel builds were intentionally not run:
+campaign. Tests below ran separately from timing. This storage-only checkpoint preceded the now-implemented replay
+admission and canonical result-publication paths. Buffering remains opt-in. Full 100,000-decision release campaigns,
+the full repository/PostgreSQL suite, external broker tests, notebook execution and wheel builds were intentionally not run:
 this task changes the storage primitive, with no notebook, packaging, broker or strategy-model changes.
 
 ### Batching verification commands
@@ -744,8 +745,8 @@ additional qualification.
 ### Managed Python transport profile
 
 The qualification-only `tests/trader_research/experiments/transport_profile/campaign.py` compares full bounded-window
-JSON transport with a causal delta prototype using actual admitted Linux Bubblewrap workers. Production transport is
-unchanged. The runtime is staged once, including two inspectable test worker modules, and its full source/environment
+JSON transport with a causal delta prototype using actual admitted Linux Bubblewrap workers. That historical spike
+left production unchanged; the integrated production protocol is qualified below. The runtime was staged once, including two inspectable test worker modules, and its full source/environment
 identity is pinned before admission. Both variants use identical strategy/risk code and the same pinned runtime.
 Read [the proposed boundary](../../trader_research/docs/architecture.md#measuring-custom-python-transport-before-changing-it)
 before interpreting the numbers as an implementation recommendation.
@@ -843,7 +844,8 @@ or external order calls were used.
 The focused 66 cases prove account/coverage isolation, bounded raw reads and retained history, partial-fill and
 fresh-session idempotence, original source provenance, fresh completed marks, uncertainty refusal, SQL deadlines and
 atomic publication. The actual-service test executes two real cycles: managers see scoped recovered history, admission
-counts zero then one and the `scoped_history` authority label. A real psycopg cursor tracer observes order inserts but
+counts zero then one and, at that recovery-only checkpoint, the `scoped_history` authority label. The integrated
+execution-owner test now expects `reserved_account`. A real psycopg cursor tracer observes order inserts but
 rejects any cycle `SELECT`/`WITH` against `order_events`. This proves removal of per-risk history queries without claiming
 a measured throughput improvement.
 
@@ -864,9 +866,9 @@ the new settings doctest and real managed Python admission examples. Initial doc
 and an incomplete shell `PATH`; the completed environment passed the whole group. Scoped Ruff and `git diff --check`
 also passed. No notebooks or distribution metadata changed.
 
-This qualification establishes a committed startup/reconciliation baseline and scoped risk handoff. Sustained external
-paper reservation/submission ownership, changed broker-refresh cadence and full paper release qualification remain
-separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
+This historical qualification establishes the startup/reconciliation baseline and scoped risk handoff. Confirmed
+execution-owner integration is now covered below; changed periodic refresh policy and full paper release qualification
+remain separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
 public research journey and transport measurements retain their own qualification evidence and scientific limitations.
 
 
@@ -940,7 +942,11 @@ and release-scale performance require their own checks.
 
 ## Integrated research release qualification
 
-The integrated release compares original runtime `0da86ec` with production source `488e6a4` using
+This section retains the original release protocol and revision-labelled checkpoints. The PO later reduced delivery
+to [indicative development evidence](#indicative-integrated-development-evidence); the exhaustive matrix is deferred.
+Those historical requirements do not turn unrun cohorts into passing results.
+
+The original campaign compared runtime `0da86ec` with production source `488e6a4` using
 `tests/cross_package/qualification/research_release_suite.py`. This is an engineering gate for faster,
 durable E1–E8 execution, separate from scientific experiment acceptance and paper trading release.
 The candidate uses buffered PostgreSQL with 128 pending groups and batches of 32, with explicit
@@ -1029,7 +1035,7 @@ to own partial fills, duplicates, uncertainty, terminal repair and rollback. The
 records unrelated-observation cost at 0/1,000/10,000 retained terminal records.
 
 The reservation scaling corrections are committed in `b1a033f` and `72a12ac`. The refreshed release
-candidate is `72a12ac`, still compared with original `0da86ec` using unchanged acceptance gates. Earlier
+candidate at this checkpoint was `72a12ac`, compared with original `0da86ec` using unchanged acceptance gates. Earlier
 interrupted attempts remain excluded; their checkpoint evidence applies to its named `488e6a4` source.
 
 Measured production-operation means (100 samples after five warmups; same retained-history fixture):
@@ -1042,7 +1048,8 @@ Measured production-operation means (100 samples after five warmups; same retain
 
 At 10,000 completed reservations, these are 99.84% and 99.88% lower operation costs.
 Actual order/fill transitions still validate their lifecycle changes. The measurements establish neither
-a whole-backtest speedup nor scientific acceptance; the five-pair release gate remains required.
+a whole-backtest speedup nor scientific acceptance. The five-pair release campaign retained at that checkpoint
+was subsequently deferred by the PO; the completed development scope and its limitations are recorded below.
 
 ### Full-scale checkpoint and remaining writer admission pressure
 
@@ -1062,7 +1069,7 @@ records the comparison. Existing phase, resource and economic gates remain uncha
 At that checkpoint the PostgreSQL sink emitted one ledger INSERT for every new group: 340,004 groups
 contributed to 761,267 worker write statements. The subsequent ledger consolidation is documented below.
 It does not regroup financial events, remove diagnostics, increase queue bounds or change durability.
-TRD-551 retains the complete five-pair release gate.
+That checkpoint retained the original five-pair release gate; the current development scope is documented below.
 
 ## Ledger insert consolidation
 
@@ -1089,7 +1096,8 @@ Five alternating pairs after excluded warmups reduced median direct drain from *
 per full batch (96.875%)**. Every domain-row and per-group ledger digest matches exactly.
 Sparse final batches retain all rows. Evidence is in `ledger_batching/release-mix-verified/`.
 The 20% direct-drain target passes for this release-size mix; it does not pass for the four-event
-stress case. Whole-run 25% elapsed and 80% producer-wait targets remain separate release gates.
+stress case. The separate whole-run 25% elapsed and 80% producer-wait targets are evaluated in the indicative
+integrated cohort below; this component measurement cannot establish either target by itself.
 
 Run `uv run --no-sync python tests/trader/event_store/ledger_batch_campaign.py --baseline-root
 /tmp/trader-ledger-baseline-aac041b --output /tmp/trader-ledger-measurement` with the guarded
@@ -1138,3 +1146,99 @@ commands/results, the PO scope revision, raw evidence inventory and intentional 
 The harness remains available as `tests/cross_package/qualification/research_release_suite.py`;
 resuming full release qualification requires a fresh exclusive campaign, not relabelling these partial
 reports as a complete matrix. Public APIs and tutorial steps are unchanged.
+
+
+## Hot-path documentation contract map
+
+The [implementation walkthrough](runtime_hot_path_and_reconciliation.md#hot-path-overview) is reconciled against
+the research baseline `ff060ec`, confirmed paper execution integration and causal worker transport integration.
+This table is a review aid: source behavior and executable contracts substantiate the prose; a link/anchor check alone does not.
+
+| Claim | Implementation | Existing behavior checks |
+| --- | --- | --- |
+| One finite-window signal evaluation supplies value/evidence | `trader_standard.bar_signals`, `trader.signals` | `tests/trader_standard/strategies/test_signal_evaluation.py` |
+| Run-owned loop, complete gather and ordered mutation | `cycle.coordinator`, `cycle.proposals`, `cycle.stream_pipeline` | `tests/trader/cycle/test_coordinator.py`, `test_coordinator_completion.py`, `test_gathered_admission.py` |
+| Bounded history and immutable view; no replay risk SQL | `risk.history`, `cycle.risk_history` | `tests/trader/cycle/test_risk_history.py`, `tests/trader/backtest/test_risk_history_postgres.py` |
+| Fresh host control blocks before submission | `control`, `cycle.stream_pipeline` | `tests/trader/cycle/test_control_admission.py`, `tests/trader/runtime/test_control_snapshots.py` |
+| Validated reservation refresh avoids terminal rescans | `portfolio.reservations`, `cycle.admission` | `tests/trader/portfolio/test_reservation_refresh.py`, `tests/trader/cycle/test_gathered_admission.py` |
+| Whole-group admission, sticky errors and real receipt barrier | `event_store.evidence`, `backtest.evidence` | `tests/trader/event_store/test_evidence_writer.py`, `test_evidence_writer_limits.py`, `test_evidence_groups_postgres.py` |
+| Ledger batching preserves transaction/digest order | `event_store.evidence.postgres` | `tests/trader/event_store/test_writer_batching_postgres.py` |
+| Final drain/status precede publication | `backtest.core`, `backtest.completion`, research backtest execution | `tests/trader/backtest/test_completion_postgres.py`, `tests/cross_package/workflows/test_python_research_journey_postgres.py` |
+| Uncertain statuses are not terminal confirmation | `broker.alpaca_domain`, `runtime.account_recovery` | `tests/trader/broker/test_alpaca_broker.py`, `tests/trader/runtime/test_paper_account_recovery_postgres.py` |
+| Bounded delta windows and fresh account/risk facts remain isolated | research `implementations.isolation` | `tests/trader_research/experiments/test_managed_python_linux.py`, `test_managed_risk_history_linux.py` |
+
+For this documentation-only reconciliation, run the five mandatory documentation modules and the focused command
+below. PostgreSQL fault/reopen and actual isolation checks above are existing implementation evidence, not a claim
+that this prose change reran every suite. No benchmark, notebook or packaging run is required when those surfaces
+are unchanged. Preserve their exact original evidence rather than inventing a new release verdict.
+
+<!-- verified: integration:repository tests/trader/cycle/test_coordinator.py tests/trader/cycle/test_gathered_admission.py -->
+```bash
+uv run --no-sync pytest tests/trader/cycle/test_coordinator.py tests/trader/cycle/test_coordinator_completion.py tests/trader/cycle/test_gathered_admission.py tests/trader/cycle/test_control_admission.py tests/trader/runtime/test_control_snapshots.py tests/trader/portfolio/test_reservation_refresh.py tests/trader/broker/test_alpaca_broker.py tests/trader_standard/strategies/test_signal_evaluation.py -q
+```
+
+When changing one of these boundaries, review the walkthrough, its diagram/modality table and focused references
+together. Replace the obsolete current-behavior explanation; do not append a second conflicting description. Keep
+measurements with source identity in this testing guide and live delivery status in Notion.
+
+
+## Confirmed paper execution integration
+
+The integrated owner applies unseen cumulative broker quantity, notional and fees, and publishes the complete actual
+account with its fill evidence. Duplicate/late updates cannot charge twice; uncertainty retains exposure and requires
+recovery. Both service portfolio-source modes use this account without broad per-cycle/per-fill balance reads. The
+external delivery entry adds no streaming subscription. Direct external cycles require the recovered execution owner
+before submission, and even unchanged observations with new execution IDs obey the retention bound.
+
+The controlled PostgreSQL tests exercise recovery, partial/final fills, changed average price, cancellation carrying
+a fill, duplicates/conflicts, bounded identities, stale proposal refusal and actual service handoff. Runtime/broker and
+paper-admission fixture checks cover unchanged paths. Existing order/fill logs remain, while the removed REST refresh
+logs no longer claim a poll occurred. No live broker action or exhaustive performance campaign is needed to establish
+this boundary. Exact integration commands/results are retained in
+`artifacts/qualification/paper_execution/integration.json`.
+
+
+## Managed window transport integration
+
+Managed strategy workers now use one bounded causal window protocol. This integration compares baseline `4dca309`
+(full windows, including confirmed paper execution ownership) with the production transport from `9ff5e65` merged
+with that baseline. Source hashes pin both trees. The same Python interpreter, guarded PostgreSQL database,
+native-thread limits and serial timing window are used for both variants. Each sample includes actual source and
+behavior admission, cold worker starts, canonical trial replay, publication, store close and fresh-process readback.
+Neither source is replaced with the earlier qualification prototype.
+
+The indicative plan was fixed before measurement: one excluded short warmup per source, three alternating
+100-decision E1 pairs, one 1,000-decision E1 pair and two alternating eight-symbol/256-bar/1,000-decision pairs.
+The thresholds remain at least 10% full-run median improvement for the approved universe workload and at most 5%
+regression elsewhere. The smaller number of repetitions follows the development measurement scope; these are not
+five-pair release certification or scientific acceptance of E1–E8.
+
+| Workload | Retained pairs | Full-window median | Delta median | Median paired improvement |
+| --- | --- | --- | --- | --- |
+| E1: 1 symbol, 32 bars, 100 decisions | 3 | 17.23s | 16.89s | 1.96% faster |
+| E1: 1 symbol, 32 bars, 1,000 decisions | 1 | 23.51s | 22.11s | 5.93% faster |
+| Universe: 8 symbols, 256 bars, 1,000 decisions | 2 | 160.96s | 57.23s | 64.44% faster |
+
+The original short E1 regression is retained under `artifacts/qualification/python_transport/production/`.
+Its delta replay was faster in both pairs (1.722→1.192s and 1.503→1.220s), but behavior admission was slower
+(19.905→23.812s and 20.430→21.802s). The matched serial comparisons resolve that guardrail without a further
+speculative runtime optimization. Startup stays in the denominator, no failed sample is discarded, and the short E1
+threshold is not weakened. Absolute times from different campaigns/environments are not an additional product gain.
+
+All compared inputs, researcher intent, economics and ordered evidence match. Only source-derived risk-manager and
+composition identities are normalized; their references and remaining facts are verified. The first universe pair
+exposed a qualification-reader defect: raw `ctid` order differed because PostgreSQL reused free space on earlier
+heap pages. All 2,600 order facts match in insertion order. The production comparator now reads that order explicitly
+using transaction and command identity in its fresh, serially written schemas. It rejects frozen/wrapped IDs and
+ambiguous duplicate command identities; it never sorts financial events into an expected lifecycle or drops fields.
+This narrow reader is not suitable for arbitrary concurrent, rewritten or long-lived databases. Original row hashes,
+failed comparison, diagnostic rows and corrected comparison are retained. Sample execution and its timing boundary
+are unchanged; the corrected order verification runs outside timing for both sources.
+
+Exact commands/results, frozen source hashes, paired reports, phase totals and raw-log hashes are retained under
+`artifacts/qualification/python_transport/integration/`, with `verification.json` as the entry point. Protocol tests
+cover movement, revisions, eviction, future inputs, missing/replayed sequences and reset; real Bubblewrap tests cover
+isolation, termination and fresh account/risk context. The public research journey exercises buffered execution and
+reopen. Existing structured lifecycle logs are preserved. Worker context construction, admission/startup and fresh
+risk snapshots remain costs. Existing managed environment pins require recapture and readmission; researchers keep
+implementing `DecisionStrategy.decide(DecisionContext)`.

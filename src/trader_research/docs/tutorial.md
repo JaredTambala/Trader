@@ -342,7 +342,10 @@ function deliberately calls only known host cleanup hooks. This import example i
 >>> close_runtime_instance(None)
 ```
 
-The isolated worker receives the same bounded inputs and returns the same DecisionResult. It cannot read your data
+The isolated worker receives the same bounded inputs and returns the same DecisionResult. For successive decisions,
+the host sends changed bars and their exact bounded order; each worker starts with a complete window and rejects a
+missing or out-of-order update. Account and mature label inputs remain fresh on every call. You do not manage this
+cache or change `DecisionStrategy.decide(DecisionContext)`. The worker cannot read your data
 files or database directly. Supply model inputs through the supported host context, and keep fitting within the current
 pinned request/lifetime, per-process memory/CPU and output budgets. The complete scientific fit–run–review campaign still requires integrated qualification.
 

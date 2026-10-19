@@ -1,0 +1,110 @@
+{
+  "scope": "Indicative integrated production comparison; actual admitted Linux workers, guarded PostgreSQL, publication, close and fresh-process readback",
+  "baseline_source": "ff060ec",
+  "candidate_source": "uncommitted tested tranche on codex/causal-window-transport; final commit recorded in Notion",
+  "decision": "Universe 100-decision sample exceeded 10% improvement; E1 1000-decision sample improved; 100-decision E1 median narrowly exceeded 5% regression guardrail. Original five-pair 1000-decision universe median remains unverified.",
+  "comparisons": {
+    "e1-100-compare-2": {
+      "exact_parity": true,
+      "normalized_source_bound_tables": [
+        "risk_compositions",
+        "risk_decisions"
+      ],
+      "normalized_source_identity_digests": [
+        "26d9b3eb63e096fb24d350c536e5fa3bc60430c84b30ff56a0be1582b7178d4d",
+        "9c0aa96f0f49cd3f87b121b793c74a66d540632e7e23f34217027ec3e2ea374e"
+      ],
+      "baseline_seconds": 36.88019857200561,
+      "candidate_seconds": 38.18309911998222,
+      "paired_improvement": -0.035327915749499006,
+      "workload": "e1",
+      "count": 100
+    },
+    "e1-100-compare": {
+      "exact_parity": true,
+      "normalized_source_bound_tables": [
+        "risk_compositions",
+        "risk_decisions"
+      ],
+      "normalized_source_identity_digests": [
+        "26d9b3eb63e096fb24d350c536e5fa3bc60430c84b30ff56a0be1582b7178d4d",
+        "9c0aa96f0f49cd3f87b121b793c74a66d540632e7e23f34217027ec3e2ea374e"
+      ],
+      "baseline_seconds": 38.7613932149834,
+      "candidate_seconds": 41.43820293497993,
+      "paired_improvement": -0.06905865599696237,
+      "workload": "e1",
+      "count": 100
+    },
+    "e1-1000-compare": {
+      "exact_parity": true,
+      "normalized_source_bound_tables": [
+        "risk_compositions",
+        "risk_decisions"
+      ],
+      "normalized_source_identity_digests": [
+        "26d9b3eb63e096fb24d350c536e5fa3bc60430c84b30ff56a0be1582b7178d4d",
+        "9c0aa96f0f49cd3f87b121b793c74a66d540632e7e23f34217027ec3e2ea374e"
+      ],
+      "baseline_seconds": 49.86686746496707,
+      "candidate_seconds": 46.32707586098695,
+      "paired_improvement": 0.07098483991333382,
+      "workload": "e1",
+      "count": 1000
+    },
+    "universe-100-compare": {
+      "exact_parity": true,
+      "normalized_source_bound_tables": [
+        "risk_compositions",
+        "risk_decisions"
+      ],
+      "normalized_source_identity_digests": [
+        "26d9b3eb63e096fb24d350c536e5fa3bc60430c84b30ff56a0be1582b7178d4d",
+        "9c0aa96f0f49cd3f87b121b793c74a66d540632e7e23f34217027ec3e2ea374e"
+      ],
+      "baseline_seconds": 68.79466826905264,
+      "candidate_seconds": 49.54746003600303,
+      "paired_improvement": 0.2797776152909801,
+      "workload": "universe",
+      "count": 100
+    }
+  },
+  "e1_100_two_pair_median_regression": 0.05261272500954539,
+  "normalization": "Only source-derived managed risk manager ID, composition fingerprint and composition record ID are normalized; comparator checks references and hashes every other ordered field exactly.",
+  "commands": [
+    "uv sync --dev --extra full --group docs",
+    "uv run --no-sync pytest tests/trader_research/experiments/test_transport_profile.py tests/trader_research/experiments/test_decision_context.py -q",
+    "uv run --no-sync pytest tests/trader_research/experiments/test_managed_python_linux.py tests/trader_research/experiments/test_managed_supervision_linux.py -q",
+    "flock /tmp/trader-hotpath-optional-pg.lock ... uv run --no-sync pytest tests/trader_research/experiments/test_python_authoring_postgres.py -q",
+    "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q",
+    "uv run --no-sync ruff check <touched Python paths>",
+    "git diff --check"
+  ],
+  "raw_sha256": {
+    "e1-100-compare-2.json": "a3a6dac33480511c7100fd8f9ed966187774a056d11e41a4c37e9177e69e3473",
+    "e1-100-compare.json": "08ec3fad2e0b427985efea55493e9d5b28d081615ea2b7382e2da49bf1969b5d",
+    "e1-100-delta-2.json": "aad1b8a6e97fbf5a2e9a066ee93e5f2520b7febc01c34cb8df912a1d0be04a45",
+    "e1-100-delta-2.jsonl": "090328f043c4a5b4979be587db2069e65aa400052fc8ad7b8a1f126dc42aa8ec",
+    "e1-100-delta.json": "c17d5da88cf651b54aba48334f02e139e7e06ff14bbe94602cbd348737804ad9",
+    "e1-100-delta.jsonl": "80f579d6e992c7d99b69b0319050ed80d6b98df6172c3607482eaa4ccd4f6614",
+    "e1-100-full-2.json": "99c1f42fd1cb122faea64ebc16ec6a46a6a321291b427ce9112e4c660b7f4e3e",
+    "e1-100-full-2.jsonl": "1a70bbb6d70572cf93feae3caed95ea9a9064bb39c850fb8b60251ef8afcb84e",
+    "e1-100-full.json": "acd901ea03268900ca8d3a9edcb686437eaa7a0f310e174ee0c37d8b75c888db",
+    "e1-100-full.jsonl": "2f7be24e44fd6475af1816d424104184f7945c35014842e5c2f85e8e718905df",
+    "e1-1000-compare.json": "dd69cef5252171456add90ab6e20ff565ee81a4e260035f3312c2863f32f98a7",
+    "e1-1000-delta.json": "5dd7521f15bfe5062fd78918c3eab64a252f1ebbbcc0993b6b26b9c2d236daca",
+    "e1-1000-delta.jsonl": "578d7e0c3c1703934ca2c36159e4ce9237fd6befd34e83775c751d9e747e8d78",
+    "e1-1000-full.json": "93175d99f4da4b9b3b0b7f0b8350c5358a2506381d0063d3d55b8807fe850eff",
+    "e1-1000-full.jsonl": "e2289512effe5e6a8bc4bbf459e1812077f7b4aef22683e631a96d70bb3dbf1b",
+    "universe-100-compare.json": "4420db534cd6058f9384eebfe0106825222a8efd6ac0336bfaab77b8ab8890d7",
+    "universe-100-delta.json": "f2c6f942fb4be1e7a17a60b33a48126e4157f1d538d4a7eaaa61b0a82a962e6d",
+    "universe-100-delta.jsonl": "e6fc1e635b0ad9f1059f3f1039ec4b65e6d5cf7f0dc6ac3ce01fb4c80191b3da",
+    "universe-100-full.json": "f00f8122f7da96f6c7017bd32bf03c8d5e5d1b58cd423debb44fd93cfd8ee652",
+    "universe-100-full.jsonl": "9f1fef6aa672560a81d0c116140a59a97910b80cd0c7f0ed4ab025a5ba984ff4"
+  },
+  "limits": [
+    "One 100-decision universe pair, one 1000-decision E1 pair and two 100-decision E1 pairs; no five-pair median or 1000-decision universe production run.",
+    "Timing on a shared development host; individual short pairs are noisy.",
+    "Synthetic engineering workloads, not scientific E1-E8 acceptance or release certification."
+  ]
+}

@@ -24,9 +24,9 @@ from trader_research.experiments.implementations import (
     ImplementationVersion, register_strategy_implementation, instantiate_strategy,
     close_runtime_instance, cancel_runtime_instance,
 )
-from trader_research.experiments.implementations.isolation.codec import decision_payload
 from trader_research.experiments.implementations.isolation.process import ManagedProcess
 from trader_research.experiments.implementations.isolation.supervision import ManagedExecutionError
+from trader_research.experiments.implementations.isolation.window_transport import WindowEncoder
 from trader_research.foundation import InMemoryResearchArtifactStore
 from tests.trader_research.experiments.test_managed_python_linux import SOURCE, ARGUMENTS, NOW
 from tests.trader_research.experiments.test_decision_context import _context
@@ -45,7 +45,7 @@ def _implementation(source=SOURCE, bounds=None):
 
 
 def _decide(worker):
-    return worker.request({"operation": "decide", "context": decision_payload(_context())})
+    return worker.request({"operation": "decide", "context": WindowEncoder().encode(_context())})
 
 
 @pytest.mark.parametrize(("body", "code"), [

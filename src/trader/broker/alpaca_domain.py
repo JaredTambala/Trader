@@ -414,6 +414,12 @@ def normalize_alpaca_order_response(
             else None
         ),
         "fill_ts": fill_ts,
+        "fill_event_id": _identity_text(
+            coerce_alpaca_value(response, "execution_id")
+            or coerce_alpaca_value(response, "fill_id")
+            or coerce_alpaca_value(response, "trade_id")
+        ),
+        "cumulative_fee_amount": coerce_alpaca_value(response, "cumulative_fee_amount"),
         "rejection_reason": rejection_reason,
     }
 

@@ -48,8 +48,33 @@ For external paper execution, supply `PaperRecoverySettings` from `trader.runtim
 `TraderService(..., paper_recovery=settings)`, or include `trader_service.paper_recovery` in `config_snapshot`.
 The [executable configuration example](configuration.md#paper-account-recovery) names the required actual account ID,
 complete-history inception and bounded evidence budgets. Recovery commits account/history before any strategy callback;
-the baseline is available as `service.recovered_account`. Full paper reservation lifecycle qualification remains
-separate. Internal/no-op services and historical execution require no remote-account configuration.
+the baseline is available as `service.recovered_account`. Confirmed paper execution updates advance the separate
+service-owned working account; `recovered_account.reservations` remains the last immutable recovery baseline. The broker adapter supplies the original approved current-session order and its
+cumulative update; the service rejects missing or conflicting evidence for bounded recovery. Internal/no-op services
+and historical execution require no remote-account configuration.
+
+The controlled PostgreSQL example in `tests/trader/runtime/test_paper_recovered_cycle_postgres.py` calls the same
+service entry after two decisions. A delivery adapter can use this narrow handoff without reading broker balances:
+
+<!-- verified: doctest -->
+```pycon
+>>> from typing import Mapping
+>>> from trader.runtime.service import TraderService
+>>> def deliver_confirmed_paper_update(
+...     service: TraderService,
+...     approved_order: Mapping[str, object],
+...     cumulative_broker_update: Mapping[str, object],
+... ) -> bool:
+...     return service.apply_paper_execution_update(
+...         order=approved_order, response=cumulative_broker_update,
+...     )
+>>> callable(deliver_confirmed_paper_update)
+True
+```
+
+The update must carry `client_order_id`, `broker_order_id`, canonical `status`, cumulative `fill_qty`, cumulative
+average `fill_price` for a fill, and optionally `fill_event_id` and `cumulative_fee_amount`. Acceptance alone does
+not create a holding. Duplicate and late partial updates do not charge again; uncertain states retain reservations.
 
 ## Result handling
 

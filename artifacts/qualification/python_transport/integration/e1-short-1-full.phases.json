@@ -1,0 +1,9 @@
+{
+  "revision_registration": 0.012129765003919601,
+  "behavior_admission": 9.239747880026698,
+  "specification_resolution": 0.012327749049291015,
+  "snapshot_resolution": 0.028729316021781415,
+  "runtime_construction": 4.782281137013342,
+  "replay": 0.7358562970184721,
+  "persistence": 0.006898924999404699
+}

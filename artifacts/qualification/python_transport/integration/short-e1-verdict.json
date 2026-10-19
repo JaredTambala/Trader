@@ -1,0 +1,7 @@
+{
+  "pairs": 3,
+  "median_paired_improvement": 0.01961417217587269,
+  "maximum_allowed_regression": 0.05,
+  "pass": true,
+  "exact_parity": true
+}

@@ -7,8 +7,9 @@ from trader.risk.history import HistoryRequirement
 from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
 from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy
-from .codec import decision_payload, risk_payload
+from .codec import risk_payload
 from .process import ManagedProcess
+from .window_transport import WindowEncoder
 
 
 class ManagedDecisionStrategy(DecisionStrategy):
@@ -17,6 +18,7 @@ class ManagedDecisionStrategy(DecisionStrategy):
     def __init__(self, worker: ManagedProcess) -> None:
         """Validate worker declarations before allowing host data materialization."""
         self._worker = worker
+        self._window_encoder = WindowEncoder()
         descriptor = worker.descriptor
         try:
             identity, scope, lookback = (descriptor["strategy_id"], descriptor["decision_scope"], descriptor["required_lookback"])
@@ -38,7 +40,8 @@ class ManagedDecisionStrategy(DecisionStrategy):
 
     def decide(self, context: DecisionContext) -> DecisionResult:
         """Send only pre-materialized values and revalidate returned evidence."""
-        return DecisionResult.from_dict(self._worker.request({"operation": "decide", "context": decision_payload(context)}))
+        return DecisionResult.from_dict(self._worker.request(
+            {"operation": "decide", "context": self._window_encoder.encode(context)}))
 
     def cancel(self) -> None:
         """Interrupt managed work and retain a terminal cancellation receipt."""

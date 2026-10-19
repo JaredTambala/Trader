@@ -11,7 +11,8 @@ from trader.strategies import DecisionResult, DecisionStrategy
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion
 from ..runtime import _call_supported, _factory, _load_implementation_source
-from .codec import decision_context, json_default, risk_context
+from .codec import json_default, risk_context
+from .window_transport import WindowDecoder
 
 
 MAX_FRAME_BYTES = 8_000_000
@@ -50,6 +51,7 @@ def main() -> None:
     """Dispatch JSON-only requests; never deserialize executable host objects."""
     incoming, outgoing = sys.stdin.buffer, sys.stdout
     instance = None
+    windows = WindowDecoder()
     while True:
         raw = incoming.readline(MAX_FRAME_BYTES + 1)
         if not raw:
@@ -62,7 +64,7 @@ def main() -> None:
                 if request["operation"] == "initialize" and instance is None:
                     instance, value = _initialize(request)
                 elif request["operation"] == "decide" and isinstance(instance, DecisionStrategy):
-                    result = instance.decide(decision_context(request["context"]))
+                    result = instance.decide(windows.decode(request["context"]))
                     if not isinstance(result, DecisionResult):
                         raise ValueError("Managed strategy must return DecisionResult")
                     value = result.to_dict()

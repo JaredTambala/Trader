@@ -1,0 +1,49 @@
+from pathlib import Path
+import os,sys,json,subprocess,statistics,hashlib
+root=Path('/home/jared/.codex/worktrees/hotpath-worker-transport/Trader')
+out=root/'artifacts/qualification/python_transport/integration'
+python='/home/jared/Trader/.venv/bin/python'
+module='tests.trader_research.experiments.transport_profile.production'
+trees={'full':Path('/tmp/trd550-integration-baseline'),'delta':Path('/tmp/trd550-integration-candidate')}
+env={**os.environ,'OMP_NUM_THREADS':'1','OPENBLAS_NUM_THREADS':'1','MKL_NUM_THREADS':'1'}
+def environment(mode): return {**env,'PYTHONPATH':str(trees[mode]/'src')+':'+str(root)}
+def run(mode,label,workload,count):
+ path=out/f'{label}-{mode}.json'
+ if path.exists(): raise ValueError('Do not overwrite '+str(path))
+ cmd=[python,'-m',module,'sample','--workload',workload,'--count',str(count),'--output',str(path)]
+ with path.with_suffix('.stderr').open('w') as err:
+  subprocess.run(cmd,env=environment(mode),cwd='/tmp',stderr=err,check=True)
+ data=json.loads(path.read_text())
+ assert data['environment']['source'].startswith(str(trees[mode])),data['environment']['source']
+ phases={}
+ for line in path.with_suffix('.jsonl').read_text().splitlines():
+  item=json.loads(line)
+  if item.get('event')=='research.phase_completed':
+   fields=item['fields'];key=fields['phase'];phases[key]=phases.get(key,0)+fields['elapsed_seconds']
+ path.with_suffix('.phases.json').write_text(json.dumps(phases,indent=2)+'\n')
+ return path
+def pair(label,workload,count,reverse=False):
+ paths={mode:run(mode,label,workload,count) for mode in (('delta','full') if reverse else ('full','delta'))}
+ cmd=[python,'-m',module,'compare','--before',str(paths['full']),'--after',str(paths['delta'])]
+ compared=json.loads(subprocess.check_output(cmd,env=environment('delta'),cwd='/tmp',text=True))
+ (out/f'{label}-comparison.json').write_text(json.dumps(compared,indent=2)+'\n')
+ print(json.dumps({'pair':label,**compared}),flush=True)
+ return compared
+def compare_existing(label):
+ cmd=[python,'-m',module,'compare','--before',str(out/f'{label}-full.json'),'--after',str(out/f'{label}-delta.json')]
+ compared=json.loads(subprocess.check_output(cmd,env=environment('delta'),cwd='/tmp',text=True))
+ (out/f'{label}-command-order-comparison.json').write_text(json.dumps(compared,indent=2)+'\n')
+ print(json.dumps({'pair':label,**compared}),flush=True)
+ return compared
+for i in range(3):compare_existing(f'e1-short-{i+1}')
+results=[compare_existing('e1-long'),compare_existing('universe-1'),pair('universe-2','universe',1000,reverse=True)]
+value=statistics.median(row['paired_improvement'] for row in results[1:])
+verdict={'universe_pairs':2,'universe_median_paired_improvement':value,'minimum_gain':0.10,'long_e1_paired_improvement':results[0]['paired_improvement'],'pass':value>=0.10 and results[0]['paired_improvement']>=-0.05,'exact_parity':all(r['exact_parity'] for r in results)}
+(out/'long-verdict.json').write_text(json.dumps(verdict,indent=2)+'\n')
+print(json.dumps(verdict),flush=True)
+if not verdict['pass']:sys.exit(2)
+manifest=json.loads((out/'manifest.json').read_text())
+for mode,files in manifest['source_sha256'].items():
+ for name,digest in files.items():
+  assert hashlib.sha256((trees[mode]/name).read_bytes()).hexdigest()==digest,name
+print('Frozen source hashes verified',flush=True)

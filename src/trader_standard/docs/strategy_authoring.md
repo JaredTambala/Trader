@@ -126,3 +126,16 @@ prices qualify mechanics and accounting rather than the scientific usefulness of
 For a complete custom `Signal.evaluate` example, follow [evaluate a signal once](tutorial.md#evaluate-a-signal-once).
 Return `SignalEvaluation(value, observations)` and reuse the computed series for both fields. The retired two-method
 signal interface has no compatibility fallback. This does not change arbitrary Python `DecisionStrategy` authoring.
+
+
+## Host execution boundary for authored strategies
+
+The [runtime walkthrough](../../trader/docs/runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order)
+shows when your callback runs and when its outputs become account commitments. The host gathers the complete selected
+strategy iterator before admission; a raised gather failure cannot submit its yielded prefix. Maintained optional
+scalar-signal helpers deliberately catch/log failed evaluations, so authors must make required-input failure explicit
+when a partial signal set would invalidate their idea. There is no automatic strategy-private state rollback or retry.
+Strategy instance state persists across decisions; per-symbol partitioning is your choice, not a host-created instance
+per asset. Across research trials, construct fresh implementations. Independent custom computations may be async,
+but risk and broker/account mutation remain host-owned and ordered. No shared indicator cache or host compute pool
+is installed by the performance refactor.

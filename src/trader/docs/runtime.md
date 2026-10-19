@@ -33,11 +33,13 @@ Flow:
 3. `BacktestSpec` defines start, end, timeframe, and optional `max_runs`.
 4. `BacktestRunner` loads historical bars into memory.
 5. Initial cash and initial positions seed the in-memory portfolio.
-6. For each historical timestamp, the runner calls `run_cycle` once per symbol that has a bar.
-7. Each cycle uses `decision_ts` from the historical bar and `ingest_market_data=false`.
+6. Schedule completed-information timestamps: one cycle per newly available symbol in `per_symbol`, or one complete
+   aligned-universe decision in `universe_snapshot`; both share the account and run-owned coordinator.
+7. Each cycle uses the availability timestamp as `decision_ts` and `ingest_market_data=false`; source bar labels remain unchanged.
 8. The runner forces a deterministic internal paper broker.
 9. Run, cycle, signal, order, fill, and position records are persisted.
-10. The runner builds `BacktestResult`.
+10. The runner closes compute, drains evidence, calculates final accounting and commits terminal completion before
+    returning `BacktestResult`. Outer research artifact publication is a separate validated step.
 
 When research execution supplies a qualified Data manifest, the runner is preceded by a read-only identity preflight. The
 exact scope is re-read and its typed bar-content digest/source semantics are compared with the qualified identity. The
@@ -76,9 +78,10 @@ Startup flow:
 2. The wrapper constructs strategy and risk objects.
 3. `TraderService` builds the event store and a persistent broker.
 4. A trading session is recorded.
-5. Startup recovery runs in `resume` or `fail_closed` mode.
-6. Alpaca-backed portfolio mode refreshes local position snapshots from broker account state.
-7. Broker positions are validated against configured symbols and asset class.
+5. External startup performs bounded scoped recovery in `resume` or `fail_closed` mode.
+6. Broker identity, positions, orders, history and marks are validated before account publication.
+7. A complete account snapshot and repaired lifecycle evidence commit together; scoped history and the actual portfolio
+   become cycle inputs. Unresolved state blocks readiness without deleting/replacing prior snapshots first.
 8. Metrics sampling starts if enabled and reads event-store snapshots by default.
 9. The service enters `once`, `loop`, or realtime mode.
 
