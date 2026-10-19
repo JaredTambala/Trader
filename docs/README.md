@@ -27,8 +27,43 @@ replacing those technical sources.
 - [`trader_console_api`](../src/trader_console_api/README.md): Trader Console HTTP application boundary
 
 Each package provides a README, architecture, tutorial, and usage reference. Focused pages are linked from its README.
-Python examples use doctest-compatible form; executable shell fences name their verifier; selected notebooks are
+Runnable Python examples use doctest-compatible form; executable shell fences name their verifier; selected notebooks are
 output-free and executed in temporary copies during documentation tests.
+
+## Exposition standard
+
+Implementation documentation must teach a contributor and the Product Owner how the system works. Assume the reader
+knows Python but has not seen Trader's abstractions. Start with the user outcome and a concrete situation, introduce
+the relevant objects, and follow the actual control flow. Explain a technical term when it first becomes necessary.
+Maintain that level of explanation through persistence, failure handling, recovery and shutdown; these are often the
+parts where an incorrect mental model causes the most damage.
+
+For each important mechanism, introduce the problem it solves, show a short relevant excerpt from the actual source,
+then explain what the reader should notice. Identify the inputs and meaningful variables, who owns or mutates state,
+the order of calls, and what the caller receives. Explain consequential branches, waits and failures using a concrete
+example. Connect a performance claim to the work eliminated and the work that still happens. A list of class names,
+guarantees or source links is a navigation aid, not an explanation of their implementation. A code dump without this
+exposition is also insufficient.
+
+Keep excerpts small enough to discuss in full. Quote contiguous production statements verbatim, preserving internal
+indentation; common leading indentation may be removed for readability. Link the source file visibly and name the
+enclosing function or class. If two separated passages matter, quote them separately and explain the intervening work.
+Do not insert ellipses or rewrite production code and present it as a real excerpt. Label arithmetic examples,
+schematic pseudocode and runnable user examples according to what they actually are.
+
+Source excerpts use a `python` fence immediately preceded by `<!-- verified: source-excerpt relative/source.py -->`,
+where the source path is relative to the document. They are reading material, not standalone programs.
+`test_executable_fences_are_declared` in `tests/cross_package/documentation/test_package_documentation.py` checks that
+each quoted passage still occurs in its named source. The verifier's negative cases live in
+`tests/cross_package/documentation/test_source_excerpts.py`. Runnable Python examples still use `pycon` and `doctest`;
+this distinction must not be used to exempt invented examples from execution.
+
+Review the explanation alongside the code whenever behavior changes. Check the middle and end of the document as
+carefully as its introduction, and replace stale explanations in place. A passing excerpt check proves quotation
+fidelity, not that the excerpt is representative, the prose is correct, or a newcomer can follow it. Reviewers must
+also ask whether the reader can predict a normal outcome, explain a failure, and locate the implementing code.
+Use the [runtime walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
+worked application of this standard; other pages are not certified by that example.
 
 ## Cross-package documentation
 
