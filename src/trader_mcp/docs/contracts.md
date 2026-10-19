@@ -646,9 +646,17 @@ value, use the wrong manager index, or are selected by an optimisation dimension
 
 `research_create_backtest_specification` consumes a passed strategy-spec validation, optional passed risk-stack
 validation, exactly one complete Data Agent manifest, matching complete quality report, costs/assumptions, initial
-cash/positions, benchmark, deterministic seed, run/logging limits, and optional immutable parent/selection/variant
+cash/positions, explicit `reservation_policy`, benchmark, deterministic seed, run/logging limits, and optional immutable parent/selection/variant
 lineage. It embeds and hashes the normalized Data/quality payloads. The validator re-resolves all upstream validations
 and fails on hash or scope drift. Loose scope and filesystem refs are not accepted.
+The optional new-request `reservation_policy` mapping requires `capital` and accepts core `credit_limit`,
+`max_gross_notional`, `allow_unborrowed_shorts` and `short_borrow=None`. Funded, finite-credit and unconstrained modes
+reuse core validation. Finite credit is an admission allowance, not interest accrual. Conditional-short financing is
+unsupported at this research boundary; non-null `short_borrow` fails explicitly. Omission materializes the labelled
+unconstrained/unborrowed-short research convention in the saved specification. Policy is not a nested `assumptions`
+field. Saved mappings are complete and participate in canonical identity; editing/removing them invalidates prior
+validation. Optimisation child specifications retain the exact policy. Returned review scope and embedded provenance
+retain the executed selection; there is no error fallback to another mode.
 
 `research_run_backtest_specification` accepts only a passed backtest-spec validation ref and requires
 `TRADER_MCP_ALLOW_BACKTESTS=true`. It chooses no-risk or ordered-risk execution from the specification and writes one

@@ -537,3 +537,48 @@ During replay, `computed_cycles` can reach `total` before `committed_sequence` c
 verifies that exact receipt against core PostgreSQL in a fresh process and reopens the same canonical artifact.
 `backtest.completed` confirms core evidence, while `research.run_persisted` confirms the additional artifact save.
 A publication failure produces no saved-result claim and does not authorize an automatic strategy rerun.
+
+
+### Choose and observe account admission policy
+
+A signal is not enough to define an experiment: you must decide what money the strategy may commit while earlier
+orders are still pending. The editable [account-policy journey](../../../examples/research_account_policy_journey.py)
+answers that question using the same public author → validate → execute → reopen services as your own Python research.
+Its [strategy](../../../examples/research_account_policy/strategy.py) proposes two one-share buys once per fresh run;
+its [risk rule](../../../examples/research_account_policy/risk.py) caps individual quantities. Host account admission
+then decides whether both proposals can coexist. These files are researcher-owned code, not replacement infrastructure.
+
+From the repository root, with `TRADER_RESEARCH_DSN` and the documented Linux/Bubblewrap dependencies configured:
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_account_policy_journey_postgres.py -->
+```bash
+uv run python -m examples.research_account_policy_journey --output account-policy-journey.json --log-format json --log-level DEBUG
+uv run python -m examples.research_account_policy_journey --reopen account-policy-journey.json --log-format json
+```
+
+The example admits actual managed strategy and risk revisions, retains synthetic prices, creates and validates each
+policy-specific experiment, then executes four fresh trials. All start with cash150; known decision price100 reserves
+101 per buy including fee1. Orders wait two minutes, spanning an intervening decision, and the actual open is103.
+
+| Trial | Policy | Outcome you should inspect |
+| --- | --- | --- |
+| funded | `capital="funded"` | One buy reserves101; its competitor is rejected. Fill103 plus fee1 leaves cash46. |
+| credit | `capital="credit", credit_limit=60` | Capacity210 admits both pending buys. Two fills costing208 leave cash−58. |
+| credit_fee_gap | `capital="credit", credit_limit=57` | Both proposals initially fit; actual delayed prices plus fees cost208, exceeding207. The second fill is rejected, leaving one share and cash46. |
+| funded_repeat | Same funded specification, fresh run | One fill again proves the stateful strategy resets between trials. |
+
+Standard `decision.completed` logs count proposal rejections; `execution.rejected` logs the delayed-fill rejection
+and `insufficient_cash`. The stdout summary and receipt show each selected policy, actual cash and rejection reasons,
+explicitly distinguishing `proposal_admission` from `delayed_fill`. DEBUG also exposes the intervening no-order decisions. Inspect individual `risk_decisions`, proposal/reservation
+evidence, actual fills and `runs.config_snapshot.account_admission` in the retained schema for the full explanation.
+The second command reloads passed specification validation, exact policy, result hash and committed completion receipt
+without executing strategy code again. The example retains its isolated schema so you can inspect these records.
+
+Change the top-level `reservation_policy` passed to `create_backtest_specification` to construct a new immutable
+experiment. Revalidate it: a changed policy cannot reuse the old specification ID or validation. Do not put policy
+inside general `assumptions`. See the [complete input contract](usage.md#retained-account-admission-policy).
+
+For E1–E2 this separates signal quality from the cash assumptions needed to trade it. E4–E8 reuse the same shared
+commitments when multiple assets compete; descriptive E3 does not need orders. Credit here is an admission allowance,
+not an interest model. This tiny engineered example demonstrates account behavior and reproducibility, not scientific
+robustness, profitable alpha, real-data readiness or conditional-short research support.

@@ -35,6 +35,15 @@ Validated backtest services pass resolved strategy/risk and data/policy objects 
 `trader.backtest.invocation.execute_resolved_backtest`. Core owns invocation; Research owns admission, pinned lineage,
 retained-run lookup and artifact publication. Console workers share lifecycle mechanics while preserving these owners.
 
+The research specification boundary normalizes `reservation_policy` into a complete retained core policy mapping.
+A single canonical identity selector serves creation, validation and passed-spec loading; removing or editing policy
+cannot reuse old validation. Omission is resolved only at the new-request boundary, preserving and labelling the
+existing unconstrained research convention. Execution reconstructs `ReservationPolicy` and supplies it to
+`ResolvedBacktest`; financial capacity and lifecycle arithmetic remain entirely in core. Optimisation children copy
+the policy from their sealed parent. MCP only forwards the mapping and its structured validation failures. Conditional
+short financing is explicitly unsupported here, since research does not yet retain its required financing/terminal
+inputs. This does not remove the underlying core capability.
+
 ## System principles
 
 ### Evidence before interpretation

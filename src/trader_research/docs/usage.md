@@ -385,7 +385,28 @@ The account `authority` distinguishes `reserved_account` replay commitments from
 The latter does not claim complete broker-reflection or funded-reservation coverage. The actual isolated-worker
 contract check is `tests/trader_research/experiments/test_managed_risk_history_linux.py`.
 
-Funded policy selection is currently exposed by the public Python `BacktestRunner` / `ResolvedBacktest` composition
-path, illustrated by `examples/funded_admission.py`. The existing research specification service does not yet expose
-that policy as a specification input; its default remains explicitly labelled unconstrained research. Result transport
-preserves the producer's actual policy and scope fingerprint rather than implying that every managed experiment is funded.
+### Retained account admission policy
+
+`create_backtest_specification(..., reservation_policy=...)` accepts a core `ReservationPolicy` or a mapping with
+required `capital` (`funded`, `credit`, `unconstrained`) and optional `credit_limit`, `max_gross_notional`,
+`allow_unborrowed_shorts` and `short_borrow=None`. The MCP create tool accepts the same mapping. This is a top-level
+argument; putting it inside `assumptions` fails explicitly. Unknown fields and malformed modes/limits fail admission.
+
+Funded admits only covered cash commitments. Credit permits a finite extra cash allowance; it does **not** model
+interest accrual or broker borrowing terms. Pending sells do not fund buys. Fees and actual delayed execution prices
+still pass the core capacity checks. Cash-only unconstrained selection does not permit shorts; explicitly select
+`allow_unborrowed_shorts=True` only with unconstrained research when that assumption is intended. Initial short
+holdings fail admission without that authority. Conditional `short_borrow` is unsupported by this specification
+boundary until retained financing and terminal inputs are exposed; core conditional-short capabilities remain available.
+
+Omitting the argument when creating a **new** specification materializes the prior convention: unconstrained cash,
+zero credit limit, no gross ceiling, no conditional borrowing, and explicit unborrowed shorts. Every saved specification
+contains the complete selected policy. Policy edits change the canonical specification ID and require validation;
+missing or altered policy in a retained artifact fails validation/execution rather than falling back to a default.
+Create and validate a new specification for historical artifacts without this field; no fallback reader is provided.
+Optimization child specifications inherit the exact selected policy. The result's `review_scope.reservation_policy`
+and scope fingerprint, run configuration and embedded specification provenance all retain it.
+
+Follow the [funded versus credit tutorial](tutorial.md#choose-and-observe-account-admission-policy) to execute real
+managed strategy/risk code and reopen the chosen policy in a fresh process. Core-only composition remains illustrated
+by `examples/funded_admission.py`.

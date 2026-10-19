@@ -722,3 +722,8 @@ positions remain immutable actual holdings. Required computation or malformed ma
 Actual delayed fill prices are checked again, including whole complete-basket final accounts. Existing financed,
 conditional-short and mandate checks remain in force. See [the executable tutorial](tutorial.md#run-a-cash-constrained-strategy-decision)
 and [the canonical contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+The retained research specification API also accepts this policy through its top-level `reservation_policy` argument,
+then supplies the same core value through `ResolvedBacktest`. See the [research account-policy journey](../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy)
+for actual managed Python/PostgreSQL funded and finite-credit trials. The research boundary explicitly rejects conditional
+short financing until its required inputs can be retained; core borrowing and financing composition remain available.

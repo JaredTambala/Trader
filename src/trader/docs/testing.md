@@ -211,9 +211,9 @@ counts and invalid/stale callback rejection are intentional accepted outcome cha
 behavior parity. The public funded example holds a commitment across an intervening decision and verifies actual open
 price gaps before changing the account. Real PostgreSQL tests reopen manager/proposal evidence and trace zero replay
 order-history reads. A real Linux/Bubblewrap worker imports the current worktree runtime and receives the immutable
-typed account and admitted-count contract. Full public specification policy selection remains tracked by
-[TRD-553](https://app.notion.com/p/3fde5fade83181318262c53977e224cf); this tranche exposes funded selection through the
-Python runner and preserves the labelled unconstrained default for managed specification execution.
+typed account and admitted-count contract. This qualification originally exposed funded selection through the Python runner. Subsequent retained specification
+selection is qualified by the [research account-policy journey](../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy);
+omitted new requests preserve the labelled unconstrained convention.
 
 These commands were run from the admission worktree; the baseline checkout's production source was independently
 hashed against `85db5db`. Use the corresponding checkout locations when reproducing the paired comparison.

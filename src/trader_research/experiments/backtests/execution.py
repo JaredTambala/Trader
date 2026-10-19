@@ -61,6 +61,7 @@ from trader_research.experiments.specifications import (
     load_passed_strategy_specification,
 )
 from trader_research.experiments.specifications.common import parse_datetime, recorded_open_policy
+from trader_research.experiments.specifications.account_policy import retained_reservation_policy
 
 
 RESEARCH_RUN_BACKTEST_SPECIFICATION = "research_run_backtest_specification"
@@ -337,6 +338,7 @@ def run_backtest_specification(
             started_at=parse_datetime(window["start"], "dataset.start"),
             data_snapshot=retained_snapshot,
             execution_policy=recorded_open_policy(specification.get("assumptions") or {}),
+            reservation_policy=retained_reservation_policy(specification),
         )
         with phase("replay", run_id=run_id):
             backtest_result = execute_resolved_backtest(
