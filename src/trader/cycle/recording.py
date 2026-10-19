@@ -297,6 +297,11 @@ def _record_broker_responses(
         )
         if plan.fill_event is not None:
             fill_sequences[client_order_id] = fill_sequences.get(client_order_id, 0) + 1
+        fill_first = bool(response.get("_paper_fill_delta")) and plan.order_event.status in {
+            "rejected", "canceled", "expired", "error",
+        }
+        if fill_first and plan.fill_event is not None:
+            event_store.record_event("fill_events", plan.fill_event.to_record())
         event_store.record_event("order_events", plan.order_event.to_record())
         if plan.missing_fill_evidence:
             operational_event(
@@ -307,7 +312,7 @@ def _record_broker_responses(
                     'client_order_id': client_order_id,
                 },
             )
-        if plan.fill_event is not None:
+        if plan.fill_event is not None and not fill_first:
             event_store.record_event("fill_events", plan.fill_event.to_record())
 
 

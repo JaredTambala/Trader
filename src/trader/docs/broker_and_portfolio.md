@@ -62,8 +62,8 @@ Live broker flow:
 2. Broker-specific statuses are normalized into canonical states.
 3. `order_events` records lifecycle transitions.
 4. `fill_events` records observed fills.
-5. Alpaca-backed portfolio mode refreshes account cash and positions from the broker.
-6. Local `position_snapshots` records the refreshed state.
+5. The recovered Alpaca service applies confirmed cumulative execution deltas to its account owner.
+6. Complete account snapshots retain resulting cash and holdings atomically with each fill.
 
 Startup recovery:
 
@@ -75,11 +75,12 @@ Startup recovery:
 
 Broker-backed live portfolio truth:
 
-- Alpaca account state is authoritative for current cash and positions when `portfolio_source: alpaca`.
+- Scoped recovery establishes broker-authoritative cash, positions and commitments; confirmed execution events
+  advance that account between reconciliation boundaries.
 - Local snapshots are audit records and runtime context, not the source of current broker truth.
 - Positions outside the configured universe cause startup failure.
-- `portfolio_source: db` uses the service-supplied recovered portfolio (or local snapshots for standalone calls) and
-  avoids the configured cycle-entry broker refresh. Confirmed Alpaca fills still refresh broker account/positions.
+- Both portfolio-source settings use the recovered account in an Alpaca service, without cycle-entry or per-fill
+  broad balance reads. Direct external cycles require that recovered execution owner and its scoped history.
 - Metrics sampling defaults to local snapshots to avoid duplicate broker account reads.
 
 Live order history is append-only. Broker responses are normalized into local `order_events`; observed fills are
@@ -170,12 +171,22 @@ backtest:
       bps: 10
 ```
 
-`TraderService` keeps one persistent broker instance. Startup recovery owns initial order-state reconciliation, periodic
-reconciliation owns conservative open-order polling, broker-backed portfolio mode refreshes positions at startup,
-per-cycle when configured, and after confirmed Alpaca fills. Refresh logs include reason labels such as
-`cycle_portfolio_source_alpaca`, `post_fill_sync`, and `periodic_order_reconciliation`. Scoped startup emits
-`runtime.recovery.ready` and the broker account summary only after committed recovery; the old destructive startup
-snapshot-reset path is removed.
+`TraderService` keeps one persistent broker instance. Startup, configured periodic reconciliation and human-requested
+reconciliation establish broker-authoritative account baselines. Between them, confirmed cumulative execution events
+advance the reservation book and mutable portfolio. Accepted intent alone does not change holdings. Useful order/fill
+logs remain; the obsolete post-fill REST refresh and its refresh-only logs are removed with that path.
+
+`TraderService.apply_paper_execution_update(order=..., response=...)` accepts a delivered execution update using the
+original approved current-session order and normalized broker observation. Cumulative quantity, average price and
+optional fees are converted to unseen deltas. Stable execution IDs (or a broker-order/cumulative-economics identity)
+deduplicate arrivals; older partial observations cannot reverse newer fills. Confirmed cancellation releases only
+unfilled exposure. Pending/unknown states retain exposure and require recovery. Identity retention is bounded;
+exhaustion blocks updates until recovery. An account-version change during strategy computation rejects its stale
+proposal before submission. The [usage example](usage.md#composition-entry-points) describes the handoff.
+
+This is an explicit adapter entry, not a newly installed broker streaming subscription. Existing periodic reconciliation
+remains necessary for updates not delivered to the service. Its cadence/merge policy and durable pre-submit intent
+remain separate work. Execution updates and their SQL publication run synchronously on the account owner.
 
 ## Current limits
 
@@ -392,9 +403,9 @@ observed fill deltas and the full actual portfolio are committed together. Exist
 recharged or credited twice. Broker snapshot changes during recovery, missing marks and unknown order outcomes stop
 startup explicitly.
 
-`TraderService.recovered_account` exposes the recovered history and immutable reservation baseline. Its history feeds subsequent risk decisions without global order-history reads. The recovered actual portfolio is
-supplied to cycles; the configured Alpaca source still overrides it with the existing cycle/post-fill broker refresh,
-while DB-source mode uses the supplied in-memory portfolio. Refresh-policy changes remain separate work. The reservation book remains a startup/reconciliation baseline until the
-separate paper lifecycle integration owns updates on every admission, submission and broker observation. This does not
-promise atomic external basket execution or qualify sustained paper trading. The in-memory broker adapter used by
-research is unaffected by these remote-account configuration requirements.
+`TraderService.recovered_account` exposes the last immutable recovery baseline and the history shared with subsequent
+risk decisions. The service's execution owner advances reservations and actual holdings after that baseline; inspecting
+`recovered_account.reservations` alone does not expose the latest working book. Both portfolio-source settings use the
+same owner. Direct external cycles require the recovered owner, portfolio and history before broker submission.
+This does not promise atomic external basket execution, install an event subscription or qualify sustained paper
+operation. Historical research needs none of these remote-account settings.

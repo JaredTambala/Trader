@@ -138,8 +138,9 @@ for funded/credit cash, fees, quantities, exposure and conditional short collate
 External Alpaca services now use [bounded account recovery](docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
 before strategy execution. Configure actual account identity and complete history coverage, then inspect readiness,
 retained risk counts and outstanding reservations. See [settings](docs/configuration.md#paper-account-recovery) and
-[the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Full paper reservation lifecycle
-integration remains separate from this recovered baseline.
+[the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Recovered paper sessions apply
+confirmed cumulative execution updates to the single account owner through synchronous submission responses or
+`TraderService.apply_paper_execution_update`. See [broker and portfolio](docs/broker_and_portfolio.md#live-operation).
 
 
 Backtests and services reuse a [run-owned cycle coordinator](docs/execution.md#coordinator-ownership-and-complete-compute)

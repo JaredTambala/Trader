@@ -844,7 +844,8 @@ or external order calls were used.
 The focused 66 cases prove account/coverage isolation, bounded raw reads and retained history, partial-fill and
 fresh-session idempotence, original source provenance, fresh completed marks, uncertainty refusal, SQL deadlines and
 atomic publication. The actual-service test executes two real cycles: managers see scoped recovered history, admission
-counts zero then one and the `scoped_history` authority label. A real psycopg cursor tracer observes order inserts but
+counts zero then one and, at that recovery-only checkpoint, the `scoped_history` authority label. The integrated
+execution-owner test now expects `reserved_account`. A real psycopg cursor tracer observes order inserts but
 rejects any cycle `SELECT`/`WITH` against `order_events`. This proves removal of per-risk history queries without claiming
 a measured throughput improvement.
 
@@ -865,9 +866,9 @@ the new settings doctest and real managed Python admission examples. Initial doc
 and an incomplete shell `PATH`; the completed environment passed the whole group. Scoped Ruff and `git diff --check`
 also passed. No notebooks or distribution metadata changed.
 
-This qualification establishes a committed startup/reconciliation baseline and scoped risk handoff. Sustained external
-paper reservation/submission ownership, changed broker-refresh cadence and full paper release qualification remain
-separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
+This historical qualification establishes the startup/reconciliation baseline and scoped risk handoff. Confirmed
+execution-owner integration is now covered below; changed periodic refresh policy and full paper release qualification
+remain separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
 public research journey and transport measurements retain their own qualification evidence and scientific limitations.
 
 
@@ -1179,3 +1180,19 @@ uv run --no-sync pytest tests/trader/cycle/test_coordinator.py tests/trader/cycl
 When changing one of these boundaries, review the walkthrough, its diagram/modality table and focused references
 together. Replace the obsolete current-behavior explanation; do not append a second conflicting description. Keep
 measurements with source identity in this testing guide and live delivery status in Notion.
+
+
+## Confirmed paper execution integration
+
+The integrated owner applies unseen cumulative broker quantity, notional and fees, and publishes the complete actual
+account with its fill evidence. Duplicate/late updates cannot charge twice; uncertainty retains exposure and requires
+recovery. Both service portfolio-source modes use this account without broad per-cycle/per-fill balance reads. The
+external delivery entry adds no streaming subscription. Direct external cycles require the recovered execution owner
+before submission, and even unchanged observations with new execution IDs obey the retention bound.
+
+The controlled PostgreSQL tests exercise recovery, partial/final fills, changed average price, cancellation carrying
+a fill, duplicates/conflicts, bounded identities, stale proposal refusal and actual service handoff. Runtime/broker and
+paper-admission fixture checks cover unchanged paths. Existing order/fill logs remain, while the removed REST refresh
+logs no longer claim a poll occurred. No live broker action or exhaustive performance campaign is needed to establish
+this boundary. Exact integration commands/results are retained in
+`artifacts/qualification/paper_execution/integration.json`.

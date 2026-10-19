@@ -48,8 +48,8 @@ A single cycle performs:
    - If blocked, record `run_events.status='halted'` with the halt/stale/unavailable reason and submit no orders.
    - Recheck current authority before each broker invocation, including after submitted-intent persistence; validated orders cannot bypass an observed halt.
 4) Load portfolio state.
-   - `portfolio_source: alpaca` refreshes cash/positions from Alpaca.
-   - `portfolio_source: db` uses local `position_snapshots`.
+   - A recovered Alpaca service supplies its actual portfolio and reservation owner in both source modes.
+   - Internal/no-op standalone cycles retain their supplied/local portfolio behavior.
 5) Ingest market data (polling or streaming-lite) and persist bar events.
    - If ingestion yields no new events, the cycle loads the latest bars from the event store.
    - For streamer/backfill workflows, set `market_data.source: noop` and rely on the event store lookup.
@@ -57,7 +57,7 @@ A single cycle performs:
 7) Gather the complete strategy decision against detached actual account/version inputs.
 8) Validate every manager output, recheck account/control authority, and reserve final commitments in proposal order.
 9) Submit orders (Broker).
-10) Persist a portfolio snapshot or refresh broker-backed portfolio state after confirmed fills.
+10) Persist the complete resulting account with confirmed fill evidence.
 11) Record `run_events` cycle finish (`status=success|failed|halted`).
 12) If this is a one-off run, record `runs` finish (`status=success|failed|halted`).
 
@@ -144,17 +144,14 @@ or certify a clean broker account. Use [operations](operations.md) for command e
 
 ## Live Portfolio Semantics
 
-For Alpaca-backed live trading:
+For Alpaca-backed paper trading:
 
-- `trader_service.portfolio_source: alpaca` makes Alpaca the source of current portfolio truth.
-- Startup validates the scoped broker/account baseline before publishing a complete account snapshot; it does not delete history before validation.
-- Per-cycle Alpaca portfolio refresh happens only when `portfolio_source=alpaca`.
-- `portfolio_source: db` uses the service-supplied recovered portfolio; ordinary standalone calls without a supplied portfolio read local state. It avoids the configured cycle-entry broker refresh, not the post-fill Alpaca refresh.
-- If the broker account contains positions outside the configured symbols or asset class, the runtime
-  fails closed.
-- When confirmed Alpaca fills occur, the runtime refreshes portfolio state from the broker rather than applying local
-  intent-based portfolio mutations.
-- The metrics worker defaults to event-store snapshots and does not duplicate broker account reads.
+- Scoped startup validates the complete broker/account baseline before publishing it; it never deletes history first.
+- Every external cycle requires the recovered execution owner, scoped history and matching portfolio before submission.
+- Both portfolio-source settings use that owner. Cycle entry and confirmed fills do not query broad account balances.
+- Confirmed cumulative fills advance actual cash/holdings once; acceptance alone reserves exposure without a holding.
+- Unknown/conflicting evidence blocks further admission for reconciliation. Account mismatch still fails closed.
+- Existing periodic/human reconciliation supplies a replacement baseline. The metrics worker defaults to retained snapshots.
 
 Equivalent Alpaca forms such as `BTCUSD` and enum-style asset classes like `assetclass.crypto` are
 normalized into the canonical runtime model before validation.
@@ -207,8 +204,8 @@ stream directly through independent risk/submission workers. See [gathered admis
 The [code-level hot-path walkthrough](runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order)
 traces the source functions in order. Replay owns preloaded bars, history, reservations, the account and compute
 coordinator across both scheduling scopes. The service owns its broker/coordinator and recovered history; standalone
-callers own any state they intend to reuse. External cycles still perform the configured portfolio refresh and
-stored bar reads. Backtests force internal execution and never ingest new bars or invoke an external broker.
+callers own any state they intend to reuse. External cycles use their recovered execution owner and read stored bars;
+periodic/human recovery still polls the broker. Backtests force internal execution and never ingest new bars or invoke an external broker.
 
 `CycleCoordinator` is one reusable async loop on the caller's account thread. Risk and execution are ordered after
 complete gather. The separate evidence writer may commit earlier groups concurrently, but its thread never calls
@@ -257,8 +254,8 @@ external fills. `error` and cancellation requests retain unresolved exposure; on
 release it. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions) and the production
 contracts in `tests/trader/cycle/test_gathered_admission.py` and `tests/trader/backtest/test_admission_postgres.py`.
 
-External service history/admission counters are integrated; full event-owned paper reservation lifecycle remains
-outside the current main implementation. The following pre-submit barrier is a separate design, not a delivered guarantee.
+External service history, admission counters and confirmed-execution account updates are integrated. The following
+pre-submit barrier and coherent periodic refresh policy remain separate from that delivered account boundary.
 
 ## Proposed paper intent durability barrier
 
@@ -336,17 +333,18 @@ the version once, refuses stale authority/backward time, and preserves rollback 
 longer revalidates completed orders; lifecycle admission/fill validation and all useful logs are unchanged.
 
 Existing strategy/risk/order/fill diagnostics are preserved. `risk.basket_rejected` adds an explicit pre-submission
-complete-basket outcome. Created intent evidence is not a committed account obligation. Broker paper lifecycle,
-provider pending-cancel mapping, durable intent and account-reflection handling still require their own qualification;
-no simultaneous external-fill guarantee is introduced.
+complete-basket outcome. Created intent evidence is not a committed account obligation. Confirmed paper execution
+updates now advance the recovered owner; durable intent and periodic account merging remain separate work.
+No simultaneous external-fill guarantee is introduced.
 
 External Alpaca cycles require explicitly recovered, account-scoped `RiskHistory`; direct calls without it fail
-closed with an instruction to use `TraderService` recovery. The service shares `SessionAdmissionCounter` through
-`run_cycle(admission_counter=...)`, preserving final admissions across cycles and recovery refreshes. Scoped paper
-history uses current host observation time, never an older market bar timestamp; the strategy retains its original
-market decision time. `RiskAccountSnapshot.authority="scoped_history"` explicitly limits this seam: full paper
-reservation ownership, broker reflection and pending-order recovery remain separate work. Replay uses
-`authority="reserved_account"` and its deterministic historical clock.
+closed with an instruction to use `TraderService` recovery. External cycles also require the recovered execution
+`AccountAdmissionState`; scoped history alone cannot authorize submission. The service shares that owner and its
+`SessionAdmissionCounter` across cycles. Recovery replaces the baseline without resetting final admission counts.
+Paper history uses current host observation time, while the strategy retains its market decision timestamp.
+`RiskAccountSnapshot.authority="reserved_account"` identifies its account commitments. Confirmed fills arriving during
+computation advance the version and invalidate the earlier proposal. Replay uses the same authority label with a
+deterministic historical clock. External broker calls remain synchronous; there is no new automatic event subscription.
 
 
 ## Coordinator ownership and complete compute

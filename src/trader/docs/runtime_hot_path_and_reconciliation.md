@@ -5,9 +5,9 @@ account admission, evidence persistence and failure handling. Start here; [execu
 semantics, [strategy and risk](strategy_and_risk.md) defines account/manager contracts, and
 [event store](event_store.md) defines storage primitives.
 
-The source map below describes the integrated runtime, reconciled against `ff060ec`. It does not incorporate the
-unmerged paper-event owner (`83977b3`) or causal worker-window transport (`9ff5e65`). Their branch docs describe their
-own changes; they must be reconciled here on integration. Shared indicator caching has no retained implementation.
+The source map covers the research runtime based on `ff060ec` and the integrated confirmed-paper execution owner
+from `83977b3`. Causal worker-window transport (`9ff5e65`) remains unmerged while its short E1 regression is resolved.
+Shared indicator caching has no retained implementation.
 [Product state](../../../docs/product_state.md#current-integrated-development-evidence) separates implemented behavior,
 indicative measurements and deferred release qualification. Notion owns task status.
 
@@ -57,7 +57,7 @@ tests in the [contract verification map](testing.md#hot-path-documentation-contr
 | Cycle shell | [`cycle/core.py`](../cycle/core.py), [`cycle/pipeline.py`](../cycle/pipeline.py) | One cycle; lifecycle evidence, authority checks, portfolio/data selection and outcome |
 | Compute resource | [`cycle/coordinator.py`](../cycle/coordinator.py) | One `asyncio.Runner` per run; same-thread, single-flight gather and cleanup |
 | Strategy/risk transition | [`cycle/proposals.py`](../cycle/proposals.py), [`cycle/stream_pipeline.py`](../cycle/stream_pipeline.py) | Detached snapshot, complete proposal, ordered manager results, ordered submission |
-| Account commitments | [`cycle/admission.py`](../cycle/admission.py), [`portfolio/reservations`](../portfolio/reservations) | Replay-owned reservation book; paper cycles currently use scoped-history authority |
+| Account commitments | [`cycle/admission.py`](../cycle/admission.py), [`portfolio/reservations`](../portfolio/reservations) | Replay or recovered-paper reservation book, with confirmed lifecycle updates |
 | Risk facts | [`risk/history`](../risk/history), [`cycle/risk_history.py`](../cycle/risk_history.py) | Bounded lifecycle owner, immutable views and rollback checkpoints |
 | Halt authority | [`control`](../control) | Replay-local memory or service-owned independently refreshed global snapshot |
 | Deferred replay evidence | [`backtest/evidence.py`](../backtest/evidence.py) | One fresh run's working facts, grouped admission and failure restoration |
@@ -72,8 +72,8 @@ tests in the [contract verification map](testing.md#hot-path-documentation-contr
 | Strategy lifetime | Injected object reused for the run; author owns state partitioning | Caller supplies object; reuse is caller-owned | Injected object reused for service run |
 | Compute loop | One run-owned coordinator | Owns/closes one unless supplied | One run-owned coordinator |
 | Bar reads | Preloaded causal replay reader; no per-decision strategy-history SQL | Supplied reader or ordinary stored reads | Stored recent bars after trigger/ingestion |
-| Risk history | Fresh bounded owner shared across symbols | Backtest callers must share their owner across related cycles | Recovered account-scoped memory required before external dispatch |
-| Portfolio/reservations | Shared working portfolio and run-owned commitments | Supplied state or configured loading; not automatic multi-cycle ownership | Recovered actual portfolio/history; Alpaca mode still refreshes at entry and fills; recovered book is a baseline |
+| Risk history | Fresh bounded owner shared across symbols | Backtest callers share their owner; external callers require recovered history and execution owner | Recovered account-scoped memory required before external dispatch |
+| Portfolio/reservations | Shared working portfolio and run-owned commitments | Caller supplies reusable state; external Alpaca requires recovered execution owner | Recovered portfolio/history/commitments; confirmed fills update locally; periodic recovery still polls |
 | Persistence | Synchronous default; opt-in deferred replay owner | Flushes at entry without run-owned working evidence | Ordinary cycle barriers remain; buffered `submitted` is not a pre-submit durability receipt |
 | Control | Local state, no SQL or wall-clock expiry | Supplied authority, or one initial trading read | Dedicated refresh worker; cycle reads memory with freshness checks |
 
@@ -231,12 +231,10 @@ Changed order facts, newly observed fill deltas and a complete account snapshot 
 transaction. A failure rolls back the whole publication. Repeating the recovery or starting a fresh service session
 with the same evidence does not duplicate order/fill facts. Readiness is logged only after successful publication.
 
-The service supplies its scoped history and recovered actual portfolio to every cycle. Risk consumes that history
-instead of performing a global order-event query for each decision. The configured `alpaca` portfolio path still
-refreshes account state at cycle entry and after fills; `db` portfolio mode uses the supplied in-memory account.
-Changing those refresh boundaries belongs to the remaining paper integration. One `SessionAdmissionCounter`
-retains actual final admission counts across cycles and recovery baselines; it does not claim ownership of broker
-balances or the full paper reservation lifecycle. Periodic and human-requested reconciliation use
+The service supplies scoped history, actual portfolio and its reservation owner to every cycle. Risk consumes memory,
+not a global order-history query. Both portfolio-source modes use the recovered account. Confirmed broker executions
+advance cumulative quantity/notional/fees without broad per-fill or cycle-entry account reads. One
+`SessionAdmissionCounter` retains final admissions across cycles and recovery baselines. Periodic and human-requested reconciliation use
 the same bounded recovery boundary; failure invalidates readiness, stops further dispatch and records the enclosing
 service run as failed. Reconciliation advances
 the baseline version. Existing order/cycle/control logs remain, with `runtime.recovery.ready` adding state version,
@@ -246,10 +244,13 @@ The existing `trader.runtime.service.broker_account_summary` remains useful: aft
 actual cash, configured symbol count, matched position count, zero mismatches and the baseline version. A blocked
 recovery cannot emit this successful baseline summary; obsolete snapshot-deletion/reset logs are removed.
 
-The recovered reservation book is a **startup/reconciliation baseline**. Full paper reservation lifecycle ownership,
-external submission uncertainty and periodic broker account-refresh policy remain separate integration work. Local
-recovery and admission never imply atomic external fills. The internal/no-op service and operator local-clean-start
-workflow retain their existing local recovery semantics.
+The execution owner starts from the recovered immutable reservation baseline and advances it for admissions and
+confirmed executions. Stable broker/execution identities and cumulative economics prevent duplicate charges.
+The owner lock serializes snapshot capture, admission and account publication; strategy computation occurs outside
+that lock, so a delivered fill changes the version and invalidates stale proposals. Unknown/conflicting evidence
+blocks for recovery. The public `recovered_account.reservations` remains the last recovery baseline, not the changing
+working book. Existing recovery continues to poll; this tranche installs no external event subscription and changes
+no periodic refresh policy. Local reservations never imply atomic external fills.
 
 ### 6. Metrics worker startup
 
@@ -293,10 +294,11 @@ This preserves object reuse and avoids rebuilding core runtime dependencies in t
 
 ### 4. Portfolio source after recovery
 
-The service supplies the recovered actual portfolio with scoped risk history. With `portfolio_source=alpaca`, the
-existing cycle path still loads current broker account state and validates positions against the configured universe.
-With `portfolio_source=db`, it uses the supplied in-memory portfolio rather than reading a global cached snapshot.
-Replacing cycle/post-fill account refreshes with a periodic account owner remains separate paper integration work.
+The service supplies the same actual portfolio, history and execution owner in both portfolio-source modes.
+Synchronous submission responses and `TraderService.apply_paper_execution_update` apply normalized cumulative broker
+facts to that owner and publish complete account snapshots. Neither path polls balances per fill. An external direct
+cycle missing the recovered execution owner is rejected before strategy or broker submission. Periodic/human recovery
+still supplies replacement baselines; the explicit update entry does not install a broker streaming subscription.
 
 ### 5. Market-data readiness and staleness checks
 
@@ -372,7 +374,7 @@ sequenceDiagram
     PG-->>Service: notification payload
     Service->>Cycle: invoke cycle with persistent broker/strategy/risk
     Cycle->>PG: load recent bars / record cycle start
-    Cycle->>Broker: get_account + get_positions
+    Cycle->>Cycle: read recovered account/version
     Cycle->>Strategy: capture detached account; gather complete decision
     Strategy-->>Cycle: complete ordered proposal
     Cycle->>Cycle: recheck account/control versions
@@ -382,7 +384,7 @@ sequenceDiagram
     Cycle->>Broker: submit approved orders
     Broker-->>Cycle: normalized broker responses
     Cycle->>PG: persist order/fill/run events
-    Cycle->>Broker: refresh portfolio after fills when needed
+    Cycle->>Cycle: apply confirmed cumulative fill delta
     Cycle->>PG: persist portfolio snapshot / cycle finish
 ```
 
@@ -527,10 +529,10 @@ The integrated replay avoids repeated risk-history SQL, per-cycle loop construct
 calculation and unconditional cycle-entry writer drains. [Indicative complete-run evidence](testing.md#indicative-integrated-development-evidence)
 measures these changes together without claiming scientific E1–E8 acceptance or release certification.
 
-External paper event-owned account updates, coherent periodic broker refresh and durable pre-submit intent remain
-separate from replay. Main still refreshes Alpaca portfolios at cycle entry when configured and after confirmed fills.
-Metrics use their configured source; the default event-store source avoids duplicate broker reads. These are explicit
-ownership/integration limits, not a reason to postpone historical E1 research.
+Confirmed paper updates now advance the recovered account owner without broad cycle-entry or per-fill balance reads.
+Coherent periodic account merging and durable pre-submit intent remain separate. No new external execution subscription
+is installed; existing reconciliation polls for undelivered outcomes. Metrics use their configured source, with local
+snapshots as the default. These remaining paper limits do not block historical E1 research.
 
 Shared indicator reuse and host compute parallelism are not implemented. Managed workers still transport full bounded
 windows. Conditional optimisations require evidence from their actual workload; no performance claim implies an
@@ -540,8 +542,8 @@ unmerged branch is active. See the [current source boundary](#hot-path-overview)
 
 Replay implements detached strategy inputs, complete gathered proposals, ordered risk and host reservations.
 See [the implemented admission contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
-External services have recovered scoped history and an admission counter, but not the same run-owned reservation
-lifecycle. Both paths check the independently owned [control snapshot](operations.md#freshness-and-failure-behavior).
+External services share recovered history, actual holdings, reservations and a session counter across cycles.
+Both paths check the independently owned [control snapshot](operations.md#freshness-and-failure-behavior).
 The detailed replay sequence and rollback boundary are described above; the
 [paper intent design](execution.md#proposed-paper-intent-durability-barrier) is explicitly not integrated.
 
@@ -602,5 +604,6 @@ Core and research composites expose their individual leaves through `RiskManager
 implementation identity and per-manager traces. Managed risk receives a typed detached account snapshot and run count
 through the closed JSON contract. See [policy and changed outcomes](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
 
-Paper injects its recovered scoped history into the same cycle. Full reservation/account reflection integration is
-still a separate paper boundary: a successful startup snapshot alone cannot authorize continuing from stale state.
+Paper injects recovered history and the execution owner into the same cycle. Confirmed delivered fills advance its
+account; uncertain outcomes block further admission. A successful startup snapshot alone cannot certify freshness
+indefinitely: periodic recovery and delivered events still determine the ongoing paper account evidence.

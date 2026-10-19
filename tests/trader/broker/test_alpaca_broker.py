@@ -404,6 +404,8 @@ def test_normalize_alpaca_order_response_maps_provider_payload_without_mutation(
         "qty": "0.25",
         "filled_qty": "0.25",
         "filled_avg_price": "65000.50",
+        "execution_id": "execution-crypto-1",
+        "cumulative_fee_amount": "0.05",
         "filled_at": "2026-01-20T12:00:00Z",
         "client_order_id": "cid_crypto",
     }
@@ -420,6 +422,8 @@ def test_normalize_alpaca_order_response_maps_provider_payload_without_mutation(
     assert normalized["side"] == "buy"
     assert normalized["qty"] == 0.25
     assert normalized["fill_price"] == 65000.50
+    assert normalized["fill_event_id"] == "execution-crypto-1"
+    assert normalized["cumulative_fee_amount"] == "0.05"
     assert normalized["fill_ts"] == datetime(2026, 1, 20, 12, 0, tzinfo=timezone.utc)
 
 

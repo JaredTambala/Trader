@@ -23,6 +23,7 @@ from ..risk import RiskManager
 from ..strategies import Strategy
 from .broker_state import _build_cycle_broker_response_plan
 from .proposals import StrategyProposal, gather_proposal, admit_proposal
+from .paper_events import PaperReconciliationRequired, normalize_paper_execution_response
 from .portfolio_state import _sync_portfolio_for_broker_response
 from .recording import _record_broker_responses, _record_order_events, _record_risk_decisions
 from .stream import (
@@ -219,21 +220,22 @@ async def _gather_universe_proposal(
 def _admit_orders(*, runtime: CycleStreamRuntime, state: CycleStreamState,
                   proposal: StrategyProposal) -> tuple[Mapping[str, object], ...]:
     """Admit a fully gathered decision and publish its complete evidence group."""
-    approved, rejected, traces, book = admit_proposal(runtime, proposal)
     owner = runtime.admission_state
-    before, count = owner.book, owner.admitted_count
-    for order in proposal.orders:
-        _log_order_status("created", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
-    try:
-        with runtime.event_store.admit_transition():
-            _record_order_events(runtime.event_store, proposal.orders, status="created")
-            _record_risk_decisions(runtime.event_store, traces)
-            _record_order_events(runtime.event_store, rejected, status="rejected")
-            _record_order_events(runtime.event_store, approved, status="validated")
-        owner.book, owner.admitted_count = book, count + len(approved)
-    except BaseException:
-        owner.book, owner.admitted_count = before, count
-        raise
+    with owner.lock:
+        approved, rejected, traces, book = admit_proposal(runtime, proposal)
+        before, count = owner.book, owner.admitted_count
+        for order in proposal.orders:
+            _log_order_status("created", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
+        try:
+            with runtime.event_store.admit_transition():
+                _record_order_events(runtime.event_store, proposal.orders, status="created")
+                _record_risk_decisions(runtime.event_store, traces)
+                _record_order_events(runtime.event_store, rejected, status="rejected")
+                _record_order_events(runtime.event_store, approved, status="validated")
+            owner.book, owner.admitted_count = book, count + len(approved)
+        except BaseException:
+            owner.book, owner.admitted_count = before, count
+            raise
     if owner.complete_basket and rejected:
         fact("risk.basket_rejected", "Complete strategy basket rejected before submission",
              identities={"run_id": runtime.run_id, "cycle_id": runtime.cycle_id},
@@ -275,6 +277,8 @@ def _submit_orders(*, runtime: CycleStreamRuntime, state: CycleStreamState,
                    orders: Sequence[Mapping[str, object]]) -> None:
     """Submit in proposal order on the account owner and record complete transitions."""
     for order in orders:
+        if runtime.admission_state.paper_reconciliation_required:
+            raise PaperReconciliationRequired(runtime.admission_state.paper_reconciliation_required)
         if _block_control_order(runtime, state, order):
             continue
         _record_order_events(runtime.event_store, [order], status="submitted")
@@ -319,6 +323,9 @@ def _submit_orders(*, runtime: CycleStreamRuntime, state: CycleStreamState,
 
 def _apply_recorded_responses(runtime, state, order, responses):
     """Record responses and their complete working account without an asynchronous suspension."""
+    if runtime.broker_type == "alpaca" and runtime.admission_state.paper_execution:
+        _apply_paper_responses(runtime, state, order, responses)
+        return
     _record_broker_responses(runtime.event_store, [order], responses)
     state.counters.broker_responses += len(responses)
     processed_order = order
@@ -341,6 +348,57 @@ def _apply_recorded_responses(runtime, state, order, responses):
                 fill_ts=plan.fill_ts,
             )
     state.processed_orders.append(processed_order)
+
+
+def _apply_paper_responses(runtime, state, order, responses):
+    """Publish each confirmed broker observation and its account snapshot atomically."""
+    with runtime.admission_state.lock:
+        _apply_paper_responses_locked(runtime, state, order, responses)
+
+
+def _apply_paper_responses_locked(runtime, state, order, responses):
+    """Apply a response batch under the paper account owner's lock."""
+    owner = runtime.admission_state
+    state.counters.broker_responses += len(responses)
+    processed = order
+    for response in responses:
+        normalized, identity, fingerprint = normalize_paper_execution_response(owner, response)
+        if normalized is None:
+            if identity is not None:
+                owner.paper_execution_ids[identity] = fingerprint
+                if response.get("broker_order_id") is not None:
+                    owner.paper_broker_order_ids[str(order["client_order_id"])] = str(response["broker_order_id"])
+            continue
+        before_positions = dict(runtime.portfolio.positions)
+        before_cash = runtime.portfolio.cash_balance
+        try:
+            with runtime.event_store.transaction():
+                _record_broker_responses(runtime.event_store, [order], [normalized])
+                if normalized["_paper_fill_delta"]:
+                    _sync_portfolio_for_broker_response(
+                        runtime=runtime, order=order, response=normalized,
+                        fill_ts=getattr(runtime.event_store, "effective_at", datetime.now(timezone.utc)),
+                    )
+        except BaseException:
+            runtime.portfolio.positions = before_positions
+            runtime.portfolio.cash_balance = before_cash
+            raise
+        if identity is not None:
+            owner.paper_execution_ids[identity] = fingerprint
+        if normalized.get("broker_order_id") is not None:
+            owner.paper_broker_order_ids[str(order["client_order_id"])] = str(normalized["broker_order_id"])
+        plan = _build_cycle_broker_response_plan(
+            order, normalized, sync_portfolio_on_fill=False,
+            fallback_fill_ts=datetime.now(timezone.utc),
+        )
+        processed = plan.processed_order
+        if normalized["status"] == "error":
+            owner.paper_reconciliation_required = (
+                f"Uncertain paper broker state {normalized.get('raw_status') or 'error'} "
+                f"for {order['client_order_id']}; reconcile the account"
+            )
+    if processed is not None:
+        state.processed_orders.append(processed)
 
 
 def _log_recorded_responses(runtime, order, responses):

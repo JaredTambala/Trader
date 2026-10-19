@@ -1440,10 +1440,12 @@ not interest modeling. Conditional short financing remains available in core, bu
 inputs are not yet selectable through this managed specification surface.
 
 Alpaca service startup/reconciliation establishes actual broker holdings, scoped bounded history and a reservation
-baseline. Missing coverage, ambiguous lookup or exhausted budgets block readiness. Current service cycles use scoped
-history and an admission counter; the configured Alpaca path still refreshes accounts at entry and after fills.
-Full event-owned reservation lifecycle, coherent periodic account merging and durable pre-submit intent are distinct
-paper integration boundaries. Research workers cannot place broker orders or clear operational halts.
+baseline. Missing coverage, ambiguous lookup or exhausted budgets block readiness. Confirmed execution updates now
+advance the same account/commitments across cycles, charging only unseen cumulative quantity/notional/fees. There is
+no broad cycle-entry or per-fill balance refresh. Direct external cycles require the recovered execution owner.
+The explicit delivery entry installs no broker subscription; existing periodic reconciliation remains necessary.
+Coherent periodic merging and durable pre-submit intent remain separate. Research workers cannot place broker orders
+or clear operational halts.
 
 ### Current integrated development evidence
 
@@ -1465,10 +1467,9 @@ They do not supersede the [current development verdict](../src/trader/docs/testi
 
 ### Optional implementation integration boundary
 
-At this documentation reconciliation, integrated main is based on `ff060ec`. Paper execution-event ownership
-(`83977b3`) and managed causal window transport (`9ff5e65`) are isolated commits, not integrated runtime behavior.
-The former has focused lifecycle verification; the latter has indicative gains and short-run regressions requiring
-integration review. Main still sends full bounded windows to managed Python workers. Shared indicator caching had
-no useful indicative benefit and leaves no retained implementation. Notion owns their current task statuses.
+Confirmed paper execution ownership from `83977b3` is now integrated with the reconciled runtime documentation.
+Managed causal window transport (`9ff5e65`) remains isolated while its short E1 regression is resolved; main still
+sends full bounded windows to managed Python workers. Shared indicator caching had no useful indicative benefit
+and leaves no retained implementation. Notion owns current delivery status.
 These optional changes and remaining paper work do not block historical E1 research. Their integration must update
 the walkthrough and these capability statements together, with a focused combined verification.

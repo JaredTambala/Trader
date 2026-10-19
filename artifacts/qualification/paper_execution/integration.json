@@ -1,0 +1,53 @@
+{
+  "task": "TRD-544",
+  "baseline": "fffcf3662e605ffbee488dd5f7e9771d00189adb",
+  "integrated_source": "83977b331b6a08b47a8e8c88983365206a2b69d7 plus reviewed integration guards",
+  "outcome": "Confirmed delivered paper execution deltas advance account/reservations exactly once without broad cycle-entry or per-fill balance reads.",
+  "integration_corrections": [
+    "External cycles with only history and no execution owner fail before submission.",
+    "Unchanged cumulative observations with new execution IDs obey retention capacity.",
+    "Current architecture, recovery descriptions and modality table reconciled; no branch-only claims remain for paper execution."
+  ],
+  "checks": [
+    {
+      "command": "source /tmp/trader-hotpath.env\nflock /tmp/trader-hotpath-postgres.lock uv run --no-sync pytest tests/trader/cycle/test_paper_execution_events_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/backtest/test_admission_postgres.py -m postgres -q --tb=short -o addopts=''",
+      "result": "50 passed"
+    },
+    {
+      "command": "uv run --no-sync pytest tests/trader/cycle tests/trader/runtime tests/trader/broker tests/cross_package/qualification/test_paper_trading_admission_campaign.py -m 'not postgres' -q --tb=short -o addopts=''",
+      "result": "332 passed, 57 deselected"
+    },
+    {
+      "command": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short -o addopts=''",
+      "result": "55 passed"
+    },
+    {
+      "command": "uv run --no-sync ruff check src/trader/broker/alpaca_domain.py src/trader/cycle/admission.py src/trader/cycle/core.py src/trader/cycle/orders.py src/trader/cycle/paper_events.py src/trader/cycle/portfolio_state.py src/trader/cycle/proposals.py src/trader/cycle/recording.py src/trader/cycle/risk_history.py src/trader/cycle/stream_pipeline.py src/trader/runtime/service.py tests/trader/broker/test_alpaca_broker.py tests/trader/cycle/test_paper_execution_events_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/cycle/test_pipeline.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "initial_check": "The stricter owner requirement exposed one obsolete pipeline fixture with history alone; migrated it to a recovered-owner fixture and verified both portfolio-source modes.",
+  "indicative_evidence": "Actual two-cycle service fixture makes only its two bounded recovery account reads; delivered fill makes no extra account read. Exact known-answer cash/holdings/fees, replay admission and rollback fixtures pass. No throughput percentage claimed.",
+  "limits": [
+    "No broker execution subscription installed; caller delivers normalized events and existing periodic recovery remains necessary.",
+    "Periodic refresh/merge policy and pre-submit durability are separate tasks.",
+    "No external broker actions, full benchmark/release campaign, notebooks or packaging checks; these surfaces were not changed."
+  ],
+  "source_sha256": {
+    "src/trader/broker/alpaca_domain.py": "7f4bbc03b9633c0f4e17245dc3a156698b2a8cf043c080a5bc23f212ffc25863",
+    "src/trader/cycle/admission.py": "3c5f65373d3752b4a12ffc5f31b19fbb9fcda76bab52ff8caf72536e1281a446",
+    "src/trader/cycle/core.py": "0da23fe587ea30dca467fa0370ee2091c1777985c2f870f427a8f7c46aef5ee2",
+    "src/trader/cycle/orders.py": "94f2bd0ccadd1538ecbf5286be7783256adab42cbd5bd4da6ca3c88476c081c9",
+    "src/trader/cycle/paper_events.py": "44abe5f67367934348639ab7312745a2a9fe86ba5a50f388a4ea412883471c99",
+    "src/trader/cycle/portfolio_state.py": "3601186f78e54a930d9fbe861222c516fbb77128b5fc34136a6909e9eaa75d30",
+    "src/trader/cycle/proposals.py": "2846b9c0bb07fa2d822cd942aac2fb08aa5ba653ab89131c5cb0718c01e7a650",
+    "src/trader/cycle/recording.py": "1d2ad1964f38816b64050f1177091774fee7a91d3479548fc6236fd418d3df38",
+    "src/trader/cycle/risk_history.py": "16c1b4752634399caafad1c725741e0bf4bcf16e8253d081c159c6c35499f356",
+    "src/trader/cycle/stream_pipeline.py": "e038a02ff231cebffda199c42c847e65724dc6189ddaf1b6f712fb2896adc800",
+    "src/trader/runtime/service.py": "09dbccacce1837ef38c0feffeb43538ab4933b8ea96c9195179eef1e93677d6a"
+  }
+}

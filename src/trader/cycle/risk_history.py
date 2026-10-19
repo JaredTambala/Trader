@@ -40,7 +40,11 @@ class RiskHistoryEventStore(EventStore):
 
     def latest_order_timestamp(self, client_order_id: str) -> datetime | None:
         """Resolve current-cycle lifecycle ordering from memory, without a SQL lookup."""
-        return self._audit_times.get(client_order_id)
+        current = self._audit_times.get(client_order_id)
+        if current is not None:
+            return current
+        prior = self.history.latest(client_order_id)
+        return prior.occurred_at if prior is not None else None
 
     def _update(self, event_type: str, payload: Mapping[str, object]) -> OrderHistoryUpdate | None:
         if event_type not in {"order_events", "fill_events"}:

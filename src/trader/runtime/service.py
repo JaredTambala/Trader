@@ -19,6 +19,8 @@ from typing import Mapping
 from ..control import ControlState, ControlRefresher, PostgresControlReader
 from ..config import Config
 from ..cycle import CycleCoordinator, SessionAdmissionCounter, run_cycle
+from ..cycle.admission import AccountAdmissionState
+from ..cycle.paper_events import PaperReconciliationRequired, apply_confirmed_paper_execution
 from ..event_store import EventStore, build_event_store
 from ..identifiers import deterministic_run_session_id
 from ..market_data import NoOpMarketDataSource
@@ -105,6 +107,7 @@ class TraderService:
         self._recovery_failure: str | None = None
         self.recovered_account: RecoveredPaperAccount | None = None
         self._paper_portfolio: Portfolio | None = None
+        self._paper_admission: AccountAdmissionState | None = None
         self.admission_counter = SessionAdmissionCounter()
         self._run_id: str | None = None
         if strategy is None:
@@ -131,6 +134,7 @@ class TraderService:
         """
         self.recovered_account = None
         self._paper_portfolio = None
+        self._paper_admission = None
         self._recovery_failure = None
         self.admission_counter = SessionAdmissionCounter()
         _install_signal_handlers(self)
@@ -303,6 +307,7 @@ class TraderService:
             control=self._control,
             risk_history=self.recovered_account.history if self.recovered_account else None,
             admission_counter=self.admission_counter,
+            admission_state=self._paper_admission,
             coordinator=self._coordinator,
             portfolio=self._paper_portfolio,
         )
@@ -325,6 +330,7 @@ class TraderService:
                 control=self._control,
                 risk_history=self.recovered_account.history if self.recovered_account else None,
                 admission_counter=self.admission_counter,
+                admission_state=self._paper_admission,
                 coordinator=self._coordinator,
                 portfolio=self._paper_portfolio,
             )
@@ -434,6 +440,7 @@ class TraderService:
                                 control=self._control,
                                 risk_history=self.recovered_account.history if self.recovered_account else None,
                                 admission_counter=self.admission_counter,
+                                admission_state=self._paper_admission,
                                 coordinator=self._coordinator,
                                 portfolio=self._paper_portfolio,
                             )
@@ -476,6 +483,7 @@ class TraderService:
                         control=self._control,
                         risk_history=self.recovered_account.history if self.recovered_account else None,
                         admission_counter=self.admission_counter,
+                        admission_state=self._paper_admission,
                         coordinator=self._coordinator,
                         portfolio=self._paper_portfolio,
                     )
@@ -513,8 +521,10 @@ class TraderService:
         not reapply broker-reflected fills and never calls strategy code.
         """
         prior = self.recovered_account
+        prior_book = self._paper_admission.book if self._paper_admission else None
         self.recovered_account = None
         self._paper_portfolio = None
+        self._paper_admission = None
         try:
             recovered = recover_paper_account(
                 event_store=self._event_store, broker=self._broker, settings=self._paper_recovery_settings,
@@ -522,17 +532,47 @@ class TraderService:
                 asset_class=self._config.market_data_asset_class, timeframe=self._config.strategy_timeframe,
                 requirements=self._risk_manager.history_requirements(), as_of=datetime.now(timezone.utc),
                 max_price_age_seconds=self._config.market_data_max_age_seconds, mode=mode,
-                state_version=prior.reservations.version + 1 if prior else 1,
+                state_version=(prior_book.version + 1 if prior_book else
+                               prior.reservations.version + 1 if prior else 1),
             )
             self.recovered_account = recovered
             self._paper_portfolio = Portfolio(positions=dict(recovered.reservations.portfolio.positions),
                                               cash_balance=recovered.reservations.portfolio.cash_balance)
+            self._paper_admission = AccountAdmissionState(
+                book=recovered.reservations, counter=self.admission_counter,
+                authority="reserved_account", paper_execution=True,
+                mark_times={symbol: recovered.reservations.marked_at
+                            for symbol in recovered.reservations.prices},
+            )
             self._last_order_reconciliation_at = time.monotonic()
             return recovered.reconciled_orders
         except Exception as exc:
             self._recovery_failure = str(exc)
             self._stop = True
             raise
+
+    def apply_paper_execution_update(
+        self, *, order: Mapping[str, object], response: Mapping[str, object],
+    ) -> bool:
+        """Apply a confirmed broker update between cycles to the recovered owner.
+
+        A broker adapter may deliver duplicate or delayed updates here. This
+        boundary never queries broker balances and never submits another order.
+        """
+        if self.recovered_account is None or self._paper_admission is None or self._paper_portfolio is None:
+            raise ValueError("Paper execution requires completed startup recovery")
+        with self._paper_admission.lock:
+            try:
+                return apply_confirmed_paper_execution(
+                    owner=self._paper_admission, portfolio=self._paper_portfolio,
+                    history=self.recovered_account.history, event_store=self._event_store,
+                    strategy_id=resolve_strategy_id(self._strategy, self._config.strategy_id),
+                    order=order, response=response,
+                )
+            except PaperReconciliationRequired as exc:
+                self._recovery_failure = str(exc)
+                self._stop = True
+                raise
 
     def _maybe_reconcile_orders(self, *, run_id: str, force: bool = False) -> None:
         """Periodically reconcile local open orders with the broker when supported."""
@@ -659,6 +699,7 @@ def _safe_run_cycle(
     control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
     admission_counter: SessionAdmissionCounter | None = None,
+    admission_state: AccountAdmissionState | None = None,
     coordinator: CycleCoordinator | None = None,
     portfolio: Portfolio | None = None,
 ) -> None:
@@ -688,15 +729,19 @@ def _safe_run_cycle(
             control=control,
             risk_history=risk_history,
             admission_counter=admission_counter,
+            admission_state=admission_state,
             coordinator=coordinator,
             portfolio=portfolio,
         )
-    except Exception:
+    except Exception as exc:
         operational_event(
             'trader.runtime.service.trading_cycle_failed',
             'Trading cycle failed',
             level='ERROR',
+            fields={'reason': str(exc)},
         )
+        if admission_state is not None and admission_state.paper_reconciliation_required:
+            raise PaperReconciliationRequired(admission_state.paper_reconciliation_required) from exc
 
 
 def _safe_run_cycle_for_notify(
@@ -712,6 +757,7 @@ def _safe_run_cycle_for_notify(
     control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
     admission_counter: SessionAdmissionCounter | None = None,
+    admission_state: AccountAdmissionState | None = None,
     coordinator: CycleCoordinator | None = None,
     portfolio: Portfolio | None = None,
 ) -> None:
@@ -745,14 +791,17 @@ def _safe_run_cycle_for_notify(
             control=control,
             risk_history=risk_history,
             admission_counter=admission_counter,
+            admission_state=admission_state,
             coordinator=coordinator,
         )
-    except Exception:
+    except Exception as exc:
         operational_event(
             'trader.runtime.service.trading_cycle_failed_for_market_data_notify',
             'Trading cycle failed for market data notify',
             level='ERROR',
         )
+        if admission_state is not None and admission_state.paper_reconciliation_required:
+            raise PaperReconciliationRequired(admission_state.paper_reconciliation_required) from exc
 
 
 def _log_portfolio_state(portfolio: Portfolio) -> None:

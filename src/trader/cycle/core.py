@@ -20,7 +20,7 @@ from ..control import ControlState
 from ..config import Config
 from ..event_store import EventStore, build_event_store
 from ..market_data import MarketDataSource, RecentBarReader
-from ..portfolio import Portfolio
+from ..portfolio import Portfolio, PortfolioState
 from ..strategies import Strategy
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState, SessionAdmissionCounter
@@ -186,6 +186,10 @@ def _execute_cycle_workflow(
             run_session_outcome=_build_cycle_run_session_outcome("halted", authority.reason),
         )
 
+    if admission_state is not None and admission_state.paper_execution:
+        if portfolio is None or PortfolioState(dict(portfolio.positions), portfolio.cash_balance) != (
+                admission_state.book.portfolio):
+            raise ValueError("Paper portfolio and account owner differ; reconcile before admission")
     loaded_portfolio = _load_cycle_portfolio(
         broker=broker,
         event_store=event_store,
@@ -195,6 +199,7 @@ def _execute_cycle_workflow(
         config=config,
         execution_plan=execution_plan,
         portfolio=portfolio,
+        paper_account_owned=bool(admission_state and admission_state.paper_execution),
     )
 
     if admission_state is None:
@@ -378,6 +383,9 @@ def run_cycle(
             raise ValueError("Cycle and control authority scopes differ")
         if run_type != "backtest" and execution_plan.broker_kind == "alpaca" and risk_history is None:
             raise ValueError("External paper cycle requires recovered account-scoped RiskHistory; start through TraderService recovery")
+        if run_type != "backtest" and execution_plan.broker_kind == "alpaca" and (
+                admission_state is None or not admission_state.paper_execution):
+            raise ValueError("External paper cycle requires a recovered execution account owner; start through TraderService recovery")
         risk_history = risk_history or RiskHistory(
             account_id=run_id, run_id=run_id, inception=decision_ts,
             requirements=risk_manager.history_requirements(),

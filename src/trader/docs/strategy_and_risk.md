@@ -467,7 +467,9 @@ it is not a broker replay/deduplication service. Failed synchronous transactions
 immutable account/session value; `admit`, `apply` and `revalue` return new state. It performs no SQL, broker calls,
 callbacks, logging or implicit clock reads. The coordinator must serialize ownership and publish the returned state
 only after its corresponding evidence has been admitted. Keeping the previous value supplies rollback without a
-second mutable account ledger. `cycle.admission.AccountAdmissionState` now owns it throughout `BacktestRunner` replay and supplies it to `run_cycle`; paper ownership/reconciliation remains separately qualified.
+second mutable account ledger. `cycle.admission.AccountAdmissionState` owns it throughout `BacktestRunner` replay and
+recovered Alpaca service execution. Confirmed paper observations advance the working book under the owner lock;
+periodic recovery supplies a replacement baseline. Paper durability and refresh policy remain separately qualified.
 
 `ReservationOrder` carries the stable host ordinal, order identity, symbol/side, original requested quantity, final
 approved quantity (or `None` for rejection), conservative price bound including slippage, and total fee budget.

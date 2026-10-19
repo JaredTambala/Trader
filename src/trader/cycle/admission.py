@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from threading import RLock
 from typing import Mapping
 
 from trader.portfolio import Portfolio, PortfolioState
@@ -40,6 +41,11 @@ class AccountAdmissionState:
     fee_minimum: float = 0
     complete_basket: bool = False
     mark_times: dict[str, datetime] = field(default_factory=dict)
+    paper_execution: bool = False
+    paper_execution_ids: dict[str, tuple[object, ...]] = field(default_factory=dict)
+    paper_broker_order_ids: dict[str, str] = field(default_factory=dict)
+    paper_reconciliation_required: str | None = None
+    lock: RLock = field(default_factory=RLock, repr=False)
 
     @property
     def admitted_count(self) -> int:
@@ -175,6 +181,10 @@ class AccountAdmissionState:
             None,
         )
         if row is None:
+            if event_type == "order_events" and payload.get("status") in {"validated", "rejected"}:
+                return  # Unapproved proposal evidence is not a broker obligation.
+            if self.paper_execution:
+                raise ValueError(f"Unknown paper order {key}; reconcile the account")
             return  # Created/rejected proposals have no commitment.
         prior = row.update
         qty = prior.filled_qty if prior else 0
@@ -186,6 +196,8 @@ class AccountAdmissionState:
             if status in {"created", "validated", "filled", "partially_filled"}:
                 return
             if status not in {"submitted", "accepted", "rejected", "canceled", "cancelled", "expired", "error"}:
+                if self.paper_execution:
+                    raise ValueError(f"Unknown paper status {status}; reconcile the account")
                 return
             event_id = str(payload["order_event_id"])
         elif event_type == "fill_events":

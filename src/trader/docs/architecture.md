@@ -671,8 +671,11 @@ existing `risk.history.RiskHistory` and `portfolio.reservations.ReservationBook`
 rules. `TraderService` publishes the recovered history/current portfolio before cycle dispatch and invalidates both
 when reconciliation fails. The broker adapter owns actual account identity and complete bounded remote listing;
 `runtime.operator_control` accepts the service-owned recovery callback for human reconciliation. Atomic local
-publication does not imply atomic provider snapshots or external fills. Full paper reservation lifecycle integration
-remains a separate owner boundary.
+publication does not imply atomic provider snapshots or external fills. `cycle.paper_events` converts confirmed
+cumulative executions to unseen deltas; the service supplies one `AccountAdmissionState` to every cycle and delivered
+update. Its lock protects capture, admission and account publication. The working book advances beyond the immutable
+recovery baseline, without broad cycle-entry or per-fill balance polling. Unknown evidence or exhausted execution-ID
+budgets block for recovery. Periodic refresh policy, event subscription and durable pre-submit intent remain separate.
 
 
 ## Run-owned cycle coordination
