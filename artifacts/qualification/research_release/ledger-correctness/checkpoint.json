@@ -1,0 +1,28 @@
+{
+  "candidate": "3d94f71",
+  "baseline": "0da86ec",
+  "all_source_blobs_authenticated": true,
+  "history_and_release_oracle": {
+    "tests": "25",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "10.355"
+  },
+  "command": "TRADER_RISK_HISTORY_EVIDENCE=artifacts/qualification/research_release/ledger-correctness/history-scaling.json uv run --no-sync pytest tests/trader/backtest/test_risk_history_postgres.py tests/cross_package/qualification/test_research_release_evidence.py -q --tb=short --junitxml=/tmp/trd551-ledger-oracle.xml",
+  "history_budget_pass": true,
+  "functional_evidence": "../../ledger_batching/verification.json",
+  "full_campaign": "../retained-ledger/manifest.json",
+  "status": "development_evidence_complete_full_campaign_deferred",
+  "first_full_pair": {
+    "baseline_seconds": 1112.4246525159688,
+    "candidate_seconds": 744.8819365929812,
+    "elapsed_improvement": 0.33039785219764495,
+    "baseline_wait_seconds": 380.9661488958518,
+    "candidate_wait_seconds": 74.00898861518363,
+    "wait_improvement": 0.8057334258445725,
+    "exact_parity": true,
+    "limits": "One pair only; five-pair and representative-workload verdict pending."
+  },
+  "current_delivery": "../development-evidence.json"
+}

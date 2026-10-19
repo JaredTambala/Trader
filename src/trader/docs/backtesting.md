@@ -736,7 +736,7 @@ cadence or managed Python transport. See [coordinator ownership](execution.md#co
 and [bounded qualification](testing.md#cycle-coordinator-qualification).
 
 
-The [integrated research release qualification](testing.md#integrated-research-release-qualification) compares full completion against the original synchronous runtime. It checks financial results exactly while authenticating new account-policy, risk-identity and durability evidence separately. A buffered speed claim includes final drain and fresh-process readback; enqueue speed alone is insufficient. The release-scale verdict remains pending until that frozen matrix completes.
+The [integrated research release qualification](testing.md#integrated-research-release-qualification) compares full completion against the original synchronous runtime. It checks financial results exactly while authenticating new account-policy, risk-identity and durability evidence separately. A buffered speed claim includes final drain and fresh-process readback; enqueue speed alone is insufficient. Current development evidence shows about 30% lower full runtime for 100,000 order-heavy decisions and 40% for admitted Python, with exact compared economics. See [indicative integrated results](testing.md#indicative-integrated-development-evidence). Full release qualification is deferred.
 
 Before each decision, refreshed cash/holdings and marks use the validated account-refresh transition.
 Completed reservations are retained unchanged for lifecycle evidence and duplicate handling without being

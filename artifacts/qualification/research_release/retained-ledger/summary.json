@@ -1,0 +1,51 @@
+{
+  "orders": {
+    "status": "pass",
+    "checks": {
+      "exact_economics_and_authenticated_metadata": true,
+      "full_drain_speed": true,
+      "paired_spread": true,
+      "zero_risk_history_sql": true,
+      "bounded_writer": true,
+      "complete_drain": true,
+      "bounded_rss": true,
+      "producer_db_wait_reduction": true
+    },
+    "baseline_median_seconds": 1089.835666998988,
+    "candidate_median_seconds": 758.4441061000107,
+    "full_improvement": 0.30407479855335384,
+    "producer_wait_improvement": 0.8054919965998152,
+    "paired_ratios": [
+      0.669602147802355,
+      0.6699851153962938,
+      0.704160669751024,
+      0.7011904894496277,
+      0.6983463037356165
+    ],
+    "paired_spread": 0.03455852194866893
+  },
+  "managed": {
+    "status": "pass",
+    "checks": {
+      "exact_economics_and_authenticated_metadata": true,
+      "full_drain_speed": true,
+      "paired_spread": true,
+      "zero_risk_history_sql": true,
+      "bounded_writer": true,
+      "complete_drain": true,
+      "bounded_rss": true
+    },
+    "baseline_median_seconds": 67.3926762950141,
+    "candidate_median_seconds": 40.13168264098931,
+    "full_improvement": 0.40450973537077994,
+    "producer_wait_improvement": 0.999956702835846,
+    "paired_ratios": [
+      0.5668863733318622,
+      0.6215707465553701,
+      0.6495439215736638,
+      0.5978292051242808,
+      0.6575707083970452
+    ],
+    "paired_spread": 0.09068433506518303
+  }
+}

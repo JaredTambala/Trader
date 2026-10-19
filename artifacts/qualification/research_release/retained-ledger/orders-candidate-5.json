@@ -1,0 +1,256 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 100000,
+  "economics_sha256": "4c079a6b5c614c5751c7a6908b0b097eebbfb7f3a60a4d6ce348227ec87aed27",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "341520d8994bef965036238bf21959fbd7523f8ecf60fb78556703cb9af66ba1"
+    },
+    "run_events": {
+      "count": 100000,
+      "sha256": "c4d93e16775098c8799f042c3f7079d230340552826808875b1a37b16883c178"
+    },
+    "signal_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "indicator_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_events": {
+      "count": 40000,
+      "sha256": "458426eda70eae7108c14132160123544ba0164d14bb5cc07ce644e7e284f856"
+    },
+    "fill_events": {
+      "count": 10000,
+      "sha256": "314dd3900a0452bb9899abf6f4cf20756d40da0bb6d3b12913e7714c73c20487"
+    },
+    "position_snapshots": {
+      "count": 20001,
+      "sha256": "2b50445a828a1e56e0268d26e06a294d330d57296ccf5e0a8c22c765f69e7e39"
+    },
+    "portfolio_snapshots": {
+      "count": 20001,
+      "sha256": "1eda3d52391670d051fedb8f03012b3b8a255714e6fe9cf5a6744e8b2b7d4392"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+    },
+    "risk_decisions": {
+      "count": 10000,
+      "sha256": "a318cee7a1cc8124a943629e9d0f739592cdd2179028dabe381414e51b66ab67"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": null,
+    "admissions": []
+  },
+  "semantic": {
+    "tables": {
+      "runs": {
+        "count": 1,
+        "sha256": "c6c5e8336ad8e1ed7e08898d44ba5eb9b5176e987cfea57ccfa67fedd0588442"
+      },
+      "run_events": {
+        "count": 100000,
+        "sha256": "c4d93e16775098c8799f042c3f7079d230340552826808875b1a37b16883c178"
+      },
+      "signal_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "indicator_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "order_events": {
+        "count": 40000,
+        "sha256": "b5885f37492f51709b61332ddef50145c99e70ecfd7028a6859efecac05a51ea"
+      },
+      "fill_events": {
+        "count": 10000,
+        "sha256": "314dd3900a0452bb9899abf6f4cf20756d40da0bb6d3b12913e7714c73c20487"
+      },
+      "position_snapshots": {
+        "count": 20001,
+        "sha256": "2b50445a828a1e56e0268d26e06a294d330d57296ccf5e0a8c22c765f69e7e39"
+      },
+      "portfolio_snapshots": {
+        "count": 20001,
+        "sha256": "1eda3d52391670d051fedb8f03012b3b8a255714e6fe9cf5a6744e8b2b7d4392"
+      },
+      "risk_compositions": {
+        "count": 1,
+        "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+      },
+      "risk_decisions": {
+        "count": 10000,
+        "sha256": "77bd46487f24540c81b44ea848a8baccb2ae47a14511c69c257b6280d7b2bf50"
+      },
+      "rebalance_plans": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rebalance_executions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "account_action_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cash_accrual_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "borrow_charge_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "economics_sha256": "7c4af6c44d0b3ec731340fdb78430519f3a2edf476c13765f2f1caca0818963d",
+    "provenance": {
+      "intent_sha256": null,
+      "admissions": []
+    },
+    "completion_verified": {
+      "run_id": "hot_path_run",
+      "mode": "ordered",
+      "stream_id": "5fd1403ce198493b9bb5aca441485e2f",
+      "after_sequence": 0,
+      "required_sequence": 340002
+    },
+    "admission_count": 10000,
+    "admission_sha256": "61ce5a4fe3d6992a509288b8eddf377746995d41670ad466b1f507d5b88ad23c",
+    "original_manager": {
+      "manager_id": "noop",
+      "parameters": {},
+      "manager_type": "trader_standard.risk.NoOpRiskManager",
+      "catalogue_version": "standard-1"
+    },
+    "scope_fingerprint_verified": "sha256:a6d7a21b7582607528e4fc7711fc9bcecbfe009645fc71a070ebf2b5376b3ded"
+  },
+  "revision": "3d94f71",
+  "workload": "orders",
+  "input_digest": "equity-snapshot-v1:dcf2a26bfef66e20641d9831b4743efc9da20c36555be7d8866dd58b44e43858",
+  "imported_source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/backtest/core.py",
+  "schema": "hot_path_e071599a3a144540867c0006e6321005",
+  "full_seconds": 761.0827097279835,
+  "execution_seconds": 745.674469257996,
+  "setup_seconds": 1.5926320780417882,
+  "readback_seconds": 15.408240469987504,
+  "post_result_drain_seconds": 0.39221904799342155,
+  "cycle_p50_seconds": 0.0006550689868163317,
+  "cycle_p95_seconds": 0.05357769603142515,
+  "inclusive_phase_seconds": {
+    "risk_evaluation_and_trace": 2.1829730176832527
+  },
+  "phase_calls": {
+    "risk_evaluation_and_trace": 10000
+  },
+  "cpu_seconds": 734.053043993,
+  "max_rss_kib": 546332,
+  "children_max_rss_kib": 546332,
+  "producer_db_wait_seconds": 71.896123690065,
+  "cycle_sql_counts": {},
+  "writer_limits": {
+    "max_pending_groups": 128,
+    "max_bytes": 67108864,
+    "max_group_bytes": 33554432,
+    "max_batch_bytes": 33554432
+  },
+  "result_json_bytes": 17773051,
+  "writer_health": {
+    "stream_id": "5fd1403ce198493b9bb5aca441485e2f",
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 340004,
+    "committed_sequence": 340004,
+    "writer_state": "ready",
+    "reason": null,
+    "admission_wait_seconds": 71.896123690065,
+    "barrier_wait_seconds": 0.4689356910530478,
+    "peak_accounted_bytes": 33648575,
+    "peak_accounted_groups": 128
+  },
+  "sampled_writer_peaks": {
+    "pending_groups": 128,
+    "pending_bytes": 94672,
+    "oldest_age_seconds": 0.7728625809540972
+  },
+  "sql_connections": [
+    {
+      "producer": true,
+      "counts": {
+        "write": 4,
+        "read": 3,
+        "rows_fetched": 50000
+      },
+      "seconds": {
+        "write": 0.0008441110257990658,
+        "read": 0.06358281895518303,
+        "fetch": 0.026014267990831286
+      }
+    },
+    {
+      "producer": false,
+      "counts": {
+        "write": 431892,
+        "read": 10629
+      },
+      "seconds": {
+        "write": 597.7442086869269,
+        "read": 91.90845989983063
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "producer_journal_order_sha256": "f414dff4c00e06d029f4a3f1d27da1223c3c766703b04fb6161b9d6058ec3fa6",
+  "classification": "Synthetic engineering release workload; not scientific E1 acceptance",
+  "cold_process_wall_seconds": 766.3954654670088,
+  "cold_process_overhead_seconds": 3.7201236609835178
+}

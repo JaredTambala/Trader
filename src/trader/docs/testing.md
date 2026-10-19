@@ -1099,3 +1099,42 @@ actual protocol traces. `test_ledger_batch_evidence.py` verifies prepared-statem
 Exact verification commands and results are retained in
 `artifacts/qualification/ledger_batching/verification.json`. No notebook, packaging or public
 usage change is involved; the existing Python author/validate/run/inspect/reopen journey is rechecked.
+
+
+## Indicative integrated development evidence
+
+The PO revised this tranche to indicative development evidence, not release qualification. The earlier
+release protocol remains reproducible and its historical thresholds are unchanged; finishing every
+cohort is deferred. The campaign was stopped during the fourth universe pair. Incomplete samples
+are excluded from performance claims and no whole-matrix pass is asserted.
+
+Measured source `3d94f71` is compared with original `0da86ec` using real PostgreSQL, alternating
+baseline/candidate processes and excluded warmups. Full time includes execution, publication, drain
+and fresh-process readback, not merely queue admission. Completed cohorts each contain five pairs:
+
+| Workload | Baseline median | Candidate median | Indicative improvement |
+| --- | --- | --- | --- |
+| 100,000 order-heavy decisions / 10,000 fills | 1,089.84 s | 758.44 s | 30.4% |
+| 10,000 admitted custom-Python decisions | 67.39 s | 40.13 s | 40.5% |
+
+Every completed cohort passes exact economic and authenticated metadata comparison, bounded writer/RSS
+and complete-drain checks. Order-heavy producer write wait falls about 80.5%; cycle risk-history SQL
+is zero. These are local synthetic workload observations, not a promise for every strategy. Universe
+has three complete pairs but no final cohort verdict; maintained-signal and phase cohorts were not
+run in this campaign. All eight independent E1–E8 economic known answers match the original baseline,
+and the real public Python journey is separately tested in human/JSON and synchronous/buffered modes.
+
+The buffered profile is opt-in: 128 pending groups, batches of 32, 32 MiB atomic group/batch limits
+and 64 MiB total accounted bytes. The 100,000-point result requires the enlarged atomic limit; the
+8 MiB default is insufficient for that publication. Existing useful logs and durability remain intact.
+The measured gains cover the accumulated refactor versus the original runtime; they are not the
+incremental ledger-only improvement documented above. No scientific strategy or robustness acceptance
+is implied, and no full paper release is claimed.
+
+Retained compact reports and the frozen manifest are in
+`artifacts/qualification/research_release/retained-ledger/`. The final
+`artifacts/qualification/research_release/development-evidence.json` records exact verification
+commands/results, the PO scope revision, raw evidence inventory and intentional exclusions.
+The harness remains available as `tests/cross_package/qualification/research_release_suite.py`;
+resuming full release qualification requires a fresh exclusive campaign, not relabelling these partial
+reports as a complete matrix. Public APIs and tutorial steps are unchanged.

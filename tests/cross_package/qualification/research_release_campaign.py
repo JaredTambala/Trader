@@ -37,7 +37,7 @@ from trader_logging import LogConfig, RuntimeLogger
 
 
 BASELINE = '0da86ec'
-CANDIDATE = '72a12ac'
+CANDIDATE = '3d94f71'
 
 
 class ObservedConnection(TimedConnection):

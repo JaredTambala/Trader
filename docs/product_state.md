@@ -1515,3 +1515,20 @@ Five direct-writer pairs on the measured release group-size mix show 24.90% less
 stress cohort improves 10.66%, below its 20% target; both results are retained in the
 [qualification guide](../src/trader/docs/testing.md#ledger-insert-consolidation). Full research
 release qualification remains outstanding; these are component measurements, not a new whole-run claim.
+
+
+### Current integrated development evidence
+
+The ledger-consolidated `3d94f71` source now has indicative whole-run measurements against original
+`0da86ec`: 100,000 order-heavy decisions/10,000 fills take about **30% less time** (1,090 to 758 seconds),
+and 10,000 admitted-Python decisions about **40% less time** (67 to 40 seconds). Both completed five
+paired runs with exact economic comparison, durable drain and fresh-process readback. Independent
+E1–E8 known answers also match; actual Python author/validate/run/inspect/reopen checks pass.
+This supports faster research iteration without changing the tested financial results.
+
+At the PO’s direction, remaining exhaustive performance repetitions were stopped: this is development
+evidence, not a release. Universe measurements are partial; this campaign did not run the maintained-signal
+or phase cohorts. Earlier pending release gates above are historical requirements, now deferred rather
+than satisfied. The [current evidence and limits](../src/trader/docs/testing.md#indicative-integrated-development-evidence)
+record the bounded buffered configuration, exact checks and retained reports. Scientific E1–E8 studies,
+conditional compute work and remaining paper lifecycle qualification remain separate.

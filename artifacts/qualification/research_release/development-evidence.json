@@ -1,0 +1,112 @@
+{
+  "status": "development_evidence_complete",
+  "release_qualified": false,
+  "scope_revision": "PO requested indicative metrics, not comprehensive release qualification. Remaining benchmark repetitions stopped.",
+  "candidate": "3d94f71",
+  "baseline": "0da86ec",
+  "performance": {
+    "orders": {
+      "status": "pass",
+      "checks": {
+        "exact_economics_and_authenticated_metadata": true,
+        "full_drain_speed": true,
+        "paired_spread": true,
+        "zero_risk_history_sql": true,
+        "bounded_writer": true,
+        "complete_drain": true,
+        "bounded_rss": true,
+        "producer_db_wait_reduction": true
+      },
+      "baseline_median_seconds": 1089.835666998988,
+      "candidate_median_seconds": 758.4441061000107,
+      "full_improvement": 0.30407479855335384,
+      "producer_wait_improvement": 0.8054919965998152,
+      "paired_ratios": [
+        0.669602147802355,
+        0.6699851153962938,
+        0.704160669751024,
+        0.7011904894496277,
+        0.6983463037356165
+      ],
+      "paired_spread": 0.03455852194866893
+    },
+    "managed": {
+      "status": "pass",
+      "checks": {
+        "exact_economics_and_authenticated_metadata": true,
+        "full_drain_speed": true,
+        "paired_spread": true,
+        "zero_risk_history_sql": true,
+        "bounded_writer": true,
+        "complete_drain": true,
+        "bounded_rss": true
+      },
+      "baseline_median_seconds": 67.3926762950141,
+      "candidate_median_seconds": 40.13168264098931,
+      "full_improvement": 0.40450973537077994,
+      "producer_wait_improvement": 0.999956702835846,
+      "paired_ratios": [
+        0.5668863733318622,
+        0.6215707465553701,
+        0.6495439215736638,
+        0.5978292051242808,
+        0.6575707083970452
+      ],
+      "paired_spread": 0.09068433506518303
+    }
+  },
+  "checks": {
+    "focused_completion_policy": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "28",
+      "time": "48.525",
+      "timestamp": "2026-10-19T20:33:37.642694+01:00",
+      "hostname": "DESKTOP-VLBSIT8"
+    },
+    "documentation": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "45",
+      "time": "16.846",
+      "timestamp": "2026-10-19T20:34:24.563137+01:00",
+      "hostname": "DESKTOP-VLBSIT8"
+    },
+    "history_and_oracles": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "25",
+      "time": "10.355",
+      "timestamp": "2026-10-19T17:39:27.475691+01:00",
+      "hostname": "DESKTOP-VLBSIT8"
+    }
+  },
+  "commands": {
+    "focused_completion_policy": "source /tmp/trader-admission.env\nuv run --no-sync pytest tests/cross_package/workflows/test_account_policy_journey_postgres.py tests/trader/backtest/test_completion_postgres.py tests/trader/backtest/test_async_replay_postgres.py tests/trader/event_store/test_console_completion_postgres.py -q --tb=short --junitxml=/tmp/trd551-focused-final.xml",
+    "documentation": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q --junitxml=/tmp/trd551-docs-final.xml",
+    "history_and_oracles": "TRADER_RISK_HISTORY_EVIDENCE=artifacts/qualification/research_release/ledger-correctness/history-scaling.json uv run --no-sync pytest tests/trader/backtest/test_risk_history_postgres.py tests/cross_package/qualification/test_research_release_evidence.py -q --tb=short --junitxml=/tmp/trd551-ledger-oracle.xml",
+    "lint": "uv run --no-sync ruff check tests/cross_package/qualification/research_release_campaign.py",
+    "whitespace": "git diff --check",
+    "campaign": "source /tmp/trader-admission.env\nuv run --no-sync python tests/cross_package/qualification/research_release_suite.py --baseline-root /tmp/trader-release-baseline-0da86ec --candidate-root \"$PWD\" --output artifacts/qualification/research_release/retained-ledger"
+  },
+  "prior_current_source_verification": "../ledger_batching/verification.json",
+  "economic_known_answers": "../ledger_batching/equity-parity.json",
+  "history_scaling": "ledger-correctness/history-scaling.json",
+  "frozen_sources": "retained-ledger/manifest.json",
+  "interruption": "retained-ledger/interruption.json",
+  "raw_inventory": "retained-ledger/raw-inventory.json",
+  "limitations": [
+    "Full campaign intentionally interrupted; universe partial, signals/phase not run. No exhaustive release verdict.",
+    "Local synthetic workload metrics are indicative, not a promise for all strategies.",
+    "Buffered opt-in profile: 128 groups, 32-group batches, 32 MiB atomic/batch and 64 MiB total limits.",
+    "Current-source broad suite: 2544 passed, 7 expected skips, 1 missing documentation anchor repaired and final 45 docs checks passed. Broad suite not repeated for this doc-only repair.",
+    "No notebook or packaging changes, so those checks not applicable. External broker/model release qualification and scientific E1\u2013E8 acceptance are outside scope."
+  ],
+  "lint_and_whitespace": "passed"
+}
