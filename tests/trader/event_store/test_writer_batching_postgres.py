@@ -153,3 +153,59 @@ def test_write_pipeline_scope_restores_direct_writes_after_failure(action_store)
     for write in groups("after", 1)[0].writes:
         store.record_event(write.event_type, write.thaw())
     assert store.connection().execute("SELECT count(*) FROM order_events").fetchone() == (1,)
+
+
+@pytest.mark.parametrize('count', [1, 3, 32])
+def test_ledger_batch_keeps_every_identity_with_one_insert(action_store, count):
+    """Sparse and full batches retain individual digests using one ledger INSERT statement."""
+    from tempfile import TemporaryFile
+
+    reader, dsn = action_store
+    store = PostgresEventStore(dsn=dsn)
+    sink = PostgresGroupSink(lambda: store, 'ledger', 'owner')
+    batch = groups('ledger', count)
+    try:
+        with TemporaryFile(mode='w+b') as trace:
+            store.connection().pgconn.trace(trace.fileno())
+            sink.commit(batch)
+            store.connection().pgconn.untrace()
+            trace.seek(0)
+            statements = trace.read().decode()
+        assert statements.count('INSERT INTO evidence_groups') == 1
+        assert reader.connection().execute(
+            'SELECT sequence, digest, event_count FROM evidence_groups ORDER BY sequence'
+        ).fetchall() == [(g.sequence, g.digest, len(g.writes)) for g in batch]
+    finally:
+        sink.close()
+
+
+def test_mixed_committed_and_pending_retries_preserve_exact_prefix(action_store):
+    """A mixed retry batch deduplicates old and new groups without replaying domain writes."""
+    reader, dsn = action_store
+    sink = PostgresGroupSink(lambda: PostgresEventStore(dsn=dsn), 'mixed-retry', 'owner')
+    batch = groups('mixed-retry', 4)
+    try:
+        sink.commit(batch[:2])
+        sink.commit((batch[0], batch[2], batch[1], batch[2], batch[3]))
+        for table in (*TABLES, 'evidence_groups'):
+            assert reader.connection().execute(sql.SQL('SELECT count(*) FROM {}').format(sql.Identifier(table))).fetchone() == (4,)
+        assert reader.connection().execute('SELECT committed_sequence FROM evidence_streams').fetchone() == (4,)
+    finally:
+        sink.close()
+
+
+def test_conflicting_pending_duplicate_rolls_back_new_batch(action_store):
+    """A changed same-batch digest rejects all new domain writes before ledger publication."""
+    reader, dsn = action_store
+    sink = PostgresGroupSink(lambda: PostgresEventStore(dsn=dsn), 'conflict', 'owner')
+    batch = groups('conflict', 2)
+    conflict = EvidenceGroup('conflict', 2, batch[1].writes[:-1])
+    try:
+        sink.commit(batch[:1])
+        with pytest.raises(ValueError, match='conflict'):
+            sink.commit((batch[1], conflict))
+        for table in (*TABLES, 'evidence_groups'):
+            assert reader.connection().execute(sql.SQL('SELECT count(*) FROM {}').format(sql.Identifier(table))).fetchone() == (1,)
+        assert reader.connection().execute('SELECT committed_sequence FROM evidence_streams').fetchone() == (1,)
+    finally:
+        sink.close()

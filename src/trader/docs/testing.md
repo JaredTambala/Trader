@@ -1059,8 +1059,43 @@ five-pair median or a completed release verdict. The raw reports, frozen manifes
 inventory are under `artifacts/qualification/research_release/retained-corrected/`; `checkpoint.json`
 records the comparison. Existing phase, resource and economic gates remain unchanged.
 
-The PostgreSQL sink still emits one ledger INSERT for every new group: 340,004 groups contributed to
-761,267 worker write statements. The next bounded optimisation is batching those ledger inserts inside
-the existing transaction, without regrouping financial events, removing diagnostics, increasing queue
-bounds or changing durability. Its benefit requires measurement; TRD-556 tracks implementation and
+At that checkpoint the PostgreSQL sink emitted one ledger INSERT for every new group: 340,004 groups
+contributed to 761,267 worker write statements. The subsequent ledger consolidation is documented below.
+It does not regroup financial events, remove diagnostics, increase queue bounds or change durability.
 TRD-551 retains the complete five-pair release gate.
+
+## Ledger insert consolidation
+
+The sink inserts each batch's new ledger identities with one bounded SQL statement, while domain
+writes retain their original ordering and each group retains its digest/event count. Same-batch
+retries validate against the pending map; committed retries validate against durable rows. Actual
+PostgreSQL tests cover mixed old/new retries, conflicting pending duplicates, foreign ownership,
+sequence gaps, whole-batch rollback, lost acknowledgment, killed writers and withheld receipts.
+No writer limits, durability settings, useful log events or research-facing APIs change.
+
+Direct measurements compare `aac041b` with the ledger-consolidated source. The initial existing
+256-group/four-events-per-group stress cohort gave **10.66%** lower median drain (0.167121 to
+0.149312 seconds), below the 20% target. Its initial SQL counter mistakenly counted Parse messages;
+prepared-statement reuse requires counting Execute messages through their Bind/Parse identities.
+Original results remain in `artifacts/qualification/ledger_batching/initial/`; the corrected trace
+interpretation is retained separately. Neither timings nor the failed drain gate are overwritten.
+
+A read-only query of the retained full release run found group sizes `{1: 310003, 2: 10001,
+3: 10000, 4: 10000}`. Before the second campaign, the direct workload was frozen at 1,700 groups,
+with a repeated 31:1:1:1 mix of one/two/three/four domain writes and batches of 32. This is a
+representative **group-size** workload, not a replay of the actual strategy or its event-family mix.
+Five alternating pairs after excluded warmups reduced median direct drain from **0.550958 to
+0.413782 seconds (24.90%)**. Real protocol execution counts fell from **32 to 1 ledger INSERT
+per full batch (96.875%)**. Every domain-row and per-group ledger digest matches exactly.
+Sparse final batches retain all rows. Evidence is in `ledger_batching/release-mix-verified/`.
+The 20% direct-drain target passes for this release-size mix; it does not pass for the four-event
+stress case. Whole-run 25% elapsed and 80% producer-wait targets remain separate release gates.
+
+Run `uv run --no-sync python tests/trader/event_store/ledger_batch_campaign.py --baseline-root
+/tmp/trader-ledger-baseline-aac041b --output /tmp/trader-ledger-measurement` with the guarded
+`PG_TEST_*` profile; the output directory must not exist. `ledger_batch_workload.py` authenticates
+the selected import tree, checks the guarded database and retains fresh durable rows/digests and
+actual protocol traces. `test_ledger_batch_evidence.py` verifies prepared-statement counting.
+Exact verification commands and results are retained in
+`artifacts/qualification/ledger_batching/verification.json`. No notebook, packaging or public
+usage change is involved; the existing Python author/validate/run/inspect/reopen journey is rechecked.

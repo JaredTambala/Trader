@@ -642,8 +642,10 @@ and [measured verification](testing.md#bounded-writer-lifecycle-verification).
 
 The ordered PostgreSQL sink now sends each batch's existing event, lifecycle, experiment-metadata and ledger
 statements through a Psycopg pipeline **inside** its explicit transaction. The stream row is locked before emitting
-its work. Statement order, group order, conflict behavior and original SQL writers are retained; events are not
-regrouped by table. Exact duplicate groups, including duplicates within the same batch, still resolve through their
+its work. Domain statement order, group order, conflict behavior and original SQL writers are retained; domain
+events are not regrouped by table. New group ledger rows are inserted together after domain statements, using
+one bounded `unnest` INSERT per batch. Each sequence retains its own digest and event count. A local batch map
+validates duplicates of newly written groups; previously committed retries still validate their durable digest. Exact duplicate groups, including duplicates within the same batch, still resolve through their
 ledger digest. A failed statement rolls back the entire transaction, including earlier groups in that batch.
 `PostgresEventStore.pipeline_writes()` reuses one write cursor for event, lifecycle and experiment statements
 within that worker-owned scope, reducing allocation/garbage-collection pressure. It requires an explicit transaction,
@@ -704,10 +706,14 @@ carry no writer identity. These receipts are neither Python-state checkpoints no
 Final account/report publishers may use `supports_admitted_events` to admit a capable backend, but must still use
 `transaction()` when their public return promises commitment. See [results](results_and_metrics.md#completion-evidence-and-publication).
 
-The release-scale writer currently pipelines domain writes and one ledger INSERT per newly admitted group.
-Pipeline batching reduces network round trips but does not remove that per-group SQL work. The first
+Before ledger consolidation, the release-scale writer pipelined domain writes and one ledger INSERT per newly
+admitted group. The sink now consolidates only those ledger inserts within the same transaction. The first
 100,000-decision corrected release pair retains 340,004 individually identified groups and 96.18 seconds
 of producer admission waiting at the fixed 128-group bound. See the
 [full-scale checkpoint](testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure) for the
 measured scope and remaining optimisation. These observations do not change group atomicity, queue
 limits, durable receipts or supported public configuration.
+
+The ledger optimisation changes no public API, writer limit, log event, research tutorial step or completion
+contract. The [ledger batching qualification](testing.md#ledger-insert-consolidation) distinguishes direct-writer
+measurements from the separate full research release gate.

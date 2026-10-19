@@ -1,0 +1,7 @@
+{
+  "src/trader/event_store/evidence/postgres.py": "cc165232bf30f78f0ba27c3512196a6b3edaedf126382b87933bc12092432e8a",
+  "tests/trader/event_store/ledger_batch_campaign.py": "07b69c09175569cc638bd12e721c4e0bc80a6924706bf7c519ae324658508f84",
+  "tests/trader/event_store/ledger_batch_workload.py": "ce364e4a6b22e4720cda57ed011a7d4ebbad8ec8fae342b80a54b0bc0b52ce61",
+  "tests/trader/event_store/writer_batch_campaign.py": "96d19e60b4aa6e8a5090b1d8b79543857d1b9e8f5de8a8f82ef25f23cf91103d",
+  "uv.lock": "a1fface81afb703b9b9bcf3bbc4e55d1d4e1588572f82e9fc6dd1e914a85ec9b"
+}
