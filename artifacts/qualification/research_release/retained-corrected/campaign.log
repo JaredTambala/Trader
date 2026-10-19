@@ -1,0 +1,42 @@
+{"started": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-candidate-warmup.json", "utc": "2026-10-19T15:17:54.328938+00:00"}
+{"completed": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-candidate-warmup.json", "full_seconds": 3.5420146390097216}
+{"started": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-baseline-warmup.json", "utc": "2026-10-19T15:17:59.230327+00:00"}
+{"completed": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-baseline-warmup.json", "full_seconds": 6.159028613008559}
+{"started": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-candidate-1.json", "utc": "2026-10-19T15:18:06.862811+00:00"}
+{"completed": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-candidate-1.json", "full_seconds": 744.3766256250092}
+{"started": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-baseline-1.json", "utc": "2026-10-19T15:30:36.404942+00:00"}
+{"completed": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-baseline-1.json", "full_seconds": 1044.9683149509947}
+{"started": "/home/jared/.codex/worktrees/research-admission/Trader/artifacts/qualification/research_release/retained-corrected/orders-baseline-2.json", "utc": "2026-10-19T15:48:06.502639+00:00"}
+Traceback (most recent call last):
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 1266, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 2061, in _wait
+    (pid, sts) = self._try_wait(0)
+                 ^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 2019, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jared/.codex/worktrees/research-admission/Trader/tests/cross_package/qualification/research_release_suite.py", line 139, in <module>
+    main()
+  File "/home/jared/.codex/worktrees/research-admission/Trader/tests/cross_package/qualification/research_release_suite.py", line 128, in main
+    samples[key].append(run_sample(roots[key], revisions[key], output/f'{workload}-{key}-{index+1}.json', workload))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.codex/worktrees/research-admission/Trader/tests/cross_package/qualification/research_release_suite.py", line 85, in run_sample
+    completed = subprocess.run(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 552, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 1203, in communicate
+    self.wait()
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 1279, in wait
+    self._wait(timeout=sigint_timeout)
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 2055, in _wait
+    time.sleep(delay)
+KeyboardInterrupt

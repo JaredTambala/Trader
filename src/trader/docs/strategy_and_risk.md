@@ -525,6 +525,29 @@ corrected admissions are separate from unchanged-economic-result/performance cla
 repeatable funded trials; E4–E7 gain shared commitments and complete local basket admission; E8 gains versioned state
 that refuses stale strategy output. These transitions are exercised by the gathered replay path described next; scientific experiment and release qualification remain separate.
 
+`ReservationBook.refresh_account(portfolio, prices, as_of=..., marked_at=..., expected_version=...)`
+returns a detached account with one version advance and the same immutable commitments. It validates all
+changed account inputs and clock/version authority; callers cannot change policy, identities or lifecycle
+watermarks through it. Public construction/replacement still performs full validation.
+
+
+The host refresh example is executed by
+`tests/cross_package/documentation/test_package_documentation.py::test_doctest_examples_execute`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.portfolio import PortfolioState
+>>> from trader.portfolio.reservations import ReservationBook
+>>> now = datetime(2026, 1, 5, tzinfo=UTC)
+>>> book = ReservationBook("account", "run", PortfolioState({}, 1000), {"A": 100}, now, now)
+>>> refreshed = book.refresh_account(PortfolioState({}, 950), {"A": 101}, as_of=now, marked_at=now, expected_version=0)
+>>> (book.portfolio.cash_balance, refreshed.portfolio.cash_balance, refreshed.version)
+(1000, 950, 1)
+>>> refreshed.terminal is book.terminal
+True
+```
+
 
 ## Gathered strategy admission in actual replay
 

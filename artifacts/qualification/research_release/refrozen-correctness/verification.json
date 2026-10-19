@@ -1,0 +1,37 @@
+{
+  "trd555-all": {
+    "tests": "2551",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "7",
+    "time": "407.434"
+  },
+  "trd551-refrozen-oracle": {
+    "tests": "21",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "7.460"
+  },
+  "trd551-refrozen-docs": {
+    "tests": "45",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "14.946"
+  },
+  "candidate": "72a12ac",
+  "baseline": "0da86ec",
+  "workloads": "orders/managed/universe/signals: 1,000 decisions each, real PostgreSQL, exact baseline economic/readback parity; excluded from timing.",
+  "commands": {
+    "whole_repository": "uv run --no-sync pytest -m 'not postgres' -q --tb=short --junitxml=/tmp/trd555-all.xml",
+    "oracles": "uv run --no-sync pytest tests/cross_package/qualification/test_research_release_evidence.py tests/cross_package/qualification/test_research_release_postgres.py -q --tb=short",
+    "docs": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q",
+    "preflight": "For each orders, managed, universe, signals: PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/cross_package/qualification/research_release_campaign.py sample --workload WORKLOAD --count 1000 --output OUTPUT; assert_parity with retained original baseline diagnostic."
+  },
+  "limits": [
+    "Full five-pair release performance gate pending.",
+    "Seven expected optional controlled/model/large-observability skips; no notebook or packaging changes.",
+    "No external broker/model or scientific acceptance claim."
+  ]
+}

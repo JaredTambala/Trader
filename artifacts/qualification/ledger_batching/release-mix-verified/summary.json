@@ -1,0 +1,17 @@
+{
+  "medians_seconds": {
+    "baseline": 0.5509577820193954,
+    "candidate": 0.4137823089840822
+  },
+  "drain_improvement": 0.24897637806753803,
+  "ledger_inserts": {
+    "baseline": 32,
+    "candidate": 1
+  },
+  "ledger_statement_reduction": 0.96875,
+  "exact_rows_and_digests": true,
+  "gates": {
+    "drain": true,
+    "ledger_statements": true
+  }
+}

@@ -1,0 +1,285 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 1000,
+  "economics_sha256": "84c05dc974f21d1395eacf3a12d62fa5bbc15408aaeb93e33b83057baae93bca",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "acede9040cd53264dac50f7c90cad80e1c59d9295928df9a9a0a65b4e7881b57"
+    },
+    "run_events": {
+      "count": 1000,
+      "sha256": "0fd43604f893b7d46247a76a61eeb274a37b49d5a564d131987026d0e5feb73c"
+    },
+    "signal_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "indicator_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_events": {
+      "count": 5,
+      "sha256": "8a24ddaef80c9f2275dc901bd5587525501e3723df52be2d20a9ee5574000a8b"
+    },
+    "fill_events": {
+      "count": 1,
+      "sha256": "42bd802410a7c3eca80a11836bcd5b0e00a53f3ab9d420d10744d7ed78844af2"
+    },
+    "position_snapshots": {
+      "count": 3,
+      "sha256": "2421add6cda287e1ba0f154a3c1256480be66591e2476598bc32ba72959f5e88"
+    },
+    "portfolio_snapshots": {
+      "count": 3,
+      "sha256": "e452667551ebe15bd3753e5d4162d09b8931824a9a02e630abd2ba16bca09dd7"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "43caed8bf0cc3b4235d6b594c5b491d689545732248d2b6c4f1d79ac6da8f888"
+    },
+    "risk_decisions": {
+      "count": 1,
+      "sha256": "e5e4cba2d79d2e5d1c042635d09dea48d3249dddb2331890b4e5f699d8def14c"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": "cd185244591f5e6f3bd9540e4f335d72b9e13812bce55fd611b1fd2683370736",
+    "admissions": [
+      {
+        "implementation_id": "implementation_version_3b3f391fd78c4aca",
+        "validation_id": "implementation_validation_45e92f1c509116c1",
+        "bundle_id": "python_bundle_9edadd92e1ed58ab",
+        "environment_digest": "python_environment_012947183588dc88",
+        "trader_code_digest": "c0d8e047c84e738af3e7ca8c96b00d7f5cd1da2252af0583f6b7b7c6d4824f87"
+      },
+      {
+        "implementation_id": "implementation_version_281e4f45eb63571f",
+        "validation_id": "implementation_validation_c411e36f8d1372f4",
+        "bundle_id": "python_bundle_04e0c1950063d60c",
+        "environment_digest": "python_environment_012947183588dc88",
+        "trader_code_digest": "c0d8e047c84e738af3e7ca8c96b00d7f5cd1da2252af0583f6b7b7c6d4824f87"
+      }
+    ]
+  },
+  "semantic": {
+    "tables": {
+      "runs": {
+        "count": 1,
+        "sha256": "5ba1504e4c23fa2e7b8d42f486a0735c160ac610d6079fbdab41f37d1e2c742c"
+      },
+      "run_events": {
+        "count": 1000,
+        "sha256": "0fd43604f893b7d46247a76a61eeb274a37b49d5a564d131987026d0e5feb73c"
+      },
+      "signal_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "indicator_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "order_events": {
+        "count": 5,
+        "sha256": "f3b9925d306b859085578141ebdda9809556ec378cf516c2c656cad3f4a0a5b2"
+      },
+      "fill_events": {
+        "count": 1,
+        "sha256": "42bd802410a7c3eca80a11836bcd5b0e00a53f3ab9d420d10744d7ed78844af2"
+      },
+      "position_snapshots": {
+        "count": 3,
+        "sha256": "2421add6cda287e1ba0f154a3c1256480be66591e2476598bc32ba72959f5e88"
+      },
+      "portfolio_snapshots": {
+        "count": 3,
+        "sha256": "e452667551ebe15bd3753e5d4162d09b8931824a9a02e630abd2ba16bca09dd7"
+      },
+      "risk_compositions": {
+        "count": 1,
+        "sha256": "2f0d5dfc47093fb7b4a55a88b481d001c62bcbdf14e34e945f8e83fd369854b2"
+      },
+      "risk_decisions": {
+        "count": 1,
+        "sha256": "a157cbab6783c5883aa754a4c1417051c0658f27b46234a47b52a691fd89cfc0"
+      },
+      "rebalance_plans": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rebalance_executions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "account_action_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cash_accrual_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "borrow_charge_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "economics_sha256": "1bf9e483b23bcc5d46ad883c36d4115f8207616614e8107b84a867bc16a7420c",
+    "provenance": {
+      "intent_sha256": "cd185244591f5e6f3bd9540e4f335d72b9e13812bce55fd611b1fd2683370736",
+      "admissions": [
+        {
+          "implementation_id": "implementation_version_3b3f391fd78c4aca",
+          "validation_id": "implementation_validation_45e92f1c509116c1",
+          "bundle_id": "python_bundle_9edadd92e1ed58ab",
+          "environment_digest": "python_environment_012947183588dc88",
+          "trader_code_digest": "c0d8e047c84e738af3e7ca8c96b00d7f5cd1da2252af0583f6b7b7c6d4824f87"
+        },
+        {
+          "implementation_id": "implementation_version_281e4f45eb63571f",
+          "validation_id": "implementation_validation_c411e36f8d1372f4",
+          "bundle_id": "python_bundle_04e0c1950063d60c",
+          "environment_digest": "python_environment_012947183588dc88",
+          "trader_code_digest": "c0d8e047c84e738af3e7ca8c96b00d7f5cd1da2252af0583f6b7b7c6d4824f87"
+        }
+      ],
+      "verified_research_intent_sha256": "1cc721f47312160c2bb0ba0d3fa4ad71a07158666b79b8e1651185dfe144f9cf"
+    },
+    "completion_verified": {
+      "run_id": "hot_path_run",
+      "mode": "ordered",
+      "stream_id": "d2ab30dc25a04894878dc0b475cf437a",
+      "after_sequence": 0,
+      "required_sequence": 3007
+    },
+    "admission_count": 1,
+    "admission_sha256": "15edac1ca3f4063957e36662de88e4322d08c4838b499e634e59f742a956dea4",
+    "original_manager": {
+      "manager_id": "implementation_version_3b3f391fd78c4aca",
+      "parameters": {},
+      "manager_type": "managed_python",
+      "catalogue_version": "linux_bwrap"
+    },
+    "scope_fingerprint_verified": "sha256:2a1805b3df1819cc481f89d1f2c3a967f87ddae58ff56a1a39ae9ead37acd699"
+  },
+  "revision": "488e6a4",
+  "workload": "managed",
+  "input_digest": "equity-snapshot-v1:fa2ba33cfdacb316f474ff72183c43ed7be8cbc765edab640cb58d0746f62d02",
+  "imported_source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/backtest/core.py",
+  "schema": "hot_path_830e3cefd2534c699aab92c2e01b256c",
+  "full_seconds": 19.698081912996713,
+  "execution_seconds": 17.593908281996846,
+  "setup_seconds": 0.3607436339952983,
+  "readback_seconds": 2.104173630999867,
+  "post_result_drain_seconds": 0.0053463460062630475,
+  "cycle_p50_seconds": 0.0017876540077850223,
+  "cycle_p95_seconds": 0.0043723470298573375,
+  "inclusive_phase_seconds": {
+    "managed_roundtrip": 12.186610289034434,
+    "managed_startup": 13.199402457044926,
+    "decision_payload_construction": 0.07520966854644939,
+    "risk_payload_construction": 4.8546004109084606e-05,
+    "risk_evaluation_and_trace": 0.0012091759708710015
+  },
+  "phase_calls": {
+    "managed_roundtrip": 1011,
+    "managed_startup": 6,
+    "decision_payload_construction": 1002,
+    "risk_payload_construction": 3,
+    "risk_evaluation_and_trace": 1
+  },
+  "cpu_seconds": 4.762574613,
+  "max_rss_kib": 162504,
+  "children_max_rss_kib": 162648,
+  "producer_db_wait_seconds": 0.24495820584706962,
+  "cycle_sql_counts": {},
+  "writer_health": {
+    "stream_id": "d2ab30dc25a04894878dc0b475cf437a",
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 3009,
+    "committed_sequence": 3009,
+    "writer_state": "ready",
+    "reason": null,
+    "admission_wait_seconds": 0.24495820584706962,
+    "barrier_wait_seconds": 0.08112344198161736,
+    "peak_accounted_bytes": 8460583,
+    "peak_accounted_groups": 128
+  },
+  "sampled_writer_peaks": {
+    "pending_groups": 128,
+    "pending_bytes": 72355,
+    "oldest_age_seconds": 0.12180441501550376
+  },
+  "sql_connections": [
+    {
+      "producer": true,
+      "counts": {
+        "write": 4,
+        "read": 6,
+        "rows_fetched": 6
+      },
+      "seconds": {
+        "write": 0.0008298050379380584,
+        "read": 0.0035073168692179024,
+        "fetch": 1.8772960174828768e-05
+      }
+    },
+    {
+      "producer": false,
+      "counts": {
+        "write": 6223,
+        "read": 99
+      },
+      "seconds": {
+        "write": 1.7603341903304681,
+        "read": 0.10185932839522138
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "classification": "Synthetic engineering release workload; not scientific E1 acceptance"
+}

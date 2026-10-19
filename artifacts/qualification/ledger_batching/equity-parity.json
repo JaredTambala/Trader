@@ -1,0 +1,14 @@
+{
+  "baseline": "0da86ec",
+  "known_answers": "all_eight_passed",
+  "exact_economics_snapshot_calendar": {
+    "E1": true,
+    "E2": true,
+    "E3": true,
+    "E4": true,
+    "E5": true,
+    "E6": true,
+    "E7": true,
+    "E8": true
+  }
+}

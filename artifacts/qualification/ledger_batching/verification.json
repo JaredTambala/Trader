@@ -1,0 +1,54 @@
+{
+  "status": "tested_tranche",
+  "baseline": "aac041b",
+  "checks": {
+    "postgres": {
+      "tests": "54",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "292.434"
+    },
+    "docs-final": {
+      "tests": "45",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "16.583"
+    },
+    "boundary": {
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.975"
+    },
+    "broad": {
+      "tests": "2552",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "7",
+      "time": "450.602"
+    }
+  },
+  "performance": "release-mix-verified/summary.json",
+  "counterexample": "initial/summary.json; corrected execution counts in initial/corrected-statement-counts.json",
+  "economic_parity": "equity-parity.json: all E1\u2013E8 economic, snapshot and calendar digests match original 0da86ec",
+  "commands": {
+    "postgres": "uv run --no-sync pytest tests/trader/event_store/test_writer_batching_postgres.py tests/trader/event_store/test_evidence_groups_postgres.py tests/trader/event_store/test_writer_lifecycle_postgres.py tests/trader/event_store/test_postgres_event_store.py tests/trader/backtest/test_complete_baskets_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py tests/cross_package/workflows/test_python_research_journey_postgres.py tests/cross_package/qualification/test_research_release_postgres.py -q --tb=short --junitxml=/tmp/trd556-postgres.xml",
+    "broad": "uv run --no-sync pytest -m 'not postgres' -q --tb=short --junitxml=/tmp/trd556-all.xml",
+    "docs": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q --junitxml=/tmp/trd556-docs-final.xml",
+    "boundary": "uv run --no-sync pytest tests/cross_package/boundaries/test_repository_test_architecture.py tests/trader/event_store/test_ledger_batch_evidence.py -q --tb=short --junitxml=/tmp/trd556-boundary.xml",
+    "lint": "uv run --no-sync ruff check src/trader/event_store/evidence/postgres.py tests/trader/event_store/ledger_batch_campaign.py tests/trader/event_store/ledger_batch_workload.py tests/trader/event_store/test_ledger_batch_evidence.py tests/trader/event_store/test_writer_batching_postgres.py",
+    "benchmark": "uv run --no-sync python tests/trader/event_store/ledger_batch_campaign.py --baseline-root /tmp/trader-ledger-baseline-aac041b --output artifacts/qualification/ledger_batching/release-mix-verified",
+    "known_answers": "PYTHONPATH=$PWD/src:$PWD uv run --no-sync python tests/cross_package/qualification/equity_release_oracle.py --output artifacts/qualification/ledger_batching/equity-candidate.json"
+  },
+  "limitations": [
+    "Direct 20% drain target passes for release group-size mix only; four-event stress cohort improves 10.66% and fails that threshold.",
+    "No public API, tutorial flow, notebook or packaging change; existing public journey is reverified.",
+    "Full five-pair release matrix and 80% producer-wait/25% elapsed gates remain TRD-551.",
+    "Two release-mix launches failed in the harness before measurement due to import/freeze lookup; raw diagnostics retained."
+  ],
+  "resolved_failure": "Broad run: 2544 passed, seven expected skips, one missing documentation anchor while its section was being written. Final 45 documentation checks pass after section completed; no production failures. Broad suite not repeated solely for that repaired documentation link.",
+  "lint_and_whitespace": "passed"
+}

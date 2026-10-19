@@ -1,0 +1,54 @@
+{
+  "focused": [
+    {
+      "tests": "114",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "5.333"
+    }
+  ],
+  "broad": [
+    {
+      "tests": "494",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "46.044"
+    }
+  ],
+  "postgres": [
+    {
+      "tests": "43",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "283.310"
+    }
+  ],
+  "docs": [
+    {
+      "tests": "45",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "15.054"
+    }
+  ],
+  "commands": {
+    "focused": "uv run --no-sync pytest tests/trader/portfolio/test_reservation_refresh.py tests/trader/portfolio/test_reservations.py tests/trader/portfolio/test_reservation_capacity.py tests/trader/cycle/test_gathered_admission.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk_admission_baseline.py tests/trader/backtest/test_funded_replay_admission.py -q --tb=short",
+    "broad": "uv run --no-sync pytest tests/trader/portfolio tests/trader/cycle tests/trader/backtest -m 'not postgres' -q --tb=short",
+    "postgres": "uv run --no-sync pytest tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py tests/trader/backtest/test_async_replay_postgres.py tests/cross_package/workflows/test_python_research_journey_postgres.py tests/cross_package/workflows/test_account_policy_journey_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short",
+    "docs": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q",
+    "known_answers": "PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/cross_package/qualification/equity_release_oracle.py --output artifacts/qualification/reservation_scaling/equity-refresh.json",
+    "operation_profile": "PYTHONPATH=SOURCE_ROOT/src .venv/bin/python tests/trader/portfolio/reservation_scaling.py --output OUTPUT",
+    "ruff": "uv run --no-sync ruff check src/trader/portfolio/reservations/state.py src/trader/cycle/admission.py tests/trader/portfolio/test_reservation_refresh.py tests/trader/portfolio/reservation_scaling.py"
+  },
+  "source": "488e6a4 plus TRD-554 account-refresh transition; source recorded by commit containing this evidence",
+  "known_answer_parity": "All eight independent fixtures pass; economic_digest/source_snapshot_id/calendar_id exactly match original 0da86ec.",
+  "limitations": [
+    "Operation timings do not establish full backtest performance. TRD-551 remains blocked.",
+    "No notebook or packaging changes: corresponding checks not applicable.",
+    "No external broker/model or scientific qualification."
+  ]
+}

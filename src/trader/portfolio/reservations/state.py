@@ -206,6 +206,43 @@ class ReservationBook:
         return replace(self, portfolio=portfolio, prices=prices, active=active, terminal=terminal,
                        version=self.version + 1, event_watermark=update.sequence, as_of=update.occurred_at)
 
+    def refresh_account(
+        self, portfolio: PortfolioState, prices: Mapping[str, float], *,
+        as_of: datetime, marked_at: datetime, expected_version: int,
+    ) -> "ReservationBook":
+        """Adopt confirmed holdings and marks without revisiting immutable commitments.
+
+        Args:
+            portfolio: Actual cash/holdings to copy, normalize and validate.
+            prices: Complete known marks to copy and validate.
+            as_of: Domain clock, which cannot precede the current book.
+            marked_at: Common mark clock, which cannot be later than as_of.
+            expected_version: Exact authority version captured by the host.
+
+        Returns:
+            A detached book with one version advance and the same validated
+            commitment tuples, policy, identity and lifecycle watermarks.
+
+        Raises:
+            ReservationError: Stale authority, backward time or invalid account inputs.
+
+        Public construction and arbitrary dataclasses.replace calls still validate
+        the entire book. Only this transition reuses already validated history.
+        """
+        self._check_version(expected_version)
+        if utc(as_of) < self.as_of:
+            raise ReservationError("Cannot refresh a past account")
+        refreshed = replace(
+            self, portfolio=portfolio, prices=prices, as_of=as_of, marked_at=marked_at,
+            version=self.version + 1, active=(), terminal=(),
+        )
+        # Identity, policy, capacities and watermarks are unchanged; time only advances.
+        # Frozen commitments therefore retain every constructor invariant. Install them
+        # only after the changed account inputs have passed the normal constructor.
+        object.__setattr__(refreshed, "active", self.active)
+        object.__setattr__(refreshed, "terminal", self.terminal)
+        return refreshed
+
     def revalue(self, prices: Mapping[str, float], *, as_of: datetime, expected_version: int) -> "ReservationBook":
         """Replace complete marks at a supplied clock, invalidating prior strategy snapshots.
 

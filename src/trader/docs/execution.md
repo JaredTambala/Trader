@@ -481,11 +481,19 @@ order, and reserves each fully approved commitment before considering the next p
 computation rejects the whole stale proposal without an automatic callback retry. Complete-basket risk edits reject
 all local legs before submission; actual-open complete-account qualification remains in the pending broker.
 
+The replay lifecycle observer filters for order/fill events before inspecting payloads or reservation history.
+Other evidence still follows its normal persistence/logging path; it has no account-lifecycle work.
+
 The replay lifecycle observer mirrors confirmed fills once, outside optional logging filters, and restores prior
 reservation/history values when evidence admission fails. Pending sells supply no spendable cash. Confirmed terminal
 acknowledgements release outstanding amounts; error/cancel requests retain obligations. Known simulated price and cost
 bounds are rechecked at recorded-open execution. The executable funded tutorial and exact semantics are in
 [strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+Account preparation now calls `ReservationBook.refresh_account`: changed cash, holdings, marks and clocks
+are copied and validated, while already validated immutable active/terminal tuples are reused. It advances
+the version once, refuses stale authority/backward time, and preserves rollback snapshots. Preparation no
+longer revalidates completed orders; lifecycle admission/fill validation and all useful logs are unchanged.
 
 Existing strategy/risk/order/fill diagnostics are preserved. `risk.basket_rejected` adds an explicit pre-submission
 complete-basket outcome. Created intent evidence is not a committed account obligation. Broker paper lifecycle,

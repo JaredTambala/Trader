@@ -1,0 +1,563 @@
+{
+  "classification": "Diagnostic production-operation profile; not retained end-to-end release timing",
+  "results": [
+    {
+      "terminal_records": 0,
+      "operation": "prepare",
+      "mean_seconds": 1.969476812519133e-05,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 2.7959e-05,
+          "cumulative_seconds": 0.0009645340000000001
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 112,
+          "function": "prepare",
+          "calls": 20,
+          "own_seconds": 0.000156335,
+          "cumulative_seconds": 0.000914775
+        },
+        {
+          "file": "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/dataclasses.py",
+          "line": 1540,
+          "function": "replace",
+          "calls": 20,
+          "own_seconds": 8.189e-05,
+          "cumulative_seconds": 0.0006802280000000001
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 58,
+          "function": "__post_init__",
+          "calls": 20,
+          "own_seconds": 0.00023614500000000002,
+          "cumulative_seconds": 0.00046984900000000005
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/risk/history/models.py",
+          "line": 12,
+          "function": "utc",
+          "calls": 40,
+          "own_seconds": 2.5651000000000002e-05,
+          "cumulative_seconds": 5.978300000000001e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 80,
+          "own_seconds": 3.2806000000000004e-05,
+          "cumulative_seconds": 4.2647e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 24,
+          "function": "identity",
+          "calls": 60,
+          "own_seconds": 2.377e-05,
+          "cumulative_seconds": 3.9464e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "calls": 300,
+          "own_seconds": 3.7928e-05,
+          "cumulative_seconds": 3.7928e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 19,
+          "function": "number",
+          "calls": 40,
+          "own_seconds": 2.1029e-05,
+          "cumulative_seconds": 3.6435e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.min>",
+          "calls": 20,
+          "own_seconds": 2.1039e-05,
+          "cumulative_seconds": 3.3044000000000004e-05
+        },
+        {
+          "file": "<string>",
+          "line": 2,
+          "function": "__init__",
+          "calls": 40,
+          "own_seconds": 2.5612e-05,
+          "cumulative_seconds": 2.5612e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/core.py",
+          "line": 49,
+          "function": "empty",
+          "calls": 20,
+          "own_seconds": 1.7627000000000003e-05,
+          "cumulative_seconds": 2.18e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'utcoffset' of 'datetime.datetime' objects>",
+          "calls": 40,
+          "own_seconds": 2.0778e-05,
+          "cumulative_seconds": 2.0778e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.isinstance>",
+          "calls": 200,
+          "own_seconds": 1.9686e-05,
+          "cumulative_seconds": 1.9686e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 29,
+          "function": "sequence",
+          "calls": 100,
+          "own_seconds": 1.5748000000000002e-05,
+          "cumulative_seconds": 1.5748000000000002e-05
+        }
+      ]
+    },
+    {
+      "terminal_records": 0,
+      "operation": "non_lifecycle_observation",
+      "mean_seconds": 8.857419015839696e-07,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 9.473e-06,
+          "cumulative_seconds": 6.1704e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 164,
+          "function": "observe",
+          "calls": 20,
+          "own_seconds": 4.0018e-05,
+          "cumulative_seconds": 5.2231e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "calls": 1,
+          "own_seconds": 9.043000000000001e-06,
+          "cumulative_seconds": 9.043000000000001e-06
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.next>",
+          "calls": 20,
+          "own_seconds": 7.462000000000001e-06,
+          "cumulative_seconds": 8.922e-06
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 20,
+          "own_seconds": 3.2910000000000003e-06,
+          "cumulative_seconds": 3.2910000000000003e-06
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 173,
+          "function": "<genexpr>",
+          "calls": 20,
+          "own_seconds": 1.46e-06,
+          "cumulative_seconds": 1.46e-06
+        }
+      ]
+    },
+    {
+      "terminal_records": 1000,
+      "operation": "prepare",
+      "mean_seconds": 0.0013465149101102726,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 4.6565000000000006e-05,
+          "cumulative_seconds": 0.045165927
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 112,
+          "function": "prepare",
+          "calls": 20,
+          "own_seconds": 0.00021854600000000002,
+          "cumulative_seconds": 0.045083237000000005
+        },
+        {
+          "file": "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/dataclasses.py",
+          "line": 1540,
+          "function": "replace",
+          "calls": 20,
+          "own_seconds": 0.00011320600000000001,
+          "cumulative_seconds": 0.044754362000000006
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 58,
+          "function": "__post_init__",
+          "calls": 20,
+          "own_seconds": 0.019700735,
+          "cumulative_seconds": 0.044467053
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 80,
+          "own_seconds": 0.0027550920000000002,
+          "cumulative_seconds": 0.009032476000000001
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 234,
+          "function": "_validate_update",
+          "calls": 20000,
+          "own_seconds": 0.0045627110000000005,
+          "cumulative_seconds": 0.0045627110000000005
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 161,
+          "function": "status",
+          "calls": 20000,
+          "own_seconds": 0.001952544,
+          "cumulative_seconds": 0.001952544
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 97,
+          "function": "<genexpr>",
+          "calls": 20020,
+          "own_seconds": 0.0018569150000000002,
+          "cumulative_seconds": 0.0018569150000000002
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/risk/history/models.py",
+          "line": 12,
+          "function": "utc",
+          "calls": 40,
+          "own_seconds": 3.3336e-05,
+          "cumulative_seconds": 7.8757e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.min>",
+          "calls": 20,
+          "own_seconds": 3.8403000000000005e-05,
+          "cumulative_seconds": 5.263e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 19,
+          "function": "number",
+          "calls": 40,
+          "own_seconds": 2.6372e-05,
+          "cumulative_seconds": 4.8240000000000006e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 24,
+          "function": "identity",
+          "calls": 60,
+          "own_seconds": 2.7775e-05,
+          "cumulative_seconds": 4.8041e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "calls": 300,
+          "own_seconds": 4.0566000000000004e-05,
+          "cumulative_seconds": 4.0566000000000004e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/core.py",
+          "line": 49,
+          "function": "empty",
+          "calls": 20,
+          "own_seconds": 2.8022e-05,
+          "cumulative_seconds": 3.6125000000000004e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "calls": 1,
+          "own_seconds": 3.3413e-05,
+          "cumulative_seconds": 3.3413e-05
+        }
+      ]
+    },
+    {
+      "terminal_records": 1000,
+      "operation": "non_lifecycle_observation",
+      "mean_seconds": 2.2218911908566952e-05,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 1.1472000000000001e-05,
+          "cumulative_seconds": 0.00043150500000000005
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 164,
+          "function": "observe",
+          "calls": 20,
+          "own_seconds": 7.1276e-05,
+          "cumulative_seconds": 0.00042003300000000005
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.next>",
+          "calls": 20,
+          "own_seconds": 8.183000000000001e-06,
+          "cumulative_seconds": 0.000344925
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 173,
+          "function": "<genexpr>",
+          "calls": 20,
+          "own_seconds": 0.000336742,
+          "cumulative_seconds": 0.000336742
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "calls": 1,
+          "own_seconds": 9.384e-06,
+          "cumulative_seconds": 9.384e-06
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 20,
+          "own_seconds": 3.832e-06,
+          "cumulative_seconds": 3.832e-06
+        }
+      ]
+    },
+    {
+      "terminal_records": 10000,
+      "operation": "prepare",
+      "mean_seconds": 0.012931958913104608,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 0.00016533000000000002,
+          "cumulative_seconds": 0.43844720000000004
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 112,
+          "function": "prepare",
+          "calls": 20,
+          "own_seconds": 0.000615314,
+          "cumulative_seconds": 0.438166571
+        },
+        {
+          "file": "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/dataclasses.py",
+          "line": 1540,
+          "function": "replace",
+          "calls": 20,
+          "own_seconds": 0.000276693,
+          "cumulative_seconds": 0.437310521
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 58,
+          "function": "__post_init__",
+          "calls": 20,
+          "own_seconds": 0.19805122400000003,
+          "cumulative_seconds": 0.435807461
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.any>",
+          "calls": 80,
+          "own_seconds": 0.027057481,
+          "cumulative_seconds": 0.08872869200000001
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 234,
+          "function": "_validate_update",
+          "calls": 200000,
+          "own_seconds": 0.043273182,
+          "cumulative_seconds": 0.043273182
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 161,
+          "function": "status",
+          "calls": 200000,
+          "own_seconds": 0.019085661,
+          "cumulative_seconds": 0.019085661
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/state.py",
+          "line": 97,
+          "function": "<genexpr>",
+          "calls": 200020,
+          "own_seconds": 0.018287866,
+          "cumulative_seconds": 0.018287866
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/risk/history/models.py",
+          "line": 12,
+          "function": "utc",
+          "calls": 40,
+          "own_seconds": 6.974100000000001e-05,
+          "cumulative_seconds": 0.00021279500000000003
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.min>",
+          "calls": 20,
+          "own_seconds": 0.00011298800000000001,
+          "cumulative_seconds": 0.00013207300000000002
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'utcoffset' of 'datetime.datetime' objects>",
+          "calls": 40,
+          "own_seconds": 0.000118648,
+          "cumulative_seconds": 0.000118648
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/core.py",
+          "line": 49,
+          "function": "empty",
+          "calls": 20,
+          "own_seconds": 8.9895e-05,
+          "cumulative_seconds": 0.00011529900000000001
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 19,
+          "function": "number",
+          "calls": 40,
+          "own_seconds": 4.3922000000000004e-05,
+          "cumulative_seconds": 9.766500000000001e-05
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/portfolio/reservations/models.py",
+          "line": 24,
+          "function": "identity",
+          "calls": 60,
+          "own_seconds": 4.2813000000000005e-05,
+          "cumulative_seconds": 8.1764e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.getattr>",
+          "calls": 300,
+          "own_seconds": 6.1983e-05,
+          "cumulative_seconds": 6.1983e-05
+        }
+      ]
+    },
+    {
+      "terminal_records": 10000,
+      "operation": "non_lifecycle_observation",
+      "mean_seconds": 0.00020887755264993756,
+      "samples": 100,
+      "profile_repetitions": 20,
+      "top_calls": [
+        {
+          "file": "/tmp/trd551-reservation-profile.py",
+          "line": 13,
+          "function": "<lambda>",
+          "calls": 20,
+          "own_seconds": 1.7306e-05,
+          "cumulative_seconds": 0.004188972
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 164,
+          "function": "observe",
+          "calls": 20,
+          "own_seconds": 0.0006857520000000001,
+          "cumulative_seconds": 0.004171666
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<built-in method builtins.next>",
+          "calls": 20,
+          "own_seconds": 1.7403000000000003e-05,
+          "cumulative_seconds": 0.003481253
+        },
+        {
+          "file": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/cycle/admission.py",
+          "line": 173,
+          "function": "<genexpr>",
+          "calls": 20,
+          "own_seconds": 0.00346385,
+          "cumulative_seconds": 0.00346385
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+          "calls": 1,
+          "own_seconds": 1.5024e-05,
+          "cumulative_seconds": 1.5024e-05
+        },
+        {
+          "file": "~",
+          "line": 0,
+          "function": "<method 'get' of 'dict' objects>",
+          "calls": 20,
+          "own_seconds": 4.661e-06,
+          "cumulative_seconds": 4.661e-06
+        }
+      ]
+    }
+  ]
+}

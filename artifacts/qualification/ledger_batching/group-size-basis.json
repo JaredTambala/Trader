@@ -1,0 +1,12 @@
+{
+  "source": "research_release/retained-corrected/orders-candidate-1.json",
+  "schema": "hot_path_713ac54c5a584e70933cdc6f6469cc12",
+  "query": "SELECT event_count,count(*) FROM evidence_groups GROUP BY event_count ORDER BY event_count",
+  "counts": {
+    "1": 310003,
+    "2": 10001,
+    "3": 10000,
+    "4": 10000
+  },
+  "workload": "1700 groups, repeating 31 one-write, one two-write, one three-write, one four-write. Group-size representative, not event-family replay."
+}

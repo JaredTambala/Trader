@@ -1,0 +1,19 @@
+{
+  "drain_seconds": 0.42276775505160913,
+  "groups": 1700,
+  "batch_size": 32,
+  "event_counts": {
+    "1": 1550,
+    "2": 50,
+    "3": 50,
+    "4": 50
+  },
+  "ledger_insert_executions": 1,
+  "durability": {
+    "synchronous_commit": "on",
+    "fsync": "on",
+    "full_page_writes": "on"
+  },
+  "rows_sha256": "e5e61d16108c5113475044dd22c5e78ee1fb6f47faf39c0d6a4a16f338122f4f",
+  "ledger_sha256": "6352a4b93ce893bcd7304ef2ee9832cdc1482cc0ef4efeb0ff28b0f6faa305c1"
+}

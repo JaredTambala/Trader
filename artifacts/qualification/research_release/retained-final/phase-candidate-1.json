@@ -1,0 +1,18 @@
+{
+  "full_seconds": 4.872213819005992,
+  "signal_phase_seconds": 4.872213819005992,
+  "reopened": false,
+  "failed_runs": 0,
+  "decisions": 10000,
+  "input_digest": "equity-snapshot-v1:f19a642ee6ed1281d1a97d79f7c18a3bd61f04b3af9571c4b83a13577e0da7aa",
+  "economics_sha256": "8ad887d0d94ef3a2f1f6689eb487ffe669b34d4e7c3fdea753a199b6c1d52a9d",
+  "tables": {
+    "indicator_events": {
+      "count": 50000,
+      "sha256": "55e73b2bf5c806824a7b05db8da0ae32f67c07e9fa2827d07420cf9d782fdb64"
+    }
+  },
+  "classification": "compute/evidence construction microbenchmark; no database durability claim",
+  "cold_process_wall_seconds": 5.823176169011276,
+  "cold_process_overhead_seconds": 0.950962350005284
+}

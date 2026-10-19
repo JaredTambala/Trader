@@ -1,0 +1,17 @@
+{
+  "status": "stopped_at_PO_request",
+  "reason": "Indicative metrics suffice; not releasing. Exhaustive performance qualification deferred.",
+  "complete_cohorts": [
+    "orders",
+    "managed"
+  ],
+  "partial_cohort": "universe (three completed pairs; fourth baseline interrupted)",
+  "not_run": [
+    "signals",
+    "phase"
+  ],
+  "full_release_qualified": false,
+  "preserved_summary": "summary.json",
+  "candidate": "3d94f71",
+  "baseline": "0da86ec"
+}

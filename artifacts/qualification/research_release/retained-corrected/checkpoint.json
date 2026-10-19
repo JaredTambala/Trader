@@ -1,0 +1,42 @@
+{
+  "status": "incomplete_release_campaign",
+  "classification": "One complete full-scale pair; no five-pair verdict. Interrupted during baseline sample 2 for writer admission investigation.",
+  "baseline": "0da86ec",
+  "candidate": "72a12ac",
+  "decisions": 100000,
+  "fills": 10000,
+  "full_seconds": {
+    "baseline": 1044.9683149509947,
+    "candidate": 744.3766256250092
+  },
+  "single_pair_full_improvement": 0.2876562715110479,
+  "producer_wait_seconds": {
+    "baseline": 368.69512463733554,
+    "candidate": 96.18332571350038
+  },
+  "single_pair_producer_wait_improvement": 0.7391250404840302,
+  "exact_economics_and_authenticated_metadata": "pass",
+  "candidate_cycle_sql_counts": {},
+  "writer_health": {
+    "stream_id": "2f62f2cb9b094f8f937f317b72e6845d",
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 340004,
+    "committed_sequence": 340004,
+    "writer_state": "ready",
+    "reason": null,
+    "admission_wait_seconds": 96.18332571350038,
+    "barrier_wait_seconds": 0.36199774482520297,
+    "peak_accounted_bytes": 33648575,
+    "peak_accounted_groups": 128
+  },
+  "result_json_bytes": 17773051,
+  "parent_rss_kib": 547964,
+  "child_rss_kib": 547964,
+  "remaining_work_item": "TRD-556",
+  "reason": "Elapsed-time target met in this pair; producer-wait reduction below the separate 80% gate. Repeat measurements intentionally stopped; no full release success or five-pair failure asserted.",
+  "next_scope": "Measure batched ledger inserts inside existing PostgreSQL commit boundary, preserving evidence, bounds and durability. No implementation or benefit claimed yet."
+}

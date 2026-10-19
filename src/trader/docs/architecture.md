@@ -605,7 +605,9 @@ identity, ownership and retry. `policy` validates resource/deadline values and e
 freezes bounded canonical payloads without a duplicate object tree. The existing
 buffered facade owns lifecycle translation and producer-local grouping, while its read-side store remains separate.
 The factory creates the write connection on the worker, which also closes it. Metadata writes share this sequence.
-The sink pipelines ordered statements inside the locked stream transaction. The store reuses one write cursor
+The sink pipelines ordered domain statements inside the locked stream transaction, then inserts the new
+per-group ledger identities together. Same-batch duplicate digests are checked locally; already-committed
+identities are checked against PostgreSQL. The batch map retains references only for the bounded batch. The store reuses one write cursor
 within that scope and restores the ordinary write target on every exit; read helpers retain independent cursors.
 Only outer COMMIT acknowledgment
 advances a receipt. The writer can optionally coalesce pending groups until an oldest-admission deadline, but
@@ -649,6 +651,12 @@ checks and strict ordered manager results. A run-owned lifecycle adapter mirrors
 reservation rollback with evidence admission. It never applies those fills twice to the execution portfolio. The book's
 prior immutable value supports rollback on failed admission. No runtime fallback,
 dual write or compatibility path is introduced. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions).
+
+The account-refresh transition validates changed account inputs through the normal constructor with empty
+commitment tuples, then privately reinstalls the existing immutable tuples. Identity, policy, capacities and
+watermarks cannot change through this transition, and the clock cannot move backward. Public construction
+and arbitrary dataclass replacement still validate all retained rows. This avoids a public validation bypass
+while making refresh cost independent of completed-order retention.
 
 
 ### Paper startup ownership

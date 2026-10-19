@@ -1,0 +1,994 @@
+{
+  "schema": "account_journey_133d5378e6ad417eb909b49a93a76412",
+  "runs": {
+    "funded": {
+      "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded",
+      "validation_id": "backtest_specification_validation_813384feb13ebd05",
+      "specification_id": "backtest_specification_d531f3d0b1411537",
+      "reservation_policy": {
+        "capital": "funded",
+        "credit_limit": 0.0,
+        "max_gross_notional": null,
+        "short_borrow": null,
+        "allow_unborrowed_shorts": false
+      },
+      "cash_balance": 46.0,
+      "rejections": [
+        {
+          "client_order_id": "order_e8705aebeb93446c9e3b9433437ba50e7cfdbe753f606320c8e8af50f619d9e7_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "proposal_admission"
+        }
+      ],
+      "sha256": "43bb85673d9cf6a0647fa30bdbd9b5b270244fb4c5801dffbc4381314132d48d",
+      "result": {
+        "total_runs": 3,
+        "success_runs": 3,
+        "failed_runs": 0,
+        "started_at": "2026-01-05T15:00:00+00:00",
+        "finished_at": "2026-10-19T14:10:19.844911+00:00",
+        "duration_seconds": 0.04270394501509145,
+        "asset_class": "stocks",
+        "symbols": [
+          "DEMO"
+        ],
+        "timeframe": "1Min",
+        "position_count": 1,
+        "long_positions": 1,
+        "short_positions": 0,
+        "net_qty": 1.0,
+        "gross_qty": 1.0,
+        "net_notional": 103.0,
+        "gross_notional": 103.0,
+        "positions": [
+          {
+            "symbol": "DEMO",
+            "qty": 1.0,
+            "avg_price": 103.0,
+            "last_price": 103.0,
+            "last_ts": "2026-01-05T15:02:00+00:00",
+            "market_value": 103.0,
+            "unrealized_pnl": 0.0
+          }
+        ],
+        "assumptions": {
+          "fill_model": "full_fill",
+          "latency_ms": 0.0,
+          "fees": {
+            "fixed_per_order": 1.0,
+            "bps": 0.0,
+            "minimum_fee": 0.0
+          },
+          "slippage": {
+            "bps": 0.0
+          },
+          "data": {
+            "allow_latest_prior_bar": true,
+            "allow_price_carry_forward": true,
+            "latest_prior_max_age_seconds": 86400.0,
+            "decision_clock": "completed_bar",
+            "valuation_clock": "observed_or_carry",
+            "indicator_window": "observed_bars",
+            "fill_eligibility": "priced_observed_bar",
+            "zero_activity_bar_policy": "signal_eligible",
+            "performance_clock": "elapsed_time"
+          }
+        },
+        "warnings": [
+          "Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending."
+        ],
+        "trades": [
+          {
+            "client_order_id": "order_e8705aebeb93446c9e3b9433437ba50e7cfdbe753f606320c8e8af50f619d9e7",
+            "cycle_id": "cycle_a8c61a9162de687dd6f3c325fb3928433c7badf1413613671e6ab4464f6bf746",
+            "symbol": "DEMO",
+            "side": "buy",
+            "fill_ts": "2026-01-05T15:02:00+00:00",
+            "fill_qty": 1.0,
+            "raw_fill_price": 103.0,
+            "fill_price": 103.0,
+            "fee_amount": 1.0,
+            "slippage_amount": 0.0,
+            "notional": 103.0,
+            "realized_pnl": null
+          }
+        ],
+        "realized_pnl": null,
+        "total_fees": 1.0,
+        "total_slippage": 0.0,
+        "strategy_performance": {
+          "start_equity": 150.0,
+          "end_equity": 149.0,
+          "total_return": -0.00666666666666671,
+          "cagr": -1.0,
+          "volatility": 2.4174366589427065,
+          "sharpe": -725.2309976828072,
+          "sortino": null,
+          "max_drawdown": 0.006666666666666667,
+          "max_drawdown_duration": 1,
+          "calmar": -150.0,
+          "ulcer_index": 0.0038490017945975057,
+          "avg_net_exposure": 34.333333333333336,
+          "avg_gross_exposure": 34.333333333333336,
+          "avg_invested_pct": 0.23042505592841164,
+          "trade_count": 0,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": 0.6881959910913141
+        },
+        "benchmark_performance": {
+          "start_equity": null,
+          "end_equity": null,
+          "total_return": null,
+          "cagr": null,
+          "volatility": null,
+          "sharpe": null,
+          "sortino": null,
+          "max_drawdown": null,
+          "max_drawdown_duration": null,
+          "calmar": null,
+          "ulcer_index": null,
+          "avg_net_exposure": null,
+          "avg_gross_exposure": null,
+          "avg_invested_pct": null,
+          "trade_count": null,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": null
+        },
+        "tracking_error": null,
+        "information_ratio": null,
+        "alpha": null,
+        "beta": null,
+        "equity_curve": [
+          {
+            "ts": "2026-01-05T15:00:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:01:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:02:00+00:00",
+            "equity": 149.0
+          }
+        ],
+        "benchmark_curve": [],
+        "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded",
+        "experiment_id": null,
+        "experiment_run_id": null,
+        "provenance": null,
+        "evidence_coverage": {
+          "signal_events": "recorded",
+          "order_events": "recorded",
+          "fill_events": "recorded",
+          "position_snapshots": "recorded"
+        },
+        "review_scope": {
+          "asset_class": "stocks",
+          "symbols": [
+            "DEMO"
+          ],
+          "timeframe": "1Min",
+          "replay_start": "2026-01-05T15:00:00+00:00",
+          "replay_end": "2026-01-05T15:02:00+00:00",
+          "data_scope_id": "sha256:70311566f0f7fcd8917803789b67c2e470a6fe4d2cc220190d12f32565444278",
+          "benchmark_id": "equal_weight_buy_and_hold",
+          "benchmark_method": "buy_and_hold",
+          "benchmark_allocation": "equal_weight",
+          "initial_cash": 150.0,
+          "initial_positions": [],
+          "assumptions": {
+            "fill_model": "full_fill",
+            "latency_ms": 0.0,
+            "fees": {
+              "fixed_per_order": 1.0,
+              "bps": 0.0,
+              "minimum_fee": 0.0
+            },
+            "slippage": {
+              "bps": 0.0
+            },
+            "data": {
+              "allow_latest_prior_bar": true,
+              "allow_price_carry_forward": true,
+              "latest_prior_max_age_seconds": 86400.0,
+              "decision_clock": "completed_bar",
+              "valuation_clock": "observed_or_carry",
+              "indicator_window": "observed_bars",
+              "fill_eligibility": "priced_observed_bar",
+              "zero_activity_bar_policy": "signal_eligible",
+              "performance_clock": "elapsed_time"
+            }
+          },
+          "scope_fingerprint": "sha256:bd7d3fce57d4999314ec9e5e1aa539852c8692863a78dab089f8b101d00bec5a",
+          "data_snapshot_id": "equity-snapshot-v1:4c38654aca5326887f6bb4f850d9c3dbc168b8ed68b6cff11915d81c9714b348",
+          "execution_policy": {
+            "convention": "full_minute_delay",
+            "delay_intervals": 2,
+            "missing_open": "reject",
+            "zero_activity": "reject",
+            "reference": "recorded_open"
+          },
+          "cash_financing_policy": null,
+          "terminal_position_policy": null,
+          "rebalance_execution_policy": "independent_legs",
+          "short_borrow_policy": null,
+          "account_action_policy": null,
+          "reservation_policy": {
+            "capital": "funded",
+            "credit_limit": 0.0,
+            "max_gross_notional": null,
+            "allow_unborrowed_shorts": false,
+            "short_borrow": null
+          }
+        },
+        "variant": {
+          "strategy_id": "competing-buys",
+          "strategy_version": "unversioned",
+          "parameters": {},
+          "parameters_fingerprint": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "variant_fingerprint": "sha256:ceee079a50816515dfca209988ce5dd5b19319f5ef1198125a7f3589b28abbb9"
+        },
+        "completion": {
+          "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded",
+          "mode": "synchronous",
+          "stream_id": null,
+          "after_sequence": null,
+          "required_sequence": null
+        }
+      }
+    },
+    "credit": {
+      "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit",
+      "validation_id": "backtest_specification_validation_42144fa499f51bcc",
+      "specification_id": "backtest_specification_9d93e8c931aff3c5",
+      "reservation_policy": {
+        "capital": "credit",
+        "credit_limit": 60.0,
+        "max_gross_notional": null,
+        "short_borrow": null,
+        "allow_unborrowed_shorts": false
+      },
+      "cash_balance": -58.0,
+      "rejections": [],
+      "sha256": "b492399d04f2a5b4b87fca125414c0c32eeb6ebd3bcc4213c34addc48b38097d",
+      "result": {
+        "total_runs": 3,
+        "success_runs": 3,
+        "failed_runs": 0,
+        "started_at": "2026-01-05T15:00:00+00:00",
+        "finished_at": "2026-10-19T14:10:25.098383+00:00",
+        "duration_seconds": 0.05407077295240015,
+        "asset_class": "stocks",
+        "symbols": [
+          "DEMO"
+        ],
+        "timeframe": "1Min",
+        "position_count": 1,
+        "long_positions": 1,
+        "short_positions": 0,
+        "net_qty": 2.0,
+        "gross_qty": 2.0,
+        "net_notional": 206.0,
+        "gross_notional": 206.0,
+        "positions": [
+          {
+            "symbol": "DEMO",
+            "qty": 2.0,
+            "avg_price": 103.0,
+            "last_price": 103.0,
+            "last_ts": "2026-01-05T15:02:00+00:00",
+            "market_value": 206.0,
+            "unrealized_pnl": 0.0
+          }
+        ],
+        "assumptions": {
+          "fill_model": "full_fill",
+          "latency_ms": 0.0,
+          "fees": {
+            "fixed_per_order": 1.0,
+            "bps": 0.0,
+            "minimum_fee": 0.0
+          },
+          "slippage": {
+            "bps": 0.0
+          },
+          "data": {
+            "allow_latest_prior_bar": true,
+            "allow_price_carry_forward": true,
+            "latest_prior_max_age_seconds": 86400.0,
+            "decision_clock": "completed_bar",
+            "valuation_clock": "observed_or_carry",
+            "indicator_window": "observed_bars",
+            "fill_eligibility": "priced_observed_bar",
+            "zero_activity_bar_policy": "signal_eligible",
+            "performance_clock": "elapsed_time"
+          }
+        },
+        "warnings": [
+          "Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending."
+        ],
+        "trades": [
+          {
+            "client_order_id": "order_37213cf7964325bf6b643d66cc8bce4594be7538cb0fdc74c3df3016df76e318",
+            "cycle_id": "cycle_88cdbab8d7df23c7d6c22a2e13df8a9bfdf20083a0d2ef2015f7676a9e49e066",
+            "symbol": "DEMO",
+            "side": "buy",
+            "fill_ts": "2026-01-05T15:02:00+00:00",
+            "fill_qty": 1.0,
+            "raw_fill_price": 103.0,
+            "fill_price": 103.0,
+            "fee_amount": 1.0,
+            "slippage_amount": 0.0,
+            "notional": 103.0,
+            "realized_pnl": null
+          },
+          {
+            "client_order_id": "order_37213cf7964325bf6b643d66cc8bce4594be7538cb0fdc74c3df3016df76e318_proposal_1",
+            "cycle_id": "cycle_88cdbab8d7df23c7d6c22a2e13df8a9bfdf20083a0d2ef2015f7676a9e49e066",
+            "symbol": "DEMO",
+            "side": "buy",
+            "fill_ts": "2026-01-05T15:02:00+00:00",
+            "fill_qty": 1.0,
+            "raw_fill_price": 103.0,
+            "fill_price": 103.0,
+            "fee_amount": 1.0,
+            "slippage_amount": 0.0,
+            "notional": 103.0,
+            "realized_pnl": null
+          }
+        ],
+        "realized_pnl": null,
+        "total_fees": 2.0,
+        "total_slippage": 0.0,
+        "strategy_performance": {
+          "start_equity": 150.0,
+          "end_equity": 148.0,
+          "total_return": -0.013333333333333308,
+          "cagr": -1.0,
+          "volatility": 4.834873317885372,
+          "sharpe": -725.2309976828072,
+          "sortino": null,
+          "max_drawdown": 0.013333333333333334,
+          "max_drawdown_duration": 1,
+          "calmar": -75.0,
+          "ulcer_index": 0.0076980035891950115,
+          "avg_net_exposure": 68.66666666666667,
+          "avg_gross_exposure": 68.66666666666667,
+          "avg_invested_pct": 0.46396396396396394,
+          "trade_count": 0,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": 1.3794642857142856
+        },
+        "benchmark_performance": {
+          "start_equity": null,
+          "end_equity": null,
+          "total_return": null,
+          "cagr": null,
+          "volatility": null,
+          "sharpe": null,
+          "sortino": null,
+          "max_drawdown": null,
+          "max_drawdown_duration": null,
+          "calmar": null,
+          "ulcer_index": null,
+          "avg_net_exposure": null,
+          "avg_gross_exposure": null,
+          "avg_invested_pct": null,
+          "trade_count": null,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": null
+        },
+        "tracking_error": null,
+        "information_ratio": null,
+        "alpha": null,
+        "beta": null,
+        "equity_curve": [
+          {
+            "ts": "2026-01-05T15:00:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:01:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:02:00+00:00",
+            "equity": 148.0
+          }
+        ],
+        "benchmark_curve": [],
+        "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit",
+        "experiment_id": null,
+        "experiment_run_id": null,
+        "provenance": null,
+        "evidence_coverage": {
+          "signal_events": "recorded",
+          "order_events": "recorded",
+          "fill_events": "recorded",
+          "position_snapshots": "recorded"
+        },
+        "review_scope": {
+          "asset_class": "stocks",
+          "symbols": [
+            "DEMO"
+          ],
+          "timeframe": "1Min",
+          "replay_start": "2026-01-05T15:00:00+00:00",
+          "replay_end": "2026-01-05T15:02:00+00:00",
+          "data_scope_id": "sha256:70311566f0f7fcd8917803789b67c2e470a6fe4d2cc220190d12f32565444278",
+          "benchmark_id": "equal_weight_buy_and_hold",
+          "benchmark_method": "buy_and_hold",
+          "benchmark_allocation": "equal_weight",
+          "initial_cash": 150.0,
+          "initial_positions": [],
+          "assumptions": {
+            "fill_model": "full_fill",
+            "latency_ms": 0.0,
+            "fees": {
+              "fixed_per_order": 1.0,
+              "bps": 0.0,
+              "minimum_fee": 0.0
+            },
+            "slippage": {
+              "bps": 0.0
+            },
+            "data": {
+              "allow_latest_prior_bar": true,
+              "allow_price_carry_forward": true,
+              "latest_prior_max_age_seconds": 86400.0,
+              "decision_clock": "completed_bar",
+              "valuation_clock": "observed_or_carry",
+              "indicator_window": "observed_bars",
+              "fill_eligibility": "priced_observed_bar",
+              "zero_activity_bar_policy": "signal_eligible",
+              "performance_clock": "elapsed_time"
+            }
+          },
+          "scope_fingerprint": "sha256:fda8e32158f47b11201ca61dff16cb259f577649545da312ef6714a61d492c03",
+          "data_snapshot_id": "equity-snapshot-v1:4c38654aca5326887f6bb4f850d9c3dbc168b8ed68b6cff11915d81c9714b348",
+          "execution_policy": {
+            "convention": "full_minute_delay",
+            "delay_intervals": 2,
+            "missing_open": "reject",
+            "zero_activity": "reject",
+            "reference": "recorded_open"
+          },
+          "cash_financing_policy": null,
+          "terminal_position_policy": null,
+          "rebalance_execution_policy": "independent_legs",
+          "short_borrow_policy": null,
+          "account_action_policy": null,
+          "reservation_policy": {
+            "capital": "credit",
+            "credit_limit": 60.0,
+            "max_gross_notional": null,
+            "allow_unborrowed_shorts": false,
+            "short_borrow": null
+          }
+        },
+        "variant": {
+          "strategy_id": "competing-buys",
+          "strategy_version": "unversioned",
+          "parameters": {},
+          "parameters_fingerprint": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "variant_fingerprint": "sha256:ceee079a50816515dfca209988ce5dd5b19319f5ef1198125a7f3589b28abbb9"
+        },
+        "completion": {
+          "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit",
+          "mode": "synchronous",
+          "stream_id": null,
+          "after_sequence": null,
+          "required_sequence": null
+        }
+      }
+    },
+    "credit_fee_gap": {
+      "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit_fee_gap",
+      "validation_id": "backtest_specification_validation_42d78e96fe7d1955",
+      "specification_id": "backtest_specification_e62615ec7c32be64",
+      "reservation_policy": {
+        "capital": "credit",
+        "credit_limit": 57.0,
+        "max_gross_notional": null,
+        "short_borrow": null,
+        "allow_unborrowed_shorts": false
+      },
+      "cash_balance": 46.0,
+      "rejections": [
+        {
+          "client_order_id": "order_5719f5a0537a188de29c4388f9aa50bf6a1935e5c650a61e26d653aae888c19e_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "delayed_fill"
+        }
+      ],
+      "sha256": "d79ff246656104110ea2ecb2ca587ec085998a805a810dbc9f838561edd30708",
+      "result": {
+        "total_runs": 3,
+        "success_runs": 3,
+        "failed_runs": 0,
+        "started_at": "2026-01-05T15:00:00+00:00",
+        "finished_at": "2026-10-19T14:10:30.313363+00:00",
+        "duration_seconds": 0.04812204698100686,
+        "asset_class": "stocks",
+        "symbols": [
+          "DEMO"
+        ],
+        "timeframe": "1Min",
+        "position_count": 1,
+        "long_positions": 1,
+        "short_positions": 0,
+        "net_qty": 1.0,
+        "gross_qty": 1.0,
+        "net_notional": 103.0,
+        "gross_notional": 103.0,
+        "positions": [
+          {
+            "symbol": "DEMO",
+            "qty": 1.0,
+            "avg_price": 103.0,
+            "last_price": 103.0,
+            "last_ts": "2026-01-05T15:02:00+00:00",
+            "market_value": 103.0,
+            "unrealized_pnl": 0.0
+          }
+        ],
+        "assumptions": {
+          "fill_model": "full_fill",
+          "latency_ms": 0.0,
+          "fees": {
+            "fixed_per_order": 1.0,
+            "bps": 0.0,
+            "minimum_fee": 0.0
+          },
+          "slippage": {
+            "bps": 0.0
+          },
+          "data": {
+            "allow_latest_prior_bar": true,
+            "allow_price_carry_forward": true,
+            "latest_prior_max_age_seconds": 86400.0,
+            "decision_clock": "completed_bar",
+            "valuation_clock": "observed_or_carry",
+            "indicator_window": "observed_bars",
+            "fill_eligibility": "priced_observed_bar",
+            "zero_activity_bar_policy": "signal_eligible",
+            "performance_clock": "elapsed_time"
+          }
+        },
+        "warnings": [
+          "Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending.",
+          "Recorded-open order order_5719f5a0537a188de29c4388f9aa50bf6a1935e5c650a61e26d653aae888c19e_proposal_1 at 2026-01-05T15:02:00+00:00: insufficient_cash"
+        ],
+        "trades": [
+          {
+            "client_order_id": "order_5719f5a0537a188de29c4388f9aa50bf6a1935e5c650a61e26d653aae888c19e",
+            "cycle_id": "cycle_c66e3773c60c55c594dc4afdaed7cccdba3fcabcba0a7ac6fe8262de7e9bbf67",
+            "symbol": "DEMO",
+            "side": "buy",
+            "fill_ts": "2026-01-05T15:02:00+00:00",
+            "fill_qty": 1.0,
+            "raw_fill_price": 103.0,
+            "fill_price": 103.0,
+            "fee_amount": 1.0,
+            "slippage_amount": 0.0,
+            "notional": 103.0,
+            "realized_pnl": null
+          }
+        ],
+        "realized_pnl": null,
+        "total_fees": 1.0,
+        "total_slippage": 0.0,
+        "strategy_performance": {
+          "start_equity": 150.0,
+          "end_equity": 149.0,
+          "total_return": -0.00666666666666671,
+          "cagr": -1.0,
+          "volatility": 2.4174366589427065,
+          "sharpe": -725.2309976828072,
+          "sortino": null,
+          "max_drawdown": 0.006666666666666667,
+          "max_drawdown_duration": 1,
+          "calmar": -150.0,
+          "ulcer_index": 0.0038490017945975057,
+          "avg_net_exposure": 34.333333333333336,
+          "avg_gross_exposure": 34.333333333333336,
+          "avg_invested_pct": 0.23042505592841164,
+          "trade_count": 0,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": 0.6881959910913141
+        },
+        "benchmark_performance": {
+          "start_equity": null,
+          "end_equity": null,
+          "total_return": null,
+          "cagr": null,
+          "volatility": null,
+          "sharpe": null,
+          "sortino": null,
+          "max_drawdown": null,
+          "max_drawdown_duration": null,
+          "calmar": null,
+          "ulcer_index": null,
+          "avg_net_exposure": null,
+          "avg_gross_exposure": null,
+          "avg_invested_pct": null,
+          "trade_count": null,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": null
+        },
+        "tracking_error": null,
+        "information_ratio": null,
+        "alpha": null,
+        "beta": null,
+        "equity_curve": [
+          {
+            "ts": "2026-01-05T15:00:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:01:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:02:00+00:00",
+            "equity": 149.0
+          }
+        ],
+        "benchmark_curve": [],
+        "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit_fee_gap",
+        "experiment_id": null,
+        "experiment_run_id": null,
+        "provenance": null,
+        "evidence_coverage": {
+          "signal_events": "recorded",
+          "order_events": "recorded",
+          "fill_events": "recorded",
+          "position_snapshots": "recorded"
+        },
+        "review_scope": {
+          "asset_class": "stocks",
+          "symbols": [
+            "DEMO"
+          ],
+          "timeframe": "1Min",
+          "replay_start": "2026-01-05T15:00:00+00:00",
+          "replay_end": "2026-01-05T15:02:00+00:00",
+          "data_scope_id": "sha256:70311566f0f7fcd8917803789b67c2e470a6fe4d2cc220190d12f32565444278",
+          "benchmark_id": "equal_weight_buy_and_hold",
+          "benchmark_method": "buy_and_hold",
+          "benchmark_allocation": "equal_weight",
+          "initial_cash": 150.0,
+          "initial_positions": [],
+          "assumptions": {
+            "fill_model": "full_fill",
+            "latency_ms": 0.0,
+            "fees": {
+              "fixed_per_order": 1.0,
+              "bps": 0.0,
+              "minimum_fee": 0.0
+            },
+            "slippage": {
+              "bps": 0.0
+            },
+            "data": {
+              "allow_latest_prior_bar": true,
+              "allow_price_carry_forward": true,
+              "latest_prior_max_age_seconds": 86400.0,
+              "decision_clock": "completed_bar",
+              "valuation_clock": "observed_or_carry",
+              "indicator_window": "observed_bars",
+              "fill_eligibility": "priced_observed_bar",
+              "zero_activity_bar_policy": "signal_eligible",
+              "performance_clock": "elapsed_time"
+            }
+          },
+          "scope_fingerprint": "sha256:70a2b90d9a3a6cef2107cfd55124781eba1768480d86764d5024e88bea0e128a",
+          "data_snapshot_id": "equity-snapshot-v1:4c38654aca5326887f6bb4f850d9c3dbc168b8ed68b6cff11915d81c9714b348",
+          "execution_policy": {
+            "convention": "full_minute_delay",
+            "delay_intervals": 2,
+            "missing_open": "reject",
+            "zero_activity": "reject",
+            "reference": "recorded_open"
+          },
+          "cash_financing_policy": null,
+          "terminal_position_policy": null,
+          "rebalance_execution_policy": "independent_legs",
+          "short_borrow_policy": null,
+          "account_action_policy": null,
+          "reservation_policy": {
+            "capital": "credit",
+            "credit_limit": 57.0,
+            "max_gross_notional": null,
+            "allow_unborrowed_shorts": false,
+            "short_borrow": null
+          }
+        },
+        "variant": {
+          "strategy_id": "competing-buys",
+          "strategy_version": "unversioned",
+          "parameters": {},
+          "parameters_fingerprint": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "variant_fingerprint": "sha256:ceee079a50816515dfca209988ce5dd5b19319f5ef1198125a7f3589b28abbb9"
+        },
+        "completion": {
+          "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_credit_fee_gap",
+          "mode": "synchronous",
+          "stream_id": null,
+          "after_sequence": null,
+          "required_sequence": null
+        }
+      }
+    },
+    "funded_repeat": {
+      "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded_repeat",
+      "validation_id": "backtest_specification_validation_813384feb13ebd05",
+      "specification_id": "backtest_specification_d531f3d0b1411537",
+      "reservation_policy": {
+        "capital": "funded",
+        "credit_limit": 0.0,
+        "max_gross_notional": null,
+        "short_borrow": null,
+        "allow_unborrowed_shorts": false
+      },
+      "cash_balance": 46.0,
+      "rejections": [
+        {
+          "client_order_id": "order_8f4be862bdbacd7cb9df2dfde12d073705039b55f7a462d6f73112c1483069f7_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "proposal_admission"
+        }
+      ],
+      "sha256": "53bdade58d99a94457f72db8c5c0b25512ca18ce245c08d8e13c5db0e4256638",
+      "result": {
+        "total_runs": 3,
+        "success_runs": 3,
+        "failed_runs": 0,
+        "started_at": "2026-01-05T15:00:00+00:00",
+        "finished_at": "2026-10-19T14:10:35.314918+00:00",
+        "duration_seconds": 0.0389054489787668,
+        "asset_class": "stocks",
+        "symbols": [
+          "DEMO"
+        ],
+        "timeframe": "1Min",
+        "position_count": 1,
+        "long_positions": 1,
+        "short_positions": 0,
+        "net_qty": 1.0,
+        "gross_qty": 1.0,
+        "net_notional": 103.0,
+        "gross_notional": 103.0,
+        "positions": [
+          {
+            "symbol": "DEMO",
+            "qty": 1.0,
+            "avg_price": 103.0,
+            "last_price": 103.0,
+            "last_ts": "2026-01-05T15:02:00+00:00",
+            "market_value": 103.0,
+            "unrealized_pnl": 0.0
+          }
+        ],
+        "assumptions": {
+          "fill_model": "full_fill",
+          "latency_ms": 0.0,
+          "fees": {
+            "fixed_per_order": 1.0,
+            "bps": 0.0,
+            "minimum_fee": 0.0
+          },
+          "slippage": {
+            "bps": 0.0
+          },
+          "data": {
+            "allow_latest_prior_bar": true,
+            "allow_price_carry_forward": true,
+            "latest_prior_max_age_seconds": 86400.0,
+            "decision_clock": "completed_bar",
+            "valuation_clock": "observed_or_carry",
+            "indicator_window": "observed_bars",
+            "fill_eligibility": "priced_observed_bar",
+            "zero_activity_bar_policy": "signal_eligible",
+            "performance_clock": "elapsed_time"
+          }
+        },
+        "warnings": [
+          "Recorded-open fills are bar-reference assumptions, not guaranteed venue prices; matched delayed benchmark pending."
+        ],
+        "trades": [
+          {
+            "client_order_id": "order_8f4be862bdbacd7cb9df2dfde12d073705039b55f7a462d6f73112c1483069f7",
+            "cycle_id": "cycle_78e8b4cb556a4d06c2942696674a97e0e9a5b23902216e588d5dbe4f84fd9b06",
+            "symbol": "DEMO",
+            "side": "buy",
+            "fill_ts": "2026-01-05T15:02:00+00:00",
+            "fill_qty": 1.0,
+            "raw_fill_price": 103.0,
+            "fill_price": 103.0,
+            "fee_amount": 1.0,
+            "slippage_amount": 0.0,
+            "notional": 103.0,
+            "realized_pnl": null
+          }
+        ],
+        "realized_pnl": null,
+        "total_fees": 1.0,
+        "total_slippage": 0.0,
+        "strategy_performance": {
+          "start_equity": 150.0,
+          "end_equity": 149.0,
+          "total_return": -0.00666666666666671,
+          "cagr": -1.0,
+          "volatility": 2.4174366589427065,
+          "sharpe": -725.2309976828072,
+          "sortino": null,
+          "max_drawdown": 0.006666666666666667,
+          "max_drawdown_duration": 1,
+          "calmar": -150.0,
+          "ulcer_index": 0.0038490017945975057,
+          "avg_net_exposure": 34.333333333333336,
+          "avg_gross_exposure": 34.333333333333336,
+          "avg_invested_pct": 0.23042505592841164,
+          "trade_count": 0,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": 0.6881959910913141
+        },
+        "benchmark_performance": {
+          "start_equity": null,
+          "end_equity": null,
+          "total_return": null,
+          "cagr": null,
+          "volatility": null,
+          "sharpe": null,
+          "sortino": null,
+          "max_drawdown": null,
+          "max_drawdown_duration": null,
+          "calmar": null,
+          "ulcer_index": null,
+          "avg_net_exposure": null,
+          "avg_gross_exposure": null,
+          "avg_invested_pct": null,
+          "trade_count": null,
+          "hit_rate": null,
+          "profit_factor": null,
+          "expectancy": null,
+          "avg_win": null,
+          "avg_loss": null,
+          "turnover": null
+        },
+        "tracking_error": null,
+        "information_ratio": null,
+        "alpha": null,
+        "beta": null,
+        "equity_curve": [
+          {
+            "ts": "2026-01-05T15:00:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:01:00+00:00",
+            "equity": 150.0
+          },
+          {
+            "ts": "2026-01-05T15:02:00+00:00",
+            "equity": 149.0
+          }
+        ],
+        "benchmark_curve": [],
+        "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded_repeat",
+        "experiment_id": null,
+        "experiment_run_id": null,
+        "provenance": null,
+        "evidence_coverage": {
+          "signal_events": "recorded",
+          "order_events": "recorded",
+          "fill_events": "recorded",
+          "position_snapshots": "recorded"
+        },
+        "review_scope": {
+          "asset_class": "stocks",
+          "symbols": [
+            "DEMO"
+          ],
+          "timeframe": "1Min",
+          "replay_start": "2026-01-05T15:00:00+00:00",
+          "replay_end": "2026-01-05T15:02:00+00:00",
+          "data_scope_id": "sha256:70311566f0f7fcd8917803789b67c2e470a6fe4d2cc220190d12f32565444278",
+          "benchmark_id": "equal_weight_buy_and_hold",
+          "benchmark_method": "buy_and_hold",
+          "benchmark_allocation": "equal_weight",
+          "initial_cash": 150.0,
+          "initial_positions": [],
+          "assumptions": {
+            "fill_model": "full_fill",
+            "latency_ms": 0.0,
+            "fees": {
+              "fixed_per_order": 1.0,
+              "bps": 0.0,
+              "minimum_fee": 0.0
+            },
+            "slippage": {
+              "bps": 0.0
+            },
+            "data": {
+              "allow_latest_prior_bar": true,
+              "allow_price_carry_forward": true,
+              "latest_prior_max_age_seconds": 86400.0,
+              "decision_clock": "completed_bar",
+              "valuation_clock": "observed_or_carry",
+              "indicator_window": "observed_bars",
+              "fill_eligibility": "priced_observed_bar",
+              "zero_activity_bar_policy": "signal_eligible",
+              "performance_clock": "elapsed_time"
+            }
+          },
+          "scope_fingerprint": "sha256:bd7d3fce57d4999314ec9e5e1aa539852c8692863a78dab089f8b101d00bec5a",
+          "data_snapshot_id": "equity-snapshot-v1:4c38654aca5326887f6bb4f850d9c3dbc168b8ed68b6cff11915d81c9714b348",
+          "execution_policy": {
+            "convention": "full_minute_delay",
+            "delay_intervals": 2,
+            "missing_open": "reject",
+            "zero_activity": "reject",
+            "reference": "recorded_open"
+          },
+          "cash_financing_policy": null,
+          "terminal_position_policy": null,
+          "rebalance_execution_policy": "independent_legs",
+          "short_borrow_policy": null,
+          "account_action_policy": null,
+          "reservation_policy": {
+            "capital": "funded",
+            "credit_limit": 0.0,
+            "max_gross_notional": null,
+            "allow_unborrowed_shorts": false,
+            "short_borrow": null
+          }
+        },
+        "variant": {
+          "strategy_id": "competing-buys",
+          "strategy_version": "unversioned",
+          "parameters": {},
+          "parameters_fingerprint": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "variant_fingerprint": "sha256:ceee079a50816515dfca209988ce5dd5b19319f5ef1198125a7f3589b28abbb9"
+        },
+        "completion": {
+          "run_id": "account_journey_133d5378e6ad417eb909b49a93a76412_funded_repeat",
+          "mode": "synchronous",
+          "stream_id": null,
+          "after_sequence": null,
+          "required_sequence": null
+        }
+      }
+    }
+  }
+}

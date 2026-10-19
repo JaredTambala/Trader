@@ -1,0 +1,30 @@
+{
+  "status": "tested_tranche_committed_release_gate_incomplete",
+  "production_candidate": "72a12ac",
+  "production_fixes": [
+    "b1a033f",
+    "72a12ac"
+  ],
+  "source_and_correctness_checkpoint": "05223ac",
+  "completed_tasks": [
+    "TRD-554",
+    "TRD-555"
+  ],
+  "remaining_release_task": "TRD-551",
+  "ready_followup": "TRD-556",
+  "full_pair": "retained-corrected/checkpoint.json",
+  "whole_repository_and_exact_commands": "refrozen-correctness/verification.json",
+  "refresh_checks_and_exact_commands": "../reservation_scaling/refresh-verification.json",
+  "observation_checks_and_exact_commands": "../reservation_scaling/observation-verification.json",
+  "final_documentation_check": {
+    "command": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q --junitxml=/tmp/trd551-pair-docs.xml",
+    "tests": 45,
+    "failures": 0,
+    "errors": 0
+  },
+  "campaign_command": "uv run --no-sync python tests/cross_package/qualification/research_release_suite.py --baseline-root /tmp/trader-release-baseline-0da86ec --candidate-root \"$PWD\" --output artifacts/qualification/research_release/retained-corrected",
+  "campaign_outcome": "Deliberately interrupted after first complete pair during baseline sample 2. One pair passes exact economic comparison and improves full completion 28.77%; producer write-wait improves 73.91%, below the required 80%. No five-pair median/release verdict.",
+  "parity_check": "research_release_evidence.assert_parity(original_baseline_report, corrected_candidate_report): passed for the complete 100,000-decision pair.",
+  "preservation": "All six unrelated main checkout files remained byte-identical when tested commits were integrated. Useful runtime logs and all economic/lifecycle records preserved.",
+  "skips": "Seven optional controlled/model/large-observability checks skipped in broad suite; no notebook or packaging changes. Full five-pair timing deliberately incomplete. No external broker/model or scientific acceptance claim."
+}

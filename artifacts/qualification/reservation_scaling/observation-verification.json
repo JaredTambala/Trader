@@ -1,0 +1,33 @@
+{
+  "focused": {
+    "tests": "85",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "4.734"
+  },
+  "postgres": {
+    "tests": "21",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "9.856"
+  },
+  "docs": {
+    "tests": "45",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "15.012"
+  },
+  "commands": {
+    "focused": "uv run --no-sync pytest tests/trader/cycle/test_admission_observation_filter.py tests/trader/cycle/test_gathered_admission.py tests/trader/portfolio/test_reservations.py tests/trader/portfolio/test_reservation_refresh.py tests/trader/backtest/test_funded_replay_admission.py -q --tb=short",
+    "postgres": "uv run --no-sync pytest tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_async_replay_postgres.py tests/trader/backtest/test_complete_baskets_postgres.py -q --tb=short",
+    "docs": "uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q",
+    "known_answers": "PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/cross_package/qualification/equity_release_oracle.py --output artifacts/qualification/reservation_scaling/equity-observation.json",
+    "ruff": "uv run --no-sync ruff check src/trader/cycle/admission.py tests/trader/cycle/test_admission_observation_filter.py"
+  },
+  "red_green": "All ten adversarial cases failed on the pre-guard observer and pass after the early event-type filter.",
+  "economic_parity": "All eight known answers and original baseline economic/snapshot/calendar digests match exactly.",
+  "limitations": "Operation evidence only; full regression and release-scale qualification remain TRD-551. No notebook/packaging change; no external broker/model qualification."
+}

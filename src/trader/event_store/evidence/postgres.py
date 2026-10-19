@@ -45,7 +45,7 @@ class PostgresGroupSink:
             self._store = self._factory()
             self._commit(groups)
 
-    def _commit(self, groups):
+    def _commit(self, groups: tuple[EvidenceGroup, ...]) -> None:
         connection = self._store.connection()
         with self._store.transaction():
             connection.execute(
@@ -60,16 +60,22 @@ class PostgresGroupSink:
                 raise ValueError("Evidence stream already belongs to a different writer")
             # Pipeline synchronization confirms statement results, not COMMIT.
             # Keep it inside the real transaction so receipts still follow its exit.
+            new_groups: dict[int, EvidenceGroup] = {}
             with self._store.pipeline_writes():
                 for group in groups:
                     if group.stream_id != self._stream_id:
                         raise ValueError("Evidence stream identity mismatch")
                     if group.sequence <= committed:
-                        row = connection.execute(
-                            "SELECT digest FROM evidence_groups WHERE stream_id = %s AND sequence = %s",
-                            (group.stream_id, group.sequence),
-                        ).fetchone()
-                        if row is None or row[0] != group.digest:
+                        pending = new_groups.get(group.sequence)
+                        if pending is not None:
+                            digest = pending.digest
+                        else:
+                            row = connection.execute(
+                                "SELECT digest FROM evidence_groups WHERE stream_id = %s AND sequence = %s",
+                                (group.stream_id, group.sequence),
+                            ).fetchone()
+                            digest = row[0] if row is not None else None
+                        if digest != group.digest:
                             raise ValueError("Evidence group identity/content conflict")
                         continue
                     if group.sequence != committed + 1:
@@ -81,11 +87,20 @@ class PostgresGroupSink:
                             getattr(self._store, method)(**payload)
                         else:
                             write_buffered_event(self._store, plan_buffered_event_write(write.event_type, payload))
-                    connection.execute(
-                        "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) VALUES (%s, %s, %s, %s)",
-                        (group.stream_id, group.sequence, group.digest, len(group.writes)),
-                    )
+                    new_groups[group.sequence] = group
                     committed = group.sequence
+                if new_groups:
+                    # Keep one row per group without a bind-parameter limit per row.
+                    # Local digests above validate duplicates before this deferred insert.
+                    connection.execute(
+                        "INSERT INTO evidence_groups (stream_id, sequence, digest, event_count) "
+                        "SELECT %s, sequence, digest, event_count FROM "
+                        "unnest(%s::bigint[], %s::text[], %s::integer[]) "
+                        "AS batch(sequence, digest, event_count)",
+                        (self._stream_id, list(new_groups),
+                         [group.digest for group in new_groups.values()],
+                         [len(group.writes) for group in new_groups.values()]),
+                    )
                 connection.execute(
                     "UPDATE evidence_streams SET committed_sequence = %s WHERE stream_id = %s",
                     (committed, self._stream_id),

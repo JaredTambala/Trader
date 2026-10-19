@@ -1,0 +1,12 @@
+{
+  "pairs": 5,
+  "groups": 1700,
+  "event_count_mix": "31:1:1:1 for 1/2/3/4 writes",
+  "batch_size": 32,
+  "drain_improvement": 0.2,
+  "ledger_statement_reduction": 0.95,
+  "sources": {
+    "baseline": "f31585e9ade6e9779312d735cf2acb57598e2236c8afa87f9a5055911143e3c3",
+    "candidate": "cc165232bf30f78f0ba27c3512196a6b3edaedf126382b87933bc12092432e8a"
+  }
+}

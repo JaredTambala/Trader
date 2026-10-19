@@ -1,0 +1,2261 @@
+{
+  "imported_source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/backtest/core.py",
+  "known_answers": "all_eight_passed",
+  "profiles": [
+    {
+      "profile": "E1",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:89f0c639cc3cfcbed1f127ebc0a5f31d1bc73f788456b9b1ebd5943d94f25339",
+      "calendar_id": "exchange-calendar-v1:562b79c36b87de0bbcc8556a07e00118b3335a8c10e86f4eacea09659077db65",
+      "run_ids": [
+        "run_42f805f74d7145d7b558c28e88806bdfe3693d4b0d4adbc1d3fd275ac61df5d6"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1026.0,
+          "trades": [
+            {
+              "symbol": "SPY",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 461.0,
+              "raw_price": 461.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T19:31:00+00:00"
+            },
+            {
+              "symbol": "SPY",
+              "side": "sell",
+              "qty": 1.0,
+              "price": 489.0,
+              "raw_price": 489.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T19:59:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0
+          ],
+          "feature": {
+            "decision_at": "2023-03-13T19:30:00+00:00",
+            "bar_count": 361,
+            "prior_session_close": 489.5,
+            "first_half_hour_return": 0.29499999999999993,
+            "first_half_hour_log_from_prior_close": -1.3297035808309727,
+            "available_session_log_from_prior_close": -0.0632455201748233,
+            "last_completed_close": 459.5,
+            "last_available_at": "2023-03-13T19:30:00+00:00"
+          }
+        }
+      ],
+      "evidence": {
+        "label": {
+          "artifact_type": "executable_label_series",
+          "schema_version": "1",
+          "series_id": "executable_label_series_f91ef2e5bb7ee553",
+          "series": {
+            "schema_version": 1,
+            "label_kind": "executable_gross_holding_return",
+            "source_snapshot_id": "equity-snapshot-v1:89f0c639cc3cfcbed1f127ebc0a5f31d1bc73f788456b9b1ebd5943d94f25339",
+            "calendar": {
+              "end_date": "2023-03-13",
+              "extracted_at": "2026-01-01T00:00:00+00:00",
+              "sessions": [
+                {
+                  "closes_at": "2023-03-10T21:00:00+00:00",
+                  "opens_at": "2023-03-10T14:30:00+00:00",
+                  "session_date": "2023-03-10"
+                },
+                {
+                  "closes_at": "2023-03-13T20:00:00+00:00",
+                  "opens_at": "2023-03-13T13:30:00+00:00",
+                  "session_date": "2023-03-13"
+                }
+              ],
+              "source": "explicit test calendar",
+              "start_date": "2023-03-10"
+            },
+            "calendar_id": "exchange-calendar-v1:562b79c36b87de0bbcc8556a07e00118b3335a8c10e86f4eacea09659077db65",
+            "account_actions": {
+              "snapshot_id": "equity-snapshot-v1:89f0c639cc3cfcbed1f127ebc0a5f31d1bc73f788456b9b1ebd5943d94f25339",
+              "evidence": {
+                "actions": [],
+                "complete": true,
+                "end": "2023-03-13T20:00:00+00:00",
+                "extracted_at": "2026-01-01T00:00:00+00:00",
+                "security_ids": [
+                  "fixture-spy"
+                ],
+                "source": "engineering-fixture-actions",
+                "source_version": "1",
+                "start": "2023-03-10T14:30:00+00:00"
+              },
+              "security_symbols": {
+                "fixture-spy": "SPY"
+              },
+              "distribution_cash_timing": "effective_at"
+            },
+            "execution_policy": {
+              "convention": "full_minute_delay",
+              "delay_intervals": 1,
+              "missing_open": "reject",
+              "zero_activity": "reject",
+              "reference": "recorded_open"
+            },
+            "normal_sessions_only": true,
+            "costs_and_financing": "excluded_use_funded_account_for_net_returns",
+            "availability_convention": "completed_reference_bars_under_retained_capture",
+            "observations": [
+              {
+                "label_key": "E1-window",
+                "security_id": "fixture-spy",
+                "decision_at": "2023-03-13T19:30:00+00:00",
+                "exit_at": "2023-03-13T19:59:00+00:00",
+                "symbol": "SPY",
+                "planned_entry_at": "2023-03-13T19:31:00+00:00",
+                "entry_at": "2023-03-13T19:31:00+00:00",
+                "entry_price": 461.0,
+                "exit_price": 489.0,
+                "actual_exit_at": "2023-03-13T19:59:00+00:00",
+                "horizon_seconds": 1680.0,
+                "available_at": "2023-03-13T20:00:00+00:00",
+                "gross_return": 0.06073752711496749,
+                "terminal_shares": 1.0,
+                "cash_distributions": 0.0,
+                "applied_action_ids": [],
+                "eligible": true,
+                "exclusions": []
+              }
+            ]
+          },
+          "status": "captured"
+        }
+      },
+      "economic_digest": "29c31961d60210b220d269b5481a767d607cd2a614b405a33b34a1567bfaacac",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E2",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:d2ddb40eeb15080e5d8abc1b91ab485695508f50a84bea6bccc66a831de43010",
+      "calendar_id": "exchange-calendar-v1:6bdace5c5df33c4aa9c786c0ff25f522328a4b0ae003b29ef961c00d8f16684c",
+      "run_ids": [
+        "run_1498948b54cec6669e6325b1e2eb80931306a0f463d34be76656d04728e25a97"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1018.0,
+          "trades": [
+            {
+              "symbol": "SPY",
+              "side": "buy",
+              "qty": 2.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "SPY",
+              "side": "sell",
+              "qty": 2.0,
+              "price": 110.0,
+              "raw_price": 110.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0,
+            1019.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "SPY": 100.0
+              },
+              "positions_before": {},
+              "cash_before": 1000.0,
+              "selected_targets": {
+                "SPY": 2
+              },
+              "future_read_rejected": true
+            },
+            {
+              "timestamp": "2023-03-14T15:30:00+00:00",
+              "prices": {
+                "SPY": 110.0
+              },
+              "positions_before": {
+                "SPY": 2.0
+              },
+              "cash_before": 799.0,
+              "selected_targets": {
+                "SPY": 0
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": []
+        }
+      ],
+      "evidence": {},
+      "economic_digest": "8114370705e419ad1a5007323ad8236f114c448756f7fe2b98eb46ec1953b555",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E3",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:8672ea8ba27391acbb813a9fdb50984e92f4f0219bfcb7c56567cff517097fd2",
+      "calendar_id": "exchange-calendar-v1:5c994a395d0fef815bc95275180f09d9bea55825bf17ea13504af14514604801",
+      "run_ids": [
+        "run_11f390926e70ad426832b4d08ee2be59697a6591c8b5915bc6dd9d0c6c066172"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1000.0,
+          "trades": [],
+          "daily_navs": []
+        }
+      ],
+      "evidence": {
+        "event_grid": {
+          "grid_id": "session-grid-v1:102d0cca619952c3f29f18627535b66275878e47fcd1a76cf1e9b697bca7f232",
+          "full_intervals": 6,
+          "valid_three_hour_response_indices": [
+            1,
+            2
+          ],
+          "last_interval_partial": true
+        },
+        "descriptive_series": {
+          "artifact_type": "equity_return_series",
+          "schema_version": "1",
+          "series_id": "equity_return_series_62cdb7bc6a6862d1",
+          "series": {
+            "schema_version": 1,
+            "source_snapshot_id": "equity-snapshot-v1:8672ea8ba27391acbb813a9fdb50984e92f4f0219bfcb7c56567cff517097fd2",
+            "source_grid_id": "session-grid-v1:102d0cca619952c3f29f18627535b66275878e47fcd1a76cf1e9b697bca7f232",
+            "action_evidence_id": "corporate-actions-v1:49743c5114cc86c011fd234f58786bd65650235d2bd56c8714c71d236bdb68c7",
+            "action_evidence": {
+              "actions": [],
+              "complete": true,
+              "end": "2023-03-13T20:00:00+00:00",
+              "extracted_at": "2026-01-01T00:00:00+00:00",
+              "security_ids": [
+                "fixture-spy"
+              ],
+              "source": "engineering-fixture-actions",
+              "source_version": "1",
+              "start": "2023-03-13T13:30:00+00:00"
+            },
+            "knowledge_mode": "point_in_time",
+            "currency": "USD",
+            "convention": "forward_total_return_reinvested_at_observation",
+            "index_base": 100.0,
+            "observations": [
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T14:30:00+00:00",
+                "raw_close": 159.5,
+                "total_return_index": 100.0,
+                "interval_total_return": null,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T15:30:00+00:00",
+                "raw_close": 219.5,
+                "total_return_index": 137.61755485893417,
+                "interval_total_return": 0.37617554858934166,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T16:30:00+00:00",
+                "raw_close": 279.5,
+                "total_return_index": 175.23510971786834,
+                "interval_total_return": 0.27334851936218674,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T17:30:00+00:00",
+                "raw_close": 339.5,
+                "total_return_index": 212.8526645768025,
+                "interval_total_return": 0.21466905187835428,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T18:30:00+00:00",
+                "raw_close": 399.5,
+                "total_return_index": 250.47021943573668,
+                "interval_total_return": 0.17673048600883656,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T19:30:00+00:00",
+                "raw_close": 459.5,
+                "total_return_index": 288.08777429467085,
+                "interval_total_return": 0.15018773466833535,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "SPY",
+                "security_id": "fixture-spy",
+                "available_at": "2023-03-13T20:00:00+00:00",
+                "raw_close": 489.5,
+                "total_return_index": 306.89655172413796,
+                "interval_total_return": 0.06528835690968449,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              }
+            ],
+            "execution_price_source": "unmodified_raw_snapshot",
+            "source_grid": {
+              "schema_version": 1,
+              "convention": "regular_session_aligned",
+              "source_snapshot_id": "equity-snapshot-v1:8672ea8ba27391acbb813a9fdb50984e92f4f0219bfcb7c56567cff517097fd2",
+              "calendar_id": "exchange-calendar-v1:5c994a395d0fef815bc95275180f09d9bea55825bf17ea13504af14514604801",
+              "calendar": {
+                "end_date": "2023-03-13",
+                "extracted_at": "2026-01-01T00:00:00+00:00",
+                "sessions": [
+                  {
+                    "closes_at": "2023-03-13T20:00:00+00:00",
+                    "opens_at": "2023-03-13T13:30:00+00:00",
+                    "session_date": "2023-03-13"
+                  }
+                ],
+                "source": "explicit test calendar",
+                "start_date": "2023-03-13"
+              },
+              "interval_minutes": 60,
+              "observations": [
+                {
+                  "available_at": "2023-03-13T14:30:00+00:00",
+                  "close": 159.5,
+                  "high": 160.0,
+                  "interval_end": "2023-03-13T14:30:00+00:00",
+                  "interval_start": "2023-03-13T13:30:00+00:00",
+                  "low": 99.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T15:30:00+00:00",
+                  "close": 219.5,
+                  "high": 220.0,
+                  "interval_end": "2023-03-13T15:30:00+00:00",
+                  "interval_start": "2023-03-13T14:30:00+00:00",
+                  "low": 159.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 160.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T16:30:00+00:00",
+                  "close": 279.5,
+                  "high": 280.0,
+                  "interval_end": "2023-03-13T16:30:00+00:00",
+                  "interval_start": "2023-03-13T15:30:00+00:00",
+                  "low": 219.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 220.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T17:30:00+00:00",
+                  "close": 339.5,
+                  "high": 340.0,
+                  "interval_end": "2023-03-13T17:30:00+00:00",
+                  "interval_start": "2023-03-13T16:30:00+00:00",
+                  "low": 279.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 280.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T18:30:00+00:00",
+                  "close": 399.5,
+                  "high": 400.0,
+                  "interval_end": "2023-03-13T18:30:00+00:00",
+                  "interval_start": "2023-03-13T17:30:00+00:00",
+                  "low": 339.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 340.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T19:30:00+00:00",
+                  "close": 459.5,
+                  "high": 460.0,
+                  "interval_end": "2023-03-13T19:30:00+00:00",
+                  "interval_start": "2023-03-13T18:30:00+00:00",
+                  "low": 399.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 400.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T20:00:00+00:00",
+                  "close": 489.5,
+                  "high": 490.0,
+                  "interval_end": "2023-03-13T20:00:00+00:00",
+                  "interval_start": "2023-03-13T19:30:00+00:00",
+                  "low": 459.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 460.0,
+                  "partial_interval": true,
+                  "session_date": "2023-03-13",
+                  "symbol": "SPY",
+                  "volume": 60.0
+                }
+              ]
+            }
+          },
+          "status": "captured"
+        }
+      },
+      "economic_digest": "d1dea2dee0b630154adbc856eb34e21fb9dd80666454b16186713e4157961490",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E4",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:b72e3e5734868028b02db22ff0ee762817ee653040f29aaf04883fc45cbad22b",
+      "calendar_id": "exchange-calendar-v1:5c994a395d0fef815bc95275180f09d9bea55825bf17ea13504af14514604801",
+      "run_ids": [
+        "run_c542e3cd864d30b96a2a90aae7b3364ac6fdff4395f8a57811547d9d356ff515"
+      ],
+      "results": [
+        {
+          "initial_nav": 2000.0,
+          "final_nav": 1997.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 6.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T13:32:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "sell",
+              "qty": 5.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T13:32:00+00:00"
+            },
+            {
+              "symbol": "C",
+              "side": "buy",
+              "qty": 3.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T13:32:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1997.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T13:31:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0,
+                "C": 100.0
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": []
+        }
+      ],
+      "evidence": {},
+      "economic_digest": "fe84d3f535392e6efc771f1c76768bdf3395330e1891453ed7402c1af99df7d1",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E5",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:926fb0323cf0a7385b1237095954ae81674501b23c6657d32d17824c9fa307de",
+      "calendar_id": "exchange-calendar-v1:5c994a395d0fef815bc95275180f09d9bea55825bf17ea13504af14514604801",
+      "run_ids": [
+        "run_eb5265a8dad26d4f35086b0384cb93f91c97351e7d6c3f217cf859ca3152edc7"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 998.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 2.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0
+              },
+              "positions_before": {},
+              "cash_before": 1000.0,
+              "selected_targets": {
+                "A": 1.0,
+                "B": 2.0
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": [
+            {
+              "model_identity": {
+                "registered_model_name": "engineering-fixture",
+                "model_version": "1",
+                "model_version_id": "fixture-v1",
+                "model_digest": "sha256:fixture-values",
+                "signature_digest": "sha256:scalar-returns",
+                "source_run_id": "fixture-source",
+                "adapter_profile": "supplied",
+                "adapter_version": "1"
+              },
+              "feature_batch_hash": "fixture-input-0",
+              "decision_ts": "2023-03-13T15:30:00+00:00",
+              "observations": [
+                {
+                  "symbol": "A",
+                  "output_name": "A-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.01,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-A",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_4469f7537a55a432"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "A"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_4469f7537a55a432",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                },
+                {
+                  "symbol": "B",
+                  "output_name": "B-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.02,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-B",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_4469f7537a55a432"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "B"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_4469f7537a55a432",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                }
+              ],
+              "status": "success",
+              "latency_ms": 0.0,
+              "coverage": {
+                "sequence_id": "supplied_forecast_sequence_4469f7537a55a432",
+                "classification": "engineering_fixture",
+                "forecast_count": 2
+              },
+              "warnings": [
+                "Supplied forecast replay; estimator validity is not assessed."
+              ],
+              "error": null
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "forecast_sequence_id": "supplied_forecast_sequence_4469f7537a55a432"
+      },
+      "economic_digest": "69c5e902e79c4d10e4d729ad8011211f307a647e94f2ec627ec6e724ad086aa2",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E6",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:c2b54bc9d9f554b39ac95af0b6ff5382c5d49b0a48cf28b1547d50eddda18093",
+      "calendar_id": "exchange-calendar-v1:6bdace5c5df33c4aa9c786c0ff25f522328a4b0ae003b29ef961c00d8f16684c",
+      "run_ids": [
+        "run_553c034a4a3a144e8bc306ce8e9e964e0b549ea9365b4ff7a4e9a777aa681a4b",
+        "run_944189cfd32c92253b04757597df47ecbc5fbff5ec08d0198bd3701f4e533c65"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1026.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 2.0,
+              "price": 120.0,
+              "raw_price": 120.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 90.0,
+              "raw_price": 90.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0,
+            1028.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0
+              },
+              "positions_before": {
+                "A": 1
+              },
+              "cash_before": 900.0,
+              "selected_targets": {
+                "A": 2.0,
+                "B": 1.0
+              },
+              "future_read_rejected": true
+            },
+            {
+              "timestamp": "2023-03-14T15:30:00+00:00",
+              "prices": {
+                "A": 120.0,
+                "B": 90.0
+              },
+              "positions_before": {
+                "A": 2.0,
+                "B": 1.0
+              },
+              "cash_before": 698.0,
+              "selected_targets": {
+                "A": 4.0,
+                "B": 2.0
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": [
+            {
+              "model_identity": {
+                "registered_model_name": "engineering-fixture",
+                "model_version": "1",
+                "model_version_id": "fixture-v1",
+                "model_digest": "sha256:fixture-values",
+                "signature_digest": "sha256:scalar-returns",
+                "source_run_id": "fixture-source",
+                "adapter_profile": "supplied",
+                "adapter_version": "1"
+              },
+              "feature_batch_hash": "fixture-input-0",
+              "decision_ts": "2023-03-13T15:30:00+00:00",
+              "observations": [
+                {
+                  "symbol": "A",
+                  "output_name": "A-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.02,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-A",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "A"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                },
+                {
+                  "symbol": "B",
+                  "output_name": "B-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.01,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-B",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "B"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                }
+              ],
+              "status": "success",
+              "latency_ms": 0.0,
+              "coverage": {
+                "sequence_id": "supplied_forecast_sequence_22801490f9224878",
+                "classification": "engineering_fixture",
+                "forecast_count": 2
+              },
+              "warnings": [
+                "Supplied forecast replay; estimator validity is not assessed."
+              ],
+              "error": null
+            },
+            {
+              "model_identity": {
+                "registered_model_name": "engineering-fixture",
+                "model_version": "1",
+                "model_version_id": "fixture-v1",
+                "model_digest": "sha256:fixture-values",
+                "signature_digest": "sha256:scalar-returns",
+                "source_run_id": "fixture-source",
+                "adapter_profile": "supplied",
+                "adapter_version": "1"
+              },
+              "feature_batch_hash": "fixture-input-1",
+              "decision_ts": "2023-03-14T15:30:00+00:00",
+              "observations": [
+                {
+                  "symbol": "A",
+                  "output_name": "A-1",
+                  "semantics": "expected_gross_return",
+                  "value": 0.04,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-A",
+                    "observation_cutoff": "2023-03-14T15:29:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "entry_at": "2023-03-14T15:31:00+00:00",
+                    "exit_at": "2023-03-14T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-1",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "A"
+                    ],
+                    "decision_ts": "2023-03-14T15:30:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-1"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                },
+                {
+                  "symbol": "B",
+                  "output_name": "B-1",
+                  "semantics": "expected_gross_return",
+                  "value": 0.02,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-B",
+                    "observation_cutoff": "2023-03-14T15:29:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "entry_at": "2023-03-14T15:31:00+00:00",
+                    "exit_at": "2023-03-14T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-1",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "B"
+                    ],
+                    "decision_ts": "2023-03-14T15:30:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-1"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                }
+              ],
+              "status": "success",
+              "latency_ms": 0.0,
+              "coverage": {
+                "sequence_id": "supplied_forecast_sequence_22801490f9224878",
+                "classification": "engineering_fixture",
+                "forecast_count": 2
+              },
+              "warnings": [
+                "Supplied forecast replay; estimator validity is not assessed."
+              ],
+              "error": null
+            }
+          ]
+        },
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1027.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 90.0,
+              "raw_price": 90.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0,
+            1028.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0
+              },
+              "positions_before": {
+                "A": 1
+              },
+              "cash_before": 900.0,
+              "selected_targets": {
+                "A": 2,
+                "B": 1.0
+              },
+              "future_read_rejected": true
+            },
+            {
+              "timestamp": "2023-03-14T15:30:00+00:00",
+              "prices": {
+                "A": 120.0,
+                "B": 90.0
+              },
+              "positions_before": {
+                "A": 2.0,
+                "B": 1.0
+              },
+              "cash_before": 698.0,
+              "selected_targets": {
+                "A": 2,
+                "B": 2
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": [
+            {
+              "model_identity": {
+                "registered_model_name": "engineering-fixture",
+                "model_version": "1",
+                "model_version_id": "fixture-v1",
+                "model_digest": "sha256:fixture-values",
+                "signature_digest": "sha256:scalar-returns",
+                "source_run_id": "fixture-source",
+                "adapter_profile": "supplied",
+                "adapter_version": "1"
+              },
+              "feature_batch_hash": "fixture-input-0",
+              "decision_ts": "2023-03-13T15:30:00+00:00",
+              "observations": [
+                {
+                  "symbol": "A",
+                  "output_name": "A-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.02,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-A",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "A"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                },
+                {
+                  "symbol": "B",
+                  "output_name": "B-0",
+                  "semantics": "expected_gross_return",
+                  "value": 0.01,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-B",
+                    "observation_cutoff": "2023-03-13T15:29:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "entry_at": "2023-03-13T15:31:00+00:00",
+                    "exit_at": "2023-03-13T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-0",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "B"
+                    ],
+                    "decision_ts": "2023-03-13T15:30:00+00:00",
+                    "available_at": "2023-03-13T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-0"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                }
+              ],
+              "status": "success",
+              "latency_ms": 0.0,
+              "coverage": {
+                "sequence_id": "supplied_forecast_sequence_22801490f9224878",
+                "classification": "engineering_fixture",
+                "forecast_count": 2
+              },
+              "warnings": [
+                "Supplied forecast replay; estimator validity is not assessed."
+              ],
+              "error": null
+            },
+            {
+              "model_identity": {
+                "registered_model_name": "engineering-fixture",
+                "model_version": "1",
+                "model_version_id": "fixture-v1",
+                "model_digest": "sha256:fixture-values",
+                "signature_digest": "sha256:scalar-returns",
+                "source_run_id": "fixture-source",
+                "adapter_profile": "supplied",
+                "adapter_version": "1"
+              },
+              "feature_batch_hash": "fixture-input-1",
+              "decision_ts": "2023-03-14T15:30:00+00:00",
+              "observations": [
+                {
+                  "symbol": "A",
+                  "output_name": "A-1",
+                  "semantics": "expected_gross_return",
+                  "value": 0.04,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-A",
+                    "observation_cutoff": "2023-03-14T15:29:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "entry_at": "2023-03-14T15:31:00+00:00",
+                    "exit_at": "2023-03-14T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-1",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "A"
+                    ],
+                    "decision_ts": "2023-03-14T15:30:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-1"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                },
+                {
+                  "symbol": "B",
+                  "output_name": "B-1",
+                  "semantics": "expected_gross_return",
+                  "value": 0.02,
+                  "horizon": "60s",
+                  "units": "simple_return",
+                  "uncertainty": null,
+                  "metadata": {
+                    "security_id": "id-B",
+                    "observation_cutoff": "2023-03-14T15:29:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "entry_at": "2023-03-14T15:31:00+00:00",
+                    "exit_at": "2023-03-14T15:32:00+00:00",
+                    "risk_input_id": "fixture-risk-1",
+                    "sequence_id": "supplied_forecast_sequence_22801490f9224878"
+                  },
+                  "provenance": {
+                    "subject": [
+                      "B"
+                    ],
+                    "decision_ts": "2023-03-14T15:30:00+00:00",
+                    "available_at": "2023-03-14T15:30:00+00:00",
+                    "source_refs": [
+                      "supplied_forecast_sequence_22801490f9224878",
+                      "fixture-input-1"
+                    ],
+                    "fit_ref": "fixture-v1"
+                  }
+                }
+              ],
+              "status": "success",
+              "latency_ms": 0.0,
+              "coverage": {
+                "sequence_id": "supplied_forecast_sequence_22801490f9224878",
+                "classification": "engineering_fixture",
+                "forecast_count": 2
+              },
+              "warnings": [
+                "Supplied forecast replay; estimator validity is not assessed."
+              ],
+              "error": null
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "forecast_sequence_id": "supplied_forecast_sequence_22801490f9224878"
+      },
+      "economic_digest": "7eef64c7fb49d3b79cf6a3776fc23d179ce7020aeafc3665966305820b45a846",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E7",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:2f4ac8dd22c368e190b072551bc646368e16f4083ac3a3a2d74c38192ef410f1",
+      "calendar_id": "exchange-calendar-v1:6bdace5c5df33c4aa9c786c0ff25f522328a4b0ae003b29ef961c00d8f16684c",
+      "run_ids": [
+        "run_3cb7ffbc58e476cefacdb99777ac3df083849aca66de96bb47d64f163490d3fa"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1030.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 2.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "A",
+              "side": "sell",
+              "qty": 4.0,
+              "price": 60.0,
+              "raw_price": 60.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 90.0,
+              "raw_price": 90.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0,
+            1032.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0
+              },
+              "positions_before": {},
+              "cash_before": 1000.0,
+              "selected_targets": {
+                "A": 2,
+                "B": 1
+              },
+              "future_read_rejected": true
+            },
+            {
+              "timestamp": "2023-03-14T15:30:00+00:00",
+              "prices": {
+                "A": 60.0,
+                "B": 90.0
+              },
+              "positions_before": {
+                "A": 4.0,
+                "B": 1.0
+              },
+              "cash_before": 702.0,
+              "selected_targets": {
+                "A": 0,
+                "B": 2
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": [
+            {
+              "decision_at": "2023-03-13T15:30:00+00:00",
+              "statistical_inputs": {
+                "A": {
+                  "symbol": "A",
+                  "security_id": "id-A",
+                  "available_at": "2023-03-13T15:30:00+00:00",
+                  "raw_close": 100.0,
+                  "total_return_index": 100.0,
+                  "interval_total_return": 0.0,
+                  "share_multiplier": 1.0,
+                  "cash_per_initial_share": 0.0,
+                  "applied_action_ids": []
+                },
+                "B": {
+                  "symbol": "B",
+                  "security_id": "id-B",
+                  "available_at": "2023-03-13T15:30:00+00:00",
+                  "raw_close": 100.0,
+                  "total_return_index": 100.0,
+                  "interval_total_return": 0.0,
+                  "share_multiplier": 1.0,
+                  "cash_per_initial_share": 0.0,
+                  "applied_action_ids": []
+                }
+              }
+            },
+            {
+              "decision_at": "2023-03-14T15:30:00+00:00",
+              "statistical_inputs": {
+                "A": {
+                  "symbol": "A",
+                  "security_id": "id-A",
+                  "available_at": "2023-03-14T15:30:00+00:00",
+                  "raw_close": 60.0,
+                  "total_return_index": 122.0,
+                  "interval_total_return": 0.0,
+                  "share_multiplier": 1.0,
+                  "cash_per_initial_share": 0.0,
+                  "applied_action_ids": []
+                },
+                "B": {
+                  "symbol": "B",
+                  "security_id": "id-B",
+                  "available_at": "2023-03-14T15:30:00+00:00",
+                  "raw_close": 90.0,
+                  "total_return_index": 90.0,
+                  "interval_total_return": 0.0,
+                  "share_multiplier": 1.0,
+                  "cash_per_initial_share": 0.0,
+                  "applied_action_ids": []
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "evidence": {
+        "statistical_series": {
+          "artifact_type": "equity_return_series",
+          "schema_version": "1",
+          "series_id": "equity_return_series_5544b99318010f62",
+          "series": {
+            "schema_version": 1,
+            "source_snapshot_id": "equity-snapshot-v1:2f4ac8dd22c368e190b072551bc646368e16f4083ac3a3a2d74c38192ef410f1",
+            "source_grid_id": "session-grid-v1:7110e5282343ea5e1a0be95095e1e860f94f389f19d07d2dc70db8fd1bcfa8ba",
+            "action_evidence_id": "corporate-actions-v1:261a3c07307d27e5ceae39e0b29b6d103e39218102b942d318784558c7bb41f5",
+            "action_evidence": {
+              "actions": [
+                {
+                  "action_id": "split-A",
+                  "currency": "USD",
+                  "effective_at": "2023-03-14T13:30:00+00:00",
+                  "kind": "split",
+                  "known_at": "2023-03-13T13:30:00+00:00",
+                  "security_id": "id-A",
+                  "value": 2.0
+                },
+                {
+                  "action_id": "dividend-A",
+                  "currency": "USD",
+                  "effective_at": "2023-03-14T13:30:00+00:00",
+                  "kind": "cash_dividend",
+                  "known_at": "2023-03-13T13:30:00+00:00",
+                  "security_id": "id-A",
+                  "value": 1.0
+                }
+              ],
+              "complete": true,
+              "end": "2023-03-14T20:00:00+00:00",
+              "extracted_at": "2026-01-01T00:00:00+00:00",
+              "security_ids": [
+                "id-A",
+                "id-B"
+              ],
+              "source": "engineering-fixture-actions",
+              "source_version": "1",
+              "start": "2023-03-13T13:30:00+00:00"
+            },
+            "knowledge_mode": "point_in_time",
+            "currency": "USD",
+            "convention": "forward_total_return_reinvested_at_observation",
+            "index_base": 100.0,
+            "observations": [
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T14:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": null,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T15:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T16:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T17:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T18:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T19:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-13T20:00:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T14:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.21999999999999997,
+                "share_multiplier": 2.0,
+                "cash_per_initial_share": 2.0,
+                "applied_action_ids": [
+                  "split-A",
+                  "dividend-A"
+                ]
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T15:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T16:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T17:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T18:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T19:30:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "A",
+                "security_id": "id-A",
+                "available_at": "2023-03-14T20:00:00+00:00",
+                "raw_close": 60.0,
+                "total_return_index": 122.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T14:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": null,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T15:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T16:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T17:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T18:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T19:30:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-13T20:00:00+00:00",
+                "raw_close": 100.0,
+                "total_return_index": 100.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T14:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": -0.09999999999999998,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T15:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T16:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T17:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T18:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T19:30:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              },
+              {
+                "symbol": "B",
+                "security_id": "id-B",
+                "available_at": "2023-03-14T20:00:00+00:00",
+                "raw_close": 90.0,
+                "total_return_index": 90.0,
+                "interval_total_return": 0.0,
+                "share_multiplier": 1.0,
+                "cash_per_initial_share": 0.0,
+                "applied_action_ids": []
+              }
+            ],
+            "execution_price_source": "unmodified_raw_snapshot",
+            "source_grid": {
+              "schema_version": 1,
+              "convention": "regular_session_aligned",
+              "source_snapshot_id": "equity-snapshot-v1:2f4ac8dd22c368e190b072551bc646368e16f4083ac3a3a2d74c38192ef410f1",
+              "calendar_id": "exchange-calendar-v1:6bdace5c5df33c4aa9c786c0ff25f522328a4b0ae003b29ef961c00d8f16684c",
+              "calendar": {
+                "end_date": "2023-03-14",
+                "extracted_at": "2026-01-01T00:00:00+00:00",
+                "sessions": [
+                  {
+                    "closes_at": "2023-03-13T20:00:00+00:00",
+                    "opens_at": "2023-03-13T13:30:00+00:00",
+                    "session_date": "2023-03-13"
+                  },
+                  {
+                    "closes_at": "2023-03-14T20:00:00+00:00",
+                    "opens_at": "2023-03-14T13:30:00+00:00",
+                    "session_date": "2023-03-14"
+                  }
+                ],
+                "source": "explicit test calendar",
+                "start_date": "2023-03-13"
+              },
+              "interval_minutes": 60,
+              "observations": [
+                {
+                  "available_at": "2023-03-13T14:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T14:30:00+00:00",
+                  "interval_start": "2023-03-13T13:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T15:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T15:30:00+00:00",
+                  "interval_start": "2023-03-13T14:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T16:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T16:30:00+00:00",
+                  "interval_start": "2023-03-13T15:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T17:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T17:30:00+00:00",
+                  "interval_start": "2023-03-13T16:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T18:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T18:30:00+00:00",
+                  "interval_start": "2023-03-13T17:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T19:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T19:30:00+00:00",
+                  "interval_start": "2023-03-13T18:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T20:00:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T20:00:00+00:00",
+                  "interval_start": "2023-03-13T19:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": true,
+                  "session_date": "2023-03-13",
+                  "symbol": "A",
+                  "volume": 60.0
+                },
+                {
+                  "available_at": "2023-03-13T14:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T14:30:00+00:00",
+                  "interval_start": "2023-03-13T13:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T15:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T15:30:00+00:00",
+                  "interval_start": "2023-03-13T14:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T16:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T16:30:00+00:00",
+                  "interval_start": "2023-03-13T15:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T17:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T17:30:00+00:00",
+                  "interval_start": "2023-03-13T16:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T18:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T18:30:00+00:00",
+                  "interval_start": "2023-03-13T17:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T19:30:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T19:30:00+00:00",
+                  "interval_start": "2023-03-13T18:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-13T20:00:00+00:00",
+                  "close": 100.0,
+                  "high": 100.0,
+                  "interval_end": "2023-03-13T20:00:00+00:00",
+                  "interval_start": "2023-03-13T19:30:00+00:00",
+                  "low": 100.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 100.0,
+                  "partial_interval": true,
+                  "session_date": "2023-03-13",
+                  "symbol": "B",
+                  "volume": 60.0
+                },
+                {
+                  "available_at": "2023-03-14T14:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T14:30:00+00:00",
+                  "interval_start": "2023-03-14T13:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T15:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T15:30:00+00:00",
+                  "interval_start": "2023-03-14T14:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T16:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T16:30:00+00:00",
+                  "interval_start": "2023-03-14T15:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T17:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T17:30:00+00:00",
+                  "interval_start": "2023-03-14T16:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T18:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T18:30:00+00:00",
+                  "interval_start": "2023-03-14T17:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T19:30:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T19:30:00+00:00",
+                  "interval_start": "2023-03-14T18:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T20:00:00+00:00",
+                  "close": 60.0,
+                  "high": 60.0,
+                  "interval_end": "2023-03-14T20:00:00+00:00",
+                  "interval_start": "2023-03-14T19:30:00+00:00",
+                  "low": 60.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 60.0,
+                  "partial_interval": true,
+                  "session_date": "2023-03-14",
+                  "symbol": "A",
+                  "volume": 60.0
+                },
+                {
+                  "available_at": "2023-03-14T14:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T14:30:00+00:00",
+                  "interval_start": "2023-03-14T13:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T15:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T15:30:00+00:00",
+                  "interval_start": "2023-03-14T14:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T16:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T16:30:00+00:00",
+                  "interval_start": "2023-03-14T15:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T17:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T17:30:00+00:00",
+                  "interval_start": "2023-03-14T16:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T18:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T18:30:00+00:00",
+                  "interval_start": "2023-03-14T17:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T19:30:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T19:30:00+00:00",
+                  "interval_start": "2023-03-14T18:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": false,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 120.0
+                },
+                {
+                  "available_at": "2023-03-14T20:00:00+00:00",
+                  "close": 90.0,
+                  "high": 90.0,
+                  "interval_end": "2023-03-14T20:00:00+00:00",
+                  "interval_start": "2023-03-14T19:30:00+00:00",
+                  "low": 90.0,
+                  "missing_minutes": [],
+                  "normal_session": true,
+                  "open": 90.0,
+                  "partial_interval": true,
+                  "session_date": "2023-03-14",
+                  "symbol": "B",
+                  "volume": 60.0
+                }
+              ]
+            }
+          },
+          "status": "captured"
+        }
+      },
+      "economic_digest": "279964e3bb5cad8630f05c633083f8c2ba1f59aa28334aca9ac7a863fcd76790",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    },
+    {
+      "profile": "E8",
+      "classification": "engineering_extension_qualification_not_research_result",
+      "source_snapshot_id": "equity-snapshot-v1:c2b54bc9d9f554b39ac95af0b6ff5382c5d49b0a48cf28b1547d50eddda18093",
+      "calendar_id": "exchange-calendar-v1:6bdace5c5df33c4aa9c786c0ff25f522328a4b0ae003b29ef961c00d8f16684c",
+      "run_ids": [
+        "run_58a40ba965071da727085f91a081141f276d52a78656b84a60746cd83f1eb85b"
+      ],
+      "results": [
+        {
+          "initial_nav": 1000.0,
+          "final_nav": 1026.0,
+          "trades": [
+            {
+              "symbol": "A",
+              "side": "buy",
+              "qty": 2.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "buy",
+              "qty": 1.0,
+              "price": 100.0,
+              "raw_price": 100.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-13T15:31:00+00:00"
+            },
+            {
+              "symbol": "A",
+              "side": "sell",
+              "qty": 1.0,
+              "price": 120.0,
+              "raw_price": 120.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            },
+            {
+              "symbol": "B",
+              "side": "sell",
+              "qty": 1.0,
+              "price": 90.0,
+              "raw_price": 90.0,
+              "fee": 1.0,
+              "timestamp": "2023-03-14T15:31:00+00:00"
+            }
+          ],
+          "daily_navs": [
+            1000.0,
+            1028.0
+          ],
+          "decisions": [
+            {
+              "timestamp": "2023-03-13T15:30:00+00:00",
+              "prices": {
+                "A": 100.0,
+                "B": 100.0
+              },
+              "positions_before": {},
+              "cash_before": 1000.0,
+              "selected_targets": {
+                "A": 2,
+                "B": 1
+              },
+              "future_read_rejected": true
+            },
+            {
+              "timestamp": "2023-03-14T15:30:00+00:00",
+              "prices": {
+                "A": 120.0,
+                "B": 90.0
+              },
+              "positions_before": {
+                "A": 2.0,
+                "B": 1.0
+              },
+              "cash_before": 698.0,
+              "selected_targets": {
+                "A": 1,
+                "B": 0
+              },
+              "future_read_rejected": true
+            }
+          ],
+          "consumed_batches": []
+        }
+      ],
+      "evidence": {},
+      "economic_digest": "cbeffea698d763dbe82418b93f7540d4b3e68619c5b824979f49fad3488d9293",
+      "data_readiness": "Known-answer fixture only; full cohort/window/provider/action/borrow readiness is separate."
+    }
+  ],
+  "classification": "Engineering known answers; not scientific experiment acceptance"
+}

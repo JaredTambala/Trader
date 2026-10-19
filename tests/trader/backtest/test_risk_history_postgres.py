@@ -54,7 +54,7 @@ def _distribution(samples):
 
 
 def test_history_size_independence(action_store):
-    """Measure the same risk phase over 10k/100k historical rows, retaining raw timings."""
+    """Measure fixed risk state over 0/10k/100k historical rows, retaining raw timings."""
     store, _ = action_store
     measured = TimedConnection(store.connection())
     store._connection = measured
@@ -74,7 +74,7 @@ def test_history_size_independence(action_store):
 
     samples, old_samples, blocks, memory = defaultdict(list), {}, [], {}
     # ABBA order reduces monotonic warming/drift bias; timed evaluation excludes setup.
-    for size in (10_000, 100_000, 100_000, 10_000):
+    for size in (0, 10_000, 100_000, 100_000, 10_000, 0):
         store.connection().execute("TRUNCATE order_events")
         store.connection().execute("""INSERT INTO order_events
             (order_event_id, client_order_id, run_id, symbol, side, qty, status, created_at)

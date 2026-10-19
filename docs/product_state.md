@@ -1480,3 +1480,55 @@ and persisted evidence while passing the improvement gate; the short single-symb
 does not pass that gate. Production workers still receive full bounded windows. The retained
 [profile evidence](../artifacts/qualification/python_transport/retained/decision.json) applies to its frozen baseline,
 not to integrated release performance or scientific E1–E8 results.
+
+
+The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) initially exercised integrated source `488e6a4` against original `0da86ec`. It retains the release-scale five-pair speed gates, exact economic checks, explicit approved metadata crosswalk, actual Python author/validate/backtest/reopen journey and E1–E8 known answers. The full release performance verdict remains pending; component improvements above must not be read as a combined 25% release claim. No production behavior changes in the qualification harness.
+
+The release-scale order run exposed repeated validation of immutable completed reservations during account
+refresh and unnecessary history lookups for unrelated evidence events. Qualification was held while
+these two measured scaling defects (TRD-554/TRD-555) were corrected below. The correctness checkpoint remains valid
+for `488e6a4`; it does not qualify a future fix or establish a full-release speedup.
+
+Account refresh now reuses immutable validated reservations rather than revalidating completed orders
+on every decision. Focused comparison against fully validated replacement preserves account state and
+capacity exactly. This removes a source of progressive slowdown in long E1–E8 replays; full release
+performance qualification remains separate.
+
+The admission observer now filters unrelated evidence kinds before inspecting reservation state. This
+removes repeated completed-order scans for run, signal, risk and portfolio evidence while preserving their
+logs and persistence. Order/fill lifecycle handling and financial outcomes retain their existing contract.
+
+Both reservation scaling defects are corrected and independently tested (`b1a033f`, `72a12ac`).
+The first corrected release pair used `72a12ac` as the frozen candidate against original `0da86ec`.
+The operation reductions do not yet establish the full release performance verdict.
+
+The first corrected full-scale pair completes 100,000 decisions/10,000 fills with exact economics and
+28.77% lower full-drain/readback time. However, producer-write-wait reduction is 73.91%, below the separate
+80% target. The campaign stopped after one pair; the five-pair release gate is incomplete. The subsequent
+bounded writer improvement batches ledger inserts within the existing transaction (TRD-556); its
+direct-writer measurements are recorded below. Detailed retained evidence is in the
+[integrated qualification record](../src/trader/docs/testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure).
+
+The ledger-consolidated writer now retains one identity row per group using one INSERT per batch.
+Five direct-writer pairs on the measured release group-size mix show 24.90% less median drain and
+96.875% fewer ledger INSERT executions, with exact durable rows/digests. The separate four-event
+stress cohort improves 10.66%, below its 20% target; both results are retained in the
+[qualification guide](../src/trader/docs/testing.md#ledger-insert-consolidation). Full research
+release qualification remains outstanding; these are component measurements, not a new whole-run claim.
+
+
+### Current integrated development evidence
+
+The ledger-consolidated `3d94f71` source now has indicative whole-run measurements against original
+`0da86ec`: 100,000 order-heavy decisions/10,000 fills take about **30% less time** (1,090 to 758 seconds),
+and 10,000 admitted-Python decisions about **40% less time** (67 to 40 seconds). Both completed five
+paired runs with exact economic comparison, durable drain and fresh-process readback. Independent
+E1–E8 known answers also match; actual Python author/validate/run/inspect/reopen checks pass.
+This supports faster research iteration without changing the tested financial results.
+
+At the PO’s direction, remaining exhaustive performance repetitions were stopped: this is development
+evidence, not a release. Universe measurements are partial; this campaign did not run the maintained-signal
+or phase cohorts. Earlier pending release gates above are historical requirements, now deferred rather
+than satisfied. The [current evidence and limits](../src/trader/docs/testing.md#indicative-integrated-development-evidence)
+record the bounded buffered configuration, exact checks and retained reports. Scientific E1–E8 studies,
+conditional compute work and remaining paper lifecycle qualification remain separate.
