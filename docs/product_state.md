@@ -1482,11 +1482,11 @@ does not pass that gate. Production workers still receive full bounded windows. 
 not to integrated release performance or scientific E1–E8 results.
 
 
-The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) is now exercising clean integrated source `488e6a4` against original `0da86ec`. It retains the release-scale five-pair speed gates, exact economic checks, explicit approved metadata crosswalk, actual Python author/validate/backtest/reopen journey and E1–E8 known answers. The full release performance verdict remains pending; component improvements above must not be read as a combined 25% release claim. No production behavior changes in the qualification harness.
+The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) initially exercised integrated source `488e6a4` against original `0da86ec`. It retains the release-scale five-pair speed gates, exact economic checks, explicit approved metadata crosswalk, actual Python author/validate/backtest/reopen journey and E1–E8 known answers. The full release performance verdict remains pending; component improvements above must not be read as a combined 25% release claim. No production behavior changes in the qualification harness.
 
 The release-scale order run exposed repeated validation of immutable completed reservations during account
-refresh and unnecessary history lookups for unrelated evidence events. Release qualification is held on
-these two measured scaling defects (TRD-554/TRD-555). The existing correctness checkpoint remains valid
+refresh and unnecessary history lookups for unrelated evidence events. Qualification was held while
+these two measured scaling defects (TRD-554/TRD-555) were corrected below. The correctness checkpoint remains valid
 for `488e6a4`; it does not qualify a future fix or establish a full-release speedup.
 
 Account refresh now reuses immutable validated reservations rather than revalidating completed orders
@@ -1497,3 +1497,7 @@ performance qualification remains separate.
 The admission observer now filters unrelated evidence kinds before inspecting reservation state. This
 removes repeated completed-order scans for run, signal, risk and portfolio evidence while preserving their
 logs and persistence. Order/fill lifecycle handling and financial outcomes retain their existing contract.
+
+Both reservation scaling defects are corrected and independently tested (`b1a033f`, `72a12ac`).
+Release qualification has resumed with `72a12ac` as the frozen candidate against original `0da86ec`.
+The operation reductions do not yet establish the full release performance verdict.

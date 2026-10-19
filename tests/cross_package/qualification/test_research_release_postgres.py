@@ -21,6 +21,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 from hot_path_campaign import reopen, test_dsn as campaign_dsn  # noqa: E402
 from research_release_evidence import readback  # noqa: E402
+from research_release_campaign import CANDIDATE  # noqa: E402
 
 
 @pytest.mark.postgres
@@ -41,19 +42,19 @@ def test_readback_uses_complete_producer_order_not_heap_address(postgres_setting
             connection.execute('CLUSTER order_events USING order_events_pkey')
         relocated = reopen(schema)
         assert relocated['tables']['order_events'] != report['tables']['order_events']
-        audited = readback(schema, '488e6a4', journal)
+        audited = readback(schema, CANDIDATE, journal)
         assert audited == report['semantic']
         missing = deepcopy(journal)
         missing['order_events'].pop()
         with pytest.raises(AssertionError, match='missing or extra'):
-            readback(schema, '488e6a4', missing)
+            readback(schema, CANDIDATE, missing)
         reversed_orders = deepcopy(journal)
         reversed_orders['order_events'][:2] = reversed(reversed_orders['order_events'][:2])
         with pytest.raises(AssertionError):
-            readback(schema, '488e6a4', reversed_orders)
+            readback(schema, CANDIDATE, reversed_orders)
         reversed_snapshots = deepcopy(journal)
         reversed_snapshots['portfolio_snapshots'][:2] = reversed(reversed_snapshots['portfolio_snapshots'][:2])
-        changed = readback(schema, '488e6a4', reversed_snapshots)
+        changed = readback(schema, CANDIDATE, reversed_snapshots)
         assert changed['tables']['portfolio_snapshots'] != report['semantic']['tables']['portfolio_snapshots']
     finally:
         with psycopg.connect(campaign_dsn(), autocommit=True) as connection:

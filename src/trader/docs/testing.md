@@ -1010,8 +1010,8 @@ The first full-size order candidate was stopped for a separate production scalin
 revalidated every retained completed reservation, and unrelated evidence events scanned that history before
 checking their kind. At 10,000 terminal records, isolated mean costs were 12.93 ms and 208.9 microseconds
 respectively. These are operation diagnostics, not release timings. The retained checkpoint and exclusion
-records are in `artifacts/qualification/research_release/verification.json`; TRD-554 and TRD-555 block
-a fresh candidate freeze and full matrix. No performance or economic acceptance threshold is relaxed.
+records are in `artifacts/qualification/research_release/verification.json`; TRD-554 and TRD-555 were required
+before the refreshed candidate freeze and full matrix described below. No performance or economic acceptance threshold is relaxed.
 
 ### Account refresh scaling verification
 
@@ -1027,3 +1027,19 @@ five warmups at 0/1,000/10,000 completed orders. The retained baseline and refre
 non-lifecycle evidence cannot inspect either. Gathered admission and reservation sequence tests continue
 to own partial fills, duplicates, uncertainty, terminal repair and rollback. The same scaling diagnostic
 records unrelated-observation cost at 0/1,000/10,000 retained terminal records.
+
+The reservation scaling corrections are committed in `b1a033f` and `72a12ac`. The refreshed release
+candidate is `72a12ac`, still compared with original `0da86ec` using unchanged acceptance gates. Earlier
+interrupted attempts remain excluded; their checkpoint evidence applies to its named `488e6a4` source.
+
+Measured production-operation means (100 samples after five warmups; same retained-history fixture):
+
+| Completed reservations | Refresh before / after | Unrelated observation before / after |
+| --- | --- | --- |
+| 0 | 20.37 / 21.14 µs | 0.997 / 0.255 µs |
+| 1,000 | 1308.21 / 20.58 µs | 21.311 / 0.290 µs |
+| 10,000 | 12700.47 / 20.40 µs | 215.583 / 0.257 µs |
+
+At 10,000 completed reservations, these are 99.84% and 99.88% lower operation costs.
+Actual order/fill transitions still validate their lifecycle changes. The measurements establish neither
+a whole-backtest speedup nor scientific acceptance; the five-pair release gate remains required.
