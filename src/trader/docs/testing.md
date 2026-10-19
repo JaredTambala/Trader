@@ -1043,3 +1043,24 @@ Measured production-operation means (100 samples after five warmups; same retain
 At 10,000 completed reservations, these are 99.84% and 99.88% lower operation costs.
 Actual order/fill transitions still validate their lifecycle changes. The measurements establish neither
 a whole-backtest speedup nor scientific acceptance; the five-pair release gate remains required.
+
+### Full-scale checkpoint and remaining writer admission pressure
+
+The first corrected `72a12ac` / original `0da86ec` pair completed 100,000 decisions and 10,000 fills:
+full replay, publication, drain and fresh-process readback fell from **1,044.97 s to 744.38 s (28.77%)**.
+Exact economics and authenticated metadata match. Candidate cycle SQL is zero; all 340,004 admitted groups
+are committed, with no pending groups/bytes. Peak accounted groups/bytes are 128 / 33,648,575; parent/child
+RSS are 547,964 KiB. The complete serialized result is 17,773,051 bytes, within the declared 32 MiB profile.
+
+The separate producer database-write-wait reduction is **73.91%, below the 80% target**. Writer health records
+96.18 s of actual admission-condition waiting; the producer made no cycle SQL calls. The campaign was
+stopped during baseline sample 2 to investigate this backpressure. This is one measured pair, not a
+five-pair median or a completed release verdict. The raw reports, frozen manifest, interruption and hash
+inventory are under `artifacts/qualification/research_release/retained-corrected/`; `checkpoint.json`
+records the comparison. Existing phase, resource and economic gates remain unchanged.
+
+The PostgreSQL sink still emits one ledger INSERT for every new group: 340,004 groups contributed to
+761,267 worker write statements. The next bounded optimisation is batching those ledger inserts inside
+the existing transaction, without regrouping financial events, removing diagnostics, increasing queue
+bounds or changing durability. Its benefit requires measurement; TRD-556 tracks implementation and
+TRD-551 retains the complete five-pair release gate.

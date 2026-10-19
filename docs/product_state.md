@@ -1501,3 +1501,10 @@ logs and persistence. Order/fill lifecycle handling and financial outcomes retai
 Both reservation scaling defects are corrected and independently tested (`b1a033f`, `72a12ac`).
 Release qualification has resumed with `72a12ac` as the frozen candidate against original `0da86ec`.
 The operation reductions do not yet establish the full release performance verdict.
+
+The first corrected full-scale pair completes 100,000 decisions/10,000 fills with exact economics and
+28.77% lower full-drain/readback time. However, producer-write-wait reduction is 73.91%, below the separate
+80% target. The campaign stopped after one pair; the five-pair release gate is incomplete. The next
+bounded writer improvement batches ledger inserts within the existing transaction (TRD-556); its effect
+is not yet implemented or measured. Detailed retained evidence is in the
+[integrated qualification record](../src/trader/docs/testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure).

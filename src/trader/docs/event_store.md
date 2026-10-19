@@ -703,3 +703,11 @@ Publication checks require matching run/binding and sufficient committed prefix.
 carry no writer identity. These receipts are neither Python-state checkpoints nor automatic retry permission.
 Final account/report publishers may use `supports_admitted_events` to admit a capable backend, but must still use
 `transaction()` when their public return promises commitment. See [results](results_and_metrics.md#completion-evidence-and-publication).
+
+The release-scale writer currently pipelines domain writes and one ledger INSERT per newly admitted group.
+Pipeline batching reduces network round trips but does not remove that per-group SQL work. The first
+100,000-decision corrected release pair retains 340,004 individually identified groups and 96.18 seconds
+of producer admission waiting at the fixed 128-group bound. See the
+[full-scale checkpoint](testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure) for the
+measured scope and remaining optimisation. These observations do not change group atomicity, queue
+limits, durable receipts or supported public configuration.
