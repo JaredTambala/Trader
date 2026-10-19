@@ -1,0 +1,80 @@
+{
+  "schema": "paper-account-recovery-verification-v1",
+  "date": "2026-10-19",
+  "work_item": "TRD-543",
+  "integrated_admission_commit": "e326dff0afd9955c5046168aaed5e4ddd2f88313",
+  "python_source_fingerprint": {
+    "sha256": "8316cb98641a94f92d26526cd64a1461b8f4dbfa5ac900c7ecfe777adc5f8e4b",
+    "files": 588,
+    "algorithm": "Sorted src/**/*.py paths; UTF-8 relative path, NUL, exact file bytes, NUL for each file."
+  },
+  "environment_setup": [
+    "/home/jared/.local/bin/uv sync --locked --extra agents --extra console --extra knowledge --extra optimization --group docs",
+    "/home/jared/.local/bin/uv pip install --python .venv/bin/python scipy==1.18.0"
+  ],
+  "execution_boundary": {
+    "interpreter": ".venv/bin/python",
+    "database": "Dedicated guarded PostgreSQL verification database; environment sourced from /tmp/trader-recovery.env without printing credentials.",
+    "broker": "Read fixtures and local acknowledgment fixture only; real Alpaca SDK request/UUID/enum normalization, no provider calls or credentials.",
+    "managed_journey": "Parent integration qualification owns the four actual public Python journey cases on this frozen source."
+  },
+  "checks": [
+    {
+      "command": ".venv/bin/python -m pytest tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/broker/test_alpaca_recovery_boundary.py -q --tb=short -x --junitxml=/tmp/trd543-focused.xml",
+      "passed": 66,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/trader/runtime tests/trader/broker tests/trader/event_store/test_postgres_event_store.py tests/trader/event_store/test_postgres_event_store_schema.py -q --tb=short --junitxml=/tmp/trd543-regression.xml",
+      "passed": 234,
+      "failed": 1,
+      "skipped": 0,
+      "resolution": "Only failure: existing side-effect boundary list referenced cycle/order_state.py removed by TRD-541. Removed that obsolete entry; all 12 tests in its owning module then passed. No production change was required."
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/trader/runtime/test_side_effect_boundaries.py -q --tb=short --junitxml=/tmp/trd543-boundary-recheck.xml",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "PATH=\"$PWD/.venv/bin:$PATH\" .venv/bin/python -m pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short --junitxml=/tmp/trd543-docs.xml",
+      "passed": 59,
+      "failed": 0,
+      "skipped": 0,
+      "environment_repair": "Initial documentation attempt lacked the required SciPy numerical package and own venv bin on PATH; fixed environment and reran the complete group successfully."
+    },
+    {
+      "command": "PATH=\"$PWD/.venv/bin:$PATH\" .venv/bin/python -m pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q --tb=short --junitxml=/tmp/trd543-final-docs.xml",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "reason": "Final documentation rerun after adding the canonical verification section."
+    }
+  ],
+  "proved": [
+    "Scoped startup retains all active obligations and only manager-required terminal history, within explicit raw evidence and memory budgets.",
+    "Repeated and fresh-session partial-fill recovery preserves actual broker cash/positions, stable client identity and original source provenance without double-applying fills.",
+    "Scope, coverage, uncertain/missing observations, stale/incomplete/ambiguous marks, future evidence, query deadlines, moving snapshots and atomic publication faults block readiness.",
+    "Actual service executes two actual cycles with recovered account-a history, scoped_history authority, admission counts 0 then 1, and no SELECT/WITH against order_events during those cycles; actual order inserts were observed.",
+    "Recovery failure stops further dispatch and marks the enclosing service run failed; readiness and retained broker-account summary occur only after complete publication."
+  ],
+  "limits": [
+    "No sustained external paper reservation/submission lifecycle qualification; the ReservationBook remains a startup/reconciliation baseline.",
+    "Existing Alpaca cycle/post-fill account refresh behavior remains for subsequent integration.",
+    "Bounded raw lifecycle reads can refuse large lifetime histories; this is not a scalable latest-order projection.",
+    "Separate provider reads are not an atomic venue snapshot. Required retained-history coverage is explicitly operator-declared.",
+    "No throughput benchmark or scientific E1-E8 profitability claim; parent owns integrated research journey and transport profiling evidence."
+  ],
+  "static_checks": [
+    {
+      "command": ".venv/bin/ruff check src/trader/runtime/account_recovery src/trader/runtime/service.py src/trader/runtime/operator_control.py src/trader/runtime/portfolio_sync.py src/trader/broker/alpaca_domain.py src/trader/broker/core.py src/trader/event_store/schema.py src/trader/operational.py tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_operator_control.py tests/trader/runtime/test_side_effect_boundaries.py tests/trader/broker/test_alpaca_broker.py tests/trader/broker/test_alpaca_recovery_boundary.py",
+      "result": "passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ]
+}

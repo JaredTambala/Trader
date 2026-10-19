@@ -256,7 +256,12 @@ def test_run_cycle_logs_risk_rejections(tmp_path, capsys, monkeypatch) -> None:
     )
     monkeypatch.setenv("TRADER_LOG_FORMAT", "json")
 
+    from trader.risk.history import RiskHistory, OrderHistoryUpdate
+    history = RiskHistory(account_id="paper", run_id="run-current", inception=now)
+    history.apply(OrderHistoryUpdate("paper", "run-current", 1, "existing", now,
+        "cid_existing", "buy-probe", "AAPL", "buy", 1, 0, "submitted"))
     run_cycle(
+        risk_history=history, run_id="run-current",
         event_store=store,
         strategy=BuyStrategy(),
         risk_manager=OpenBuyOrderLimitRiskManager(max_open_buy_orders_per_symbol=1),
@@ -419,7 +424,10 @@ def test_run_cycle_does_not_refresh_alpaca_portfolio_when_source_is_db(
     now = datetime.now(timezone.utc)
     broker = CountingBroker()
 
+    from trader.risk.history import RiskHistory
+    history = RiskHistory(account_id="paper-account", run_id="paper-session", inception=now)
     run_cycle(
+        run_id="paper-session", risk_history=history,
         event_store=store,
         strategy=NoOpStrategy(),
         risk_manager=NoOpRiskManager(),

@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from trader.portfolio import PortfolioState, Position
 from trader.risk import RiskContext
+from trader.risk.context import RiskAccountSnapshot
 from trader.risk.history.serialization import history_payload, history_from_payload
 from trader.signals import Bar, BarTiming
 from trader.strategies import DecisionContext, TrainingLabel
@@ -60,7 +61,9 @@ def risk_payload(context: RiskContext) -> dict[str, object]:
             "open_orders": [dict(o) for o in context.open_orders], "price_lookup": dict(context.price_lookup),
             "run_id": context.run_id, "cycle_id": context.cycle_id,
             "decision_ts": context.decision_ts.isoformat(), "halted": context.halted,
-            "history": history_payload(context.history)}
+            "history": history_payload(context.history),
+            "account": asdict(context.account) if context.account is not None else None,
+            "admitted_count": context.admitted_count}
 
 
 def risk_context(payload: Mapping[str, Any]) -> RiskContext:
@@ -69,4 +72,6 @@ def risk_context(payload: Mapping[str, Any]) -> RiskContext:
                        open_orders=tuple(payload["open_orders"]), price_lookup=dict(payload["price_lookup"]),
                        run_id=payload["run_id"], cycle_id=payload["cycle_id"],
                        decision_ts=datetime.fromisoformat(payload["decision_ts"]), halted=payload["halted"],
-                       history=history_from_payload(payload["history"]))
+                       history=history_from_payload(payload["history"]),
+                       account=RiskAccountSnapshot(**payload["account"]) if payload["account"] else None,
+                       admitted_count=payload["admitted_count"])

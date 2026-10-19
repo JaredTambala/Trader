@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from math import isfinite
 from typing import Mapping, Sequence
 
 from ..identifiers import deterministic_client_order_id
@@ -18,9 +19,9 @@ ALPACA_STATUS_MAP = {
     "accepted_for_bidding": "accepted",
     "partially_filled": "partially_filled",
     "filled": "filled",
-    "done_for_day": "filled",
+    "done_for_day": "error",
     "canceled": "canceled",
-    "pending_cancel": "canceled",
+    "pending_cancel": "error",
     "expired": "expired",
     "rejected": "rejected",
     "replaced": "submitted",
@@ -362,7 +363,7 @@ def normalize_alpaca_order_response(
 ) -> Mapping[str, object]:
     """Convert an Alpaca response object or mapping into local order fields."""
     status_raw = coerce_alpaca_value(response, "status")
-    status = map_alpaca_status(str(status_raw) if status_raw is not None else "")
+    status = map_alpaca_status(coerce_alpaca_enumish(status_raw) or "")
     broker_order_id = coerce_alpaca_value(response, "id") or coerce_alpaca_value(response, "order_id")
     filled_qty = coerce_alpaca_value(response, "filled_qty")
     filled_avg_price = coerce_alpaca_value(response, "filled_avg_price")
@@ -373,7 +374,7 @@ def normalize_alpaca_order_response(
     )
     raw_symbol = coerce_alpaca_value(response, "symbol") or order.get("symbol")
     raw_asset_class = coerce_alpaca_value(response, "asset_class") or order.get("asset_class")
-    asset_class = normalize_asset_class(str(raw_asset_class) if raw_asset_class is not None else "")
+    asset_class = normalize_asset_class(coerce_alpaca_enumish(raw_asset_class) or "")
     symbol = canonicalize_symbol(str(raw_symbol) if raw_symbol is not None else "", asset_class=asset_class)
     side = coerce_alpaca_enumish(coerce_alpaca_value(response, "side") or order.get("side"))
     order_type = coerce_alpaca_enumish(
@@ -395,8 +396,11 @@ def normalize_alpaca_order_response(
     )
     return {
         "client_order_id": client_order_id,
+        "raw_status": coerce_alpaca_enumish(status_raw),
+        "account_id": _identity_text(coerce_alpaca_value(response, "account_id")),
+        "limit_price": coerce_alpaca_value(response, "limit_price"),
         "status": status,
-        "broker_order_id": broker_order_id,
+        "broker_order_id": _identity_text(broker_order_id),
         "symbol": symbol,
         "asset_class": asset_class,
         "side": side,
@@ -417,20 +421,33 @@ def normalize_alpaca_order_response(
 def normalize_alpaca_position(position: object) -> Mapping[str, object]:
     """Convert one Alpaca position object or mapping into canonical broker fields."""
     raw_symbol = str(coerce_alpaca_value(position, "symbol") or "").strip().upper()
-    raw_asset_class = str(coerce_alpaca_value(position, "asset_class") or "").strip()
+    raw_asset_class = coerce_alpaca_enumish(coerce_alpaca_value(position, "asset_class")) or ""
     asset_class = normalize_asset_class(raw_asset_class)
     symbol = canonicalize_symbol(raw_symbol, asset_class=asset_class)
-    qty_raw = coerce_alpaca_value(position, "qty") or 0
+    qty_raw = coerce_alpaca_value(position, "qty")
     avg_entry_price = coerce_alpaca_value(position, "avg_entry_price")
     side = coerce_alpaca_value(position, "side")
-    qty = _coerce_float(qty_raw, default=0.0)
+    qty = _required_position_number(qty_raw, "qty")
     return {
         "symbol": symbol,
         "asset_class": asset_class,
         "qty": qty,
-        "avg_entry_price": _coerce_float(avg_entry_price) if avg_entry_price is not None else None,
-        "side": str(side) if side is not None else ("long" if qty >= 0 else "short"),
+        "avg_entry_price": _required_position_number(avg_entry_price, "avg_entry_price"),
+        "side": coerce_alpaca_enumish(side) if side is not None else ("long" if qty >= 0 else "short"),
     }
+
+
+def _required_position_number(value: object, name: str) -> float:
+    """Refuse malformed provider positions instead of silently converting them to flat."""
+    if value is None or isinstance(value, bool):
+        raise ValueError(f"Broker position {name} must be a finite number")
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Broker position {name} must be a finite number") from exc
+    if not isfinite(number) or (name == "avg_entry_price" and number < 0):
+        raise ValueError(f"Broker position {name} must be valid and finite")
+    return number
 
 
 def normalize_alpaca_positions(positions: Sequence[object] | None) -> list[Mapping[str, object]]:
@@ -439,12 +456,18 @@ def normalize_alpaca_positions(positions: Sequence[object] | None) -> list[Mappi
 
 
 def normalize_alpaca_account(account: object) -> Mapping[str, object]:
-    """Convert an Alpaca account object or mapping into account-level balances."""
+    """Retain the actual provider account ID and balances for explicit scope validation."""
     return {
+        "account_id": _identity_text(coerce_alpaca_value(account, "id") or coerce_alpaca_value(account, "account_id")),
         "cash": coerce_alpaca_value(account, "cash"),
         "buying_power": coerce_alpaca_value(account, "buying_power"),
         "equity": coerce_alpaca_value(account, "equity"),
     }
+
+
+def _identity_text(value: object | None) -> str | None:
+    """Normalize SDK UUID identities to the text stored in lifecycle evidence."""
+    return str(value) if value is not None else None
 
 
 def build_alpaca_existing_order_lookup_query(

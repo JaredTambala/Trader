@@ -39,6 +39,12 @@ When running the streamer/backfill alongside the trader service:
 - Set `market_data.source: noop` in the YAML used for the trader service (data already arrives via streaming/backfill).
 - Use `runtime.mode: realtime` to react to Postgres `NOTIFY` events, or `loop` for a polling cadence.
 
+The injected and library paper-service examples require `ALPACA_ACCOUNT_ID` (the actual provider account ID) and
+`PAPER_HISTORY_COVERAGE_START` (an explicit UTC ISO timestamp from which retained account history is complete).
+Their YAML passes these through `trader_service.paper_recovery`; see [the settings reference](configuration.md#paper-account-recovery).
+Choose the coverage declaration from verified retained evidence. Missing settings or old unscoped trading rows block
+startup; they must not be bypassed by choosing a convenient recent date. Backtests ignore remote paper settings.
+
 ## Configuration (market data)
 
 <!-- verified: config -->
@@ -142,15 +148,17 @@ To resolve a mismatch:
 - either flatten or otherwise resolve the broker-side mismatch manually
 - then restart the trader service
 
-## Portfolio Reset on Startup
+## Account Publication on Startup
 
-When `trader_service.portfolio_source: alpaca` is enabled:
+When the service uses the external Alpaca broker:
 
-- startup reads account cash and positions from Alpaca
-- local `position_snapshots` are overwritten with the broker portfolio
-- mismatch validation happens after that reset
+- startup validates the configured actual account, universe, history coverage and outstanding order evidence
+- recovery builds bounded risk history and a reservation baseline over actual broker cash/positions
+- changed lifecycle facts, new cumulative fill deltas and a complete portfolio snapshot commit together
 
-This means local portfolio state reflects the broker even when startup later aborts.
+Failure preserves the prior complete portfolio and prevents strategy dispatch. Existing portfolio history is not
+globally deleted. A periodic/operator reconciliation failure also stops further dispatch and marks the service run
+failed. See [bounded recovery](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery).
 
 ## Global Halt Runbook
 
@@ -220,9 +228,8 @@ applicable run/cycle/order identifiers. Versions are host-local observations, no
 
 For a healthy live startup, the important milestones are:
 
-- startup recovery summary
-- broker account summary with `reason=startup_portfolio_sync`
-- local portfolio reset from Alpaca
+- committed broker account summary with actual cash, symbol/position counts and baseline version
+- `runtime.recovery.ready` with retained active/terminal counts and bounded evidence rows inspected
 - trader service start / LISTEN on market-data notifications
 - cycle order summary
 

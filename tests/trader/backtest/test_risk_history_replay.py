@@ -66,7 +66,7 @@ def test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback(t
     """Both decision scopes see the first fill and reject subsequent buys without querying history."""
     def forbidden(*args, **kwargs):
         raise AssertionError("Backtest queried SQL risk history")
-    monkeypatch.setattr(cycle_state, "_load_latest_order_events", forbidden)
+    monkeypatch.setattr(cycle_state, "_load_latest_order_events", forbidden, raising=False)
     store = DuckDBEventStore(str(tmp_path / "history.duckdb"))
     manager = _AfterFirstFill()
     try:
@@ -81,7 +81,7 @@ def test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback(t
 
 def test_delayed_fills_are_visible_before_the_next_risk_decision(tmp_path, monkeypatch):
     """Recorded-open completion updates the same owner used by subsequent cycle risk."""
-    monkeypatch.setattr(cycle_state, "_load_latest_order_events", lambda *_: pytest.fail("history SQL"))
+    monkeypatch.setattr(cycle_state, "_load_latest_order_events", lambda *_: pytest.fail("history SQL"), raising=False)
     store = DuckDBEventStore(str(tmp_path / "delayed.duckdb"))
     manager = _AfterFirstFill()
     try:

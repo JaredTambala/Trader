@@ -46,7 +46,7 @@ A single cycle performs:
 2) Record `run_events` cycle start (`status=started`).
 3) Read host-owned control authority (fresh global state for trading, explicit local state for replay).
    - If blocked, record `run_events.status='halted'` with the halt/stale/unavailable reason and submit no orders.
-   - Recheck current authority before each broker invocation, including after executor scheduling; queued orders cannot bypass an observed halt.
+   - Recheck current authority before each broker invocation, including after submitted-intent persistence; validated orders cannot bypass an observed halt.
 4) Load portfolio state.
    - `portfolio_source: alpaca` refreshes cash/positions from Alpaca.
    - `portfolio_source: db` uses local `position_snapshots`.
@@ -54,8 +54,8 @@ A single cycle performs:
    - If ingestion yields no new events, the cycle loads the latest bars from the event store.
    - For streamer/backfill workflows, set `market_data.source: noop` and rely on the event store lookup.
 6) Skip trading if market data is missing, incomplete or stale.
-7) Generate signals (Strategy).
-8) Validate signals (RiskManager).
+7) Gather the complete strategy decision against detached actual account/version inputs.
+8) Validate every manager output, recheck account/control authority, and reserve final commitments in proposal order.
 9) Submit orders (Broker).
 10) Persist a portfolio snapshot or refresh broker-backed portfolio state after confirmed fills.
 11) Record `run_events` cycle finish (`status=success|failed|halted`).
@@ -70,10 +70,11 @@ store. It does **not** ingest or mutate bar data during the run.
 2) Optionally seed `initial_positions` into `position_snapshots` at `backtest.start`.
 3) Build an in-memory market data source.
 4) For each completed-bar availability timestamp in the decision window:
-   - Run `run_cycle` **per symbol with newly available information** with `decision_ts=ts`,
-     `ingest_market_data=false`, an in-memory portfolio, and the injected strategy/risk manager.
-   - Fetch the completed bar and provide a history reader bound to that cutoff. Source labels stay unchanged.
-   - Generate signals for that symbol and execute approved orders through a deterministic internal broker.
+   - In `per_symbol` scope, run `run_cycle` for each symbol with newly available information.
+   - In `universe_snapshot` scope, run one decision only when all configured symbols have complete aligned coverage.
+   - Both use `decision_ts=ts`, `ingest_market_data=false`, the shared in-memory account and injected strategy/risk manager.
+   - Fetch completed bars for that scope and provide a history reader bound to the cutoff. Source labels stay unchanged.
+   - Fully gather strategy output for the selected scope, then execute approved orders through a deterministic internal broker.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist trading events (`run_events`, `signal_events`, `order_events`, `fill_events`,
      `position_snapshots`).
@@ -466,3 +467,55 @@ contract. Complete-basket diagnostics are published after the outer scope, not a
 messages carry explicit persistence state; `execution.basket_admitted` replaces committed wording only on the deferred
 path. A writer failure stops the attempt, while bounded capacity can pause admission. Final accounting and successful
 return still wait for confirmed persistence. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).
+
+
+## Gathered admission and reservation lifecycle
+
+`run_cycle(..., admission_state=...)` receives a session-owned `AccountAdmissionState`. `BacktestRunner` creates one
+for the whole replay, retaining explicit policy/cost provenance and the policy in comparison identity. Both decision
+scopes consume all required strategy outputs before risk evaluation. Order evidence is published only after every
+manager result passes identity/cardinality/reduction validation; invalid later output cannot submit an earlier prefix.
+
+The host snapshots actual cash/holdings and account/control versions, applies individual managers in composition
+order, and reserves each fully approved commitment before considering the next proposal. A state change during
+computation rejects the whole stale proposal without an automatic callback retry. Complete-basket risk edits reject
+all local legs before submission; actual-open complete-account qualification remains in the pending broker.
+
+The replay lifecycle observer mirrors confirmed fills once, outside optional logging filters, and restores prior
+reservation/history values when evidence admission fails. Pending sells supply no spendable cash. Confirmed terminal
+acknowledgements release outstanding amounts; error/cancel requests retain obligations. Known simulated price and cost
+bounds are rechecked at recorded-open execution. The executable funded tutorial and exact semantics are in
+[strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+Existing strategy/risk/order/fill diagnostics are preserved. `risk.basket_rejected` adds an explicit pre-submission
+complete-basket outcome. Created intent evidence is not a committed account obligation. Broker paper lifecycle,
+provider pending-cancel mapping, durable intent and account-reflection handling still require their own qualification;
+no simultaneous external-fill guarantee is introduced.
+
+External Alpaca cycles require explicitly recovered, account-scoped `RiskHistory`; direct calls without it fail
+closed with an instruction to use `TraderService` recovery. The service shares `SessionAdmissionCounter` through
+`run_cycle(admission_counter=...)`, preserving final admissions across cycles and recovery refreshes. Scoped paper
+history uses current host observation time, never an older market bar timestamp; the strategy retains its original
+market decision time. `RiskAccountSnapshot.authority="scoped_history"` explicitly limits this seam: full paper
+reservation ownership, broker reflection and pending-order recovery remain separate work. Replay uses
+`authority="reserved_account"` and its deterministic historical clock.
+
+
+## Coordinator ownership and complete compute
+
+`BacktestRunner.run()` and `TraderService.run()` own one `CycleCoordinator` per run. Each cycle fully consumes and
+closes the selected custom strategy async generator before ordered risk admission. The broker is then called on the
+same account-owning thread, with fresh control authority after intent persistence. The next symbol/timestamp cannot
+start until those account transitions finish. Genuine async strategy work remains supported without rebuilding an
+event loop or launching idle queue workers per cycle.
+
+Standalone `run_cycle` closes its owned compute before recording successful cycle/session completion. A service or
+backtest closes run-owned compute before final successful session publication; close/cancellation failures produce
+failed terminal evidence. Failed gathers cannot publish or submit earlier yielded proposals. Async iterator objects
+without `aclose` remain valid; owned generators with `aclose` are explicitly closed. Outstanding child compute is
+cancelled and awaited before reuse. Unexpected cleanup errors do not replace the original failure.
+
+Stable strategy/risk identities, descriptor parameters and execution configuration belong to the run. Descriptor
+contents are detached and immutable once fingerprinted. A coordinator rejects different strategy/manager bindings
+or execution-plan configuration; changing symbol subsets does not reuse stale decision inputs. The ordering and
+cadence of order, fill, risk, composition and portfolio evidence remain unchanged.

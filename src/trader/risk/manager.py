@@ -72,6 +72,10 @@ class RiskManager(ABC):
     persistence to the cycle, which records approved and rejected orders.
     """
 
+    def components(self) -> tuple["RiskManager", ...]:
+        """Return individually attributable leaf managers in evaluation order."""
+        return (self,)
+
     def history_requirements(self) -> tuple[HistoryRequirement, ...]:
         """Declare bounded terminal needs before execution; active orders are always available."""
         return (HistoryRequirement(),)

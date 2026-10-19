@@ -25,6 +25,7 @@ _SINK: ContextVar[RuntimeLogger | None] = ContextVar("operational_sink", default
 _FIELDS = frozenset(
     (
         "adopted_broker_open",
+        "state_version", "active_orders", "terminal_orders",
         "age_seconds",
         "asset_class",
         "backend",

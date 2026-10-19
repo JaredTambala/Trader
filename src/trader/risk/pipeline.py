@@ -45,6 +45,10 @@ class RiskPipeline(RiskManager):
     def __init__(self, managers: Sequence[RiskManager] | None = None) -> None:
         self._managers = list(managers or [])
 
+    def components(self) -> tuple[RiskManager, ...]:
+        """Flatten nested compositions without hiding leaf manager attribution."""
+        return tuple(child for manager in self.managers for child in manager.components())
+
     def add(self, manager: RiskManager) -> None:
         """Append a risk manager that will run after currently registered managers."""
         self._managers.append(manager)

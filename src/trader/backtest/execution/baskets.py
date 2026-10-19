@@ -79,6 +79,15 @@ def _preflight(broker, group, portfolio):
     mappings = tuple({'symbol':p.order['symbol'],'side':p.order['side'],'qty':r['fill_qty'],
                       'price':r['fill_price'],'fee_amount':r['fee_amount']} for p,r in zip(group,responses))
     final_state = apply_portfolio_order_mappings(state,mappings,price_lookup=prices).application.state
+    if broker.admission_state is not None:
+        book = broker.admission_state.book
+        completed = {pending.order["client_order_id"] for pending in group}
+        remaining = tuple(row for row in book.active if row.order.client_order_id not in completed)
+        assessed = replace(book, portfolio=final_state, prices={**book.prices, **prices},
+                           active=remaining, as_of=at, marked_at=book.marked_at)
+        if assessed.capacity.blockers:
+            return plan,'account_policy_rejected',{'prices':prices,
+                'account_reason':assessed.capacity.blockers[0]},(),assessment
     if broker._account_guard is not None:
         try:
             admission_reason = broker._account_guard(final_state,at,prices)

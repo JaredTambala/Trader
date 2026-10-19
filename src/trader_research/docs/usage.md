@@ -371,3 +371,42 @@ The [runtime narrative](experiments.md#runtime-research-narrative) describes eve
 Managed Python workers inherit that sink and emit the [worker runtime narrative](experiments.md#managed-worker-runtime-narrative).
 INFO covers lifecycle, bounded waiting and terminal causes; DEBUG adds individual initialize/decide/risk calls.
 No new setting, subprocess stdout consumer or logging backend is required.
+
+### Custom risk admission facts
+
+Custom Python risk managers receive `RiskContext.account`, an immutable `RiskAccountSnapshot`, and
+`RiskContext.admitted_count`, the host's final admission count in this session. Positions are actual holdings;
+`open_orders` includes prior fully approved commitments. Use these facts instead of private symbol-reservation
+sets or assumed per-call run counts. A manager returns exactly one approved or rejected outcome per input and may
+only reduce positive quantity or add a rejection reason; every other order field and identity must remain unchanged.
+The host checks this after managed-worker return. Research wrapper evidence retains individual implementation IDs.
+
+The account `authority` distinguishes `reserved_account` replay commitments from `scoped_history` paper facts.
+The latter does not claim complete broker-reflection or funded-reservation coverage. The actual isolated-worker
+contract check is `tests/trader_research/experiments/test_managed_risk_history_linux.py`.
+
+### Retained account admission policy
+
+`create_backtest_specification(..., reservation_policy=...)` accepts a core `ReservationPolicy` or a mapping with
+required `capital` (`funded`, `credit`, `unconstrained`) and optional `credit_limit`, `max_gross_notional`,
+`allow_unborrowed_shorts` and `short_borrow=None`. The MCP create tool accepts the same mapping. This is a top-level
+argument; putting it inside `assumptions` fails explicitly. Unknown fields and malformed modes/limits fail admission.
+
+Funded admits only covered cash commitments. Credit permits a finite extra cash allowance; it does **not** model
+interest accrual or broker borrowing terms. Pending sells do not fund buys. Fees and actual delayed execution prices
+still pass the core capacity checks. Cash-only unconstrained selection does not permit shorts; explicitly select
+`allow_unborrowed_shorts=True` only with unconstrained research when that assumption is intended. Initial short
+holdings fail admission without that authority. Conditional `short_borrow` is unsupported by this specification
+boundary until retained financing and terminal inputs are exposed; core conditional-short capabilities remain available.
+
+Omitting the argument when creating a **new** specification materializes the prior convention: unconstrained cash,
+zero credit limit, no gross ceiling, no conditional borrowing, and explicit unborrowed shorts. Every saved specification
+contains the complete selected policy. Policy edits change the canonical specification ID and require validation;
+missing or altered policy in a retained artifact fails validation/execution rather than falling back to a default.
+Create and validate a new specification for historical artifacts without this field; no fallback reader is provided.
+Optimization child specifications inherit the exact selected policy. The result's `review_scope.reservation_policy`
+and scope fingerprint, run configuration and embedded specification provenance all retain it.
+
+Follow the [funded versus credit tutorial](tutorial.md#choose-and-observe-account-admission-policy) to execute real
+managed strategy/risk code and reopen the chosen policy in a fresh process. Core-only composition remains illustrated
+by `examples/funded_admission.py`.

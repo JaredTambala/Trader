@@ -16,6 +16,7 @@ from ..market_data import RecentBarReader
 from ..portfolio import Portfolio
 from ..risk import RiskManager
 from ..risk.history import RiskHistory
+from .admission import AccountAdmissionState
 from ..strategies import Strategy
 from .readiness import MarketDataEventFreshness, assess_market_data_event_freshness
 
@@ -41,6 +42,7 @@ class CycleStreamRuntime:
     control: ControlState
     recent_bar_reader: RecentBarReader | None = None
     risk_history: RiskHistory | None = None
+    admission_state: AccountAdmissionState | None = None
 
 
 @dataclass

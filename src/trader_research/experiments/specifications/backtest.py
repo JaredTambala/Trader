@@ -41,12 +41,42 @@ from .common import (
 )
 from trader_research.experiments.studies import validate_study_binding
 
+from trader.portfolio.reservations import ReservationPolicy
+from .account_policy import normalize_reservation_policy, retained_reservation_policy, validate_initial_policy_positions
+
 from .risk import load_passed_risk_stack_specification
 from .strategy import load_passed_strategy_specification
 
 
 RESEARCH_CREATE_BACKTEST_SPECIFICATION = "research_create_backtest_specification"
 RESEARCH_VALIDATE_BACKTEST_SPECIFICATION = "research_validate_backtest_specification"
+
+
+def specification_identity(specification: Mapping[str, Any]) -> dict[str, Any]:
+    """Select the single canonical content identity used by creation and all admission paths."""
+    return {
+        key: specification.get(key)
+        for key in (
+            "strategy_specification_id",
+            "strategy_specification_validation_id",
+            "risk_stack_specification_id",
+            "risk_stack_specification_validation_id",
+            "dataset",
+            "data_quality",
+            "assumptions",
+            "reservation_policy",
+            "initial_cash",
+            "initial_positions",
+            "benchmark",
+            "deterministic_seed",
+            "max_runs",
+            "log_cycle_details",
+            "runtime_limits",
+            "parent_specification_ref",
+            "selection_origin_ref",
+            "variant_reason",
+        )
+    }
 
 
 def create_backtest_specification(
@@ -56,6 +86,7 @@ def create_backtest_specification(
     data_quality_report: Mapping[str, Any],
     risk_stack_specification_validation_ref: str | None = None,
     assumptions: Mapping[str, Any] | None = None,
+    reservation_policy: ReservationPolicy | Mapping[str, Any] | None = None,
     initial_cash: float = 100_000.0,
     initial_positions: Sequence[Mapping[str, Any]] | None = None,
     benchmark: Mapping[str, Any] | None = None,
@@ -75,7 +106,10 @@ def create_backtest_specification(
     The function resolves passed strategy and optional risk validations,
     normalizes the manifest and matching quality report, snapshots both Data
     inputs, validates portfolio state and runtime limits, and derives an immutable
-    backtest specification ID. It creates evidence but does not execute a run.
+    backtest specification ID. Reservation policy is retained explicitly; omission
+    selects the labelled unconstrained research convention. Funded/credit limits
+    reuse the core policy; conditional short financing is not supported here.
+    It creates evidence but does not execute a run.
 
     Returns:
         A result containing the persisted specification and canonical reference,
@@ -100,12 +134,14 @@ def create_backtest_specification(
         manifest = normalized_dataset_manifest(dataset_manifest)
         quality = validate_quality_report(data_quality_report, manifest)
         normalized_assumptions = normalize_assumptions(assumptions)
+        account_policy = normalize_reservation_policy(reservation_policy)
         if "recorded_open_policy" in normalized_assumptions and not manifest.get("equity_snapshot_id"):
             raise ValueError("Recorded-open execution requires a retained timed equity snapshot")
         normalized_cash = number(initial_cash, "initial_cash")
         if normalized_cash < 0:
             raise ValueError("initial_cash must be non-negative")
         positions = normalize_positions(initial_positions)
+        validate_initial_policy_positions(ReservationPolicy(**account_policy), positions)
         validate_study_binding(assumptions=normalized_assumptions, manifest=manifest,
             strategy_validation_ref=strategy_specification_validation_ref,
             risk_validation_ref=risk_stack_specification_validation_ref,
@@ -124,6 +160,7 @@ def create_backtest_specification(
             "dataset": artifact_snapshot(manifest),
             "data_quality": artifact_snapshot(quality),
             "assumptions": normalized_assumptions,
+            "reservation_policy": account_policy,
             "initial_cash": normalized_cash,
             "initial_positions": positions,
             "benchmark": dict(benchmark or {}),
@@ -135,7 +172,7 @@ def create_backtest_specification(
             "selection_origin_ref": selection_origin_ref,
             "variant_reason": variant_reason,
         }
-        specification_id = stable_research_id("backtest_specification", identity)
+        specification_id = stable_research_id("backtest_specification", specification_identity(identity))
         payload = {
             "artifact_type": BACKTEST_SPECIFICATION,
             "schema_version": SCHEMA_VERSION,
@@ -199,6 +236,9 @@ def validate_backtest_specification(
         if payload.get("artifact_type") != BACKTEST_SPECIFICATION:
             raise ValueError(f"artifact_type must be {BACKTEST_SPECIFICATION}")
         blockers: list[str] = []
+        retained_reservation_policy(payload)
+        if stable_research_id("backtest_specification", specification_identity(payload)) != payload.get("backtest_specification_id"):
+            blockers.append("backtest specification ID does not match its canonical content")
         load_passed_strategy_specification(
             artifact_store,
             str(payload.get("strategy_specification_validation_id") or ""),
@@ -294,28 +334,8 @@ def load_passed_backtest_specification(
         BACKTEST_SPECIFICATION, str(report.get("backtest_specification_id") or "")
     )
     specification_id = str(specification.get("backtest_specification_id") or "")
-    identity = {
-        key: specification.get(key)
-        for key in (
-            "strategy_specification_id",
-            "strategy_specification_validation_id",
-            "risk_stack_specification_id",
-            "risk_stack_specification_validation_id",
-            "dataset",
-            "data_quality",
-            "assumptions",
-            "initial_cash",
-            "initial_positions",
-            "benchmark",
-            "deterministic_seed",
-            "max_runs",
-            "log_cycle_details",
-            "runtime_limits",
-            "parent_specification_ref",
-            "selection_origin_ref",
-            "variant_reason",
-        )
-    }
+    retained_reservation_policy(specification)
+    identity = specification_identity(specification)
     if stable_research_id("backtest_specification", identity) != specification_id:
         raise ValueError("backtest specification ID does not match its canonical content")
     if specification["dataset"]["sha256"] != report.get("dataset_hash"):

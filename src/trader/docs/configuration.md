@@ -168,3 +168,48 @@ Keep zero delay for immediate dispatch or select a small positive window to gath
 requests, synchronous transactions, full capacity and shutdown bypass that delay. `flush_interval_ms` remains the
 idle wakeup bound and does not become a batching timer. Pipelined statements preserve order inside the same real
 transaction; pipeline flush is not COMMIT. See [statement batching](event_store.md#postgresql-statement-batching).
+
+
+## Paper account recovery
+
+External Alpaca `TraderService` startup requires `trader_service.paper_recovery` in the supplied configuration snapshot,
+or an injected `PaperRecoverySettings` through `TraderService(..., paper_recovery=settings)`. Internal/no-op services and
+backtests do not require remote account settings. Omitted external settings fail closed before strategy execution.
+
+The remote `account_id` must exactly match the broker's actual account ID. `coverage_start` is an explicit
+operator declaration of complete local account-history coverage; it is not inferred from the first available row.
+Managers requiring an earlier start or longer window cannot run. Older unscoped trading rows are not silently adopted:
+reconcile their provenance explicitly before using this scoped startup path.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.runtime.account_recovery import resolve_paper_recovery_settings
+>>> recovery = resolve_paper_recovery_settings({"trader_service": {"paper_recovery": {
+...     "account_id": "example-paper-account", "coverage_start": "2026-10-01T00:00:00Z",
+...     "terminal_capacity": 2000, "active_capacity": 100, "max_order_events": 50000,
+...     "max_open_orders": 100, "price_buffer_fraction": 0.05, "fee_bound": 1.0}}})
+>>> (recovery.account_id, recovery.limits.active_capacity, recovery.max_order_events)
+('example-paper-account', 100, 50000)
+>>> recovery.scope_record()["broker"]
+'alpaca'
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `account_id`, `coverage_start` | Required | Remote ownership and declared complete historical coverage |
+| `terminal_capacity`, `active_capacity` | 10,000 each | Risk-history retained memory; active exhaustion always blocks |
+| `max_horizon_days` | 365 | Largest manager terminal-history horizon |
+| `max_order_events` | 100,000 | Separate maximum raw lifecycle/fill rows; budget+1 probe blocks overflow |
+| `max_open_orders` | 499 | Complete broker listing budget; accepted range 1–499, below Alpaca's 500-row page cap |
+| `query_timeout_ms` | 5,000 | PostgreSQL execution deadline for each startup/reconciliation statement |
+| `price_buffer_fraction` | 0.05 | Conservative price reserve above a fresh completed mark; also respects a larger limit price |
+| `fee_bound` | 0.0 | Remaining fee reserve per active order; choose explicitly for the intended fee model |
+| `capital`, `credit_limit` | `funded`, 0 | Funded cash or explicitly selected finite `credit`; pending sales never fund buys |
+| `max_gross_notional` | None | Optional absolute worst-independent-fill gross limit |
+
+Marks use the configured strategy timeframe and market-data maximum age. Missing/stale/incomplete bars block recovery.
+Conditional short support requires a typed `ReservationPolicy(short_borrow=...)` in injected `PaperRecoverySettings`;
+YAML does not fabricate borrow availability, collateral or loan rates. Known cash/quantity/collateral deficits block
+readiness even if the broker accepted the existing orders. Budget failures are actionable configuration/evidence
+problems, not permission to drop obligations. The current raw-history bound may need raising for a busy account;
+no latest-order projection or unbounded historical fallback is supplied.

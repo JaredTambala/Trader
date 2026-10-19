@@ -272,7 +272,7 @@ execution. Pure or mostly pure decisions are kept in focused runtime modules:
   assessments while `runtime.status` owns event-store queries and halt-state writes.
 
 The cycle package follows the same split. `cycle.pipeline`, `cycle.recording`, and `cycle.stream_pipeline` own
-event-store access, broker calls, queues, logging, and state mutation. `cycle.orders`, `cycle.broker_state`, and
+event-store access, ordered broker calls, logging, and state mutation. `cycle.orders`, `cycle.broker_state`, and
 `cycle.stream` hold the focused decision helpers for recording broker responses, interpreting broker-response side
 effects, and planning per-event realtime stream processing.
 
@@ -527,7 +527,7 @@ callbacks never receive an event writer. See [strategy and risk](strategy_and_ri
 ## Replay diagnostic ownership
 
 `trader.diagnostics` is an imperative-shell adapter over distribution-level `trader_logging`. It scopes a sink,
-verbosity and progress counters using ContextVar, inherited by cycle async tasks and broker `asyncio.to_thread` calls.
+verbosity and progress counters using ContextVar. The run-owned cycle loop copies the current context for every decision; broker calls remain on the same account-owning thread.
 Runner lifecycle, cycle recording and execution adapters publish safe projections of existing outcomes; pure risk and
 account calculations do not log. Ordinary module INFO logs stay available outside replay. Inside replay their
 replaced detail is counted rather than duplicated; no global logger levels or handlers are changed.
@@ -591,8 +591,8 @@ strict authoritative reader, its dedicated PostgreSQL connection and a service-o
 starts and closes that worker and passes the owner through cycle orchestration. The reader uses the same existing
 global database/schema control scope; it does not install schema, consume operator commands or mutate broker state.
 
-The cycle reads memory at entry, risk construction, queue admission and immediately before broker invocation in the
-executor. A failed/stale snapshot blocks independently of manager behavior. No strategy or isolated worker receives
+The cycle reads memory at entry, risk construction, proposal admission and immediately before broker invocation,
+including after submitted-intent persistence. A failed/stale snapshot blocks independently of manager behavior. No strategy or isolated worker receives
 control mutation authority. Late reads cannot reauthorize a retired owner. Local backtest control neither expires on
 wall time nor consumes the paper halt. A standalone trading cycle loads once; continued refresh requires the owning
 service. Control refresh is independent of pending account-state/reservation and asynchronous evidence work.
@@ -635,3 +635,51 @@ metadata with terminal status. Progress samples writer memory without per-cycle 
 reads successful lifecycle and required commitment before metrics, account-derived reports or research publication.
 Research and Console retain separate application publication boundaries. An independent PostgreSQL inspector reads
 incomplete status plus the durable stream prefix in one statement. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).
+
+
+### Account commitment state
+
+`portfolio.reservations` owns a pure `ReservationBook`, separating confirmed `PortfolioState` from outstanding
+commitments. `models` defines normalized host inputs and explicit policies, `capacity` assesses cash/exposure/quantity
+and conditional short constraints, and `state` returns immutable admission/lifecycle/revaluation transitions. It reuses
+existing portfolio fill arithmetic and short-policy evidence. It has no I/O or authority to submit orders.
+`risk.history` remains the distinct bounded manager-history owner. `cycle.admission.AccountAdmissionState` serializes
+publication of the book and the host admission count; `cycle.proposals` owns complete decision gathering, authority
+checks and strict ordered manager results. A run-owned lifecycle adapter mirrors actual fills and coordinates history/
+reservation rollback with evidence admission. It never applies those fills twice to the execution portfolio. The book's
+prior immutable value supports rollback on failed admission. No runtime fallback,
+dual write or compatibility path is introduced. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions).
+
+
+### Paper startup ownership
+
+`runtime.account_recovery` owns the bounded broker/PostgreSQL recovery adapter, settings and recovered account result.
+Its repository reads only at startup or reconciliation boundaries under explicit row/time budgets. It initializes the
+existing `risk.history.RiskHistory` and `portfolio.reservations.ReservationBook`; it does not duplicate their domain
+rules. `TraderService` publishes the recovered history/current portfolio before cycle dispatch and invalidates both
+when reconciliation fails. The broker adapter owns actual account identity and complete bounded remote listing;
+`runtime.operator_control` accepts the service-owned recovery callback for human reconciliation. Atomic local
+publication does not imply atomic provider snapshots or external fills. Full paper reservation lifecycle integration
+remains a separate owner boundary.
+
+
+## Run-owned cycle coordination
+
+`cycle.coordinator.CycleCoordinator` owns one lazy `asyncio.Runner` for a backtest/service run. `run_cycle` accepts
+an optional explicit coordinator; standalone calls own and close one. Backtest and service owners reuse it across
+cycles and close it before successful terminal publication. Its prepared execution plan, strategy identities and
+ordered risk composition are built once. The composition deeply detaches/fixes nested descriptor parameters under
+the existing stable-constructor-configuration contract. A different strategy/manager object or execution configuration
+requires a new coordinator. Per-cycle symbols, timestamps, account/control/history and diagnostic context stay fresh.
+
+The cycle shell gathers the complete async strategy stream, validates/reserves in proposal order, then submits and
+applies responses serially on the account owner. There are no internal producer/risk/submission queues, acknowledgement
+futures or per-order executor hops. Async source/strategy contracts remain supported; source acquisition and strategy
+compute may await their own work, but risk and broker mutation cannot overlap account decisions. Foreign-thread,
+nested-loop, overlapping and closed coordinator use fails before execution. Async generators and child compute tasks
+are closed/cancelled on completion or failure; cleanup failure prevents successful terminal publication and cannot
+replace an original strategy error. Network streaming/reconciliation retain their existing service owners.
+
+No portfolio snapshot or lifecycle evidence cadence is removed. Composition hashing is hoisted, while idempotent
+composition-record attempts remain at the existing cycle cadence. This simplifies the shared E1–E8 execution path;
+performance evidence is bounded separately in [testing](testing.md#cycle-coordinator-qualification).

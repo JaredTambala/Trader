@@ -158,3 +158,14 @@ Normal strategy/signal/order narration now belongs to host decision diagnostics,
 Existing insufficient-input and indicator failure warnings use the shared safe operational envelope. Numerical
 kernels receive no logger dependency or new side effects. Use the host run/cycle IDs and retained risk decisions;
 see [runtime operations](../../trader/docs/operations.md#operational-services-storage-and-optional-inference).
+
+
+### Host-owned risk commitments
+
+Maintained limits consume the host's gathered admission context. `MaxOrdersPerRunRiskManager` uses final run admissions;
+`OpenBuyOrderLimitRiskManager` counts current reserved/submitted/uncertain buys and keeps no private lifetime symbol
+set. A downstream rejection therefore leaves capacity available for later proposals. Gross and per-symbol checks
+include earlier final commitments without changing actual position facts. Pure direct calls with no host admission
+count remain isolated evaluations; use the actual cycle for run-level guarantees. Quantity reductions are supported;
+expansion, duplicate identity and protected-field edits fail the complete decision before submission. See the core
+[funded journey](../../trader/docs/tutorial.md#run-a-cash-constrained-strategy-decision).

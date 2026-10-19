@@ -44,6 +44,13 @@ assumptions. `TraderService` owns the live service lifecycle and must perform re
 During replay, the runner supplies a bounded `RecentBarReader` over its loaded bars; ordinary runtime cycles leave the
 reader unset and use the event-store history path.
 
+For external paper execution, supply `PaperRecoverySettings` from `trader.runtime.account_recovery` through
+`TraderService(..., paper_recovery=settings)`, or include `trader_service.paper_recovery` in `config_snapshot`.
+The [executable configuration example](configuration.md#paper-account-recovery) names the required actual account ID,
+complete-history inception and bounded evidence budgets. Recovery commits account/history before any strategy callback;
+the baseline is available as `service.recovered_account`. Full paper reservation lifecycle qualification remains
+separate. Internal/no-op services and historical execution require no remote-account configuration.
+
 ## Result handling
 
 Use `serialize_backtest_result` for plain-data transport. Use `export_backtest_result_json`,
@@ -503,3 +510,72 @@ The public `trader.backtest` facade exports `BacktestCompletion`, `load_backtest
 `require_backtest_completion(store, result.run_id, result.completion)` verifies the publication precondition.
 Only the completion loader requires success; the inspector also returns started/failed attempts.
 These public calls and fresh-process readback are executed by `tests/trader/backtest/test_completion_postgres.py`.
+
+
+## Reserve account capacity without filling orders
+
+This host-level API is not yet connected to the backtest/paper cycle. It proves the account commitment contract without
+SQL or a broker. Ordinary strategy authors continue using the existing tutorial; runtime integration will introduce
+policy/provenance into that journey. The example is executed by
+`uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.portfolio import PortfolioState
+>>> from trader.portfolio.reservations import ReservationBook, ReservationOrder, ReservationUpdate
+>>> now = datetime(2026, 1, 5, tzinfo=UTC)
+>>> account = ReservationBook("account", "trial", PortfolioState({}, 1000), {"A": 1}, now, now)
+>>> first = ReservationOrder(1, "first", "A", "buy", 700, 700, 1)
+>>> second = ReservationOrder(2, "second", "A", "buy", 700, 700, 1)
+>>> admitted = account.admit((first, second), expected_version=0)
+>>> admitted.outcomes
+(('first', None), ('second', 'insufficient_cash'))
+>>> admitted.book.portfolio.cash_balance, admitted.book.capacity.available_cash
+(1000, 300.0)
+>>> fill = ReservationUpdate("account", "trial", 1, "fill-1", "first", now, "partially_filled", 200, 200)
+>>> partial = admitted.book.apply(fill, expected_version=admitted.book.version)
+>>> partial.portfolio.cash_balance, partial.capacity.cash_reserved, partial.capacity.available_cash
+(800.0, 500.0, 300.0)
+>>> partial.apply(fill, expected_version=0) is partial
+True
+```
+
+A new admission must use the current version and fresh increasing ordinals. Pass original `basket_order_ids` for complete
+local admission. Supply explicit `ReservationPolicy` for credit, gross limits or conditional borrowing; no pending sale
+supplies cash. Retain policy/bounds in provenance when embedding this primitive. See the
+[full state contract](strategy_and_risk.md#pure-account-reservation-transitions) for cancellation, reconciliation and
+bounded replay/duplicate behavior.
+
+## Select account admission explicitly
+
+`BacktestRunner(..., reservation_policy=ReservationPolicy(capital="funded"))` reserves known cash and fees for
+final approved orders before any order in that strategy decision reaches the broker. Pending sales cannot finance
+pending buys. `ReservationPolicy(capital="credit", credit_limit=500)` names a finite additional cash allowance;
+it does not supply interest or stock-loan assumptions. Cash-only unconstrained policy still prohibits unsupported
+shorts. Omitting the parameter selects the retained research convention, explicitly recorded as unconstrained cash
+with unborrowed shorts; existing financed and complete-basket execution guards remain active.
+
+The executable [funded admission example](../../../examples/funded_admission.py) takes a caller-owned event store
+and immutable five-minute snapshot, runs ordinary custom Python strategy code through delayed execution, and retains
+its capital policy in `runs.config_snapshot.account_admission` and `result.review_scope.reservation_policy`.
+Its documentation check is `tests/trader/backtest/test_funded_replay_admission.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.portfolio.reservations import ReservationPolicy
+>>> policy = ReservationPolicy(capital="funded")
+>>> (policy.capital, policy.credit_limit, policy.allow_unborrowed_shorts)
+('funded', 0, False)
+```
+
+
+## Explicit cycle resource ownership
+
+The normal `BacktestRunner` and `TraderService` journeys manage compute resources automatically. Advanced callers
+running several standalone cycles can use `with CycleCoordinator() as coordinator:` from `trader.cycle`, passing
+`coordinator=coordinator` to each `run_cycle` call. Keep the strategy, risk-manager objects and their constructor
+configuration stable throughout that scope. Per-cycle market-data symbols and decision inputs remain explicit.
+Leaving the scope closes the async loop. Do not invoke it inside another running event loop or from another thread.
+`tests/trader/cycle/test_coordinator.py` and `test_coordinator_completion.py` verify reuse, public async capability,
+context isolation and failure cleanup. The ordinary researcher tutorial is unchanged.

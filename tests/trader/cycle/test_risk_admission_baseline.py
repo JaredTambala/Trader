@@ -1,22 +1,21 @@
-"""Characterize the current cycle before choosing new admission semantics.
+"""Retained research semantics and accepted admission corrections.
 
-Subject: Current singleton risk evaluation, account visibility and order history.
+Subject: Explicit unconstrained research and pure manager context responsibilities.
 Level: In-process integration and boundary characterization.
 Collaborators: Real cycle, standard managers, internal broker and temporary DuckDB.
-Guarantees: Concrete examples distinguish existing behavior from proposed changes.
-Non-goals: Endorsing these behaviors, PostgreSQL performance or new admission policy.
-These assertions must be replaced with accepted outcomes at the relevant cutover.
+Guarantees: Prior unconstrained economics survive; managers rely on host commitments, not private mutable slots.
+Non-goals: Funded replay qualification, PostgreSQL performance or strategy efficacy.
+Full production gathered admission is qualified in test_gathered_admission.py.
 """
 
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.cycle.factories import build_cycle_config, stock_event
 from trader.broker import InternalPaperBroker
 from trader.cycle import run_cycle
 from trader.cycle.risk import _evaluate_cycle_order_risk
-from trader.cycle.state import _load_latest_order_events
 from trader.portfolio import Portfolio, Position
 from trader.risk import RiskContext, RiskPipeline
 from trader.strategies import Strategy
@@ -81,7 +80,7 @@ def test_cycle_can_fill_two_700_orders_with_1000_cash(tmp_path):
 
 
 def test_singleton_evaluation_differs_from_batch_gross_projection():
-    """Two singleton approvals can exceed the same manager's batch gross limit."""
+    """Independent empty contexts lack shared commitments; the production host must supply them."""
     orders = (_order(), _order("MSFT", client_id="b"))
     manager = MaxGrossExposureRiskManager(limit_usd=1000)
     approved, rejected = manager.evaluate(orders, _context())
@@ -90,21 +89,22 @@ def test_singleton_evaluation_differs_from_batch_gross_projection():
     assert sum(len(result.approved_orders) for result in outcomes) == 2
 
 
-def test_limit_named_per_run_is_actually_per_evaluation():
-    """Repeated singleton evaluations each pass a limit of one without run accounting."""
+def test_pure_run_limit_relies_on_explicit_host_admission_count():
+    """Independent zero-count contexts cannot imply prior admissions; the host supplies that count."""
     manager = MaxOrdersPerRunRiskManager(limit=1)
     assert all(manager.evaluate([_order(client_id=str(i))], _context())[0] for i in range(3))
 
 
-def test_rejected_downstream_order_leaves_open_buy_reservation():
-    """The open-buy manager retains a symbol even when a later manager rejects it."""
+def test_downstream_rejection_leaves_no_private_reservation():
+    """Accepted correction: downstream rejection cannot retain a private buy slot."""
     guard = OpenBuyOrderLimitRiskManager()
     first = _evaluate_cycle_order_risk(
         order=_order(), context=_context(), risk_manager=RiskPipeline([guard, _RejectAll()]),
     )
     assert not first.approved_orders
     second = _evaluate_cycle_order_risk(order=_order(client_id="b"), context=_context(), risk_manager=guard)
-    assert second.rejected_orders[0]["rejection_reason"] == "open_buy_order_pending"
+    assert len(second.approved_orders) == 1
+    assert not second.rejected_orders
 
 
 def test_risk_context_detaches_mutable_account_containers():
@@ -113,22 +113,3 @@ def test_risk_context_detaches_mutable_account_containers():
     context = _context(positions=positions)
     positions["AAPL"] = Position("AAPL", 7, 100)
     assert "AAPL" not in context.positions
-
-
-def test_history_reader_includes_other_runs_and_future_terminal_rows(tmp_path):
-    """The current latest-order read has neither run nor decision-cutoff filtering."""
-    store = DuckDBEventStore(str(tmp_path / "history.duckdb"))
-    try:
-        order = _order()
-        del order["price"]
-        store.record_event("order_events", {
-            **order, "order_event_id": "future", "run_id": "another-run", "cycle_id": "another-cycle",
-            "status": "filled", "created_at": NOW + timedelta(days=1), "broker_order_id": None,
-        })
-        records = _load_latest_order_events(store)
-        assert len(records) == 1
-        assert records[0]["run_id"] == "another-run"
-        assert records[0]["status"] == "filled"
-        assert records[0]["created_at"].replace(tzinfo=UTC) > NOW
-    finally:
-        store.close()

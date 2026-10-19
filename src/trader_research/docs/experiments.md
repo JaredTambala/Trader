@@ -48,7 +48,7 @@ An experiment is reproducible because each stage names its inputs instead of fil
 
 1. Resolve one exact implementation version and passed validation report.
 2. Create strategy, risk-stack, and backtest specifications with dataset, model, cost, period, and execution
-   assumptions pinned.
+   assumptions pinned, including the explicit shared-account admission policy.
 3. Validate the specifications and persist their identities before execution.
 4. Run the declared specification and persist the canonical run, trades, metrics, warnings, and provenance.
 5. Compare only compatible scopes, or return explicit differences and unknowns.
@@ -60,6 +60,12 @@ For a qualified Data manifest, step 3 also seals `replay_data_identity`. Step 4 
 validation time. Any bar-content, source-policy, partial-reload, or post-inspection mutation fails closed with a
 machine-readable `replay_data_identity_*` error. The existing backtest scope fingerprint remains a comparison identity;
 it does not replace this Data-owned qualification contract.
+
+Funded and finite-credit account selection now travels through canonical specifications, validation, execution and
+fresh-process reopen. See [policy inputs](usage.md#retained-account-admission-policy) and the
+[executable account journey](tutorial.md#choose-and-observe-account-admission-policy). Changes to capacity assumptions
+produce new specification identity; optimisation children inherit the sealed parent policy. This admission allowance
+is distinct from financing accrual and scientific acceptance.
 
 The context owns execution mechanics, not the scientific conclusion. A successful backtest proves that the declared
 simulation completed; it does not prove live profitability or authorize paper trading.
@@ -381,3 +387,28 @@ adapter. Worker protocol stdout, Bubblewrap mounts, namespace policy and all exe
 
 `tests/trader_research/experiments/test_worker_diagnostics_linux.py` verifies real success, malformed replies,
 exceptions, crash, memory/output budgets, timeout/waiting, cancellation and idle watchdog correlation.
+
+## Account policy qualification
+
+The account-policy journey qualifies real admitted Python strategy/risk code through public specification creation,
+validation, execution and fresh-process reopen with PostgreSQL. Independent arithmetic checks funded cash150 → one
+fill at103 plus fee1 → cash46; finite credit60 → two fills → cash−58; finite credit57 → actual-price/fee rejection of
+the second fill. Repeating the same funded specification uses fresh strategy state and reproduces its result.
+The retained [receipt](../../../artifacts/qualification/research_account_policy/receipt.json) and
+[verification report](../../../artifacts/qualification/research_account_policy/verification.json) distinguish proposal
+admission from delayed-fill rejection and record policy, result identity and scope fingerprint. The test removes its
+isolated schema only after fresh-process verification; the standalone example retains its schema for inspection.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_account_policy_journey_postgres.py -->
+```bash
+uv run --no-sync pytest tests/cross_package/workflows/test_account_policy_journey_postgres.py -q -o addopts='' --tb=short
+```
+
+<!-- verified: integration:repository tests/trader_research/experiments/test_account_policy_specification.py tests/trader_mcp/tools/experiments/test_account_policy_adapter.py -->
+```bash
+uv run --no-sync pytest tests/trader_research/experiments/test_account_policy_specification.py tests/trader_research/experiments/test_recorded_open_specification.py tests/trader_research/experiments/test_parameter_optimization_workflow.py tests/trader_research/experiments/test_optimization_isolation.py tests/trader_research/experiments/test_backtest_completion.py tests/trader_research/experiments/test_research_runtime_diagnostics.py tests/trader_mcp/tools/experiments tests/cross_package/workflows/test_model_backtest_integration.py -m 'not postgres' -q -o addopts='' --tb=short
+```
+
+Recorded results: the four-trial real-worker/PostgreSQL journey passed; 61 application/adapter/regression checks passed
+(one unrelated PostgreSQL case deselected); 128 required documentation and package-boundary checks passed. Touched
+Python passed Ruff. This is functional and evidence qualification, not a performance campaign or scientific E1 result.

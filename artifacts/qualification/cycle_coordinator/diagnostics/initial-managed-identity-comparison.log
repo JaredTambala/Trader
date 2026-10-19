@@ -1,0 +1,72 @@
+{"sample": "control-candidate-warmup.json", "seconds": 1.8018922959454358}
+{"sample": "control-reference-warmup.json", "seconds": 3.1534039950347506}
+{"sample": "control-reference-0.json", "seconds": 3.0878638570429757}
+{"sample": "control-candidate-0.json", "seconds": 1.9061096520163119}
+{"sample": "control-candidate-1.json", "seconds": 1.8047241599997506}
+{"sample": "control-reference-1.json", "seconds": 3.1661498329485767}
+{"sample": "control-reference-2.json", "seconds": 3.032873473013751}
+{"sample": "control-candidate-2.json", "seconds": 1.8067527450039051}
+{"sample": "control-candidate-3.json", "seconds": 1.8768341109971516}
+{"sample": "control-reference-3.json", "seconds": 3.07292420999147}
+{"sample": "control-reference-4.json", "seconds": 3.031930472003296}
+{"sample": "control-candidate-4.json", "seconds": 1.9689939030213282}
+{"sample": "orders-candidate-warmup.json", "seconds": 11.126206128974445}
+{"sample": "orders-reference-warmup.json", "seconds": 11.866285461990628}
+{"sample": "orders-reference-0.json", "seconds": 12.25962097896263}
+{"sample": "orders-candidate-0.json", "seconds": 11.25001551094465}
+{"sample": "orders-candidate-1.json", "seconds": 11.159808330005035}
+{"sample": "orders-reference-1.json", "seconds": 11.775362321990542}
+{"sample": "orders-reference-2.json", "seconds": 11.944174998963717}
+{"sample": "orders-candidate-2.json", "seconds": 11.065758198034018}
+{"sample": "orders-candidate-3.json", "seconds": 11.095958155987319}
+{"sample": "orders-reference-3.json", "seconds": 12.367644424026366}
+{"sample": "orders-reference-4.json", "seconds": 11.821171490999404}
+{"sample": "orders-candidate-4.json", "seconds": 11.012995533004869}
+{"sample": "signals-candidate-warmup.json", "seconds": 13.420093772991095}
+{"sample": "signals-reference-warmup.json", "seconds": 13.93798141402658}
+{"sample": "signals-reference-0.json", "seconds": 14.255347256024834}
+{"sample": "signals-candidate-0.json", "seconds": 13.590543292986695}
+{"sample": "signals-candidate-1.json", "seconds": 13.322054123971611}
+{"sample": "signals-reference-1.json", "seconds": 13.84727920399746}
+{"sample": "signals-reference-2.json", "seconds": 14.464508204953745}
+{"sample": "signals-candidate-2.json", "seconds": 13.575720766966697}
+{"sample": "signals-candidate-3.json", "seconds": 13.430595999001525}
+{"sample": "signals-reference-3.json", "seconds": 13.977909828012343}
+{"sample": "signals-reference-4.json", "seconds": 14.252856787992641}
+{"sample": "signals-candidate-4.json", "seconds": 13.647830066969618}
+{"sample": "universe-candidate-warmup.json", "seconds": 6.995165406959131}
+{"sample": "universe-reference-warmup.json", "seconds": 7.384490387979895}
+{"sample": "universe-reference-0.json", "seconds": 7.37493618397275}
+{"sample": "universe-candidate-0.json", "seconds": 7.182990418979898}
+{"sample": "universe-candidate-1.json", "seconds": 7.0398192120483145}
+{"sample": "universe-reference-1.json", "seconds": 7.650169811036903}
+{"sample": "universe-reference-2.json", "seconds": 7.592801344988402}
+{"sample": "universe-candidate-2.json", "seconds": 7.048576458008029}
+{"sample": "universe-candidate-3.json", "seconds": 6.9961702229920775}
+{"sample": "universe-reference-3.json", "seconds": 7.465358512010425}
+{"sample": "universe-reference-4.json", "seconds": 7.3150639909435995}
+{"sample": "universe-candidate-4.json", "seconds": 7.080792288994417}
+{"sample": "managed-candidate-warmup.json", "seconds": 19.2568856709986}
+{"sample": "managed-reference-warmup.json", "seconds": 17.96911857899977}
+{"sample": "managed-reference-0.json", "seconds": 17.689690124010667}
+{"sample": "managed-candidate-0.json", "seconds": 17.9894687240012}
+{"sample": "managed-candidate-1.json", "seconds": 17.617802949040197}
+{"sample": "managed-reference-1.json", "seconds": 18.080201525997836}
+{"sample": "managed-reference-2.json", "seconds": 17.718036944046617}
+{"sample": "managed-candidate-2.json", "seconds": 17.703120752994437}
+{"sample": "managed-candidate-3.json", "seconds": 17.7244656989933}
+{"sample": "managed-reference-3.json", "seconds": 17.741372637974564}
+{"sample": "managed-reference-4.json", "seconds": 17.47881542495452}
+{"sample": "managed-candidate-4.json", "seconds": 17.960815607046243}
+Traceback (most recent call last):
+  File "/home/jared/.codex/worktrees/paper-account-recovery/Trader/tests/trader/cycle/coordination_campaign.py", line 190, in <module>
+    main()
+  File "/home/jared/.codex/worktrees/paper-account-recovery/Trader/tests/trader/cycle/coordination_campaign.py", line 186, in main
+    (campaign if args.operation=='campaign' else sample)(args)
+  File "/home/jared/.codex/worktrees/paper-account-recovery/Trader/tests/trader/cycle/coordination_campaign.py", line 153, in campaign
+    assert_equivalent(left, right)
+  File "/home/jared/.codex/worktrees/paper-account-recovery/Trader/tests/cross_package/qualification/hot_path_evidence.py", line 87, in assert_equivalent
+    assert_semantic_equivalence(before, after)
+  File "/home/jared/.codex/worktrees/paper-account-recovery/Trader/tests/cross_package/qualification/hot_path_evidence.py", line 94, in assert_semantic_equivalence
+    raise AssertionError(f"Economic/evidence mismatch: {field}")
+AssertionError: Economic/evidence mismatch: tables

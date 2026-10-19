@@ -8,6 +8,9 @@ Non-goals: Backtest integration, paper authority or performance claims.
 """
 
 from datetime import timedelta
+from dataclasses import replace
+from pathlib import Path
+import inspect
 import json
 import sys
 
@@ -15,7 +18,7 @@ import pytest
 
 from tests.trader.cycle.test_risk_history import NOW, _event, _history
 from tests.trader_research.experiments.test_managed_python_linux import implementation
-from trader.risk import RiskContext
+from trader.risk import RiskContext, RiskAccountSnapshot
 from trader.risk.history import HistoryRequirement
 from trader_research.experiments.implementations import close_runtime_instance, instantiate_risk_manager
 from trader_research.experiments.implementations import validate_risk_manager_implementation
@@ -98,3 +101,37 @@ def build_risk():
     impl = implementation(source, kind="risk_manager", store=artifacts)
     report = validate_risk_manager_implementation(implementation_version_id=impl.implementation_version_id, artifact_store=artifacts)
     assert report.ok, report.errors
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Requires actual Linux namespace worker")
+def test_actual_worker_receives_detached_account_and_session_count_from_current_source():
+    """A source-pinned real worker sees typed reservations and cannot mutate the host account."""
+    source_path = Path(inspect.getfile(RiskAccountSnapshot)).resolve()
+    assert source_path == Path(__file__).resolve().parents[3] / "src/trader/risk/context.py"
+    source = '''from trader.risk import RiskManager, RiskAccountSnapshot
+class Risk(RiskManager):
+    def validate(self, orders, context):
+        assert isinstance(context.account, RiskAccountSnapshot)
+        assert context.account.authority == "reserved_account"
+        assert (context.account.cash_balance, context.account.cash_reserved, context.account.available_cash) == (1000, 700, 300)
+        assert context.admitted_count == 2
+        try:
+            context.account.available_cash = 1000
+        except AttributeError:
+            pass
+        else:
+            raise ValueError("mutable account")
+        return list(orders)
+def build_risk():
+    return Risk()
+'''
+    context = _context()
+    account = RiskAccountSnapshot(context.history.account_id, 4, "funded", 1000, 700, 300, 700, 0, 0, False)
+    context = replace(context, account=account, admitted_count=2)
+    manager = instantiate_risk_manager(implementation(source, kind="risk_manager"), parameters={})
+    try:
+        order = {"client_order_id": "new", "symbol": "A", "side": "buy", "qty": 1}
+        assert tuple(manager.evaluate([order], context)[0]) == (order,)
+        assert context.account.available_cash == 300
+    finally:
+        close_runtime_instance(manager)

@@ -75,39 +75,65 @@ Strategy and risk instances are reused across cycles rather than rebuilt on ever
 The service records a run session before entering the live loop. This establishes the audit boundary for the live
 runtime instance.
 
-### 4. Startup recovery
+### 4. Bounded external paper account recovery
 
-Startup recovery runs before the service begins processing market-data notifications.
+Alpaca service startup now enters `trader.runtime.account_recovery` before any strategy callback, control worker,
+metrics worker or notification dispatch. Supply an explicit remote account ID and complete local-history inception
+through [paper recovery settings](configuration.md#paper-account-recovery). The current run persists that scope in
+`runs.config_snapshot.paper_account`; a symbol or account display label is not proof of ownership.
 
-Supported modes:
+Recovery reads the actual broker account, positions and a bounded complete open-order page. It verifies configured
+account/universe membership, then reads local lifecycle evidence and cumulative fill deltas under PostgreSQL statement
+deadlines. The raw-order and fill budgets each default to 100,000 rows, with a one-row overflow probe. Exceeding either
+budget blocks startup; it never discards old active orders to retain recent terminal orders. This is a conservative
+bounded raw-history reader, **not a scalable latest-order projection**. A busy account may require an explicitly larger
+startup budget or a later projection implementation.
 
-- `resume`
-- `fail_closed`
+Terminal facts are selected by the final decision-time union of manager count/horizon/strategy requirements. Every
+active obligation remains, including orders older than that terminal window. Missing declared coverage, unscoped local
+trading evidence, foreign client IDs and ambiguous broker lookup outcomes block. A missing/failed lookup is never a
+cancellation acknowledgment. `pending_cancel` and `done_for_day` remain uncertain rather than being mapped to canceled
+or filled. Startup rejects unresolved uncertainty and reports the affected client identities in the raised error.
 
-Behavior:
+The broker account/open-order snapshot is read twice to detect changes during recovery. This does not make separate
+provider reads atomic or prevent later venue events. Fresh completed bars supply marks; unfinished intervals and
+future ingestion are excluded, and actual completed-mark times are retained for short-policy age checks. Startup
+rejects insufficient funds, missing marks, unsupported short commitments and exhausted active capacity.
 
-- inspect local open `order_events`
-- inspect broker open orders
-- append local transitions for stale or changed orders
-- adopt in-scope broker-open orders that are missing locally
-- fail closed if out-of-scope broker orders are present
+### 5. Publish the recovered account
 
-This is **local-state reconciliation against broker truth**. It is not an execution mode and it must not be confused
-with order submission.
+`RecoveredPaperAccount` contains a bounded `RiskHistory`, an immutable `ReservationBook` and retained source-order/run
+provenance. Recovery adopts old facts into the current service session explicitly. The book starts from **actual broker
+cash and positions** and installs cumulative fills as already observed commitments. It does not replay those fills
+against holdings a second time. Outstanding quantity, conservative prices and remaining fee budgets stay reserved.
 
-### 5. Alpaca portfolio reset and validation
+Changed order facts, newly observed fill deltas and a complete account snapshot are published in one synchronous
+transaction. A failure rolls back the whole publication. Repeating the recovery or starting a fresh service session
+with the same evidence does not duplicate order/fill facts. Readiness is logged only after successful publication.
 
-When live trading is configured with broker-backed portfolio state:
+The service supplies its scoped history and recovered actual portfolio to every cycle. Risk consumes that history
+instead of performing a global order-event query for each decision. The configured `alpaca` portfolio path still
+refreshes account state at cycle entry and after fills; `db` portfolio mode uses the supplied in-memory account.
+Changing those refresh boundaries belongs to the remaining paper integration. One `SessionAdmissionCounter`
+retains actual final admission counts across cycles and recovery baselines; it does not claim ownership of broker
+balances or the full paper reservation lifecycle. Periodic and human-requested reconciliation use
+the same bounded recovery boundary; failure invalidates readiness, stops further dispatch and records the enclosing
+service run as failed. Reconciliation advances
+the baseline version. Existing order/cycle/control logs remain, with `runtime.recovery.ready` adding state version,
+active/terminal counts, raw rows inspected and updates; `runtime.recovery.blocked` names the failure reason. Account
+payloads, history buffers and credentials are not logged.
+The existing `trader.runtime.service.broker_account_summary` remains useful: after committed recovery it reports
+actual cash, configured symbol count, matched position count, zero mismatches and the baseline version. A blocked
+recovery cannot emit this successful baseline summary; obsolete snapshot-deletion/reset logs are removed.
 
-- account cash and positions are fetched from Alpaca
-- local `position_snapshots` are overwritten from the broker account
-- the broker portfolio is validated against configured symbols and asset class
-
-If the broker account is outside the configured universe, startup aborts. This is a deliberate fail-closed rule.
+The recovered reservation book is a **startup/reconciliation baseline**. Full paper reservation lifecycle ownership,
+external submission uncertainty and periodic broker account-refresh policy remain separate integration work. Local
+recovery and admission never imply atomic external fills. The internal/no-op service and operator local-clean-start
+workflow retain their existing local recovery semantics.
 
 ### 6. Metrics worker startup
 
-The metrics worker starts after recovery and portfolio reset. This ordering matters: metrics should observe the same
+The metrics worker starts after recovery and complete account publication. This ordering matters: metrics should observe the same
 broker-backed truth that the live runtime will trade against.
 The worker shell owns broker/event-store reads, retained baseline/peak state, sleeps, logging, and persistence. Runtime
 metrics sample math and persisted snapshot records are built through pure helpers from explicit positions, cash, prices,
@@ -145,10 +171,12 @@ cycle execution. This is an existing optimization and also a correctness guard.
 
 This preserves object reuse and avoids rebuilding core runtime dependencies in the hot path.
 
-### 4. Broker-backed portfolio load
+### 4. Portfolio source after recovery
 
-For Alpaca live trading, the cycle loads current broker account state rather than trusting cached local intent. This
-load also validates broker positions against the configured universe after symbol and asset-class normalization.
+The service supplies the recovered actual portfolio with scoped risk history. With `portfolio_source=alpaca`, the
+existing cycle path still loads current broker account state and validates positions against the configured universe.
+With `portfolio_source=db`, it uses the supplied in-memory portfolio rather than reading a global cached snapshot.
+Replacing cycle/post-fill account refreshes with a periodic account owner remains separate paper integration work.
 
 ### 5. Market-data readiness and staleness checks
 
@@ -167,7 +195,7 @@ Candidate orders are enriched with runtime metadata and passed through `RiskPipe
 The pipeline receives `RiskContext`, which includes:
 
 - current positions
-- active local orders (run-local memory in backtests; existing SQL projection in paper)
+- active orders and declared terminal history (run-local memory in backtests; recovered account-scoped memory in Alpaca services)
 - price lookup
 - run and cycle identifiers
 - decision timestamp
@@ -267,7 +295,7 @@ the surrounding cycle shell owns strategy calls, logging, broker submission, and
 Market-data readiness is assessed by a pure helper that returns missing/stale/fresh state, latest timestamp, and age.
 The cycle shell logs that result and decides whether to call the strategy, keeping freshness policy separate from
 logging and event-store access. Streaming mode uses the same pattern for one event at a time: per-event freshness is
-calculated as data, while the stream worker owns queueing and stale-event logs.
+calculated as data, while the sequential cycle coordinator owns ordering and stale-event logs.
 
 ### Open-order guard behavior
 
@@ -303,15 +331,13 @@ converted into a deterministic JSON payload before the event-store write.
 `resume` is the normal live mode. `fail_closed` is for cases where any unresolved broker-open state should prevent
 the service from starting.
 
-### Local-open closure
+### Local-open uncertainty
 
-If local history says an order is still open but broker reality does not confirm that order, the runtime appends a
-terminal local event with `rejection_reason="reconciled_missing"`. This removes stale blockers without rewriting
-history.
-
-Order and fill event records are built through immutable payload helpers before they are written to the event store.
-The recovery shell owns broker reads, timestamps, event IDs, and persistence; the payload builders keep the recovery
-record shape deterministic and directly testable.
+Scoped external service recovery requires positive broker evidence for every local active order. If a complete open
+listing omits an order, recovery performs a targeted lookup by its stable broker ID. Missing IDs, failed lookups,
+unknown outcomes and conflicting account/order identities block readiness. Cancellation is recognized only from a
+confirmed terminal response. This is deliberately stricter than the local maintenance helpers' historical
+`reconciled_missing` convention; those helpers are not the external service startup authority.
 
 ### Broker-open adoption
 
@@ -323,15 +349,13 @@ order history. This ensures risk and audit state reflect the real broker state t
 `run_order_recovery.py clean-start` is not a broker action. It closes **local open orders only** in the configured
 universe. Its purpose is to reset local order-state assumptions, not to cancel broker orders.
 
-### Portfolio reset and mismatch handling
+### Account publication and mismatch handling
 
-Portfolio reset is separate from order recovery:
-
-- startup sync overwrites local portfolio snapshots from Alpaca
-- then validates those positions against configured symbols and asset class
-- mismatch causes immediate failure
-
-This ordering ensures local state is made truthful even when the service later refuses to trade.
+Scoped external recovery validates the complete account and order baseline before publishing any changes. It commits
+changed order facts, newly observed fill deltas and the complete actual portfolio together. Mismatched broker state
+blocks without replacing the last complete local account snapshot. This avoids exposing a partly reconciled account
+as ready. The obsolete service branch that deleted every portfolio snapshot before validation has been removed.
+Pure portfolio normalization remains shared with recovery; it has no persistence or readiness authority.
 
 ## Maintenance Procedures and Rationale
 
@@ -388,7 +412,7 @@ These are optimization candidates, not current correctness gaps.
 The [account snapshot and risk admission proposal](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
 is accepted by the PO. It distinguishes correctness changes from the performance work; none of the following is
 implemented by documenting it. The history/context portion is now delivered: backtests use bounded run-local state
-and immutable nested risk inputs. Paper recovery and full account admission remain separate.
+and immutable nested risk inputs. Scoped Alpaca startup/reconciliation now hydrates that history and a reservation baseline; full paper reservation lifecycle ownership remains separate.
 
 One host owner per account/session would apply lifecycle updates and increment a monotonic account version whenever
 cash, positions, active orders, reservations or economic account actions change. Capture detached strategy inputs at
@@ -432,7 +456,7 @@ order history or reads SQL for lifecycle timestamp ordering. Backtests now also 
 without SQL halt reads. Paper service control refresh uses its own read-only connection and never executes a halt
 SELECT in the risk/order loop. Standalone trading cycles load once and fail closed when that authority expires. Existing cycle/order/risk logs and synchronous persistence remain in place. See
 [measured history scaling and parity](testing.md#risk-history-development-evidence) for bounded performance evidence.
-This does not implement restart/resume, asynchronous persistence, reservations or complete paper release qualification.
+Scoped external paper restart now uses the bounded recovery boundary above. This does not establish complete paper reservation lifecycle integration, asynchronous paper submission or paper release qualification.
 
 ## Failure Modes
 
@@ -452,7 +476,7 @@ prevents the engine from guessing whether a broker action actually completed.
 
 ### Stale local order state
 
-Startup recovery or operator reconciliation repairs local history. The engine must not leave old local-open orders in
+Scoped Alpaca startup recovery or service-owned operator reconciliation repairs local history. The engine must not leave old local-open orders in
 place indefinitely when broker reality no longer supports them.
 
 ### Operator misuse of maintenance commands
@@ -479,3 +503,25 @@ Crash-tail loss and fresh replay are the accepted tradeoff; strategy resume is a
 committed progress and outer research/Console artifact receipts remain the publication task. Paper durable-intent
 integration also remains separate: it must confirm intent before external submission and resolve ambiguous outcomes
 by stable client identity. This replay change grants no new paper-order guarantee or recovery permission.
+
+
+## Complete strategy decision boundary
+
+The run-owned cycle coordinator gathers a complete proposal with captured account/control authority, then admits
+and submits it in order before generating the next decision. Internal queue workers and acknowledgement futures
+are removed. One reused async loop preserves custom async compute, while ordered risk and broker/account mutation
+stay on the account owner. No thread-based compute speedup is claimed here. Cleanup completes before successful
+terminal publication; failures close generators/cancel child work without submitting an incomplete proposal.
+
+Admission performs no SQL history query: managers receive detached actual positions, current host obligations and
+bounded history. The runner owns one `AccountAdmissionState` across all symbols/timestamps, with final admission count
+and a pure immutable reservation book. Manager output is validated completely before any proposal can reach the
+broker. Pending lifecycle events and account-action/accrual boundaries update this state on the replay owner, with
+retained mark clocks. Optional detailed evidence controls do not disable the accounting rules.
+
+Core and research composites expose their individual leaves through `RiskManager.components()`, preserving order,
+implementation identity and per-manager traces. Managed risk receives a typed detached account snapshot and run count
+through the closed JSON contract. See [policy and changed outcomes](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+Paper injects its recovered scoped history into the same cycle. Full reservation/account reflection integration is
+still a separate paper boundary: a successful startup snapshot alone cannot authorize continuing from stale state.

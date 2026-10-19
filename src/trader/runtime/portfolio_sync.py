@@ -62,10 +62,10 @@ def build_broker_portfolio_sync_snapshot(
 ) -> BrokerPortfolioSyncSnapshot:
     """Normalize broker account/position payloads for startup portfolio sync.
 
-    The returned `positions` intentionally includes matched and mismatched
-    broker positions. The service persists the broker snapshot first, then fails
-    closed on mismatches so local evidence reflects the venue state that caused
-    the halt.
+    The returned `positions` includes matched and mismatched broker positions
+    so the caller can inspect the whole response. Scoped service recovery checks
+    mismatches before publishing an account; this pure helper has no persistence
+    or readiness authority.
     """
     cash_raw = account.get("cash", 0.0)
     cash = float(cash_raw) if cash_raw is not None else 0.0

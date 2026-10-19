@@ -218,6 +218,8 @@ def normalize_assumptions(payload: Mapping[str, Any] | None) -> dict[str, Any]:
     returned after validation.
     """
     assumptions = dict(payload or {})
+    if "reservation_policy" in assumptions:
+        raise ValueError("Pass reservation_policy as the explicit specification argument, not inside assumptions")
     for section_name, fields in {"fees": ("fixed_per_order", "bps", "minimum_fee"), "slippage": ("bps",)}.items():
         section = assumptions.get(section_name)
         if section is None:

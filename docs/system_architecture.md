@@ -203,6 +203,20 @@ strategy boundary; ordinary runtime cycles leave that reader unset and retain ev
 capability path may invoke deterministic backtests but cannot mutate a live/paper broker.
 The agent path adds model interpretation and routing above role-scoped MCP tools; it never imports runtime internals.
 
+Strategy computation gathers a complete decision before ordered host risk admission. Core owns detached account
+snapshots, commitments and version validation; research adapters preserve manager identity and carry only immutable
+bounded context into isolated Python workers. Replay retains one admission/history owner across its decisions.
+Backtest and service runs own one core cycle coordinator. It reuses the asynchronous compute loop and immutable
+strategy/risk metadata, gathers each decision, then performs admission and broker/account transitions in order on
+the account-owning thread. Custom asynchronous strategy computation remains supported. Each cycle receives fresh
+decision inputs and diagnostic context; run-owned resources close before successful terminal evidence is published.
+Research specifications retain the selected core account admission policy in their canonical identity and pass it
+through the resolved execution boundary. MCP adapts that selection without owning a second accounting model.
+External paper service startup and reconciliation establish scoped account/history baselines before dispatch; full
+external reservation lifecycle integration remains a separate qualification boundary. Package-level details belong in
+the [strategy/risk contract](../src/trader/docs/strategy_and_risk.md) and
+[runtime architecture](../src/trader/docs/runtime_hot_path_and_reconciliation.md).
+
 ## Safety and evidence principles
 
 - Normalize configuration, provider payloads, database rows, MCP envelopes, and model JSON at their boundary.

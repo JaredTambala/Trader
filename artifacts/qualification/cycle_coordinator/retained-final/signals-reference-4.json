@@ -1,0 +1,135 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 1000,
+  "economics_sha256": "4131840e80e08bf2cb13f22ea78aabd6e4dded11ffb111e8babaed6dad0987cb",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "abb0937ec5c8c6212ad666c4d7f7c72a9b1c913e8d63a22a5f6dae79b181c906"
+    },
+    "run_events": {
+      "count": 1000,
+      "sha256": "89548413bea413ba45076f8f348fa062f02b7a13de0ce0f8a05fcfa55b87a6d6"
+    },
+    "signal_events": {
+      "count": 1000,
+      "sha256": "2a99db75ebf57947383bb985974017f18929097d3319301afd291e26470d3e01"
+    },
+    "indicator_events": {
+      "count": 5000,
+      "sha256": "7c7af8ca2ea6805adf5b2d2e55a7efd4f42902a4595ae8eb15904bfe8193e8a4"
+    },
+    "order_events": {
+      "count": 248,
+      "sha256": "9c5ae64a37e449e8557d07aec7c0525c548cc401a15067c16179fc2a32e2ad72"
+    },
+    "fill_events": {
+      "count": 62,
+      "sha256": "dd7f4ba734c054441210de5c5bf4722fd7a2a67c7bfa3aee682337adb9031fce"
+    },
+    "position_snapshots": {
+      "count": 125,
+      "sha256": "a6cfe150eed0d24710f1a651dc07fe48c8c119df111f83914d17af724331baba"
+    },
+    "portfolio_snapshots": {
+      "count": 125,
+      "sha256": "13dc78b649569966d79ce0fcd868a834b93df232a8993f28e4ddc014bd9f14d0"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+    },
+    "risk_decisions": {
+      "count": 62,
+      "sha256": "3002bf237ea550e9b20b766eba1f95745d3630a6d859d5cb0864f055f42e083e"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": null,
+    "admissions": []
+  },
+  "input_digest": "equity-snapshot-v1:fa2ba33cfdacb316f474ff72183c43ed7be8cbc765edab640cb58d0746f62d02",
+  "workload": "signals",
+  "full_seconds": 14.252856787992641,
+  "execution_seconds": 13.198711868957616,
+  "reported_duration_seconds": 13.012360954016913,
+  "setup_seconds": 0.33658626704709604,
+  "inclusive_phase_seconds": {
+    "risk_evaluation_and_trace": 0.0152070700423792
+  },
+  "phase_calls": {
+    "risk_evaluation_and_trace": 62
+  },
+  "readback_seconds": 1.054144919035025,
+  "drain_seconds": 5.5059033911675215e-05,
+  "cpu_seconds": 4.052123311000001,
+  "max_rss_kib": 122136,
+  "children_max_rss_kib": 122136,
+  "children_cpu_seconds": 1.0113779999999999,
+  "cycle_p50_seconds": 0.011925307975616306,
+  "cycle_p95_seconds": 0.02262428600806743,
+  "signal_phase_seconds": 6.873852993012406,
+  "sql_counts": {
+    "read": 3,
+    "rows_fetched": 310
+  },
+  "sql_seconds": {
+    "read": 0.002034079050645232,
+    "fetch": 0.00016296596731990576
+  },
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/tmp/trd542-baseline-5bda01a/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "baseline_commit": "5bda01a724e7eda313092c1b92c51f621999ccab",
+  "budgets": {
+    "signal_phase_improvement": 0.2,
+    "end_to_end_regression": 0.05,
+    "future_core_improvement": 0.25,
+    "repetitions": 5
+  },
+  "schema": "hot_path_00072318a36f46be8a241b66a719477a",
+  "writer": {
+    "mode": "synchronous",
+    "queue_bytes": 0,
+    "queue_lag_seconds": 0,
+    "enqueue_seconds": 0,
+    "commit_wait": "included in synchronous SQL write time (autocommit)"
+  },
+  "classification": "synthetic engineering workload; not a scientific E1 result"
+}

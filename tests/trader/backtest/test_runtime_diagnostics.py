@@ -145,8 +145,8 @@ def test_basket_risk_edit_explains_whole_basket_rejection(tmp_path, monkeypatch)
     store = DuckDBEventStore(str(tmp_path / "reject.duckdb"))
     try:
         run_basket_case(store, risk=ResizeLeg())
-        basket = next(r for r in records(stream) if r["event"] == "execution.basket_committed")
-        assert basket["fields"]["reason_code"] == "missing_or_transformed_risk_leg"
+        basket = next(r for r in records(stream) if r["event"] == "risk.basket_rejected")
+        assert basket["fields"]["reason_code"] == "basket_rejected"
         assert not any(r["event"] == "execution.filled" for r in records(stream))
     finally:
         store.close()

@@ -1,0 +1,3919 @@
+{
+  "work_item": "TRD-542",
+  "baseline": "5bda01a724e7eda313092c1b92c51f621999ccab",
+  "checks": [
+    {
+      "name": "core",
+      "command": ".venv/bin/python -m pytest tests/trader/cycle tests/trader/backtest tests/trader/runtime -m \"not postgres\" -q --tb=short --junitxml=/tmp/trd542-core.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "455",
+          "time": "44.144",
+          "timestamp": "2026-10-19T13:51:19.005916+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "test_cases": [
+        {
+          "name": "test_broker_portfolio_payload_helpers_build_runtime_portfolio",
+          "class": "tests.trader.cycle.test_broker_state",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broker_portfolio_payload_rejects_positions_outside_configured_universe",
+          "class": "tests.trader.cycle.test_broker_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broker_response_helpers_normalize_status_sync_and_processed_order",
+          "class": "tests.trader.cycle.test_broker_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_internal_fill_portfolio_application_normalizes_fill_response",
+          "class": "tests.trader.cycle.test_broker_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_internal_fill_portfolio_application_skips_invalid_fill_inputs",
+          "class": "tests.trader.cycle.test_broker_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[halt]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.160",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[stale]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.149",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[unavailable]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.157",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_halt_between_submissions_stops_remaining_validated_order",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.184",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_intent_persistence_delay_cannot_bypass_the_last_control_check",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.182",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unavailable_startup_blocks_strategy_and_scope_mismatch_is_rejected",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.143",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_indicator_events_persisted",
+          "class": "tests.trader.cycle.test_event_persistence",
+          "seconds": "0.148",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_order_lifecycle_and_fill_events",
+          "class": "tests.trader.cycle.test_event_persistence",
+          "seconds": "0.176",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_competing_orders_share_funded_capacity_before_any_fill[per_symbol]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.163",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_competing_orders_share_funded_capacity_before_any_fill[universe_snapshot]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.173",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_only_final_approved_quantities_consume_capacity[manager0-0-2]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.187",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_only_final_approved_quantities_consume_capacity[manager1-300-1]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.173",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_complete_basket_rejection_submits_nothing",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.139",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[duplicate]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.120",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[drop]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.121",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[increase]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.127",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[identity]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.120",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[limit_price]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.115",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[stop_price]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.116",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_later_manager_result_never_partially_submits[asset_class]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.118",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_required_computation_failure_cannot_publish_a_partial_proposal",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.116",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_fill_arriving_during_strategy_discards_stale_proposal",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.128",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_change_during_strategy_rejects_whole_proposal",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.126",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reservations_operate_with_optional_order_logging_disabled",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.119",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_limit_counts_final_host_admissions",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.160",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partial_fill_then_duplicate_and_cancel_preserves_exact_remaining_commitment",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.156",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_scoped_owners_cannot_be_combined[run]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.095",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_scoped_owners_cannot_be_combined[account]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.099",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_rejected_intents_do_not_overflow_active_history",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.163",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_known_fees_are_reserved_before_fill",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.168",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_new_symbol_mark_does_not_refresh_held_symbol_age",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_explicit_unconstrained_cash_does_not_implicitly_enable_shorts",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.137",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_external_cycle_requires_scoped_recovery_before_submission",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.103",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_paper_history_uses_observation_clock_and_shared_session_counter",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.200",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strategy_cannot_mutate_detached_actual_holdings",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.166",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_version_change_without_changed_cash_discards_once[account]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.133",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_version_change_without_changed_cash_discards_once[control]",
+          "class": "tests.trader.cycle.test_gathered_admission",
+          "seconds": "0.130",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_cycle_run_type_uses_mode_and_explicit_override",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_cycle_execution_plan_captures_shell_decisions",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_cycle_identity_is_deterministic_and_preserves_explicit_run_id",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_run_session_outcome_and_recording_helpers",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_decision_ts_uses_current_time_and_normalizes_naive_values",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_timestamp_resolvers_keep_backtest_time_deterministic",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_post_order_portfolio_snapshot_plan_selects_side_effect_path",
+          "class": "tests.trader.cycle.test_lifecycle",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_readiness_blocks_missing_market_data",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_readiness_reports_fresh_latest_event",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_readiness_reports_stale_latest_event_and_normalizes_now",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_readiness_rejects_negative_staleness_window",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_event_freshness_reports_fresh_event",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_event_freshness_reports_stale_event_and_normalizes_now",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_market_data_event_freshness_rejects_negative_staleness_window",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_market_data_pipeline_planning_helpers_are_deterministic",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_empty_market_data_pipeline_result_is_stable",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_market_data_event_table_name_selects_asset_class_table",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_recent_market_data_query_shapes_sql_and_params",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_row_to_market_event_selects_stock_or_crypto_event",
+          "class": "tests.trader.cycle.test_market_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_metrics_snapshot_payload_excludes_unpriced_positions",
+          "class": "tests.trader.cycle.test_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_metrics_snapshot_event_serializes_payload_deterministically",
+          "class": "tests.trader.cycle.test_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_metrics_price_lookup_prefers_stream_prices_and_falls_back_to_events",
+          "class": "tests.trader.cycle.test_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_does_not_apply_hidden_open_buy_order_guard",
+          "class": "tests.trader.cycle.test_open_order_policy",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_normalize_cycle_order_intent_preserves_source_without_mutation",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_enriched_cycle_order_attaches_deterministic_metadata",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_enriched_cycle_order_preserves_explicit_order_fields",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_attach_order_metadata_enriches_batch_without_mutating_inputs",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_order_lifecycle_event_timestamp_is_pure_and_stably_ordered",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_order_lifecycle_event_payload_does_not_mutate_input",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_broker_fill_event_payload_returns_fill_record_or_none",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_broker_response_recording_plan_prepares_order_and_fill_records",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_broker_response_recording_plan_flags_missing_fill_evidence",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_terminal_event_timestamp_preserves_later_broker_time",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_terminal_event_timestamp_nudges_stale_or_equal_time",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_terminal_event_timestamp_uses_fallback_and_normalizes_naive_datetimes",
+          "class": "tests.trader.cycle.test_order_recording",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_returns_success",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.151",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_uses_deterministic_cycle_id",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_uses_event_store_market_data",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.159",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_logs_risk_rejections",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.149",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_global_halt_skips_strategy_and_broker",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.180",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_cycle_does_not_refresh_alpaca_portfolio_when_source_is_db",
+          "class": "tests.trader.cycle.test_pipeline",
+          "seconds": "0.130",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_evaluate_cycle_order_risk_returns_approved_and_manager_rejection_logs",
+          "class": "tests.trader.cycle.test_risk",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_evaluate_cycle_order_risk_records_transformations_and_short_circuit",
+          "class": "tests.trader.cycle.test_risk",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_can_fill_two_700_orders_with_1000_cash",
+          "class": "tests.trader.cycle.test_risk_admission_baseline",
+          "seconds": "0.186",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_singleton_evaluation_differs_from_batch_gross_projection",
+          "class": "tests.trader.cycle.test_risk_admission_baseline",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_pure_run_limit_relies_on_explicit_host_admission_count",
+          "class": "tests.trader.cycle.test_risk_admission_baseline",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_downstream_rejection_leaves_no_private_reservation",
+          "class": "tests.trader.cycle.test_risk_admission_baseline",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_risk_context_detaches_mutable_account_containers",
+          "class": "tests.trader.cycle.test_risk_admission_baseline",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_two_700_buys_use_explicit_strategy_order[keys0]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_two_700_buys_use_explicit_strategy_order[keys1]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_pending_sell_proceeds_do_not_increase_available_cash",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partial_fill_preserves_remaining_commitment_and_cancel_releases_it",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_final_manager_resize_and_rejection_determine_reservation",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_dependent_basket_releases_all_tentative_reservations[bad_leg0]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_dependent_basket_releases_all_tentative_reservations[bad_leg1]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reservation_includes_costs_and_preserves_inclusive_cash_boundary[999-1-True]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reservation_includes_costs_and_preserves_inclusive_cash_boundary[1000-1-False]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_changes_during_strategy_work_prevent_stale_submission[fill]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_changes_during_strategy_work_prevent_stale_submission[halt]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_changes_during_strategy_work_prevent_stale_submission[stale_control]",
+          "class": "tests.trader.cycle.test_risk_admission_proposal",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_count_eviction_never_drops_active_or_uncertain_orders",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.017",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_time_and_count_requirements_form_union_with_inclusive_boundary",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strategy_filter_never_filters_active_account_obligations",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_history_view_is_detached_and_recursive_context_mutation_is_blocked",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partial_fill_and_confirmation_update_cumulative_state",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_duplicate_is_idempotent_but_stale_or_conflicting_events_fail",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_foreign_or_out_of_order_update_leaves_owner_unchanged[changes0]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_foreign_or_out_of_order_update_leaves_owner_unchanged[changes1]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_foreign_or_out_of_order_update_leaves_owner_unchanged[changes2]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backward_decision_and_undeclared_history_fail",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_insufficient_capacity_or_coverage_fails_before_execution[requirement0]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_insufficient_capacity_or_coverage_fails_before_execution[requirement1]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_insufficient_capacity_or_coverage_fails_before_execution[requirement2]",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_capacity_and_required_time_window_fail_without_eviction",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_count_shortfall_since_known_inception_is_not_missing_history",
+          "class": "tests.trader.cycle.test_risk_history",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_allowed_cycle_event_types_respects_logging_flags",
+          "class": "tests.trader.cycle.test_runtime_configuration",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_startup_config_log_values_mask_secrets",
+          "class": "tests.trader.cycle.test_runtime_configuration",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_stream_state_starts_empty_and_exposes_latest_prices",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_cycle_stream_market_event_normalizes_fresh_event",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_cycle_stream_market_event_skips_stale_event_only_when_enforced",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.101",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[borrow_reject]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.281",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[cash_interest]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.190",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[debit_financing]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.199",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[funded_liquidation]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.247",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[gap_reject]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.446",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[long_actions]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.227",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[missing_leg]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.316",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[rebalance]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.360",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[shared_names]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.310",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[short_actions]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.227",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_ledger_matches_independent_manual_account[short_loan]",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.297",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_independent_checker_detects_a_changed_fill_charge",
+          "class": "tests.trader.backtest.test_account_qualification",
+          "seconds": "0.245",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_retained_snapshot_replays_without_mutable_bar_reads",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.324",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runner_replays_timestamps",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.143",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runner_returns_empty_result_when_window_has_no_bars",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.102",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_universe_backtest_runs_once_only_at_complete_aligned_timestamps",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.138",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_backtest_runtime_config_forces_backtest_dependencies",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_symbol_runtime_configs_scopes_each_config_to_one_symbol",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runtime_planning_normalizes_symbols_and_asset_class",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_count_scheduled_symbol_runs_and_resolve_effective_limit",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runner_requires_injected_risk_manager",
+          "class": "tests.trader.backtest.test_backtest",
+          "seconds": "0.101",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runner_forces_internal_broker",
+          "class": "tests.trader.backtest.test_backtest_broker_guard",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_serialize_backtest_result_is_json_friendly",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_serialize_backtest_result_normalizes_non_finite_metrics",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_export_backtest_files_have_stable_columns",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_equity_curve_csv_rows_aligns_short_benchmark_curve",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_trade_csv_rows_uses_stable_trade_accounting_fields",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_backtest_metrics_snapshot_payload_is_json_stable",
+          "class": "tests.trader.backtest.test_backtest_exports",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_replays_preserve_run_and_symbol_evidence",
+          "class": "tests.trader.backtest.test_backtest_identity",
+          "seconds": "0.728",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_complete_basket_fills_net_account_and_costs_independent_of_leg_order[False]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.356",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_complete_basket_fills_net_account_and_costs_independent_of_leg_order[True]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.355",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_bad_leg_or_actual_price_violation_rejects_whole_basket[missing-ineligible_basket_reference]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.299",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_bad_leg_or_actual_price_violation_rejects_whole_basket[zero-ineligible_basket_reference]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.453",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_bad_leg_or_actual_price_violation_rejects_whole_basket[risk_reject-missing_or_transformed_risk_leg]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.307",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_bad_leg_or_actual_price_violation_rejects_whole_basket[risk_resize-missing_or_transformed_risk_leg]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.299",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_bad_leg_or_actual_price_violation_rejects_whole_basket[gap-execution_mandate_rejected]",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.437",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_basket_publication_failure_rolls_back_all_fills_and_account",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.226",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_delayed_basket_uses_one_exact_execution_clock",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.288",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_costs_can_reject_an_initially_feasible_gross_limit",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.440",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cancelling_one_corporate_action_leg_cancels_entire_pending_basket",
+          "class": "tests.trader.backtest.test_complete_baskets",
+          "seconds": "0.112",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_future_close_cannot_change_earlier_real_decision_fill_or_equity[interval_start]",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.442",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_future_close_cannot_change_earlier_real_decision_fill_or_equity[interval_end]",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.455",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_delayed_information_is_unavailable_even_after_interval_end",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_source_label_and_availability_remain_distinct",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_missing_opening_cost_basis_cannot_borrow_future_close",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.101",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_feature_rows_report_completion_and_publication_clocks",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.009",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_nonstandard_event_timing_cannot_be_silently_lost_in_mutable_storage",
+          "class": "tests.trader.backtest.test_completed_information",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_daily_account_nav_and_net_returns_use_original_capital",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.702",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_holiday_and_early_close_do_not_become_regular_daily_returns",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.434",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_excluded_mark_breaks_daily_return_adjacency[zero-zero_activity_mark:SPY]",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.696",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_excluded_mark_breaks_daily_return_adjacency[missing-stale_mark:SPY]",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.677",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cash_returns_include_weekend_and_dst_elapsed_time",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.505",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_daily_reads_are_run_scoped_and_reject_changed_source",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "1.146",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_daily_inception_and_terminal_stub_retain_both_trade_costs",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.340",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_conditional_short_daily_nav_uses_reserved_account_cash_without_free_interest",
+          "class": "tests.trader.backtest.test_daily_account_evidence",
+          "seconds": "0.720",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-human-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.216",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-human-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.096",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-human-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.101",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-human-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.171",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-json-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.220",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-json-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.099",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-json-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.097",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2000-json-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.175",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-human-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.223",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-human-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.115",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-human-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.110",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-human-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.184",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-json-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.241",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-json-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.106",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-json-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.106",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[False-2040-json-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.180",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-human-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.227",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-human-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.101",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-human-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.107",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-human-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.235",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-json-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.236",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-json-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.104",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-json-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.105",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2000-json-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.181",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-human-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.241",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-human-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.116",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-human-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.105",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-human-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.177",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-json-completed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.223",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-json-no_symbols]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.097",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-json-no_bars]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.103",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_duration_is_separate_from_wall_and_market_clocks[True-2040-json-failed]",
+          "class": "tests.trader.backtest.test_elapsed_time",
+          "seconds": "0.185",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_public_funded_example_preserves_pending_cash_and_provenance",
+          "class": "tests.trader.backtest.test_funded_replay_admission",
+          "seconds": "0.264",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_open_gap_refuses_fill_and_releases_commitment",
+          "class": "tests.trader.backtest.test_funded_replay_admission",
+          "seconds": "0.250",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_entry_and_exit_costs_use_pretrade_funded_denominator",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.264",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_scheduled_intraday_exit_is_not_charged_twice",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.279",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_missing_exit_never_uses_carried_or_next_price[fail]",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.247",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_missing_exit_never_uses_carried_or_next_price[retain_all]",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.238",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_early_cutoff_does_not_execute_future_terminal_policy",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.202",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_terminal_boundary_failure_rolls_back_closing_fill",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.239",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_exact_terminal_open_and_all_traded_notional_determine_costs",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.240",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_optimistic_first_decision_entry_cannot_erase_its_cost",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.243",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_one_missing_terminal_leg_retains_every_initial_holding",
+          "class": "tests.trader.backtest.test_funded_terminal_policy",
+          "seconds": "0.258",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_baselines_pay_actual_delayed_costs_and_retain_comparable_daily_streams",
+          "class": "tests.trader.backtest.test_matched_accounts",
+          "seconds": "0.765",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cash_baseline_that_violates_minimum_exposure_cannot_claim_matched_excess_returns",
+          "class": "tests.trader.backtest.test_matched_accounts",
+          "seconds": "0.434",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_changed_exposure_inputs_reject_comparison_publication",
+          "class": "tests.trader.backtest.test_matched_accounts",
+          "seconds": "0.435",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_exposure_samples_handles_missing_invested_values",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_relative_metrics_from_returns_aligns_and_scores_series",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_relative_metrics_from_returns_handles_missing_or_identical_series",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_return_performance_reports_curve_metrics",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_return_performance_handles_zero_starting_equity",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_performance_summary_uses_known_turnover_and_drawdown",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_elapsed_performance_clock_uses_observed_intervals",
+          "class": "tests.trader.backtest.test_performance",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_equity_returns_named_valuation_and_skips_unpriced_positions",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_equity_leaves_invested_pct_empty_when_equity_is_zero",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_portfolio_state_equity_uses_immutable_state",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_allocate_buy_hold_cash_adds_equal_weight_quantities_to_existing_holdings",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_allocate_buy_hold_cash_preserves_cash_when_no_symbols_have_prices",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_allocate_buy_hold_cash_preserves_zero_price_allocation_semantics",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_initial_position_normalizes_symbol_and_numeric_fields",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_initial_position_rejects_invalid_entries",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_portfolio_positions_values_longs_shorts_and_unpriced_positions",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_portfolio_positions_leaves_notional_empty_without_price_basis",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_positions_for_symbols_reports_ignored_positions_without_logging",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_positions_for_symbols_keeps_all_positions_when_universe_is_empty",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_fill_missing_initial_avg_prices_uses_first_prices_without_mutation",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_fill_missing_initial_avg_prices_reports_all_unresolved_symbols",
+          "class": "tests.trader.backtest.test_portfolio_state",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reader_returns_bounded_latest_first_as_of_window",
+          "class": "tests.trader.backtest.test_recent_bar_reader",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reader_rejects_scope_mismatch",
+          "class": "tests.trader.backtest.test_recent_bar_reader",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_bollinger_strategy_uses_reader_without_event_store_connection",
+          "class": "tests.trader.backtest.test_recent_bar_reader",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reader_matches_database_window_order_and_cutoff",
+          "class": "tests.trader.backtest.test_recent_bar_reader",
+          "seconds": "0.235",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_replay_reader_preserves_backtest_result_against_database_strategy_path",
+          "class": "tests.trader.backtest.test_recent_bar_reader",
+          "seconds": "2.077",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_declared_delay_changes_real_price_without_early_account_mutation[policy0-False-2]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.239",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_declared_delay_changes_real_price_without_early_account_mutation[policy1-False-3]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.246",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_declared_delay_changes_real_price_without_early_account_mutation[policy2-True-2]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.232",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_declared_delay_changes_real_price_without_early_account_mutation[policy3-False-1]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.243",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unusable_exact_open_is_rejected_without_later_or_stale_substitution[missing]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.222",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unusable_exact_open_is_rejected_without_later_or_stale_substitution[zero_volume]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.233",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unusable_exact_open_is_rejected_without_later_or_stale_substitution[zero_trades]",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.235",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_replay_cutoff_cancels_pending_order_and_never_consumes_its_future_open",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.180",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_execution_at_final_open_does_not_use_that_intervals_unfinished_close",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.202",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failed_fill_account_publication_rolls_back_execution_and_preserves_cash",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.186",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_pending_order_is_cancelled_when_a_corporate_action_changes_its_share_basis",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.221",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_timestamp_only_latency_is_not_a_supported_backtest_delay",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.100",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_costs_are_charged_against_the_delayed_open",
+          "class": "tests.trader.backtest.test_recorded_open_execution",
+          "seconds": "0.202",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_bar_event_table_name_selects_asset_specific_storage_table",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_backtest_bar_returns_exact_match_without_warning",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_backtest_bar_rejects_missing_exact_bar_when_fallback_disabled",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_backtest_bar_reports_no_prior_bar_when_fallback_has_no_candidate",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_backtest_bar_uses_latest_prior_bar_when_allowed",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_select_backtest_bar_rejects_stale_latest_prior_bar",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_symbol_schedule_filters_lookback_and_out_of_window_bars",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_market_event_converts_bar_to_stock_or_crypto_event",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_zero_activity_provider_bar_remains_an_observed_signal_input",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_price_from_bars_returns_normalized_last_close",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_first_price_from_bars_returns_first_close_inside_window",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_advance_price_cursors_returns_exact_timestamp_prices_without_mutation",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_advance_price_cursors_carries_latest_prior_prices_forward",
+          "class": "tests.trader.backtest.test_replay_data",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failed_transition_restores_policy_interval_and_plan",
+          "class": "tests.trader.backtest.test_replay_retention",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_bound_eviction_and_same_clock_duplicate_protection",
+          "class": "tests.trader.backtest.test_replay_retention",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_interval_cursor_rejects_rewind_gap_and_cross_run",
+          "class": "tests.trader.backtest.test_replay_retention",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolved_invocation_preserves_real_account_economics",
+          "class": "tests.trader.backtest.test_resolved_invocation",
+          "seconds": "0.247",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failure_phase_preserves_ambiguity_boundary[False]",
+          "class": "tests.trader.backtest.test_resolved_invocation",
+          "seconds": "0.006",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failure_phase_preserves_ambiguity_boundary[True]",
+          "class": "tests.trader.backtest.test_resolved_invocation",
+          "seconds": "0.006",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_empty_backtest_result_uses_explicit_values",
+          "class": "tests.trader.backtest.test_result_builders",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_completed_backtest_result_maps_summaries_and_metrics",
+          "class": "tests.trader.backtest.test_result_builders",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_scope_fingerprint_ignores_input_order",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_scope_fingerprint_changes_for_data_or_initial_state",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_variant_fingerprint_is_separate_from_scope",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_data_policy_is_typed_and_part_of_scope_identity",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unknown_data_policy_fails_at_the_boundary",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_admission_policy_changes_comparison_scope_without_changing_market_data",
+          "class": "tests.trader.backtest.test_review_scope",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback[False-per_symbol]",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.206",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback[False-universe_snapshot]",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.202",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback[True-per_symbol]",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.262",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_risk_history_survives_disabled_logging_and_has_no_sql_fallback[True-universe_snapshot]",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.258",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_delayed_fills_are_visible_before_the_next_risk_decision",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.266",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partial_fills_and_latest_duplicate_fill_are_applied_once",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_nested_publication_failure_restores_the_previous_history",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reused_database_does_not_seed_another_runs_risk_state",
+          "class": "tests.trader.backtest.test_risk_history_replay",
+          "seconds": "0.258",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_delayed_fill_narrative_matches_retained_account_and_order",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.229",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_logging_threshold_does_not_change_economic_results",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.462",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_ordered_risk_transform_and_rejection_are_visible",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.215",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_basket_logs_only_committed_legs[False]",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.276",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_basket_logs_only_committed_legs[True]",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.222",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_basket_risk_edit_explains_whole_basket_rejection",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.289",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cancelled_pending_order_and_logger_levels_remain_observable",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.176",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_concurrent_replays_keep_distinct_run_contexts",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.268",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broken_diagnostic_sink_does_not_fail_actual_replay",
+          "class": "tests.trader.backtest.test_runtime_diagnostics",
+          "seconds": "0.217",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_real_short_account_posts_one_day_cost_and_preserves_funded_return[False]",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.276",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_real_short_account_posts_one_day_cost_and_preserves_funded_return[True]",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.291",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unavailable_or_unfunded_short_is_rejected_without_a_fill[0-1.5-borrow_unavailable:SPY]",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.267",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unavailable_or_unfunded_short_is_rejected_without_a_fill[100-2.1-insufficient_cash_collateral]",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.268",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_short_proceeds_do_not_allow_an_unfunded_long_purchase",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.306",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_split_share_units_and_dividend_liability_preserve_short_fee_notional",
+          "class": "tests.trader.backtest.test_short_account_execution",
+          "seconds": "0.213",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_portfolio_apply_orders_supports_fee_amount",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_portfolio_average_price_after_multiple_buys",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_apply_fill_to_position_state_opens_and_adds_long_position",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_apply_fill_to_position_state_closes_and_reverses_long_position",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_apply_fill_to_position_state_adds_and_reverses_short_position",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_turnover_uses_average_equity_when_available",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_turnover_is_empty_without_average_equity",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trade_stats_capture_fees_slippage_and_realized_pnl",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.112",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trade_stats_from_events_is_database_free_and_deterministic",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trade_stats_from_events_ignores_unmatched_and_invalid_fills",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_realized_trade_pnls_handles_empty_and_mixed_outcomes",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_summarize_realized_trade_pnls_leaves_profit_factor_empty_without_losses",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trade_stats_partial_fill_keeps_open_position_without_realized_pnl",
+          "class": "tests.trader.backtest.test_trade_accounting",
+          "seconds": "0.112",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_auxiliary_incomplete_timestamp_does_not_dispatch_universe_strategy",
+          "class": "tests.trader.backtest.test_universe_account_clock",
+          "seconds": "0.168",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_startup_age_boundary_failure_and_authoritative_recovery",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failed_read_blocks_immediately_and_notification_is_not_authority",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_slow_success_cannot_make_old_authority_look_fresh",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_stop_during_refresh_cannot_publish_authority_after_shutdown",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_replay_control_is_explicit_and_has_no_wall_clock_expiry",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_control_freshness_configuration_is_rejected[5-5]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_control_freshness_configuration_is_rejected[5-0]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_control_freshness_configuration_is_rejected[0-1]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_control_freshness_configuration_is_rejected[nan-1]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_control_freshness_configuration_is_rejected[5-inf]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strict_control_reader_preserves_supported_flag_values[None-False]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strict_control_reader_preserves_supported_flag_values[false-False]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strict_control_reader_preserves_supported_flag_values[true-True]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strict_control_reader_preserves_supported_flag_values[yes-True]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_strict_control_reader_preserves_supported_flag_values[0-False]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_malformed_or_unavailable_authority_never_becomes_unhalted[]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_malformed_or_unavailable_authority_never_becomes_unhalted[broken]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_malformed_or_unavailable_authority_never_becomes_unhalted[None]",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_retired_owner_rejects_late_authoritative_publication",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_background_failure_logs_preserve_correlation_and_redact_exception_details",
+          "class": "tests.trader.runtime.test_control_snapshots",
+          "seconds": "0.011",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_notification_failure_excludes_provider_prose",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_transaction_reports_exit_without_claiming_nested_commit[False]",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_transaction_reports_exit_without_claiming_nested_commit[True]",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_service_scope_preserves_dispatch_and_restores_identity",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_metrics_thread_carries_parent_identity",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_metrics_progress_budget_does_not_reduce_persistence",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_common_configuration_replaces_old_environment",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_buffered_worker_failure_is_safe_and_still_stops",
+          "class": "tests.trader.runtime.test_operational_diagnostics",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_human_namespace_is_required_for_operator_mutation",
+          "class": "tests.trader.runtime.test_operator_control",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_reconcile_failure_is_recorded_as_ambiguous",
+          "class": "tests.trader.runtime.test_operator_control",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_pause_uses_global_halt_primitive_and_records_completion",
+          "class": "tests.trader.runtime.test_operator_control",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_service_recovery_callback_replaces_generic_broker_reconciliation",
+          "class": "tests.trader.runtime.test_operator_control",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_order_event_payload_is_deterministic_without_mutating_input",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_fill_event_payload_requires_fill_fields_and_uses_explicit_fallback_time",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_startup_recovery_closes_missing_local_open",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.113",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_startup_recovery_adopts_broker_open_order_in_scope",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.111",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_startup_recovery_fail_closed_on_broker_open_in_scope",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.099",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_clean_start_closes_local_open_orders_without_touching_broker",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.130",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_report_identifies_out_of_scope_broker_orders",
+          "class": "tests.trader.runtime.test_order_recovery",
+          "seconds": "0.100",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partition_broker_orders_normalizes_asset_class_and_crypto_symbols",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_partition_local_orders_uses_configured_asset_class_for_symbol_normalization",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_order_events_from_rows_keeps_newest_row_per_client_order",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_latest_order_events_query_names_expected_projection",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_timestamp_accepts_z_suffix_and_naive_values",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_local_open_order_recovery_closes_missing_broker_order",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_local_open_order_recovery_updates_changed_broker_order",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_local_open_order_recovery_ignores_matching_broker_order",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_broker_open_adoption_prepares_missing_local_order",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_broker_open_adoption_skips_known_or_unidentified_orders",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_local_clean_start_close_prepares_local_cancellation",
+          "class": "tests.trader.runtime.test_order_recovery_values",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_configuration_requires_explicit_account_coverage",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes0]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes1]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes2]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes3]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes4]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes5]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes6]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_invalid_recovery_settings_fail_before_side_effects[changes7]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_yaml_boundary_normalizes_explicit_settings_and_rejects_unknown_fields",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_documented_service_examples_load_explicit_recovery_environment[configs/example.yaml]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.007",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_documented_service_examples_load_explicit_recovery_environment[configs/library_example.yaml]",
+          "class": "tests.trader.runtime.test_paper_recovery_settings",
+          "seconds": "0.006",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_runtime_broker_returns_noop_for_unknown_or_noop_type",
+          "class": "tests.trader.runtime.test_runtime_broker_factory",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_runtime_broker_returns_internal_paper_broker_for_sim_aliases",
+          "class": "tests.trader.runtime.test_runtime_broker_factory",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_metrics_sample_values_positions_without_mutation",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_metrics_sample_uses_existing_baseline_and_peak",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_compute_metrics_sample_skips_empty_cashless_state",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_runtime_metrics_snapshot_record_serializes_payload",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_positions_and_cash_from_portfolio_state_preserves_loaded_values",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_positions_and_cash_from_broker_payload_normalizes_provider_values",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_price_query_plan_uses_bounded_asset_class_table",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_price_query_plan_skips_empty_symbol_universe",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_latest_price_lookup_from_rows_normalizes_prices",
+          "class": "tests.trader.runtime.test_runtime_metrics",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broker_portfolio_sync_snapshot_preserves_all_positions_and_flags_mismatches",
+          "class": "tests.trader.runtime.test_runtime_portfolio_sync",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broker_portfolio_sync_snapshot_treats_missing_cash_as_zero",
+          "class": "tests.trader.runtime.test_runtime_portfolio_sync",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_initial_portfolio_seed_config_is_resolved_before_reading_existing_state",
+          "class": "tests.trader.runtime.test_runtime_portfolio_sync",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_initial_portfolio_seed_decision_respects_existing_state",
+          "class": "tests.trader.runtime.test_runtime_portfolio_sync",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_initial_portfolio_seed_decision_builds_seed_positions_and_cash",
+          "class": "tests.trader.runtime.test_runtime_portfolio_sync",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_market_data_notify_normalizes_valid_payload",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_market_data_notify_returns_none_for_generic_or_invalid_payloads[not-json]",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_market_data_notify_returns_none_for_generic_or_invalid_payloads[[]]",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_market_data_notify_returns_none_for_generic_or_invalid_payloads[{\"symbol\": \"AAPL\"}]",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_market_data_notify_returns_none_for_generic_or_invalid_payloads[{\"symbol\": \"AAPL\", \"timeframe\": \"1Min\", \"ts\": \"not-a-date\"}]",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_runtime_execution_mode_normalizes_service_mode_aliases",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_validate_startup_recovery_mode_preserves_exact_supported_values",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_notify_cycle_config_scopes_symbol_timeframe_and_asset_class",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_build_notify_cycle_config_requires_symbol_and_defaults_missing_fields",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_metrics_worker_settings_returns_none_when_disabled",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_metrics_worker_settings_normalizes_enabled_config",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_metrics_worker_settings_treats_empty_window_as_absent",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_initial_positions_and_cash",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_parse_initial_positions_rejects_invalid_shape",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_portfolio_source_precedence",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_resolve_notify_channel_reports_invalid_fallback",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_deduplicate_market_data_notify_returns_next_state_without_mutating_input",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_deduplicate_market_data_notify_runs_unkeyed_payload_without_state_change",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_decide_order_reconciliation_preserves_disabled_and_unavailable_states",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_decide_order_reconciliation_handles_due_throttled_and_forced_cases",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_decide_pending_realtime_cycle_handles_not_pending_debounced_and_due",
+          "class": "tests.trader.runtime.test_runtime_service_config",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_runtime_health_returns_typed_healthy_assessment",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_assess_runtime_health_accumulates_degraded_and_unhealthy_reasons",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_status_empty_store_is_degraded",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.106",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_status_healthy_store",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.158",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_status_failed_cycle_is_unhealthy",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.158",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_status_stale_market_data_is_unhealthy",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.153",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_halt_state_degrades_health",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.119",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_stale_open_orders_are_reported",
+          "class": "tests.trader.runtime.test_runtime_status",
+          "seconds": "0.147",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_market_data_status_classifies_fresh_stale_and_missing_symbols",
+          "class": "tests.trader.runtime.test_runtime_status_payloads",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_open_orders_status_uses_newest_order_row_per_client_order",
+          "class": "tests.trader.runtime.test_runtime_status_payloads",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_portfolio_and_halt_payloads_are_json_safe",
+          "class": "tests.trader.runtime.test_runtime_status_payloads",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_run_status_row_mapper_normalizes_json_symbols_and_timestamps",
+          "class": "tests.trader.runtime.test_runtime_status_payloads",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_pure_modules_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_runtime_status_payloads_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_pure_modules_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_broker_pure_modules_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_market_data_pure_modules_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.004",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_portfolio_core_does_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_data_queries_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_export_payloads_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_persistence_payloads_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_result_builders_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_runtime_planning_does_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_backtest_pure_modules_do_not_use_runtime_side_effects",
+          "class": "tests.trader.runtime.test_side_effect_boundaries",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_service_loop_runs_expected_iterations",
+          "class": "tests.trader.runtime.test_trader_service",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_service_requires_injected_risk_manager",
+          "class": "tests.trader.runtime.test_trader_service",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_service_fails_closed_on_broker_position_mismatch",
+          "class": "tests.trader.runtime.test_trader_service",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_service_preserves_prior_portfolio_on_failed_recovery",
+          "class": "tests.trader.runtime.test_trader_service",
+          "seconds": "0.129",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_service_periodic_reconcile_uses_broker_capability",
+          "class": "tests.trader.runtime.test_trader_service",
+          "seconds": "0.002",
+          "outcome": "passed"
+        }
+      ],
+      "raw_junit_path": "/tmp/trd542-core.xml",
+      "raw_junit_sha256": "466fd4220f3aa4d4adcf20154fb75bff9b02dad496116f6ae317b8453c9fbacc"
+    },
+    {
+      "name": "final-direct",
+      "command": ".venv/bin/python -m pytest tests/trader/cycle/test_coordinator.py tests/trader/cycle/test_coordinator_completion.py tests/trader/cycle/test_stream.py tests/trader/cycle/test_control_admission.py -q --tb=short --junitxml=/tmp/trd542-final-direct.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "24",
+          "time": "2.202",
+          "timestamp": "2026-10-19T13:59:00.638478+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "test_cases": [
+        {
+          "name": "test_loop_reused_with_current_context_and_closed_at_run_boundary",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_stable_setup_is_reused_but_another_binding_is_rejected",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failure_cancels_child_compute_and_preserves_original[failure0]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_failure_cancels_child_compute_and_preserves_original[failure1]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_rejected_nested_foreign_and_closed_calls_close_input_coroutines",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_custom_generator_failure_closes_before_any_submission[failure0]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.137",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_custom_generator_failure_closes_before_any_submission[failure1]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.127",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_custom_async_gather_precedes_single_owner_broker_calls",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.189",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cached_composition_detaches_nested_descriptor_parameters",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plain_async_iterator_close_preserves_original_failure[False]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plain_async_iterator_close_preserves_original_failure[True]",
+          "class": "tests.trader.cycle.test_coordinator",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_standalone_cleanup_failure_records_failed_cycle",
+          "class": "tests.trader.cycle.test_coordinator_completion",
+          "seconds": "0.163",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_service_cleanup_failure_records_failed_session",
+          "class": "tests.trader.cycle.test_coordinator_completion",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_replay_cleanup_failure_cannot_publish_success",
+          "class": "tests.trader.cycle.test_coordinator_completion",
+          "seconds": "0.270",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_cycle_stream_state_starts_empty_and_exposes_latest_prices",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_cycle_stream_market_event_normalizes_fresh_event",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_plan_cycle_stream_market_event_skips_stale_event_only_when_enforced",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols",
+          "class": "tests.trader.cycle.test_stream",
+          "seconds": "0.107",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[halt]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.200",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[stale]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.168",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_control_changes_during_strategy_block_every_submission[unavailable]",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.159",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_halt_between_submissions_stops_remaining_validated_order",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.189",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_intent_persistence_delay_cannot_bypass_the_last_control_check",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.191",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_unavailable_startup_blocks_strategy_and_scope_mismatch_is_rejected",
+          "class": "tests.trader.cycle.test_control_admission",
+          "seconds": "0.154",
+          "outcome": "passed"
+        }
+      ],
+      "raw_junit_path": "/tmp/trd542-final-direct.xml",
+      "raw_junit_sha256": "a41373af8afebe093f1b7bbd5becdc6f4b815ef663017814a11fa22865a23e22"
+    },
+    {
+      "name": "docs",
+      "command": "PATH=/home/jared/Trader/.venv/bin:$PATH PYTHONPATH=src:. /home/jared/Trader/.venv/bin/python -m pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py -q --tb=short --junitxml=/tmp/trd542-docs.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "59",
+          "time": "19.304",
+          "timestamp": "2026-10-19T13:59:02.944996+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "test_cases": [
+        {
+          "name": "test_every_package_owns_required_learning_documents",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.003",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_package_readmes_index_every_owned_document",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_markdown_links_and_anchors_resolve",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.162",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_executable_fences_are_declared",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.012",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_doctest_examples_execute",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "12.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_configuration_snippets_use_the_real_config_boundary",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.031",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_declared_shell_examples",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "2.849",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_notebooks_are_valid_and_output_free",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.040",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_package_data_declares_every_document_family",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_retired_central_documentation_paths_are_absent",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.009",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_architecture_is_not_named_with_implementation_codes",
+          "class": "tests.cross_package.documentation.test_package_documentation",
+          "seconds": "0.004",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_cross_cutting_agent_orchestration",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_non_overlapping_experiment_research_decisions",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_shared_specialist_boundary_and_bounded_composition",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_explain_implemented_experiment_design_approval_boundary",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_declaration_contract_scope_without_claiming_execution",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_resume_shell_without_claiming_mcp_execution",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_deterministic_execution_boundary",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_explain_current_orchestration_call_and_storage_boundaries",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_bounded_research_coordinator_policy",
+          "class": "tests.cross_package.documentation.test_agent_orchestration_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_controlled_verification_profiles_and_stop_conditions",
+          "class": "tests.cross_package.documentation.test_controlled_qualification_docs",
+          "seconds": "0.003",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_57j_isolated_postgres_runtime",
+          "class": "tests.cross_package.documentation.test_controlled_qualification_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_57l_as_postgres_only_direct_service_qualification",
+          "class": "tests.cross_package.documentation.test_controlled_qualification_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_57m_as_retained_postgres_stdio_mcp_evidence",
+          "class": "tests.cross_package.documentation.test_controlled_qualification_docs",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_57n_determinism_integrity_and_leakage_controls",
+          "class": "tests.cross_package.documentation.test_controlled_qualification_docs",
+          "seconds": "0.005",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_package_readmes_link_canonical_docs_and_history_is_retained",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_registered_mcp_tools_are_documented_once_in_canonical_catalog",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_agent_identities_are_documented_in_canonical_agent_doc",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_current_research_agent_docs_do_not_carry_stale_tool_claims",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.007",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_rich_methodology_operator_guide_covers_required_workflows",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_research_package_readme_links_resolve",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_product_state_and_roadmap_links_resolve",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_semantic_extraction_doc_is_canonical_and_preserves_overlap_invariant",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_pin_knowledge_baseline_and_identify_next_delivery_focus",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_current_research_architecture_and_refactor_lineage",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_docs_reference_current_research_source_paths",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.007",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_walk_supplied_implementations_to_bounded_evidence",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_operator_docs_do_not_advertise_retired_research_clis",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_provider_neutral_optimization_and_independent_review",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_product_state_separates_implementation_qualification_and_availability",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_define_mlflow_lifecycle_and_implemented_runtime_boundary",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_docs_defer_walk_forward_optimization_but_keep_validation_foundational",
+          "class": "tests.cross_package.documentation.test_research_capability_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_product_docs_do_not_name_architecture_with_roadmap_ids",
+          "class": "tests.cross_package.documentation.test_research_roadmap_docs",
+          "seconds": "0.026",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_roadmap_is_dependency_driven_and_legacy_tracker_is_deprecated",
+          "class": "tests.cross_package.documentation.test_research_roadmap_docs",
+          "seconds": "0.000",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_active_roadmap_dependencies_reference_known_nodes_and_are_acyclic",
+          "class": "tests.cross_package.documentation.test_research_roadmap_docs",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_repository_root_contains_only_approved_shared_assets",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_test_modules_use_approved_owner_and_context_directories",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.060",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_test_directories_use_responsibility_names_not_delivery_codes",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.022",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_test_modules_define_the_narrative_contract",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.769",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_tests_explain_the_contract_they_protect",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.524",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_large_test_modules_record_a_cohesion_rationale",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.601",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_coordinator_data_pilot_has_one_canonical_test_node",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_mcp_concrete_dependencies_are_isolated_to_composition",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.044",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_mcp_source_modules_follow_the_responsibility_taxonomy",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.002",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_agent_source_modules_follow_the_control_responsibility_taxonomy",
+          "class": "tests.cross_package.boundaries.test_repository_test_architecture",
+          "seconds": "0.004",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_package_does_not_depend_on_research_agent_packages",
+          "class": "tests.cross_package.boundaries.test_distribution_dependency_direction",
+          "seconds": "0.456",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_mlflow_runtime_dependencies_stay_in_optional_adapter_package",
+          "class": "tests.cross_package.boundaries.test_distribution_dependency_direction",
+          "seconds": "0.964",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_research_does_not_import_mcp_or_langgraph_agent_packages",
+          "class": "tests.cross_package.boundaries.test_distribution_dependency_direction",
+          "seconds": "0.477",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_trader_core_exports_contracts_not_standard_implementations",
+          "class": "tests.cross_package.boundaries.test_core_extension_surface",
+          "seconds": "0.000",
+          "outcome": "passed"
+        }
+      ],
+      "raw_junit_path": "/tmp/trd542-docs.xml",
+      "raw_junit_sha256": "89dd6c4e717cd0c8e06aaad86eac0bba877137f087707edb8d7f5eacb73624d1"
+    },
+    {
+      "name": "external",
+      "command": "PYTHONPATH=src:. .venv/bin/python -m pytest tests/trader/backtest/test_admission_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/cross_package/workflows/test_python_research_journey_postgres.py tests/trader_research/experiments/test_managed_python_linux.py tests/trader_research/experiments/test_managed_risk_history_linux.py -q --tb=short --junitxml=/tmp/trd542-external.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "1",
+          "skipped": "0",
+          "tests": "18",
+          "time": "215.127",
+          "timestamp": "2026-10-19T13:57:28.141589+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "test_cases": [
+        {
+          "name": "test_admission_and_individual_manager_evidence_survive_reopen",
+          "class": "tests.trader.backtest.test_admission_postgres",
+          "seconds": "0.412",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_recovered_service_runs_two_real_cycles_without_sql_risk_history",
+          "class": "tests.trader.runtime.test_paper_recovered_cycle_postgres",
+          "seconds": "0.438",
+          "outcome": "failed"
+        },
+        {
+          "name": "test_python_authoring_executes_and_reopens[False-human]",
+          "class": "tests.cross_package.workflows.test_python_research_journey_postgres",
+          "seconds": "48.263",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_python_authoring_executes_and_reopens[False-json]",
+          "class": "tests.cross_package.workflows.test_python_research_journey_postgres",
+          "seconds": "48.746",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_python_authoring_executes_and_reopens[True-human]",
+          "class": "tests.cross_package.workflows.test_python_research_journey_postgres",
+          "seconds": "48.151",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_python_authoring_executes_and_reopens[True-json]",
+          "class": "tests.cross_package.workflows.test_python_research_journey_postgres",
+          "seconds": "48.145",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_managed_admission_and_stateful_closed_decisions",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "5.358",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_adversarial_code_is_denied_by_actual_worker_not_ast",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "1.766",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_missing_or_failed_isolation_never_executes_on_host",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "0.333",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_managed_code_cannot_be_loaded_in_host_namespace",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_numerical_bundle_rechecks_same_environment_inside_worker",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "2.607",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_risk_manager_uses_separate_worker_and_detached_account",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "1.766",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_protocol_timeout_terminates_worker_without_retry",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "1.888",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_execution_profile_is_pinned_and_cannot_be_silently_removed",
+          "class": "tests.trader_research.experiments.test_managed_python_linux",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_worker_gets_declared_terminal_subset",
+          "class": "tests.trader_research.experiments.test_managed_risk_history_linux",
+          "seconds": "1.788",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_codec_roundtrip_validates_scope_clock_and_unknown_fields",
+          "class": "tests.trader_research.experiments.test_managed_risk_history_linux",
+          "seconds": "0.001",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_history_declaring_custom_risk_can_pass_normal_admission",
+          "class": "tests.trader_research.experiments.test_managed_risk_history_linux",
+          "seconds": "3.460",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_actual_worker_receives_detached_account_and_session_count_from_current_source",
+          "class": "tests.trader_research.experiments.test_managed_risk_history_linux",
+          "seconds": "1.728",
+          "outcome": "passed"
+        }
+      ],
+      "raw_junit_path": "/tmp/trd542-external.xml",
+      "raw_junit_sha256": "e51d833d86c615a40075470c785f485376a941e1feacefad59a43b9680bcd065"
+    },
+    {
+      "name": "cohorts",
+      "command": "PYTHONPATH=src:. .venv/bin/python -m pytest tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/cross_package/qualification/test_equity_programme_extension_points.py -q --tb=short --junitxml=/tmp/trd542-cohorts.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "18",
+          "time": "30.664",
+          "timestamp": "2026-10-19T14:01:43.647238+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "test_cases": [
+        {
+          "name": "test_recovered_service_runs_two_real_cycles_without_sql_risk_history",
+          "class": "tests.trader.runtime.test_paper_recovered_cycle_postgres",
+          "seconds": "0.470",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E1]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "1.081",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E2]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.405",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E3]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.399",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E4]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.368",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E5]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.307",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E6]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.769",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E7]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "9.591",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_uses_documented_public_extension_points[E8]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.452",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E1]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "1.021",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E2]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.370",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E3]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.370",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E4]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.298",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E5]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.103",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E6]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.327",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E7]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.314",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_profile_rejects_or_is_insensitive_to_unavailable_future_inputs[E8]",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "0.751",
+          "outcome": "passed"
+        },
+        {
+          "name": "test_eight_profiles_recover_and_replay_from_retained_postgres_sources",
+          "class": "tests.cross_package.qualification.test_equity_programme_extension_points",
+          "seconds": "13.093",
+          "outcome": "passed"
+        }
+      ],
+      "raw_junit_path": "/tmp/trd542-cohorts.xml",
+      "raw_junit_sha256": "01e58622ad185529a0c5255e7bf1ffb46f6f65c225249b286be3b15b11795d98"
+    },
+    {
+      "name": "identity-audit-tests",
+      "command": ".venv/bin/python -m pytest tests/trader/cycle/test_coordination_identity_audit.py -q --tb=short --junitxml=/tmp/trd542-identity-audit-tests.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "8",
+          "time": "0.043",
+          "timestamp": "2026-10-19T14:20:00.323377+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "raw_junit_sha256": "ef9e4facd5f7b696c84838348eb23f6f35f9f4d6d59ae20c0921021be27123f1"
+    },
+    {
+      "name": "docs-final",
+      "command": "PATH=/home/jared/Trader/.venv/bin:$PATH PYTHONPATH=src:. /home/jared/Trader/.venv/bin/python -m pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_repository_test_architecture.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py -q --tb=short --junitxml=/tmp/trd542-docs-final.xml",
+      "suites": [
+        {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "59",
+          "time": "18.698",
+          "timestamp": "2026-10-19T14:21:18.229093+01:00",
+          "hostname": "DESKTOP-VLBSIT8"
+        }
+      ],
+      "raw_junit_sha256": "08024de8d2667e89d723865991f1c679194c36981f9b6c88a34b56a79c897b01"
+    }
+  ],
+  "environment": "Dedicated guarded PG profile sourced from /tmp/trader-recovery.env without recording credentials. Own worktree Python for implementation/worker tests; existing complete root venv plus explicit own PYTHONPATH for docs/boundaries.",
+  "initial_failures": [
+    {
+      "check": "external",
+      "reason": "Recovered-paper fixture used Oct18 noon bars against Oct19 wall clock and exceeded 86400-second freshness. Test clock frozen coherently across service/core/pipeline/stream; production freshness unchanged. Corrected test passed in cohorts run."
+    },
+    {
+      "check": "initial campaign launcher",
+      "reason": "Relative output resolved under reference subprocess cwd. Stopped after excluded warmup, before retained pairs. Restarted unchanged sources/harness with fresh absolute retained-final output. Initial diagnostics /tmp/trd542-campaign.log and retained/."
+    }
+  ],
+  "additional_checks": [
+    {
+      "command": ".venv/bin/python -m mypy src/trader/cycle/coordinator.py",
+      "result": "Success: no issues found in 1 source file"
+    },
+    {
+      "command": ".venv/bin/python -m ruff check src/trader/cycle src/trader/backtest/core.py src/trader/runtime/service.py tests/trader/cycle/test_coordinator.py tests/trader/cycle/test_coordinator_completion.py tests/trader/cycle/test_stream.py tests/trader/cycle/test_control_admission.py tests/trader/cycle/coordination_campaign.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/cross_package/qualification/hot_path_instrumentation.py",
+      "result": "All checks passed"
+    },
+    {
+      "command": "git diff --check",
+      "result": "Passed"
+    },
+    {
+      "command": ".venv/bin/python -m ruff check tests/trader/cycle/coordination_identity_audit.py tests/trader/cycle/test_coordination_identity_audit.py",
+      "result": "All checks passed"
+    }
+  ],
+  "scope": "Broad 455-test checkpoint preceded final lifecycle guards; final 24 targeted tests cover changed cleanup paths. Final immutable-parameter typing cast has no runtime behavior change. E1\u2013E8 and actual managed checks plus retained campaign exercise final behavior. No notebook/distribution changes; no whole-repository non-Postgres rerun or 100k/10k release qualification. Combined TRD-553 integration is owned by root.",
+  "campaign_command": "PYTHONPATH=src:. .venv/bin/python tests/trader/cycle/coordination_campaign.py campaign --reference-root /tmp/trd542-baseline-5bda01a --output /home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final",
+  "identity_audit_command": "PYTHONPATH=src:. .venv/bin/python tests/trader/cycle/coordination_identity_audit.py --directory /home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final",
+  "campaign_exit": "Initial generic comparison exited1 after all samples, on source-derived managed risk identity. Separate audited readback exited0, authenticating unchanged original source/harness/reports and exact economic/evidence parity after the predeclared identity crosswalk.",
+  "runtime_logs": [
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-0.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-1.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-2.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-3.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-4.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-candidate-warmup.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-0.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-1.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-2.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-3.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-4.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/control-reference-warmup.jsonl",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-0.jsonl",
+      "bytes": 31421,
+      "sha256": "ef457a4b8573072fe5b3ba9d3264639149b8021dfd191fd6fd5e4fab4e8cd265"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-1.jsonl",
+      "bytes": 31419,
+      "sha256": "3cfca0aa92b4de418f33cc1c1255bf7731b39bbaf6f265044dd5c3ff399eea26"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-2.jsonl",
+      "bytes": 31422,
+      "sha256": "be071df201b151520b53fbcefb95a6c104f9bf7f765f7ece073fe206fdbdc840"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-3.jsonl",
+      "bytes": 31423,
+      "sha256": "bc930411ae4163cf1bff41524ec97ea28468a9d8e0cbf728d713879e04bec7a8"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-4.jsonl",
+      "bytes": 31424,
+      "sha256": "243e3d8c2f0903bffc5c7079ea1b387b5be0300cd1288f83edaecc9d7ffb9432"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-warmup.jsonl",
+      "bytes": 31419,
+      "sha256": "856a5552b41d07985ae59fcb3e839ee466d2abacfe16d82f68e78008da9c3358"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-0.jsonl",
+      "bytes": 31417,
+      "sha256": "1a9f7e56b90bc60bd7e7ea7b440d2084a346f18fcc61cd04228bbe756f20c181"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-1.jsonl",
+      "bytes": 31423,
+      "sha256": "21cab72cda97a4aabba4b200dc54ed80c794a10bead78b274b781f45daece405"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-2.jsonl",
+      "bytes": 31424,
+      "sha256": "1a23e8130fa8f77c06836ab4c9e816876609004aca93ecc060267f26ed5f28a0"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-3.jsonl",
+      "bytes": 31421,
+      "sha256": "f94cafbfd9fe75d794eb007e18fb065a516f0fdf7f0858855f7efb224c353a58"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-4.jsonl",
+      "bytes": 31420,
+      "sha256": "21b61b246416a1151d7f5bc66ca09e5d5e8052b9d4de8519ac4ae0e3808c50f1"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-reference-warmup.jsonl",
+      "bytes": 31419,
+      "sha256": "58f103e197275c4d5fc5665f37fc549afb56746e80ab6d41651c7676da198de0"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-0.jsonl",
+      "bytes": 674202,
+      "sha256": "d800931f5d9fdf94d9036d9213720a5ffc19f76b838c35b3c1d2e6a0283f2f09"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-1.jsonl",
+      "bytes": 674198,
+      "sha256": "49b39f516788379366464653620c7daecb7830fbd8436978d05ddde2cb6d68c5"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-2.jsonl",
+      "bytes": 674199,
+      "sha256": "b9abcec4e1bdbc579a6af11d4a95b42b44e0d685dc2cf9d81ed7793323295346"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-3.jsonl",
+      "bytes": 674200,
+      "sha256": "636602df9b2f27a20f8c42193bbd90feabddbb1191915da6cdfdcdd40a19c150"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-4.jsonl",
+      "bytes": 674199,
+      "sha256": "6bf350797ff89c10dad416ba3bc7a565971717e4e89831182f81e720d10ac913"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-candidate-warmup.jsonl",
+      "bytes": 674198,
+      "sha256": "8e30e8871302e28583f493178bf2faace96aa14100587d7abc6e3865c4f3556f"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-0.jsonl",
+      "bytes": 674721,
+      "sha256": "a57aba9fa870f22a334d4d3013a98d2cc985befdbbf18b27686181ea71a84e5f"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-1.jsonl",
+      "bytes": 674721,
+      "sha256": "015b1d9ae5f3a301567873c9c0593562e8bc997530d222b488a39cd87dd3dfed"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-2.jsonl",
+      "bytes": 674720,
+      "sha256": "1024efd8a7db40da78adc108fc7f573f8bbf5232e16119bd6271557aafe7bfec"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-3.jsonl",
+      "bytes": 674721,
+      "sha256": "0f5ae0bafd51860e2cae984d36629c8ea252b5c9e22c069339ef0b5221980cd3"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-4.jsonl",
+      "bytes": 674721,
+      "sha256": "2a3acc65b7463a948307acbfd69a12903c9d516e9b184563a11abd34644e8b82"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/orders-reference-warmup.jsonl",
+      "bytes": 674722,
+      "sha256": "492093c7ba5db9a965cffd612f8da3b317e5a6b106be0cb932b60beed5599fc4"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-0.jsonl",
+      "bytes": 213625,
+      "sha256": "880d04976e6a10b81f935094d3e3d3f1442f963de7d26d5d8e7ab38be831abda"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-1.jsonl",
+      "bytes": 213624,
+      "sha256": "1eac8652116cda780809d957bcd05e1928af4346a6b2d30759e2a8a0c5ddcacf"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-2.jsonl",
+      "bytes": 213624,
+      "sha256": "07590a6d1aa2b6881bd6f1f7534f69a89033335f3494f1a636782f0cb71c62fa"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-3.jsonl",
+      "bytes": 213625,
+      "sha256": "2c2df8a749866b83ffb9222ae882d281ab4b8c39b73337b5049335415830f641"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-4.jsonl",
+      "bytes": 213623,
+      "sha256": "19618942c9902b0b02c617ef8464fce9a6aba61b044aa08f3ceec0171a942be7"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-candidate-warmup.jsonl",
+      "bytes": 213624,
+      "sha256": "02a06da92feaa1a8035a591de93eac1f5e0b7cfef509200646871411e0d0299c"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-0.jsonl",
+      "bytes": 213620,
+      "sha256": "51e475771ce45fe8f59a1e55f2eb28c08da3ce6af545169ab2ee4a45e095709f"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-1.jsonl",
+      "bytes": 213624,
+      "sha256": "6c6daa4a34f50137fc57bfe3cc4039bba3911b68b6b797d77d18ec468d4beb9f"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-2.jsonl",
+      "bytes": 213623,
+      "sha256": "dbef3c63e393343046585c1970b94b7570e1468af186dc220f3edddf5a910c4a"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-3.jsonl",
+      "bytes": 213624,
+      "sha256": "0676b4698126f2967aee5957b0f1f5cfaed9c8c81a60299edb58e69343e34555"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-4.jsonl",
+      "bytes": 213624,
+      "sha256": "19c795edd62bda56d49e204f3c03e64750d370ccbb655baf320192aeecde595c"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/signals-reference-warmup.jsonl",
+      "bytes": 213623,
+      "sha256": "3a1d8d9dc9cb81a25920ac7f662e27822f53ffff2a9cdc73f55f39ced10c5641"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-0.jsonl",
+      "bytes": 574482,
+      "sha256": "54a7f24aa054815896e9cc06d3a04bc4db3a641476b1f4d25c20934aaf0a1a9f"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-1.jsonl",
+      "bytes": 574484,
+      "sha256": "4d5982fcdf2cc02393bd5e0b35b9733843521f76cd62d0e73455f6ed72e9236b"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-2.jsonl",
+      "bytes": 574485,
+      "sha256": "c440e119a0cb0f96956b8fa036b9b7d49ebd9ea2383318ec8908cdfe417c20df"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-3.jsonl",
+      "bytes": 574482,
+      "sha256": "79506a08736b4c5ae0b13d23893ed5e9b89a2a0c20a26a46e1e52a4050e10002"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-4.jsonl",
+      "bytes": 574482,
+      "sha256": "df85234966675c01bf423bfc317266163b40111ca9b797a048b1a187bedff87e"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-candidate-warmup.jsonl",
+      "bytes": 574484,
+      "sha256": "895968fdad457ad30622b6fa75ceab17f0483d40696108d2fa7b5435fced24c7"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-0.jsonl",
+      "bytes": 574483,
+      "sha256": "6bc6793750869e58ffd8203744867ee21243383e1528b7fc7cd765422a00716a"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-1.jsonl",
+      "bytes": 574484,
+      "sha256": "a6ec6bcbf37e8929ddf2a7f6ffbb0bfe42e091885fb8e0467043e4ac8881b668"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-2.jsonl",
+      "bytes": 574483,
+      "sha256": "abceb7b8be4aed10d2ecff164fda8cbc9b3d0b4ae60c87deb0e5973028bb104d"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-3.jsonl",
+      "bytes": 574484,
+      "sha256": "63ab58ffb71d2707a276b4b781a916a9873b5c0f4b51f1fb5d40bd4b5812b6fb"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-4.jsonl",
+      "bytes": 574482,
+      "sha256": "c729ece4f53cc704d8baedfee947b043c3d346b5ada933f79502311f87fcbb57"
+    },
+    {
+      "path": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/universe-reference-warmup.jsonl",
+      "bytes": 574483,
+      "sha256": "f0ebca1145eb4888e63d3ee6d2ca1fc616feffc479834cf73c5e730273cf35d1"
+    }
+  ]
+}

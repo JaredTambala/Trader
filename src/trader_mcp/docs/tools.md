@@ -212,7 +212,7 @@ back to the host. Registration and validation remain the independent admission b
 | `research_validate_strategy_specification` | `local_mutating` | Strategy-spec validation report. | Rechecks version and source hash. |
 | `research_create_risk_stack_specification` | `local_mutating` | Ordered `risk_stack_specification`. | Pins explicit validated managers and thresholds. |
 | `research_validate_risk_stack_specification` | `local_mutating` | Risk-stack validation report. | Rechecks order, parameters, and hashes. |
-| `research_create_backtest_specification` | `local_mutating` | `backtest_specification`. | Binds one Data Agent scope, quality snapshot, costs, initial state, and seed. |
+| `research_create_backtest_specification` | `local_mutating` | `backtest_specification`. | Binds one Data Agent scope, quality snapshot, costs, explicit account admission policy, initial state, and seed. |
 | `research_validate_backtest_specification` | `local_mutating` | Backtest-spec validation report. | Fails closed on snapshot/upstream drift. |
 | `research_run_backtest_specification` | `local_mutating` | Canonical DB-backed `backtest_run`. | Requires `TRADER_MCP_ALLOW_BACKTESTS=true`. |
 | `research_get_backtest_results` | `read_only` | Canonical run payload and bundle. | Requires a DB run ID/URI; no path lookup. |

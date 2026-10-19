@@ -53,6 +53,7 @@ class BacktestReviewScope:
     rebalance_execution_policy: str = "independent_legs"
     short_borrow_policy: Mapping[str, object] | None = None
     account_action_policy: Mapping[str, object] | None = None
+    reservation_policy: Mapping[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ def build_backtest_review_scope(
     rebalance_execution_policy: str = "independent_legs",
     short_borrow_policy: Mapping[str, object] | None = None,
     account_action_policy: Mapping[str, object] | None = None,
+    reservation_policy: Mapping[str, object] | None = None,
 ) -> BacktestReviewScope:
     """Build a canonical scope and hash the actual replay inputs.
 
@@ -128,6 +130,7 @@ def build_backtest_review_scope(
         },
         "assumptions": assumptions,
         "account_action_policy": account_action_policy,
+        "reservation_policy": reservation_policy,
         "execution_policy": execution_policy,
         "cash_financing_policy": cash_financing_policy,
         "terminal_position_policy": terminal_position_policy,
@@ -150,6 +153,7 @@ def build_backtest_review_scope(
         scope_fingerprint=_fingerprint(scope_payload),
         data_snapshot_id=data_snapshot_id,
         account_action_policy=account_action_policy,
+        reservation_policy=reservation_policy,
         execution_policy=execution_policy,
         cash_financing_policy=cash_financing_policy,
         terminal_position_policy=terminal_position_policy,

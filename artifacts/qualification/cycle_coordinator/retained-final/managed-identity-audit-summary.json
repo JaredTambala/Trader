@@ -1,0 +1,17 @@
+{
+  "all_five_pairs_exact_after_verified_admission_identity_crosswalk": true,
+  "reference_median_seconds": 17.718036944046617,
+  "candidate_median_seconds": 17.7244656989933,
+  "median_full_ratio": 1.000362836750312,
+  "paired_ratios": [
+    1.0169465150541916,
+    0.9744251425354552,
+    0.9991581352325156,
+    0.9990470332072798,
+    1.0275762498986958
+  ],
+  "paired_spread": 0.05315110736324058,
+  "status": "pass",
+  "audit_sha256": "b1901f52bc5e3f3c8367325aa75ce5c6cb68cb66046c4186f4f2488a2a5b6296",
+  "scope": "Readback-only supplement; original raw reports, timing harness and measurements unchanged."
+}

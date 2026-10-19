@@ -25,7 +25,7 @@ from trader.cycle.stream import (
     _latest_stream_prices,
     _plan_cycle_stream_market_event,
 )
-from trader.cycle.stream_pipeline import _generate_universe_snapshot_orders
+from trader.cycle.stream_pipeline import _gather_universe_proposal
 from trader.market_data import StockBarEvent
 from trader.portfolio import Portfolio
 from trader.strategies import Strategy
@@ -157,18 +157,19 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
     ]
 
     async def _run() -> list[object]:
-        event_queue = asyncio.Queue()
-        order_queue = asyncio.Queue()
-        for event in events:
-            await event_queue.put(event)
-        await event_queue.put(None)
-        await _generate_universe_snapshot_orders(
+        async def stream():
+            for event in events:
+                yield event
+        from trader.cycle.admission import AccountAdmissionState
+        account = Portfolio.empty(cash_balance=100_000.0)
+        proposal = await _gather_universe_proposal(
             runtime=CycleStreamRuntime(
                 control=ControlState(replay=True),
                 event_store=store,
                 strategy=strategy,
                 broker=_UnusedBroker(),
-                portfolio=Portfolio.empty(cash_balance=100_000.0),
+                portfolio=account,
+                admission_state=AccountAdmissionState.start(portfolio=account, run_id="run_1", timestamp=decision_ts),
                 run_id="run_1",
                 cycle_id="cycle_1",
                 max_age_seconds=300,
@@ -181,17 +182,11 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
                 risk_manager=NoOpRiskManager(),
             ),
             state=_build_cycle_stream_state(),
-            event_queue=event_queue,
-            order_queue=order_queue,
+            event_stream=stream(),
         )
-        return [
-            await order_queue.get(),
-            await order_queue.get(),
-            await order_queue.get(),
-        ]
+        return list(proposal.orders)
 
     orders = asyncio.run(_run())
 
     assert strategy.calls == [decision_ts]
-    assert [order["symbol"] for order in orders[:-1]] == ["AAPL", "MSFT"]
-    assert orders[-1] is None
+    assert [order["symbol"] for order in orders] == ["AAPL", "MSFT"]

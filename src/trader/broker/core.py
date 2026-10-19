@@ -278,6 +278,23 @@ class AlpacaPaperBroker(Broker):
             results.append(self._normalize_order_response(order, {}))
         return results
 
+    def list_open_orders(self, *, max_orders: int) -> Sequence[Mapping[str, object]]:
+        """Read a provably complete bounded open-order page or refuse saturation.
+
+        Alpaca returns at most 500 rows. Request one beyond the configured budget
+        and never interpret a full page as complete account coverage. This method
+        is read-only and preserves uncertain provider states for recovery.
+        """
+        if type(max_orders) is not int or not 1 <= max_orders <= 499:
+            raise ValueError("Open-order recovery budget must be between 1 and 499")
+        requests = import_module("alpaca.trading.requests")
+        enums = import_module("alpaca.trading.enums")
+        request = requests.GetOrdersRequest(status=enums.QueryOrderStatus.OPEN, limit=max_orders + 1, nested=False)
+        orders = self._with_retries(self._client.get_orders, filter=request)
+        if len(orders) > max_orders:
+            raise ValueError("Broker open-order budget exceeded; complete recovery is unavailable")
+        return [self._normalize_order_response(order, {}) for order in orders]
+
     def get_account(self) -> Mapping[str, object]:
         """Fetch account-level balances from the Alpaca client.
 

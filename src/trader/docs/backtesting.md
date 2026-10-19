@@ -78,19 +78,19 @@ so a backtest review can explain why an interval was accepted, excluded, or repa
 1) Load YAML config and connect to the Postgres event store.
 2) Load bars for the requested symbols/timeframe into memory (including lookback bars for indicators).
 3) Optionally seed `initial_positions` and `initial_cash` into `position_snapshots` at `backtest.start`.
-4) Build an in-memory market data source and signal generator.
+4) Build an in-memory market data source and signal generator, and own one cycle coordinator for the replay.
 5) For each timestamp in the backtest window:
    - In `per_symbol` scope, run a cycle **per symbol with a bar becoming available at that timestamp**.
    - In `universe_snapshot` scope, run one strategy decision for the configured universe only at timestamps with
      complete aligned symbol coverage. The account is shared across symbols.
    - Each cycle uses `decision_ts=ts` and `ingest_market_data=false`.
    - Fetch the bars needed for the selected decision scope from the in-memory bar set.
-   - Generate signals for that scope and execute them through a deterministic internal paper broker.
+   - Fully gather strategy output for that scope, admit in order, and execute through a deterministic internal paper broker on the shared account owner.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist `runs` (session), `run_events` (cycles), `signal_events`, `order_events`,
      `fill_events`, `position_snapshots`, the ordered `risk_compositions` snapshot, and
      per-manager `risk_decisions` when order evidence is enabled.
-6) Compute a summary from the in-memory portfolio and the latest bar prices.
+6) Close run-owned compute, drain required evidence, and compute a summary from the in-memory portfolio and latest bar prices. Successful completion requires cleanup and durability.
 
 ## Replay bar-read boundary
 
@@ -708,3 +708,29 @@ rerun that identity automatically. A deadline can leave a late commit uncertain:
 never infer rollback from the missing acknowledgment. No mid-run strategy resume or full release-scale performance
 qualification is implied. These boundaries are exercised by `tests/trader/backtest/test_completion_postgres.py` and
 `tests/cross_package/workflows/test_python_research_journey_postgres.py`.
+
+## Gathered admission policy
+
+`reservation_policy` on `BacktestRunner` and `ResolvedBacktest` selects the explicit independent-order capacity
+contract. The default preserves the historical unconstrained cash/unborrowed-short research convention and names it
+in evidence. Supplying funded, finite-credit or conditional-short policy never falls back to that convention on
+failure. Policy values contribute to `BacktestReviewScope.scope_fingerprint`; economically different admission
+assumptions therefore cannot masquerade as the same comparison scope.
+
+Every decision gathers completely before risk. Final approvals reserve against earlier approvals, while manager
+positions remain immutable actual holdings. Required computation or malformed manager output submits no prefix.
+Actual delayed fill prices are checked again, including whole complete-basket final accounts. Existing financed,
+conditional-short and mandate checks remain in force. See [the executable tutorial](tutorial.md#run-a-cash-constrained-strategy-decision)
+and [the canonical contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+The retained research specification API also accepts this policy through its top-level `reservation_policy` argument,
+then supplies the same core value through `ResolvedBacktest`. See the [research account-policy journey](../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy)
+for actual managed Python/PostgreSQL funded and finite-credit trials. The research boundary explicitly rejects conditional
+short financing until its required inputs can be retained; core borrowing and financing composition remain available.
+
+The coordinator reuses one async loop across replay decisions, preserving custom async strategy overrides, stateful
+strategy order, scope scheduling and immediate/delayed fills. It caches only stable strategy identities, risk
+composition and execution-plan settings; symbol subsets, cutoff readers, marks, account/history and logging context
+remain per-cycle values. It does not change persistence batching, delayed-broker queues, reservation policy, snapshot
+cadence or managed Python transport. See [coordinator ownership](execution.md#coordinator-ownership-and-complete-compute)
+and [bounded qualification](testing.md#cycle-coordinator-qualification).

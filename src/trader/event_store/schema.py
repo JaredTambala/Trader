@@ -576,6 +576,14 @@ POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
             ON prediction_events(model_version_id)
             """,
             """
+            CREATE INDEX IF NOT EXISTS order_events_recovery_clock_idx
+            ON order_events (created_at DESC, order_event_id DESC)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS fill_events_recovery_client_idx
+            ON fill_events (client_order_id, fill_ts DESC, fill_event_id DESC)
+            """,
+            """
             CREATE INDEX IF NOT EXISTS order_events_run_id_idx
             ON order_events(run_id)
             """,

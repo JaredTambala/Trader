@@ -140,6 +140,7 @@ class BacktestOptimizationTrialExecutor:
                 dataset_manifest=dict(base["dataset"]["payload"]),
                 data_quality_report=dict(base["data_quality"]["payload"]),
                 assumptions=dict(base.get("assumptions") or {}),
+                reservation_policy=dict(base["reservation_policy"]),
                 initial_cash=float(base["initial_cash"]),
                 initial_positions=list(base.get("initial_positions") or []),
                 benchmark=dict(base.get("benchmark") or {}),

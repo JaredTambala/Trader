@@ -143,3 +143,7 @@ settings while keeping stdout reserved for machine-readable results.
 The [buffered authoring journey](docs/tutorial.md#run-the-authoring-journey-with-deferred-evidence) retains a core
 completion receipt in each canonical result and verifies it during fresh-process reopen. Computed progress, committed
 runtime evidence and saved research artifacts are separate, observable milestones.
+
+The [account-policy journey](docs/tutorial.md#choose-and-observe-account-admission-policy) selects funded or finite-credit
+admission in a retained research specification, executes actual managed strategy/risk code, and reopens policy and
+financial evidence. Capacity assumptions are explicit experiment inputs; scientific acceptance remains separate.

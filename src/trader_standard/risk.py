@@ -83,8 +83,9 @@ class MaxOrdersPerRunRiskManager(RiskManager):
         order_list = list(orders)
         if self._limit == 0:
             return [], [{**order, "rejection_reason": "max_orders_per_run"} for order in order_list]
-        approved = order_list[: self._limit]
-        rejected = [{**order, "rejection_reason": "max_orders_per_run"} for order in order_list[self._limit :]]
+        remaining = max(0, self._limit - context.admitted_count)
+        approved = order_list[:remaining]
+        rejected = [{**order, "rejection_reason": "max_orders_per_run"} for order in order_list[remaining:]]
         return approved, rejected
 
 
@@ -121,7 +122,8 @@ class MaxGrossExposureRiskManager(RiskManager):
         working_qty: dict[str, float] = {
             symbol: float(pos.qty) for symbol, pos in context.positions.items()
         }
-        current_gross = _gross_exposure(context.positions, context.price_lookup)
+        pending_buys, pending_sells = _pending_quantities(context)
+        current_gross = _committed_gross(working_qty, pending_buys, pending_sells, context.price_lookup)
         approved: list[Mapping[str, object]] = []
         rejected: list[Mapping[str, object]] = []
 
@@ -133,15 +135,14 @@ class MaxGrossExposureRiskManager(RiskManager):
                 continue
             qty = float(order.get("qty") or 0.0)
             side = str(order.get("side", "")).strip().lower()
-            delta = qty if side == "buy" else -qty
-            current_qty = working_qty.get(symbol, 0.0)
-            new_qty = current_qty + delta
-            proposed = current_gross + abs(new_qty * price) - abs(current_qty * price)
-            if proposed > self._limit_usd:
+            buys = {**pending_buys, symbol: pending_buys.get(symbol, 0) + (qty if side == "buy" else 0)}
+            sells = {**pending_sells, symbol: pending_sells.get(symbol, 0) + (qty if side == "sell" else 0)}
+            proposed = _committed_gross(working_qty, buys, sells, {**context.price_lookup, symbol: price})
+            if proposed > self._limit_usd and proposed > current_gross:
                 rejected.append({**order, "rejection_reason": "max_gross_usd"})
                 continue
             approved.append(order)
-            working_qty[symbol] = new_qty
+            pending_buys, pending_sells = buys, sells
             current_gross = proposed
 
         return approved, rejected
@@ -195,8 +196,10 @@ class MaxPositionUsdPerSymbolRiskManager(RiskManager):
             side = str(order.get("side", "")).strip().lower()
             delta = qty if side == "buy" else -qty
             current_qty = context.positions.get(symbol, Position(symbol, 0.0, None)).qty
-            proposed_qty = current_qty + delta
-            if abs(proposed_qty * price) > self._limit_usd:
+            buys, sells = _pending_quantities(context)
+            proposed_qty = max(abs(current_qty), abs(current_qty + buys.get(symbol, 0) + max(delta, 0)),
+                               abs(current_qty - sells.get(symbol, 0) + min(delta, 0)))
+            if proposed_qty * price > self._limit_usd:
                 rejected.append({**order, "rejection_reason": "max_pos_usd_per_symbol"})
                 continue
             approved.append(order)
@@ -207,11 +210,10 @@ class MaxPositionUsdPerSymbolRiskManager(RiskManager):
 class OpenBuyOrderLimitRiskManager(RiskManager):
     """Reject buy orders when an open buy order already exists for the symbol."""
 
-    _OPEN_STATUSES = {"submitted", "accepted", "partially_filled"}
+    _OPEN_STATUSES = {"reserved", "submitted", "accepted", "partially_filled", "error", "cancel_requested"}
 
     def __init__(self, *, max_open_buy_orders_per_symbol: int = 1) -> None:
         self._limit = max(1, int(max_open_buy_orders_per_symbol))
-        self._reserved_symbols: set[str] = set()
 
     def risk_descriptor(self) -> Mapping[str, object]:
         """Describe the open-buy order limit without mutable reservations."""
@@ -238,12 +240,13 @@ class OpenBuyOrderLimitRiskManager(RiskManager):
         """Reject duplicate pending buy orders while reserving approved symbols.
 
         Non-buy or blank-symbol orders pass through. Buy orders are rejected when a
-        prior approved order in this manager already reserved the symbol or when
-        context shows too many open buy orders for that symbol.
+        prior order in this call already uses a slot or the host context shows
+        too many fully admitted open buy orders. No private reservation survives a call.
         """
         order_list = list(orders)
         approved: list[Mapping[str, object]] = []
         rejected: list[Mapping[str, object]] = []
+        pending_counts: dict[str, int] = {}
         for order in order_list:
             symbol = str(order.get("symbol", "")).strip().upper()
             side = str(order.get("side", "")).strip().lower()
@@ -251,16 +254,12 @@ class OpenBuyOrderLimitRiskManager(RiskManager):
                 approved.append(order)
                 continue
 
-            if symbol in self._reserved_symbols:
-                rejected.append({**order, "rejection_reason": "open_buy_order_pending"})
-                continue
-
-            open_count = _count_open_buy_orders(context.open_orders, symbol)
+            open_count = _count_open_buy_orders(context.open_orders, symbol) + pending_counts.get(symbol, 0)
             if open_count >= self._limit:
                 rejected.append({**order, "rejection_reason": "open_buy_order_exists"})
                 continue
 
-            self._reserved_symbols.add(symbol)
+            pending_counts[symbol] = pending_counts.get(symbol, 0) + 1
             approved.append(order)
 
         return approved, rejected
@@ -305,11 +304,18 @@ def _count_open_buy_orders(open_orders: Sequence[Mapping[str, object]], symbol: 
     return count
 
 
-def _gross_exposure(positions: Mapping[str, Position], price_lookup: Mapping[str, float]) -> float:
-    gross = 0.0
-    for symbol, pos in positions.items():
-        price = price_lookup.get(symbol)
-        if price is None:
+def _pending_quantities(context: RiskContext) -> tuple[dict[str, float], dict[str, float]]:
+    buys, sells = {}, {}
+    for order in context.open_orders:
+        if str(order.get("status")) not in OpenBuyOrderLimitRiskManager._OPEN_STATUSES:
             continue
-        gross += abs(float(pos.qty) * float(price))
-    return gross
+        target = buys if order.get("side") == "buy" else sells
+        symbol = str(order["symbol"])
+        target[symbol] = target.get(symbol, 0) + float(order["qty"])
+    return buys, sells
+
+
+def _committed_gross(positions, buys, sells, prices):
+    return sum(max(abs(positions.get(s, 0)), abs(positions.get(s, 0) + buys.get(s, 0)),
+                   abs(positions.get(s, 0) - sells.get(s, 0))) * prices.get(s, 0)
+               for s in set(positions) | set(buys) | set(sells))

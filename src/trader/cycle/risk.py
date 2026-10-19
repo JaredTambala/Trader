@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from copy import deepcopy
 from typing import Mapping, Sequence
 
-from ..portfolio import Position
-from ..risk.history import RiskHistoryView
-from ..risk import RiskContext, RiskManager, RiskPipeline
+from ..risk import RiskContext, RiskManager
 from ..risk.evidence import (
     RiskComposition,
     RiskDecisionTrace,
@@ -41,58 +39,7 @@ class CycleRiskEvaluationResult:
 
 def _iter_risk_managers(risk_manager: RiskManager) -> Sequence[RiskManager]:
     """Expand a risk manager into ordered components for evaluation."""
-    if isinstance(risk_manager, RiskPipeline):
-        return tuple(risk_manager.managers)
-    return (risk_manager,)
-
-
-def _build_stream_risk_price_lookup(
-    latest_prices: Mapping[str, tuple[datetime, float]],
-    order: Mapping[str, object],
-) -> Mapping[str, float]:
-    """Build the risk price lookup from stream prices and order price evidence."""
-    price_lookup = {symbol: price for symbol, (_, price) in latest_prices.items()}
-    symbol = str(order.get("symbol", "")).strip().upper()
-    order_price = order.get("price")
-    if symbol and order_price is not None:
-        price_lookup[symbol] = float(order_price)
-    return price_lookup
-
-
-def _resolve_order_decision_ts(
-    order: Mapping[str, object],
-    fallback_ts: datetime,
-) -> datetime:
-    """Return the datetime risk managers should use for an order decision."""
-    created_at = order.get("created_at")
-    if isinstance(created_at, datetime):
-        return created_at
-    return fallback_ts
-
-
-def _build_cycle_risk_context(
-    *,
-    positions: Mapping[str, Position],
-    open_orders: Sequence[Mapping[str, object]],
-    latest_prices: Mapping[str, tuple[datetime, float]],
-    order: Mapping[str, object],
-    run_id: str,
-    cycle_id: str,
-    halted: bool,
-    fallback_ts: datetime,
-    history: RiskHistoryView | None = None,
-) -> RiskContext:
-    """Build a risk context from explicit cycle state without storage access."""
-    return RiskContext(
-        positions=positions,
-        open_orders=open_orders,
-        price_lookup=_build_stream_risk_price_lookup(latest_prices, order),
-        run_id=run_id,
-        cycle_id=cycle_id,
-        decision_ts=history.decision_ts if history is not None else _resolve_order_decision_ts(order, fallback_ts),
-        halted=halted,
-        history=history,
-    )
+    return risk_manager.components()
 
 
 def _evaluate_cycle_order_risk(
@@ -109,10 +56,11 @@ def _evaluate_cycle_order_risk(
     managers = _iter_risk_managers(risk_manager)
     composition = build_risk_composition(managers)
     for manager_position, manager in enumerate(managers):
-        manager_input = tuple(approved_orders)
-        approved_orders, rejected = manager.evaluate(manager_input, context.for_history(manager.history_requirements()))
+        manager_input = tuple(dict(order) for order in approved_orders)
+        approved_orders, rejected = manager.evaluate(deepcopy(manager_input), context.for_history(manager.history_requirements()))
         approved_orders = tuple(approved_orders)
         rejected = tuple(rejected)
+        validate_manager_output(manager_input, approved_orders, rejected)
         descriptor = composition.managers[manager_position]
         decision_traces.extend(
             _build_decision_traces(
@@ -224,3 +172,36 @@ __all__ = [
     "CycleRiskEvaluationResult",
     "CycleRiskRejectionLog",
 ]
+
+
+def validate_manager_output(inputs, approved, rejected) -> None:
+    """Reject missing, duplicate, expanded or identity-changing risk results.
+
+    Quantities may only decrease. Both returned partitions preserve their input
+    order. Validation precedes any proposal submission or decision publication.
+    """
+    from math import isfinite
+    keys = [_order_key(order, index) for index, order in enumerate(inputs)]
+    outputs = (*approved, *rejected)
+    if len(outputs) != len(inputs):
+        raise ValueError("Risk manager must return exactly one outcome per input")
+    seen = set()
+    for partition in (approved, rejected):
+        positions = []
+        for index, after in enumerate(partition):
+            key = _order_key(after, index)
+            if key not in keys or key in seen:
+                raise ValueError("Risk manager changed or duplicated order identity")
+            seen.add(key)
+            position = keys.index(key)
+            positions.append(position)
+            before = inputs[position]
+            for name in (set(before) | set(after)) - {"qty", "rejection_reason"}:
+                if name not in before or name not in after or before[name] != after[name]:
+                    raise ValueError("Risk manager changed protected order field: " + name)
+            qty = after.get("qty")
+            if (isinstance(qty, bool) or not isinstance(qty, (int, float)) or not isfinite(qty)
+                    or not 0 < qty <= float(before["qty"])):
+                raise ValueError("Risk manager may only reduce positive quantity")
+        if positions != sorted(positions):
+            raise ValueError("Risk manager reordered inputs")

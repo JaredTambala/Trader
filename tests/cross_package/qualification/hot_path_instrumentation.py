@@ -14,7 +14,7 @@ def measure_phases():
     roundtrips include JSON framing, worker computation and host scheduling.
     They must not be summed as exclusive phase percentages.
     """
-    import trader.cycle.stream_pipeline as stream
+    import trader.cycle.proposals as proposals
     from trader_research.experiments.implementations.isolation import adapters, process
 
     seconds, calls = Counter(), Counter()
@@ -35,7 +35,7 @@ def measure_phases():
         replacement.start()
         patches.append(replacement)
 
-    wrap(stream, "_evaluate_cycle_order_risk", "risk_evaluation_and_trace")
+    wrap(proposals, "_evaluate_cycle_order_risk", "risk_evaluation_and_trace")
     wrap(adapters, "decision_payload", "decision_payload_construction")
     wrap(adapters, "risk_payload", "risk_payload_construction")
     wrap(process.ManagedProcess, "__init__", "managed_startup")

@@ -2,6 +2,8 @@
 
 from .cli import main
 from .core import run_cycle
+from .coordinator import CycleCoordinator
+from .admission import SessionAdmissionCounter
 from .lifecycle import (
     CycleResult,
 )
@@ -37,6 +39,8 @@ from .recording import (
 )
 
 __all__ = [
+    "CycleCoordinator",
+    "SessionAdmissionCounter",
     "CycleFillEventPayload",
     "CycleBrokerResponseRecordingPlan",
     "CycleOrderIntent",

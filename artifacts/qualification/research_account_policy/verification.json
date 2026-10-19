@@ -1,0 +1,157 @@
+{
+  "baseline_revision": "5bda01a724e7eda313092c1b92c51f621999ccab",
+  "cases": {
+    "credit": {
+      "expected": {
+        "cash_balance": -58,
+        "fill_count": 2,
+        "total_fees": 2
+      },
+      "observed": {
+        "cash_balance": -58.0,
+        "fill_count": 2,
+        "total_fees": 2.0
+      },
+      "policy": {
+        "allow_unborrowed_shorts": false,
+        "capital": "credit",
+        "credit_limit": 60.0,
+        "max_gross_notional": null,
+        "short_borrow": null
+      },
+      "rejections": [],
+      "run_sha256": "bf3dba02f5cb102019c5336db592b62e39ef3a016d4735fd5bf7699484a8db0b",
+      "scope_fingerprint": "sha256:fda8e32158f47b11201ca61dff16cb259f577649545da312ef6714a61d492c03"
+    },
+    "credit_fee_gap": {
+      "expected": {
+        "cash_balance": 46,
+        "fill_count": 1,
+        "total_fees": 1
+      },
+      "observed": {
+        "cash_balance": 46.0,
+        "fill_count": 1,
+        "total_fees": 1.0
+      },
+      "policy": {
+        "allow_unborrowed_shorts": false,
+        "capital": "credit",
+        "credit_limit": 57.0,
+        "max_gross_notional": null,
+        "short_borrow": null
+      },
+      "rejections": [
+        {
+          "client_order_id": "order_ee507d501fbbb3fc54630e6704496c64c4403b64e5c5068983b401605c81c699_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "delayed_fill"
+        }
+      ],
+      "run_sha256": "8ca14359c645a6216deb9d02f4ea300f71755accd81fc25875a7ad15891aec31",
+      "scope_fingerprint": "sha256:70a2b90d9a3a6cef2107cfd55124781eba1768480d86764d5024e88bea0e128a"
+    },
+    "funded": {
+      "expected": {
+        "cash_balance": 46,
+        "fill_count": 1,
+        "total_fees": 1
+      },
+      "observed": {
+        "cash_balance": 46.0,
+        "fill_count": 1,
+        "total_fees": 1.0
+      },
+      "policy": {
+        "allow_unborrowed_shorts": false,
+        "capital": "funded",
+        "credit_limit": 0.0,
+        "max_gross_notional": null,
+        "short_borrow": null
+      },
+      "rejections": [
+        {
+          "client_order_id": "order_91704e28f31bb98355cdc20198a35452708918dc07586810ceba2130e939e531_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "proposal_admission"
+        }
+      ],
+      "run_sha256": "4cea867cf52f720c505ee77b535cc0d3f460c46a1343448eb99c69b9ae52c067",
+      "scope_fingerprint": "sha256:bd7d3fce57d4999314ec9e5e1aa539852c8692863a78dab089f8b101d00bec5a"
+    },
+    "funded_repeat": {
+      "expected": {
+        "cash_balance": 46,
+        "fill_count": 1,
+        "total_fees": 1
+      },
+      "observed": {
+        "cash_balance": 46.0,
+        "fill_count": 1,
+        "total_fees": 1.0
+      },
+      "policy": {
+        "allow_unborrowed_shorts": false,
+        "capital": "funded",
+        "credit_limit": 0.0,
+        "max_gross_notional": null,
+        "short_borrow": null
+      },
+      "rejections": [
+        {
+          "client_order_id": "order_19fd1311064e0995b19126f4ee963134bfd97916a255bad4c4a6a25d640097c1_proposal_1",
+          "reason": "insufficient_cash",
+          "stage": "proposal_admission"
+        }
+      ],
+      "run_sha256": "2316fcdb096859b22472e716e103247d1527f1cf9928c60f868da898c04a284c",
+      "scope_fingerprint": "sha256:bd7d3fce57d4999314ec9e5e1aa539852c8692863a78dab089f8b101d00bec5a"
+    }
+  },
+  "changed_python_sha256": {
+    "examples/research_account_policy/risk.py": "fec567b2091b488074f648748e23e50f4f2d11cadd7a501552d4e8d280d42dec",
+    "examples/research_account_policy/strategy.py": "e71dda2f226c64326179fe5ba1f87a6f9273d70b0048a159449c8b6c4cbf7c3a",
+    "examples/research_account_policy_journey.py": "cd63f23a7c49d61b0cd8e285b9b91b8ee8daf73d1f6597b2b7b248c9dee29c30",
+    "src/trader_mcp/tools/experiments.py": "8bdb1427fc25b37dd7def46856f8acbc241c9f75acbd72796c98c50b20f4b5c5",
+    "src/trader_research/experiments/backtests/execution.py": "362ccac5f2b5ac9bbe98343cdc46e028c8d5a73809115ae060fc516279c511a8",
+    "src/trader_research/experiments/optimization/executor.py": "6f4b8b18f597b70b24c5d8699f782a09eea32eff53386a121b95c5ed79b94485",
+    "src/trader_research/experiments/specifications/account_policy.py": "23f47b418558a0f5ace3eb24aa8a3ac71e427106e29b5c76763dcd02b14605ef",
+    "src/trader_research/experiments/specifications/backtest.py": "4c940063a0bc775b5d5f8b512e1882d3843fcf505a4d998984fe73102a4fbb55",
+    "src/trader_research/experiments/specifications/common.py": "7ea8f7dd3cb905912cdcad8b766d2e51ffdb45cc7bb47fe1b8d1012eaf2ff5ac",
+    "tests/cross_package/workflows/test_account_policy_journey_postgres.py": "f1430d43a619e039c892be28176938768de1693456cdd312d0f9d6f7ee7e52b1",
+    "tests/trader_mcp/tools/experiments/test_account_policy_adapter.py": "5836bd256bd14aead822211444200938a602cd8e6cc0dc364a3dc04ba1496be0",
+    "tests/trader_research/experiments/test_account_policy_specification.py": "bf14ca665a7130d24cab59574094418bca7fc787289318aa104cadcf87b39c5b"
+  },
+  "checks": {
+    "application_adapter_regression": {
+      "deselected": 1,
+      "passed": 61
+    },
+    "default_journey": {
+      "command": "uv run --no-sync pytest 'tests/cross_package/workflows/test_python_research_journey_postgres.py::test_python_authoring_executes_and_reopens[False-json]' -q -o addopts='' --tb=short",
+      "passed": 1,
+      "seconds": 51.8,
+      "trials": 4
+    },
+    "docs_and_boundaries": {
+      "passed": 128
+    },
+    "policy_journey": {
+      "command": "uv run --no-sync pytest tests/cross_package/workflows/test_account_policy_journey_postgres.py -q -o addopts='' --tb=short",
+      "passed": 1,
+      "seconds": 33.12,
+      "trials": 4
+    },
+    "ruff": "passed"
+  },
+  "fresh_process_reopen": "passed with policy, validation, canonical hash and durable completion checks",
+  "independent_arithmetic": "cash150; each actual delayed fill costs103+fee1; funded admits1, credit60 admits2, credit57 rejectssecond actual fill because total208 exceeds207",
+  "limitations": [
+    "Synthetic prices, not alpha research",
+    "Finite credit is capacity allowance, not interest accrual",
+    "No conditional short-financing specification support",
+    "No performance claim"
+  ],
+  "schema_disposition": "isolated schema dropped by test after successful fresh-process verification",
+  "test": "tests/cross_package/workflows/test_account_policy_journey_postgres.py"
+}

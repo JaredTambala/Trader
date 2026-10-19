@@ -109,3 +109,11 @@ def test_pause_uses_global_halt_primitive_and_records_completion() -> None:
     assert outcome.status == "completed"
     assert store.connection_value.values["halt"] == "true"
     assert store.connection_value.values["halt_reason"] == "operator pause"
+
+
+def test_service_recovery_callback_replaces_generic_broker_reconciliation() -> None:
+    """Human reconciliation refreshes the service-owned state through its explicit callback."""
+    store = _Store()
+    outcome = apply_operator_command(store, _command("reconcile"), broker=_Broker(), reconcile_callback=lambda: 2)
+    assert outcome.status == "completed"
+    assert "2 updates" in outcome.outcome_message

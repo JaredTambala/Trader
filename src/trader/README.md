@@ -127,3 +127,19 @@ cycle-entry flushes and stale evidence reads. Final accounting and successful re
 Run-bound completion receipts now gate core metrics, research artifacts and account-report publication;
 [progress and readback](docs/backtesting.md#deferred-evidence-and-successful-results) distinguish computation from saving.
 Paper submission and release-scale qualification remain separate work.
+
+
+`trader.portfolio.reservations` provides [pure account commitment transitions](docs/strategy_and_risk.md#pure-account-reservation-transitions)
+for funded/credit cash, fees, quantities, exposure and conditional short collateral. The replay coordinator now [gathers complete proposals](docs/strategy_and_risk.md#gathered-strategy-admission-in-actual-replay), validates individual managers and applies these commitments across the run. Paper reservation/reconciliation qualification remains separate. See the [executable usage example](docs/usage.md#reserve-account-capacity-without-filling-orders).
+
+
+External Alpaca services now use [bounded account recovery](docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
+before strategy execution. Configure actual account identity and complete history coverage, then inspect readiness,
+retained risk counts and outstanding reservations. See [settings](docs/configuration.md#paper-account-recovery) and
+[the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Full paper reservation lifecycle
+integration remains separate from this recovered baseline.
+
+
+Backtests and services reuse a [run-owned cycle coordinator](docs/execution.md#coordinator-ownership-and-complete-compute)
+to gather custom async strategy output before ordered risk and broker/account transitions. Advanced standalone cycle
+callers can explicitly own the same [resource scope](docs/usage.md#explicit-cycle-resource-ownership).

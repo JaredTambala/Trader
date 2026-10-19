@@ -7,7 +7,6 @@ Guarantees: Current control gates broker calls independently of risk-manager beh
 Non-goals: External venue atomicity, background refresh and distributed halt latency.
 """
 
-import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -94,16 +93,18 @@ def test_halt_between_submissions_stops_remaining_validated_order(tmp_path):
         store.close()
 
 
-def test_executor_delay_cannot_bypass_the_last_control_check(tmp_path, monkeypatch):
-    """Recheck after executor scheduling, immediately before calling the broker."""
+def test_intent_persistence_delay_cannot_bypass_the_last_control_check(tmp_path, monkeypatch):
+    """Recheck authority after recording intent, immediately before calling the broker."""
+    from trader.cycle import stream_pipeline
     state = ControlState(clock=lambda: 0.0)
     state.observe(False, observed_at=0)
-    original = asyncio.to_thread
-    async def delayed(function, *args, **kwargs):
-        if function.__name__ == 'submit':
+    original = stream_pipeline._record_order_events
+    def delayed(store, orders, *, status):
+        result = original(store, orders, status=status)
+        if status == "submitted":
             state.observe(True, observed_at=0)
-        return await original(function, *args, **kwargs)
-    monkeypatch.setattr(asyncio, 'to_thread', delayed)
+        return result
+    monkeypatch.setattr(stream_pipeline, "_record_order_events", delayed)
     store = DuckDBEventStore(str(tmp_path / 'delay.duckdb'))
     broker = RecordingBroker()
     try:

@@ -397,3 +397,45 @@ After `run()` returns, inspect `result.completion`. With PostgreSQL, reopen the 
 The public tutorial path and delayed/failing commit behavior are verified in
 `tests/trader/backtest/test_completion_postgres.py`. Continue to the
 [managed Python journey](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) for canonical research publication.
+
+## Run a cash-constrained strategy decision
+
+Start with [the funded admission example](../../../examples/funded_admission.py). The `OneUnitIdea` strategy asks
+for one unit per completed bar. `run_funded_example(event_store, snapshot)` supplies starting cash 200, explicitly
+selects `ReservationPolicy(capital="funded")`, and selects two-minute delayed recorded-open execution. The supplied snapshot
+and event store remain caller-owned. Verification: `tests/trader/backtest/test_funded_replay_admission.py` exercises this
+exact entry point over retained opens 100, 110, 120, 130 and 140.
+
+At the first decision, the completed close is 105: one share reserves 105 while actual cash remains 200. The order
+waits through another decision: a second requested unit at 115 cannot fit beside the existing 105 commitment.
+The first order eventually fills at 130, leaving actual cash 70. Later proposed buys also fail funded admission.
+The gap test changes that scheduled open to 300: the host refuses the fill before cash or positions change and
+releases the rejected order's commitment. A price bound is an admission assumption, not a promise that market prices
+cannot change.
+
+Inspect validated/rejected `order_events.decision_evidence.admission`. A shared `proposal_id`, zero-based
+`proposal_ordinal` and `proposal_order_count` link each outcome to its complete strategy decision without repeating
+the whole order list on every row. The same evidence includes account/control versions and each final quantity,
+price and fee reservation. `risk_decisions` still attributes every actual manager, including custom research wrappers.
+The example proves cash discipline and inspectable execution for the E1 research journey; it does not demonstrate
+an edge, select a strategy or establish real broker borrowing availability.
+
+## Prepare a scoped paper restart after research
+
+After inspecting an E1–E8 research result, paper startup must establish which real paper account and outstanding
+orders it will inherit. Configure the expected remote account ID and the inception of complete retained local history
+using [paper recovery settings](configuration.md#paper-account-recovery). Keep this distinct from a Console account
+label or an experiment run ID. Retain fresh completed bars for every held or pending symbol.
+
+The executable settings example in Configuration is checked by the package documentation suite. With those settings
+passed to `TraderService` (through the configuration snapshot or typed injection), startup reads the broker, validates
+scope, restores bounded manager history and reserves outstanding quantities before dispatch. Inspect
+`runtime.recovery.ready`: it reports active and terminal counts, baseline version and raw evidence rows inspected.
+A `runtime.recovery.blocked` event prevents startup or further strategy dispatch; use its reason to correct the account,
+coverage, missing mark, budget overflow or unresolved order evidence. Never clear uncertainty by assuming a missing
+lookup means cancellation.
+
+A restart must retain the same partial-fill quantity and actual broker cash, with only the remaining order quantity
+reserved. The real PostgreSQL fixture journey in `tests/trader/runtime/test_paper_account_recovery_postgres.py` verifies
+that behavior without broker credentials. It also proves failures cannot publish a partial recovered account. Full
+paper submission/reservation lifecycle qualification remains separate; successful startup does not establish it.

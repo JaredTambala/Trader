@@ -183,17 +183,59 @@ budgets below. Run the full paired campaign when qualifying a substantive runtim
 expected cost first. The retained order workload alone takes about 17 minutes per sample on the measured host, so ten
 measured samples cost roughly 2.8 hours before warmup and other workloads.
 
-The proposed account-admission decision is checked with:
+The accepted account-admission decision and historical characterization are checked with:
 
 <!-- verified: integration:repository tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -->
 ```bash
 uv run pytest tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py -q --tb=short
 ```
 
-These 34 checks characterize current code, verify the test-only funded-account decision table and preserve existing
-complete-basket behavior. They do not implement or qualify the proposed production policy. No PostgreSQL campaign,
-worker qualification or performance claim is appropriate for this documentation/test-only change. Notion records the
-decision's acceptance state and exact delivery checks; the technical proposal is in [strategy and risk](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+These checks retain the decision table and known complete-basket economics. Historical assertions are replaced with
+accepted outcomes at implementation cutover: downstream rejection releases tentative slots, quantities cannot increase,
+and incomplete required proposals never submit a prefix. Production gather/admission qualification is documented below;
+these policy examples alone do not establish PostgreSQL durability, managed-worker transport or performance gains.
+Notion records delivery state; the canonical contract is in [strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
+
+### Gathered admission qualification
+
+The retained evidence under `artifacts/qualification/gathered_admission/` compares the actual production baseline
+`85db5db` with gathered admission. `baseline.json` and `candidate.json` include imported source roots, complete Python
+source SHA-256 manifests and the identical harness hash. `comparison.json` records exact equality for `per_symbol` and
+`universe_snapshot`, each with immediate and delayed execution. The comparator retains cash/positions, realized P&L,
+fees, slippage, equity curves, trades, strategy performance and semantic order/fill/individual-manager rows. It excludes
+wall-clock timing and the deliberately added policy/admission metadata. This is bounded economic equivalence, not a
+performance result. Known-answer financed, short, complete-basket and account-oracle tests remain required separately.
+
+Funded competition, complete-basket rejection before submission, release after downstream rejection, session order
+counts and invalid/stale callback rejection are intentional accepted outcome changes; they are not claimed as old
+behavior parity. The public funded example holds a commitment across an intervening decision and verifies actual open
+price gaps before changing the account. Real PostgreSQL tests reopen manager/proposal evidence and trace zero replay
+order-history reads. A real Linux/Bubblewrap worker imports the current worktree runtime and receives the immutable
+typed account and admitted-count contract. This qualification originally exposed funded selection through the Python runner. Subsequent retained specification
+selection is qualified by the [research account-policy journey](../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy);
+omitted new requests preserve the labelled unconstrained convention.
+
+These commands were run from the admission worktree; the baseline checkout's production source was independently
+hashed against `85db5db`. Use the corresponding checkout locations when reproducing the paired comparison.
+
+<!-- verified: integration:repository tests/trader/backtest/test_funded_replay_admission.py -->
+```bash
+PYTHONPATH=/home/jared/.codex/worktrees/python-transport-profile/Trader/src:/home/jared/.codex/worktrees/python-transport-profile/Trader .venv/bin/python tests/trader/backtest/admission_parity.py artifacts/qualification/gathered_admission/baseline.json
+PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/trader/backtest/admission_parity.py artifacts/qualification/gathered_admission/candidate.json
+PYTHONPATH=$PWD/src:$PWD .venv/bin/python tests/trader/backtest/admission_parity.py --compare artifacts/qualification/gathered_admission/baseline.json artifacts/qualification/gathered_admission/candidate.json artifacts/qualification/gathered_admission/comparison.json
+uv run --no-sync pytest tests/trader/cycle tests/trader_standard/risk tests/trader/backtest tests/trader/portfolio tests/trader_research/experiments/test_risk_admission_attribution.py -m 'not postgres' -q -o addopts='' --tb=short
+uv run --no-sync pytest tests/trader_research/experiments/test_managed_risk_history_linux.py -q -o addopts='' --tb=short
+```
+
+<!-- verified: integration:postgres tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_risk_history_postgres.py -->
+```bash
+uv run --no-sync pytest tests/trader/backtest/test_admission_postgres.py tests/trader/backtest/test_risk_history_postgres.py -k 'not history_size_independence' -q -o addopts='' --tb=short
+```
+
+Recorded results (2026-10-19): 472 core/cycle/backtest/portfolio/research-attribution tests passed (51 PostgreSQL cases deselected); 4 managed history/account tests passed; 5 real PostgreSQL cases passed (one large measurement deselected); 7 research completion/diagnostic tests passed; and all 45 required documentation checks passed. Touched Python passed Ruff and the final diff passed whitespace checks. The isolated environment was prepared with `uv sync --frozen --group docs --extra full`.
+
+The large historical-size benchmark is intentionally excluded: this tranche changes admission correctness and does not
+claim new throughput gains. Existing useful structured logs and their diagnostics checks remain in the regression suite.
 
 ### Controlled campaign
 
@@ -674,3 +716,223 @@ publication time.
 ```bash
 uv run pytest tests/cross_package/workflows/test_python_research_journey_postgres.py -q
 ```
+
+
+## Reservation transition verification
+
+The pure account commitment API is verified by production known-answer and sequence tests. These cover the accepted
+funded decision table, interleaved partial fills, fee budgets/overruns, confirmed cancellations versus uncertainty,
+late reconciled fills, stale account versions, bounded terminal retention, original basket membership, explicit credit,
+borrow/collateral/mark coverage and conservative independent-fill exposure. Existing portfolio, complete-basket and
+short-execution checks guard the reusable arithmetic boundary. No runtime coordinator or broker adapter changes here;
+there is no new speedup or full backtest-equivalence claim. Accepted changed admission examples remain separate.
+
+<!-- verified: manual development qualification; pure deterministic tests, no external services -->
+```text
+uv run pytest tests/trader/portfolio tests/trader/cycle/test_risk_admission_baseline.py tests/trader/cycle/test_risk_admission_proposal.py tests/trader/cycle/test_risk.py tests/trader/backtest/test_complete_baskets.py tests/trader/backtest/test_short_account_execution.py -m 'not postgres' -q --tb=short --junitxml=/tmp/trd540-domain.xml
+uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py tests/cross_package/boundaries/test_distribution_dependency_direction.py tests/cross_package/boundaries/test_core_extension_surface.py tests/cross_package/boundaries/test_repository_test_architecture.py -q --tb=short --junitxml=/tmp/trd540-docs.xml
+uv run ruff check src/trader/portfolio/reservations tests/trader/portfolio/test_reservations.py tests/trader/portfolio/test_reservation_capacity.py
+git diff --check
+```
+
+PostgreSQL/managed-worker/performance/paper campaigns are intentionally deferred to coordinator integration and release
+qualification: this tranche changes a standalone pure state machine, without persistence, broker calls, cycle wiring or
+managed transport. The executable public usage example runs in the package documentation check. The normal strategy
+research tutorial is unchanged because no researcher execution workflow changed. No notebook or packaging change needs
+additional qualification.
+
+### Managed Python transport profile
+
+The qualification-only `tests/trader_research/experiments/transport_profile/campaign.py` compares full bounded-window
+JSON transport with a causal delta prototype using actual admitted Linux Bubblewrap workers. Production transport is
+unchanged. The runtime is staged once, including two inspectable test worker modules, and its full source/environment
+identity is pinned before admission. Both variants use identical strategy/risk code and the same pinned runtime.
+Read [the proposed boundary](../../trader_research/docs/architecture.md#measuring-custom-python-transport-before-changing-it)
+before interpreting the numbers as an implementation recommendation.
+
+The frozen scope is 1,000 decisions per run: one symbol with 32-bar windows for an E1 mean-reversion engineering case,
+and eight symbols with 256-bar windows for a universe case. Both use real maintained account/execution behavior,
+one-minute delayed fills, fees/slippage, declared 64-terminal-order risk history, synchronous PostgreSQL evidence and canonical
+research publication. The window sizes are not total replay lengths. Five alternating pairs follow one excluded
+warmup pair per workload. Run the campaign without other tests or benchmarks on the host. A replay is complete only
+after writer close and fresh-process evidence readback; cold worker startups and admission are retained separately.
+Every sample includes source admission, matching the frozen author/admit/run journey. It does not model an
+optimisation campaign reusing an already-admitted implementation. Startup can dominate a short-window trial;
+workload-specific no-go results must not be generalized to longer trials or reused admission.
+
+The unchanged exact economic oracle compares result economics, ordered hashes of fifteen evidence tables, admitted
+researcher intent and source/environment identities. It normalizes only its already-declared wall clocks and random
+surrogate IDs. The profile keeps bytes, host payload-copy/JSON/pipe time, worker decode/context/user CPU and wall time,
+RSS, bounded history size, and context materialization. Detailed nested timers overlap. The transport estimate is
+host payload copying plus request wall time minus worker callback time; pipe/scheduling/supervision residual is not
+claimed as pure kernel wait. JSON byte counting and timing add measurement overhead to both variants. The candidate
+still rebuilds the closed worker context; it changes transport, not researcher computation or mathematical order.
+RSS values are process high-water marks, not an aggregate concurrent process-tree memory measurement. The staged
+runtime reproduces the baseline before coordinator/reservation integration; it does not qualify later merged code,
+buffered persistence, a larger managed release campaign, or every possible researcher computation.
+
+The predeclared go gate requires at least 15% transport share and at least 10% predicted complete-run improvement.
+This harness additionally requires at least 10% observed paired improvement and paired-ratio spread at most 0.15;
+fewer than five pairs are inconclusive. No new production protocol or release-scale speedup follows from a spike.
+
+Reproduction uses a frozen checkout, Linux/Bubblewrap, a qualified numerical environment (including SciPy), and the
+explicit guarded disposable `PG_TEST_*` database profile. Run
+`.venv/bin/python -m tests.trader_research.experiments.transport_profile.campaign campaign --count 1000 --pairs 5 --output artifacts/qualification/python_transport/retained`
+from repository root, choosing a fresh output directory. Existing evidence is never overwritten. Source hashes,
+qualification overlays, environment, raw per-run counters, warmups, exact comparisons and the decision are retained.
+The accompanying `check` operation performs real admitted-worker revision/reset/failure probes without PostgreSQL.
+
+Verification includes
+`.venv/bin/python -m pytest tests/trader_research/experiments/test_transport_profile.py -q --tb=short` for causal
+revision/eviction, scope/reset, stale/missing versions, future perturbations and fresh account/label values. Actual
+worker probes confirm revised outputs, fresh reset and terminal rejection of missing/skipped/future/restart deltas.
+Existing Linux authority, source/environment and risk-history tests are run separately, together with the mandatory
+documentation checks and Ruff. Public examples/tutorials need no API change: this delivers profiling evidence only.
+
+
+The retained 2026-10-18 campaign ran alone on an AMD Ryzen 9 5900X (24 logical CPUs), WSL2/Linux, Python 3.12.9,
+PostgreSQL 16.11 with synchronous commit and fsync enabled, and native numerical thread counts fixed to one.
+Production source was `85db5dbfe065cdb9bde7bf28edfee960c1170a4f`; the admitted staged runtime digest was
+`fa06b03c43b80878bc47daad47f4c0b5e4be37141ba8a6910cf93b1b20166db3`. The source/overlay/harness/lock hashes,
+24 raw reports (including four warmups), fault probes and decision are committed under
+`artifacts/qualification/python_transport/retained/`. `verification.json` records exact checks and local runtime-log
+hashes. All twenty measured replays completed 1,000 decisions with zero failed cycles and fresh-process readback;
+each full/delta pair matched economics, admitted intent and all fifteen ordered evidence-table hashes exactly.
+
+| Workload | Full median | Delta median | Transport share | Predicted improvement | Median paired improvement | Decision |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| E1 engineering: 1 symbol, 32 bars | 23.77 s | 21.44 s | 12.59% | 8.40% | 8.68% | Defer for this scope |
+| Universe engineering: 8 symbols, 256 bars | 209.17 s | 70.34 s | 81.34% | 65.49% | 66.29% | Proceed to bounded-delta implementation |
+
+Median paired improvement is the median of five paired ratios, not a ratio of the two median durations. Paired
+ratio spreads were 7.56 and 4.05 percentage points respectively. Every run included six cold worker starts: four
+for admission and two for execution. Their median summed time was 12.52 s for full E1 and 13.89 s for full universe.
+This explains the short E1 result; longer E1 runs and already-admitted reuse remain unqualified.
+
+For the universe case, median strategy payload-copy time fell from 112.84 s to 5.41 s, host JSON encoding from
+23.35 s to 0.43 s, and request traffic from 612.39 MB to 61.23 MB (decimal MB, including reset). Worker context
+construction remained 23.69 s versus 24.77 s. User strategy computation was only 0.37 s versus 0.21 s; these are
+small wall-time counters, not evidence of changed mathematics. The original economic oracle proves equivalent
+outputs. Peak strategy requests were 612,870 bytes full and 669,643 bytes delta: reset metadata can make the first
+delta request larger even while cumulative traffic falls. E1 request traffic fell from 9.84 MB to 1.55 MB.
+
+The full bounded risk-history path is unchanged: 64 terminal rows plus active orders, reaching 65 rows for E1 and
+72 for the universe. Universe risk requests totalled 19.27 MB with a maximum 39,653-byte request in either variant;
+median risk payload-copy time was about 0.77 s. This evidence supports optimizing repeated bar detachment and JSON
+transport, not risk-history deltas or strategy threading. Host CPU fell from 153.25 s to 21.03 s in the universe
+profile; host maximum RSS medians were 144,012 and 142,792 KiB. Worker CPU/RSS and all nested phase counters remain
+in each raw report; these process high-water figures do not establish a memory-performance improvement.
+
+The decision enables a subsequent production transport change for the measured universe scope, subject to source
+admission, authority, reset/revision/cutoff checks, unchanged economics and new measurements on integrated code.
+No production speedup ships in this profiling tranche. It does not qualify buffered persistence, later coordinator
+changes, the larger release campaign, E1–E8 scientific acceptance, or all researcher workloads. The mandatory docs
+and test-architecture checks passed (55), the pure protocol/gate suite passed (15), existing real Linux isolation and
+bounded-history tests passed (11), and six actual staged-worker fault/reset probes passed. Ruff and whitespace checks
+also passed. Full non-Postgres, notebook, packaging and release-scale suites were intentionally not repeated: no
+production Python, package surface, notebook or release qualification changed.
+
+## Scoped paper account recovery development qualification
+
+The retained [verification manifest](../../../artifacts/qualification/paper_account_recovery/verification.json)
+records the exact environment setup, commands, results and Python source fingerprint for the 2026-10-19 development
+qualification. It integrates gathered admission with scoped service recovery. A dedicated guarded PostgreSQL database
+supplied durable facts; broker fixtures supplied read-only observations and local acknowledgments. No provider credentials
+or external order calls were used.
+
+The focused 66 cases prove account/coverage isolation, bounded raw reads and retained history, partial-fill and
+fresh-session idempotence, original source provenance, fresh completed marks, uncertainty refusal, SQL deadlines and
+atomic publication. The actual-service test executes two real cycles: managers see scoped recovered history, admission
+counts zero then one and the `scoped_history` authority label. A real psycopg cursor tracer observes order inserts but
+rejects any cycle `SELECT`/`WITH` against `order_events`. This proves removal of per-risk history queries without claiming
+a measured throughput improvement.
+
+<!-- verified: integration:postgres tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/broker/test_alpaca_recovery_boundary.py -->
+```bash
+uv run --no-sync pytest tests/trader/runtime/test_paper_account_recovery_postgres.py tests/trader/runtime/test_paper_recovered_cycle_postgres.py tests/trader/runtime/test_paper_recovery_settings.py tests/trader/broker/test_alpaca_recovery_boundary.py -q --tb=short
+```
+
+Use the repository's guarded PostgreSQL verification environment. The recorded isolated environment was created with
+the agents, console, knowledge and optimization extras plus the docs group; SciPy 1.18.0 from the lockfile was installed
+explicitly for the qualified numerical environment. Documentation subprocess checks require that environment's `bin`
+directory on `PATH`.
+
+The broader runtime/broker/PostgreSQL schema run passed 234 tests and found one stale boundary assertion naming the
+removed cycle order-state module. Removing that obsolete list entry made all 12 tests in its owning boundary module
+pass. The combined package-documentation and distribution/core/test-architecture group passed 59 cases, including
+the new settings doctest and real managed Python admission examples. Initial documentation failures were missing SciPy
+and an incomplete shell `PATH`; the completed environment passed the whole group. Scoped Ruff and `git diff --check`
+also passed. No notebooks or distribution metadata changed.
+
+This qualification establishes a committed startup/reconciliation baseline and scoped risk handoff. Sustained external
+paper reservation/submission ownership, changed broker-refresh cadence and full paper release qualification remain
+separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
+public research journey and transport measurements retain their own qualification evidence and scientific limitations.
+
+
+### Cycle coordinator qualification
+
+`tests/trader/cycle/coordination_campaign.py` runs the frozen protocol retained in
+`artifacts/qualification/cycle_coordinator/protocol.json`. It compares archived production source `5bda01a` with the
+candidate using one excluded warmup and five alternating pairs. The 5,000-cycle no-order/no-op-store control isolates
+the same market-event pipeline span plus run lifetime, preparation and cleanup; whole-cycle/full-run time is reported
+separately. Its repeated fixed input is an overhead control, not durable throughput. The coordination gate is at
+least 50% reduction, with no more than 5% median complete-run regression in real PostgreSQL cohorts: 2,000 order-heavy,
+1,000 maintained-signal, 1,000 universe and 512 admitted managed-Python decisions. Pair spread above 0.15 is inconclusive.
+
+Use a frozen source tree and exclusive host, the guarded disposable `PG_TEST_*` profile, and fixed native thread
+counts. Full timings include source admission/worker startup when relevant, execution, final writer close/publication
+and fresh-process readback. Existing exact economics, fifteen ordered evidence-table hashes and admitted researcher
+intent are compared; only documented volatile IDs/wall time and source-derived admission identity are normalized.
+Raw reports retain the actual before/after source/harness/lock hashes, environment and p50/p95 cycle timings.
+This is bounded development qualification; the larger 100,000-decision/10,000-managed release campaign remains separate.
+
+The direct `test_coordinator.py` and `test_coordinator_completion.py` checks cover custom async streams, gathered
+ordering, owner-thread broker calls, current correlation contexts, immutable composition, invalid resource reuse,
+child-task/generator cleanup and failed close before terminal publication. Existing core/cycle/runtime tests cover
+scopes, delayed fills, risk rejection/resizing, baskets, no orders, missing/future data and snapshot/evidence cadence.
+Actual PostgreSQL and Linux managed-worker checks exercise the retained durable and isolated boundaries. No managed
+transport optimization or paper broker refresh policy changes here.
+
+The 2026-10-19 retained campaign compared clean `5bda01a` against the coordinator source hashes in
+`artifacts/qualification/cycle_coordinator/retained-final/manifest.json`. Five paired medians passed:
+
+| Cohort | Decisions | Baseline full run | Coordinator full run | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Minimal non-durable control | 5,000 | 3.073 s | 1.877 s | 38.92% faster |
+| Order-bearing PostgreSQL | 2,000 | 11.944 s | 11.096 s | 7.10% faster |
+| Maintained signals | 1,000 | 14.253 s | 13.576 s | 4.75% faster |
+| Complete universe | 1,000 | 7.465 s | 7.049 s | 5.58% faster |
+| Admitted Python | 512 | 17.718 s | 17.724 s | 0.036% slower |
+
+The separately measured minimal coordination span, including resource construction/preparation/close, fell **52.17%**,
+passing its 50% gate. Every real cohort stayed within its 5% regression bound. Median cycle p50/p95 changed from
+0.601/0.696 ms to 0.365/0.441 ms in the control, 3.827/15.650 to 3.502/14.445 ms for orders,
+11.925/22.624 to 11.297/21.131 ms for signals, 3.791/23.374 to 3.523/22.137 ms for universe and
+4.135/4.796 to 3.954/4.621 ms for managed Python. These are medians of each retained sample's percentiles.
+Managed timing includes six cold starts for admission and execution; their inclusive startup span was 12.151 versus
+12.191 seconds. Startup and roundtrip counters overlap and must not be added. This short author/admit/run/reopen
+cohort establishes no material end-to-end speedup; it does not qualify amortization across longer trials.
+
+The measured environment was Ryzen 9 5900X, Python 3.12.9, WSL2 Linux and PostgreSQL 16.11 with `fsync` and
+`synchronous_commit` enabled and numerical thread counts fixed at one. All raw samples, CPU/RSS, SQL counts,
+source/lock/harness hashes and pair spreads remain in `retained-final/`. Runtime JSONL files remain at the paths
+and SHA-256 digests listed in `verification.json`; the compact measurement JSON is committed.
+
+Orders, signals and universe have exact economic and ordered fifteen-table parity. The original generic comparison
+stopped on two managed risk tables: re-admitting the same code under a changed platform correctly produces a different
+implementation ID, composition fingerprint and composition record ID. The frozen protocol permitted this verified
+source-derived difference. The separate readback-only `coordination_identity_audit.py` reopens every original paired
+schema under its original source tree, revalidates admissions, reproduces all original raw hashes and retains the raw
+risk rows. It verifies derived IDs before substituting only the admitted manager identity and composition derivatives.
+All five pairs then match exactly, including every quantity, order body, risk outcome, manager parameter and evidence
+sequence. `managed-identity-audit-summary.json` supplements the unchanged original reports; it does not rewrite timings
+or silently exclude risk evidence. Eight focused audit tests reject tampered identities and retain economic/configuration
+differences. The initial mismatch and the earlier relative-output launcher failure are retained as diagnostics.
+
+`verification.json` retains exact commands and test cases: the 455-test core checkpoint, 24 final coordinator/cleanup
+checks, PostgreSQL and actual Linux managed journeys, 18 final paper/E1–E8 cases, docs/boundary checks, Ruff and mypy.
+An initial recovered-paper fixture failure used bars older than its one-day freshness window; freezing the fixture's
+clocks fixed that test without relaxing production policy. No notebook, distribution or normal research tutorial flow
+changed. This evidence compares the named baseline with the coordinator alone; combined research-policy integration
+and release-scale performance require their own checks.

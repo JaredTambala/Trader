@@ -67,11 +67,11 @@ Live broker flow:
 
 Startup recovery:
 
-- `resume` repairs stale local-open orders, adopts in-scope broker-open orders, and allows startup when acceptable.
+- External `resume` establishes a bounded, account-scoped actual balance/history/reservation baseline; unresolved local orders block rather than becoming guessed cancellations.
 - `fail_closed` aborts startup if unresolved broker-open orders remain in scope.
 - `run_order_recovery.py clean-start` closes local open order records only and does not cancel broker orders.
 - `run_operator.py CONFIG reconcile` runs resume-style reconciliation from the unified operator CLI.
-- `TraderService` can poll broker order state periodically via `trader_service.order_reconciliation_interval_seconds`.
+- `TraderService` repeats scoped bounded recovery at configured `trader_service.order_reconciliation_interval_seconds` boundaries and for human-requested reconciliation; failure stops dispatch.
 
 Broker-backed live portfolio truth:
 
@@ -347,3 +347,51 @@ Managed risk responses restore this typed clock before either immediate or pendi
 The broker's ordinary small lifecycle offset remains on immediate fills; pending fills use their exact selected
 historical open. This prevents JSON transport from changing a backtest's date. Missing clocks retain ordinary
 broker wall-clock behavior outside a replay context.
+
+
+## Reservation account arithmetic
+
+The pure [reservation book](strategy_and_risk.md#pure-account-reservation-transitions) separates actual holdings from
+commitments. The replay execution loop owns it through `AccountAdmissionState`, alongside the actual execution portfolio. A 700 buy against 1000 cash leaves
+cash/holdings unchanged and reserves 700. A confirmed 200 fill leaves cash 800, holdings 200 and reserve 500: available
+cash is still 300. A cancellation request changes none of these amounts; confirmed cancellation releases the 500.
+Fees are additional, and all remaining fee budget stays reserved until charged or terminal acknowledgement.
+
+With `ShortBorrowPolicy(collateral_ratio=1.5, ...)`, a pending sale of 500 shares at a bound of 1 against empty holdings
+reserves 750 collateral from 1000 cash, leaving 250 available. After a confirmed 200 sale, actual cash is 1200, actual
+short liability 200 and remaining short commitment 300; total collateral is still 750 and free cash is 450. After full
+fill, cash is 1500, collateral 750 and free cash 750. This intentionally conservative independent-order admission does
+not anticipate sale proceeds. It is distinct from the existing complete-basket actual-final-account check, which can
+assess simultaneous legs under its explicit research execution policy.
+
+A pending cover reserves its buy cost without releasing current short collateral; a confirmed cover reduces the
+liability. Existing short availability, source coverage, price age and collateral conventions are reused, with no
+implicit broker margin model. Explicit finite credit supports long-only negative-cash commitments; interest and stock
+loan accrual remain separate services. Reconciliation here means applying cumulative known order facts, not overwriting
+balances from a lagging broker snapshot. Broker adoption and snapshot/delta reconciliation require their separate
+service integration.
+
+
+## Scoped paper recovery and cumulative fills
+
+The [runtime recovery boundary](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
+verifies an explicit actual broker account ID, universe and declared local-history coverage before a strategy runs.
+Alpaca open orders are requested explicitly with one overflow row; a saturated page cannot claim complete coverage.
+Provider `pending_cancel` and `done_for_day` normalize to uncertain `error`, with raw status retained, rather than
+false terminal acknowledgments. Reconciliation must resolve them before startup becomes ready.
+SDK UUID identities normalize to persisted text, and asset-class/status/side enums normalize by value. Invalid or
+missing position quantities and entry prices raise explicitly instead of becoming an invented zero holding.
+
+A partially filled buy for five shares with two already held installs the two-share cumulative fill over the actual
+broker portfolio and reserves only three unfilled shares plus remaining fees. It does not buy the first two shares
+again. Fresh-service restarts use the same client IDs and cumulative evidence; changed local lifecycle facts, newly
+observed fill deltas and the full actual portfolio are committed together. Existing fills and actual balances are not
+recharged or credited twice. Broker snapshot changes during recovery, missing marks and unknown order outcomes stop
+startup explicitly.
+
+`TraderService.recovered_account` exposes the recovered history and immutable reservation baseline. Its history feeds subsequent risk decisions without global order-history reads. The recovered actual portfolio is
+supplied to cycles; the configured Alpaca source still overrides it with the existing cycle/post-fill broker refresh,
+while DB-source mode uses the supplied in-memory portfolio. Refresh-policy changes remain separate work. The reservation book remains a startup/reconciliation baseline until the
+separate paper lifecycle integration owns updates on every admission, submission and broker observation. This does not
+promise atomic external basket execution or qualify sustained paper trading. The in-memory broker adapter used by
+research is unaffected by these remote-account configuration requirements.

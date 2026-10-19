@@ -1,0 +1,17 @@
+{
+  "baseline": "artifacts/qualification/gathered_admission/baseline.json",
+  "baseline_production_matches_85db5db": true,
+  "baseline_python_files_verified": 583,
+  "candidate": "artifacts/qualification/gathered_admission/candidate.json",
+  "cases": {
+    "per_symbol-delayed": true,
+    "per_symbol-immediate": true,
+    "universe_snapshot-delayed": true,
+    "universe_snapshot-immediate": true
+  },
+  "exact_economic_and_semantic_parity": true,
+  "excluded": [
+    "wall-clock duration",
+    "new admission and policy provenance"
+  ]
+}

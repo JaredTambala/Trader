@@ -963,6 +963,7 @@ def register_research_tools(
         data_quality_report: dict[str, Any],
         risk_stack_specification_validation_ref: str | None = None,
         assumptions: dict[str, Any] | None = None,
+        reservation_policy: dict[str, Any] | None = None,
         initial_cash: float = 100_000.0,
         initial_positions: list[dict[str, Any]] | None = None,
         benchmark: dict[str, Any] | None = None,
@@ -984,6 +985,7 @@ def register_research_tools(
             data_quality_report: Matching complete quality report.
             risk_stack_specification_validation_ref: Optional passed risk ref.
             assumptions: Explicit market and execution assumptions.
+            reservation_policy: Core funded, finite-credit or unconstrained admission assumptions.
             initial_cash: Starting cash balance.
             initial_positions: Optional starting portfolio positions.
             benchmark: Optional benchmark declaration.
@@ -1007,6 +1009,7 @@ def register_research_tools(
                 data_quality_report=data_quality_report,
                 risk_stack_specification_validation_ref=risk_stack_specification_validation_ref,
                 assumptions=assumptions,
+                reservation_policy=reservation_policy,
                 initial_cash=initial_cash,
                 initial_positions=initial_positions,
                 benchmark=benchmark,
