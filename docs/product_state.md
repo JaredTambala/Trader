@@ -1412,123 +1412,63 @@ Research development can resume; scientific acceptance remains separate.
 This block makes E1–E8 execution inspectable and teachable. It does not qualify an E1 estimator, historical cohort,
 out-of-sample robustness, profitability or scientific programme acceptance, nor add a UI log viewer.
 
-The next hot-path storage change has a [durability proposal](../src/trader/docs/event_store.md#proposed-asynchronous-durability-contract)
-with executable decision examples, accepted by the PO. The intended integration permits compute after bounded group admission,
-but successful results require confirmed final persistence. The ordered writer now supplies immutable atomic groups, PostgreSQL identity/digest receipts and in-flight barriers.
-Bounded writer capacity, independent stall detection, cancellation/deadlines and safe worker-owned shutdown are now
-verified, including real disconnect/rollback and process interruption. Five paired storage measurements include
-backpressure and final drain; [the ledger](../src/trader/docs/testing.md#bounded-writer-lifecycle-verification) distinguishes
-that evidence from full replay performance. Fresh replay integration is now implemented as described below. Run-bound receipts now gate research/Console publication; paper
-integration remains pending; no strategy resume or new paper-order guarantee is claimed.
+## Performance runtime implementation
 
+The [code-level walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md) explains the integrated
+runtime in execution order, with source ownership, thread/process, blocking, state and failure boundaries. It covers
+single signal evaluation, bounded history/control, complete gathering and reservations, reusable coordination,
+ordered persistence, completion and scoped paper recovery. This section describes current integrated behavior;
+component timing history remains in [testing](../src/trader/docs/testing.md).
 
-The ordered PostgreSQL sink now pipelines mixed evidence statements inside each real transaction, preserving
-statement order, exact-retry identities and outer COMMIT receipts. Optional gathering defaults to zero delay and
-is bypassed by capacity pressure, explicit receipts and shutdown. The
-[storage batching qualification](../src/trader/docs/testing.md#postgresql-batching-qualification) records its bounded
-performance and fault evidence. Fresh replay now admits complete response/account, recorded-open, basket, action and financing transitions to that
-writer. Later decisions use bounded working state instead of flushing or reading lagging evidence. Final core accounting
-and successful return still wait for persistence. The [replay qualification](../src/trader/docs/testing.md#asynchronous-replay-development-qualification)
-distinguishes bounded development performance from the pending release-scale campaign. The real managed Python authoring journey now also verifies buffered receipts,
-publication failure and fresh-process reopening; this is bounded workflow qualification.
-This helps E1–E8 repeat simulations with their audit evidence intact; it does not establish alpha or scientific acceptance.
+Fresh backtests own one causal bar reader, risk history, account admission state and compute coordinator across
+symbols and decisions. Strategy output gathers completely before ordered manager validation and reservation of final
+commitments. Finite-window indicator value/evidence shares one evaluation; there is no shared indicator cache or
+host calculation pool. Account refresh reuses validated immutable reservations, and unrelated evidence bypasses
+reservation lookup. Accepted funded-admission corrections remain distinct from unchanged-economic comparisons.
 
+The opt-in buffered path admits immutable complete groups and maintains bounded working facts while a separate
+PostgreSQL writer commits them. Domain statements and one batched ledger INSERT retain transaction order and digests.
+Queue/byte/age bounds and sticky failures prevent silent evidence loss. Final accounting drains required evidence;
+terminal completion is separately awaited. Core receipts gate research artifact publication and account reports;
+Console persistence projections distinguish computation from committed evidence. Synchronous persistence remains
+the default. No automatic strategy resume or external broker rollback is implied.
 
-The pure [account reservation primitive](../src/trader/docs/strategy_and_risk.md#pure-account-reservation-transitions)
-now implements ordered funded/credit commitments, fees, quantities, conditional short collateral, complete local basket
-admission and cumulative lifecycle reconciliation. Known-answer/sequence tests distinguish the accepted changed
-admissions from unchanged replay economics. Gathered strategy admission now connects this primitive to replay:
-required strategy work completes against detached account inputs before ordered manager evaluation, final commitments
-and broker submission. Stale account/control versions refuse the proposal; malformed manager output cannot silently
-submit an earlier prefix. Individual manager attribution survives research wrappers. Explicit funded policies reserve
-cash and costs; existing unconstrained research and financed/complete-basket conventions remain labelled policies,
-not claims of funded-account feasibility. These are research execution guarantees for E1–E8, not scientific acceptance.
-Researchers can select funded, finite-credit or explicitly unconstrained admission through the public Python research
-specification service and its MCP adapter. The saved policy participates in specification identity, validation,
-execution and comparison evidence. New requests that omit it retain the labelled unconstrained research convention;
-persisted specifications with missing or changed policy cannot silently acquire a default. This exposes the existing
-core reservation contract through the managed custom Python journey. Finite credit is an admission allowance, not an
-interest model. Conditional short financing remains available in core APIs but cannot be selected through this managed
-specification until its financing and terminal-policy inputs are retained there.
+Research specifications retain funded, finite-credit or explicitly unconstrained admission policy in immutable
+identity, validation and comparison evidence. Omitted policy on new requests retains the labelled unconstrained
+research convention; retained specifications cannot silently acquire another policy. Credit is an admission allowance,
+not interest modeling. Conditional short financing remains available in core, but its required financing/terminal
+inputs are not yet selectable through this managed specification surface.
 
-Backtests and the paper service now reuse one cycle coordinator for their run. The internal per-cycle queues,
-acknowledgment futures and per-order executor dispatch are removed: custom async computation gathers fully before
-ordered admission and account mutation. Stable risk composition and execution setup are prepared once; decision
-inputs and logging context remain current. Cleanup failures cannot certify successful terminal completion.
-This reduces orchestration work in the shared E1–E8 execution path without changing strategy scheduling or evidence
-cadence. The [coordinator qualification](../src/trader/docs/testing.md#cycle-coordinator-qualification) distinguishes
-bounded development measurements from the remaining release-scale performance gates.
-Against the preceding integrated source, five alternating pairs measured 52.2% less coordination overhead in the
-minimal control. Complete PostgreSQL runs improved by 7.1% for orders, 4.8% for maintained signals and 5.6% for universe
-decisions; the short managed Python workload was effectively unchanged (+0.036%). Economics and ordered evidence
-match. Managed risk evidence requires an explicitly verified source-derived admission-ID crosswalk; original raw
-rows/hashes and the independent readback audit are retained. These figures do not establish the full-refactor release
-target or a speedup for every researcher workload. Timing isolates the coordinator before research-specification policy
-integration; the final combined qualification checks functional behavior rather than asserting a combined speedup.
-
-External paper startup now establishes explicit account ownership, bounded required history, actual broker holdings
-and outstanding commitments before strategy dispatch. Ambiguous outcomes, missing coverage and exhausted recovery
-budgets block readiness. The service passes recovered history into risk and repeats the bounded boundary during
-reconciliation. This prepares an E1–E8 candidate for controlled paper operation, but full paper reservation lifecycle
-integration and release qualification remain pending. See the
-[runtime recovery boundary](../src/trader/docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
-for the raw-history budget and provider-snapshot limitations. Existing useful runtime logs remain in place.
-
-Managed Python transport profiling identifies repeated market-window copying and serialization as a material cost
-for the measured eight-symbol, 256-bar workload. A qualification-only causal delta prototype preserves exact economic
-and persisted evidence while passing the improvement gate; the short single-symbol author/admit/run/reopen workload
-does not pass that gate. Production workers still receive full bounded windows. The retained
-[profile evidence](../artifacts/qualification/python_transport/retained/decision.json) applies to its frozen baseline,
-not to integrated release performance or scientific E1–E8 results.
-
-
-The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) initially exercised integrated source `488e6a4` against original `0da86ec`. It retains the release-scale five-pair speed gates, exact economic checks, explicit approved metadata crosswalk, actual Python author/validate/backtest/reopen journey and E1–E8 known answers. The full release performance verdict remains pending; component improvements above must not be read as a combined 25% release claim. No production behavior changes in the qualification harness.
-
-The release-scale order run exposed repeated validation of immutable completed reservations during account
-refresh and unnecessary history lookups for unrelated evidence events. Qualification was held while
-these two measured scaling defects (TRD-554/TRD-555) were corrected below. The correctness checkpoint remains valid
-for `488e6a4`; it does not qualify a future fix or establish a full-release speedup.
-
-Account refresh now reuses immutable validated reservations rather than revalidating completed orders
-on every decision. Focused comparison against fully validated replacement preserves account state and
-capacity exactly. This removes a source of progressive slowdown in long E1–E8 replays; full release
-performance qualification remains separate.
-
-The admission observer now filters unrelated evidence kinds before inspecting reservation state. This
-removes repeated completed-order scans for run, signal, risk and portfolio evidence while preserving their
-logs and persistence. Order/fill lifecycle handling and financial outcomes retain their existing contract.
-
-Both reservation scaling defects are corrected and independently tested (`b1a033f`, `72a12ac`).
-The first corrected release pair used `72a12ac` as the frozen candidate against original `0da86ec`.
-The operation reductions do not yet establish the full release performance verdict.
-
-The first corrected full-scale pair completes 100,000 decisions/10,000 fills with exact economics and
-28.77% lower full-drain/readback time. However, producer-write-wait reduction is 73.91%, below the separate
-80% target. The campaign stopped after one pair; the five-pair release gate is incomplete. The subsequent
-bounded writer improvement batches ledger inserts within the existing transaction (TRD-556); its
-direct-writer measurements are recorded below. Detailed retained evidence is in the
-[integrated qualification record](../src/trader/docs/testing.md#full-scale-checkpoint-and-remaining-writer-admission-pressure).
-
-The ledger-consolidated writer now retains one identity row per group using one INSERT per batch.
-Five direct-writer pairs on the measured release group-size mix show 24.90% less median drain and
-96.875% fewer ledger INSERT executions, with exact durable rows/digests. The separate four-event
-stress cohort improves 10.66%, below its 20% target; both results are retained in the
-[qualification guide](../src/trader/docs/testing.md#ledger-insert-consolidation). Full research
-release qualification remains outstanding; these are component measurements, not a new whole-run claim.
-
+Alpaca service startup/reconciliation establishes actual broker holdings, scoped bounded history and a reservation
+baseline. Missing coverage, ambiguous lookup or exhausted budgets block readiness. Current service cycles use scoped
+history and an admission counter; the configured Alpaca path still refreshes accounts at entry and after fills.
+Full event-owned reservation lifecycle, coherent periodic account merging and durable pre-submit intent are distinct
+paper integration boundaries. Research workers cannot place broker orders or clear operational halts.
 
 ### Current integrated development evidence
 
-The ledger-consolidated `3d94f71` source now has indicative whole-run measurements against original
-`0da86ec`: 100,000 order-heavy decisions/10,000 fills take about **30% less time** (1,090 to 758 seconds),
-and 10,000 admitted-Python decisions about **40% less time** (67 to 40 seconds). Both completed five
-paired runs with exact economic comparison, durable drain and fresh-process readback. Independent
-E1–E8 known answers also match; actual Python author/validate/run/inspect/reopen checks pass.
-This supports faster research iteration without changing the tested financial results.
+Measured production `3d94f71` versus original `0da86ec`: five completed pairs show about **30% lower full runtime** for
+100,000 order-heavy decisions/10,000 fills (1,090 to 758 seconds), and **40% lower full runtime** for 10,000 admitted
+Python decisions (67 to 40 seconds). These include drain and fresh-process readback and exact compared financial
+results. Independent E1–E8 known answers and actual public Python author/validate/run/inspect/reopen checks pass.
+This supports faster iteration; it does not qualify E1–E8 scientific models or profitability.
 
-At the PO’s direction, remaining exhaustive performance repetitions were stopped: this is development
-evidence, not a release. Universe measurements are partial; this campaign did not run the maintained-signal
-or phase cohorts. Earlier pending release gates above are historical requirements, now deferred rather
-than satisfied. The [current evidence and limits](../src/trader/docs/testing.md#indicative-integrated-development-evidence)
-record the bounded buffered configuration, exact checks and retained reports. Scientific E1–E8 studies,
-conditional compute work and remaining paper lifecycle qualification remain separate.
+The profile uses 128 pending groups, 32-group batches, 32 MiB atomic group/batch limits and 64 MiB total accounted
+bytes. The default 8 MiB atomic limit cannot publish the large aggregate curve payload. Ledger-only measurements
+show 24.90% less drain for the representative group-size mix; the separate four-event stress case improved 10.66%
+and missed its 20% target. These component observations cannot be added to whole-run improvements.
+
+The PO deferred exhaustive release qualification. The final campaign completed order/Python cohorts, stopped during
+universe measurements, and did not run its maintained-signal/phase cohorts. Earlier unsuccessful/interrupted
+checkpoints remain labelled by revision in [the evidence record](../src/trader/docs/testing.md#integrated-research-release-qualification).
+They do not supersede the [current development verdict](../src/trader/docs/testing.md#indicative-integrated-development-evidence).
+
+### Optional implementation integration boundary
+
+At this documentation reconciliation, integrated main is based on `ff060ec`. Paper execution-event ownership
+(`83977b3`) and managed causal window transport (`9ff5e65`) are isolated commits, not integrated runtime behavior.
+The former has focused lifecycle verification; the latter has indicative gains and short-run regressions requiring
+integration review. Main still sends full bounded windows to managed Python workers. Shared indicator caching had
+no useful indicative benefit and leaves no retained implementation. Notion owns their current task statuses.
+These optional changes and remaining paper work do not block historical E1 research. Their integration must update
+the walkthrough and these capability statements together, with a focused combined verification.

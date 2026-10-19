@@ -197,6 +197,10 @@ the canonical backtest record. Every transition between these stores uses a type
 
 ## Execution paths
 
+For source-level sequencing, process/thread ownership, SQL/broker calls and failure boundaries, use the canonical
+[hot-path walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview). Its modality table
+distinguishes run-owned replay from standalone cycles and external paper service behavior.
+
 The trading hot path is market data to strategy, risk, broker, portfolio, and event evidence. It contains no LLM or
 research agent. Backtest replay loads its requested bars once and passes a typed `RecentBarReader` through the core
 strategy boundary; ordinary runtime cycles leave that reader unset and retain event-store history reads. The research

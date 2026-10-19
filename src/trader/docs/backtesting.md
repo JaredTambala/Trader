@@ -90,7 +90,9 @@ so a backtest review can explain why an interval was accepted, excluded, or repa
    - Persist `runs` (session), `run_events` (cycles), `signal_events`, `order_events`,
      `fill_events`, `position_snapshots`, the ordered `risk_compositions` snapshot, and
      per-manager `risk_decisions` when order evidence is enabled.
-6) Close run-owned compute, drain required evidence, and compute a summary from the in-memory portfolio and latest bar prices. Successful completion requires cleanup and durability.
+6) Close run-owned compute and drain required evidence before final SQL trade/account reads and performance calculation.
+   Record completion metadata and terminal status, await that write, and close owned storage before successful return.
+   The working portfolio supplies final holdings/marks; persisted fills/account facts supply final accounting statistics.
 
 ## Replay bar-read boundary
 
@@ -630,8 +632,8 @@ lifecycle and bounded waiting are described in the research reference; waiting i
 
 ## Elapsed time and reproducible results
 
-`BacktestRunner.run` starts a `perf_counter` stopwatch before replay setup and samples it after accounting and
-summary calculation. Empty results report actual elapsed work; exceptions report elapsed seconds in `backtest.failed`.
+`BacktestRunner.run` starts a `perf_counter` stopwatch before replay setup and samples it after accounting,
+summary calculation, completion persistence and owned resource cleanup. Empty results report actual elapsed work; exceptions report elapsed seconds in `backtest.failed`.
 The success log and serialized result use the same `duration_seconds`. Clock adjustments and injected historical
 start timestamps cannot inflate or reverse that duration. Market clocks, deterministic IDs and economic timestamps
 are unchanged. This runner duration excludes the caller's subsequent export, external persistence and fresh-process
@@ -649,7 +651,7 @@ repeated E1–E8 trials independent control without granting researcher workers 
 
 ## Deferred evidence and successful results
 
-The accepted [durability contract](event_store.md#proposed-asynchronous-durability-contract) is now implemented for
+The accepted [durability contract](event_store.md#asynchronous-durability-contract) is now implemented for
 fresh `BacktestRunner` replays with `BufferedEventStore`. The default synchronous store remains available. The runner
 owns bounded `ReplayRetention` facts and the existing risk history; a normal cycle no longer flushes the writer at
 entry. Strategy decisions see the working portfolio and pending exposure, even while independent SQL readers still

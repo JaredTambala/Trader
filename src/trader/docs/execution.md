@@ -104,9 +104,9 @@ These IDs ensure retries do not create duplicate orders. The canonical formats a
 The canonical order state machine is:
 
 - `created` → `validated` → `submitted` → `accepted` → `partially_filled` → `filled`
-- Terminal states: `rejected`, `canceled`, `expired`, `error`
-
-`error` indicates an uncertain broker outcome and must trigger reconciliation before retrying.
+- Confirmed terminal order outcomes: `filled`, `rejected`, `canceled`, `expired`.
+- `error` records an uncertain broker outcome. It ends the current submission attempt but does not release an
+  unresolved account obligation; authoritative reconciliation is required before treating the order as resolved.
 
 ### Alpaca status mapping
 
@@ -117,64 +117,39 @@ Alpaca order statuses are mapped into canonical states by `AlpacaPaperBroker`:
 | `new`, `pending_new`, `pending_replace`, `replaced` | `submitted` |
 | `accepted`, `accepted_for_bidding` | `accepted` |
 | `partially_filled` | `partially_filled` |
-| `filled`, `done_for_day` | `filled` |
-| `canceled`, `pending_cancel` | `canceled` |
+| `filled` | `filled` |
+| `canceled` | `canceled` |
 | `expired` | `expired` |
 | `rejected` | `rejected` |
-| `held`, `suspended`, `stopped` | `error` |
+| `held`, `suspended`, `stopped`, `pending_cancel`, `done_for_day` | `error` |
 
 ## Startup Recovery and Reconciliation (Implemented)
 
-The primary runtime reconciliation flow is now service startup, not an ad hoc broker method call.
+`TraderService` calls `runtime.account_recovery.recover_paper_account` for external Alpaca startup and reconciliation.
+It validates account/universe scope, bounded complete local history, broker snapshots and marks before atomically
+publishing lifecycle/fill changes and a complete account. It returns recovered risk history and a reservation baseline.
 
-`TraderService` runs startup recovery before beginning the live loop. The supported startup recovery
-modes are:
+`resume` retains resolved outstanding obligations. `fail_closed` refuses a baseline with remaining active obligations.
+Both modes reject unresolved local orders: absence from a complete open-order listing triggers targeted lookup,
+not automatic cancellation. Unknown/missing outcomes block readiness. `pending_cancel` and `done_for_day` remain uncertain.
+See [the recovery algorithm and budgets](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery).
 
-- `resume`: inspect broker-open orders, repair local `order_events`, adopt in-scope broker-open
-  orders into local state, and close stale local-open orders as `reconciled_missing`
-- `fail_closed`: perform the same inspection but abort if broker-open orders remain in the configured universe
+With a positive `trader_service.order_reconciliation_interval_seconds` (Alpaca default 60 seconds), periodic service
+reconciliation repeats that scoped boundary. Human runtime reconciliation uses the same path. Failure invalidates
+readiness and fails the enclosing service run; it does not replace a good account with a partly recovered one.
 
-Startup recovery is local-state reconciliation against the broker. It is not a broker-execution mode.
-
-The runtime behavior is:
-
-- read local open `order_events`
-- read broker open orders for the configured universe
-- append status transitions to `order_events`
-- append `fill_events` when reconciliation reveals fills
-- adopt broker-open orders into local state when they are in scope and missing locally
-- close stale local-open orders that no longer exist broker-side
-
-`run_order_recovery.py clean-start` is a separate operator tool that closes local open orders in the
-configured universe. It does not cancel broker orders.
-
-`TraderService` can also run periodic reconciliation in loop/realtime modes when
-`trader_service.order_reconciliation_interval_seconds` is positive. The default for Alpaca paper trading is 60
-seconds. Periodic reconciliation calls the broker capability when available and appends `order_events` / `fill_events`;
-it never updates or deletes old lifecycle rows.
-
-The unified operator entrypoint is:
-
-<!-- verified: integration:postgres/provider tests/trader/cycle/test_pipeline.py tests/trader/runtime/test_order_recovery.py -->
-```bash
-uv run python run_operator.py configs/example.yaml status --json
-uv run python run_operator.py configs/example.yaml health --json
-uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"
-uv run python run_operator.py configs/example.yaml halt clear
-uv run python run_operator.py configs/example.yaml reconcile --json
-```
-
-Read-only operator commands use the event store only. `reconcile` is the only operator command here that constructs a
-broker.
+`runtime.order_recovery` also serves local/operator maintenance. Its historical `reconciled_missing` convention is
+not the external service's recovery authority. `clean-start` closes only local orders; it cannot cancel broker orders
+or certify a clean broker account. Use [operations](operations.md) for command examples and authority boundaries.
 
 ## Live Portfolio Semantics
 
 For Alpaca-backed live trading:
 
 - `trader_service.portfolio_source: alpaca` makes Alpaca the source of current portfolio truth.
-- Startup sync resets local `position_snapshots` from Alpaca before mismatch validation.
+- Startup validates the scoped broker/account baseline before publishing a complete account snapshot; it does not delete history before validation.
 - Per-cycle Alpaca portfolio refresh happens only when `portfolio_source=alpaca`.
-- `portfolio_source: db` keeps cycle reads event-store-first and avoids broker account/position reads.
+- `portfolio_source: db` uses the service-supplied recovered portfolio; ordinary standalone calls without a supplied portfolio read local state. It avoids the configured cycle-entry broker refresh, not the post-fill Alpaca refresh.
 - If the broker account contains positions outside the configured symbols or asset class, the runtime
   fails closed.
 - When confirmed Alpaca fills occur, the runtime refreshes portfolio state from the broker rather than applying local
@@ -206,170 +181,43 @@ reusable (e.g., SMA, RSI, ML model score).
 
 ---
 
-## Architecture Review (Object/Class Level)
+## Implemented strategy and signal interfaces
 
-This section provides a clear, end‑to‑end review of the mechanisms that support market data ingestion,
-strategy instantiation, indicator‑driven signals, order generation, and order filling across backtest
-and realtime modalities.
+The core [`Strategy`](../strategies) interface supports injected trusted strategies and async order generation.
+`DecisionStrategy` instead consumes a closed `DecisionContext` and returns a `DecisionResult`; maintained adapters
+carry it through the same host admission boundary. A universe decision can combine signals across assets and emit
+multiple orders. It is not one decision per order or one independent account per symbol.
 
-### Market data ingestion
+Maintained indicators, scalar signals and generators belong to `trader_standard`, not core orchestration.
+`SimpleBarsSignalGenerator` reads through the supplied replay reader or a stored reader; `InMemoryBarsSignalGenerator`
+is an explicit in-memory composition. `Signal.evaluate` returns value plus observations from one finite-window
+calculation. Helpers can catch/log optional scalar-signal failures; a raised strategy/gather failure prevents any
+prefix of that proposal reaching submission. See [authoring](../../trader_standard/docs/strategy_authoring.md).
 
-**Primary classes**
-- `AlpacaMarketDataSource`: polling source for historical/latest bars (alpaca‑py).
-- `MarketDataStreamRunner`: websocket consumer that writes bars to Postgres and emits NOTIFY.
-- `MarketDataIngestor`: persists bar events and exposes `ingest()` / `ingest_stream()` helpers.
+`Strategy` and `RiskManager` instances persist for their owner's run. State partitioning belongs to the strategy;
+there is no automatic per-symbol instance or hidden reset between decisions. Research trials construct fresh
+runtime instances. Researchers must explicitly express cross-asset ordering, dependent baskets and causal inputs.
 
-**Realtime flow**
-1) Websocket delivers bar → `MarketDataStreamRunner._handle_bar`.
-2) Bar is persisted to `stock_bar_events` / `crypto_bar_events`.
-3) A minimal NOTIFY payload is emitted (`symbol`, `timeframe`, `ts`, `asset_class`, `source`).
+Risk is composed through `RiskManager.components()`. Host admission evaluates its leaves in order and validates
+identity, cardinality and permitted reductions before reserving final commitments. It does not dispatch an unchecked
+stream directly through independent risk/submission workers. See [gathered admission](#gathered-admission-and-reservation-lifecycle).
 
-**Polling flow**
-1) `MarketDataIngestor.ingest()` calls the configured `MarketDataSource.fetch()`.
-2) New bars are persisted to the event store.
-3) The events are returned to the cycle for processing.
+## Execution resource and modality boundaries
 
-### Strategy definition & instantiation
+The [code-level hot-path walkthrough](runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order)
+traces the source functions in order. Replay owns preloaded bars, history, reservations, the account and compute
+coordinator across both scheduling scopes. The service owns its broker/coordinator and recovered history; standalone
+callers own any state they intend to reuse. External cycles still perform the configured portfolio refresh and
+stored bar reads. Backtests force internal execution and never ingest new bars or invoke an external broker.
 
-**Primary classes**
-- `Strategy` (interface): produces broker‑ready orders.
-- `SimpleStrategy`: SMA crossover strategy built on a signal generator.
-- `NoOpStrategy`: produces no orders.
+`CycleCoordinator` is one reusable async loop on the caller's account thread. Risk and execution are ordered after
+complete gather. The separate evidence writer may commit earlier groups concurrently, but its thread never calls
+strategy/risk code or brokers. No default shared indicator cache, calculation pool or per-order executor is present.
 
-**Instantiation**
-- User code instantiates `Strategy` and `RiskManager` objects directly and injects
-  them into `run_cycle`, `TraderService`, or `BacktestRunner`.
-
-### Signal generation & indicators
-
-**Primary classes**
-- `SignalGenerator`: interface for producing signals from bars.
-- `SimpleBarsSignalGenerator`: reads bars from the event store and computes signals.
-- `InMemoryBarsSignalGenerator`: uses preloaded bars for backtests.
-- `SmaIndicator` + `SmaCrossoverSignal`: compute the SMA crossover signal.
-
-**Flow**
-1) Strategy invokes the `SignalGenerator`.
-2) Generator loads the required bar window and computes indicator values.
-3) Optional `indicator_events` are persisted when logging is enabled.
-
-### Order generation & validation
-
-**Primary classes**
-- `RiskManager`: validates candidate orders.
-- `Broker`: submits orders (paper or no‑op).
-
-**Flow**
-1) Strategy emits candidate orders.
-2) Risk managers filter those orders through a `RiskPipeline` (rejects include `rejection_reason`).
-3) Broker submission returns responses; `order_events` and `fill_events` are appended.
-4) Runtime logs make the path explicit: created, validated, rejected, submitted, broker response.
-
-### Order filling
-
-**Primary classes**
-- `InternalPaperBroker`: paper fills with optional tunables plus deterministic fee/slippage fields for backtests.
-- `NoOpBroker`: dry‑run mode, no fills.
-
-**Flow**
-- Fills are recorded as `fill_events`; order lifecycle is append‑only in `order_events`.
-- In backtests, `raw_fill_price` is the unadjusted reference price and `fill_price` is the effective accounting price
-  after deterministic slippage. `fee_amount` and `slippage_amount` expose modeled execution costs.
-
----
-
-## Execution cycle (Backtest)
-
-**Trigger**: deterministic timestamp replay over historical bars.
-
-**Cycle steps**
-1) Load all required bars into memory (including lookback windows).
-2) Reuse the injected `Strategy` and `RiskManager` for the run.
-3) For each timestamp and symbol with a bar:
-   - Call `run_cycle` with `ingest_market_data=false` and the injected runtime objects.
-   - Signals and orders are generated against in‑memory bars.
-   - Fills are normalized through the internal broker before portfolio accounting.
-4) Persist run/cycle events, fills, positions, and optional signal/indicator trading events.
-
-**State**
-- Portfolio is in‑memory for the run.
-- Strategy state persists per symbol.
-- Bars are **not** written during the backtest loop.
-
-## Execution cycle (Realtime)
-
-**Trigger**: Postgres LISTEN/NOTIFY from the stream process.
-
-**Cycle steps**
-1) Stream writes bar → emits NOTIFY.
-2) Trader service de‑duplicates NOTIFY events per symbol/timeframe/asset class.
-3) Trader service calls `run_cycle` with `ingest_market_data=false` and the injected runtime objects.
-4) `run_cycle` reads the latest bars from the event store and processes signals/orders.
-
-**State**
-- Strategy and risk manager are persistent injected runtime objects for the service lifetime.
-- Portfolio is loaded from snapshots each cycle (seeded once if configured).
-- Bars are written by the stream process, not the trader service.
-
----
-
-## Summary of modality differences
-
-- **Triggering**: backtest is timestamp‑driven; realtime is NOTIFY‑driven.
-- **Bar sourcing**: backtest uses in‑memory bars; realtime reads from Postgres after streaming writes.
-- **Strategy lifetime**: both backtest and realtime reuse injected runtime objects supplied by user code.
-- **Portfolio state**: backtest uses in‑memory portfolio; realtime reloads snapshots each cycle.
-- **Latency**: realtime includes DB write/notify/read overhead; backtest is compute‑bound.
-
-Examples:
-- `SmaIndicator(period=N)` returns the SMA series for the last N bars.
-- `SmaCrossoverSignal(short, long)` compares two SMA indicators and emits `+1/-1/0`.
-
-### SignalGenerator
-`SignalGenerator` is responsible for:
-1) Pulling the required data from the event store.
-2) Applying one or more Signals.
-3) Returning a mapping of `symbol -> {signal_name: signal_value}`.
-
-`SimpleBarsSignalGenerator` is the current implementation. It reads recent bars from
-`stock_bar_events` or `crypto_bar_events`, applies all configured Signals, and returns computed
-values per symbol. It does not decide trades; it only computes signal values.
-
-### Strategy
-`Strategy` consumes SignalGenerator outputs and market context to produce broker-ready
-**order intents**. Strategies are responsible for:
-- Choosing which signals matter (e.g., a primary signal).
-- Translating signal values into order intents (side/qty/type).
-- Recording `signal_events` for traceability.
-- Leaving risk filtering to the separate `RiskManager` / `RiskPipeline` layer.
-
-`SimpleStrategy` is the current minimal implementation:
-- If the primary signal > 0 ⇒ emit a **buy** market order.
-- If the primary signal < 0 ⇒ emit a **sell** market order.
-- If the primary signal = 0 ⇒ emit nothing.
-
----
-
-## Remaining Gaps
-
-1) **Health/status runtime surface**
-   The health/status API remains incomplete and still needs runtime-backed endpoints.
-
-2) **Backtest execution realism**
-   Internal broker realism is present, but richer statistical fill modeling is tracked separately.
-
-3) **Fill-driven accounting depth**
-   Fill-driven synchronization is implemented for Alpaca runtime flows, but portfolio/performance
-   accounting can still be tightened further across all execution modes.
-
-4) **Interface/deployment work**
-   UI, Superset, and deployment productization remain outside the core runtime boundary.
-
-## Follow-Up Focus
-
-1) Keep extending the direct-injection library workflow.
-2) Finish the retained execution/runtime safety work.
-3) Keep deferred UI and deployment concerns out of the active core-runtime path.
+The internal broker records modeled slippage and fees explicitly. The optional recorded-open broker models actual
+scheduled simulated execution boundaries. Neither models a venue order book or establishes real fill probabilities.
+External paper refresh/intent lifecycle work and scientific strategy acceptance remain separate; see
+[product state](../../../docs/product_state.md#current-integrated-development-evidence).
 
 ## Chronological recorded-open replay
 
@@ -391,38 +239,30 @@ all-or-reject simulation and atomic publication. This prevents a per-order rejec
 a different portfolio. It does not change Alpaca execution or claim atomic fills at a real venue. See
 [complete-basket backtesting](backtesting.md#complete-research-rebalance-baskets).
 
-## Proposed risk admission decision and its limits
+## Account admission policy and limits
 
-The [risk admission decision record](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract)
-contains the current-code comparison and recommended policy, **accepted by the PO**. The proposed gather boundary
-is: capture account → compute complete strategy output → check snapshot/control versions → evaluate ordered risks →
-reserve final accepted commitments → submit. There is no production cutover in this design change.
+The [account snapshot and admission contract](strategy_and_risk.md#account-snapshot-and-risk-admission-contract)
+is implemented for gathered replay. The order is capture account, compute complete output, validate account/control
+versions, evaluate ordered managers, reserve final accepted commitments, then submit.
 
-The current immediate internal broker does not enforce a generic funded-cash limit. A 1,000 cash account can fill two
-700 orders and report -400 cash; explicit financing models may deliberately allow negative cash. The proposal enforces
-the selected account mandate, reserving costs and outstanding commitments before a new funded buy. That is an economic
-policy change wherever the old setup admitted otherwise unaffordable orders, not a performance-only optimization.
+Capital policy is explicit: `funded` prevents spending beyond free funded capacity, `credit` permits its finite
+allowance, and `unconstrained` retains the labelled research convention. Selecting funded admission can intentionally
+reject orders an unconstrained run would accept; that is a changed experiment, not performance parity. Reservation
+policy is part of research specification identity and provenance. Cash interest and conditional short financing have
+additional explicit contracts and are not inferred from a credit allowance.
 
-Independent orders retain explicit strategy priority. Dependent complete baskets require unchanged complete membership;
-any missing/rejected/resized leg rejects the whole proposed basket before submission. Existing recorded-open
-complete-basket execution still reassesses prices/costs and publishes the simulated account atomically. Other execution
-policies do not gain that guarantee automatically, and no local reservation makes external broker fills atomic.
+Dependent complete baskets require unchanged complete membership; missing/rejected/resized legs reject local admission.
+Recorded-open complete-basket execution reassesses actual prices and costs. No local reservation promises atomic
+external fills. `error` and cancellation requests retain unresolved exposure; only confirmed lifecycle transitions
+release it. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions) and the production
+contracts in `tests/trader/cycle/test_gathered_admission.py` and `tests/trader/backtest/test_admission_postgres.py`.
 
-Under the proposed contract, `error` remains a persisted lifecycle outcome but is **unresolved for risk capacity**.
-Cancellation requests and ambiguous submit acknowledgements retain commitments; only definitive terminal reconciliation
-releases them. Partial fills move filled quantity into actual cash/positions while keeping unfilled capacity reserved.
-Unknown short/borrow/collateral requirements or inadequate history prevent admission. Existing explicit short and
-financing research capabilities must be preserved and tested under their own account policies.
-
-Focused executable evidence is in `tests/trader/cycle/test_risk_admission_baseline.py` (actual current components),
-`tests/trader/cycle/test_risk_admission_proposal.py` (test-only decision arithmetic) and
-`tests/trader/backtest/test_complete_baskets.py` (existing research basket behavior). No benchmark is needed to review
-this decision. Subsequent runtime work must prove query-count reduction and exact parity for unchanged semantics,
-while reporting accepted behavior corrections separately.
+External service history/admission counters are integrated; full event-owned paper reservation lifecycle remains
+outside the current main implementation. The following pre-submit barrier is a separate design, not a delivered guarantee.
 
 ## Proposed paper intent durability barrier
 
-This proposed boundary accompanies the [asynchronous durability contract](event_store.md#proposed-asynchronous-durability-contract)
+This proposed boundary accompanies the [asynchronous durability contract](event_store.md#asynchronous-durability-contract)
 and is accepted by the PO; paper integration remains pending. Current stream execution records `submitted` before
 calling the broker;
 with the optional buffer that call is an enqueue, not confirmed intent durability. The proposal must replace that

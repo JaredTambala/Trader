@@ -604,3 +604,17 @@ prefix; Experiments verifies it before publishing or reusing a passed canonical 
 the serialized result. The research store confirms its own artifact write separately. This dependency remains inward
 and adds no research callback to the hot path. Publication interruption leaves explicit incomplete outer work and
 cannot trigger automatic strategy replay. See [persistence](artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
+
+
+## Integrated execution and publication boundary
+
+Research constructs/admit-checks exact strategy and risk revisions, builds `ResolvedBacktest` with the retained
+account policy, and calls core execution. The [core walkthrough](../../trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview)
+owns the cycle and persistence semantics. `experiments/backtests/execution.py` validates successful core completion
+before the separate canonical artifact save and revalidates completion on reuse/reopen. Strategy/risk workers close
+through application lifecycle cleanup; a core result alone does not certify a saved research artifact.
+
+The integrated managed adapter still sends complete bounded windows per decision via `codec.decision_payload` and
+receives a complete `DecisionResult`; account/label/risk facts are detached values. Delta transport has an isolated
+implementation awaiting integration, not a hidden production cache. No worker receives a database/broker handle, and
+this transport does not change causal input selection, ordinary custom Python strategy authoring or core authority.

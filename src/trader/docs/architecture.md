@@ -48,7 +48,7 @@ The system defaults to not trading when runtime truth is ambiguous. This is visi
 
 ### Explicit State Transitions
 
-The [proposed asynchronous durability boundary](event_store.md#proposed-asynchronous-durability-contract) separates
+The [asynchronous durability boundary](event_store.md#asynchronous-durability-contract) separates
 research working state from confirmed PostgreSQL evidence. It is accepted by the PO; the ordered storage primitive
 and fresh replay integration are implemented. Core owns ordered groups/receipts; research and Console must
 confirm their own publication after core completion.
@@ -564,6 +564,9 @@ core has no dependency on them. Full `DecisionStrategy` universe decisions remai
 The runner measures elapsed time with a monotonic stopwatch independently of its reproducible historical run identity.
 
 
+The [execution walkthrough](runtime_hot_path_and_reconciliation.md#hot-path-overview) connects these components in
+code order and identifies which operations block, mutate state, read SQL or cross a process boundary.
+
 ## Host-owned bounded risk history
 
 `risk.history` separates validated lifecycle/requirement/view values from the deterministic mutable owner and its
@@ -575,13 +578,14 @@ input containers. Research owns worker transport over these core values; core do
 
 History is working state, not a reservation ledger or durable checkpoint. Account admission, paper recovery and
 asynchronous evidence commitment remain separate boundaries described in the accepted
-[risk decision](strategy_and_risk.md#proposed-account-snapshot-and-risk-admission-contract).
+[risk decision](strategy_and_risk.md#account-snapshot-and-risk-admission-contract).
 
 `BacktestRunner` creates the run-local owner and passes it into both cycle scheduling scopes.
 `cycle.risk_history.RiskHistoryEventStore` observes order/fill facts outside the evidence filter and delegates existing
 store lifecycle/upsert methods. Pending recorded-open execution uses another observer over the same owner.
 Copy-on-write state checkpoints restore history on transaction or admission failure, including nested basket writes.
-The observer owns no database recovery and no account cash reservation. The paper cycle retains its existing reader.
+The observer owns no database recovery or separate cash ledger; it feeds the supplied admission owner. External
+Alpaca service cycles receive account-scoped history from bounded recovery, not the old global SQL history reader.
 
 
 ## Host-owned control authority
@@ -617,7 +621,7 @@ research completion authority.
 This replaces the old buffer's no-op transaction and caller-side flushing. Fresh replay account mutation now follows
 explicit admission, while research artifact publication and paper submission retain separate integration boundaries. The worker retains connection ownership
 even when a caller deadline expires; the watchdog wakes callers without closing that connection. Resource/failure
-policy and subsequent integration gates remain explicit in the [durability contract](event_store.md#proposed-asynchronous-durability-contract).
+policy and remaining paper integration limits remain explicit in the [durability contract](event_store.md#asynchronous-durability-contract).
 
 
 `backtest.evidence.ReplayEventStore` owns the opt-in replay admission boundary. Its bounded
@@ -627,8 +631,8 @@ The cycle history adapter coordinates history rollback; portfolio helpers publis
 outer admission. `ReversibleSubmission` is a broker capability implemented only by the local pending simulation.
 No strategy or broker callback runs inside an open group. Unconditional cycle-entry flush and account retention reads
 are removed only when this run-owned state is present. Final SQL reads, status completion and owned-store teardown
-remain barriers. This preserves a readable completed core result while later research/Console publication work makes
-commit receipts and run-to-stream progress explicit. See the [replay contract](backtesting.md#deferred-evidence-and-successful-results).
+remain barriers. Run-bound receipts and committed progress are implemented; research publication checks them before
+saving canonical results, and Console reads the explicit persistence projection. See the [replay contract](backtesting.md#deferred-evidence-and-successful-results).
 
 ### Completed evidence and downstream publishers
 

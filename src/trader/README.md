@@ -51,7 +51,9 @@ Research models should consume these public interfaces; programme qualification 
 
 1. Follow the [tutorial](docs/tutorial.md) to understand composition and reach a first deterministic result.
 2. Use the [usage reference](docs/usage.md) for imports, configuration, and lifecycle entry points.
-3. Read the [architecture](docs/architecture.md) before changing a boundary or state owner.
+3. Read the [architecture](docs/architecture.md) for package ownership, then the
+   [code-level execution walkthrough](docs/runtime_hot_path_and_reconciliation.md#hot-path-overview) for call order,
+   state ownership, blocking, failure restoration and durable completion.
 4. Continue into the focused guides for [configuration](docs/configuration.md), [market data](docs/market_data.md),
    [strategy and risk](docs/strategy_and_risk.md), [backtesting](docs/backtesting.md), and
    [runtime operation](docs/operations.md).
@@ -116,7 +118,7 @@ Trading uses [fresh host-owned control](docs/operations.md#freshness-and-failure
 read-only global snapshot independently of strategy work, and stale/unavailable authority blocks submission.
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
 
-The [asynchronous durability proposal](docs/event_store.md#proposed-asynchronous-durability-contract) explains the
+The [asynchronous durability contract](docs/event_store.md#asynchronous-durability-contract) explains the
 working-state, crash and completion tradeoff for deferred evidence. It is accepted; the [ordered evidence writer](docs/event_store.md#ordered-evidence-writer) now provides atomic groups
 and commit receipts, bounded builder/queue capacity, stall detection and explicit failed-drain outcomes. See
 [budgets](docs/configuration.md#evidence-writer-budgets) and [failure response](docs/operations.md#evidence-writer-failure-response).

@@ -68,7 +68,7 @@ Live broker flow:
 Startup recovery:
 
 - External `resume` establishes a bounded, account-scoped actual balance/history/reservation baseline; unresolved local orders block rather than becoming guessed cancellations.
-- `fail_closed` aborts startup if unresolved broker-open orders remain in scope.
+- `fail_closed` aborts if any active obligations remain after resolution; both modes block unresolved broker outcomes.
 - `run_order_recovery.py clean-start` closes local open order records only and does not cancel broker orders.
 - `run_operator.py CONFIG reconcile` runs resume-style reconciliation from the unified operator CLI.
 - `TraderService` repeats scoped bounded recovery at configured `trader_service.order_reconciliation_interval_seconds` boundaries and for human-requested reconciliation; failure stops dispatch.
@@ -78,7 +78,8 @@ Broker-backed live portfolio truth:
 - Alpaca account state is authoritative for current cash and positions when `portfolio_source: alpaca`.
 - Local snapshots are audit records and runtime context, not the source of current broker truth.
 - Positions outside the configured universe cause startup failure.
-- `portfolio_source: db` avoids per-cycle broker account/position reads and uses local snapshots as runtime state.
+- `portfolio_source: db` uses the service-supplied recovered portfolio (or local snapshots for standalone calls) and
+  avoids the configured cycle-entry broker refresh. Confirmed Alpaca fills still refresh broker account/positions.
 - Metrics sampling defaults to local snapshots to avoid duplicate broker account reads.
 
 Live order history is append-only. Broker responses are normalized into local `order_events`; observed fills are
@@ -172,7 +173,9 @@ backtest:
 `TraderService` keeps one persistent broker instance. Startup recovery owns initial order-state reconciliation, periodic
 reconciliation owns conservative open-order polling, broker-backed portfolio mode refreshes positions at startup,
 per-cycle when configured, and after confirmed Alpaca fills. Refresh logs include reason labels such as
-`startup_portfolio_sync`, `cycle_portfolio_source_alpaca`, `post_fill_sync`, and `periodic_order_reconciliation`.
+`cycle_portfolio_source_alpaca`, `post_fill_sync`, and `periodic_order_reconciliation`. Scoped startup emits
+`runtime.recovery.ready` and the broker account summary only after committed recovery; the old destructive startup
+snapshot-reset path is removed.
 
 ## Current limits
 

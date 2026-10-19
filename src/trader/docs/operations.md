@@ -193,7 +193,7 @@ uv run python run_operator.py configs/example.yaml status --json
 `TraderService` loads control at startup and refreshes it independently of strategy execution, using a dedicated
 read-only PostgreSQL connection. Defaults are one-second refresh and five-second maximum age; see
 [configuration](configuration.md#control-freshness). The cycle reads the host snapshot at entry and during risk; broker
-submission checks it again after executor scheduling. No halt SELECT runs in the risk/order loop.
+submission checks it again after submitted-intent persistence, immediately before calling the broker. No halt SELECT runs in the risk/order loop.
 
 A known failed read blocks immediately, preserving the last observed halt. A stalled reader expires at the maximum
 age even when no error has returned. Recovery requires a successful authoritative read; an empty/malformed stored
