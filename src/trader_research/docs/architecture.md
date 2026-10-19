@@ -592,14 +592,14 @@ The retained profile justifies proceeding with bounded bar deltas for the measur
 1,000-decision universe journey: transport occupied 81.34% of complete-run time, with 65.49% predicted and 66.29%
 median paired observed improvement. All paired economics and ordered evidence hashes matched exactly. The
 one-symbol/32-bar author/admit/run/reopen journey did not meet the gate (12.59% transport, 8.40% predicted,
-8.68% observed); its six cold worker starts dominate this short run. Reused admission and longer E1 runs are
-unqualified, so this result is not a general rejection of optimizing E1. The large-window cost is predominantly
+8.68% observed); its six cold worker starts dominate this short run. At that prototype checkpoint, reused admission and longer E1 runs were
+unqualified, so that result was not a general rejection of optimizing E1. The large-window cost is predominantly
 host bar detachment and JSON encoding; retain full bounded risk-history snapshots. The integrated runtime must
 preserve public researcher contracts and authority. These profile measurements were for the frozen prototype,
 not a production speed claim; complete evidence and limits are in the linked verification protocol. The
-implemented delta needs its own comparative production measurement.
+implemented delta is measured separately by the integration comparison below.
 
-An indicative production comparison from source `ff060ec` to the integrated delta used actual admitted Linux workers,
+The earlier isolated implementation comparison from source `ff060ec` used actual admitted Linux workers,
 guarded PostgreSQL publication, writer close and fresh-process evidence readback. One eight-symbol/256-bar,
 100-decision pair took 68.79s with full windows and 49.55s with production deltas (27.98% shorter). A one-symbol/32-bar,
 1,000-decision E1 engineering pair took 49.87s and 46.33s (7.10% shorter). Economics and ordered evidence matched
@@ -608,6 +608,9 @@ comparator checks their references and all other fields. Two 100-decision E1 pai
 3.53% regressions; their two-pair median exceeds the 5% regression guardrail by 0.26 percentage points. These
 samples do not establish the original five-pair, 1,000-decision universe median gate or full release qualification.
 Raw reports, comparator results and local log hashes are retained in `artifacts/qualification/python_transport/production/`.
+These are historical samples, including the failed short-E1 guardrail. The subsequent
+[integration comparison](../../trader/docs/testing.md#managed-window-transport-integration) owns the resolved verdict and
+separates startup/admission variability from steady replay cost; the failed samples are not deleted or relabelled.
 
 ### Runtime completion before research publication
 
@@ -616,3 +619,18 @@ prefix; Experiments verifies it before publishing or reusing a passed canonical 
 the serialized result. The research store confirms its own artifact write separately. This dependency remains inward
 and adds no research callback to the hot path. Publication interruption leaves explicit incomplete outer work and
 cannot trigger automatic strategy replay. See [persistence](artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
+
+
+## Integrated execution and publication boundary
+
+Research constructs/admit-checks exact strategy and risk revisions, builds `ResolvedBacktest` with the retained
+account policy, and calls core execution. The [core walkthrough](../../trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview)
+owns the cycle and persistence semantics. `experiments/backtests/execution.py` validates successful core completion
+before the separate canonical artifact save and revalidates completion on reuse/reopen. Strategy/risk workers close
+through application lifecycle cleanup; a core result alone does not certify a saved research artifact.
+
+The integrated managed adapter uses `window_transport.WindowEncoder`: one full reset then ordered bar changes,
+with strict reconstruction by `WindowDecoder`. It receives a complete `DecisionResult`; account/label/risk facts stay
+fresh detached snapshots. This bounded protocol state belongs to one worker attempt and cannot survive a trial reset.
+No worker receives a database/broker handle. The transport changes neither causal input selection, ordinary custom
+Python strategy authoring nor core authority. See [current integration evidence](../../trader/docs/testing.md#managed-window-transport-integration).

@@ -5,7 +5,7 @@ Level: PostgreSQL integration. Collaborators: Real service, recovery, cycle, his
 SQL store and risk interfaces; read-only broker fixture acknowledges orders locally.
 Guarantees: Scoped recovered orders reach risk without global history queries,
 new lifecycle facts survive across cycles, and session admission count is not reset.
-Non-goals: External broker execution, funded paper reservation lifecycle and throughput.
+Non-goals: External broker subscription, periodic reconciliation and throughput.
 """
 
 from dataclasses import replace
@@ -16,6 +16,7 @@ import pytest
 from psycopg import Cursor
 
 from trader.cycle import run_cycle
+from trader.cycle.paper_events import PaperReconciliationRequired
 from trader.runtime.service import TraderService
 from trader.strategies.base import Strategy
 from trader_standard.risk import NoOpRiskManager
@@ -104,13 +105,32 @@ def test_recovered_service_runs_two_real_cycles_without_sql_risk_history(prepare
                             paper_recovery=SETTINGS, cadence_seconds=0, max_iterations=2)
     service.run()
     assert len(risk.contexts) == 2
+    assert broker.calls == 2  # Two bounded recovery reads; neither cycle refreshes balances.
+    assert service._paper_portfolio.cash_balance == 800
+    assert service._paper_portfolio.positions["AAPL"].qty == 2
     assert [context.admitted_count for context in risk.contexts] == [0, 1]
     assert [len(context.history.active) for context in risk.contexts] == [1, 2]
     assert all(context.history.account_id == "account-a" for context in risk.contexts)
-    assert all(context.account.authority == "scoped_history" for context in risk.contexts)
+    assert all(context.account.authority == "reserved_account" for context in risk.contexts)
     assert all(context.decision_ts >= NOW for context in risk.contexts)
     assert service.admission_counter.value == 2
     assert any("insert" in statement and "order_events" in statement for statement in cycle_statements)
     assert len(service.recovered_account.history.view(
         decision_ts=service.recovered_account.history.decision_time).active) == 3
     assert prepared.connection().execute("SELECT COUNT(*) FROM run_events WHERE status='success'").fetchone()[0] == 2
+    submitted = broker.orders[1]
+    assert service.apply_paper_execution_update(order=submitted, response={
+        "client_order_id": submitted["client_order_id"], "broker_order_id": submitted["broker_order_id"],
+        "status": "filled", "raw_status": "filled", "fill_qty": 1, "fill_price": 100,
+        "fill_event_id": "service-execution-1", "fill_ts": NOW + timedelta(minutes=1),
+    })
+    assert service._paper_portfolio.cash_balance == 700
+    assert service._paper_portfolio.positions["AAPL"].qty == 3
+    assert broker.calls == 2
+    with pytest.raises(PaperReconciliationRequired, match="Paper execution order identity mismatch"):
+        service.apply_paper_execution_update(order={**submitted, "client_order_id": "unknown"}, response={
+            "client_order_id": "unknown", "broker_order_id": submitted["broker_order_id"], "status": "filled",
+            "raw_status": "filled", "fill_qty": 1, "fill_price": 100,
+        })
+    assert service._stop
+    assert service._recovery_failure

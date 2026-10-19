@@ -9,7 +9,10 @@ Non-goals: Postgres behavior, live provider calls, service-loop scheduling, reco
 
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from trader.cycle import run_cycle
+from trader.cycle.admission import AccountAdmissionState
 from trader.config import Config
 from trader.event_store import NoOpEventStore
 from trader.identifiers import deterministic_cycle_id
@@ -416,18 +419,24 @@ def test_run_cycle_global_halt_skips_strategy_and_broker(tmp_path) -> None:
     assert row == ("halted", "global_halt")
 
 
-def test_run_cycle_does_not_refresh_alpaca_portfolio_when_source_is_db(
-    tmp_path,
+@pytest.mark.parametrize("portfolio_source", ["db", "alpaca"])
+def test_recovered_cycle_uses_account_owner_without_balance_refresh(
+    tmp_path, portfolio_source,
 ) -> None:
-    """Avoid broker account reads when local snapshots are configured as portfolio truth."""
+    """Both source settings consume the supplied recovered account without broad broker reads."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     now = datetime.now(timezone.utc)
     broker = CountingBroker()
 
     from trader.risk.history import RiskHistory
     history = RiskHistory(account_id="paper-account", run_id="paper-session", inception=now)
+    portfolio = Portfolio.empty(cash_balance=1000)
+    owner = AccountAdmissionState.start(portfolio=portfolio, run_id="paper-session",
+                                        account_id="paper-account", timestamp=now)
+    owner.paper_execution = True
     run_cycle(
         run_id="paper-session", risk_history=history,
+        admission_state=owner, portfolio=portfolio,
         event_store=store,
         strategy=NoOpStrategy(),
         risk_manager=NoOpRiskManager(),
@@ -468,7 +477,7 @@ def test_run_cycle_does_not_refresh_alpaca_portfolio_when_source_is_db(
             log_fill_events=True,
             log_position_snapshots=True,
             broker_type="alpaca",
-            trader_service_portfolio_source="db",
+            trader_service_portfolio_source=portfolio_source,
         ),
         decision_ts=now,
     )

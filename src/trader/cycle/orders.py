@@ -415,7 +415,8 @@ def build_broker_response_recording_plan(
     )
     fill_event: CycleFillEventPayload | None = None
     missing_fill_evidence = False
-    if status in {"filled", "partially_filled"}:
+    if (response.get("_paper_fill_delta") is not False
+            and (status in {"filled", "partially_filled"} or response.get("_paper_fill_delta"))):
         fill_event = build_broker_fill_event_payload(
             order,
             response,

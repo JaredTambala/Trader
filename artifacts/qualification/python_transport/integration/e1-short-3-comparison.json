@@ -1,0 +1,16 @@
+{
+  "exact_parity": true,
+  "normalized_source_bound_tables": [
+    "risk_compositions",
+    "risk_decisions"
+  ],
+  "normalized_source_identity_digests": [
+    "4e9443c23f028a6b5743d2b732d1146c03f93f8a78c6e3bfba8b61659fe9305c",
+    "8fbac9d8b33f9da4981ffeb4369f47748396d28b3932c3750413e838db7331ec"
+  ],
+  "baseline_seconds": 17.383836274966598,
+  "candidate_seconds": 16.80806065100478,
+  "paired_improvement": 0.033121321143075644,
+  "workload": "e1",
+  "count": 100
+}

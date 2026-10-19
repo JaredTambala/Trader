@@ -22,6 +22,7 @@ from trader.operational import operational_logging
 from trader_research.experiments.diagnostics import research_logging
 
 from .campaign import WORKLOADS, imports
+from .insertion_evidence import order_insertion_evidence
 from .workload import run_trial
 
 MODULE = "tests.trader_research.experiments.transport_profile.production"
@@ -124,12 +125,21 @@ def compare(before_path: Path, after_path: Path) -> dict[str, object]:
         raise AssertionError("Admitted researcher intent differs")
     source_bound = {"risk_compositions", "risk_decisions"}
     if any(before["tables"][table] != after["tables"][table]
-           for table in before["tables"] if table not in source_bound):
+           for table in before["tables"] if table not in source_bound | {"order_events"}):
         raise AssertionError("Source-independent ordered evidence differs")
+    # Retain the original ctid fingerprints, but verify actual insertion order.
+    # Heap free-space reuse must not be mistaken for a different event sequence.
+    order_evidence = [order_insertion_evidence(test_dsn(report["schema"])) for report in (before, after)]
+    if any(row["count"] != report["tables"]["order_events"]["count"]
+           for row, report in zip(order_evidence, (before, after), strict=True)):
+        raise AssertionError("Order evidence count changed since fresh-process reopen")
+    if order_evidence[0] != order_evidence[1]:
+        raise AssertionError("Order insertion sequence or facts differ")
     normalized = [normalized_risk_tables(test_dsn(report["schema"])) for report in (before, after)]
     if any(normalized[0][table] != normalized[1][table] for table in source_bound):
         raise AssertionError("Risk decisions differ after source identity normalization")
-    return {"exact_parity": True, "normalized_source_bound_tables": sorted(source_bound),
+    return {"exact_parity": True, "order_insertion_evidence": order_evidence[0],
+        "normalized_source_bound_tables": sorted(source_bound),
         "normalized_source_identity_digests": [row["normalized_fields_sha256"] for row in normalized],
         "baseline_seconds": before["full_seconds"], "candidate_seconds": after["full_seconds"],
         "paired_improvement": 1 - after["full_seconds"] / before["full_seconds"],

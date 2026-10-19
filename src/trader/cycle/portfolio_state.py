@@ -37,9 +37,10 @@ def _load_cycle_portfolio(
     config: Config,
     execution_plan: CycleExecutionPlan,
     portfolio: Portfolio | None,
+    paper_account_owned: bool = False,
 ) -> Portfolio:
     """Load the portfolio used for strategy decisions in one cycle."""
-    if _should_load_broker_portfolio(execution_plan):
+    if _should_load_broker_portfolio(execution_plan) and not paper_account_owned:
         loaded = _load_portfolio_from_broker(
             broker=broker,
             event_store=event_store,
@@ -311,65 +312,6 @@ def _load_portfolio_from_broker(
         raise
 
 
-def _sync_portfolio_from_broker(
-    *,
-    event_store: EventStore,
-    broker: Broker,
-    portfolio: Portfolio,
-    run_id: str,
-    cycle_id: str | None,
-    asof_ts: datetime,
-    config: Config,
-) -> None:
-    """Refresh and persist broker-authoritative portfolio state after a fill."""
-    get_account = getattr(broker, "get_account", None)
-    get_positions = getattr(broker, "get_positions", None)
-    if not callable(get_account) or not callable(get_positions):
-        operational_event(
-            'trader.cycle.portfolio_state.portfolio_sync_skipped_broker_lacks_account_position_access',
-            'Portfolio sync skipped; broker lacks account/position access',
-            level='WARNING',
-        )
-        return
-
-    operational_event(
-        'trader.cycle.portfolio_state.broker_refresh_reason_post_fill_sync',
-        'Broker refresh reason=post_fill_sync',
-        level='INFO',
-        fields={
-            'run_id': run_id,
-            'cycle_id': cycle_id,
-        },
-        replay_detail=True,
-    )
-    account = get_account()
-    positions_raw = get_positions() or []
-    broker_portfolio = _build_portfolio_from_broker_payload(
-        account=account,
-        positions_raw=positions_raw,
-        config=config,
-    )
-    portfolio.positions = dict(broker_portfolio.positions)
-    portfolio.cash_balance = broker_portfolio.cash_balance
-    snapshot = portfolio.snapshot(
-        asof_ts=asof_ts,
-        run_id=run_id,
-        cycle_id=cycle_id,
-        session_id=run_id,
-    )
-    persist_portfolio_snapshot(snapshot, event_store)
-    operational_event(
-        'trader.cycle.portfolio_state.portfolio_synced_from_broker',
-        'Portfolio synced from broker',
-        level='INFO',
-        fields={
-            'positions': len(portfolio.positions),
-            'cash': portfolio.cash_balance,
-        },
-        replay_detail=True,
-    )
-
-
 def _sync_portfolio_for_broker_response(
     *,
     runtime: CycleStreamRuntime,
@@ -379,15 +321,15 @@ def _sync_portfolio_for_broker_response(
 ) -> None:
     """Apply broker-fill portfolio side effects for supported broker types."""
     if runtime.broker_type == "alpaca":
-        _sync_portfolio_from_broker(
-            event_store=runtime.event_store,
-            broker=runtime.broker,
-            portfolio=runtime.portfolio,
-            run_id=runtime.run_id,
-            cycle_id=runtime.cycle_id,
-            asof_ts=fill_ts,
-            config=runtime.config,
-        )
+        if runtime.admission_state is None or not runtime.admission_state.paper_execution:
+            raise ValueError("Paper fill requires the recovered execution account owner")
+        actual = runtime.admission_state.book.portfolio
+        runtime.portfolio.positions = dict(actual.positions)
+        runtime.portfolio.cash_balance = actual.cash_balance
+        persist_portfolio_snapshot(runtime.portfolio.snapshot(
+            asof_ts=fill_ts, run_id=runtime.run_id, cycle_id=runtime.cycle_id,
+            session_id=runtime.run_id,
+        ), runtime.event_store)
     elif runtime.broker_type == "internal":
         _apply_fill_to_portfolio(
             portfolio=runtime.portfolio,

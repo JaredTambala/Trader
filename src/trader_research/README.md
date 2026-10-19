@@ -147,3 +147,8 @@ runtime evidence and saved research artifacts are separate, observable milestone
 The [account-policy journey](docs/tutorial.md#choose-and-observe-account-admission-policy) selects funded or finite-credit
 admission in a retained research specification, executes actual managed strategy/risk code, and reopens policy and
 financial evidence. Capacity assumptions are explicit experiment inputs; scientific acceptance remains separate.
+
+Managed strategy workers use [bounded causal window deltas](docs/architecture.md#causal-managed-python-window-transport)
+without changing `DecisionStrategy.decide(DecisionContext)`. Account/labels/risk facts remain fresh snapshots; source
+or environment changes require deliberate readmission. The [integration evidence](../trader/docs/testing.md#managed-window-transport-integration)
+distinguishes short-run startup cost, replay gains and unchanged financial evidence.

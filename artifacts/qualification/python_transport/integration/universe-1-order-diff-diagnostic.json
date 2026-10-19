@@ -1,0 +1,2300 @@
+[
+  {
+    "ordinal": 1897,
+    "differences": {
+      "client_order_id": [
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6",
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET6"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 1909,
+    "differences": {
+      "client_order_id": [
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6",
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET7"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 1921,
+    "differences": {
+      "client_order_id": [
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3",
+        "order_89a14635a3a38e3d25e3beb2c831b313de26bc91ddc0e941d2e525f47e3e48a8"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET3"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:39:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 1949,
+    "differences": {
+      "client_order_id": [
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b",
+        "order_1caa5d8c38b1d1d49c94a320ed73a07a658fea7dd4316550a67b2cfa89e553cf"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET4"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:39:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 1961,
+    "differences": {
+      "client_order_id": [
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1",
+        "order_44e5f8038da5cf231ae513d9b6b7b9791b74a303c99aab02e62b01641cb7f464"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET5"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:39:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 1989,
+    "differences": {
+      "client_order_id": [
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99",
+        "order_a0b410bd592edb371d91bbffe2f7a06146a7a6ab2eaf0105ce7fd6b99a044f13"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET6"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:39:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2001,
+    "differences": {
+      "client_order_id": [
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4",
+        "order_ab3751a5cdc2f28d9d33ceb0a735efb3411b50ac580572ad937f41b71ac1fb4c"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET7"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:39:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2029,
+    "differences": {
+      "client_order_id": [
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0",
+        "order_3821d127ed2eda3ca83e9b9a943e3211a237627900c36f7252bf5536190e289f"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET3"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00+00:00",
+        "2026-01-06 04:55:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2041,
+    "differences": {
+      "client_order_id": [
+        "order_8f2040db0ed9a7a72fee400d5d1203a12abe2fcb1934d842b711303222bcf904",
+        "order_09547c646a6a3f93cd067eba9fd0b413a90b7a0d42209edaf4a418d63117781c"
+      ],
+      "cycle_id": [
+        "cycle_0d4e1f12990042c2490ba409a9cce16adffd0751e70f2c8c7918d67215e162a4",
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET4"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "created_at": [
+        "2026-01-06 05:10:00+00:00",
+        "2026-01-06 04:55:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2049,
+    "differences": {
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2050,
+    "differences": {
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2051,
+    "differences": {
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2052,
+    "differences": {
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2053,
+    "differences": {
+      "client_order_id": [
+        "order_2d0063511b9e5bebc53d31df4111edd97b8913e8239415a33776aeec1c5c2339",
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1"
+      ],
+      "cycle_id": [
+        "cycle_0d4e1f12990042c2490ba409a9cce16adffd0751e70f2c8c7918d67215e162a4",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET4"
+      ],
+      "created_at": [
+        "2026-01-06 05:10:00+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2054,
+    "differences": {
+      "client_order_id": [
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1",
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET5"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2055,
+    "differences": {
+      "client_order_id": [
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99",
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET6"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2056,
+    "differences": {
+      "client_order_id": [
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4",
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET7"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000001+00:00",
+        "2026-01-06 04:08:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2057,
+    "differences": {
+      "client_order_id": [
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0",
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2058,
+    "differences": {
+      "client_order_id": [
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6",
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET1"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2059,
+    "differences": {
+      "client_order_id": [
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6",
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET2"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2060,
+    "differences": {
+      "client_order_id": [
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6",
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET3"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2061,
+    "differences": {
+      "client_order_id": [
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6",
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET4"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2062,
+    "differences": {
+      "client_order_id": [
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3",
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET5"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2063,
+    "differences": {
+      "client_order_id": [
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3",
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET6"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2064,
+    "differences": {
+      "client_order_id": [
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b",
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET7"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2065,
+    "differences": {
+      "client_order_id": [
+        "order_3821d127ed2eda3ca83e9b9a943e3211a237627900c36f7252bf5536190e289f",
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6"
+      ],
+      "cycle_id": [
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET0"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "submitted"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:55:00+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2066,
+    "differences": {
+      "client_order_id": [
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b",
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2067,
+    "differences": {
+      "client_order_id": [
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1",
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2068,
+    "differences": {
+      "client_order_id": [
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1",
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2069,
+    "differences": {
+      "client_order_id": [
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99",
+        "order_856e39957e55cd0ab04e771d5214da2eb2c8280f180cb476ecc096073e7aedac"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "submitted",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:55:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2070,
+    "differences": {
+      "client_order_id": [
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99",
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2071,
+    "differences": {
+      "client_order_id": [
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4",
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2072,
+    "differences": {
+      "client_order_id": [
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4",
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET3"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2073,
+    "differences": {
+      "client_order_id": [
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0",
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET3"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000002+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2074,
+    "differences": {
+      "client_order_id": [
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0",
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET4"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:08:00.000003+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2075,
+    "differences": {
+      "client_order_id": [
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6",
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET4"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2076,
+    "differences": {
+      "client_order_id": [
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6",
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET5"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2077,
+    "differences": {
+      "client_order_id": [
+        "order_09547c646a6a3f93cd067eba9fd0b413a90b7a0d42209edaf4a418d63117781c",
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99"
+      ],
+      "cycle_id": [
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET5"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "submitted"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:55:00+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2078,
+    "differences": {
+      "client_order_id": [
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3",
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET6"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2079,
+    "differences": {
+      "client_order_id": [
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b",
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET6"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2080,
+    "differences": {
+      "client_order_id": [
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1",
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET7"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2081,
+    "differences": {
+      "client_order_id": [
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99",
+        "order_345b011c45b48052467d302cff49eef159ed5e55899a18f375b78443a3c97e73"
+      ],
+      "cycle_id": [
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b",
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET6"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "filled",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:55:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2082,
+    "differences": {
+      "client_order_id": [
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4",
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET7"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:09:00+00:00",
+        "2026-01-06 04:08:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2083,
+    "differences": {
+      "client_order_id": [
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0",
+        "order_9bd9b16c1b9a8df34454c9e3ac7780d74840c2ebddce3d86bb651ad78902dfe6"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 409, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2084,
+    "differences": {
+      "client_order_id": [
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4",
+        "order_c895f4d3a0bac8ec33c20abc5629cdf1ca357c7b15ed3b2dc54846e98bd735f6"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET1"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 410, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2085,
+    "differences": {
+      "client_order_id": [
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de",
+        "order_5d7d8ca5f40e1cdd6c596abc868ea46486e5493ef56281e1b70978b1059f7fa3"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET2"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 411, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2086,
+    "differences": {
+      "client_order_id": [
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01",
+        "order_aafd61b797493d3579fb2bc42927f1afaf728c92c4af09aa3bbe4defddc5884b"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET3"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 412, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2087,
+    "differences": {
+      "client_order_id": [
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc",
+        "order_2d03431c9203b1801bb4108aff7f33fbc4aea650a64bfe9db938337790e898e1"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET4"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 413, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2088,
+    "differences": {
+      "client_order_id": [
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a",
+        "order_0b6dec4f658406996349d06f96be3abc7fbc53ff6b6b4d1cd818f2d262e08e99"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET5"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 414, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2089,
+    "differences": {
+      "client_order_id": [
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a",
+        "order_32b7cbcd30d45f6782433d4398a459579a431e86560e06a302c4fc6ecd8072b4"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET6"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 415, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2090,
+    "differences": {
+      "client_order_id": [
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b",
+        "order_c3a422332861d618279314d0dfdd152e9bb368ac4cac7dac0c6176b80aad25d0"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_b5f991d1edd4a09df46c9663ad8886c495daeab194ada64aaec319763d8ddf6b"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET7"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3210, \"admitted_version\": 3218, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 416, \"price_bound\": 100.73046025647632, \"proposal_id\": \"5a2859edfe2100d3d1c2916a63e84e98c021cc0bf6b10e50308c226cec4b2c10\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00+00:00",
+        "2026-01-06 04:09:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2091,
+    "differences": {
+      "client_order_id": [
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5",
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET0"
+      ]
+    }
+  },
+  {
+    "ordinal": 2092,
+    "differences": {
+      "client_order_id": [
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4",
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET1"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000001+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2093,
+    "differences": {
+      "client_order_id": [
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de",
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET2"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000001+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2094,
+    "differences": {
+      "client_order_id": [
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01",
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET3"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000001+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2095,
+    "differences": {
+      "client_order_id": [
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc",
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET4"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000001+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2096,
+    "differences": {
+      "client_order_id": [
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a",
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET5"
+      ],
+      "status": [
+        "validated",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000001+00:00",
+        "2026-01-06 04:23:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2097,
+    "differences": {
+      "client_order_id": [
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a",
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2098,
+    "differences": {
+      "client_order_id": [
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b",
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2099,
+    "differences": {
+      "client_order_id": [
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5",
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2100,
+    "differences": {
+      "client_order_id": [
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4",
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET3"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2101,
+    "differences": {
+      "client_order_id": [
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4",
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET4"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2102,
+    "differences": {
+      "client_order_id": [
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de",
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET5"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2103,
+    "differences": {
+      "client_order_id": [
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de",
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET6"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2104,
+    "differences": {
+      "client_order_id": [
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01",
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET7"
+      ],
+      "status": [
+        "submitted",
+        "validated"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000001+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2105,
+    "differences": {
+      "client_order_id": [
+        "order_856e39957e55cd0ab04e771d5214da2eb2c8280f180cb476ecc096073e7aedac",
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4"
+      ],
+      "cycle_id": [
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET0"
+      ],
+      "status": [
+        "created",
+        "submitted"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:55:00+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2106,
+    "differences": {
+      "client_order_id": [
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01",
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2107,
+    "differences": {
+      "client_order_id": [
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc",
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2108,
+    "differences": {
+      "client_order_id": [
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc",
+        "order_58b5c2813c192678ac97e4104beaf91c58a4a6219f555e7cf427b78c91f80bd3"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET7"
+      ],
+      "status": [
+        "submitted",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:55:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2109,
+    "differences": {
+      "client_order_id": [
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a",
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2110,
+    "differences": {
+      "client_order_id": [
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a",
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2111,
+    "differences": {
+      "client_order_id": [
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a",
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2112,
+    "differences": {
+      "client_order_id": [
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a",
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET3"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2113,
+    "differences": {
+      "client_order_id": [
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b",
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET3"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2114,
+    "differences": {
+      "client_order_id": [
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b",
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET4"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2115,
+    "differences": {
+      "client_order_id": [
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5",
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET4"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000002+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2116,
+    "differences": {
+      "client_order_id": [
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5",
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET5"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:23:00.000003+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2117,
+    "differences": {
+      "client_order_id": [
+        "order_345b011c45b48052467d302cff49eef159ed5e55899a18f375b78443a3c97e73",
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a"
+      ],
+      "cycle_id": [
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET5"
+      ],
+      "status": [
+        "created",
+        "submitted"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:55:00+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2118,
+    "differences": {
+      "client_order_id": [
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4",
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET6"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:24:00+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2119,
+    "differences": {
+      "client_order_id": [
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de",
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET6"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:24:00+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2120,
+    "differences": {
+      "client_order_id": [
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01",
+        "order_7ad7622dbc99f7b83f0f9a56e67bd7852a4a219d01a6833d380fa32492e0c9c3"
+      ],
+      "cycle_id": [
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01",
+        "cycle_0d4e1f12990042c2490ba409a9cce16adffd0751e70f2c8c7918d67215e162a4"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET3"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "status": [
+        "filled",
+        "created"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}",
+        null
+      ],
+      "created_at": [
+        "2026-01-06 04:24:00+00:00",
+        "2026-01-06 05:10:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2121,
+    "differences": {
+      "client_order_id": [
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc",
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET7"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:24:00+00:00",
+        "2026-01-06 04:23:00.000002+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2122,
+    "differences": {
+      "client_order_id": [
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a",
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET7"
+      ],
+      "status": [
+        "filled",
+        "submitted"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:24:00+00:00",
+        "2026-01-06 04:23:00.000003+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2123,
+    "differences": {
+      "client_order_id": [
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a",
+        "order_805491de0fda41e187e5060814696d74a9a478d08024c9def7be0343347c11e4"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET0"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 417, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 0, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2124,
+    "differences": {
+      "client_order_id": [
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b",
+        "order_8ed1f4613a2e15689fbdf8dba2f1a7266880735980706c167ed6b56c627507de"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET1"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 418, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 1, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2125,
+    "differences": {
+      "client_order_id": [
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5",
+        "order_ce13981fe3c052fb2eb449fb5d7d8ef69e538426aa2154afaea176e8f668bf01"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET2"
+      ],
+      "decision_evidence": [
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}",
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 419, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 2, \"reserved_qty\": 1.0}}"
+      ]
+    }
+  },
+  {
+    "ordinal": 2126,
+    "differences": {
+      "client_order_id": [
+        "order_f5c09011f9ada1674c3d46c4ed15c59ae96abda3e95fd826d658ce4e86e33a19",
+        "order_5bac3bebaf7e36dc0bc1ed6db658405103633a53ea0e3380610c7b3f86fa77bc"
+      ],
+      "cycle_id": [
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET0",
+        "ASSET3"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 420, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 3, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:39:00+00:00",
+        "2026-01-06 04:24:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2127,
+    "differences": {
+      "client_order_id": [
+        "order_58defbffee8c9dad9cd79c9be28d66cacbdec96570762fe46087e9804905e924",
+        "order_93505d4a3764619ef25d8a1a94abbb83319174c44096eab78eb47013d0a0055a"
+      ],
+      "cycle_id": [
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET1",
+        "ASSET4"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 421, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 4, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:39:00+00:00",
+        "2026-01-06 04:24:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2128,
+    "differences": {
+      "client_order_id": [
+        "order_e569c92e218fb243af86ae9b056a7a2a0577282a8540961a8caee430faeb66fc",
+        "order_ebd9852f13920fef4ff92ff88ebac975e83a201acf7d8b7948685e30b257b74a"
+      ],
+      "cycle_id": [
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET2",
+        "ASSET5"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 422, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 5, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:39:00+00:00",
+        "2026-01-06 04:24:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2129,
+    "differences": {
+      "client_order_id": [
+        "order_89a14635a3a38e3d25e3beb2c831b313de26bc91ddc0e941d2e525f47e3e48a8",
+        "order_be526870a9f4af3d77dbe6ea7a1eff373a737af2e8c92740b3f3da134f5a086b"
+      ],
+      "cycle_id": [
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET6"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 423, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 6, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:39:00+00:00",
+        "2026-01-06 04:24:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2130,
+    "differences": {
+      "client_order_id": [
+        "order_1caa5d8c38b1d1d49c94a320ed73a07a658fea7dd4316550a67b2cfa89e553cf",
+        "order_bf63614031d94891d5f071e4975f9148fc02444dd4c4b125e101e1d9f7b59bf5"
+      ],
+      "cycle_id": [
+        "cycle_55c6b7d416c5c172de80402362ef447d70b37d938b0615c10f6eb388ac901443",
+        "cycle_3c46a90aeaa6bb23fb353c1a92b969fb5404543c0a4d1f74b7028ae5b9bc1b01"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET7"
+      ],
+      "side": [
+        "sell",
+        "buy"
+      ],
+      "status": [
+        "created",
+        "filled"
+      ],
+      "decision_evidence": [
+        null,
+        "{\"admission\": {\"account_version\": 3272, \"admitted_version\": 3280, \"allow_unborrowed_shorts\": true, \"capital_policy\": \"unconstrained\", \"complete_basket\": false, \"control_version\": 0, \"fee_bound\": 1.0, \"ordinal\": 424, \"price_bound\": 99.74399654598469, \"proposal_id\": \"0c22c3880c863e0759c9c05184c65b9b5dac6ad184805a0cfebaf2f1056eb744\", \"proposal_order_count\": 8, \"proposal_ordinal\": 7, \"reserved_qty\": 1.0}}"
+      ],
+      "created_at": [
+        "2026-01-06 04:39:00+00:00",
+        "2026-01-06 04:24:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2131,
+    "differences": {
+      "client_order_id": [
+        "order_44e5f8038da5cf231ae513d9b6b7b9791b74a303c99aab02e62b01641cb7f464",
+        "order_f5c09011f9ada1674c3d46c4ed15c59ae96abda3e95fd826d658ce4e86e33a19"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET0"
+      ]
+    }
+  },
+  {
+    "ordinal": 2132,
+    "differences": {
+      "client_order_id": [
+        "order_a0b410bd592edb371d91bbffe2f7a06146a7a6ab2eaf0105ce7fd6b99a044f13",
+        "order_58defbffee8c9dad9cd79c9be28d66cacbdec96570762fe46087e9804905e924"
+      ],
+      "symbol": [
+        "ASSET6",
+        "ASSET1"
+      ]
+    }
+  },
+  {
+    "ordinal": 2133,
+    "differences": {
+      "client_order_id": [
+        "order_ab3751a5cdc2f28d9d33ceb0a735efb3411b50ac580572ad937f41b71ac1fb4c",
+        "order_e569c92e218fb243af86ae9b056a7a2a0577282a8540961a8caee430faeb66fc"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET2"
+      ]
+    }
+  },
+  {
+    "ordinal": 2145,
+    "differences": {
+      "client_order_id": [
+        "order_58b5c2813c192678ac97e4104beaf91c58a4a6219f555e7cf427b78c91f80bd3",
+        "order_0895fc7f31d4448b85adc92d675c465285078d99c8f5e542b7e8203c7321e63a"
+      ],
+      "cycle_id": [
+        "cycle_e81fb3c10d02b77f710f489eca51949b0ca9a286c5e1b56aaea21421657a45c5",
+        "cycle_0d4e1f12990042c2490ba409a9cce16adffd0751e70f2c8c7918d67215e162a4"
+      ],
+      "symbol": [
+        "ASSET7",
+        "ASSET4"
+      ],
+      "side": [
+        "buy",
+        "sell"
+      ],
+      "created_at": [
+        "2026-01-06 04:55:00+00:00",
+        "2026-01-06 05:10:00+00:00"
+      ]
+    }
+  },
+  {
+    "ordinal": 2157,
+    "differences": {
+      "client_order_id": [
+        "order_7ad7622dbc99f7b83f0f9a56e67bd7852a4a219d01a6833d380fa32492e0c9c3",
+        "order_7fc49c24f096fe7a10aa7d4bf4ac029d1950f3fab31e225fdfb623cce95642e9"
+      ],
+      "symbol": [
+        "ASSET3",
+        "ASSET5"
+      ]
+    }
+  },
+  {
+    "ordinal": 2182,
+    "differences": {
+      "client_order_id": [
+        "order_0895fc7f31d4448b85adc92d675c465285078d99c8f5e542b7e8203c7321e63a",
+        "order_8f2040db0ed9a7a72fee400d5d1203a12abe2fcb1934d842b711303222bcf904"
+      ],
+      "symbol": [
+        "ASSET4",
+        "ASSET6"
+      ]
+    }
+  },
+  {
+    "ordinal": 2194,
+    "differences": {
+      "client_order_id": [
+        "order_7fc49c24f096fe7a10aa7d4bf4ac029d1950f3fab31e225fdfb623cce95642e9",
+        "order_2d0063511b9e5bebc53d31df4111edd97b8913e8239415a33776aeec1c5c2339"
+      ],
+      "symbol": [
+        "ASSET5",
+        "ASSET7"
+      ]
+    }
+  }
+]

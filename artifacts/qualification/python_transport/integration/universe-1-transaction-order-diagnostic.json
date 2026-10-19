@@ -1,0 +1,26 @@
+{
+  "full": {
+    "transactions": {
+      "n": 2600,
+      "transactions": 1625,
+      "first_xid": 9912868,
+      "last_xid": 9917076
+    },
+    "fingerprint": {
+      "count": 2600,
+      "sha256": "90e44c394a271d85218a0d0abab72ba3a44d4882c2c939c7f2c58ec13e3d407d"
+    }
+  },
+  "delta": {
+    "transactions": {
+      "n": 2600,
+      "transactions": 1625,
+      "first_xid": 9917162,
+      "last_xid": 9921368
+    },
+    "fingerprint": {
+      "count": 2600,
+      "sha256": "b4c059cbdc3ccb38656e22dbac59b16a7c7a38d06d0f34def97605a2965f4c42"
+    }
+  }
+}

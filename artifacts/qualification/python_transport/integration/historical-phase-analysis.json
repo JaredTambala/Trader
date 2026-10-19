@@ -1,0 +1,61 @@
+{
+  "observations": [
+    {
+      "sample": "e1-100-full",
+      "total_seconds": 38.7613932149834,
+      "readback_seconds": 3.9281568480073474,
+      "phases": {
+        "revision_registration": 0.026882532984018326,
+        "behavior_admission": 19.904667326947674,
+        "specification_resolution": 0.02516731695504859,
+        "snapshot_resolution": 0.06319441297091544,
+        "runtime_construction": 11.906288898026105,
+        "replay": 1.7216099019860849,
+        "persistence": 0.014137510035652667
+      }
+    },
+    {
+      "sample": "e1-100-delta",
+      "total_seconds": 41.43820293497993,
+      "readback_seconds": 3.795494372025132,
+      "phases": {
+        "revision_registration": 0.024135468993335962,
+        "behavior_admission": 23.811932603945024,
+        "specification_resolution": 0.0360410200082697,
+        "snapshot_resolution": 0.0693327600019984,
+        "runtime_construction": 11.274790850002319,
+        "replay": 1.1923586610355414,
+        "persistence": 0.01493717497214675
+      }
+    },
+    {
+      "sample": "e1-100-full-2",
+      "total_seconds": 36.88019857200561,
+      "readback_seconds": 3.5618151500239037,
+      "phases": {
+        "revision_registration": 0.020408844982739538,
+        "behavior_admission": 20.429608532984275,
+        "specification_resolution": 0.027574385982006788,
+        "snapshot_resolution": 0.06435974303167313,
+        "runtime_construction": 10.062786032969598,
+        "replay": 1.5026197209954262,
+        "persistence": 0.01526056503644213
+      }
+    },
+    {
+      "sample": "e1-100-delta-2",
+      "total_seconds": 38.18309911998222,
+      "readback_seconds": 3.3466574429767206,
+      "phases": {
+        "revision_registration": 0.01983325998298824,
+        "behavior_admission": 21.80226332799066,
+        "specification_resolution": 0.03641095297643915,
+        "snapshot_resolution": 0.07208736700704321,
+        "runtime_construction": 10.426998763985466,
+        "replay": 1.220304602989927,
+        "persistence": 0.013904101972002536
+      }
+    }
+  ],
+  "interpretation": "Both original delta replay phases are faster, while behavior-admission overhead explains the complete-run regressions. This localizes the observed difference; it does not by itself prove a stable causal performance regression or justify changing runtime semantics. Matched serial comparisons retain the full admission cost in the acceptance denominator."
+}

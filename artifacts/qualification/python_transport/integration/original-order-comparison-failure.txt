@@ -1,0 +1,29 @@
+{"workload": "e1", "count": 1000, "full_seconds": 23.505526738008484, "economics_sha256": "19450cd26a62d70cd276d55e67570693766ef0d33deb25fbccc6e2f7432e3c57"}
+{"workload": "e1", "count": 1000, "full_seconds": 22.11134724400472, "economics_sha256": "19450cd26a62d70cd276d55e67570693766ef0d33deb25fbccc6e2f7432e3c57"}
+{"pair": "e1-long", "exact_parity": true, "normalized_source_bound_tables": ["risk_compositions", "risk_decisions"], "normalized_source_identity_digests": ["4e9443c23f028a6b5743d2b732d1146c03f93f8a78c6e3bfba8b61659fe9305c", "8fbac9d8b33f9da4981ffeb4369f47748396d28b3932c3750413e838db7331ec"], "baseline_seconds": 23.505526738008484, "candidate_seconds": 22.11134724400472, "paired_improvement": 0.059312837765484905, "workload": "e1", "count": 1000}
+{"workload": "universe", "count": 1000, "full_seconds": 162.49520472204313, "economics_sha256": "37bf82d75c74ab49f582f03fc0e51d914905dbb32ccb0a361532991d6e1110cd"}
+{"workload": "universe", "count": 1000, "full_seconds": 57.628803414991125, "economics_sha256": "37bf82d75c74ab49f582f03fc0e51d914905dbb32ccb0a361532991d6e1110cd"}
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/tests/trader_research/experiments/transport_profile/production.py", line 165, in <module>
+    main()
+  File "/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/tests/trader_research/experiments/transport_profile/production.py", line 157, in main
+    print(json.dumps(compare(args.before, args.after), indent=2))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/tests/trader_research/experiments/transport_profile/production.py", line 128, in compare
+    raise AssertionError("Source-independent ordered evidence differs")
+AssertionError: Source-independent ordered evidence differs
+Traceback (most recent call last):
+  File "/tmp/trd550_compare.py", line 41, in <module>
+    results=[pair('e1-long','e1',1000),pair('universe-1','universe',1000),pair('universe-2','universe',1000,reverse=True)]
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/trd550_compare.py", line 28, in pair
+    compared=json.loads(subprocess.check_output(cmd,env=environment('delta'),cwd='/tmp',text=True))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 468, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jared/.pyenv/versions/3.12.9/lib/python3.12/subprocess.py", line 573, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/home/jared/Trader/.venv/bin/python', '-m', 'tests.trader_research.experiments.transport_profile.production', 'compare', '--before', '/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/artifacts/qualification/python_transport/integration/universe-1-full.json', '--after', '/home/jared/.codex/worktrees/hotpath-worker-transport/Trader/artifacts/qualification/python_transport/integration/universe-1-delta.json']' returned non-zero exit status 1.

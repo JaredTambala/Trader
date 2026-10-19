@@ -1,0 +1,8 @@
+{
+  "universe_pairs": 2,
+  "universe_median_paired_improvement": 0.6444435132731738,
+  "minimum_gain": 0.1,
+  "long_e1_paired_improvement": 0.059312837765484905,
+  "pass": true,
+  "exact_parity": true
+}

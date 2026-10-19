@@ -45,8 +45,8 @@ readmission after this runtime change. The preceding profile's go/no-go result q
 it was not a production speed claim. The
 [test guide](../../trader/docs/testing.md#managed-python-transport-profile) records reproduction and verification.
 
-The measured decision supports the bounded-bar-delta implementation for the eight-symbol/256-bar
-engineering workload. The short E1 author/admit/run/reopen case did not meet the implementation gate; reused
-admission and longer trials have not been qualified. Your custom Python strategy/risk interfaces remain unchanged.
-See the [retained prototype measurements and scope](../../trader/docs/testing.md#managed-python-transport-profile)
-before interpreting this as a delivered speedup or a limitation on E1–E8 research.
+The original profile selected the eight-symbol/256-bar engineering workload as the optimization target; short E1
+remains a regression guard, not the justification for the transport change. The
+[current integration measurements](../../trader/docs/testing.md#managed-window-transport-integration) include full
+admission, replay, publication, close and fresh-process readback. They do not establish scientific E1–E8 acceptance
+or performance for every custom strategy. The authoring interface remains unchanged.
