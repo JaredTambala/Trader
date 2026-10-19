@@ -1493,3 +1493,7 @@ Account refresh now reuses immutable validated reservations rather than revalida
 on every decision. Focused comparison against fully validated replacement preserves account state and
 capacity exactly. This removes a source of progressive slowdown in long E1–E8 replays; full release
 performance qualification remains separate.
+
+The admission observer now filters unrelated evidence kinds before inspecting reservation state. This
+removes repeated completed-order scans for run, signal, risk and portfolio evidence while preserving their
+logs and persistence. Order/fill lifecycle handling and financial outcomes retain their existing contract.

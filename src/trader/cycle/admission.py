@@ -167,6 +167,8 @@ class AccountAdmissionState:
         transition waits for the following quantity/notional evidence. A missing
         fill therefore retains the commitment rather than releasing free money.
         """
+        if event_type not in {"order_events", "fill_events"}:
+            return
         key = str(payload.get("client_order_id", ""))
         row = next(
             (row for row in (*self.book.active, *self.book.terminal) if row.order.client_order_id == key),

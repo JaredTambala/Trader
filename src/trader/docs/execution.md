@@ -481,6 +481,9 @@ order, and reserves each fully approved commitment before considering the next p
 computation rejects the whole stale proposal without an automatic callback retry. Complete-basket risk edits reject
 all local legs before submission; actual-open complete-account qualification remains in the pending broker.
 
+The replay lifecycle observer filters for order/fill events before inspecting payloads or reservation history.
+Other evidence still follows its normal persistence/logging path; it has no account-lifecycle work.
+
 The replay lifecycle observer mirrors confirmed fills once, outside optional logging filters, and restores prior
 reservation/history values when evidence admission fails. Pending sells supply no spendable cash. Confirmed terminal
 acknowledgements release outstanding amounts; error/cancel requests retain obligations. Known simulated price and cost

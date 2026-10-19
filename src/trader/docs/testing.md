@@ -1022,3 +1022,8 @@ The production-operation diagnostic is `tests/trader/portfolio/reservation_scali
 run with the same interpreter and the chosen source root on `PYTHONPATH`. It records 100 samples after
 five warmups at 0/1,000/10,000 completed orders. The retained baseline and refresh records are under
 `artifacts/qualification/reservation_scaling/`; this is not an end-to-end release speed claim.
+
+`tests/trader/cycle/test_admission_observation_filter.py` uses adversarial payload/book objects to prove
+non-lifecycle evidence cannot inspect either. Gathered admission and reservation sequence tests continue
+to own partial fills, duplicates, uncertainty, terminal repair and rollback. The same scaling diagnostic
+records unrelated-observation cost at 0/1,000/10,000 retained terminal records.
