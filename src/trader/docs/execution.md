@@ -46,7 +46,7 @@ A single cycle performs:
 2) Record `run_events` cycle start (`status=started`).
 3) Read host-owned control authority (fresh global state for trading, explicit local state for replay).
    - If blocked, record `run_events.status='halted'` with the halt/stale/unavailable reason and submit no orders.
-   - Recheck current authority before each broker invocation, including after executor scheduling; queued orders cannot bypass an observed halt.
+   - Recheck current authority before each broker invocation, including after submitted-intent persistence; validated orders cannot bypass an observed halt.
 4) Load portfolio state.
    - `portfolio_source: alpaca` refreshes cash/positions from Alpaca.
    - `portfolio_source: db` uses local `position_snapshots`.
@@ -70,10 +70,11 @@ store. It does **not** ingest or mutate bar data during the run.
 2) Optionally seed `initial_positions` into `position_snapshots` at `backtest.start`.
 3) Build an in-memory market data source.
 4) For each completed-bar availability timestamp in the decision window:
-   - Run `run_cycle` **per symbol with newly available information** with `decision_ts=ts`,
-     `ingest_market_data=false`, an in-memory portfolio, and the injected strategy/risk manager.
-   - Fetch the completed bar and provide a history reader bound to that cutoff. Source labels stay unchanged.
-   - Generate signals for that symbol and execute approved orders through a deterministic internal broker.
+   - In `per_symbol` scope, run `run_cycle` for each symbol with newly available information.
+   - In `universe_snapshot` scope, run one decision only when all configured symbols have complete aligned coverage.
+   - Both use `decision_ts=ts`, `ingest_market_data=false`, the shared in-memory account and injected strategy/risk manager.
+   - Fetch completed bars for that scope and provide a history reader bound to the cutoff. Source labels stay unchanged.
+   - Fully gather strategy output for the selected scope, then execute approved orders through a deterministic internal broker.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist trading events (`run_events`, `signal_events`, `order_events`, `fill_events`,
      `position_snapshots`).
@@ -498,3 +499,23 @@ history uses current host observation time, never an older market bar timestamp;
 market decision time. `RiskAccountSnapshot.authority="scoped_history"` explicitly limits this seam: full paper
 reservation ownership, broker reflection and pending-order recovery remain separate work. Replay uses
 `authority="reserved_account"` and its deterministic historical clock.
+
+
+## Coordinator ownership and complete compute
+
+`BacktestRunner.run()` and `TraderService.run()` own one `CycleCoordinator` per run. Each cycle fully consumes and
+closes the selected custom strategy async generator before ordered risk admission. The broker is then called on the
+same account-owning thread, with fresh control authority after intent persistence. The next symbol/timestamp cannot
+start until those account transitions finish. Genuine async strategy work remains supported without rebuilding an
+event loop or launching idle queue workers per cycle.
+
+Standalone `run_cycle` closes its owned compute before recording successful cycle/session completion. A service or
+backtest closes run-owned compute before final successful session publication; close/cancellation failures produce
+failed terminal evidence. Failed gathers cannot publish or submit earlier yielded proposals. Async iterator objects
+without `aclose` remain valid; owned generators with `aclose` are explicitly closed. Outstanding child compute is
+cancelled and awaited before reuse. Unexpected cleanup errors do not replace the original failure.
+
+Stable strategy/risk identities, descriptor parameters and execution configuration belong to the run. Descriptor
+contents are detached and immutable once fingerprinted. A coordinator rejects different strategy/manager bindings
+or execution-plan configuration; changing symbol subsets does not reuse stale decision inputs. The ordering and
+cadence of order, fill, risk, composition and portfolio evidence remain unchanged.

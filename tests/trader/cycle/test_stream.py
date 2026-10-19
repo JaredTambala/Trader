@@ -25,7 +25,7 @@ from trader.cycle.stream import (
     _latest_stream_prices,
     _plan_cycle_stream_market_event,
 )
-from trader.cycle.stream_pipeline import _generate_universe_snapshot_orders
+from trader.cycle.stream_pipeline import _gather_universe_proposal
 from trader.market_data import StockBarEvent
 from trader.portfolio import Portfolio
 from trader.strategies import Strategy
@@ -157,14 +157,12 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
     ]
 
     async def _run() -> list[object]:
-        event_queue = asyncio.Queue()
-        order_queue = asyncio.Queue()
-        for event in events:
-            await event_queue.put(event)
-        await event_queue.put(None)
+        async def stream():
+            for event in events:
+                yield event
         from trader.cycle.admission import AccountAdmissionState
         account = Portfolio.empty(cash_balance=100_000.0)
-        task = asyncio.create_task(_generate_universe_snapshot_orders(
+        proposal = await _gather_universe_proposal(
             runtime=CycleStreamRuntime(
                 control=ControlState(replay=True),
                 event_store=store,
@@ -184,16 +182,11 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
                 risk_manager=NoOpRiskManager(),
             ),
             state=_build_cycle_stream_state(),
-            event_queue=event_queue,
-            order_queue=order_queue,
-        ))
-        proposal = await order_queue.get()
-        proposal.finished.set_result(None)
-        await task
-        return [*proposal.orders, await order_queue.get()]
+            event_stream=stream(),
+        )
+        return list(proposal.orders)
 
     orders = asyncio.run(_run())
 
     assert strategy.calls == [decision_ts]
-    assert [order["symbol"] for order in orders[:-1]] == ["AAPL", "MSFT"]
-    assert orders[-1] is None
+    assert [order["symbol"] for order in orders] == ["AAPL", "MSFT"]

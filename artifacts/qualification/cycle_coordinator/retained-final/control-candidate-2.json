@@ -1,0 +1,15 @@
+{
+  "count": 5000,
+  "full_seconds": 1.8067527450039051,
+  "pipeline_seconds": 0.8636886099702679,
+  "setup_seconds": 0.13143674522871152,
+  "coordination_seconds": 0.9951253551989794,
+  "cycle_p50_seconds": 0.0003512200200930238,
+  "cycle_p95_seconds": 0.0004142010002397001,
+  "cpu_seconds": 1.8066644440000001,
+  "max_rss_kib": 111160,
+  "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "source_file": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/src/trader/cycle/core.py",
+  "classification": "No-order/no-op evidence control. Includes run lifetime/preparation/close; no durability claim."
+}

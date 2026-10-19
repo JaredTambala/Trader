@@ -1,0 +1,63 @@
+{
+  "control": {
+    "parity": false,
+    "median_full_ratio": 0.6107648554737253,
+    "paired_ratios": [
+      0.6172907033024622,
+      0.570005923667562,
+      0.5957230860701037,
+      0.6107648554737253,
+      0.6494192136669774
+    ],
+    "paired_spread": 0.07941328999941544,
+    "reference_median_seconds": 3.07292420999147,
+    "candidate_median_seconds": 1.8768341109971516,
+    "coordination_reduction": 0.5216554670729936,
+    "status": "pass"
+  },
+  "orders": {
+    "parity": true,
+    "median_full_ratio": 0.928984894892281,
+    "paired_ratios": [
+      0.9176479052859422,
+      0.9477252610022914,
+      0.9264564692826495,
+      0.8971763559462812,
+      0.9316331753912988
+    ],
+    "paired_spread": 0.050548905056010174,
+    "reference_median_seconds": 11.944174998963717,
+    "candidate_median_seconds": 11.095958155987319,
+    "status": "pass"
+  },
+  "signals": {
+    "parity": true,
+    "median_full_ratio": 0.9524912071244271,
+    "paired_ratios": [
+      0.9533645900658668,
+      0.9620701603334303,
+      0.9385539124183524,
+      0.9608443726032645,
+      0.9575504946115273
+    ],
+    "paired_spread": 0.023516247915077892,
+    "reference_median_seconds": 14.252856787992641,
+    "candidate_median_seconds": 13.575720766966697,
+    "status": "pass"
+  },
+  "universe": {
+    "parity": true,
+    "median_full_ratio": 0.9441711937434928,
+    "paired_ratios": [
+      0.9739732303840148,
+      0.920217378951767,
+      0.9283235709387304,
+      0.937151271668533,
+      0.9679740734682263
+    ],
+    "paired_spread": 0.053755851432247814,
+    "reference_median_seconds": 7.465358512010425,
+    "candidate_median_seconds": 7.048576458008029,
+    "status": "pass"
+  }
+}

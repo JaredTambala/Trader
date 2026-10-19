@@ -1,0 +1,15 @@
+{
+  "count": 5000,
+  "full_seconds": 3.031930472003296,
+  "pipeline_seconds": 1.8197128643514588,
+  "setup_seconds": 0.31325951946200803,
+  "coordination_seconds": 2.132972383813467,
+  "cycle_p50_seconds": 0.0005969299818389118,
+  "cycle_p95_seconds": 0.0006747180013917387,
+  "cpu_seconds": 3.0254942230000004,
+  "max_rss_kib": 111168,
+  "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+  "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "source_file": "/tmp/trd542-baseline-5bda01a/src/trader/cycle/core.py",
+  "classification": "No-order/no-op evidence control. Includes run lifetime/preparation/close; no durability claim."
+}

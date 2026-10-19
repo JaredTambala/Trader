@@ -9,7 +9,7 @@ Non-goals: External broker execution, funded paper reservation lifecycle and thr
 """
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from time import monotonic
 
 import pytest
@@ -68,11 +68,16 @@ def test_recovered_service_runs_two_real_cycles_without_sql_risk_history(prepare
                         lambda self: self._control.observe(False, observed_at=monotonic()))
 
     class Clock(datetime):
+        ticks = 0
         @classmethod
         def now(cls, tz=None):
-            return NOW
+            cls.ticks += 1
+            return NOW + timedelta(microseconds=cls.ticks)
 
-    monkeypatch.setattr("trader.runtime.service.datetime", Clock)
+    # Every owner uses the fixture clock; otherwise these bars become stale a
+    # day after authoring even though this test concerns recovered authority.
+    for module in ("trader.runtime.service", "trader.cycle.core", "trader.cycle.pipeline", "trader.cycle.stream_pipeline"):
+        monkeypatch.setattr(module + ".datetime", Clock)
     def forbidden(*args, **kwargs):
         pytest.fail("Scoped paper risk attempted a global order-history SQL read")
     monkeypatch.setattr("trader.cycle.state._load_latest_order_events", forbidden, raising=False)

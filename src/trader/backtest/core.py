@@ -23,7 +23,7 @@ from trader.diagnostics import replay_diagnostics, fact, progress
 from typing import Callable, Mapping, Sequence
 
 from ..config import Config
-from ..cycle import run_cycle
+from ..cycle import CycleCoordinator, run_cycle
 from ..market_data.availability import completed_bar, fixed_bar_duration
 from ..event_store import EventStore, build_event_store
 from ..identifiers import deterministic_run_session_id
@@ -307,14 +307,15 @@ class BacktestRunner:
         run_id = self._run_id or deterministic_run_session_id("backtest", started_at)
         sink = runtime_logger if runtime_logger is not None else RuntimeLogger("trader.backtest", resolve_config())
         with bind_context(operation_id=capture_context().get("operation_id") or "backtest_" + uuid4().hex):
-            with replay_diagnostics(sink, details=log_cycle_details, run_id=run_id):
+            with replay_diagnostics(sink, details=log_cycle_details, run_id=run_id), CycleCoordinator() as coordinator:
                 fact("backtest.started", "Backtest started", asset_class=self._asset_class,
                      symbol_count=len(self._symbols), timeframe=self._spec.timeframe,
                      start=self._spec.start.isoformat(), end=self._spec.end.isoformat())
                 try:
-                    result = self._run(progress_callback=progress_callback,
+                    result = self._run(coordinator=coordinator, progress_callback=progress_callback,
                                        started_at=started_at, run_id=run_id,
                                        elapsed_start=elapsed_start)
+                    coordinator.close()
                     if self._owns_event_store:
                         self._event_store.close()
                     result = replace(result, duration_seconds=perf_counter() - elapsed_start)
@@ -341,6 +342,7 @@ class BacktestRunner:
     def _run(
         self,
         *,
+        coordinator: CycleCoordinator,
         started_at: datetime,
         run_id: str,
         elapsed_start: float,
@@ -724,6 +726,7 @@ class BacktestRunner:
                 if decision_scope == "universe_snapshot" and ts in decision_timestamps:
                     universe_data_source.set_as_of(ts)
                     run_cycle(
+                        coordinator=coordinator,
                         event_store=replay_store,
                         config=self._config,
                         decision_ts=ts,
@@ -754,6 +757,7 @@ class BacktestRunner:
                             continue
                         data_source.set_as_of(ts)
                         run_cycle(
+                            coordinator=coordinator,
                             event_store=replay_store,
                             config=config,
                             decision_ts=ts,
@@ -840,6 +844,7 @@ class BacktestRunner:
             # run() owns the failed marker/drain and resource teardown.
             raise
 
+        coordinator.close()
         drain_start = perf_counter()
         receipt = replay_store.flush()
         completion = None

@@ -12,12 +12,13 @@ from trader.operational import operational_event, operational_logging
 
 import signal
 import time
+import sys
 from datetime import datetime, timezone
 from typing import Mapping
 
 from ..control import ControlState, ControlRefresher, PostgresControlReader
 from ..config import Config
-from ..cycle import SessionAdmissionCounter, run_cycle
+from ..cycle import CycleCoordinator, SessionAdmissionCounter, run_cycle
 from ..event_store import EventStore, build_event_store
 from ..identifiers import deterministic_run_session_id
 from ..market_data import NoOpMarketDataSource
@@ -118,6 +119,7 @@ class TraderService:
         self._control_refresher: ControlRefresher | None = None
         self._metrics_worker: MetricsWorker | None = None
         self._last_order_reconciliation_at = 0.0
+        self._coordinator: CycleCoordinator | None = None
 
     def run(self) -> None:
         """Start the trading service and record the enclosing run session.
@@ -140,7 +142,8 @@ class TraderService:
         started_at = datetime.now(timezone.utc)
         run_id = deterministic_run_session_id("trading", started_at)
         self._run_id = run_id
-        with operational_logging(identities={'run_id': run_id}):
+        with operational_logging(identities={'run_id': run_id}), CycleCoordinator() as coordinator:
+            self._coordinator = coordinator
             run_status = "success"
             run_error: str | None = None
             operational_event(
@@ -232,11 +235,19 @@ class TraderService:
                     self._run_realtime(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
                 else:
                     self._run_loop(run_id=run_id, strategy=strategy, risk_manager=risk_manager)
-            except Exception as exc:
+            except BaseException as exc:
                 run_status = "failed"
                 run_error = str(exc)
                 raise
             finally:
+                original_error = sys.exception()
+                cleanup_error = None
+                try:
+                    coordinator.close()
+                except BaseException as exc:
+                    cleanup_error = exc
+                    run_status = "failed"
+                    run_error = run_error or str(exc)
                 if self._recovery_failure is not None:
                     run_status = "failed"
                     run_error = self._recovery_failure
@@ -259,6 +270,8 @@ class TraderService:
                 if self._owns_event_store:
                     self._event_store.close()
                 self._stop_metrics_worker()
+                if cleanup_error is not None and original_error is None:
+                    raise cleanup_error
 
     def stop(self) -> None:
         """Request graceful shutdown and stop the metrics worker if it is active.
@@ -290,6 +303,7 @@ class TraderService:
             control=self._control,
             risk_history=self.recovered_account.history if self.recovered_account else None,
             admission_counter=self.admission_counter,
+            coordinator=self._coordinator,
             portfolio=self._paper_portfolio,
         )
 
@@ -311,6 +325,7 @@ class TraderService:
                 control=self._control,
                 risk_history=self.recovered_account.history if self.recovered_account else None,
                 admission_counter=self.admission_counter,
+                coordinator=self._coordinator,
                 portfolio=self._paper_portfolio,
             )
             self._maybe_reconcile_orders(run_id=run_id)
@@ -419,6 +434,7 @@ class TraderService:
                                 control=self._control,
                                 risk_history=self.recovered_account.history if self.recovered_account else None,
                                 admission_counter=self.admission_counter,
+                                coordinator=self._coordinator,
                                 portfolio=self._paper_portfolio,
                             )
                             self._maybe_reconcile_orders(run_id=run_id)
@@ -460,6 +476,7 @@ class TraderService:
                         control=self._control,
                         risk_history=self.recovered_account.history if self.recovered_account else None,
                         admission_counter=self.admission_counter,
+                        coordinator=self._coordinator,
                         portfolio=self._paper_portfolio,
                     )
                     self._maybe_reconcile_orders(run_id=run_id)
@@ -642,6 +659,7 @@ def _safe_run_cycle(
     control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
     admission_counter: SessionAdmissionCounter | None = None,
+    coordinator: CycleCoordinator | None = None,
     portfolio: Portfolio | None = None,
 ) -> None:
     """Run a full-symbol cycle and contain failures inside the service loop."""
@@ -670,6 +688,7 @@ def _safe_run_cycle(
             control=control,
             risk_history=risk_history,
             admission_counter=admission_counter,
+            coordinator=coordinator,
             portfolio=portfolio,
         )
     except Exception:
@@ -693,6 +712,7 @@ def _safe_run_cycle_for_notify(
     control: ControlState | None = None,
     risk_history: RiskHistory | None = None,
     admission_counter: SessionAdmissionCounter | None = None,
+    coordinator: CycleCoordinator | None = None,
     portfolio: Portfolio | None = None,
 ) -> None:
     """Run a notification-scoped cycle and contain failures inside realtime mode."""
@@ -725,6 +745,7 @@ def _safe_run_cycle_for_notify(
             control=control,
             risk_history=risk_history,
             admission_counter=admission_counter,
+            coordinator=coordinator,
         )
     except Exception:
         operational_event(

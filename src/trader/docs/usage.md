@@ -568,3 +568,14 @@ Its documentation check is `tests/trader/backtest/test_funded_replay_admission.p
 >>> (policy.capital, policy.credit_limit, policy.allow_unborrowed_shorts)
 ('funded', 0, False)
 ```
+
+
+## Explicit cycle resource ownership
+
+The normal `BacktestRunner` and `TraderService` journeys manage compute resources automatically. Advanced callers
+running several standalone cycles can use `with CycleCoordinator() as coordinator:` from `trader.cycle`, passing
+`coordinator=coordinator` to each `run_cycle` call. Keep the strategy, risk-manager objects and their constructor
+configuration stable throughout that scope. Per-cycle market-data symbols and decision inputs remain explicit.
+Leaving the scope closes the async loop. Do not invoke it inside another running event loop or from another thread.
+`tests/trader/cycle/test_coordinator.py` and `test_coordinator_completion.py` verify reuse, public async capability,
+context isolation and failure cleanup. The ordinary researcher tutorial is unchanged.

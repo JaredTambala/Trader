@@ -868,3 +868,71 @@ This qualification establishes a committed startup/reconciliation baseline and s
 paper reservation/submission ownership, changed broker-refresh cadence and full paper release qualification remain
 separate. Bounded raw-history overflow fails explicitly; this is not a scalable latest-order projection. The integrated
 public research journey and transport measurements retain their own qualification evidence and scientific limitations.
+
+
+### Cycle coordinator qualification
+
+`tests/trader/cycle/coordination_campaign.py` runs the frozen protocol retained in
+`artifacts/qualification/cycle_coordinator/protocol.json`. It compares archived production source `5bda01a` with the
+candidate using one excluded warmup and five alternating pairs. The 5,000-cycle no-order/no-op-store control isolates
+the same market-event pipeline span plus run lifetime, preparation and cleanup; whole-cycle/full-run time is reported
+separately. Its repeated fixed input is an overhead control, not durable throughput. The coordination gate is at
+least 50% reduction, with no more than 5% median complete-run regression in real PostgreSQL cohorts: 2,000 order-heavy,
+1,000 maintained-signal, 1,000 universe and 512 admitted managed-Python decisions. Pair spread above 0.15 is inconclusive.
+
+Use a frozen source tree and exclusive host, the guarded disposable `PG_TEST_*` profile, and fixed native thread
+counts. Full timings include source admission/worker startup when relevant, execution, final writer close/publication
+and fresh-process readback. Existing exact economics, fifteen ordered evidence-table hashes and admitted researcher
+intent are compared; only documented volatile IDs/wall time and source-derived admission identity are normalized.
+Raw reports retain the actual before/after source/harness/lock hashes, environment and p50/p95 cycle timings.
+This is bounded development qualification; the larger 100,000-decision/10,000-managed release campaign remains separate.
+
+The direct `test_coordinator.py` and `test_coordinator_completion.py` checks cover custom async streams, gathered
+ordering, owner-thread broker calls, current correlation contexts, immutable composition, invalid resource reuse,
+child-task/generator cleanup and failed close before terminal publication. Existing core/cycle/runtime tests cover
+scopes, delayed fills, risk rejection/resizing, baskets, no orders, missing/future data and snapshot/evidence cadence.
+Actual PostgreSQL and Linux managed-worker checks exercise the retained durable and isolated boundaries. No managed
+transport optimization or paper broker refresh policy changes here.
+
+The 2026-10-19 retained campaign compared clean `5bda01a` against the coordinator source hashes in
+`artifacts/qualification/cycle_coordinator/retained-final/manifest.json`. Five paired medians passed:
+
+| Cohort | Decisions | Baseline full run | Coordinator full run | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Minimal non-durable control | 5,000 | 3.073 s | 1.877 s | 38.92% faster |
+| Order-bearing PostgreSQL | 2,000 | 11.944 s | 11.096 s | 7.10% faster |
+| Maintained signals | 1,000 | 14.253 s | 13.576 s | 4.75% faster |
+| Complete universe | 1,000 | 7.465 s | 7.049 s | 5.58% faster |
+| Admitted Python | 512 | 17.718 s | 17.724 s | 0.036% slower |
+
+The separately measured minimal coordination span, including resource construction/preparation/close, fell **52.17%**,
+passing its 50% gate. Every real cohort stayed within its 5% regression bound. Median cycle p50/p95 changed from
+0.601/0.696 ms to 0.365/0.441 ms in the control, 3.827/15.650 to 3.502/14.445 ms for orders,
+11.925/22.624 to 11.297/21.131 ms for signals, 3.791/23.374 to 3.523/22.137 ms for universe and
+4.135/4.796 to 3.954/4.621 ms for managed Python. These are medians of each retained sample's percentiles.
+Managed timing includes six cold starts for admission and execution; their inclusive startup span was 12.151 versus
+12.191 seconds. Startup and roundtrip counters overlap and must not be added. This short author/admit/run/reopen
+cohort establishes no material end-to-end speedup; it does not qualify amortization across longer trials.
+
+The measured environment was Ryzen 9 5900X, Python 3.12.9, WSL2 Linux and PostgreSQL 16.11 with `fsync` and
+`synchronous_commit` enabled and numerical thread counts fixed at one. All raw samples, CPU/RSS, SQL counts,
+source/lock/harness hashes and pair spreads remain in `retained-final/`. Runtime JSONL files remain at the paths
+and SHA-256 digests listed in `verification.json`; the compact measurement JSON is committed.
+
+Orders, signals and universe have exact economic and ordered fifteen-table parity. The original generic comparison
+stopped on two managed risk tables: re-admitting the same code under a changed platform correctly produces a different
+implementation ID, composition fingerprint and composition record ID. The frozen protocol permitted this verified
+source-derived difference. The separate readback-only `coordination_identity_audit.py` reopens every original paired
+schema under its original source tree, revalidates admissions, reproduces all original raw hashes and retains the raw
+risk rows. It verifies derived IDs before substituting only the admitted manager identity and composition derivatives.
+All five pairs then match exactly, including every quantity, order body, risk outcome, manager parameter and evidence
+sequence. `managed-identity-audit-summary.json` supplements the unchanged original reports; it does not rewrite timings
+or silently exclude risk evidence. Eight focused audit tests reject tampered identities and retain economic/configuration
+differences. The initial mismatch and the earlier relative-output launcher failure are retained as diagnostics.
+
+`verification.json` retains exact commands and test cases: the 455-test core checkpoint, 24 final coordinator/cleanup
+checks, PostgreSQL and actual Linux managed journeys, 18 final paper/E1–E8 cases, docs/boundary checks, Ruff and mypy.
+An initial recovered-paper fixture failure used bars older than its one-day freshness window; freezing the fixture's
+clocks fixed that test without relaxing production policy. No notebook, distribution or normal research tutorial flow
+changed. This evidence compares the named baseline with the coordinator alone; combined research-policy integration
+and release-scale performance require their own checks.

@@ -138,3 +138,8 @@ before strategy execution. Configure actual account identity and complete histor
 retained risk counts and outstanding reservations. See [settings](docs/configuration.md#paper-account-recovery) and
 [the restart tutorial](docs/tutorial.md#prepare-a-scoped-paper-restart-after-research). Full paper reservation lifecycle
 integration remains separate from this recovered baseline.
+
+
+Backtests and services reuse a [run-owned cycle coordinator](docs/execution.md#coordinator-ownership-and-complete-compute)
+to gather custom async strategy output before ordered risk and broker/account transitions. Advanced standalone cycle
+callers can explicitly own the same [resource scope](docs/usage.md#explicit-cycle-resource-ownership).

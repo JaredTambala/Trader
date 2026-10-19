@@ -1,13 +1,14 @@
-"""Async market-stream execution pipeline for decision cycles."""
+"""Sequential compute, admission and execution for each market-data decision."""
 
 from __future__ import annotations
 
 from trader.operational import operational_event
 
-import asyncio
 from datetime import datetime, timezone
 from trader.diagnostics import active, order_fact, cycle_summary, public_code, fact
 from typing import AsyncIterator, Mapping, Sequence
+
+from .coordinator import CycleCoordinator, closing_stream
 
 from ..broker import Broker
 from ..broker.contracts import ReversibleSubmission
@@ -21,7 +22,7 @@ from .admission import AccountAdmissionState
 from ..risk import RiskManager
 from ..strategies import Strategy
 from .broker_state import _build_cycle_broker_response_plan
-from .proposals import StrategyProposal, AdmittedProposal, gather_proposal, admit_proposal
+from .proposals import StrategyProposal, gather_proposal, admit_proposal
 from .portfolio_state import _sync_portfolio_for_broker_response
 from .recording import _record_broker_responses, _record_order_events, _record_risk_decisions
 from .stream import (
@@ -88,6 +89,7 @@ def _run_market_event_stream_pipeline(
     run_id: str,
     cycle_id: str,
     event_stream: AsyncIterator[MarketDataEvent],
+    coordinator: CycleCoordinator,
     config: Config,
     enforce_staleness: bool,
     sync_portfolio_on_fill: bool,
@@ -99,7 +101,7 @@ def _run_market_event_stream_pipeline(
     admission_state: AccountAdmissionState | None = None,
 ) -> tuple[Sequence[Mapping[str, object]], Mapping[str, float]]:
     """Run a market-event stream through strategy, risk, and broker stages."""
-    return asyncio.run(
+    return coordinator.run(
         _process_market_stream_async(
             event_store=event_store,
             strategy=strategy,
@@ -124,39 +126,25 @@ def _run_market_event_stream_pipeline(
     )
 
 
-async def _produce_market_events(
-    event_stream: AsyncIterator[MarketDataEvent],
-    event_queue: asyncio.Queue[MarketDataEvent | None],
-) -> None:
-    """Read upstream market events and terminate the queue with a sentinel."""
-    async for event in event_stream:
-        await event_queue.put(event)
-    await event_queue.put(None)
-
-
-async def _generate_stream_orders(
+async def _process_market_events(
     *,
     runtime: CycleStreamRuntime,
     state: CycleStreamState,
-    event_queue: asyncio.Queue[MarketDataEvent | None],
-    order_queue: asyncio.Queue[StrategyProposal | None],
+    event_stream: AsyncIterator[MarketDataEvent],
 ) -> None:
     """Generate enriched order intents from fresh per-symbol market events."""
     if runtime.strategy.decision_scope == "universe_snapshot":
-        await _generate_universe_snapshot_orders(
+        proposal = await _gather_universe_proposal(
             runtime=runtime,
             state=state,
-            event_queue=event_queue,
-            order_queue=order_queue,
+            event_stream=event_stream,
         )
+        approved = _admit_orders(runtime=runtime, state=state, proposal=proposal)
+        _submit_orders(runtime=runtime, state=state, orders=approved)
         return
     if runtime.strategy.decision_scope != "per_symbol":
         raise ValueError(f"unsupported strategy decision scope: {runtime.strategy.decision_scope}")
-    while True:
-        event = await event_queue.get()
-        if event is None:
-            await order_queue.put(None)
-            break
+    async for event in event_stream:
         plan = _plan_cycle_stream_market_event(
             event,
             enforce_staleness=runtime.enforce_staleness,
@@ -181,23 +169,19 @@ async def _generate_stream_orders(
             lambda snapshot: runtime.strategy.order_stream_for_symbol_with_recent_bar_reader(
                 symbol, run_id=runtime.run_id, cycle_id=runtime.cycle_id, decision_ts=decision_ts,
                 event_store=runtime.event_store, portfolio=snapshot, recent_bar_reader=runtime.recent_bar_reader))
-        await order_queue.put(proposal)
-        await proposal.finished
+        approved = _admit_orders(runtime=runtime, state=state, proposal=proposal)
+        _submit_orders(runtime=runtime, state=state, orders=approved)
 
 
-async def _generate_universe_snapshot_orders(
+async def _gather_universe_proposal(
     *,
     runtime: CycleStreamRuntime,
     state: CycleStreamState,
-    event_queue: asyncio.Queue[MarketDataEvent | None],
-    order_queue: asyncio.Queue[StrategyProposal | None],
-) -> None:
+    event_stream: AsyncIterator[MarketDataEvent],
+) -> StrategyProposal:
     """Collect one complete same-time universe before invoking the strategy once."""
     plans = []
-    while True:
-        event = await event_queue.get()
-        if event is None:
-            break
+    async for event in event_stream:
         plan = _plan_cycle_stream_market_event(
             event,
             enforce_staleness=runtime.enforce_staleness,
@@ -229,55 +213,43 @@ async def _generate_universe_snapshot_orders(
         lambda snapshot: runtime.strategy.order_stream_with_recent_bar_reader(
             run_id=runtime.run_id, cycle_id=runtime.cycle_id, decision_ts=decision_ts,
             event_store=runtime.event_store, portfolio=snapshot, recent_bar_reader=runtime.recent_bar_reader))
-    await order_queue.put(proposal)
-    await proposal.finished
-    await order_queue.put(None)
+    return proposal
 
 
-async def _validate_stream_orders(
-    *,
-    runtime: CycleStreamRuntime,
-    state: CycleStreamState,
-    order_queue: asyncio.Queue[StrategyProposal | None],
-    validated_queue: asyncio.Queue[AdmittedProposal | None],
-) -> None:
-    """Admit complete decisions, then publish one atomic evidence group."""
-    while True:
-        proposal = await order_queue.get()
-        if proposal is None:
-            await validated_queue.put(None)
-            break
-        approved, rejected, traces, book = admit_proposal(runtime, proposal)
-        owner = runtime.admission_state
-        before, count = owner.book, owner.admitted_count
-        for order in proposal.orders:
-            _log_order_status("created", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
-        try:
-            with runtime.event_store.admit_transition():
-                _record_order_events(runtime.event_store, proposal.orders, status="created")
-                _record_risk_decisions(runtime.event_store, traces)
-                _record_order_events(runtime.event_store, rejected, status="rejected")
-                _record_order_events(runtime.event_store, approved, status="validated")
-            owner.book, owner.admitted_count = book, count + len(approved)
-        except BaseException:
-            owner.book, owner.admitted_count = before, count
-            raise
-        if owner.complete_basket and rejected:
-            fact("risk.basket_rejected", "Complete strategy basket rejected before submission",
-                 identities={"run_id": runtime.run_id, "cycle_id": runtime.cycle_id},
-                 reason_code="basket_rejected", count=len(proposal.orders),
-                 orders_rejected=len(rejected))
-        state.counters.orders_emitted += len(proposal.orders)
-        state.counters.orders_rejected_locally += len(rejected)
-        state.counters.orders_validated += len(approved)
-        for order in rejected:
-            _log_order_status("rejected", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id,
-                              reason=order.get("rejection_reason"),
-                              manager=next((trace.manager_type.rsplit(".", 1)[-1] for trace in traces
-                                  if trace.client_order_id == order["client_order_id"] and trace.outcome == "rejected"), None))
-        for order in approved:
-            _log_order_status("validated", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
-        await validated_queue.put(AdmittedProposal(approved, proposal.finished))
+def _admit_orders(*, runtime: CycleStreamRuntime, state: CycleStreamState,
+                  proposal: StrategyProposal) -> tuple[Mapping[str, object], ...]:
+    """Admit a fully gathered decision and publish its complete evidence group."""
+    approved, rejected, traces, book = admit_proposal(runtime, proposal)
+    owner = runtime.admission_state
+    before, count = owner.book, owner.admitted_count
+    for order in proposal.orders:
+        _log_order_status("created", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
+    try:
+        with runtime.event_store.admit_transition():
+            _record_order_events(runtime.event_store, proposal.orders, status="created")
+            _record_risk_decisions(runtime.event_store, traces)
+            _record_order_events(runtime.event_store, rejected, status="rejected")
+            _record_order_events(runtime.event_store, approved, status="validated")
+        owner.book, owner.admitted_count = book, count + len(approved)
+    except BaseException:
+        owner.book, owner.admitted_count = before, count
+        raise
+    if owner.complete_basket and rejected:
+        fact("risk.basket_rejected", "Complete strategy basket rejected before submission",
+             identities={"run_id": runtime.run_id, "cycle_id": runtime.cycle_id},
+             reason_code="basket_rejected", count=len(proposal.orders),
+             orders_rejected=len(rejected))
+    state.counters.orders_emitted += len(proposal.orders)
+    state.counters.orders_rejected_locally += len(rejected)
+    state.counters.orders_validated += len(approved)
+    for order in rejected:
+        _log_order_status("rejected", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id,
+                          reason=order.get("rejection_reason"),
+                          manager=next((trace.manager_type.rsplit(".", 1)[-1] for trace in traces
+                              if trace.client_order_id == order["client_order_id"] and trace.outcome == "rejected"), None))
+    for order in approved:
+        _log_order_status("validated", order, run_id=runtime.run_id, cycle_id=runtime.cycle_id)
+    return approved
 
 
 def _block_control_order(runtime: CycleStreamRuntime, state: CycleStreamState, order: Mapping[str, object],
@@ -299,59 +271,50 @@ def _block_control_order(runtime: CycleStreamRuntime, state: CycleStreamState, o
     return True
 
 
-async def _submit_stream_orders(
-    *,
-    runtime: CycleStreamRuntime,
-    state: CycleStreamState,
-    validated_queue: asyncio.Queue[AdmittedProposal | None],
-) -> None:
-    """Submit validated orders and persist broker/accounting side effects."""
-    while True:
-        proposal = await validated_queue.get()
-        if proposal is None:
-            break
-        for order in proposal.orders:
-            if _block_control_order(runtime, state, order):
-                continue
-            _record_order_events(runtime.event_store, [order], status="submitted")
-            _log_order_status(
-                "submitted",
-                order,
-                run_id=runtime.run_id,
-                cycle_id=runtime.cycle_id,
-            )
-            def submit():
-                # Check in the executor as well: scheduling and intent persistence may
-                # have delayed this call since the queue-side admission check.
-                authority = runtime.control.snapshot()
-                if authority.reason is not None:
-                    return None, authority
-                return runtime.broker.submit_orders([order]), authority
-            reversible = runtime.event_store.working_evidence is not None and isinstance(runtime.broker, ReversibleSubmission)
-            checkpoint = runtime.broker.submission_checkpoint() if reversible else None
-            responses, authority = await asyncio.to_thread(submit)
+def _submit_orders(*, runtime: CycleStreamRuntime, state: CycleStreamState,
+                   orders: Sequence[Mapping[str, object]]) -> None:
+    """Submit in proposal order on the account owner and record complete transitions."""
+    for order in orders:
+        if _block_control_order(runtime, state, order):
+            continue
+        _record_order_events(runtime.event_store, [order], status="submitted")
+        _log_order_status(
+            "submitted",
+            order,
+            run_id=runtime.run_id,
+            cycle_id=runtime.cycle_id,
+        )
+        def submit():
+            # Intent persistence may have delayed this call since the first
+            # authority check. Recheck immediately before broker mutation.
+            authority = runtime.control.snapshot()
             if authority.reason is not None:
-                _block_control_order(runtime, state, order, authority)
-                continue
-            state.counters.orders_submitted += 1
-            if runtime.event_store.working_evidence is None:
-                _apply_recorded_responses(runtime, state, order, responses)
-            else:
-                positions, cash = dict(runtime.portfolio.positions), runtime.portfolio.cash_balance
-                processed_count = len(state.processed_orders)
-                response_count = state.counters.broker_responses
-                try:
-                    with runtime.event_store.admit_transition():
-                        _apply_recorded_responses(runtime, state, order, responses)
-                except BaseException:
-                    runtime.portfolio.positions, runtime.portfolio.cash_balance = positions, cash
-                    del state.processed_orders[processed_count:]
-                    state.counters.broker_responses = response_count
-                    if reversible:
-                        runtime.broker.restore_submission(checkpoint)
-                    raise
-            _log_recorded_responses(runtime, order, responses)
-        proposal.finished.set_result(None)
+                return None, authority
+            return runtime.broker.submit_orders([order]), authority
+        reversible = runtime.event_store.working_evidence is not None and isinstance(runtime.broker, ReversibleSubmission)
+        checkpoint = runtime.broker.submission_checkpoint() if reversible else None
+        responses, authority = submit()
+        if authority.reason is not None:
+            _block_control_order(runtime, state, order, authority)
+            continue
+        state.counters.orders_submitted += 1
+        if runtime.event_store.working_evidence is None:
+            _apply_recorded_responses(runtime, state, order, responses)
+        else:
+            positions, cash = dict(runtime.portfolio.positions), runtime.portfolio.cash_balance
+            processed_count = len(state.processed_orders)
+            response_count = state.counters.broker_responses
+            try:
+                with runtime.event_store.admit_transition():
+                    _apply_recorded_responses(runtime, state, order, responses)
+            except BaseException:
+                runtime.portfolio.positions, runtime.portfolio.cash_balance = positions, cash
+                del state.processed_orders[processed_count:]
+                state.counters.broker_responses = response_count
+                if reversible:
+                    runtime.broker.restore_submission(checkpoint)
+                raise
+        _log_recorded_responses(runtime, order, responses)
 
 
 def _apply_recorded_responses(runtime, state, order, responses):
@@ -447,9 +410,6 @@ async def _process_market_stream_async(
     admission_state: AccountAdmissionState | None = None,
 ) -> tuple[Sequence[Mapping[str, object]], Mapping[str, float]]:
     """Run streaming market events through signal, risk, and broker stages."""
-    event_queue: asyncio.Queue[MarketDataEvent | None] = asyncio.Queue()
-    order_queue: asyncio.Queue[StrategyProposal | None] = asyncio.Queue()
-    validated_queue: asyncio.Queue[AdmittedProposal | None] = asyncio.Queue()
     if admission_state is None:
         admission_state = AccountAdmissionState.start(portfolio=portfolio, run_id=run_id,
             timestamp=datetime.min.replace(tzinfo=timezone.utc))
@@ -475,33 +435,8 @@ async def _process_market_stream_async(
     )
     state = _build_cycle_stream_state()
 
-    tasks = [asyncio.create_task(stage) for stage in (
-        _produce_market_events(event_stream, event_queue),
-        _generate_stream_orders(
-            runtime=runtime,
-            state=state,
-            event_queue=event_queue,
-            order_queue=order_queue,
-        ),
-        _validate_stream_orders(
-            runtime=runtime,
-            state=state,
-            order_queue=order_queue,
-            validated_queue=validated_queue,
-        ),
-        _submit_stream_orders(
-            runtime=runtime,
-            state=state,
-            validated_queue=validated_queue,
-        ),
-    )]
-    try:
-        await asyncio.gather(*tasks)
-    except BaseException:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
+    async with closing_stream(event_stream):
+        await _process_market_events(runtime=runtime, state=state, event_stream=event_stream)
     _log_cycle_stream_summary(runtime, state)
     return state.processed_orders, _latest_stream_prices(state)
 

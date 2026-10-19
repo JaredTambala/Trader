@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import AsyncIterator, Callable
 import json
 from copy import deepcopy
@@ -16,6 +15,7 @@ from trader.portfolio import PortfolioState
 from trader.portfolio.reservations import ReservationBook, ReservationOrder, Reservation
 from trader.risk.evidence import RiskDecisionTrace
 from trader.risk import RiskContext
+from .coordinator import closing_stream
 from .orders import _attach_order_metadata
 from .risk import _evaluate_cycle_order_risk
 
@@ -32,15 +32,6 @@ class StrategyProposal:
     account: ReservationBook
     control_version: int
     decision_ts: datetime
-    finished: asyncio.Future[None]
-
-
-@dataclass(frozen=True)
-class AdmittedProposal:
-    """Final complete submission batch; invalid manager output never reaches here."""
-
-    orders: tuple[Mapping[str, object], ...]
-    finished: asyncio.Future[None]
 
 
 async def gather_proposal(runtime: CycleStreamRuntime, prices: Mapping[str, float], timestamp: datetime,
@@ -49,7 +40,8 @@ async def gather_proposal(runtime: CycleStreamRuntime, prices: Mapping[str, floa
     account_clock = timestamp if runtime.control.replay else getattr(runtime.event_store, "effective_at", timestamp)
     account = runtime.admission_state.prepare(runtime.portfolio, prices, account_clock)
     authority = runtime.control.snapshot()
-    raw = [deepcopy(dict(order)) async for order in factory(account.portfolio)]
+    async with closing_stream(factory(account.portfolio)) as orders_stream:
+        raw = [deepcopy(dict(order)) async for order in orders_stream]
     for order in raw:
         quantity = order.get("qty")
         if isinstance(quantity, bool):
@@ -84,7 +76,7 @@ async def gather_proposal(runtime: CycleStreamRuntime, prices: Mapping[str, floa
     ids = [order["client_order_id"] for order in orders]
     if len(ids) != len(set(ids)):
         raise ValueError("Strategy proposal contains duplicate order identity")
-    return StrategyProposal(orders, account, authority.version, timestamp, asyncio.get_running_loop().create_future())
+    return StrategyProposal(orders, account, authority.version, timestamp)
 
 
 def admit_proposal(runtime: CycleStreamRuntime, proposal: StrategyProposal) -> tuple[

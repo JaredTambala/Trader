@@ -1,0 +1,16 @@
+{
+  "work_item": "TRD-542",
+  "frozen_before_implementation": true,
+  "baseline_commit": "5bda01a724e7eda313092c1b92c51f621999ccab",
+  "pairs": 5,
+  "excluded_warmup_pairs": 1,
+  "ordering": "alternating reference/candidate then candidate/reference",
+  "minimal_control": {"cycles": 5000, "gate_minimum_coordination_reduction": 0.5, "boundary": "same market-event pipeline span plus all run-owned coordinator construction/preparation/close costs; whole-cycle time reported separately", "meaning": "no-order real cycle with no-op evidence; not durable production throughput"},
+  "real_postgres_workloads": {"orders": 2000, "signals": 1000, "universe": 1000, "managed": 512},
+  "maximum_full_run_regression": 0.05,
+  "full_run": "Includes admission and worker start where applicable, execution, final drain/publication and fresh-process reopen; same data/config/seeds/logging/cost models/native numerical threads.",
+  "parity": "Exact existing economic and 15 ordered evidence-table oracle; explicitly scoped source-derived managed admission identities accompanied by identical researcher code/intent and before/after source/environment manifests.",
+  "correctness_cohorts": ["per_symbol", "universe_snapshot", "immediate/delayed", "no orders", "resize/reject", "complete baskets", "missing/future data", "faults/cancellation", "custom async generators", "actual Linux managed workers"],
+  "scope": "Bounded development qualification only. No 100000-decision/10000-managed release claim; no production transport optimization.",
+  "host": "Exclusive measurement window after implementation/focused tests; source frozen; five pairs retained without cherry-picking. Noise is inconclusive."
+}

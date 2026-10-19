@@ -295,7 +295,7 @@ the surrounding cycle shell owns strategy calls, logging, broker submission, and
 Market-data readiness is assessed by a pure helper that returns missing/stale/fresh state, latest timestamp, and age.
 The cycle shell logs that result and decides whether to call the strategy, keeping freshness policy separate from
 logging and event-store access. Streaming mode uses the same pattern for one event at a time: per-event freshness is
-calculated as data, while the stream worker owns queueing and stale-event logs.
+calculated as data, while the sequential cycle coordinator owns ordering and stale-event logs.
 
 ### Open-order guard behavior
 
@@ -507,10 +507,11 @@ by stable client identity. This replay change grants no new paper-order guarante
 
 ## Complete strategy decision boundary
 
-The cycle keeps its existing queue coordinator, but each strategy queue item is now a complete gathered proposal with
-captured account/control authority. It awaits its submission-stage acknowledgement before generating the next decision.
-This preserves stateful strategy sequencing while allowing internal indicator/signal computation to gather first.
-Removing the coordinator's queues is separate work; no thread-based compute speedup is claimed here.
+The run-owned cycle coordinator gathers a complete proposal with captured account/control authority, then admits
+and submits it in order before generating the next decision. Internal queue workers and acknowledgement futures
+are removed. One reused async loop preserves custom async compute, while ordered risk and broker/account mutation
+stay on the account owner. No thread-based compute speedup is claimed here. Cleanup completes before successful
+terminal publication; failures close generators/cancel child work without submitting an incomplete proposal.
 
 Admission performs no SQL history query: managers receive detached actual positions, current host obligations and
 bounded history. The runner owns one `AccountAdmissionState` across all symbols/timestamps, with final admission count

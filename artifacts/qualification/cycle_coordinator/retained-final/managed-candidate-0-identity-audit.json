@@ -1,0 +1,80 @@
+{
+  "measured_report": "/home/jared/.codex/worktrees/paper-account-recovery/Trader/artifacts/qualification/cycle_coordinator/retained-final/managed-candidate-0.json",
+  "measured_sha256": "53978243ebcc2bf34e36b7e7bab2469e8393ec2315873e6d9457a3ca6e144403",
+  "original_evidence_reauthenticated": true,
+  "admission_crosswalk": {
+    "implementation_id": "implementation_version_181d42a3ba345567",
+    "validation_id": "implementation_validation_6ed85dfaf2f1d555",
+    "bundle_id": "python_bundle_c8c281dd8cad1ce6",
+    "environment_digest": "python_environment_ddbbf07aaec76129",
+    "trader_code_digest": "15c865c50bf7387f0e6029059ea0482a0ce7e4153edd7b260e8c0c44d878ed80"
+  },
+  "intent_sha256": "de6b9ca4f5303ca64fb12b629806e1dd2ac414e9ba10d4cf10e4492c69353191",
+  "raw_rows": {
+    "risk_compositions": [
+      {
+        "risk_composition_record_id": "riskcomp_f67bb92aa7e2a2def8aa53359501dd61b0d4647a1e288e15bf58146931f8750a",
+        "run_id": "hot_path_run",
+        "session_id": "hot_path_run",
+        "catalogue_version": "runtime-1",
+        "composition_fingerprint": "13035366f1e863c1cc27ef8062fba9c18e493a4b429f1c7eefc5d11e147f5043",
+        "manager_count": 1,
+        "managers": [
+          {
+            "manager_id": "implementation_version_181d42a3ba345567",
+            "parameters": {},
+            "manager_type": "managed_python",
+            "catalogue_version": "linux_bwrap"
+          }
+        ],
+        "created_at": "2026-10-19T13:14:57.898458+00:00"
+      }
+    ],
+    "risk_decisions": [
+      {
+        "risk_decision_id": "riskdec_e77d8fa96d1a4d112c3478d75151eb348e07e9757806a3432904c2bf94dd653b",
+        "composition_fingerprint": "13035366f1e863c1cc27ef8062fba9c18e493a4b429f1c7eefc5d11e147f5043",
+        "run_id": "hot_path_run",
+        "session_id": "hot_path_run",
+        "cycle_id": "cycle_791027a7b0659535784f0cc3754b3c718555dfbe7e3ec76f746765f4e623d8e9",
+        "client_order_id": "order_3cc3f68ff1cae133e22afcd209c2318217e262b95ca62c0ebd0d78f81447eeb8",
+        "decision_ts": "2026-01-05T15:00:00+00:00",
+        "manager_id": "implementation_version_181d42a3ba345567",
+        "manager_type": "managed_python",
+        "manager_position": 0,
+        "outcome": "transformed",
+        "reason_code": "order_transformed",
+        "before_qty": 4.0,
+        "after_qty": 2.0,
+        "before_order": {
+          "qty": 4.0,
+          "side": "buy",
+          "price": 99.60266133840987,
+          "symbol": "DEMO",
+          "order_type": "market",
+          "time_in_force": "day",
+          "client_order_id": "order_3cc3f68ff1cae133e22afcd209c2318217e262b95ca62c0ebd0d78f81447eeb8"
+        },
+        "after_order": {
+          "qty": 2,
+          "side": "buy",
+          "price": 99.60266133840987,
+          "symbol": "DEMO",
+          "order_type": "market",
+          "time_in_force": "day",
+          "client_order_id": "order_3cc3f68ff1cae133e22afcd209c2318217e262b95ca62c0ebd0d78f81447eeb8"
+        }
+      }
+    ]
+  },
+  "normalized_hashes": {
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "f04fa7397df465668ff7b512dca533d51ab559888189f46cf7a168ddeb2f04fc"
+    },
+    "risk_decisions": {
+      "count": 1,
+      "sha256": "755c39d1c86d85cc9fe7e09b52d3261b5c00ea51d166e38e2df5732a35874c78"
+    }
+  }
+}

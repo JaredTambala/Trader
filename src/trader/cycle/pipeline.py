@@ -17,6 +17,7 @@ from ..market_data.availability import event_available_at
 from ..portfolio import Portfolio
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState
+from .coordinator import CycleCoordinator
 from ..risk import RiskManager
 from ..strategies import Strategy
 from . import state as cycle_state
@@ -38,6 +39,7 @@ from .stream_pipeline import (
 def _run_market_data_pipeline_for_plan(
     *,
     event_store: EventStore,
+    coordinator: CycleCoordinator,
     strategy: Strategy,
     risk_manager: RiskManager,
     broker: Broker,
@@ -62,6 +64,7 @@ def _run_market_data_pipeline_for_plan(
     ):
         return _run_streaming_market_data_pipeline(
             event_store=event_store,
+            coordinator=coordinator,
             strategy=strategy,
             broker=broker,
             portfolio=portfolio,
@@ -80,6 +83,7 @@ def _run_market_data_pipeline_for_plan(
         )
     return _run_batch_market_data_pipeline(
         event_store=event_store,
+        coordinator=coordinator,
         strategy=strategy,
         broker=broker,
         portfolio=portfolio,
@@ -102,6 +106,7 @@ def _run_market_data_pipeline_for_plan(
 def _run_streaming_market_data_pipeline(
     *,
     event_store: EventStore,
+    coordinator: CycleCoordinator,
     strategy: Strategy,
     broker: Broker,
     portfolio: Portfolio,
@@ -122,6 +127,7 @@ def _run_streaming_market_data_pipeline(
     event_counter = {"count": 0}
     processed_orders, price_lookup = _run_market_event_stream_pipeline(
         event_store=event_store,
+        coordinator=coordinator,
         strategy=strategy,
         broker=broker,
         portfolio=portfolio,
@@ -151,6 +157,7 @@ def _run_streaming_market_data_pipeline(
     market_data_events = cycle_state._load_recent_market_data(event_store, config, decision_ts)
     return _run_market_data_events_pipeline(
         event_store=event_store,
+        coordinator=coordinator,
         strategy=strategy,
         broker=broker,
         portfolio=portfolio,
@@ -172,6 +179,7 @@ def _run_streaming_market_data_pipeline(
 def _run_batch_market_data_pipeline(
     *,
     event_store: EventStore,
+    coordinator: CycleCoordinator,
     strategy: Strategy,
     broker: Broker,
     portfolio: Portfolio,
@@ -208,6 +216,7 @@ def _run_batch_market_data_pipeline(
         market_data_events = cycle_state._load_recent_market_data(event_store, config, decision_ts)
     return _run_market_data_events_pipeline(
         event_store=event_store,
+        coordinator=coordinator,
         strategy=strategy,
         broker=broker,
         portfolio=portfolio,
@@ -229,6 +238,7 @@ def _run_batch_market_data_pipeline(
 def _run_market_data_events_pipeline(
     *,
     event_store: EventStore,
+    coordinator: CycleCoordinator,
     strategy: Strategy,
     broker: Broker,
     portfolio: Portfolio,
@@ -277,6 +287,7 @@ def _run_market_data_events_pipeline(
 
     processed_orders, price_lookup = _run_market_event_stream_pipeline(
         event_store=event_store,
+        coordinator=coordinator,
         strategy=strategy,
         broker=broker,
         portfolio=portfolio,
