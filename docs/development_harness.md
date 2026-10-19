@@ -25,6 +25,18 @@ Each work item declares a merge strategy:
 The harness records this strategy and order in reports. It does not merge branches automatically, because conflict
 resolution and the decision to preserve or redirect a product change remain human decisions.
 
+Delivery includes accounting for the branch and worktree. Before removing either, record the source commit, target
+integration commit, associated Notion item, verification evidence, and disposition of every pending change. An ancestor
+check proves that commits reached the target; rebased, cherry-picked, or squashed work also needs patch, tree, or reviewed
+content comparisons. A dirty worktree requires a separate comparison of its staged, unstaged, and untracked work.
+Successful tests in an isolated branch and a task marked Done do not prove integration.
+
+Retain a recoverable copy before cleanup, but do not use a backup as evidence that work was delivered or intentionally
+superseded. Unresolved changes stay visible in Notion with their exact source identity, recovery location, and outstanding
+integration or disposition work. Close a delivered work item only after its tested integration is identified; then retire
+its disposable branch and worktree in the same delivery step. Completion reports identify any retained work and explain
+why it remains. These are delivery responsibilities; the harness does not automate integration or cleanup.
+
 ## Boundary contract discipline
 
 Create a shared contract only when a capability crosses a process, trust, package-ownership, persistence, recovery, or
