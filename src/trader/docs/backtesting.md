@@ -737,3 +737,7 @@ and [bounded qualification](testing.md#cycle-coordinator-qualification).
 
 
 The [integrated research release qualification](testing.md#integrated-research-release-qualification) compares full completion against the original synchronous runtime. It checks financial results exactly while authenticating new account-policy, risk-identity and durability evidence separately. A buffered speed claim includes final drain and fresh-process readback; enqueue speed alone is insufficient. The release-scale verdict remains pending until that frozen matrix completes.
+
+Before each decision, refreshed cash/holdings and marks use the validated account-refresh transition.
+Completed reservations are retained unchanged for lifecycle evidence and duplicate handling without being
+revalidated every cycle. No retention limit, risk policy, fill economics or diagnostic cadence changes.

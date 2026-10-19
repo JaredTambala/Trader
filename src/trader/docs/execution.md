@@ -487,6 +487,11 @@ acknowledgements release outstanding amounts; error/cancel requests retain oblig
 bounds are rechecked at recorded-open execution. The executable funded tutorial and exact semantics are in
 [strategy and risk](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
 
+Account preparation now calls `ReservationBook.refresh_account`: changed cash, holdings, marks and clocks
+are copied and validated, while already validated immutable active/terminal tuples are reused. It advances
+the version once, refuses stale authority/backward time, and preserves rollback snapshots. Preparation no
+longer revalidates completed orders; lifecycle admission/fill validation and all useful logs are unchanged.
+
 Existing strategy/risk/order/fill diagnostics are preserved. `risk.basket_rejected` adds an explicit pre-submission
 complete-basket outcome. Created intent evidence is not a committed account obligation. Broker paper lifecycle,
 provider pending-cancel mapping, durable intent and account-reflection handling still require their own qualification;

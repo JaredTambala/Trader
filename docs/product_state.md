@@ -1488,3 +1488,8 @@ The release-scale order run exposed repeated validation of immutable completed r
 refresh and unnecessary history lookups for unrelated evidence events. Release qualification is held on
 these two measured scaling defects (TRD-554/TRD-555). The existing correctness checkpoint remains valid
 for `488e6a4`; it does not qualify a future fix or establish a full-release speedup.
+
+Account refresh now reuses immutable validated reservations rather than revalidating completed orders
+on every decision. Focused comparison against fully validated replacement preserves account state and
+capacity exactly. This removes a source of progressive slowdown in long E1–E8 replays; full release
+performance qualification remains separate.

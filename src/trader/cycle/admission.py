@@ -1,6 +1,6 @@
 """Host ownership of gathered account admission and replay lifecycle observations."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Mapping
 
@@ -134,13 +134,12 @@ class AccountAdmissionState:
                 next_times[symbol] = observed_at
         required = set(portfolio.positions) | {row.order.symbol for row in self.book.active} | set(prices)
         oldest_mark = min((next_times.get(symbol, self.book.marked_at) for symbol in required), default=timestamp)
-        book = replace(
-            self.book,
+        book = self.book.refresh_account(
             portfolio=PortfolioState(dict(portfolio.positions), portfolio.cash_balance),
             prices=next_prices,
             as_of=timestamp,
             marked_at=oldest_mark,
-            version=self.book.version + 1,
+            expected_version=self.book.version,
         )
         self.book, self.mark_times = book, next_times
         return book

@@ -650,6 +650,12 @@ reservation rollback with evidence admission. It never applies those fills twice
 prior immutable value supports rollback on failed admission. No runtime fallback,
 dual write or compatibility path is introduced. See [reservation semantics](strategy_and_risk.md#pure-account-reservation-transitions).
 
+The account-refresh transition validates changed account inputs through the normal constructor with empty
+commitment tuples, then privately reinstalls the existing immutable tuples. Identity, policy, capacities and
+watermarks cannot change through this transition, and the clock cannot move backward. Public construction
+and arbitrary dataclass replacement still validate all retained rows. This avoids a public validation bypass
+while making refresh cost independent of completed-order retention.
+
 
 ### Paper startup ownership
 

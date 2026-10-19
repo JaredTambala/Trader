@@ -1012,3 +1012,13 @@ checking their kind. At 10,000 terminal records, isolated mean costs were 12.93 
 respectively. These are operation diagnostics, not release timings. The retained checkpoint and exclusion
 records are in `artifacts/qualification/research_release/verification.json`; TRD-554 and TRD-555 block
 a fresh candidate freeze and full matrix. No performance or economic acceptance threshold is relaxed.
+
+### Account refresh scaling verification
+
+`tests/trader/portfolio/test_reservation_refresh.py` proves exact state/capacity equivalence to fully
+validated replacement, unchanged constructor rejection, detached inputs, zero terminal validations and
+host rollback. Run `uv run pytest tests/trader/portfolio/test_reservation_refresh.py -q`.
+The production-operation diagnostic is `tests/trader/portfolio/reservation_scaling.py --output PATH`,
+run with the same interpreter and the chosen source root on `PYTHONPATH`. It records 100 samples after
+five warmups at 0/1,000/10,000 completed orders. The retained baseline and refresh records are under
+`artifacts/qualification/reservation_scaling/`; this is not an end-to-end release speed claim.
