@@ -1,11 +1,11 @@
-"""Causal transport prototype contracts, separate from production protocol behavior.
+"""Causal managed transport and retained profile gate contracts.
 
-Subject: Qualification-only bounded delta cache and conservative performance gate.
+Subject: Production bounded delta codec and conservative profile gate.
 Level: Unit and serialization contract.
 Collaborators: Real core contexts/codecs, deterministic values; no OS or database.
 Guarantees: Exact windows survive movement/revision/reset; stale/future inputs fail.
-Non-goals: Production transport support, Linux isolation or performance numbers;
-the separately executed real-worker campaign owns those measured observations.
+Non-goals: Linux isolation or performance numbers; real-worker integration and
+the separately retained campaign own those observations.
 """
 
 from copy import deepcopy
@@ -20,7 +20,7 @@ from trader.backtest.recent_bars import InMemoryRecentBarReader
 from trader.signals import Bar
 from trader.strategies import DecisionContext, TrainingLabel, materialize_decision_context
 from trader_research.experiments.implementations.isolation.codec import decision_payload, json_default
-from tests.trader_research.experiments.transport_profile.protocol import WindowDecoder, WindowEncoder
+from trader_research.experiments.implementations.isolation.window_transport import WindowDecoder, WindowEncoder
 
 
 NOW = datetime(2026, 1, 5, tzinfo=timezone.utc)
@@ -50,6 +50,7 @@ def test_sliding_window_revision_and_eviction_are_exact():
     revised = replace(moved, windows={"A": (moved.windows["A"][0], replace(moved.windows["A"][1], close=87), *moved.windows["A"][2:])})
     assert decision_payload(decoder.decode(wire(encoder.encode(revised)))) == decision_payload(revised)
     assert len(decoder.windows["A"]) == 4
+    assert len(encoder._previous_windows["A"]) == 4
 
 
 def test_scope_change_resets_and_fresh_worker_requires_reset():
@@ -59,6 +60,7 @@ def test_scope_change_resets_and_fresh_worker_requires_reset():
     delta = wire(encoder.encode(context(1)))
     with pytest.raises(ValueError, match="predecessor"):
         WindowDecoder().decode(delta)
+    decoder.decode(delta)
     changed = context(2, ("A", "B"), 8)
     reset = wire(encoder.encode(changed))
     assert reset["window_delta"]["base"] == 0
@@ -92,6 +94,16 @@ def test_missing_history_requires_reset_without_mutating_cache():
     assert decoder.windows == retained
 
 
+def test_reset_must_advance_exactly_one_sequence():
+    """A full-looking reset cannot bypass a missing or unknown predecessor."""
+    decoder = WindowDecoder()
+    payload = wire(WindowEncoder().encode(context()))
+    payload["window_delta"]["sequence"] = 7
+    with pytest.raises(ValueError, match="predecessor"):
+        decoder.decode(payload)
+    assert decoder.sequence == 0 and decoder.windows == {}
+
+
 def test_future_and_oversized_payloads_are_rejected_at_host_and_worker():
     """Both producer and decoder enforce the decision cutoff and bounded cardinality."""
     future = replace(context(), decision_ts=NOW-timedelta(minutes=1))
@@ -115,6 +127,19 @@ def test_account_and_mature_labels_are_sent_fresh_without_host_authority():
     assert actual.account.cash_balance == 500 and actual.training_labels == changed.training_labels
     assert not hasattr(actual, "reader") and not hasattr(actual, "event_store")
     assert set(actual.windows) == {"A"}
+    assert not hasattr(encoder, "_previous")  # No previous account or labels are retained.
+
+
+def test_large_universe_cache_remains_one_bounded_window():
+    """Repeated eight-symbol decisions cannot accumulate evicted bar history."""
+    symbols = tuple(f"ASSET{i}" for i in range(8))
+    encoder, decoder = WindowEncoder(), WindowDecoder()
+    for offset in range(20):
+        selected = context(offset, symbols, 256)
+        actual = decoder.decode(wire(encoder.encode(selected)))
+        assert decision_payload(actual) == decision_payload(selected)
+        assert sum(map(len, encoder._previous_windows.values())) == 8 * 256
+        assert sum(map(len, decoder.windows.values())) == 8 * 256
 
 
 def test_future_dataset_perturbation_cannot_change_selected_payload():

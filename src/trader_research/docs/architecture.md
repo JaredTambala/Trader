@@ -430,7 +430,7 @@ producer evidence and validate consumers. Research owns custom invocation and pe
 
 
 `implementations.isolation` owns the process boundary: `process` stages only Trader Python source and launches
-Bubblewrap; `codec` transports closed account/bar/risk values as bounded JSON; `worker` loads the exact implementation
+Bubblewrap; `codec` transports closed account/bar/risk values as bounded JSON; `window_transport` sends causal bar deltas; `worker` loads the exact implementation
 inside the namespace; `adapters` revalidate responses through the existing host strategy/risk interfaces. User source
 never runs on the host for the managed profile. The host alone materializes historical inputs and records evidence.
 
@@ -560,26 +560,28 @@ The recording pipeline exposes leaf adapters through `components()`: durable cor
 identity while research retains its existing telemetry. These contracts do not grant paper recovery or broker authority.
 Runtime source changes require environment recapture and readmission, as for every managed Python contract change.
 
-### Measuring custom Python transport before changing it
+### Causal managed Python window transport
 
-`tests/trader_research/experiments/transport_profile/` is a qualification harness, not a supported runtime protocol.
-It stages an immutable copy of the installed Trader source plus two disclosed measurement modules, captures that
-complete environment in ordinary admitted Python bundles, and runs real Linux Bubblewrap workers. Both compared
-variants use that same source and environment. Production `isolation.worker`, its JSON framing and callback contracts
-remain unchanged. The harness instruments the existing host launcher and adapters and selects the additional worker
-entrypoint only within its measurement process.
+`isolation.window_transport` is the managed strategy protocol. The host adapter encodes only bars already selected
+by `materialize_decision_context`; the isolated worker reconstructs a closed `DecisionContext` before calling user
+code. One encoder and decoder belong to one worker attempt. The first decision is a complete reset. Each later
+decision carries an exact consecutive sequence, predecessor, ordered bar identities and changed bar values. Scope
+or lookback change sends a complete reset within that sequence. The decoder rejects a missing, replayed or skipped
+sequence even when the message claims to be a reset. There is one managed `decide` reader; full-window requests are
+not accepted by the isolated worker.
 
-The comparison keeps a full bounded window as the reference. Its experimental delta sends changed bars plus their
-exact ordered timestamp identities. The worker retains only the preceding host-selected bounded window, checks a
-monotonic sequence and its predecessor, applies revision upserts and eviction, and reconstructs the same closed
-`DecisionContext` before user code runs. Scope or lookback changes require a full reset; worker loss requires a fresh
-worker, a full reset and explicit replay. It does not restore arbitrary researcher object state. Missing, stale,
-out-of-order, oversized and future inputs fail rather than silently fill a cache gap. Account values and mature
-training labels are sent freshly on every request; bounded manager-selected risk history remains a full snapshot.
+Both ends retain only the previous host-selected bounded window. Changed values upsert explicit revisions; the
+transmitted order deterministically evicts removed bars. Validation completes before the decoder commits new state
+or calls researcher code. Worker loss, fresh trials and source/environment readmission create a new worker and reset
+the cache; they never restore arbitrary researcher object state. Missing, stale, oversized and future inputs fail
+rather than silently fill a cache gap. Account values and mature training labels are sent freshly on every request;
+bounded manager-selected risk history remains a full snapshot.
 There is no shared memory, new mount, store/reader capability, whole future dataset or user-managed host cache.
 
-This protocol is a candidate boundary for a subsequent implementation only if the retained measurements justify it.
-The decision gate requires transport to occupy at least 15% of representative complete-run time and the prototype
+#### Measuring custom Python transport before changing it
+
+The preceding qualification harness remains retained under `tests/trader_research/experiments/transport_profile/`.
+Its decision gate required transport to occupy at least 15% of representative complete-run time and the prototype
 to predict at least 10% complete-run improvement. Timing includes actual admission, execution, canonical result
 publication, store close and fresh-process committed readback. Cold worker startup is separately reported; it is
 not mislabeled as steady IPC. Copy/framing, worker decode/context construction, user compute, bytes, CPU and RSS
@@ -592,10 +594,20 @@ median paired observed improvement. All paired economics and ordered evidence ha
 one-symbol/32-bar author/admit/run/reopen journey did not meet the gate (12.59% transport, 8.40% predicted,
 8.68% observed); its six cold worker starts dominate this short run. Reused admission and longer E1 runs are
 unqualified, so this result is not a general rejection of optimizing E1. The large-window cost is predominantly
-host bar detachment and JSON encoding; retain full bounded risk-history snapshots. The next implementation must
-requalify the integrated runtime and preserve public researcher contracts and authority. These measurements do
-not change production transport or assert a delivered speedup; complete evidence and limits are in the linked
-verification protocol.
+host bar detachment and JSON encoding; retain full bounded risk-history snapshots. The integrated runtime must
+preserve public researcher contracts and authority. These profile measurements were for the frozen prototype,
+not a production speed claim; complete evidence and limits are in the linked verification protocol. The
+implemented delta needs its own comparative production measurement.
+
+An indicative production comparison from source `ff060ec` to the integrated delta used actual admitted Linux workers,
+guarded PostgreSQL publication, writer close and fresh-process evidence readback. One eight-symbol/256-bar,
+100-decision pair took 68.79s with full windows and 49.55s with production deltas (27.98% shorter). A one-symbol/32-bar,
+1,000-decision E1 engineering pair took 49.87s and 46.33s (7.10% shorter). Economics and ordered evidence matched
+exactly after normalizing only risk manager/composition IDs derived from the changed Trader source digest; the
+comparator checks their references and all other fields. Two 100-decision E1 pairs were noisy and showed 6.91% and
+3.53% regressions; their two-pair median exceeds the 5% regression guardrail by 0.26 percentage points. These
+samples do not establish the original five-pair, 1,000-decision universe median gate or full release qualification.
+Raw reports, comparator results and local log hashes are retained in `artifacts/qualification/python_transport/production/`.
 
 ### Runtime completion before research publication
 
