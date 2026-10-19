@@ -28,13 +28,20 @@ def test_agent_mcp_research_failure_joins_real_stdio(tmp_path, capfd, persistent
     """A real admitted tool call carries identity into research and returns a safe failure."""
     script = tmp_path / 'server.py'
     diagnostics = tmp_path / 'diagnostics.jsonl'
+    environment = tmp_path / 'mcp.env'
+    environment.write_text(
+        'TRADER_MCP_ENVIRONMENT=test\nTRADER_MCP_TRANSPORT=stdio\n'
+        f'TRADER_MCP_ARTIFACT_ROOT={tmp_path / "artifacts"}\n'
+        + ''.join(f'TRADER_MCP_ALLOW_{name}=false\n' for name in
+                  ('BROKER_MUTATION', 'RAW_SQL', 'SYMBOL_PROVIDER_DISCOVERY', 'DATA_LOADING', 'BACKTESTS'))
+    )
     script.write_text('''
 from trader_mcp.runtime.server import create_server
 from trader_mcp.catalogue.policy import load_local_environment
 from trader_mcp.observability.console import configure_sdk_logging, McpConsoleLogger
 import sys
 console = McpConsoleLogger(stream=open(sys.argv[1], "w"))
-server = create_server(load_local_environment(), event_store_provider=lambda: None, console_logger=console)
+server = create_server(load_local_environment(sys.argv[2]), event_store_provider=lambda: None, console_logger=console)
 configure_sdk_logging(server.console)
 server.run(transport='stdio')
 ''')
@@ -50,7 +57,7 @@ server.run(transport='stdio')
     async def run():
         async with AsyncExitStack() as stack:
             client_type = PersistentStdioMcpToolClient if persistent else StdioMcpToolClient
-            client = client_type(sys.executable, [str(script), str(diagnostics)],
+            client = client_type(sys.executable, [str(script), str(diagnostics), str(environment)],
                 env={'TRADER_LOG_FORMAT': 'json'}, read_timeout_seconds=30)
             if persistent:
                 await stack.enter_async_context(client)

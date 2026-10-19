@@ -45,6 +45,7 @@ from trader.runtime.service_config import (
 from trader.runtime.status import set_halt_state
 from trader.runtime.service import TraderService
 from trader.strategies import Strategy
+from trader.risk.history import OrderHistoryUpdate, RiskHistory
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
 from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
 from trader_research.governance import (
@@ -627,9 +628,16 @@ def _risk_rejection_scenario(tmp_path: Path, admission_id: str) -> ScenarioEvide
             "created_at": decision_ts,
         },
     )
+    manager = OpenBuyOrderLimitRiskManager(max_open_buy_orders_per_symbol=1)
+    history = RiskHistory(account_id="paper-account", run_id="paper-session-risk-rejection",
+                          inception=decision_ts, requirements=manager.history_requirements())
+    history.apply(OrderHistoryUpdate("paper-account", "paper-session-risk-rejection", 1,
+                  "recovered-existing-order", decision_ts, "existing-client-order",
+                  "prior-strategy", "AAPL", "buy", 1.0, 0.0, "submitted"))
     result = run_cycle(
         strategy=_CampaignStrategy(),
-        risk_manager=OpenBuyOrderLimitRiskManager(max_open_buy_orders_per_symbol=1),
+        risk_manager=manager,
+        risk_history=history,
         event_store=store,
         broker=NoOpBroker(),
         config=_cycle_config(str(tmp_path / "risk-rejection.duckdb")),

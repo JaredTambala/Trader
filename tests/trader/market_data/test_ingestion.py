@@ -17,6 +17,7 @@ import duckdb
 from trader.market_data.ingestion.alpaca import AlpacaMarketDataSource, AlpacaRequestSpec
 from trader.market_data.ingestion.alpaca_payloads import build_alpaca_bar_event
 from trader.config import Config
+from trader.control import ControlState
 from trader.cycle import run_cycle
 from trader.event_store import EventStore
 from tests.support.duckdb_store import DuckDBEventStore
@@ -162,14 +163,18 @@ def test_market_data_ingested_before_strategy(tmp_path: Path) -> None:
         )
     ]
     strategy = ProbeStrategy(event_store)
-    run_cycle(
+    control = ControlState(clock=lambda: 0.0)
+    control.observe(False, observed_at=0.0)
+    result = run_cycle(
         event_store=event_store,
         strategy=strategy,
+        control=control,
         risk_manager=NoOpRiskManager(),
         market_data_source=StaticMarketDataSource(events),
         config=_config(tmp_path),
         decision_ts=now,
     )
+    assert result.status == "success"
     assert strategy.calls == 1
 
 
@@ -201,14 +206,18 @@ def test_stale_market_data_skips_strategy(tmp_path: Path) -> None:
         )
     ]
     strategy = ProbeStrategy(event_store)
-    run_cycle(
+    control = ControlState(clock=lambda: 0.0)
+    control.observe(False, observed_at=0.0)
+    result = run_cycle(
         event_store=event_store,
         strategy=strategy,
+        control=control,
         risk_manager=NoOpRiskManager(),
         market_data_source=StaticMarketDataSource(events),
         config=_config(tmp_path, max_age_seconds=60),
         decision_ts=stale_ts,
     )
+    assert result.status == "success"
     assert strategy.calls == 0
 
 

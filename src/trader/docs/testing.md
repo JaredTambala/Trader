@@ -936,3 +936,79 @@ An initial recovered-paper fixture failure used bars older than its one-day fres
 clocks fixed that test without relaxing production policy. No notebook, distribution or normal research tutorial flow
 changed. This evidence compares the named baseline with the coordinator alone; combined research-policy integration
 and release-scale performance require their own checks.
+
+
+## Integrated research release qualification
+
+The integrated release compares original runtime `0da86ec` with production source `488e6a4` using
+`tests/cross_package/qualification/research_release_suite.py`. This is an engineering gate for faster,
+durable E1–E8 execution, separate from scientific experiment acceptance and paper trading release.
+The candidate uses buffered PostgreSQL with 128 pending groups and batches of 32, with explicit
+32 MiB group/batch budgets inside the 64 MiB total bound; the original baseline uses synchronous
+PostgreSQL. Other writer limits retain their documented defaults. The 8 MiB group default cannot
+publish the full 100,000-point portfolio/benchmark curves as one aggregate metrics event.
+`research_publication_capacity.py` proves this representation limit without pretending to run a
+strategy; retained full replay must additionally prove that the complete actual result fits the profile. No production tuning
+is performed during measurement.
+
+The frozen matrix is 100,000 order-heavy decisions/10,000 fills, 10,000 managed Python decisions,
+10,000 aligned-universe decisions, 10,000 maintained-signal decisions and 10,000 signal-phase evaluations.
+Each full workload has excluded 1,000-decision warmups and five alternating baseline/candidate pairs.
+Every retained sample is a fresh process; database caches are warmed, not artificially cleared. Setup is
+reported separately. Complete timing includes construction/admission, execution, result publication,
+writer drain, fresh-process SQL readback and evidence authentication. Retained measurements must run
+without competing tests or benchmarks.
+
+Acceptance requires at least 25% lower order-heavy median, no greater than 5% representative regression,
+paired-ratio spread at most 0.15, zero candidate risk-history SQL, and at least 80% lower order-heavy
+producer database-write wait (SQL writes and transaction completion plus writer admission/barrier waits;
+read execution/fetch and background-writer SQL are excluded). Writer health must show a complete drain, no more than 128 accounted groups or
+64 MiB accounted bytes. Parent and child peak RSS each have a 2 GiB ceiling. The phase gate remains
+20% lower signal/evidence construction time. The history check now measures the same 4-active/8-terminal
+working state over 0/10,000/100,000 stored rows; SQL elimination is asserted and p95 growth from 10,000
+to 100,000 must remain at most 10% for delivery. Timing failures remain failures, even when economics match.
+
+`research_release_evidence.py` retains original hashes alongside semantic hashes. Its comparison is
+explicit about previously delivered contract changes:
+
+| Changed evidence | Authentication before comparison |
+| --- | --- |
+| Durable completion and writer binding | Public completion verifier checks the persisted run binding and committed stream prefix in a new process. |
+| Account admission and review identity | Require the labelled unconstrained policy, exact configured fees/slippage and current defaults; reconstruct both original scope fingerprints. |
+| Order admission metadata | Check proposal identity/order, reserved quantity, monotone admission ordinal, policy, control version, costs and consistent lifecycle evidence; retain a separate admission digest. |
+| Risk quantity JSON representation | Verify each original decision ID, then normalize only exactly equal integer/float quantities and regenerate comparison IDs. |
+| Managed risk attribution | Verify both admitted source bundles, original composition fingerprints and known old wrapper/new manager descriptors; preserve manager position, before/after orders, outcome and reason. |
+| Expanded managed admission fixture | Verify original fixture IDs, remove only the newly explicit empty history/account and zero admission count, and compare all researcher code, parameters, dependencies, seeds and actual/expected fixture outcomes. |
+
+All financial values, fills, fees, positions, market timestamps and producer journal ordering remain exact.
+The producer captures each order/portfolio event identity once, before persistence. Fresh readback requires
+a complete, unique one-to-one join of those identities to committed rows and compares every field in that
+actual emission order. PostgreSQL `ctid` is retained only in original diagnostic hashes: heap page space can
+be reused for later small rows, so physical address cannot stand in for execution order. The real PostgreSQL
+`test_research_release_postgres.py` contract clusters the table by another key, proves unchanged logical
+evidence and rejects missing/reversed producer facts.
+Risk traces compare in decision/cycle/order/manager order rather than source-dependent hash order. New or
+unexplained fields fail comparison; no risk table or financial outcome is discarded. The 20 oracle
+contracts in `test_research_release_evidence.py` prove that altered economics/provenance, false completion,
+resource excess or missed performance gates cannot pass. These contracts are not measured speed evidence.
+
+Run the serial campaign with the guarded `PG_TEST_*` profile and the same locked interpreter for both trees:
+`uv run python tests/cross_package/qualification/research_release_suite.py --baseline-root /tmp/trader-release-baseline-0da86ec --candidate-root "$PWD" --output /tmp/trader-release-qualification`.
+The output directory must not exist. Its manifest pins imported production and harness content; raw JSON,
+JSONL/log files, excluded warmups, all five pairs and the verdict remain retained. Follow with the actual
+Python author/validate/backtest/inspect/reopen workflow in both human/JSON and synchronous/buffered modes,
+the E1–E8 independent known answers, and writer failure/backpressure/crash checks. Exact execution receipts
+and final release verdict belong in the retained qualification record. At this documentation checkpoint,
+the release-scale measurements are not yet complete; earlier component gains are not a release claim.
+
+Regression fixtures now supply explicit host-owned control/history inputs and an isolated MCP environment.
+The reproducible sample checks completion-to-run identity independently before comparing economics across
+separate run IDs. These test corrections preserve rejection, ingestion ordering and diagnostic-lineage
+assertions; they do not alter production behavior or relax completion verification.
+
+The first full-size order candidate was stopped for a separate production scaling diagnosis: account refresh
+revalidated every retained completed reservation, and unrelated evidence events scanned that history before
+checking their kind. At 10,000 terminal records, isolated mean costs were 12.93 ms and 208.9 microseconds
+respectively. These are operation diagnostics, not release timings. The retained checkpoint and exclusion
+records are in `artifacts/qualification/research_release/verification.json`; TRD-554 and TRD-555 block
+a fresh candidate freeze and full matrix. No performance or economic acceptance threshold is relaxed.

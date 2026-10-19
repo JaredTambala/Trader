@@ -439,3 +439,6 @@ A restart must retain the same partial-fill quantity and actual broker cash, wit
 reserved. The real PostgreSQL fixture journey in `tests/trader/runtime/test_paper_account_recovery_postgres.py` verifies
 that behavior without broker credentials. It also proves failures cannot publish a partial recovered account. Full
 paper submission/reservation lifecycle qualification remains separate; successful startup does not establish it.
+
+
+For the performance and durability claims behind this workflow, see [integrated research release qualification](testing.md#integrated-research-release-qualification). Its actual Python journey exercises authoring, validation, execution, inspection and reopening with human/JSON logs and synchronous/buffered persistence. Synthetic scale measurements establish engineering capacity; they do not establish an E1 research result or alpha. The combined release-scale timing gate is still pending.

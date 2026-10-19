@@ -1,0 +1,246 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 100,
+  "economics_sha256": "5922b3966baf28ed1613c98c2a5326fba64d15ad9debccafdde8fa793cebf0e6",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "2b3ca76a3533aeaf0fa2f6e79623669fe48b414b39989e58483b11dcf626abdc"
+    },
+    "run_events": {
+      "count": 100,
+      "sha256": "f98b8b1c69fd932b53b730ac542934707a45c8084b7b7352500f5e562c248f97"
+    },
+    "signal_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "indicator_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "order_events": {
+      "count": 80,
+      "sha256": "e047da0a6b77557af73c402e823c9508918f3aebc4c0d3fbddd4e6294c3eca27"
+    },
+    "fill_events": {
+      "count": 20,
+      "sha256": "0493cc6b00b2ffb44ffb43ecedc4b3aaf09875eab7955b01aaeadbddf1f81492"
+    },
+    "position_snapshots": {
+      "count": 41,
+      "sha256": "7c2a78506f1beffb4705b6f9c33332a7b57bb8a31e11f418101eb4130f1e6679"
+    },
+    "portfolio_snapshots": {
+      "count": 31,
+      "sha256": "6cd513a66dffcc44c04df13d54363acab0de5e1535840071228a232c8dc3db24"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+    },
+    "risk_decisions": {
+      "count": 20,
+      "sha256": "d52053a078e219e13e35329942fc341d516261098a22744259ffc3a9dafdfd7b"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": null,
+    "admissions": []
+  },
+  "revision": "488e6a4",
+  "workload": "universe",
+  "input_digest": "equity-snapshot-v1:e2845df42241bab7aa460adca521d53020c9eef51394df9e651350585de077b9",
+  "imported_source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/backtest/core.py",
+  "schema": "hot_path_d747b2e3807641ac8336683982044d96",
+  "full_seconds": 1.3659831390250474,
+  "execution_seconds": 0.3942959880223498,
+  "setup_seconds": 0.3349095669691451,
+  "readback_seconds": 0.9716871510026976,
+  "post_result_drain_seconds": 0.0042087899637408555,
+  "cycle_p50_seconds": 0.0006463699974119663,
+  "cycle_p95_seconds": 0.013470635982230306,
+  "inclusive_phase_seconds": {
+    "risk_evaluation_and_trace": 0.00373541412409395
+  },
+  "phase_calls": {
+    "risk_evaluation_and_trace": 20
+  },
+  "cpu_seconds": 0.38282146699999997,
+  "max_rss_kib": 155244,
+  "children_max_rss_kib": 155244,
+  "producer_db_wait_seconds": 0.0938934960286133,
+  "cycle_sql_counts": {},
+  "writer_health": {
+    "stream_id": "ca77b1c0e4b14175a39ea4993a97c90a",
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "reserved_groups": 0,
+    "reserved_bytes": 0,
+    "oldest_age_seconds": 0.0,
+    "accepted_sequence": 364,
+    "committed_sequence": 364,
+    "writer_state": "ready",
+    "reason": null,
+    "admission_wait_seconds": 0.0938934960286133,
+    "barrier_wait_seconds": 0.0823149819043465,
+    "peak_accounted_bytes": 8508935,
+    "peak_accounted_groups": 128
+  },
+  "sampled_writer_peaks": {
+    "pending_groups": 128,
+    "pending_bytes": 120682,
+    "oldest_age_seconds": 0.07860864204121754
+  },
+  "sql_connections": [
+    {
+      "producer": true,
+      "counts": {
+        "write": 4,
+        "read": 3,
+        "rows_fetched": 100
+      },
+      "seconds": {
+        "write": 0.0008814319735392928,
+        "read": 0.001954958017449826,
+        "fetch": 5.639198934659362e-05
+      }
+    },
+    {
+      "producer": false,
+      "counts": {
+        "write": 891,
+        "read": 16
+      },
+      "seconds": {
+        "write": 0.1875221187947318,
+        "read": 0.024816660094074905
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/home/jared/.codex/worktrees/research-admission/Trader/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "classification": "Synthetic engineering release workload; not scientific E1 acceptance",
+  "semantic": {
+    "tables": {
+      "runs": {
+        "count": 1,
+        "sha256": "d271893e39d8a3d9fa6e48d589fbd6da9bbc3efe3165c30fec8af5c470f0307c"
+      },
+      "run_events": {
+        "count": 100,
+        "sha256": "f98b8b1c69fd932b53b730ac542934707a45c8084b7b7352500f5e562c248f97"
+      },
+      "signal_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "indicator_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "order_events": {
+        "count": 80,
+        "sha256": "d4416f253d6e90fac2ce2c05f8787b314f60abfa4170e88c13d1285de710a826"
+      },
+      "fill_events": {
+        "count": 20,
+        "sha256": "0493cc6b00b2ffb44ffb43ecedc4b3aaf09875eab7955b01aaeadbddf1f81492"
+      },
+      "position_snapshots": {
+        "count": 41,
+        "sha256": "7c2a78506f1beffb4705b6f9c33332a7b57bb8a31e11f418101eb4130f1e6679"
+      },
+      "portfolio_snapshots": {
+        "count": 31,
+        "sha256": "6cd513a66dffcc44c04df13d54363acab0de5e1535840071228a232c8dc3db24"
+      },
+      "risk_compositions": {
+        "count": 1,
+        "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+      },
+      "risk_decisions": {
+        "count": 20,
+        "sha256": "dbfe1fbd6d9965b7e7a831486341f77353c1d1cb0eb550df41066e6efc10db15"
+      },
+      "rebalance_plans": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rebalance_executions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "account_action_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cash_accrual_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "borrow_charge_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "economics_sha256": "af3ee8bbbbcd44805547910056a80e9cfaa22f0eb40e9d4bd9027d125594ab40",
+    "provenance": {
+      "intent_sha256": null,
+      "admissions": []
+    },
+    "completion_verified": {
+      "run_id": "hot_path_run",
+      "mode": "ordered",
+      "stream_id": "ca77b1c0e4b14175a39ea4993a97c90a",
+      "after_sequence": 0,
+      "required_sequence": 362
+    },
+    "admission_count": 20,
+    "admission_sha256": "0e40eba0560e8d70c86787ba5d832c2b7149acbd01b2c5d30b947652fcafabab",
+    "original_manager": {
+      "manager_id": "noop",
+      "parameters": {},
+      "manager_type": "trader_standard.risk.NoOpRiskManager",
+      "catalogue_version": "standard-1"
+    },
+    "scope_fingerprint_verified": "sha256:aaa6cedace1d6e4f27a2d5ae74311c7af31b7112532b4e98c073e247710736e6"
+  }
+}

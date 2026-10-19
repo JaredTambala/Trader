@@ -412,3 +412,6 @@ uv run --no-sync pytest tests/trader_research/experiments/test_account_policy_sp
 Recorded results: the four-trial real-worker/PostgreSQL journey passed; 61 application/adapter/regression checks passed
 (one unrelated PostgreSQL case deselected); 128 required documentation and package-boundary checks passed. Touched
 Python passed Ruff. This is functional and evidence qualification, not a performance campaign or scientific E1 result.
+
+
+Release evidence for these execution contracts is described in [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification). E1–E8 independent known answers remain distinct from actual admitted Python journey checks and synthetic performance workloads. Approved additions to admission, risk identity and durability evidence are authenticated explicitly; changed financial outcomes must never be labelled parity. Combined release-scale timing remains pending.

@@ -734,3 +734,6 @@ composition and execution-plan settings; symbol subsets, cutoff readers, marks, 
 remain per-cycle values. It does not change persistence batching, delayed-broker queues, reservation policy, snapshot
 cadence or managed Python transport. See [coordinator ownership](execution.md#coordinator-ownership-and-complete-compute)
 and [bounded qualification](testing.md#cycle-coordinator-qualification).
+
+
+The [integrated research release qualification](testing.md#integrated-research-release-qualification) compares full completion against the original synchronous runtime. It checks financial results exactly while authenticating new account-policy, risk-identity and durability evidence separately. A buffered speed claim includes final drain and fresh-process readback; enqueue speed alone is insufficient. The release-scale verdict remains pending until that frozen matrix completes.

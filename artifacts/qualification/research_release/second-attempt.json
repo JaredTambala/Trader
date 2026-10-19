@@ -1,0 +1,5 @@
+{
+  "status": "stopped_at_universe_warmup_audit",
+  "reason": "PostgreSQL heap ctid reused earlier free page space for smaller later rows; physical row location is not journal execution order. Corrected audit will retain actual producer event identities in order, authenticate a complete one-to-one SQL join and compare all persisted fields in that order. Managed/phase five-pair results remain valid for their frozen adapter but will not substitute for a fresh full release campaign.",
+  "retained_directory": "retained-final"
+}

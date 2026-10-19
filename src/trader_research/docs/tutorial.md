@@ -582,3 +582,6 @@ For E1–E2 this separates signal quality from the cash assumptions needed to tr
 commitments when multiple assets compete; descriptive E3 does not need orders. Credit here is an admission allowance,
 not an interest model. This tiny engineered example demonstrates account behavior and reproducibility, not scientific
 robustness, profitable alpha, real-data readiness or conditional-short research support.
+
+
+The [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification) follows this public journey with actual PostgreSQL and isolated Python workers in human/JSON logging modes. It checks policy retention, complete durable publication and fresh-process inspection. Separate synthetic scale workloads compare runtime economics with the original implementation; their timing cannot substitute for the scientific hypothesis, robustness and acceptance work in an E1 study. The combined timing verdict is pending.

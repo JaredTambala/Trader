@@ -1,0 +1,7 @@
+{
+  "interrupted_diagnostic": "/tmp/trd551-size-preflight.py",
+  "log": "/tmp/trd551-size-preflight.log",
+  "reason": "An in-memory 100k replay was unnecessary to establish the encoder representation bound and was stopped. No result, timing or economic evidence is claimed from it.",
+  "representation_probe": "publication-capacity.json",
+  "full_publication_gate": "The retained-release campaign must publish and reopen actual full results inside the 32 MiB group limit."
+}

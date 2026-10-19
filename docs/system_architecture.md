@@ -452,3 +452,6 @@ stream watermark. Existing Console command progress remains computed cycles; its
 successful result publication. No UI or read-view schema change is needed for this boundary. Details and executable
 qualification belong to [core backtesting](../src/trader/docs/backtesting.md#deferred-evidence-and-successful-results)
 and [research persistence](../src/trader_research/docs/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
+
+
+The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; the combined timing gate remains pending.

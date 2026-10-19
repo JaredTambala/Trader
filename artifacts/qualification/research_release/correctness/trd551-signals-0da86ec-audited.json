@@ -1,0 +1,220 @@
+{
+  "reopened": true,
+  "failed_runs": 0,
+  "decisions": 100,
+  "economics_sha256": "1904a0c30090ae0df7348ad523719ee610ae48d4f5e7a26bd4489da2db987fc6",
+  "tables": {
+    "runs": {
+      "count": 1,
+      "sha256": "4ea879e288057118d4c6ee7278f449a1612357b4a451173441e7c5af81ba9425"
+    },
+    "run_events": {
+      "count": 100,
+      "sha256": "cad8ba6b1c899ae71fc293fd9ddfb5615ce956e21347cc22dcaa655d1def547c"
+    },
+    "signal_events": {
+      "count": 100,
+      "sha256": "f562600483759313836bc1644379ab0c630a52d81015970677bef58b54c1a507"
+    },
+    "indicator_events": {
+      "count": 500,
+      "sha256": "ccbb9d563b9c3d009b11cd792cc7745c4c7eccff4c59e4e05036aee003c4dae1"
+    },
+    "order_events": {
+      "count": 20,
+      "sha256": "139011569c7ed73659f7e05be02108faf593faf627078f804fd8933b8f11af23"
+    },
+    "fill_events": {
+      "count": 5,
+      "sha256": "adbb306e2a8610616c717b700b40a11776b4b813bc7dded8da37d6275ad0e3d8"
+    },
+    "position_snapshots": {
+      "count": 11,
+      "sha256": "ed364624585da38ffb87d3b5052b088fcaef8d28dc333c689aac191cc9d67ed7"
+    },
+    "portfolio_snapshots": {
+      "count": 11,
+      "sha256": "460b0eeb104e41b14d67dbfeab1700534a939ae46c502ce7a9836cb24474fb06"
+    },
+    "risk_compositions": {
+      "count": 1,
+      "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+    },
+    "risk_decisions": {
+      "count": 5,
+      "sha256": "536f9ce9742f00e22c92b01381d0c79e0c571a586202c25c5deacbe1d9dc24e6"
+    },
+    "rebalance_plans": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rebalance_executions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "account_action_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cash_accrual_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "borrow_charge_events": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "provenance": {
+    "intent_sha256": null,
+    "admissions": []
+  },
+  "revision": "0da86ec",
+  "workload": "signals",
+  "input_digest": "equity-snapshot-v1:a293db8fbffa899c22816c55aa4ec47fdd8150e0070e4a3e4e7514956886f763",
+  "imported_source": "/tmp/trader-release-baseline-0da86ec/src/trader/backtest/core.py",
+  "schema": "hot_path_2cf7205bfa2f49369ad9a3b0aa313972",
+  "full_seconds": 2.302573783963453,
+  "execution_seconds": 1.3774857450043783,
+  "setup_seconds": 0.2667478430084884,
+  "readback_seconds": 0.9250880389590748,
+  "post_result_drain_seconds": 5.6492979638278484e-05,
+  "cycle_p50_seconds": 0.011639586504315957,
+  "cycle_p95_seconds": 0.02586819900898263,
+  "inclusive_phase_seconds": {
+    "risk_evaluation_and_trace": 0.0006861601141281426
+  },
+  "phase_calls": {
+    "risk_evaluation_and_trace": 5
+  },
+  "cpu_seconds": 0.48950749700000007,
+  "max_rss_kib": 153836,
+  "children_max_rss_kib": 153836,
+  "producer_db_wait_seconds": 0.9816921643796377,
+  "cycle_sql_counts": {
+    "write": 950,
+    "read": 115,
+    "risk_history_reads": 5,
+    "rows_fetched": 45
+  },
+  "writer_health": null,
+  "sampled_writer_peaks": {
+    "pending_groups": 0,
+    "pending_bytes": 0,
+    "oldest_age_seconds": 0
+  },
+  "sql_connections": [
+    {
+      "producer": true,
+      "counts": {
+        "write": 959,
+        "read": 117,
+        "risk_history_reads": 5,
+        "rows_fetched": 70
+      },
+      "seconds": {
+        "write": 0.991624599264469,
+        "read": 0.027038816595450044,
+        "fetch": 9.591213893145323e-05
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.9 (main, Feb 25 2025, 11:54:17) [GCC 11.4.0]",
+    "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 24,
+    "cpu_model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "source": "/tmp/trader-release-baseline-0da86ec/src/trader/__init__.py",
+    "native_threads": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "postgres": {
+      "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+      "synchronous_commit": "on",
+      "fsync": "on",
+      "shared_buffers": "128MB"
+    }
+  },
+  "classification": "Synthetic engineering release workload; not scientific E1 acceptance",
+  "semantic": {
+    "tables": {
+      "runs": {
+        "count": 1,
+        "sha256": "4ea879e288057118d4c6ee7278f449a1612357b4a451173441e7c5af81ba9425"
+      },
+      "run_events": {
+        "count": 100,
+        "sha256": "cad8ba6b1c899ae71fc293fd9ddfb5615ce956e21347cc22dcaa655d1def547c"
+      },
+      "signal_events": {
+        "count": 100,
+        "sha256": "f562600483759313836bc1644379ab0c630a52d81015970677bef58b54c1a507"
+      },
+      "indicator_events": {
+        "count": 500,
+        "sha256": "ccbb9d563b9c3d009b11cd792cc7745c4c7eccff4c59e4e05036aee003c4dae1"
+      },
+      "order_events": {
+        "count": 20,
+        "sha256": "139011569c7ed73659f7e05be02108faf593faf627078f804fd8933b8f11af23"
+      },
+      "fill_events": {
+        "count": 5,
+        "sha256": "adbb306e2a8610616c717b700b40a11776b4b813bc7dded8da37d6275ad0e3d8"
+      },
+      "position_snapshots": {
+        "count": 11,
+        "sha256": "ed364624585da38ffb87d3b5052b088fcaef8d28dc333c689aac191cc9d67ed7"
+      },
+      "portfolio_snapshots": {
+        "count": 11,
+        "sha256": "460b0eeb104e41b14d67dbfeab1700534a939ae46c502ce7a9836cb24474fb06"
+      },
+      "risk_compositions": {
+        "count": 1,
+        "sha256": "e1409c987acc6fe5c89c1c115988814f9b72230bbd7367ae0a7a9052695d2d3a"
+      },
+      "risk_decisions": {
+        "count": 5,
+        "sha256": "b19030799945084b96067063b826f3186f694ea5c10ab9d3c41bb6282e2bdc45"
+      },
+      "rebalance_plans": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rebalance_executions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "account_action_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "cash_accrual_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "borrow_charge_events": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "economics_sha256": "1904a0c30090ae0df7348ad523719ee610ae48d4f5e7a26bd4489da2db987fc6",
+    "provenance": {
+      "intent_sha256": null,
+      "admissions": []
+    },
+    "completion_verified": null,
+    "admission_count": 0,
+    "admission_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "original_manager": {
+      "manager_id": "noop",
+      "parameters": {},
+      "manager_type": "trader_standard.risk.NoOpRiskManager",
+      "catalogue_version": "standard-1"
+    },
+    "scope_fingerprint_verified": "sha256:bb0ef3f0f78cd3d20ad3820a85759f593ce89ca54409a2ea6a13cc0b3fe14048"
+  }
+}

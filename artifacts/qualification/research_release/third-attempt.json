@@ -1,0 +1,5 @@
+{
+  "status": "interrupted_diagnostic",
+  "candidate": "488e6a4",
+  "reason": "The first full-size order candidate was interrupted to diagnose reservation scaling; no completed sample or release speed/parity verdict. TRD-554 and TRD-555 block a fresh frozen campaign."
+}

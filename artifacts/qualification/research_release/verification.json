@@ -1,0 +1,57 @@
+{
+  "status": "correctness_checkpoint_release_gate_blocked",
+  "production_candidate": "488e6a4",
+  "baseline": "0da86ec",
+  "checks": {
+    "nonpostgres-final": {
+      "tests": 2507,
+      "failures": 0,
+      "errors": 0,
+      "skips": 7,
+      "seconds": 427.771
+    },
+    "postgres": {
+      "tests": 68,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 305.479
+    },
+    "history": {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 9.521
+    },
+    "final-oracle": {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 6.931
+    },
+    "pre-campaign-docs": {
+      "tests": 45,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 14.577
+    }
+  },
+  "e1_e8": "Independent known answers and exact economic digests match both revisions; retained equity-comparison.json. Real PostgreSQL recovery check passed.",
+  "performance": "Incomplete release matrix. Earlier attempts excluded. Phase/managed component results cannot qualify full release.",
+  "blockers": [
+    "TRD-554",
+    "TRD-555"
+  ],
+  "limits": [
+    "Engineering fixtures do not qualify scientific hypotheses or profitability.",
+    "Seven non-Postgres skips: controlled sandbox/model profiles and separate large observability campaign.",
+    "No notebook or packaging changes; those checks not applicable.",
+    "No external broker or model qualification.",
+    "Public journey test-owned schemas cleaned after fresh-process assertions; receipts retained."
+  ],
+  "commands_authority": "src/trader/docs/testing.md#integrated-research-release-qualification",
+  "raw_evidence": "Local ignored raw logs and journal identities retained in this worktree; inventory contains hashes, not credentials."
+}

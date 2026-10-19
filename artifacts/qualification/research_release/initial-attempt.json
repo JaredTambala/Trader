@@ -1,0 +1,6 @@
+{
+  "status": "excluded_instrumentation_error",
+  "reason": "producer_db_wait_seconds included fetch latency for read queries. Corrected to write/transaction wait plus bounded writer admission/barrier wait before release-scale order measurements. Financial parity was unaffected; no samples reused for final timing.",
+  "retained_directory": "retained",
+  "replacement_directory": "retained-final"
+}

@@ -1480,3 +1480,11 @@ and persisted evidence while passing the improvement gate; the short single-symb
 does not pass that gate. Production workers still receive full bounded windows. The retained
 [profile evidence](../artifacts/qualification/python_transport/retained/decision.json) applies to its frozen baseline,
 not to integrated release performance or scientific E1–E8 results.
+
+
+The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) is now exercising clean integrated source `488e6a4` against original `0da86ec`. It retains the release-scale five-pair speed gates, exact economic checks, explicit approved metadata crosswalk, actual Python author/validate/backtest/reopen journey and E1–E8 known answers. The full release performance verdict remains pending; component improvements above must not be read as a combined 25% release claim. No production behavior changes in the qualification harness.
+
+The release-scale order run exposed repeated validation of immutable completed reservations during account
+refresh and unnecessary history lookups for unrelated evidence events. Release qualification is held on
+these two measured scaling defects (TRD-554/TRD-555). The existing correctness checkpoint remains valid
+for `488e6a4`; it does not qualify a future fix or establish a full-release speedup.

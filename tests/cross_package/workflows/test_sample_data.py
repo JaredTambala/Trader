@@ -99,6 +99,11 @@ def _stable_payload(payload: dict[str, object]) -> dict[str, object]:
     clone.pop("started_at", None)
     clone.pop("finished_at", None)
     clone.pop("duration_seconds", None)
+    completion = dict(clone["completion"])
+    assert completion.pop("run_id") == clone["run_id"]
+    assert completion == {"mode": "synchronous", "stream_id": None,
+                          "after_sequence": None, "required_sequence": None}
+    clone["completion"] = completion
     clone.pop("run_id", None)
     clone.pop("experiment_id", None)
     clone.pop("experiment_run_id", None)

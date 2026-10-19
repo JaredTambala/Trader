@@ -1,0 +1,10 @@
+{
+  "classification": "Synthetic representation capacity probe; no strategy/economic or speed claim",
+  "points_per_curve": 100000,
+  "curves": 2,
+  "default_group_bytes": 8388608,
+  "default_limit": "rejected_whole",
+  "publication_profile_group_bytes": 33554432,
+  "encoded_probe_bytes": 11600258,
+  "limitation": "Full real replay must prove the complete result, including trades and metadata, fits."
+}
