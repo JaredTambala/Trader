@@ -131,6 +131,12 @@ class StrategyOutput:
             raise ValueError("strategy output exceeds collection limits")
         if any(not isinstance(signal, SignalObservation) for signal in self.signals):
             raise ValueError("strategy signals must be SignalObservation values")
+        signal_keys = [
+            (signal.signal_name, signal.evaluation_scope, signal.symbol)
+            for signal in self.signals
+        ]
+        if len(signal_keys) != len(set(signal_keys)):
+            raise ValueError("strategy signals require unique name, scope and symbol identities")
         keys = []
         for observation in self.observations:
             if not isinstance(observation, PredictionObservation):

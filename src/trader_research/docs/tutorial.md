@@ -240,6 +240,29 @@ The function remains close to the hypothesis: it calculates a cross-sectional sc
 owns admission, risk, fills, account state and evidence. The adapter rejects a non-`StrategyContext` input or a result
 that is not a `StrategyOutput`, so a typo cannot silently bypass the existing decision contract.
 
+When the idea has a reusable signal calculation, return it as evidence alongside the order. The host assigns the
+deterministic event identity, persists the signal and any indicator observations, and adds that identity to matching
+orders; the function still cannot write to the event store:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.indicators import IndicatorObservation
+>>> from trader.strategies import SignalObservation, StrategyOutput
+>>> from datetime import datetime, timezone
+>>> signal_ts = datetime(2026, 1, 2, tzinfo=timezone.utc)
+>>> signal = SignalObservation(
+...     signal_name="mean_reversion",
+...     symbol="AAA",
+...     evaluation_scope="universe_snapshot",
+...     value=-0.25,
+...     target_qty=1,
+...     provenance={"source": "close-minus-universe-mean"},
+...     indicators=(IndicatorObservation("universe_mean", signal_ts, 100.0),),
+... )
+>>> StrategyOutput(signals=(signal,), orders=({"symbol": "AAA", "side": "buy", "qty": 1},)).signals[0].signal_name
+'mean_reversion'
+```
+
 The adapter's implementation is intentionally small and inspectable:
 
 <!-- verified: source-excerpt ../experiments/implementations/function_adapter.py -->

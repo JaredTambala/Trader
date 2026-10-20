@@ -15,8 +15,9 @@ import json
 import pytest
 
 from trader.portfolio import Portfolio
+from trader.indicators import IndicatorObservation
 from trader.predictions import ObservationProvenance, PredictionObservation
-from trader.strategies import StrategyDiagnostic, StrategyOutput, Strategy
+from trader.strategies import SignalObservation, StrategyDiagnostic, StrategyOutput, Strategy
 from trader_research.experiments.implementations.strategy_adapter import StrategyHost
 from tests.trader.predictions.test_predictions import NOW, RecordingStore
 
@@ -72,6 +73,45 @@ def test_diagnostics_without_predictions_or_orders_are_retained():
     assert len(store.events) == 1
     assert store.events[0][1]["value_payload"] is None
     assert json.loads(store.events[0][1]["payload"])["diagnostics"][0]["value"] == 0
+
+
+def test_signal_and_indicator_evidence_is_host_owned_and_linked_to_orders():
+    """The host persists returned signal evidence and attaches its deterministic ID to orders."""
+    signal = SignalObservation(
+        signal_name="mean_reversion",
+        symbol="SPY",
+        evaluation_scope="per_symbol",
+        value=-0.25,
+        target_qty=2,
+        provenance={"source": "close-minus-sma", "lookback": 20},
+        indicators=(IndicatorObservation("sma_20", NOW, 101.0),),
+    )
+    orders, store = run_result(StrategyOutput(
+        signals=(signal,),
+        orders=({"symbol": "SPY", "side": "buy", "qty": 2, "order_type": "market"},),
+    ))
+
+    assert orders[0]["signal_event_id"].startswith("signal_")
+    assert [kind for kind, _ in store.events] == ["signal_events", "indicator_events"]
+    signal_row = store.events[0][1]
+    indicator_row = store.events[1][1]
+    assert signal_row["signal_event_id"] == orders[0]["signal_event_id"]
+    assert signal_row["signal_name"] == "mean_reversion"
+    assert json.loads(indicator_row["payload"])["metadata"]["signal_event_id"] == signal_row["signal_event_id"]
+
+
+def test_signal_scope_and_duplicate_identities_fail_before_evidence_write():
+    """The host rejects scope mismatches and duplicate signal identities before persistence."""
+    store = RecordingStore()
+    signal = SignalObservation("entry", "SPY", "universe_snapshot", 1.0)
+    with pytest.raises(ValueError, match="scope"):
+        run_result(StrategyOutput(signals=(signal,)), store)
+    assert store.events == []
+    with pytest.raises(ValueError, match="unique"):
+        StrategyOutput(signals=(
+            SignalObservation("entry", "SPY", "per_symbol", 1.0),
+            SignalObservation("entry", "SPY", "per_symbol", 2.0),
+        ))
 
 
 def test_descriptive_universe_observation_does_not_imply_tradable_symbol():

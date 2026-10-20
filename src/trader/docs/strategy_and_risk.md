@@ -297,10 +297,14 @@ introspection remain separate requirements; this API must not be described as a 
 subject, decision/availability clocks, input references and optional fit reference. Custom expected-return observations
 require the fit reference; all custom observations require units. Known meanings distinguish score, ordinal rank,
 expected return, probability and target weight; unknown descriptive semantics remain possible without orders.
-Diagnostics are named finite scalars with units and optional observation-name links. Limits are 256 observations,
-128 diagnostics, 1,024 order intents and 100,000 serialized bytes per result. These are contract limits, not CPU/memory
-supervision. The host revalidates the result before any write and persists producer evidence in `prediction_events`
-even without trades. Reference declarations do not themselves prove calibration or resolve arbitrary external IDs.
+`SignalObservation` adds a finite signal value, optional symbol and target quantity, causal provenance, and nested
+`IndicatorObservation` values. The host assigns each signal a deterministic `signal_event_id`, persists `signal_events`
+and `indicator_events`, and attaches that ID to matching candidate orders. Duplicate signal identities, scope mismatches,
+future evidence and invented order references fail before any evidence write. Diagnostics are named finite scalars with
+units and optional observation-name links. Limits are 256 signals/observations, 128 diagnostics, 1,024 order intents and
+100,000 serialized bytes per result. These are contract limits, not CPU/memory supervision. The host revalidates the
+result before any write and persists producer evidence in `prediction_events` even without trades. Reference declarations
+do not themselves prove calibration or resolve arbitrary external IDs.
 Generic model outputs may omit explicit provenance; their batch retains model/feature identities and decision time,
 while unreported availability stays unknown. Maintained mappers preserve the complete raw observation and batch
 identities in mapped metadata, and reject semantic, horizon or unit drift even when called directly.

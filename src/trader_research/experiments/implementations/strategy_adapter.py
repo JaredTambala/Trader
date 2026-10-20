@@ -12,6 +12,8 @@ from typing import Mapping, Sequence
 from trader.predictions.domain import canonical_json_hash
 
 from trader.event_store import EventStore
+from trader.identifiers import deterministic_signal_event_id
+from trader.indicators import IndicatorObservation
 from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
@@ -26,7 +28,12 @@ from trader.strategies import (
 from trader.strategies.base import RuntimeStrategy
 
 
-def validate_strategy_output(returned: StrategyOutput, context: StrategyContext) -> StrategyOutput:
+def validate_strategy_output(
+    returned: StrategyOutput,
+    context: StrategyContext,
+    *,
+    evaluation_scope: str | None = None,
+) -> StrategyOutput:
     """Apply the same closed-scope output checks at admission and execution."""
     if not isinstance(returned, StrategyOutput):
         raise ValueError("Custom strategy must return StrategyOutput")
@@ -44,6 +51,13 @@ def validate_strategy_output(returned: StrategyOutput, context: StrategyContext)
         raise ValueError(
             "Research strategy returned an order outside its evaluation scope"
         )
+    for signal in result.signals:
+        if evaluation_scope is not None and signal.evaluation_scope != evaluation_scope:
+            raise ValueError("strategy signal scope differs from the strategy evaluation scope")
+        if signal.symbol is not None and signal.symbol.strip().upper() not in context.symbols:
+            raise ValueError("strategy signal is outside the evaluated symbol scope")
+        if signal.evaluation_scope == "per_symbol" and signal.symbol is None:
+            raise ValueError("per-symbol strategy signals require a symbol")
     return result
 
 
@@ -231,8 +245,14 @@ class StrategyHost(RuntimeStrategy):
                 StrategyInputs(tuple(supplied)),
             )
         returned = self._strategy.evaluate(context)
-        result = validate_strategy_output(returned, context)
-        orders = tuple(dict(order) for order in result.orders)
+        result = validate_strategy_output(
+            returned,
+            context,
+            evaluation_scope=self._strategy.evaluation_scope,
+        )
+        orders = self._record_signal_evidence(
+            event_store, run_id, cycle_id, context.as_of_ts, result
+        )
         self._record_result(event_store, run_id, cycle_id, context.as_of_ts, result)
         from trader.diagnostics import fact, public_code
         fact("strategy.evidence", "Strategy supplied decision evidence", detail=True,
@@ -244,6 +264,107 @@ class StrategyHost(RuntimeStrategy):
                  diagnostic_name=public_code(diagnostic.name), diagnostic_value=diagnostic.value,
                  units=public_code(diagnostic.units))
         return orders
+
+    def _record_signal_evidence(
+        self,
+        event_store: EventStore,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        result: StrategyOutput,
+    ) -> tuple[Mapping[str, object], ...]:
+        """Persist bounded signal/indicator evidence and link returned orders."""
+        signal_ids: dict[tuple[str, str | None], str] = {}
+        for signal in result.signals:
+            symbol = signal.symbol.strip().upper() if signal.symbol is not None else None
+            signal_event_id = deterministic_signal_event_id(
+                run_id,
+                cycle_id,
+                symbol or "*",
+                signal.signal_name,
+            )
+            signal_ids[(signal.signal_name, symbol)] = signal_event_id
+            event_store.record_event(
+                "signal_events",
+                {
+                    "signal_event_id": signal_event_id,
+                    "run_id": run_id,
+                    "session_id": run_id,
+                    "cycle_id": cycle_id,
+                    "symbol": symbol,
+                    "signal_name": signal.signal_name,
+                    "signal_value": float(signal.value),
+                    "target_qty": signal.target_qty,
+                    "generated_at": decision_ts,
+                    "payload": json.dumps(signal.to_dict(), sort_keys=True),
+                },
+            )
+            for indicator in signal.indicators:
+                self._record_indicator_event(
+                    event_store,
+                    run_id=run_id,
+                    cycle_id=cycle_id,
+                    symbol=symbol,
+                    signal_event_id=signal_event_id,
+                    indicator=indicator,
+                )
+
+        linked_orders: list[Mapping[str, object]] = []
+        for order in result.orders:
+            candidate = dict(order)
+            supplied_id = candidate.get("signal_event_id")
+            if supplied_id is not None:
+                if supplied_id not in signal_ids.values():
+                    raise ValueError("order signal_event_id does not reference returned signal evidence")
+            else:
+                symbol = str(candidate.get("symbol", "")).strip().upper()
+                matching = [
+                    signal_id
+                    for (signal_name, signal_symbol), signal_id in signal_ids.items()
+                    if signal_symbol == symbol or signal_symbol is None
+                ]
+                if len(matching) == 1:
+                    candidate["signal_event_id"] = matching[0]
+            linked_orders.append(candidate)
+        return tuple(linked_orders)
+
+    @staticmethod
+    def _record_indicator_event(
+        event_store: EventStore,
+        *,
+        run_id: str,
+        cycle_id: str,
+        symbol: str | None,
+        signal_event_id: str,
+        indicator: IndicatorObservation,
+    ) -> None:
+        """Persist one indicator observation with its parent signal identity."""
+        document = indicator.to_payload()
+        metadata = dict(document.get("metadata", {}))
+        metadata["signal_event_id"] = signal_event_id
+        metadata.setdefault("series_id", indicator.indicator_name)
+        metadata.setdefault("series_label", indicator.indicator_name)
+        metadata.setdefault(
+            "display",
+            {"pane": "unknown", "scale_group": "unknown", "unit": "unknown", "series_kind": "line"},
+        )
+        event_store.record_event(
+            "indicator_events",
+            {
+                "run_id": run_id,
+                "session_id": run_id,
+                "cycle_id": cycle_id,
+                "symbol": symbol,
+                "indicator_name": indicator.indicator_name,
+                "value": indicator.scalar_value,
+                "bar_ts": indicator.ts,
+                "payload": json.dumps(
+                    {"indicator_name": indicator.indicator_name, "ts": document["ts"],
+                     "value": document["value"], "metadata": metadata},
+                    sort_keys=True,
+                ),
+            },
+        )
 
     def cancel(self) -> None:
         """Cancel only a managed worker; trusted callbacks have no cancellation hook."""
