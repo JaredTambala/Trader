@@ -2,27 +2,18 @@
 
 from __future__ import annotations
 
-from trader.operational import operational_event
-
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 import math
-from typing import AsyncIterator, Mapping, Sequence
+from typing import Mapping, Sequence
 
-from trader.event_store import EventStore
-from trader.identifiers import deterministic_signal_event_id
-from trader.market_data import RecentBarReader
-from trader.portfolio import Portfolio, Position
+from trader.portfolio import Position
 from trader.signals import Signal
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.strategies import SignalObservation, Strategy, StrategyContext, StrategyOutput
 from trader.strategy_metadata import StrategyInfo
 
-from trader_standard.bar_signals import (
-    compute_signal_map,
-    fetch_recent_bars,
-    max_window_for_signals,
-)
+from trader_standard.bar_signals import compute_signal_evaluations
 from trader_standard.indicators import BollingerBandsIndicator, EmaIndicator, MacdIndicator, RsiIndicator, SmaIndicator
 from trader_standard.signals import (
     BollingerBandSignal,
@@ -299,227 +290,62 @@ class LongFlatSignalStrategy(Strategy):
             source=f"{self.__class__.__module__}.{self.__class__.__qualname__}",
         )
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate long/flat transition orders for every configured symbol.
-
-        Each symbol is evaluated independently from latest event-store bars,
-        portfolio state, computed signals, and stop/exit/entry policies. Only
-        required buy or flattening market orders are emitted.
-        """
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
-
-    def generate_orders_with_recent_bar_reader(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate policy-driven orders using bounded replay bar reads."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    def _generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        pass  # Host decision diagnostics own normal strategy narration.
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Evaluate bounded bars and return pure policy orders and signal evidence."""
+        positions = context.account.positions if context.account is not None else {}
         orders: list[Mapping[str, object]] = []
-        for symbol in self._symbols:
-            orders.extend(
-                self._generate_orders_for_symbol(
-                    symbol,
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                    decision_ts=decision_ts,
-                    event_store=event_store,
-                    portfolio=portfolio,
-                    recent_bar_reader=recent_bar_reader,
-                )
+        evidence: list[SignalObservation] = []
+        for symbol in context.symbols:
+            bars = context.windows.get(symbol, ())
+            if len(bars) < self.required_lookback:
+                continue
+            evaluations = compute_signal_evaluations(
+                signals=self._signals, bars=bars, symbol=symbol
             )
-        pass  # Host decision diagnostics own normal strategy narration.
-        return orders
-
-    def generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate long/flat transition orders for one canonical symbol only in streaming mode."""
-        return self._generate_orders_for_symbol(
-            symbol.strip().upper(),
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
-
-    def generate_orders_for_symbol_with_recent_bar_reader(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate one symbol through bounded replay bar reads."""
-        return self._generate_orders_for_symbol(
-            symbol.strip().upper(),
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    async def order_stream(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> AsyncIterator[Mapping[str, object]]:
-        """Yield generated orders symbol by symbol through the async strategy interface."""
-        for symbol in self._symbols:
-            for order in self._generate_orders_for_symbol(
-                symbol,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                decision_ts=decision_ts,
-                event_store=event_store,
-                portfolio=portfolio,
-                recent_bar_reader=None,
-            ):
-                yield order
-
-    def _generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> list[Mapping[str, object]]:
-        asset_class = self._asset_class
-        max_window = max_window_for_signals(self._signals)
-        bars = fetch_recent_bars(
-            event_store,
-            asset_class=asset_class,
-            symbol=symbol,
-            timeframe=self._timeframe,
-            limit=max_window,
-            as_of_ts=decision_ts,
-            recent_bar_reader=recent_bar_reader,
-        )
-        if len(bars) < max_window:
-            operational_event(
-                'trader_standard.strategies.policy_driven.skipping_policy_driven_strategy_due_to_insufficient_bars',
-                'Skipping policy-driven strategy due to insufficient bars',
-                level='WARNING',
-                fields={
-                    'symbol': symbol,
-                    'have': len(bars),
-                    'need': max_window,
-                },
+            if not evaluations:
+                continue
+            signal_values = {name: float(item.value) for name, item in evaluations.items()}
+            position = positions.get(symbol, Position(symbol=symbol, qty=0.0, avg_price=None))
+            snapshot = StrategySnapshot(
+                symbol=symbol,
+                decision_ts=context.as_of_ts,
+                last_price=float(bars[0].close),
+                position_qty=float(position.qty),
+                avg_price=position.avg_price,
+                signals=signal_values,
             )
-            return []
+            if snapshot.is_flat:
+                self._stop_policy.reset(symbol)
+            else:
+                self._stop_policy.observe(snapshot)
+            order: Mapping[str, object] | None = None
+            if snapshot.is_long and self._stop_policy.should_exit(snapshot):
+                order = _flatten_order(symbol, snapshot.position_qty)
+            elif snapshot.is_long and self._exit_policy is not None and self._exit_policy.should_exit(snapshot):
+                order = _flatten_order(symbol, snapshot.position_qty)
+            elif snapshot.is_flat and self._entry_policy.should_enter(snapshot) and self._target_qty_when_long > 0.0:
+                order = {"symbol": symbol, "side": "buy", "qty": float(self._target_qty_when_long), "order_type": "market"}
+            primary = evaluations.get(self._primary_signal)
+            if primary is not None:
+                evidence.append(SignalObservation(
+                    signal_name=self._primary_signal,
+                    symbol=symbol,
+                    evaluation_scope="per_symbol",
+                    value=float(primary.value),
+                    target_qty=float(order.get("qty", 0.0)) if order else 0.0,
+                    provenance={"strategy_id": self.strategy_id},
+                    indicators=tuple(observation for item in evaluations.values() for observation in item.observations),
+                ))
+            if order is not None:
+                orders.append(order)
+        return StrategyOutput(orders=tuple(orders), signals=tuple(evidence))
 
-        symbol_signals = compute_signal_map(
-            signals=self._signals,
-            bars=bars,
-            event_store=event_store,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            symbol=symbol,
-        )
-        if not symbol_signals:
-            return []
 
-        position = portfolio.positions.get(symbol, Position(symbol=symbol, qty=0.0, avg_price=None))
-        snapshot = StrategySnapshot(
-            symbol=symbol,
-            decision_ts=decision_ts,
-            last_price=float(bars[0].close),
-            position_qty=float(position.qty),
-            avg_price=position.avg_price,
-            signals=dict(symbol_signals),
-        )
-        if snapshot.is_flat:
-            self._stop_policy.reset(symbol)
-        else:
-            self._stop_policy.observe(snapshot)
 
-        order: Mapping[str, object] | None = None
-        if snapshot.is_long and self._stop_policy.should_exit(snapshot):
-            order = _flatten_order(symbol, snapshot.position_qty)
-        elif snapshot.is_long and self._exit_policy is not None and self._exit_policy.should_exit(snapshot):
-            order = _flatten_order(symbol, snapshot.position_qty)
-        elif snapshot.is_flat and self._entry_policy.should_enter(snapshot) and self._target_qty_when_long > 0.0:
-            order = {
-                "symbol": symbol,
-                "side": "buy",
-                "qty": float(self._target_qty_when_long),
-                "order_type": "market",
-            }
 
-        signal_event_id = _record_signal_event(
-            event_store,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            symbol=symbol,
-            signal_name=self._primary_signal,
-            signal_value=float(symbol_signals.get(self._primary_signal, 0.0)),
-            target_qty=float(order.get("qty", 0.0)) if order else 0.0,
-        )
-        if order is not None:
-            order = {**order, "signal_event_id": signal_event_id}
-        return [order] if order is not None else []
+
+
+
 
 
 class CrossSectionalMomentumStrategy(Strategy):
@@ -587,113 +413,38 @@ class CrossSectionalMomentumStrategy(Strategy):
             source=f"{self.__class__.__module__}.{self.__class__.__qualname__}",
         )
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate rebalance orders for the top-ranked symbols."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
-
-    def generate_orders_with_recent_bar_reader(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate rankings using bounded replay bar reads."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    def _generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        asset_class = self._asset_class
-        scores: list[tuple[float, str, float]] = []
-        for symbol in self._symbols:
-            bars = fetch_recent_bars(
-                event_store,
-                asset_class=asset_class,
-                symbol=symbol,
-                timeframe=self._timeframe,
-                limit=self._lookback_period + 1,
-                as_of_ts=decision_ts,
-                recent_bar_reader=recent_bar_reader,
-            )
-            if len(bars) < self._lookback_period + 1:
-                operational_event(
-                    'trader_standard.strategies.policy_driven.skipping_cross_sectional_score_due_to_insufficient_bars',
-                    'Skipping cross-sectional score due to insufficient bars',
-                    level='WARNING',
-                    fields={
-                        'symbol': symbol,
-                        'have': len(bars),
-                        'need': self._lookback_period + 1,
-                    },
-                )
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Rank the complete bounded universe and return rebalance evidence."""
+        positions = context.account.positions if context.account is not None else {}
+        scores: list[tuple[float, str]] = []
+        for symbol in context.symbols:
+            bars = context.windows.get(symbol, ())
+            if len(bars) < self.required_lookback or float(bars[-1].close) <= 0.0:
                 continue
-            latest_close = float(bars[0].close)
-            lookback_close = float(bars[-1].close)
-            if lookback_close <= 0.0:
-                continue
-            scores.append(((latest_close / lookback_close) - 1.0, symbol, latest_close))
-
+            scores.append(((float(bars[0].close) / float(bars[-1].close)) - 1.0, symbol))
         ranked = sorted(scores, key=lambda item: (item[0], item[1]), reverse=True)
-        selected = {symbol for _, symbol, _ in ranked[: self._top_n]}
+        selected = {symbol for _, symbol in ranked[: self._top_n]}
         orders: list[Mapping[str, object]] = []
-        for _, symbol, latest_close in ranked:
-            position = portfolio.positions.get(symbol, Position(symbol=symbol, qty=0.0, avg_price=None))
+        signals: list[SignalObservation] = []
+        for score, symbol in ranked:
+            position = positions.get(symbol, Position(symbol=symbol, qty=0.0, avg_price=None))
+            target = self._target_qty_when_long if symbol in selected else 0.0
             order: Mapping[str, object] | None = None
-            if symbol in selected and position.qty <= 0.0 and self._target_qty_when_long > 0.0:
-                order = {
-                    "symbol": symbol,
-                    "side": "buy",
-                    "qty": float(self._target_qty_when_long),
-                    "order_type": "market",
-                }
+            if symbol in selected and position.qty <= 0.0 and target > 0.0:
+                order = {"symbol": symbol, "side": "buy", "qty": float(target), "order_type": "market"}
             elif symbol not in selected and position.qty > 0.0:
                 order = _flatten_order(symbol, position.qty)
-            signal_event_id = _record_signal_event(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol,
-                signal_name="cross_sectional_momentum",
-                signal_value=float(next(score for score, ranked_symbol, _ in ranked if ranked_symbol == symbol)),
-                target_qty=float(self._target_qty_when_long if symbol in selected else 0.0),
-            )
+            signals.append(SignalObservation(
+                signal_name="cross_sectional_momentum", symbol=symbol,
+                evaluation_scope="universe_snapshot", value=float(score), target_qty=float(target),
+                provenance={"strategy_id": self.strategy_id},
+            ))
             if order is not None:
-                orders.append({**order, "signal_event_id": signal_event_id})
-            del latest_close
-        return orders
+                orders.append(order)
+        return StrategyOutput(orders=tuple(orders), signals=tuple(signals))
+
+
+
 
 
 class PairsMeanReversionStrategy(Strategy):
@@ -769,238 +520,40 @@ class PairsMeanReversionStrategy(Strategy):
             source=f"{self.__class__.__module__}.{self.__class__.__qualname__}",
         )
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate pair-entry and pair-exit orders from current spread z-scores."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
-
-    def generate_orders_with_recent_bar_reader(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate pair orders using bounded replay bar reads."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    def _generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        asset_class = self._asset_class
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Evaluate each bounded pair and return coordinated leg intents."""
+        positions = context.account.positions if context.account is not None else {}
         orders: list[Mapping[str, object]] = []
+        signals: list[SignalObservation] = []
         for symbol_a, symbol_b in self._pairs:
-            zscore = self._pair_zscore(
-                event_store=event_store,
-                asset_class=asset_class,
-                symbol_a=symbol_a,
-                symbol_b=symbol_b,
-                decision_ts=decision_ts,
-                recent_bar_reader=recent_bar_reader,
-            )
-            if zscore is None:
+            bars_a = context.windows.get(symbol_a, ())
+            bars_b = context.windows.get(symbol_b, ())
+            if len(bars_a) < self.required_lookback or len(bars_b) < self.required_lookback:
                 continue
-
-            position_a = portfolio.positions.get(symbol_a, Position(symbol=symbol_a, qty=0.0, avg_price=None))
-            position_b = portfolio.positions.get(symbol_b, Position(symbol=symbol_b, qty=0.0, avg_price=None))
+            spreads = [
+                float(bar_a.close) - self._hedge_ratio * float(bar_b.close)
+                for bar_a, bar_b in zip(bars_a, bars_b, strict=False)
+            ]
+            zscore = _latest_zscore(spreads)
+            position_a = positions.get(symbol_a, Position(symbol=symbol_a, qty=0.0, avg_price=None))
+            position_b = positions.get(symbol_b, Position(symbol=symbol_b, qty=0.0, avg_price=None))
             target_a, target_b = self._pair_targets(zscore, position_a, position_b)
-            orders_a = _orders_to_target(position_a, target_a)
-            orders_b = _orders_to_target(position_b, target_b)
+            signals.extend((
+                SignalObservation("pairs_spread_zscore", symbol_a, "universe_snapshot", float(zscore), target_a,
+                                  {"strategy_id": self.strategy_id}),
+                SignalObservation("pairs_spread_zscore", symbol_b, "universe_snapshot", float(-zscore), target_b,
+                                  {"strategy_id": self.strategy_id}),
+            ))
+            orders.extend(_orders_to_target(position_a, target_a))
+            orders.extend(_orders_to_target(position_b, target_b))
+        return StrategyOutput(orders=tuple(orders), signals=tuple(signals))
 
-            signal_event_id_a = _record_signal_event(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol_a,
-                signal_name="pairs_spread_zscore",
-                signal_value=float(zscore),
-                target_qty=target_a,
-            )
-            signal_event_id_b = _record_signal_event(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol_b,
-                signal_name="pairs_spread_zscore",
-                signal_value=float(-zscore),
-                target_qty=target_b,
-            )
-            orders.extend({**order, "signal_event_id": signal_event_id_a} for order in orders_a)
-            orders.extend({**order, "signal_event_id": signal_event_id_b} for order in orders_b)
-        return orders
 
-    def generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate only the requested pair leg for per-symbol cycle execution."""
-        return self._generate_orders_for_symbol(
-            symbol,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
 
-    def generate_orders_for_symbol_with_recent_bar_reader(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate one pair leg using bounded replay bar reads."""
-        return self._generate_orders_for_symbol(
-            symbol,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
 
-    def _generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        requested = symbol.strip().upper()
-        asset_class = self._asset_class
-        for symbol_a, symbol_b in self._pairs:
-            if requested not in {symbol_a, symbol_b}:
-                continue
-            zscore = self._pair_zscore(
-                event_store=event_store,
-                asset_class=asset_class,
-                symbol_a=symbol_a,
-                symbol_b=symbol_b,
-                decision_ts=decision_ts,
-                recent_bar_reader=recent_bar_reader,
-            )
-            if zscore is None:
-                return ()
-            position_a = portfolio.positions.get(symbol_a, Position(symbol=symbol_a, qty=0.0, avg_price=None))
-            position_b = portfolio.positions.get(symbol_b, Position(symbol=symbol_b, qty=0.0, avg_price=None))
-            target_a, target_b = self._pair_targets(zscore, position_a, position_b)
-            if requested == symbol_a:
-                signal_event_id = _record_signal_event(
-                    event_store,
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                    symbol=symbol_a,
-                    signal_name="pairs_spread_zscore",
-                    signal_value=float(zscore),
-                    target_qty=target_a,
-                )
-                return tuple({**order, "signal_event_id": signal_event_id} for order in _orders_to_target(position_a, target_a))
-            signal_event_id = _record_signal_event(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol_b,
-                signal_name="pairs_spread_zscore",
-                signal_value=float(-zscore),
-                target_qty=target_b,
-            )
-            return tuple({**order, "signal_event_id": signal_event_id} for order in _orders_to_target(position_b, target_b))
-        return ()
 
-    def _pair_zscore(
-        self,
-        *,
-        event_store: EventStore,
-        asset_class: str,
-        symbol_a: str,
-        symbol_b: str,
-        decision_ts: datetime,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> float | None:
-        bars_a = fetch_recent_bars(
-            event_store,
-            asset_class=asset_class,
-            symbol=symbol_a,
-            timeframe=self._timeframe,
-            limit=self._lookback_period,
-            as_of_ts=decision_ts,
-            recent_bar_reader=recent_bar_reader,
-        )
-        bars_b = fetch_recent_bars(
-            event_store,
-            asset_class=asset_class,
-            symbol=symbol_b,
-            timeframe=self._timeframe,
-            limit=self._lookback_period,
-            as_of_ts=decision_ts,
-            recent_bar_reader=recent_bar_reader,
-        )
-        if len(bars_a) < self._lookback_period or len(bars_b) < self._lookback_period:
-            operational_event(
-                'trader_standard.strategies.policy_driven.skipping_pairs_score_due_to_insufficient_bars',
-                'Skipping pairs score due to insufficient bars',
-                level='WARNING',
-                fields={
-                    'pair': f'{symbol_a}/{symbol_b}',
-                    'paired_have': len(bars_b),
-                    'have': len(bars_a),
-                    'need': self._lookback_period,
-                },
-            )
-            return None
-        spreads = [
-            float(bar_a.close) - self._hedge_ratio * float(bar_b.close)
-            for bar_a, bar_b in zip(bars_a, bars_b, strict=False)
-        ]
-        return _latest_zscore(spreads)
+
+
 
     def _pair_targets(self, zscore: float, position_a: Position, position_b: Position) -> tuple[float, float]:
         target_qty = self._target_qty_when_long
@@ -1295,36 +848,3 @@ def _orders_to_target(position: Position, target_qty: float) -> list[Mapping[str
 def _flatten_order(symbol: str, qty: float) -> Mapping[str, object]:
     side = "sell" if qty > 0.0 else "buy"
     return _market_order(symbol, side, qty)
-
-
-def _record_signal_event(
-    event_store: EventStore,
-    *,
-    run_id: str,
-    cycle_id: str,
-    symbol: str,
-    signal_name: str,
-    signal_value: float,
-    target_qty: float,
-) -> str:
-    signal_event_id = deterministic_signal_event_id(
-        run_id,
-        cycle_id,
-        symbol,
-        signal_name,
-    )
-    event_store.record_event(
-        "signal_events",
-        {
-            "signal_event_id": signal_event_id,
-            "run_id": run_id,
-            "session_id": run_id,
-            "cycle_id": cycle_id,
-            "symbol": symbol,
-            "signal_name": signal_name,
-            "signal_value": float(signal_value),
-            "target_qty": float(target_qty),
-            "generated_at": datetime.now(timezone.utc),
-        },
-    )
-    return signal_event_id

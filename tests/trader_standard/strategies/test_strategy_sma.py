@@ -19,6 +19,7 @@ from trader.cycle import run_cycle
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
+from trader.strategies import StrategyHost
 from trader_standard.indicators import SmaIndicator
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.signal_generators import SimpleBarsSignalGenerator
@@ -110,7 +111,7 @@ def test_sma_strategy_emits_signal_when_sufficient_bars(tmp_path: Path) -> None:
         signal_generator=generator, primary_signal="sma_crossover"
     )
     orders = list(
-        strategy.generate_orders(
+        StrategyHost(strategy, symbols=("AAPL",), asset_class="stocks", timeframe="1Min").generate_orders(
             run_id="run_test",
             cycle_id="cycle_test",
             decision_ts=now,
@@ -245,7 +246,7 @@ def test_simple_strategy_emits_sell_order_on_negative_signal(tmp_path: Path) -> 
         signal_generator=generator, primary_signal="sma_crossover"
     )
     orders = list(
-        strategy.generate_orders(
+        StrategyHost(strategy, symbols=("AAPL",), asset_class="stocks", timeframe="1Min").generate_orders(
             run_id="run_test",
             cycle_id="cycle_test",
             decision_ts=now,

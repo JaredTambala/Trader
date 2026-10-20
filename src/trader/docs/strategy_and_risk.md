@@ -190,11 +190,11 @@ and paper trading, but it is still an in-process execution model.
 
 ## Completed-information inputs
 
-During replay, implement the appropriate `generate_orders_with_recent_bar_reader` or
-`generate_orders_for_symbol_with_recent_bar_reader` extension and pass the supplied reader through to feature
-providers. The reader is bound to the current decision cutoff and rejects future requests. `Bar.ts` is the source
-label; `Bar.timing` retains interval start, interval end and availability. The latest completed close can precede the
-decision clock when information is sparse. Do not infer a new observation from a carried valuation mark.
+`StrategyHost` materializes the appropriate bounded context during replay and passes it to `Strategy.evaluate`; a
+strategy never receives a replay reader. `StrategyContext.read` is bound to the current information cutoff and rejects
+future, out-of-scope, or oversized requests. `Bar.ts` is the source label; `Bar.timing` retains interval start,
+interval end and availability. The latest completed close can precede the decision clock when information is sparse.
+Do not infer a new observation from a carried valuation mark.
 
 For E1–E8 this prevents a strategy, forecast feature or risk input from consuming the close of an unfinished interval.
 It does not validate an arbitrary strategy's SQL queries, model training data or future-label construction. Those need

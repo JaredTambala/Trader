@@ -12,7 +12,7 @@ from trader.event_store import EventStore
 from trader.indicators import IndicatorObservation
 from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader, RecentBarRequest, StoredRecentBarReader
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 
 def max_window_for_signals(signals: Sequence[Signal]) -> int:
@@ -62,19 +62,11 @@ def compute_signal_map(
     Individual signal failures are logged and skipped so one bad signal does not
     prevent the strategy from using other available signals.
     """
-    output: dict[str, float] = {}
+    evaluations = compute_signal_evaluations(signals=signals, bars=bars, symbol=symbol)
+    output = {name: float(evaluation.value) for name, evaluation in evaluations.items()}
     for signal in signals:
-        try:
-            subset = bars[: signal.window]
-            evaluation = signal.evaluate(subset)
-            output[signal.name] = float(evaluation.value)
-        except Exception:
-            operational_event(
-                'trader_standard.bar_signals.signal_compute_failed',
-                'Signal compute failed',
-                level='WARNING',
-                fields={'signal': signal.name, 'symbol': symbol or '<unknown>'},
-            )
+        evaluation = evaluations.get(signal.name)
+        if evaluation is None:
             continue
         try:
             record_indicator_events(
@@ -94,6 +86,35 @@ def compute_signal_map(
                     'signal': signal.name,
                     'symbol': symbol or '<unknown>',
                 },
+            )
+    return output
+
+
+def compute_signal_evaluations(
+    *,
+    signals: Sequence[Signal],
+    bars: Sequence[Bar],
+    symbol: str | None = None,
+) -> dict[str, SignalEvaluation]:
+    """Evaluate signals without persistence or runtime authority.
+
+    The returned evaluations contain the scalar and typed indicator observations
+    from the same bounded latest-first bar window. Hosts decide whether and where
+    to persist those values.
+    """
+    output: dict[str, SignalEvaluation] = {}
+    for signal in signals:
+        try:
+            evaluation = signal.evaluate(bars[: signal.window])
+            if not isinstance(evaluation, SignalEvaluation):
+                raise TypeError("Signal.evaluate must return SignalEvaluation")
+            output[signal.name] = evaluation
+        except Exception:
+            operational_event(
+                'trader_standard.bar_signals.signal_compute_failed',
+                'Signal compute failed',
+                level='WARNING',
+                fields={'signal': signal.name, 'symbol': symbol or '<unknown>'},
             )
     return output
 

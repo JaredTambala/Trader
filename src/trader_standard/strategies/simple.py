@@ -1,31 +1,23 @@
-"""Simple strategy implementation.
-
-This is the minimal portfolio-unaware strategy for Stage 0:
-- uses a `SignalGenerator` to compute signal values,
-- persists `signal_events`,
-- emits basic buy/sell market orders from the primary signal.
-"""
+"""Portable simple strategy built from maintained signal implementations."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import AsyncIterator, Mapping, Sequence
+from typing import Mapping
 
-from trader.event_store import EventStore
-from trader.identifiers import deterministic_signal_event_id
-from trader.market_data import RecentBarReader
-from trader.portfolio import Portfolio
 from trader.signal_generators import SignalGenerator
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.strategies import SignalObservation, Strategy, StrategyContext, StrategyOutput
+from trader.strategy_metadata import StrategyInfo
+
+from trader_standard.bar_signals import compute_signal_evaluations, max_window_for_signals
 
 
 @dataclass(frozen=True)
 class SimpleStrategy(Strategy):
-    """Portfolio-unaware strategy that maps primary signal sign to market orders.
+    """Map a primary scalar signal to bounded buy/sell order intents.
 
-    Positive primary values create buys, negative values create sells, and zero
-    values create no order. Signal generation owns indicator telemetry.
+    Signal calculations are pure. The host persists the returned signal and
+    indicator observations and applies risk and broker policy after evaluation.
     """
 
     signal_generator: SignalGenerator
@@ -34,270 +26,65 @@ class SimpleStrategy(Strategy):
 
     @property
     def strategy_id(self) -> str:
-        """Return the stable simple strategy identifier stored in run metadata and artifacts."""
+        """Return the stable simple strategy identifier."""
         return "simple"
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate market-order intents for all symbols produced by the signal generator.
+    @property
+    def required_lookback(self) -> int:
+        """Return the largest signal window required by this strategy."""
+        return max_window_for_signals(self.signal_generator.signals)
 
-        Signal generation receives decision, run, and cycle identifiers for audit
-        telemetry; positive primary signals become buys, negative signals become
-        sells, and zero/missing primary signals emit no orders.
-        """
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
+    @property
+    def strategy_info(self) -> StrategyInfo:
+        """Return serializable strategy provenance and configuration."""
+        return StrategyInfo(
+            strategy_id=self.strategy_id,
+            name="simple",
+            version="1",
+            description="Portfolio-unaware signal-to-order strategy.",
+            parameters={
+                "primary_signal": self.primary_signal,
+                "target_qty_when_positive": self.target_qty_when_positive,
+                "signals": [signal.name for signal in self.signal_generator.signals],
+            },
+            author="trader_standard",
+            source=f"{type(self).__module__}.{type(self).__qualname__}",
         )
 
-    def generate_orders_with_recent_bar_reader(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate orders through the explicit replay bar-reader path."""
-        return self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    def _generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        by_symbol = self.signal_generator.generate_with_recent_bar_reader(
-            as_of_ts=decision_ts,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            recent_bar_reader=recent_bar_reader,
-        )
-        orders = self._orders_from_signals(
-            by_symbol,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            event_store=event_store,
-        )
-        return orders
-
-    def generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate market-order intents for one symbol using incremental generation when available.
-
-        Generators that support per-symbol reads are called directly; otherwise
-        the strategy falls back to batch generation and filters candidate orders by
-        canonical symbol.
-        """
-        return self._generate_orders_for_symbol(
-            symbol,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=None,
-        )
-
-    def generate_orders_for_symbol_with_recent_bar_reader(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        """Generate one-symbol orders through the explicit replay reader path."""
-        return self._generate_orders_for_symbol(
-            symbol,
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-
-    def _generate_orders_for_symbol(
-        self,
-        symbol: str,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-        recent_bar_reader: RecentBarReader | None,
-    ) -> Sequence[Mapping[str, object]]:
-        if getattr(self.signal_generator, "supports_symbol_generation", False):
-            signals = self.signal_generator.generate_for_symbol_with_recent_bar_reader(
-                symbol,
-                as_of_ts=decision_ts,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                recent_bar_reader=recent_bar_reader,
-            )
-            if not signals:
-                return []
-            return self._orders_from_signals(
-                {symbol: signals},
-                run_id=run_id,
-                cycle_id=cycle_id,
-                event_store=event_store,
-            )
-        orders = self._generate_orders(
-            run_id=run_id,
-            cycle_id=cycle_id,
-            decision_ts=decision_ts,
-            event_store=event_store,
-            portfolio=portfolio,
-            recent_bar_reader=recent_bar_reader,
-        )
-        symbol_norm = symbol.strip().upper()
-        return [
-            order
-            for order in orders
-            if str(order.get("symbol", "")).strip().upper() == symbol_norm
-        ]
-
-    async def order_stream(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> AsyncIterator[Mapping[str, object]]:
-        """Stream candidate orders asynchronously for symbol-by-symbol cycle execution.
-
-        When the generator supports incremental reads, each symbol is evaluated and
-        yielded independently; otherwise the method adapts batch-generated orders
-        into the async strategy stream interface.
-        """
-        symbols = self.signal_generator.symbols if hasattr(self.signal_generator, "symbols") else ()
-        if getattr(self.signal_generator, "supports_symbol_generation", False) and symbols:
-            for symbol in symbols:
-                signals = self.signal_generator.generate_for_symbol(
-                    symbol,
-                    as_of_ts=decision_ts,
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                )
-                if not signals:
-                    continue
-                orders = self._orders_from_signals(
-                    {symbol: signals},
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                    event_store=event_store,
-                )
-                for order in orders:
-                    yield order
-        else:
-            orders = self.generate_orders(
-                run_id=run_id,
-                cycle_id=cycle_id,
-                decision_ts=decision_ts,
-                event_store=event_store,
-                portfolio=portfolio,
-            )
-            for order in orders:
-                yield order
-
-    def _orders_from_signals(
-        self,
-        by_symbol: Mapping[str, Mapping[str, float]],
-        *,
-        run_id: str,
-        cycle_id: str,
-        event_store: EventStore,
-    ) -> list[Mapping[str, object]]:
-        """Convert primary signal values into market-order intents and audit events.
-
-        Positive primary values emit buy intents, negative values emit sell intents,
-        zero or missing values emit no order, and every inspected signal map writes
-        a `signal_events` record with run/cycle correlation.
-        """
-        generated_at = datetime.now(timezone.utc)
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Evaluate each context symbol and return orders plus signal evidence."""
+        signals: list[SignalObservation] = []
         orders: list[Mapping[str, object]] = []
-        for symbol, signals in by_symbol.items():
-            value = signals.get(self.primary_signal)
-            if value is None:
+        evidence_scope = "universe_snapshot" if len(context.symbols) > 1 else "per_symbol"
+        for symbol in context.symbols:
+            evaluations = compute_signal_evaluations(
+                signals=self.signal_generator.signals,
+                bars=context.windows.get(symbol, ()),
+                symbol=symbol,
+            )
+            for name, evaluation in evaluations.items():
+                value = float(evaluation.value)
+                target_qty = None
+                if name == self.primary_signal:
+                    target_qty = float(self.target_qty_when_positive) if value != 0.0 else 0.0
+                signals.append(
+                    SignalObservation(
+                        signal_name=name,
+                        symbol=symbol,
+                        evaluation_scope=evidence_scope,
+                        value=value,
+                        target_qty=target_qty,
+                        provenance={"strategy_id": self.strategy_id},
+                        indicators=tuple(evaluation.observations),
+                    )
+                )
+            primary = evaluations.get(self.primary_signal)
+            if primary is None or primary.value == 0.0 or self.target_qty_when_positive <= 0.0:
                 continue
-            if value > 0:
-                target_qty = self.target_qty_when_positive
-                side = "buy"
-            elif value < 0:
-                target_qty = self.target_qty_when_positive
-                side = "sell"
-            else:
-                target_qty = 0.0
-                side = None
-            signal_event_id = deterministic_signal_event_id(
-                run_id,
-                cycle_id,
-                symbol,
-                self.primary_signal,
-            )
-            event_store.record_event(
-                "signal_events",
-                {
-                    "signal_event_id": signal_event_id,
-                    "run_id": run_id,
-                    "session_id": run_id,
-                    "cycle_id": cycle_id,
-                    "symbol": symbol,
-                    "signal_name": self.primary_signal,
-                    "signal_value": float(value),
-                    "target_qty": float(target_qty),
-                    "generated_at": generated_at,
-                },
-            )
-            if target_qty <= 0 or side is None:
-                continue
-            orders.append(
-                {
-                    "signal_event_id": signal_event_id,
-                    "symbol": symbol,
-                    "side": side,
-                    "qty": float(target_qty),
-                    "order_type": "market",
-                }
-            )
-        return orders
+            orders.append({
+                "symbol": symbol,
+                "side": "buy" if primary.value > 0.0 else "sell",
+                "qty": float(self.target_qty_when_positive),
+                "order_type": "market",
+            })
+        return StrategyOutput(orders=tuple(orders), signals=tuple(signals))
