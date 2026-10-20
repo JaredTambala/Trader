@@ -9,7 +9,7 @@ from trader.risk import RiskContext
 from trader.risk.context import RiskAccountSnapshot
 from trader.risk.history.serialization import history_payload, history_from_payload
 from trader.signals import Bar, BarTiming
-from trader.strategies import DecisionContext, TrainingLabel
+from trader.strategies import DecisionContext, DecisionInputs, TrainingLabel
 
 
 def json_default(value: object) -> object:
@@ -27,6 +27,7 @@ def decision_payload(context: DecisionContext) -> dict[str, object]:
             "asset_class": context.asset_class, "timeframe": context.timeframe, "lookback": context.lookback,
             "windows": {s: [asdict(b) for b in bars] for s, bars in context.windows.items()},
             "training_labels": [asdict(label) for label in context.training_labels],
+            "inputs": context.inputs.to_dict(),
             "account": None if context.account is None else {
                 "cash_balance": context.account.cash_balance,
                 "positions": {s: asdict(p) for s, p in context.account.positions.items()}}}
@@ -52,7 +53,8 @@ def decision_context(payload: Mapping[str, Any]) -> DecisionContext:
             {s: Position(**p) for s, p in account["positions"].items()}, account["cash_balance"]),
         windows, payload["lookback"], tuple(TrainingLabel(
             value["label_id"], datetime.fromisoformat(value["available_at"]), value["value"])
-            for value in payload["training_labels"]))
+            for value in payload["training_labels"]),
+        DecisionInputs.from_dict(payload.get("inputs", {"values": []})))
 
 
 def risk_payload(context: RiskContext) -> dict[str, object]:

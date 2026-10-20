@@ -409,6 +409,18 @@ rechecks the closed input/output types; it does not expose an event store, broke
 writer. This keeps the code expressing the hypothesis stable while the platform takes responsibility for causal data,
 risk, execution and retained evidence. See the [worked multi-asset example](tutorial.md#start-with-a-plain-idea-function).
 
+Optional reusable research calculations use `trader.strategies.DecisionInputProvider`, not the prediction runtime's
+`FeatureProvider` and not a new universal scalar `Signal` abstraction. The host calls each provider after bounded
+context materialization and combines its declared lookback with the strategy's. A provider returns immutable
+`DecisionInputs`: each value carries provider/name identity, decision and availability clocks, scope, provenance and a
+bounded JSON payload. A payload may be a scalar, a per-symbol mapping, or one universe-level ranking/allocation/matrix.
+The adapter rejects mismatched provider identity, scope or clock before calling user strategy code. `DecisionContext`
+transports these values through the existing managed JSON codec; only their value representation crosses the worker
+boundary, never the provider object or a host collaborator. These values are decision inputs, not automatically
+persisted evidence; a strategy that needs a durable research record must emit a typed observation or diagnostic in its
+`DecisionResult`. Existing strategies omit providers and therefore retain their previous behavior. The [provider
+tutorial](tutorial.md#add-reusable-inputs-only-when-the-idea-needs-them) shows when to introduce this seam.
+
 `implementations.PythonSourceBundle` extends canonical `runtime_requirements.python_bundle` with plain sibling Python
 modules, an explicit entry module, environment lock and named seeds. The ordinary source field must equal the entry
 module. All modules enter the canonical implementation identity and static admission checks; the loader uses a fresh

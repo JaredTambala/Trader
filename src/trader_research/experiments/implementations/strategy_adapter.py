@@ -15,7 +15,15 @@ from trader.event_store import EventStore
 from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
-from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy, Strategy, materialize_decision_context
+from trader.strategies import (
+    DecisionContext,
+    DecisionInputProvider,
+    DecisionInputs,
+    DecisionResult,
+    DecisionStrategy,
+    Strategy,
+    materialize_decision_context,
+)
 
 
 def validate_decision_result(returned: DecisionResult, context: DecisionContext) -> DecisionResult:
@@ -50,6 +58,7 @@ class ResearchStrategyAdapter(Strategy):
         asset_class: str,
         timeframe: str,
         implementation_ref: str | None = None,
+        input_providers: Sequence[DecisionInputProvider] = (),
     ) -> None:
         """Bind fixed scope; reject implicit reuse or restored object state."""
         self._strategy = strategy
@@ -63,6 +72,14 @@ class ResearchStrategyAdapter(Strategy):
             raise ValueError("Research symbols must be nonempty and unique")
         self._asset_class = asset_class
         self._timeframe = timeframe
+        self._input_providers = tuple(input_providers)
+        if any(provider.decision_scope != strategy.decision_scope for provider in self._input_providers):
+            raise ValueError("decision input provider scope must match strategy scope")
+        if len({provider.provider_id for provider in self._input_providers}) != len(self._input_providers):
+            raise ValueError("decision input provider identities must be unique")
+        for provider in self._input_providers:
+            if isinstance(provider.required_lookback, bool) or not isinstance(provider.required_lookback, int) or provider.required_lookback < 0:
+                raise ValueError("decision input provider lookback must be a nonnegative integer")
         self._run_id: str | None = None
         if strategy.decision_scope not in {"per_symbol", "universe_snapshot"}:
             raise ValueError("Unsupported research decision scope")
@@ -184,10 +201,35 @@ class ResearchStrategyAdapter(Strategy):
             symbols=symbols,
             asset_class=self._asset_class,
             timeframe=self._timeframe,
-            lookback=self.required_lookback,
+            lookback=max((self.required_lookback, *(provider.required_lookback for provider in self._input_providers))),
             reader=reader or StoredRecentBarReader(event_store),
             account=PortfolioState(portfolio.positions, portfolio.cash_balance),
         )
+        if self._input_providers:
+            supplied = []
+            for provider in self._input_providers:
+                produced = provider.build(context=context)
+                if not isinstance(produced, DecisionInputs):
+                    raise TypeError("decision input provider must return DecisionInputs")
+                if any(
+                    value.provider_id != provider.provider_id
+                    or value.decision_scope != provider.decision_scope
+                    or value.decision_ts != context.decision_ts
+                    for value in produced.values
+                ):
+                    raise ValueError("decision input provider returned mismatched identity, scope or clock")
+                supplied.extend(produced.values)
+            context = DecisionContext(
+                context.decision_ts,
+                context.symbols,
+                context.asset_class,
+                context.timeframe,
+                context.account,
+                context.windows,
+                context.lookback,
+                context.training_labels,
+                DecisionInputs(tuple(supplied)),
+            )
         returned = self._strategy.decide(context)
         result = validate_decision_result(returned, context)
         orders = tuple(dict(order) for order in result.orders)

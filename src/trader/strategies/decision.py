@@ -20,6 +20,8 @@ from trader.market_data.availability import bar_available_at
 from trader.portfolio import PortfolioState
 from trader.signals import Bar
 
+from .inputs import DecisionInputs
+
 
 @dataclass(frozen=True)
 class TrainingLabel:
@@ -53,11 +55,14 @@ class DecisionContext:
     windows: Mapping[str, tuple[Bar, ...]]
     lookback: int
     training_labels: tuple[TrainingLabel, ...] = ()
+    inputs: DecisionInputs = DecisionInputs()
 
     def __post_init__(self) -> None:
         """Detach nested mutable mappings from their host-owned originals."""
         object.__setattr__(self, "decision_ts", _utc(self.decision_ts))
         object.__setattr__(self, "training_labels", tuple(self.training_labels))
+        if not isinstance(self.inputs, DecisionInputs):
+            raise TypeError("decision inputs must be DecisionInputs")
         for label in self.training_labels:
             self.require_available(label.available_at)
         object.__setattr__(

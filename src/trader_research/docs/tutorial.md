@@ -259,6 +259,44 @@ strategy into a resolved backtest with an admitted data snapshot, risk policy an
 reusable `Signal` or feature only when its calculation needs independent provenance or reuse; a universe-level idea is
 not forced into one scalar signal per symbol.
 
+### Add reusable inputs only when the idea needs them
+
+When a calculation deserves a name and independent provenance, attach an optional `DecisionInputProvider` to the
+research adapter. The provider runs after the host has materialized the bounded context. It returns `DecisionInputs`,
+whose values can be scalar, per-symbol mappings, rankings or other bounded JSON data. A universe-level provider can
+therefore produce one ranking or allocation matrix for the complete universe without pretending that the result is one
+scalar signal per symbol.
+
+The core contract is deliberately value-only:
+
+<!-- verified: source-excerpt ../../trader/strategies/inputs.py -->
+```python
+@runtime_checkable
+class DecisionInputProvider(Protocol):
+    """Build optional values from one already materialized decision context."""
+
+    @property
+    def provider_id(self) -> str:
+        """Return a stable provider identity."""
+
+    @property
+    def decision_scope(self) -> str:
+        """Return the scope for which this provider was configured."""
+
+    @property
+    def required_lookback(self) -> int:
+        """Return the bounded bar warmup required by the provider."""
+
+    def build(self, *, context: "DecisionContext") -> DecisionInputs:
+        """Return immutable, causal values without storage or broker access."""
+```
+
+The adapter validates that provider scope and clocks match the strategy call, combines provider lookbacks with the
+strategy lookback, and passes the resulting immutable `context.inputs` to `decide`. Managed Python receives the same
+values through the existing JSON window transport; provider objects and any host collaborators stay outside the
+worker. Providers are optional, so the plain function and existing `DecisionStrategy` paths retain their behavior when
+no provider is configured.
+
 ## Author a custom Python strategy
 
 Write a `DecisionStrategy` in your editor. Its `decide` method receives closed inputs; the host retains storage, risk
