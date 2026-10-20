@@ -44,7 +44,7 @@ class WorkerDiagnostics:
     def begin_call(self, operation: str, index: int) -> None:
         """Refresh caller run/cycle context without losing correlation on empty-context threads."""
         self.context = {**self.context, **capture_context(), 'attempt_id': self.context['attempt_id']}
-        self.operation = operation if operation in {'initialize', 'decide', 'risk'} else 'unknown'
+        self.operation = operation if operation in {'initialize', 'evaluate', 'risk'} else 'unknown'
         self.request_index = index
         self.call_started = monotonic()
         self.next_wait = self.call_started + 5

@@ -25,7 +25,7 @@ from trader.event_store import PostgresEventStore
 from trader.portfolio import PortfolioState
 from trader.risk import RiskContext
 from trader.signals import Bar
-from trader.strategies import materialize_decision_context
+from trader.strategies import materialize_strategy_context
 from trader_logging import RuntimeLogger, resolve_config
 from trader.operational import operational_logging
 from trader_research.experiments import (
@@ -49,7 +49,7 @@ def author(store):
     """Admit editable strategy and risk files against representative researcher expectations."""
     reader = InMemoryRecentBarReader(bars_by_symbol={'DEMO':[Bar(START-timedelta(minutes=1),100,100,100,100,100,None,None)]},
                                     asset_class='stocks', timeframe='1Min')
-    decision = materialize_decision_context(decision_ts=START, symbols=['DEMO'], asset_class='stocks',
+    decision = materialize_strategy_context(decision_ts=START, symbols=['DEMO'], asset_class='stocks',
         timeframe='1Min', lookback=1, reader=reader, account=PortfolioState({},150))
     validations = {}
     for kind, filename, factory, context, inputs in (

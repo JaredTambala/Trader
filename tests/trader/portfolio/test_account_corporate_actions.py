@@ -17,7 +17,7 @@ from trader.backtest import BacktestRunner, BacktestSpec
 from trader.config import build_config
 from trader.market_data.equity.corporate_actions import CorporateActionEvidence, EquityCorporateAction
 from trader.portfolio import EquityAccountActions, Portfolio, Position, persist_equity_account_action
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.market_data.test_snapshots import capture
@@ -43,7 +43,7 @@ def action_case():
     return snapshot, policy, effective
 
 
-class ExitAfterAction(Strategy):
+class ExitAfterAction(RuntimeStrategy):
     """Close actual signed holdings at the final recorded observation."""
 
     def __init__(self, exit_at):

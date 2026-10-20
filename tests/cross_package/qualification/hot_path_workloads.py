@@ -15,7 +15,7 @@ from trader.backtest import BacktestRunner, BacktestSpec, BacktestAssumptions, F
 from trader.config import build_config
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 from trader.market_data.queries.domain import BarRecord
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
 
 
@@ -35,7 +35,7 @@ def snapshot(count: int, symbols=("DEMO",), warmup=257) -> EquitySnapshot:
                           START + timedelta(minutes=count - 1), records)
 
 
-class ClockStrategy(Strategy):
+class ClockRuntimeStrategy(RuntimeStrategy):
     """Make one alternating market proposal every ten decisions per universe member."""
 
     strategy_id = "hot-path-clock"
@@ -72,14 +72,14 @@ def runner(store, data, workload):
     symbols = tuple(s for s, _ in data.source.security_ids)
     if workload == "signals":
         from trader_standard.strategies.policy_driven import (
-            LongFlatSignalStrategy, SignalThresholdEntryPolicy, SignalThresholdExitPolicy)
+            LongFlatSignalRuntimeStrategy, SignalThresholdEntryPolicy, SignalThresholdExitPolicy)
         signals = maintained_signals()
-        strategy = LongFlatSignalStrategy(strategy_id="hot-path-signals", symbols=symbols,
+        strategy = LongFlatSignalRuntimeStrategy(strategy_id="hot-path-signals", symbols=symbols,
             asset_class="stocks", timeframe="1Min", signals=signals, primary_signal=signals[0].name,
             entry_policy=SignalThresholdEntryPolicy((signals[0].name,)),
             exit_policy=SignalThresholdExitPolicy((signals[0].name,)))
     else:
-        strategy = ClockStrategy(symbols, "universe_snapshot" if workload == "universe" else "per_symbol")
+        strategy = ClockRuntimeStrategy(symbols, "universe_snapshot" if workload == "universe" else "per_symbol")
     return BacktestRunner(build_config({"market_data": {"asset_class": "stocks", "symbols": list(symbols)}}),
         BacktestSpec(START, data.end, "1Min"), strategy=strategy, risk_manager=NoOpRiskManager(),
         event_store=store, data_snapshot=data, initial_cash=1_000_000, run_id="hot_path_run",

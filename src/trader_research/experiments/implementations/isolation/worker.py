@@ -7,7 +7,7 @@ import sys
 
 from trader.risk import RiskManager
 from trader.risk.history.serialization import requirement_payload
-from trader.strategies import DecisionResult, DecisionStrategy
+from trader.strategies import StrategyOutput, Strategy
 from ..bundles import PythonSourceBundle
 from ..domain import ImplementationVersion
 from ..runtime import _call_supported, _factory, _load_implementation_source
@@ -31,15 +31,15 @@ def _initialize(request):
     elif implementation.implementation_kind == "risk_manager":
         kwargs = {"parameters": parameters} if "parameters" in inspect.signature(factory).parameters else parameters
     else:
-        raise ValueError("Managed profile supports DecisionStrategy and RiskManager only")
+        raise ValueError("Managed profile supports Strategy and RiskManager only")
     bundle = implementation.runtime_requirements.get("python_bundle")
     if bundle is not None:
         kwargs["seeds"] = dict(PythonSourceBundle.from_dict(bundle).seeds)
     instance = _call_supported(factory, kwargs)
     if implementation.implementation_kind == "strategy":
-        if not isinstance(instance, DecisionStrategy):
-            raise ValueError("Managed strategy factory must return DecisionStrategy; host adapters are trusted_local only")
-        return instance, {"strategy_id": instance.strategy_id, "decision_scope": instance.decision_scope,
+        if not isinstance(instance, Strategy):
+            raise ValueError("Managed strategy factory must return Strategy; host adapters are trusted_local only")
+        return instance, {"strategy_id": instance.strategy_id, "evaluation_scope": instance.evaluation_scope,
                           "required_lookback": instance.required_lookback}
     if not isinstance(instance, RiskManager):
         raise ValueError("Managed risk factory must return RiskManager")
@@ -63,10 +63,10 @@ def main() -> None:
             with contextlib.redirect_stdout(sys.stderr):
                 if request["operation"] == "initialize" and instance is None:
                     instance, value = _initialize(request)
-                elif request["operation"] == "decide" and isinstance(instance, DecisionStrategy):
-                    result = instance.decide(windows.decode(request["context"]))
-                    if not isinstance(result, DecisionResult):
-                        raise ValueError("Managed strategy must return DecisionResult")
+                elif request["operation"] == "evaluate" and isinstance(instance, Strategy):
+                    result = instance.evaluate(windows.decode(request["context"]))
+                    if not isinstance(result, StrategyOutput):
+                        raise ValueError("Managed strategy must return StrategyOutput")
                     value = result.to_dict()
                 elif request["operation"] == "risk" and isinstance(instance, RiskManager):
                     approved, rejected = instance.evaluate(request["orders"], risk_context(request["context"]))

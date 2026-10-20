@@ -124,10 +124,10 @@ these services with actual runtime and retained/replayed PostgreSQL evidence. St
 readiness, scientific robustness and Console authoring remain explicit subsequent work.
 
 Custom Python is a first-class research authoring interface. The [authoring tutorial](docs/tutorial.md#author-a-custom-python-strategy)
-covers closed decision inputs and immutable multi-module bundles with pinned numerical environments. These engineering
+covers closed strategy inputs and immutable multi-module bundles with pinned numerical environments. These engineering
 contracts support the E1 author–validate–run journey. The explicit Linux Bubblewrap profile isolates strategy/risk
 execution with pinned wall/output and per-process memory/CPU supervision; the complete scientific campaign remains separate.
-The callback returns `DecisionResult`; typed observations and finite diagnostics are retained by the host even when
+The callback returns `StrategyOutput`; typed observations and finite diagnostics are retained by the host even when
 there are no trades. The tutorial demonstrates source/fit provenance and explicit score/return semantics.
 
 Researcher-written revisions can now use `BehaviorCase` and `submit_python_revision` for managed representative
@@ -149,6 +149,6 @@ admission in a retained research specification, executes actual managed strategy
 financial evidence. Capacity assumptions are explicit experiment inputs; scientific acceptance remains separate.
 
 Managed strategy workers use [bounded causal window deltas](docs/architecture.md#causal-managed-python-window-transport)
-without changing `DecisionStrategy.decide(DecisionContext)`. Account/labels/risk facts remain fresh snapshots; source
+without changing `Strategy.evaluate(StrategyContext)`. Account/labels/risk facts remain fresh snapshots; source
 or environment changes require deliberate readmission. The [integration evidence](../trader/docs/testing.md#managed-window-transport-integration)
 distinguishes short-run startup cost, replay gains and unchanged financial evidence.

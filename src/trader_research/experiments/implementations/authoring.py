@@ -6,7 +6,7 @@ from typing import Any, Mapping, Sequence
 
 from trader_research.experiments.diagnostics import observed, phase, emit
 from trader.risk import RiskContext
-from trader.strategies import DecisionContext
+from trader.strategies import StrategyContext
 from trader_research.foundation import (
     ApplicationResult,
     error_result,
@@ -19,10 +19,10 @@ from trader_research.foundation.artifacts import (
 )
 from .bundles import PythonSourceBundle
 from .domain import ImplementationVersion
-from .isolation.codec import decision_context, decision_payload, json_default, risk_context, risk_payload
-from .isolation.adapters import ManagedDecisionStrategy, ManagedRiskManager
+from .isolation.codec import strategy_context, strategy_payload, json_default, risk_context, risk_payload
+from .isolation.adapters import ManagedStrategyWorker, ManagedRiskManager
 from .isolation.process import ManagedProcess
-from .strategy_adapter import validate_decision_result
+from .strategy_adapter import validate_strategy_output
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,7 @@ class BehaviorCase:
     """
 
     name: str
-    context: DecisionContext | RiskContext
+    context: StrategyContext | RiskContext
     expected_orders: Sequence[Mapping[str, Any]]
     orders: Sequence[Mapping[str, Any]] = ()
 
@@ -51,14 +51,14 @@ class BehaviorCase:
             raise ValueError(
                 "Behavior case requires a nonempty name of at most 128 characters"
             )
-        if isinstance(self.context, DecisionContext):
+        if isinstance(self.context, StrategyContext):
             if self.orders:
                 raise ValueError("Strategy cases cannot supply risk input orders")
-            kind, context = "strategy", decision_payload(self.context)
+            kind, context = "strategy", strategy_payload(self.context)
         elif isinstance(self.context, RiskContext):
             kind, context = "risk_manager", risk_payload(self.context)
         else:
-            raise ValueError("Behavior case requires DecisionContext or RiskContext")
+            raise ValueError("Behavior case requires StrategyContext or RiskContext")
         if any(
             not isinstance(order, Mapping)
             for order in (*self.orders, *self.expected_orders)
@@ -113,10 +113,10 @@ def check_behavior_cases(
             "blockers": [],
         }
         try:
-            context = (decision_context(value["context"]) if value["kind"] == "strategy"
+            context = (strategy_context(value["context"]) if value["kind"] == "strategy"
                        else risk_context(value["context"]))
             for _ in range(2):
-                if isinstance(context, DecisionContext):
+                if isinstance(context, StrategyContext):
                     args = {
                         "symbols": list(context.symbols),
                         "asset_class": context.asset_class,
@@ -128,13 +128,13 @@ def check_behavior_cases(
                     args = {"parameters": dict(parameters)}
                 worker = ManagedProcess(implementation.to_dict(), args)
                 try:
-                    if isinstance(context, DecisionContext):
-                        strategy = ManagedDecisionStrategy(worker)
+                    if isinstance(context, StrategyContext):
+                        strategy = ManagedStrategyWorker(worker)
                         if strategy.required_lookback > context.lookback:
                             raise ValueError(
                                 "Case lookback is smaller than the strategy requirement"
                             )
-                        actual = validate_decision_result(strategy.decide(context), context).to_dict()
+                        actual = validate_strategy_output(strategy.evaluate(context), context).to_dict()
                     else:
                         risk = ManagedRiskManager(
                             worker, implementation.implementation_version_id
@@ -152,7 +152,7 @@ def check_behavior_cases(
                     actual = json.loads(encoded)
                     orders = (
                         actual["orders"]
-                        if isinstance(context, DecisionContext)
+                        if isinstance(context, StrategyContext)
                         else actual["approved"]
                     )
                     result["actual"].append(actual)

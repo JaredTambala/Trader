@@ -27,7 +27,7 @@ from trader_research.experiments.implementations import (
     validate_strategy_implementation,
 )
 from trader_research.experiments.implementations.isolation.process import ManagedProcess, IsolationUnavailable
-from trader_research.experiments.implementations.isolation.codec import decision_payload
+from trader_research.experiments.implementations.isolation.codec import strategy_payload
 from trader_research.experiments.implementations.isolation.window_transport import WindowEncoder
 from trader_research.experiments.implementations.isolation.supervision import ManagedExecutionError
 from trader_research.foundation import InMemoryResearchArtifactStore
@@ -36,15 +36,15 @@ from tests.trader_research.experiments.test_decision_context import _context
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="linux_bwrap is a Linux-only execution profile")
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
-SOURCE = '''from trader.strategies import DecisionStrategy, DecisionResult
-class Idea(DecisionStrategy):
+SOURCE = '''from trader.strategies import Strategy, StrategyOutput
+class Idea(Strategy):
     strategy_id = "managed-fixture"
     required_lookback = 2
     def __init__(self):
         self.calls = 0
-    def decide(self, context):
+    def evaluate(self, context):
         self.calls += 1
-        return DecisionResult(orders=({"symbol": context.symbols[0], "side": "buy", "qty": self.calls},))
+        return StrategyOutput(orders=({"symbol": context.symbols[0], "side": "buy", "qty": self.calls},))
 def build_strategy():
     return Idea()
 '''
@@ -81,38 +81,38 @@ def test_actual_managed_admission_and_stateful_closed_decisions():
         close_runtime_instance(strategy)
     assert worker._process.poll() is not None
     with pytest.raises(RuntimeError, match="closed"):
-        worker.request({"operation": "decide", "context": WindowEncoder().encode(_context())})
+        worker.request({"operation": "evaluate", "context": WindowEncoder().encode(_context())})
 
 
 def test_actual_worker_reconstructs_revisions_and_fails_closed_on_skipped_delta():
     """The real namespace sees revised values and cannot decide after a lost update."""
-    source = '''from trader.strategies import DecisionStrategy, DecisionResult, DecisionDiagnostic
-class Idea(DecisionStrategy):
+    source = '''from trader.strategies import Strategy, StrategyOutput, StrategyDiagnostic
+class Idea(Strategy):
     strategy_id = "window-probe"
     required_lookback = 2
-    def decide(self, context):
-        return DecisionResult(diagnostics=(DecisionDiagnostic("sum", sum(bar.close for bar in context.windows["SPY"]), "price_sum"),))
+    def evaluate(self, context):
+        return StrategyOutput(diagnostics=(StrategyDiagnostic("sum", sum(bar.close for bar in context.windows["SPY"]), "price_sum"),))
 def build_strategy():
     return Idea()
 '''
     worker = ManagedProcess(implementation(source).to_dict(), ARGUMENTS)
     encoder = WindowEncoder()
     first = _context()
-    revised = replace(first, decision_ts=NOW + timedelta(minutes=1), windows={
+    revised = replace(first, as_of_ts=NOW + timedelta(minutes=1), windows={
         "SPY": (replace(first.windows["SPY"][0], close=77), *first.windows["SPY"][1:])})
     try:
-        initial = worker.request({"operation": "decide", "context": encoder.encode(first)})
-        updated = worker.request({"operation": "decide", "context": encoder.encode(revised)})
+        initial = worker.request({"operation": "evaluate", "context": encoder.encode(first)})
+        updated = worker.request({"operation": "evaluate", "context": encoder.encode(revised)})
         assert initial["diagnostics"][0]["value"] == 20
         assert updated["diagnostics"][0]["value"] == 87
         skipped = encoder.encode(revised)
         skipped["window_delta"]["sequence"] += 1
         with pytest.raises(ManagedExecutionError) as error:
-            worker.request({"operation": "decide", "context": skipped})
-        assert error.value.failure.operation == "decide"
+            worker.request({"operation": "evaluate", "context": skipped})
+        assert error.value.failure.operation == "evaluate"
         assert worker._process.poll() is not None
         with pytest.raises(ManagedExecutionError):
-            worker.request({"operation": "decide", "context": encoder.encode(revised)})
+            worker.request({"operation": "evaluate", "context": encoder.encode(revised)})
     finally:
         worker.close()
 
@@ -122,8 +122,8 @@ def test_actual_worker_rejects_obsolete_full_window_operation():
     worker = ManagedProcess(implementation().to_dict(), ARGUMENTS)
     try:
         with pytest.raises(ManagedExecutionError) as error:
-            worker.request({"operation": "decide", "context": decision_payload(_context())})
-        assert error.value.failure.operation == "decide"
+            worker.request({"operation": "evaluate", "context": strategy_payload(_context())})
+        assert error.value.failure.operation == "evaluate"
         assert worker._process.poll() is not None
     finally:
         worker.close()
@@ -131,8 +131,8 @@ def test_actual_worker_rejects_obsolete_full_window_operation():
 
 PROBE = '''import os
 import socket
-from trader.strategies import DecisionStrategy, DecisionResult, DecisionDiagnostic
-class Probe(DecisionStrategy):
+from trader.strategies import Strategy, StrategyOutput, StrategyDiagnostic
+class Probe(Strategy):
     strategy_id = "adversarial-os-probe"
     def __init__(self, host_path, future_path, runtime_path):
         self.results = {}
@@ -164,10 +164,10 @@ class Probe(DecisionStrategy):
         with open("/tmp/worker-local", "w") as handle:
             handle.write("ephemeral")
             self.results["private_tmp_writable"] = 1
-    def decide(self, context):
+    def evaluate(self, context):
         self.results["bounded_context"] = int(not hasattr(context, "reader") and not hasattr(context, "event_store") and
-            all(b.ts <= context.decision_ts for bars in context.windows.values() for b in bars))
-        return DecisionResult(diagnostics=tuple(DecisionDiagnostic(k,v,"flag") for k,v in self.results.items()))
+            all(b.ts <= context.as_of_ts for bars in context.windows.values() for b in bars))
+        return StrategyOutput(diagnostics=tuple(StrategyDiagnostic(k,v,"flag") for k,v in self.results.items()))
 def build_strategy(**kwargs):
     return Probe(kwargs["host_path"], kwargs["future_path"], kwargs["runtime_path"])
 '''
@@ -192,7 +192,7 @@ def test_adversarial_code_is_denied_by_actual_worker_not_ast(tmp_path, monkeypat
             "host_path": str(host), "future_path": str(future),
             "runtime_path": "/opt/trader-python-source/trader_research/experiments/implementations/isolation/worker.py"}})
         try:
-            result = worker.request({"operation": "decide", "context": WindowEncoder().encode(_context())})
+            result = worker.request({"operation": "evaluate", "context": WindowEncoder().encode(_context())})
             flags = {d["name"]: d["value"] for d in result["diagnostics"]}
             assert len(flags) == 11 and all(v == 1 for v in flags.values()), flags
         finally:
@@ -264,7 +264,7 @@ def test_protocol_timeout_terminates_worker_without_retry():
     worker = ManagedProcess(implementation(source).to_dict(), ARGUMENTS)
     worker._timeout = 0.1
     with pytest.raises(RuntimeError, match="deadline"):
-        worker.request({"operation": "decide", "context": WindowEncoder().encode(_context())})
+        worker.request({"operation": "evaluate", "context": WindowEncoder().encode(_context())})
     assert worker._process.poll() is not None
 
 

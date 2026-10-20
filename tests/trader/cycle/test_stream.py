@@ -28,11 +28,11 @@ from trader.cycle.stream import (
 from trader.cycle.stream_pipeline import _gather_universe_proposal
 from trader.market_data import StockBarEvent
 from trader.portfolio import Portfolio
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
 
 
-class UniverseOrderStrategy(Strategy):
+class UniverseOrderRuntimeStrategy(RuntimeStrategy):
     """Record synchronized callbacks and emit one order per configured symbol."""
 
     def __init__(self) -> None:
@@ -132,7 +132,7 @@ def test_stream_universe_barrier_invokes_strategy_once_for_aligned_symbols(
 ) -> None:
     """Release one universe decision only after aligned events for every symbol arrive."""
     store = DuckDBEventStore(str(tmp_path / "universe-stream.duckdb"))
-    strategy = UniverseOrderStrategy()
+    strategy = UniverseOrderRuntimeStrategy()
     config = replace(
         _base_config(str(tmp_path / "universe-stream.duckdb")),
         market_data_symbols=("AAPL", "MSFT"),

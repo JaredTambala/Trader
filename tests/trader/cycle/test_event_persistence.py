@@ -18,16 +18,16 @@ from trader.cycle import run_cycle
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.signals import Bar
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.indicators import SmaIndicator
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.signal_generators import InMemoryBarsSignalGenerator
 from trader_standard.signals import SmaCrossoverSignal
-from trader_standard.strategies import SimpleStrategy
+from trader_standard.strategies import SimpleRuntimeStrategy
 
 
-class SingleOrderStrategy(Strategy):
-    """Strategy that always emits a single buy order."""
+class SingleOrderRuntimeStrategy(RuntimeStrategy):
+    """RuntimeStrategy that always emits a single buy order."""
 
     @property
     def strategy_id(self) -> str:
@@ -106,7 +106,7 @@ def test_indicator_events_persisted(tmp_path) -> None:
         timeframe="1Min",
         event_store=store,
     )
-    strategy = SimpleStrategy(signal_generator=generator, primary_signal=signal.name)
+    strategy = SimpleRuntimeStrategy(signal_generator=generator, primary_signal=signal.name)
 
     event = StockBarEvent(
         symbol="AAPL",
@@ -168,7 +168,7 @@ def test_order_lifecycle_and_fill_events(tmp_path) -> None:
         mode="backtest",
     )
 
-    strategy = SingleOrderStrategy()
+    strategy = SingleOrderRuntimeStrategy()
     run_cycle(
         event_store=store,
         strategy=strategy,

@@ -20,15 +20,15 @@ from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.runtime.status import set_halt_state
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
-from trader_standard.strategies.noop import NoOpStrategy
+from trader_standard.strategies.noop import NoOpRuntimeStrategy
 
 
 def test_run_cycle_returns_success(tmp_path, monkeypatch):
     """Complete an isolated no-op cycle with identified persisted execution state."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
-    strategy = NoOpStrategy()
+    strategy = NoOpRuntimeStrategy()
     result = run_cycle(
         event_store=store,
         strategy=strategy,
@@ -79,7 +79,7 @@ def test_run_cycle_returns_success(tmp_path, monkeypatch):
 def test_run_cycle_uses_deterministic_cycle_id(tmp_path, monkeypatch):
     """Derive the cycle identifier from strategy identity and fixed decision time."""
     decision_ts = datetime(2024, 1, 1, tzinfo=timezone.utc)
-    strategy = NoOpStrategy()
+    strategy = NoOpRuntimeStrategy()
     result = run_cycle(
         event_store=NoOpEventStore(),
         strategy=strategy,
@@ -125,7 +125,7 @@ def test_run_cycle_uses_deterministic_cycle_id(tmp_path, monkeypatch):
     assert result.cycle_id == deterministic_cycle_id(strategy.strategy_id, decision_ts)
 
 
-class ProbeStrategy(Strategy):
+class ProbeRuntimeStrategy(RuntimeStrategy):
     def __init__(self) -> None:
         self.calls = 0
 
@@ -160,7 +160,7 @@ def test_run_cycle_uses_event_store_market_data(tmp_path) -> None:
         },
     )
 
-    strategy = ProbeStrategy()
+    strategy = ProbeRuntimeStrategy()
     run_cycle(
         event_store=store,
         strategy=strategy,
@@ -208,7 +208,7 @@ def test_run_cycle_uses_event_store_market_data(tmp_path) -> None:
     assert strategy.calls == 1
 
 
-class BuyStrategy(Strategy):
+class BuyRuntimeStrategy(RuntimeStrategy):
     @property
     def strategy_id(self) -> str:
         return "buy-probe"
@@ -266,7 +266,7 @@ def test_run_cycle_logs_risk_rejections(tmp_path, capsys, monkeypatch) -> None:
     run_cycle(
         risk_history=history, run_id="run-current",
         event_store=store,
-        strategy=BuyStrategy(),
+        strategy=BuyRuntimeStrategy(),
         risk_manager=OpenBuyOrderLimitRiskManager(max_open_buy_orders_per_symbol=1),
         market_data_source=StaticMarketDataSource(
             [
@@ -339,7 +339,7 @@ def test_run_cycle_global_halt_skips_strategy_and_broker(tmp_path) -> None:
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     now = datetime.now(timezone.utc)
     set_halt_state(store, halted=True, reason="test", now=now)
-    strategy = ProbeStrategy()
+    strategy = ProbeRuntimeStrategy()
     broker = CountingBroker()
 
     result = run_cycle(
@@ -438,7 +438,7 @@ def test_recovered_cycle_uses_account_owner_without_balance_refresh(
         run_id="paper-session", risk_history=history,
         admission_state=owner, portfolio=portfolio,
         event_store=store,
-        strategy=NoOpStrategy(),
+        strategy=NoOpRuntimeStrategy(),
         risk_manager=NoOpRiskManager(),
         broker=broker,
         market_data_source=StaticMarketDataSource([]),

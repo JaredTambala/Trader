@@ -10,9 +10,9 @@ from typing import Any, Mapping
 
 from trader.market_data.availability import bar_available_at
 from trader.signals import Bar
-from trader.strategies import DecisionContext
+from trader.strategies import StrategyContext
 
-from .codec import decision_context, decision_payload
+from .codec import strategy_context, strategy_payload
 
 
 class WindowEncoder:
@@ -23,24 +23,24 @@ class WindowEncoder:
         self._scope: tuple[object, ...] | None = None
         self._sequence = 0
 
-    def encode(self, context: DecisionContext) -> dict[str, object]:
+    def encode(self, context: StrategyContext) -> dict[str, object]:
         """Send a complete reset or exact changed bars with deterministic eviction."""
         scope = (context.symbols, context.timeframe, context.asset_class, context.lookback)
         reset = self._scope != scope
         if set(context.windows) != set(context.symbols):
-            raise ValueError("Decision windows differ from declared symbols")
-        payload = decision_payload(replace(context, windows={s: () for s in context.symbols}))
+            raise ValueError("Strategy windows differ from declared symbols")
+        payload = strategy_payload(replace(context, windows={s: () for s in context.symbols}))
         windows: dict[str, object] = {}
         for symbol in context.symbols:
             bars = context.windows[symbol]
             if len(bars) > context.lookback or any(
-                (bar_available_at(bar) if bar.timing is not None else bar.ts) > context.decision_ts
+                (bar_available_at(bar) if bar.timing is not None else bar.ts) > context.as_of_ts
                 for bar in bars
             ):
                 raise ValueError("Delta input exceeds the causal window")
             old = {} if reset else {bar.ts: bar for bar in self._previous_windows[symbol]}
             if len({bar.ts for bar in bars}) != len(bars):
-                raise ValueError("Decision window contains duplicate bar timestamps")
+                raise ValueError("Strategy window contains duplicate bar timestamps")
             windows[symbol] = {
                 "order": [bar.ts.isoformat() for bar in bars],
                 "changed": [asdict(bar) for bar in bars if old.get(bar.ts) != bar],
@@ -61,7 +61,7 @@ class WindowDecoder:
         self.windows: dict[str, dict[str, Mapping[str, Any]]] = {}
         self.scope: tuple[object, ...] | None = None
 
-    def decode(self, received: Mapping[str, Any]) -> DecisionContext:
+    def decode(self, received: Mapping[str, Any]) -> StrategyContext:
         """Fail closed for skipped/replayed deltas, missing rows or future data."""
         payload = dict(received)
         delta = payload.pop("window_delta")
@@ -99,13 +99,13 @@ class WindowDecoder:
                 raise ValueError("Delta references missing history; require a fresh reset")
             reconstructed[symbol] = [rows[key] for key in order]
         payload["windows"] = reconstructed
-        context = decision_context(payload)
+        context = strategy_context(payload)
         if any(
-            (bar_available_at(bar) if bar.timing is not None else bar.ts) > context.decision_ts
+            (bar_available_at(bar) if bar.timing is not None else bar.ts) > context.as_of_ts
             for bars in context.windows.values() for bar in bars
         ):
             raise ValueError("Delta contains a future observation")
-        if any(datetime.fromisoformat(row["ts"]) > context.decision_ts
+        if any(datetime.fromisoformat(row["ts"]) > context.as_of_ts
                for rows in reconstructed.values() for row in rows):
             raise ValueError("Delta contains a future timestamp")
         self.sequence, self.scope = sequence, scope

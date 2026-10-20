@@ -26,7 +26,7 @@ from ..identifiers import deterministic_run_session_id
 from ..market_data import NoOpMarketDataSource
 from ..portfolio import Portfolio, persist_portfolio_snapshot
 from ..broker import Broker
-from ..strategies.base import Strategy
+from ..strategies.base import RuntimeStrategy as Strategy
 from ..risk import RiskManager
 from ..risk.history import RiskHistory
 from .broker_factory import build_runtime_broker

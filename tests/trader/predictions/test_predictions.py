@@ -16,7 +16,7 @@ from typing import Mapping, Sequence
 import pytest
 
 from trader.event_store import EventStore
-from trader.strategies import DecisionContext
+from trader.strategies import StrategyContext
 from trader.predictions import (
     FeatureBatch,
     FeatureColumn,
@@ -54,7 +54,7 @@ class FixtureFeatureProvider:
     decision_scope = "universe_snapshot"
 
     def build(self, *, context) -> FeatureBatch:
-        decision_ts = context.decision_ts
+        decision_ts = context.as_of_ts
         symbols = context.symbols
         return FeatureBatch.build(
             feature_set_id=self.feature_set_id,
@@ -230,7 +230,7 @@ def test_feature_batch_hash_covers_ordered_point_in_time_values() -> None:
     """Ensure feature identity changes with ordered values, timing, or availability evidence."""
     provider = FixtureFeatureProvider()
 
-    context = DecisionContext(NOW, ("AAA", "BBB"), "stocks", "1Min", None, {}, 2)
+    context = StrategyContext(NOW, ("AAA", "BBB"), "stocks", "1Min", None, {}, 2)
     first = provider.build(context=context)
     second = provider.build(context=replace(context, symbols=("BBB", "AAA")))
 

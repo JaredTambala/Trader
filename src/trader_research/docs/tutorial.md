@@ -195,19 +195,144 @@ within the declared temporal partition. For E6/E8, pin the forecast sequence acr
 descriptive event responses without inventing forecast or trading claims. Scientific acceptance still needs the
 programme's nulls, dependence-aware uncertainty, full trial history and robustness reruns.
 
+## Start with a plain idea function
+
+Keep the research idea independent of Trader until it needs the execution boundary. A plain function can inspect the
+closed multi-asset context and return candidate orders without knowing about event stores, brokers, persistence or risk.
+The adapter adds only the stable identity and data declaration required by the host; it does not give the function any
+additional authority.
+
+This small in-memory example is deliberately a complete idea: it buys one unit in each symbol whose latest close is
+below the universe average. The same returned `Strategy` instance can be supplied to the normal resolved
+backtest composition after this local check.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.portfolio import PortfolioState
+>>> from trader.signals import Bar
+>>> from trader.strategies import StrategyContext, StrategyOutput
+>>> from trader_research.experiments.implementations import strategy_from_function
+>>> now = datetime(2026, 1, 2, tzinfo=timezone.utc)
+>>> context = StrategyContext(
+...     now, ("AAA", "BBB"), "stocks", "1d", PortfolioState({}, 1_000.0),
+...     {"AAA": (Bar(now, 10, 10, 10, 90, 1, None, None),),
+...      "BBB": (Bar(now, 10, 10, 10, 110, 1, None, None),)}, 1,
+... )
+>>> def mean_reversion_idea(value):
+...     closes = {symbol: value.windows[symbol][0].close for symbol in value.symbols}
+...     mean_close = sum(closes.values()) / len(closes)
+...     return StrategyOutput(orders=tuple(
+...         {"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"}
+...         for symbol, close in closes.items() if close < mean_close
+...     ))
+>>> strategy = strategy_from_function(
+...     mean_reversion_idea, strategy_id="mean-reversion-v1",
+...     evaluation_scope="universe_snapshot", required_lookback=1,
+... )
+>>> strategy.evaluate(context).orders
+({'symbol': 'AAA', 'side': 'buy', 'qty': 1, 'order_type': 'market'},)
+>>> strategy.strategy_id
+'mean-reversion-v1'
+```
+
+The function remains close to the hypothesis: it calculates a cross-sectional score and emits an intent. The host still
+owns admission, risk, fills, account state and evidence. The adapter rejects a non-`StrategyContext` input or a result
+that is not a `StrategyOutput`, so a typo cannot silently bypass the existing decision contract.
+
+When the idea has a reusable signal calculation, return it as evidence alongside the order. The host assigns the
+deterministic event identity, persists the signal and any indicator observations, and adds that identity to matching
+orders; the function still cannot write to the event store:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.indicators import IndicatorObservation
+>>> from trader.strategies import SignalObservation, StrategyOutput
+>>> from datetime import datetime, timezone
+>>> signal_ts = datetime(2026, 1, 2, tzinfo=timezone.utc)
+>>> signal = SignalObservation(
+...     signal_name="mean_reversion",
+...     symbol="AAA",
+...     evaluation_scope="universe_snapshot",
+...     value=-0.25,
+...     target_qty=1,
+...     provenance={"source": "close-minus-universe-mean"},
+...     indicators=(IndicatorObservation("universe_mean", signal_ts, 100.0),),
+... )
+>>> StrategyOutput(signals=(signal,), orders=({"symbol": "AAA", "side": "buy", "qty": 1},)).signals[0].signal_name
+'mean_reversion'
+```
+
+The adapter's implementation is intentionally small and inspectable:
+
+<!-- verified: source-excerpt ../experiments/implementations/function_adapter.py -->
+```python
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Invoke the idea with the closed context and require its value result."""
+        if not isinstance(context, StrategyContext):
+            raise TypeError("strategy function requires StrategyContext")
+        result = self._evaluate(context)
+        if not isinstance(result, StrategyOutput):
+            raise TypeError("strategy function must return StrategyOutput")
+        return result
+```
+
+This is the recommended first step for a new idea. Once the in-memory behavior is understood, pass the returned
+strategy into a resolved backtest with an admitted data snapshot, risk policy and execution policy. Later, extract a
+reusable `Signal` or feature only when its calculation needs independent provenance or reuse; a universe-level idea is
+not forced into one scalar signal per symbol.
+
+### Add reusable inputs only when the idea needs them
+
+When a calculation deserves a name and independent provenance, attach an optional `StrategyInputProvider` to the
+research adapter. The provider runs after the host has materialized the bounded context. It returns `StrategyInputs`,
+whose values can be scalar, per-symbol mappings, rankings or other bounded JSON data. A universe-level provider can
+therefore produce one ranking or allocation matrix for the complete universe without pretending that the result is one
+scalar signal per symbol.
+
+The core contract is deliberately value-only:
+
+<!-- verified: source-excerpt ../../trader/strategies/inputs.py -->
+```python
+@runtime_checkable
+class StrategyInputProvider(Protocol):
+    """Build optional values from one already materialized strategy context."""
+
+    @property
+    def provider_id(self) -> str:
+        """Return a stable provider identity."""
+
+    @property
+    def evaluation_scope(self) -> str:
+        """Return the scope for which this provider was configured."""
+
+    @property
+    def required_lookback(self) -> int:
+        """Return the bounded bar warmup required by the provider."""
+
+    def build(self, *, context: "StrategyContext") -> StrategyInputs:
+        """Return immutable, causal values without storage or broker access."""
+```
+
+The adapter validates that provider scope and clocks match the strategy call, combines provider lookbacks with the
+strategy lookback, and passes the resulting immutable `context.inputs` to `decide`. Managed Python receives the same
+values through the existing JSON window transport; provider objects and any host collaborators stay outside the
+worker. Providers are optional, so the plain function and existing `Strategy` paths retain their behavior when
+no provider is configured.
+
 ## Author a custom Python strategy
 
-Write a `DecisionStrategy` in your editor. Its `decide` method receives closed inputs; the host retains storage, risk
+Write a `Strategy` in your editor. Its `evaluate` method receives closed inputs; the host retains storage, risk
 and broker authority. This example deliberately returns no orders so authoring mechanics do not imply a useful signal.
 The host provides `context.account`, `context.symbols` and bounded `context.read(...)` history for a real idea.
 
 <!-- verified: doctest -->
 ```pycon
->>> from trader.strategies import DecisionResult, DecisionStrategy
->>> class MyIdea(DecisionStrategy):
+>>> from trader.strategies import StrategyOutput, Strategy
+>>> class MyIdea(Strategy):
 ...     strategy_id = "my-idea-v1"
-...     def decide(self, context):
-...         return DecisionResult()
+...     def evaluate(self, context):
+...         return StrategyOutput()
 ...
 >>> MyIdea().strategy_id
 'my-idea-v1'
@@ -226,7 +351,7 @@ random generators with the supplied seeds; never rely on process-global random s
 <!-- verified: doctest -->
 ```pycon
 >>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
->>> source = "from trader.strategies import DecisionResult, DecisionStrategy\nfrom helper import identity\nclass Idea(DecisionStrategy):\n    strategy_id = identity\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy(seeds):\n    return Idea()\n"
+>>> source = "from trader.strategies import StrategyOutput, Strategy\nfrom helper import identity\nclass Idea(Strategy):\n    strategy_id = identity\n    def evaluate(self, context):\n        return StrategyOutput()\ndef build_strategy(seeds):\n    return Idea()\n"
 >>> bundle = PythonSourceBundle({"idea": source, "helper": 'identity = "my-idea-v1"\n'}, "idea", capture_python_environment(), {"fit": 7})
 >>> from trader_research.foundation import InMemoryResearchArtifactStore
 >>> from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
@@ -250,7 +375,7 @@ arbitrary Python object. The numerical execution, tampering and fresh-process ch
 ### Check an editable revision against your own inputs
 
 `submit_python_revision` combines immutable bundle registration with representative admission. Define a
-`BehaviorCase` with a closed `DecisionContext` and exact expected candidate orders, or a `RiskContext`, proposed
+`BehaviorCase` with a closed `StrategyContext` and exact expected candidate orders, or a `RiskContext`, proposed
 `orders` and expected approved orders. This is an engineering oracle you supply, not evidence of profitability.
 The service always uses managed workers; each case runs twice in fresh workers. This self-contained example creates its own bundle
 and store. These examples run in `test_doctest_examples_execute` in
@@ -261,15 +386,15 @@ and store. These examples run in `test_doctest_examples_execute` in
 >>> from datetime import datetime, timezone
 >>> from trader.backtest.recent_bars import InMemoryRecentBarReader
 >>> from trader.portfolio import PortfolioState
->>> from trader.strategies import materialize_decision_context
+>>> from trader.strategies import materialize_strategy_context
 >>> from trader_research.experiments.implementations import BehaviorCase, submit_python_revision
 >>> from trader_research.experiments.implementations import PythonSourceBundle, capture_python_environment
 >>> from trader_research.foundation import InMemoryResearchArtifactStore
->>> source = "from trader.strategies import DecisionStrategy, DecisionResult\nclass Idea(DecisionStrategy):\n    strategy_id = 'my-idea'\n    def decide(self, context):\n        return DecisionResult()\ndef build_strategy():\n    return Idea()\n"
+>>> source = "from trader.strategies import Strategy, StrategyOutput\nclass Idea(Strategy):\n    strategy_id = 'my-idea'\n    def evaluate(self, context):\n        return StrategyOutput()\ndef build_strategy():\n    return Idea()\n"
 >>> bundle = PythonSourceBundle({"idea": source}, "idea", capture_python_environment(), {"fit": 7})
 >>> store = InMemoryResearchArtifactStore()
 >>> reader = InMemoryRecentBarReader(bars_by_symbol={"SPY": []}, asset_class="stocks", timeframe="1Min")
->>> context = materialize_decision_context(decision_ts=datetime(2026, 1, 1, tzinfo=timezone.utc), symbols=["SPY"], asset_class="stocks", timeframe="1Min", lookback=0, reader=reader, account=PortfolioState({}, 100))
+>>> context = materialize_strategy_context(decision_ts=datetime(2026, 1, 1, tzinfo=timezone.utc), symbols=["SPY"], asset_class="stocks", timeframe="1Min", lookback=0, reader=reader, account=PortfolioState({}, 100))
 >>> revision = submit_python_revision(name="My idea", version="2", implementation_kind="strategy", bundle=bundle, factory_name="build_strategy", behavior_cases=[BehaviorCase("no signal", context, expected_orders=())], artifact_store=store)
 >>> revision.ok
 True
@@ -287,7 +412,7 @@ A bundle also pins Trader's runtime source digest. After a platform-code upgrade
 submit a new admitted revision before executing; old environment identities are not silently translated. If your
 strategy composes scalar `Signal` helpers, use `signal.evaluate(bars).value` and its `.observations` tuple, or implement
 `evaluate` returning `SignalEvaluation` for a custom helper. The previous scalar `compute`/`indicator_values` interface
-is removed; `DecisionStrategy.decide` itself is unchanged. See the
+is removed; `Strategy.evaluate` is the stable authoring method. See the
 [custom signal example](../../trader_standard/docs/tutorial.md#evaluate-a-signal-once).
 
 Use `PostgresResearchArtifactStore` for durable revisions. Both successful and failed reports survive restart;
@@ -298,7 +423,7 @@ real historical backtests and robustness acceptance remain separate from these r
 
 ### Retain a forecast even when the decision is not to trade
 
-Return `DecisionResult`, with candidate orders, observations and diagnostics as separate collections. The former
+Return `StrategyOutput`, with candidate orders, observations and diagnostics as separate collections. The former
 bare order-sequence return is rejected. This engineering example records declared fixture identities, not a fitted E1
 model. Real research must retain the referenced fit and inputs through the appropriate research artifact services.
 
@@ -306,14 +431,14 @@ model. Real research must retain the referenced fit and inputs through the appro
 ```pycon
 >>> from datetime import datetime, timezone
 >>> from trader.predictions import ObservationProvenance, PredictionObservation
->>> from trader.strategies import DecisionDiagnostic, DecisionResult
+>>> from trader.strategies import StrategyDiagnostic, StrategyOutput
 >>> clock = datetime(2026, 1, 1, tzinfo=timezone.utc)
 >>> provenance = ObservationProvenance(("SPY",), clock, clock, ("fixture-input-v1",), "fixture-fit-v1")
 >>> forecast = PredictionObservation("alpha", "expected_return", 0.002, "28min", symbol="SPY", units="simple_return", uncertainty={"standard_error": 0.001}, provenance=provenance)
->>> result = DecisionResult(observations=(forecast,), diagnostics=(DecisionDiagnostic("training_rows", 60, "count", "alpha"),))
+>>> result = StrategyOutput(observations=(forecast,), diagnostics=(StrategyDiagnostic("training_rows", 60, "count", "alpha"),))
 >>> result.orders
 ()
->>> DecisionResult.from_dict(result.to_dict()) == result
+>>> StrategyOutput.from_dict(result.to_dict()) == result
 True
 ```
 
@@ -342,10 +467,10 @@ function deliberately calls only known host cleanup hooks. This import example i
 >>> close_runtime_instance(None)
 ```
 
-The isolated worker receives the same bounded inputs and returns the same DecisionResult. For successive decisions,
+The isolated worker receives the same bounded inputs and returns the same StrategyOutput. For successive decisions,
 the host sends changed bars and their exact bounded order; each worker starts with a complete window and rejects a
 missing or out-of-order update. Account and mature label inputs remain fresh on every call. You do not manage this
-cache or change `DecisionStrategy.decide(DecisionContext)`. The worker cannot read your data
+cache or change `Strategy.evaluate(StrategyContext)`. The worker cannot read your data
 files or database directly. Supply model inputs through the supported host context, and keep fitting within the current
 pinned request/lifetime, per-process memory/CPU and output budgets. The complete scientific fit–run–review campaign still requires integrated qualification.
 
@@ -486,7 +611,7 @@ The next stages are chronological fitting and scoring, trial accounting and fina
 protocol prevents silent changes to the checked run choices; it does not itself test alpha or establish robustness.
 
 When a custom strategy runs inside a core backtest, DEBUG plus `log_cycle_details=True` exposes its admitted numeric
-`DecisionDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
+`StrategyDiagnostic` values with cycle identity, even when it proposes no orders. These are supplied measurements,
 not inferred explanations. See the [core runtime narrative](../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs).
 Revision admission, canonical execution, reuse and reopen now have the
 [research lifecycle narrative](experiments.md#runtime-research-narrative). Managed workers now emit

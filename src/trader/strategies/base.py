@@ -1,4 +1,4 @@
-"""Strategy interface."""
+"""Privileged runtime strategy interface."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio
 
 
-class Strategy(ABC):
+class RuntimeStrategy(ABC):
     """Contract for turning event-store/portfolio state into order intents.
 
     Strategies receive run and cycle identifiers so generated orders can be

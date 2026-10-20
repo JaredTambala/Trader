@@ -1330,9 +1330,10 @@ accounting foundation for E1–E8; it does not qualify their estimators, full hi
 
 ### Custom Python authoring boundary
 
-Custom feature providers now consume closed decision contexts with materialized completed-bar windows; returned
-feature clocks must equal the requested decision instant. Admitted custom strategies implement `DecisionStrategy`,
-receive immutable account/history values and use fresh instances per run. Raw-store custom Strategy callbacks are
+Custom feature providers now consume closed strategy contexts with materialized completed-bar windows; returned
+feature clocks must equal the requested information cutoff. Admitted custom strategies implement the portable
+`Strategy.evaluate(StrategyContext) -> StrategyOutput` contract, receive immutable account/history values and use
+fresh instances per run. Raw-store custom Strategy callbacks are
 rejected in admission; trusted local host interfaces and exact maintained strategies remain available. Arbitrary target
 producer callbacks remain on the trusted local path pending a qualified portfolio bridge.
 
@@ -1342,7 +1343,8 @@ and SciPy are supported when installed and pinned; no runtime installation occur
 `trusted_local` retains ordinary process authority. Managed workers enforce pinned wall/output and hard per-process memory/CPU budgets. They enable reproducible authoring for E1, but do not qualify an E1 estimator,
 its scientific evaluation, or the complete Console journey.
 
-Custom strategies return `DecisionResult` with orders, typed observations and bounded scalar diagnostics. The host
+Custom strategies return `StrategyOutput` with orders, `SignalObservation` evidence, typed observations and bounded
+scalar diagnostics. The host
 retains producer evidence in existing prediction events even for no-trade or diagnostics-only decisions. Explicit
 subject, clock, availability, units, horizon, fit/input identity and uncertainty remain inspectable; maintained mappings
 preserve raw evidence and reject incompatible meanings. This enables E1 forecast inspection and downstream E2–E8

@@ -18,7 +18,7 @@ from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.risk import RiskContext, RiskManager
 from trader.risk.history import RiskHistory, OrderHistoryUpdate
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 
 
 class RecordingEventStore(NoOpEventStore):
@@ -36,7 +36,7 @@ class AcceptAllRiskManager(RiskManager):
         return list(orders)
 
 
-class BuyOnceStrategy(Strategy):
+class BuyOnceRuntimeStrategy(RuntimeStrategy):
 
     @property
     def strategy_id(self) -> str:
@@ -60,7 +60,7 @@ def test_run_cycle_does_not_apply_hidden_open_buy_order_guard() -> None:
         "buy-once", "AAPL", "buy", 1, 0, "submitted"))
     control = ControlState()
     control.observe(False, observed_at=monotonic())
-    result = run_cycle(run_id="session", risk_history=history, control=control, event_store=store, strategy=BuyOnceStrategy(), risk_manager=AcceptAllRiskManager(), market_data_source=market_data, config=_config(), decision_ts=decision_ts, ingest_market_data=False, portfolio=Portfolio.empty(cash_balance=1000.0))
+    result = run_cycle(run_id="session", risk_history=history, control=control, event_store=store, strategy=BuyOnceRuntimeStrategy(), risk_manager=AcceptAllRiskManager(), market_data_source=market_data, config=_config(), decision_ts=decision_ts, ingest_market_data=False, portfolio=Portfolio.empty(cash_balance=1000.0))
     assert result.status == 'success'
     order_statuses = [payload['status'] for event_type, payload in store.events if event_type == 'order_events']
     assert order_statuses == ['created', 'validated', 'submitted']

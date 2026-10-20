@@ -20,7 +20,7 @@ from ..portfolio import Portfolio
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState
 from ..risk import RiskManager
-from ..strategies import Strategy
+from ..strategies.base import RuntimeStrategy as Strategy
 from .broker_state import _build_cycle_broker_response_plan
 from .proposals import StrategyProposal, gather_proposal, admit_proposal
 from .paper_events import PaperReconciliationRequired, normalize_paper_execution_response

@@ -23,7 +23,7 @@ from trader.config import Config, build_config
 from trader.event_store import NoOpEventStore
 from trader.market_data import RecentBarRequest
 from trader.signals import Bar
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.strategies import build_bollinger_band_strategy
 from trader_standard.bar_signals import fetch_recent_bars
 from trader_standard.risk import NoOpRiskManager
@@ -181,10 +181,10 @@ def test_reader_matches_database_window_order_and_cutoff(tmp_path: Path) -> None
     ]
 
 
-class _DatabasePathStrategy(Strategy):
+class _DatabasePathRuntimeStrategy(RuntimeStrategy):
     """Delegate to a maintained strategy while deliberately using its DB path."""
 
-    def __init__(self, delegate: Strategy) -> None:
+    def __init__(self, delegate: RuntimeStrategy) -> None:
         self._delegate = delegate
 
     @property
@@ -265,7 +265,7 @@ def test_replay_reader_preserves_backtest_result_against_database_strategy_path(
         symbols=("BTC/USD",),
         asset_class="crypto",
         event_store=database_store,
-        strategy=_DatabasePathStrategy(build_bollinger_band_strategy(
+        strategy=_DatabasePathRuntimeStrategy(build_bollinger_band_strategy(
             symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min", period=20
         )),
         risk_manager=NoOpRiskManager(),

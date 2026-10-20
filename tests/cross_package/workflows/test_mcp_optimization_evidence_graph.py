@@ -52,9 +52,9 @@ from trader_research.data import (
 
 
 STRATEGY_SOURCE = """
-from trader.strategies import DecisionResult, DecisionStrategy
+from trader.strategies import StrategyOutput, Strategy
 
-class EmptyStrategy(DecisionStrategy):
+class EmptyStrategy(Strategy):
     def __init__(self, period=2):
         self.period = period
 
@@ -62,8 +62,8 @@ class EmptyStrategy(DecisionStrategy):
     def strategy_id(self):
         return "mcp-optimization-empty"
 
-    def decide(self, context):
-        return DecisionResult()
+    def evaluate(self, context):
+        return StrategyOutput()
 
 def build_strategy(period=2, **kwargs):
     return EmptyStrategy(period=period)

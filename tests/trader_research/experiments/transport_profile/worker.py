@@ -12,8 +12,8 @@ import sys
 from time import perf_counter, process_time
 
 from trader.risk import RiskManager
-from trader.strategies import DecisionResult, DecisionStrategy
-from trader_research.experiments.implementations.isolation.codec import decision_context, risk_context, json_default
+from trader.strategies import StrategyOutput, Strategy
+from trader_research.experiments.implementations.isolation.codec import strategy_context, risk_context, json_default
 from trader_research.experiments.implementations.isolation.worker import _initialize, MAX_FRAME_BYTES
 from trader_research.experiments.implementations.isolation.profile_protocol import WindowDecoder
 
@@ -39,16 +39,16 @@ def main():
                     instance, value = _initialize(request)
                 elif request["operation"] == "profile":
                     value = {}
-                elif request["operation"] == "decide" and isinstance(instance, DecisionStrategy):
+                elif request["operation"] == "evaluate" and isinstance(instance, Strategy):
                     started = perf_counter()
                     payload = request["context"]
-                    context = decoder.decode(payload) if "window_delta" in payload else decision_context(payload)
+                    context = decoder.decode(payload) if "window_delta" in payload else strategy_context(payload)
                     context_seconds = perf_counter() - started
                     started = perf_counter()
-                    result = instance.decide(context)
+                    result = instance.evaluate(context)
                     compute = perf_counter() - started
-                    if not isinstance(result, DecisionResult):
-                        raise ValueError("Managed strategy must return DecisionResult")
+                    if not isinstance(result, StrategyOutput):
+                        raise ValueError("Managed strategy must return StrategyOutput")
                     value = result.to_dict()
                 elif request["operation"] == "risk" and isinstance(instance, RiskManager):
                     started = perf_counter()

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Mapping, Protocol, Sequence, runtime_checkable
 
-from trader.strategies.decision import DecisionContext
+from trader.strategies.decision import StrategyContext
 
 from .domain import (
     FeatureBatch,
@@ -36,7 +36,7 @@ class FeatureProvider(Protocol):
     def decision_scope(self) -> str:
         """Return `per_symbol` or `universe_snapshot`."""
 
-    def build(self, *, context: DecisionContext) -> FeatureBatch:
+    def build(self, *, context: StrategyContext) -> FeatureBatch:
         """Build features from closed inputs without persistence or broker handles."""
 
 

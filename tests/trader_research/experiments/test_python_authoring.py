@@ -21,14 +21,14 @@ from trader_research.experiments.implementations import (
 from trader_research.foundation import InMemoryResearchArtifactStore
 from tests.trader_research.experiments.test_decision_context import _context, NOW
 
-STRATEGY = """from trader.strategies import DecisionStrategy, DecisionResult
+STRATEGY = """from trader.strategies import Strategy, StrategyOutput
 from rules import threshold
-class Idea(DecisionStrategy):
+class Idea(Strategy):
     strategy_id = "editable-idea"
     required_lookback = 2
-    def decide(self, context):
+    def evaluate(self, context):
         orders = [{"symbol": "SPY", "side": "buy", "qty": 4, "order_type": "market"}] if context.windows["SPY"][0].close < threshold else []
-        return DecisionResult(orders=orders)
+        return StrategyOutput(orders=orders)
 def build_strategy():
     return Idea()
 """
@@ -185,4 +185,4 @@ def test_representative_oracle_cannot_override_execution_scope():
     result = submit(InMemoryResearchArtifactStore(), source=source,
                     expected=({**ORDER, "symbol": "QQQ"},))
     assert not result.ok
-    assert "outside its decision scope" in result.data["implementation_validation_report"]["blockers"][0]
+    assert "outside its evaluation scope" in result.data["implementation_validation_report"]["blockers"][0]

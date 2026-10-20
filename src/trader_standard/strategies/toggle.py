@@ -7,7 +7,7 @@ from typing import Mapping, Sequence
 
 from trader.event_store import EventStore
 from trader.portfolio import Portfolio
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy as Strategy
 from trader.strategy_metadata import StrategyInfo
 
 

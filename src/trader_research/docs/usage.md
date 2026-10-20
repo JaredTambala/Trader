@@ -279,7 +279,15 @@ ordinary registration, validation and instantiation services. Bundle sources use
 `entry_module` selects the module containing the existing declared factory. Supply the bundle under
 `runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
 [tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
-Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter.
+Custom strategies implement `trader.strategies.Strategy` and return `StrategyOutput`; host storage and execution remain behind the adapter. For the lowest-friction authoring path, keep the idea as a plain function and wrap it with `strategy_from_function` from `trader_research.experiments.implementations`. The [tutorial](tutorial.md#start-with-a-plain-idea-function) shows a multi-asset in-memory decision before it enters a backtest.
+
+Reusable calculations can be supplied to a custom decision through an optional `StrategyInputProvider`. Its
+`build(context=...)` method sees the same closed, causal `StrategyContext` and returns immutable `StrategyInputs`.
+Values carry provider/name identity, decision and availability clocks, and provenance. They may contain one scalar, a
+per-symbol mapping, or a bounded universe-level JSON structure such as ranks or allocations. The adapter validates
+provider scope, lookback and decision clock before exposing `context.inputs`; it never passes an event store, broker or
+mutable portfolio to the provider or strategy. This seam is intentionally separate from the prediction-oriented
+`FeatureProvider` and does not require every research idea to use `Signal`.
 
 Set `runtime_requirements.execution_profile` to `linux_bwrap` for isolated custom strategies/risk managers; the
 canonical default is `trusted_local`, which has ordinary process authority. Managed source cannot be loaded through the

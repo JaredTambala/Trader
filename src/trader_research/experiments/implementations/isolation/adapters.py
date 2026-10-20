@@ -6,13 +6,13 @@ from trader.risk import RiskContext, RiskManager
 from trader.risk.history import HistoryRequirement
 from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
-from trader.strategies import DecisionContext, DecisionResult, DecisionStrategy
+from trader.strategies import StrategyContext, StrategyOutput, Strategy
 from .codec import risk_payload
 from .process import ManagedProcess
 from .window_transport import WindowEncoder
 
 
-class ManagedDecisionStrategy(DecisionStrategy):
+class ManagedStrategyWorker(Strategy):
     """Value-only proxy; the researcher instance and factory exist only in the worker."""
 
     def __init__(self, worker: ManagedProcess) -> None:
@@ -21,14 +21,14 @@ class ManagedDecisionStrategy(DecisionStrategy):
         self._window_encoder = WindowEncoder()
         descriptor = worker.descriptor
         try:
-            identity, scope, lookback = (descriptor["strategy_id"], descriptor["decision_scope"], descriptor["required_lookback"])
+            identity, scope, lookback = (descriptor["strategy_id"], descriptor["evaluation_scope"], descriptor["required_lookback"])
             if not isinstance(identity, str) or not identity.strip() or len(identity) > 256:
                 raise ValueError("Managed strategy requires a bounded strategy_id")
             if scope not in {"per_symbol", "universe_snapshot"}:
-                raise ValueError("Managed strategy decision_scope is unsupported")
+                raise ValueError("Managed strategy evaluation_scope is unsupported")
             if type(lookback) is not int or not 0 <= lookback <= 200_000:
                 raise ValueError("Managed strategy lookback must be between 0 and 200000")
-            self._strategy_id, self.decision_scope, self.required_lookback = identity, scope, lookback
+            self._strategy_id, self.evaluation_scope, self.required_lookback = identity, scope, lookback
         except Exception:
             worker.close()
             raise
@@ -38,10 +38,10 @@ class ManagedDecisionStrategy(DecisionStrategy):
         """Return validated identity without executing user code on the host."""
         return self._strategy_id
 
-    def decide(self, context: DecisionContext) -> DecisionResult:
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
         """Send only pre-materialized values and revalidate returned evidence."""
-        return DecisionResult.from_dict(self._worker.request(
-            {"operation": "decide", "context": self._window_encoder.encode(context)}))
+        return StrategyOutput.from_dict(self._worker.request(
+            {"operation": "evaluate", "context": self._window_encoder.encode(context)}))
 
     def cancel(self) -> None:
         """Interrupt managed work and retain a terminal cancellation receipt."""
@@ -108,8 +108,8 @@ class ManagedRiskManager(RiskManager):
 
 def start_strategy(implementation, arguments: Mapping[str, Any]):
     """Construct the existing research host adapter around an isolated callback."""
-    from ..strategy_adapter import ResearchStrategyAdapter
+    from ..strategy_adapter import StrategyHost
     worker = ManagedProcess(implementation.to_dict(), arguments)
-    return ResearchStrategyAdapter(ManagedDecisionStrategy(worker), symbols=arguments["symbols"],
+    return StrategyHost(ManagedStrategyWorker(worker), symbols=arguments["symbols"],
         asset_class=arguments["asset_class"], timeframe=arguments["timeframe"],
         implementation_ref=implementation.implementation_version_id)

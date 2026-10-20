@@ -17,7 +17,7 @@ from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio
 from trader.signal_generators import SignalGenerator
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy as Strategy
 
 
 @dataclass(frozen=True)

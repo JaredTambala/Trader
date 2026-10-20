@@ -45,7 +45,10 @@ def _implementation(source=SOURCE, bounds=None):
 
 
 def _decide(worker):
-    return worker.request({"operation": "decide", "context": WindowEncoder().encode(_context())})
+    encoder = getattr(worker, "_test_window_encoder", None)
+    if encoder is None:
+        encoder = worker._test_window_encoder = WindowEncoder()
+    return worker.request({"operation": "evaluate", "context": encoder.encode(_context())})
 
 
 @pytest.mark.parametrize(("body", "code"), [
@@ -71,7 +74,7 @@ def test_failures_are_terminal_bounded_and_never_retried(body, code):
         if code == "user_exception":
             assert "fit step" in failure.diagnostics
         assert failure.request_index == 2
-        assert failure.operation == "decide"
+        assert failure.operation == "evaluate"
         assert worker.limits.request_timeout_seconds == 10
         assert len(failure.message) <= 1024 and len(failure.diagnostics) <= 2048
         assert worker._process.poll() is not None

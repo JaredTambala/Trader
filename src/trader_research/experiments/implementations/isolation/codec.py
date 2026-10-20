@@ -9,7 +9,7 @@ from trader.risk import RiskContext
 from trader.risk.context import RiskAccountSnapshot
 from trader.risk.history.serialization import history_payload, history_from_payload
 from trader.signals import Bar, BarTiming
-from trader.strategies import DecisionContext, TrainingLabel
+from trader.strategies import StrategyContext, StrategyInputs, TrainingLabel
 
 
 def json_default(value: object) -> object:
@@ -21,18 +21,19 @@ def json_default(value: object) -> object:
     raise TypeError(f"Unsupported worker JSON value: {type(value).__name__}")
 
 
-def decision_payload(context: DecisionContext) -> dict[str, object]:
+def strategy_payload(context: StrategyContext) -> dict[str, object]:
     """Detach the bounded materialized context without exposing its host collaborators."""
-    return {"decision_ts": context.decision_ts.isoformat(), "symbols": list(context.symbols),
+    return {"as_of_ts": context.as_of_ts.isoformat(), "symbols": list(context.symbols),
             "asset_class": context.asset_class, "timeframe": context.timeframe, "lookback": context.lookback,
             "windows": {s: [asdict(b) for b in bars] for s, bars in context.windows.items()},
             "training_labels": [asdict(label) for label in context.training_labels],
+            "inputs": context.inputs.to_dict(),
             "account": None if context.account is None else {
                 "cash_balance": context.account.cash_balance,
                 "positions": {s: asdict(p) for s, p in context.account.positions.items()}}}
 
 
-def decision_context(payload: Mapping[str, Any]) -> DecisionContext:
+def strategy_context(payload: Mapping[str, Any]) -> StrategyContext:
     """Reconstruct value-only strategy inputs inside the isolated process."""
     windows = {}
     for symbol, values in payload["windows"].items():
@@ -45,14 +46,15 @@ def decision_context(payload: Mapping[str, Any]) -> DecisionContext:
             bars.append(Bar(**fields))
         windows[symbol] = tuple(bars)
     account = payload["account"]
-    return DecisionContext(
-        datetime.fromisoformat(payload["decision_ts"]), tuple(payload["symbols"]),
+    return StrategyContext(
+        datetime.fromisoformat(payload["as_of_ts"]), tuple(payload["symbols"]),
         payload["asset_class"], payload["timeframe"],
         None if account is None else PortfolioState(
             {s: Position(**p) for s, p in account["positions"].items()}, account["cash_balance"]),
         windows, payload["lookback"], tuple(TrainingLabel(
             value["label_id"], datetime.fromisoformat(value["available_at"]), value["value"])
-            for value in payload["training_labels"]))
+            for value in payload["training_labels"]),
+        StrategyInputs.from_dict(payload.get("inputs", {"values": []})))
 
 
 def risk_payload(context: RiskContext) -> dict[str, object]:

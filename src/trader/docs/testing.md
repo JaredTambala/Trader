@@ -1150,9 +1150,19 @@ reports as a complete matrix. Public APIs and tutorial steps are unchanged.
 
 ## Hot-path documentation contract map
 
-The [implementation walkthrough](runtime_hot_path_and_reconciliation.md#hot-path-overview) is reconciled against
-the research baseline `ff060ec`, confirmed paper execution integration and causal worker transport integration.
-This table is a review aid: source behavior and executable contracts substantiate the prose; a link/anchor check alone does not.
+The [implementation walkthrough](runtime_hot_path_and_reconciliation.md#hot-path-overview) follows the integrated
+research, confirmed paper execution and causal worker transport paths. It teaches the control flow with verbatim
+source excerpts and a concrete account example through persistence, recovery and shutdown. The repository
+[exposition standard](../../../docs/README.md#exposition-standard) applies to the whole explanation, including its
+later sections. This table is a review aid: source behavior and executable contracts substantiate the prose; a
+link/anchor check alone does not.
+
+`test_executable_fences_are_declared` checks each `source-excerpt` passage against its named Python source, allowing
+only common indentation removal. The focused `test_source_excerpts.py` cases exercise acceptance and rejection of
+drift, editorial omissions, missing/external sources and checkout-specific absolute paths. Source quotations are
+reading material; runnable user examples retain their separate execution checks. Quotation fidelity cannot establish
+that the explanation is complete or correct: review the surrounding prose and its examples against the implementing
+branches, including failure paths.
 
 | Claim | Implementation | Existing behavior checks |
 | --- | --- | --- |
@@ -1167,10 +1177,12 @@ This table is a review aid: source behavior and executable contracts substantiat
 | Uncertain statuses are not terminal confirmation | `broker.alpaca_domain`, `runtime.account_recovery` | `tests/trader/broker/test_alpaca_broker.py`, `tests/trader/runtime/test_paper_account_recovery_postgres.py` |
 | Bounded delta windows and fresh account/risk facts remain isolated | research `implementations.isolation` | `tests/trader_research/experiments/test_managed_python_linux.py`, `test_managed_risk_history_linux.py` |
 
-For this documentation-only reconciliation, run the five mandatory documentation modules and the focused command
-below. PostgreSQL fault/reopen and actual isolation checks above are existing implementation evidence, not a claim
-that this prose change reran every suite. No benchmark, notebook or packaging run is required when those surfaces
-are unchanged. Preserve their exact original evidence rather than inventing a new release verdict.
+For a documentation-only reconciliation, run the five mandatory documentation modules; when changing source-excerpt
+verification also run `tests/cross_package/documentation/test_source_excerpts.py`. The focused behavior command below
+supports review of the described runtime branches. PostgreSQL fault/reopen and actual isolation checks above remain
+separate implementation evidence, not a claim that a prose change reran every suite. No benchmark, notebook or
+packaging run is required when those surfaces are unchanged. Preserve their original evidence rather than inventing
+a new release verdict.
 
 <!-- verified: integration:repository tests/trader/cycle/test_coordinator.py tests/trader/cycle/test_gathered_admission.py -->
 ```bash
@@ -1241,4 +1253,4 @@ cover movement, revisions, eviction, future inputs, missing/replayed sequences a
 isolation, termination and fresh account/risk context. The public research journey exercises buffered execution and
 reopen. Existing structured lifecycle logs are preserved. Worker context construction, admission/startup and fresh
 risk snapshots remain costs. Existing managed environment pins require recapture and readmission; researchers keep
-implementing `DecisionStrategy.decide(DecisionContext)`.
+implementing `Strategy.evaluate(StrategyContext)`.

@@ -54,7 +54,9 @@ A single cycle performs:
    - If ingestion yields no new events, the cycle loads the latest bars from the event store.
    - For streamer/backfill workflows, set `market_data.source: noop` and rely on the event store lookup.
 6) Skip trading if market data is missing, incomplete or stale.
-7) Gather the complete strategy decision against detached actual account/version inputs.
+7) The selected `StrategyHost` materializes the bounded `StrategyContext`, calls
+   `Strategy.evaluate(context)`, validates `StrategyOutput`, persists signal/indicator and producer evidence, and
+   returns candidate orders. Strategy code never receives the event store, broker or mutable portfolio.
 8) Validate every manager output, recheck account/control authority, and reserve final commitments in proposal order.
 9) Submit orders (Broker).
 10) Persist the complete resulting account with confirmed fill evidence.
@@ -74,7 +76,7 @@ store. It does **not** ingest or mutate bar data during the run.
    - In `universe_snapshot` scope, run one decision only when all configured symbols have complete aligned coverage.
    - Both use `decision_ts=ts`, `ingest_market_data=false`, the shared in-memory account and injected strategy/risk manager.
    - Fetch completed bars for that scope and provide a history reader bound to the cutoff. Source labels stay unchanged.
-   - Fully gather strategy output for the selected scope, then execute approved orders through a deterministic internal broker.
+   - The host fully gathers `StrategyOutput` for the selected scope, then the existing risk gather point and deterministic internal broker execute approved orders.
    - Apply adjusted fill prices, slippage, and fees to the shared in-memory portfolio.
    - Persist trading events (`run_events`, `signal_events`, `order_events`, `fill_events`,
      `position_snapshots`).
@@ -181,7 +183,7 @@ reusable (e.g., SMA, RSI, ML model score).
 ## Implemented strategy and signal interfaces
 
 The core [`Strategy`](../strategies) interface supports injected trusted strategies and async order generation.
-`DecisionStrategy` instead consumes a closed `DecisionContext` and returns a `DecisionResult`; maintained adapters
+`Strategy` instead consumes a closed `StrategyContext` and returns a `StrategyOutput`; maintained adapters
 carry it through the same host admission boundary. A universe decision can combine signals across assets and emit
 multiple orders. It is not one decision per order or one independent account per symbol.
 

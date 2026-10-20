@@ -136,6 +136,11 @@ Apply [docs/python_code_quality.md](docs/python_code_quality.md) to all Python c
 
 ## Documentation And Planning Rules
 
+- Apply the [exposition standard](docs/README.md#exposition-standard) throughout implementation documentation: explain
+  the purpose, quote relevant real source, and walk through inputs, control flow, state changes, outputs and failures.
+  Dense inventories and unexplained code dumps do not satisfy contributor or Product Owner understanding. Source
+  excerpts require the source-excerpt verifier; runnable examples retain their execution checks. Review later sections
+  as carefully as the introduction, especially persistence, recovery and shutdown.
 - Feature work is not complete until active repository docs reflect the implementation and the Notion work item
   reflects its verified delivery state.
 - Before implementing a feature, read the owning package's `README.md` and relevant documents in its `docs/`

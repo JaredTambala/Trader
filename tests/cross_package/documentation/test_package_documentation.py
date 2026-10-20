@@ -3,7 +3,8 @@
 Subject: The distribution-wide package documentation, example, link, and packaging contract.
 Level: Cross-package documentation and subprocess integration contract.
 Collaborators: Real Markdown, doctest, config loading, shell subprocesses, notebooks, and package metadata.
-Guarantees: Shipped learning material is indexed, resolvable, declared, executable, and package-owned.
+Guarantees: Learning material is indexed and package-owned; runnable examples execute
+and declared source excerpts remain faithful to their named local implementation.
 Non-goals: External-provider availability, prose style scoring, or notebook kernel execution.
 """
 
@@ -22,6 +23,7 @@ import nbformat
 import pytest
 
 from trader import build_config, load_yaml_config
+from tests.cross_package.documentation.source_excerpt_support import assert_source_excerpt_matches
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -107,15 +109,25 @@ def test_active_markdown_links_and_anchors_resolve() -> None:
 
 
 def test_executable_fences_are_declared() -> None:
-    """Reject executable fences without an explicit, resolvable verifier."""
+    """Require example execution verifiers or checked provenance for source quotations."""
     failures: list[str] = []
     for path in _executable_documentation():
         lines = path.read_text(encoding="utf-8").splitlines()
-        for line_number, language, _body, verifier in _executable_fences(lines):
+        for line_number, language, body, verifier in _executable_fences(lines):
             if verifier is None:
                 failures.append(
                     f"{path.relative_to(REPO_ROOT)}:{line_number} {language} fence has no verifier"
                 )
+                continue
+            if verifier.startswith("source-excerpt"):
+                declaration = verifier.split()
+                if language != "python" or len(declaration) != 2 or declaration[0] != "source-excerpt":
+                    failures.append(f"{path.relative_to(REPO_ROOT)}:{line_number} invalid source-excerpt declaration")
+                    continue
+                try:
+                    assert_source_excerpt_matches(path, declaration[1], body, repository_root=REPO_ROOT)
+                except AssertionError as exc:
+                    failures.append(f"{path.relative_to(REPO_ROOT)}:{line_number}: {exc}")
                 continue
             if verifier == "doctest":
                 if language != "pycon":
