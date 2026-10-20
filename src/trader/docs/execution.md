@@ -188,10 +188,11 @@ carry it through the same host admission boundary. A universe decision can combi
 multiple orders. It is not one decision per order or one independent account per symbol.
 
 Maintained indicators, scalar signals and generators belong to `trader_standard`, not core orchestration.
-`SimpleBarsSignalGenerator` reads through the supplied replay reader or a stored reader; `InMemoryBarsSignalGenerator`
-is an explicit in-memory composition. `Signal.evaluate` returns value plus observations from one finite-window
-calculation. Helpers can catch/log optional scalar-signal failures; a raised strategy/gather failure prevents any
-prefix of that proposal reaching submission. See [authoring](../../trader_standard/docs/strategy_authoring.md).
+`SimpleBarsSignalGenerator` and `InMemoryBarsSignalGenerator` are pure evaluators over host-materialized latest-first
+windows; neither reads an event store or writes evidence. `Signal.evaluate` returns value plus observations from one
+finite-window calculation. The host persists the returned evidence after validating the complete output. Helpers can
+catch/log optional scalar-signal failures; a raised strategy/gather failure prevents any prefix of that proposal
+reaching submission. See [authoring](../../trader_standard/docs/strategy_authoring.md).
 
 `Strategy` and `RiskManager` instances persist for their owner's run. State partitioning belongs to the strategy;
 there is no automatic per-symbol instance or hidden reset between decisions. Research trials construct fresh

@@ -12,8 +12,8 @@
 ## Signals and generators
 
 Maintained signals cover moving-average crossovers, RSI thresholds, MACD crossover, SMA stretch, Bollinger position,
-and Bollinger-bandwidth/moving-average actions. `SimpleBarsSignalGenerator` reads bounded windows from an event store;
-`InMemoryBarsSignalGenerator` supports deterministic in-memory composition.
+and Bollinger-bandwidth/moving-average actions. `SimpleBarsSignalGenerator` and `InMemoryBarsSignalGenerator` are
+pure evaluators over latest-first windows supplied by `StrategyHost`; they have no event-store or persistence access.
 
 ## Strategies and policies
 

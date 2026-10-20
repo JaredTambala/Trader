@@ -96,7 +96,6 @@ def test_sma_strategy_emits_signal_when_sufficient_bars(tmp_path: Path) -> None:
         )
 
     generator = SimpleBarsSignalGenerator(
-        event_store=store,
         symbols=["AAPL"],
         asset_class="stocks",
         timeframe="1Min",
@@ -169,7 +168,6 @@ def test_cycle_persists_sma_signals(tmp_path: Path) -> None:
     ]
     strategy = SimpleStrategy(
         signal_generator=SimpleBarsSignalGenerator(
-            event_store=store,
             symbols=["AAPL"],
             asset_class="stocks",
             timeframe="1Min",
@@ -231,7 +229,6 @@ def test_simple_strategy_emits_sell_order_on_negative_signal(tmp_path: Path) -> 
         )
 
     generator = SimpleBarsSignalGenerator(
-        event_store=store,
         symbols=["AAPL"],
         asset_class="stocks",
         timeframe="1Min",

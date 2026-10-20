@@ -23,7 +23,7 @@ from trader_standard.indicators import SmaIndicator
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.signal_generators import InMemoryBarsSignalGenerator
 from trader_standard.signals import SmaCrossoverSignal
-from trader_standard.strategies import SimpleRuntimeStrategy
+from trader_standard.strategies import SimpleStrategy
 
 
 class SingleOrderRuntimeStrategy(RuntimeStrategy):
@@ -56,6 +56,24 @@ def test_indicator_events_persisted(tmp_path) -> None:
     """Persist indicator calculations when cycle diagnostic logging is explicitly enabled."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
     base_ts = datetime(2026, 1, 20, 12, 0, tzinfo=timezone.utc)
+    for minutes_ago, close in [(4, 100), (3, 101), (2, 102), (1, 103)]:
+        store.record_event(
+            "stock_bar_events",
+            {
+                "symbol": "AAPL",
+                "timeframe": "1Min",
+                "ts": base_ts - timedelta(minutes=minutes_ago),
+                "ingested_at": base_ts,
+                "open": close,
+                "high": close + 1,
+                "low": close - 1,
+                "close": close,
+                "volume": 1.0,
+                "trade_count": None,
+                "vwap": None,
+                "source": "test",
+            },
+        )
     bars = [
         Bar(
             ts=base_ts - timedelta(minutes=3),
@@ -104,9 +122,8 @@ def test_indicator_events_persisted(tmp_path) -> None:
         signals=[signal],
         symbols=["AAPL"],
         timeframe="1Min",
-        event_store=store,
     )
-    strategy = SimpleRuntimeStrategy(signal_generator=generator, primary_signal=signal.name)
+    strategy = SimpleStrategy(signal_generator=generator, primary_signal=signal.name)
 
     event = StockBarEvent(
         symbol="AAPL",
