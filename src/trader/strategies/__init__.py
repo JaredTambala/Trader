@@ -3,6 +3,7 @@
 from .decision import Strategy, StrategyContext, TrainingLabel, materialize_strategy_context
 from .inputs import StrategyInput, StrategyInputProvider, StrategyInputs
 from .result import SignalObservation, StrategyDiagnostic, StrategyOutput
+from .host import StrategyHost
 
 __all__ = [
     "Strategy",
@@ -12,6 +13,7 @@ __all__ = [
     "StrategyInputProvider",
     "StrategyInputs",
     "StrategyOutput",
+    "StrategyHost",
     "SignalObservation",
     "TrainingLabel",
     "materialize_strategy_context",

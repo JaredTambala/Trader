@@ -2,12 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Mapping, Sequence
-
-from trader.event_store import EventStore
-from trader.portfolio import Portfolio
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 from trader.strategy_metadata import StrategyInfo
 
 
@@ -36,14 +31,7 @@ class NoOpStrategy(Strategy):
             source=f"{self.__class__.__module__}.{self.__class__.__qualname__}",
         )
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
-        """Return no candidate orders for every decision point and portfolio state."""
-        return []
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Return no candidate orders for every bounded decision context."""
+        del context
+        return StrategyOutput()

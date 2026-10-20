@@ -139,3 +139,34 @@ Strategy instance state persists across decisions; per-symbol partitioning is yo
 per asset. Across research trials, construct fresh implementations. Independent custom computations may be async,
 but risk and broker/account mutation remain host-owned and ordered. No shared indicator cache or host compute pool
 is installed by the performance refactor.
+
+## Maintained strategies use the same portable contract
+
+The smoke-test catalogue is not a second execution model. A maintained strategy
+is a normal `Strategy` implementation; the host adds the account snapshot and
+keeps persistence and broker authority outside the class:
+
+```python
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
+
+
+class ToggleUnitStrategy(Strategy):
+    strategy_id = "toggle"
+
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        positions = context.account.positions if context.account else {}
+        orders = []
+        for symbol in context.symbols:
+            position = positions.get(symbol)
+            if position is None or position.qty <= 0:
+                orders.append({"symbol": symbol, "side": "buy", "qty": 1.0, "order_type": "market"})
+            else:
+                orders.append({"symbol": symbol, "side": "sell", "qty": position.qty, "order_type": "market"})
+        return StrategyOutput(orders=tuple(orders))
+```
+
+`evaluate` receives only the bounded `StrategyContext` for one decision. The
+`StrategyHost` validates the returned `StrategyOutput`, persists evidence, and
+then hands candidate orders to risk and the selected broker. The same instance
+can therefore be run by a backtest, paper, or live host without changing the
+strategy source.

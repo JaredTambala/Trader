@@ -35,6 +35,7 @@ from .short_financing import ShortFinancingReplay
 from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
 from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
 from ..strategies.base import RuntimeStrategy as Strategy
+from ..strategies import Strategy as PortableStrategy, StrategyHost as PortableStrategyHost
 from ..risk import RiskManager
 from ..control import ControlState
 from ..risk.history import HistoryLimits, RiskHistory
@@ -255,6 +256,13 @@ class BacktestRunner:
             raise ValueError("BacktestRunner requires an injected strategy instance.")
         if risk_manager is None:
             raise ValueError("BacktestRunner requires an injected risk manager instance.")
+        if isinstance(strategy, PortableStrategy):
+            strategy = PortableStrategyHost(
+                strategy,
+                symbols=self._symbols,
+                asset_class=self._asset_class,
+                timeframe=spec.timeframe,
+            )
         self._strategy = strategy
         self._risk_manager = risk_manager
         self._config = _build_backtest_runtime_config(
