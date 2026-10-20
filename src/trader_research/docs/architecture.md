@@ -397,10 +397,17 @@ remain distinct dimensions.
 
 ## Custom Python input and source boundary
 
-Core owns `DecisionContext`, `DecisionStrategy`, `DecisionResult`, `DecisionDiagnostic` and prediction `ObservationProvenance`. Research's `ResearchStrategyAdapter` owns invocation against one
+Core owns `DecisionContext`, `DecisionStrategy`, `DecisionResult`, `DecisionDiagnostic` and prediction `ObservationProvenance`. Research's `FunctionDecisionStrategy` owns the small authoring adapter that invokes a plain closed-input function against one
 run, materializes immutable account/history values and returns candidate intents to the ordinary core risk/execution
 path. Custom raw-store Strategy subclasses are rejected at admission. Exact maintained host adapters are a separate
 trusted implementation path. Features use the same closed context; core never imports research.
+
+The plain-function route is deliberately a staged boundary. A researcher can first test a pure function against an
+in-memory `DecisionContext`, then wrap that function with `decision_strategy_from_function` and pass the resulting
+strategy through the ordinary admitted backtest path. The adapter adds identity, scope and lookback declarations and
+rechecks the closed input/output types; it does not expose an event store, broker, mutable portfolio or persistence
+writer. This keeps the code expressing the hypothesis stable while the platform takes responsibility for causal data,
+risk, execution and retained evidence. See the [worked multi-asset example](tutorial.md#start-with-a-plain-idea-function).
 
 `implementations.PythonSourceBundle` extends canonical `runtime_requirements.python_bundle` with plain sibling Python
 modules, an explicit entry module, environment lock and named seeds. The ordinary source field must equal the entry

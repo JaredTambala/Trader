@@ -279,7 +279,7 @@ ordinary registration, validation and instantiation services. Bundle sources use
 `entry_module` selects the module containing the existing declared factory. Supply the bundle under
 `runtime_requirements.python_bundle`, not as an untracked workspace dependency. See the
 [tutorial](tutorial.md#author-a-custom-python-strategy) and [execution reference](experiments.md#reproducible-custom-python-modules).
-Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter.
+Custom strategies implement `trader.strategies.DecisionStrategy` and return `DecisionResult`; host storage and execution remain behind the adapter. For the lowest-friction authoring path, keep the idea as a plain function and wrap it with `decision_strategy_from_function` from `trader_research.experiments.implementations`. The [tutorial](tutorial.md#start-with-a-plain-idea-function) shows a multi-asset in-memory decision before it enters a backtest.
 
 Set `runtime_requirements.execution_profile` to `linux_bwrap` for isolated custom strategies/risk managers; the
 canonical default is `trusted_local`, which has ordinary process authority. Managed source cannot be loaded through the

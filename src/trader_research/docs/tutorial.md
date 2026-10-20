@@ -195,6 +195,70 @@ within the declared temporal partition. For E6/E8, pin the forecast sequence acr
 descriptive event responses without inventing forecast or trading claims. Scientific acceptance still needs the
 programme's nulls, dependence-aware uncertainty, full trial history and robustness reruns.
 
+## Start with a plain idea function
+
+Keep the research idea independent of Trader until it needs the execution boundary. A plain function can inspect the
+closed multi-asset context and return candidate orders without knowing about event stores, brokers, persistence or risk.
+The adapter adds only the stable identity and data declaration required by the host; it does not give the function any
+additional authority.
+
+This small in-memory example is deliberately a complete idea: it buys one unit in each symbol whose latest close is
+below the universe average. The same returned `DecisionStrategy` instance can be supplied to the normal resolved
+backtest composition after this local check.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timezone
+>>> from trader.portfolio import PortfolioState
+>>> from trader.signals import Bar
+>>> from trader.strategies import DecisionContext, DecisionResult
+>>> from trader_research.experiments.implementations import decision_strategy_from_function
+>>> now = datetime(2026, 1, 2, tzinfo=timezone.utc)
+>>> context = DecisionContext(
+...     now, ("AAA", "BBB"), "stocks", "1d", PortfolioState({}, 1_000.0),
+...     {"AAA": (Bar(now, 10, 10, 10, 90, 1, None, None),),
+...      "BBB": (Bar(now, 10, 10, 10, 110, 1, None, None),)}, 1,
+... )
+>>> def mean_reversion_idea(value):
+...     closes = {symbol: value.windows[symbol][0].close for symbol in value.symbols}
+...     mean_close = sum(closes.values()) / len(closes)
+...     return DecisionResult(orders=tuple(
+...         {"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"}
+...         for symbol, close in closes.items() if close < mean_close
+...     ))
+>>> strategy = decision_strategy_from_function(
+...     mean_reversion_idea, strategy_id="mean-reversion-v1",
+...     decision_scope="universe_snapshot", required_lookback=1,
+... )
+>>> strategy.decide(context).orders
+({'symbol': 'AAA', 'side': 'buy', 'qty': 1, 'order_type': 'market'},)
+>>> strategy.strategy_id
+'mean-reversion-v1'
+```
+
+The function remains close to the hypothesis: it calculates a cross-sectional score and emits an intent. The host still
+owns admission, risk, fills, account state and evidence. The adapter rejects a non-`DecisionContext` input or a result
+that is not a `DecisionResult`, so a typo cannot silently bypass the existing decision contract.
+
+The adapter's implementation is intentionally small and inspectable:
+
+<!-- verified: source-excerpt ../experiments/implementations/function_adapter.py -->
+```python
+    def decide(self, context: DecisionContext) -> DecisionResult:
+        """Invoke the idea with the closed context and require its value result."""
+        if not isinstance(context, DecisionContext):
+            raise TypeError("decision function requires DecisionContext")
+        result = self._decision(context)
+        if not isinstance(result, DecisionResult):
+            raise TypeError("decision function must return DecisionResult")
+        return result
+```
+
+This is the recommended first step for a new idea. Once the in-memory behavior is understood, pass the returned
+strategy into a resolved backtest with an admitted data snapshot, risk policy and execution policy. Later, extract a
+reusable `Signal` or feature only when its calculation needs independent provenance or reuse; a universe-level idea is
+not forced into one scalar signal per symbol.
+
 ## Author a custom Python strategy
 
 Write a `DecisionStrategy` in your editor. Its `decide` method receives closed inputs; the host retains storage, risk
