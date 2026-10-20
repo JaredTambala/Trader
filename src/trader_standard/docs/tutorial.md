@@ -117,7 +117,7 @@ summary metrics from the same run evidence.
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
 `RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
 adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
 to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
@@ -202,4 +202,4 @@ Pass the signal to a maintained strategy as before. The helper evaluates it once
 enabled. Implement `evaluate`; the previous scalar `compute` and separate `indicator_values` methods are removed.
 `Indicator.compute` remains available for independently evaluating an indicator. Optional evidence failures are
 logged without removing a valid scalar, while an exception from `evaluate` means that signal is unavailable.
-Full custom universe strategies can use `DecisionStrategy` directly and need not compose scalar signals.
+Full custom universe strategies can use `Strategy` directly and need not compose scalar signals.

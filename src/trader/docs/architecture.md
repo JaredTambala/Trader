@@ -408,7 +408,7 @@ Core market data owns immutable equity capture validation and its PostgreSQL ada
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
 `RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
 adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
 to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
@@ -520,9 +520,9 @@ This closes a custom-provider look-ahead route for E1, but does not establish co
 Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.
 
 Core prediction values own observation meaning and `ObservationProvenance`; core strategy values own the bounded
-`DecisionResult` return contract. The research host adapter materializes inputs and persists producer evidence, while
+`StrategyOutput` return contract. The research host adapter materializes inputs and persists producer evidence, while
 maintained mappers validate consumer meaning and carry raw lineage forward. No research import enters core, and custom
-callbacks never receive an event writer. See [strategy and risk](strategy_and_risk.md#closed-custom-research-decisions).
+callbacks never receive an event writer. See [strategy and risk](strategy_and_risk.md#closed-custom-strategy-evaluations).
 
 ## Replay diagnostic ownership
 
@@ -560,7 +560,7 @@ are unchanged; see [operations](operations.md#operational-services-storage-and-o
 
 Core's scalar signal port is `Signal.evaluate(bars) -> SignalEvaluation`: one value plus typed observations from
 the same finite window. Maintained implementations and their persistence orchestration belong to `trader_standard`;
-core has no dependency on them. Full `DecisionStrategy` universe decisions remain a separate research interface.
+core has no dependency on them. Full `Strategy` universe decisions remain a separate research interface.
 The runner measures elapsed time with a monotonic stopwatch independently of its reproducible historical run identity.
 
 

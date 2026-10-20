@@ -1,9 +1,18 @@
-"""Core strategy contracts."""
+"""Portable strategy contract and bounded execution inputs."""
 
-from .base import Strategy
-from .decision import DecisionContext, DecisionStrategy, TrainingLabel, materialize_decision_context
-from .inputs import DecisionInput, DecisionInputProvider, DecisionInputs
+from .decision import Strategy, StrategyContext, TrainingLabel, materialize_strategy_context
+from .inputs import StrategyInput, StrategyInputProvider, StrategyInputs
+from .result import SignalObservation, StrategyDiagnostic, StrategyOutput
 
-__all__ = ["DecisionDiagnostic", "DecisionResult", "Strategy", "DecisionContext", "DecisionStrategy", "TrainingLabel", "materialize_decision_context", "DecisionInput", "DecisionInputProvider", "DecisionInputs"]
-
-from .result import DecisionDiagnostic, DecisionResult
+__all__ = [
+    "Strategy",
+    "StrategyContext",
+    "StrategyDiagnostic",
+    "StrategyInput",
+    "StrategyInputProvider",
+    "StrategyInputs",
+    "StrategyOutput",
+    "SignalObservation",
+    "TrainingLabel",
+    "materialize_strategy_context",
+]

@@ -57,7 +57,7 @@ then creates the human question/candidate/proposal/approval through the UI befor
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` receives a closed `DecisionContext`. The host binding materializes the declared
+`FeatureProvider.build(context=...)` receives a closed `StrategyContext`. The host binding materializes the declared
 lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
 or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
 The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains

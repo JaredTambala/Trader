@@ -12,7 +12,7 @@ from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
 from trader.portfolio.targets import TargetContribution, net_rebalance_targets, pending_account_symbols, persist_rebalance_plan
 from trader.portfolio.targets import ExposureInputs, PortfolioMandate, assess_rebalance_mandate
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy as Strategy
 from trader.strategy_metadata import StrategyInfo
 
 

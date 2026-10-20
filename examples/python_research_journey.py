@@ -29,7 +29,7 @@ from trader.market_data.queries.domain import BarRecord
 from trader.portfolio import PortfolioState
 from trader.risk import RiskContext
 from trader.signals import Bar
-from trader.strategies import materialize_decision_context
+from trader.strategies import materialize_strategy_context
 from trader_research.data import bind_retained_equity_snapshot, build_replay_data_identity
 from trader_research.experiments import (
     create_strategy_specification, validate_strategy_specification,
@@ -64,7 +64,7 @@ def submit_revision(store, kind, value, expected, previous=None):
     reader = InMemoryRecentBarReader(bars_by_symbol={"DEMO": [
         Bar(START-timedelta(minutes=1), 100, 100, 100, 100, 100, None, None)
     ]}, asset_class="stocks", timeframe="1Min")
-    context = materialize_decision_context(decision_ts=START, symbols=["DEMO"],
+    context = materialize_strategy_context(decision_ts=START, symbols=["DEMO"],
         asset_class="stocks", timeframe="1Min", lookback=1, reader=reader,
         account=PortfolioState({}, 1000)) if strategy else RiskContext({}, (), {"DEMO": 100}, "admission", "case", START)
     return submit_python_revision(name="Tutorial entry" if strategy else "Tutorial cap",

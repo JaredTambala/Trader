@@ -15,7 +15,7 @@ from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio, Position
 from trader.signals import Signal
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy as Strategy
 from trader.strategy_metadata import StrategyInfo
 
 from trader_standard.bar_signals import (

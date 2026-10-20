@@ -53,7 +53,7 @@ under `tests/trader/` even when a standard implementation is a convenient collab
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` receives a closed `DecisionContext`. The host binding materializes the declared
+`FeatureProvider.build(context=...)` receives a closed `StrategyContext`. The host binding materializes the declared
 lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
 or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
 The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
@@ -103,4 +103,4 @@ evaluation is logged and skipped; failed optional evidence logs a warning while 
 There is no old `Signal.compute`/`indicator_values` path, compatibility alias, cross-cycle cache or implicit shared
 indicator deduplication. Reusing one indicator in two distinct signals still means two evaluations. EMA seeding,
 warmup errors, thresholds, NaNs and metadata retain their finite-window behaviour. Full universe research remains
-available through `DecisionStrategy`; this scalar helper contract does not constrain custom strategy algorithms.
+available through `Strategy`; this scalar helper contract does not constrain custom strategy algorithms.

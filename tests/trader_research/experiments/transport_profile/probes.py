@@ -15,14 +15,14 @@ from tests.trader_research.experiments.transport_profile.instrumentation import 
 from tests.trader_research.experiments.transport_profile.protocol import WindowEncoder
 
 
-SOURCE = '''from trader.strategies import DecisionStrategy, DecisionResult, DecisionDiagnostic
-class Probe(DecisionStrategy):
+SOURCE = '''from trader.strategies import Strategy, StrategyOutput, StrategyDiagnostic
+class Probe(Strategy):
     strategy_id = "causal-transport-probe"
     required_lookback = 4
-    def decide(self, context):
+    def evaluate(self, context):
         assert not hasattr(context, "reader") and not hasattr(context, "event_store")
-        assert all(bar.ts <= context.decision_ts for rows in context.windows.values() for bar in rows)
-        return DecisionResult(diagnostics=(DecisionDiagnostic("sum", sum(bar.close for rows in context.windows.values() for bar in rows), "price_sum"),))
+        assert all(bar.ts <= context.as_of_ts for rows in context.windows.values() for bar in rows)
+        return StrategyOutput(diagnostics=(StrategyDiagnostic("sum", sum(bar.close for rows in context.windows.values() for bar in rows), "price_sum"),))
 def build_strategy():
     return Probe()
 '''
@@ -48,14 +48,14 @@ def run_probes():
         strategy = fresh()
         try:
             for selected in (context(), context(1), replace(context(1), windows={"A": tuple(replace(bar, close=87) for bar in context(1).windows["A"])})):
-                returned = strategy._strategy.decide(selected)
+                returned = strategy._strategy.evaluate(selected)
                 assert returned.diagnostics[0].value == sum(bar.close for bars in selected.windows.values() for bar in bars)
             outcomes.append("actual_worker_revision_and_eviction_exact")
         finally:
             close_runtime_instance(strategy)
         strategy = fresh()
         try:
-            assert strategy._strategy.decide(context()).diagnostics[0].value == 394
+            assert strategy._strategy.evaluate(context()).diagnostics[0].value == 394
             outcomes.append("fresh_worker_full_reset_exact")
         finally:
             close_runtime_instance(strategy)
@@ -67,7 +67,7 @@ def run_probes():
             try:
                 reset = wire(encoder.encode(context()))
                 if case != "restart_without_reset":
-                    worker.request({"operation": "decide", "context": reset})
+                    worker.request({"operation": "evaluate", "context": reset})
                 payload = wire(encoder.encode(context(1)))
                 if case == "missing":
                     payload["windows"]["A"]["changed"] = []
@@ -76,9 +76,9 @@ def run_probes():
                 elif case == "future":
                     payload = deepcopy(reset)
                     payload["window_delta"]["sequence"] = 2
-                    payload["decision_ts"] = (context().decision_ts - timedelta(days=1)).isoformat()
+                    payload["as_of_ts"] = (context().as_of_ts - timedelta(days=1)).isoformat()
                 try:
-                    worker.request({"operation": "decide", "context": payload})
+                    worker.request({"operation": "evaluate", "context": payload})
                 except RuntimeError:
                     assert worker.failure is not None and worker._process.poll() is not None
                 else:

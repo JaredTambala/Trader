@@ -6,7 +6,7 @@ import math
 from typing import Any, Mapping, Sequence
 
 from trader.market_data import RecentBarRequest
-from trader.strategies.decision import DecisionContext
+from trader.strategies.decision import StrategyContext
 from trader.predictions import FeatureBatch, FeatureColumn, FeatureRow
 from trader.signals import Bar
 
@@ -32,9 +32,9 @@ class BarFeatureProvider:
         self._schema = tuple(_normalize_feature(item) for item in raw_schema)
         self.required_lookback = max(_feature_lookback(item) for item in self._schema)
 
-    def build(self, *, context: DecisionContext) -> FeatureBatch:
+    def build(self, *, context: StrategyContext) -> FeatureBatch:
         """Build rows from the host-materialized completed-information windows."""
-        decision_ts = context.decision_ts
+        decision_ts = context.as_of_ts
         symbols = context.symbols
         rows: list[FeatureRow] = []
         missing: list[str] = []

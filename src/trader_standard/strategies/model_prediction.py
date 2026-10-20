@@ -17,7 +17,7 @@ from trader.predictions import (
     StrategyPrediction,
     canonical_json_hash,
 )
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy as Strategy
 from trader_standard.bar_signals import fetch_recent_bars
 
 

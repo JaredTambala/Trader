@@ -39,7 +39,7 @@ the cost of real bounded risk facts rather than a permanently empty context.
 
 Managed workers now receive bounded causal bar deltas after a full first window. This is internal to the admitted
 worker and does not change public authoring, grant additional filesystem/network authority, or permit strategy code
-to preload future bars. Researchers continue to implement `DecisionStrategy.decide(DecisionContext)` and use normal
+to preload future bars. Researchers implement `Strategy.evaluate(StrategyContext)` and use normal
 immutable revisions, representative admission and canonical backtests. Existing source/environment pins require
 readmission after this runtime change. The preceding profile's go/no-go result qualified the implementation scope;
 it was not a production speed claim. The

@@ -34,7 +34,7 @@ from .cash_financing import CashFinancingReplay
 from .short_financing import ShortFinancingReplay
 from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
 from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
-from ..strategies import Strategy
+from ..strategies.base import RuntimeStrategy as Strategy
 from ..risk import RiskManager
 from ..control import ControlState
 from ..risk.history import HistoryLimits, RiskHistory

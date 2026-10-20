@@ -30,14 +30,14 @@ from trader_research.experiments.implementations import (
 from trader_research.foundation import InMemoryResearchArtifactStore
 from tests.trader_research.experiments.test_decision_context import NOW
 
-SOURCE = """from trader.strategies import DecisionResult, DecisionStrategy
+SOURCE = """from trader.strategies import StrategyOutput, Strategy
 from helper import quantity
-class Idea(DecisionStrategy):
+class Idea(Strategy):
     strategy_id = "bundle-idea"
     def __init__(self, seed):
         self.seed = seed
-    def decide(self, context):
-        return DecisionResult(orders=[{"symbol": context.symbols[0], "side": "buy", "qty": quantity(self.seed), "order_type": "market"}])
+    def evaluate(self, context):
+        return StrategyOutput(orders=[{"symbol": context.symbols[0], "side": "buy", "qty": quantity(self.seed), "order_type": "market"}])
 def build_strategy(seeds):
     return Idea(seeds["fit"])
 """

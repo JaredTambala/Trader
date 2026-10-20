@@ -181,7 +181,7 @@ reusable (e.g., SMA, RSI, ML model score).
 ## Implemented strategy and signal interfaces
 
 The core [`Strategy`](../strategies) interface supports injected trusted strategies and async order generation.
-`DecisionStrategy` instead consumes a closed `DecisionContext` and returns a `DecisionResult`; maintained adapters
+`Strategy` instead consumes a closed `StrategyContext` and returns a `StrategyOutput`; maintained adapters
 carry it through the same host admission boundary. A universe decision can combine signals across assets and emit
 multiple orders. It is not one decision per order or one independent account per symbol.
 

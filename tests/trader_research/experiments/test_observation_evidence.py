@@ -1,6 +1,6 @@
 """Custom producer evidence through the actual host strategy boundary.
 
-Subject: DecisionResult and observation semantics/provenance.
+Subject: StrategyOutput and observation semantics/provenance.
 Level: Domain and component integration.
 Collaborators: Real adapter and admitted source; recording event store only.
 Guarantees: No-trade observations survive, incompatible clocks/semantics fail,
@@ -16,8 +16,8 @@ import pytest
 
 from trader.portfolio import Portfolio
 from trader.predictions import ObservationProvenance, PredictionObservation
-from trader.strategies import DecisionDiagnostic, DecisionResult, DecisionStrategy
-from trader_research.experiments.implementations.strategy_adapter import ResearchStrategyAdapter
+from trader.strategies import StrategyDiagnostic, StrategyOutput, Strategy
+from trader_research.experiments.implementations.strategy_adapter import StrategyHost
 from tests.trader.predictions.test_predictions import NOW, RecordingStore
 
 
@@ -33,14 +33,14 @@ def observation(**changes):
 
 def run_result(result, store=None):
     """Invoke the same host boundary used by admitted custom strategies."""
-    class Idea(DecisionStrategy):
+    class Idea(Strategy):
         strategy_id = "evidence-fixture"
 
-        def decide(self, context):
+        def evaluate(self, context):
             return result
 
     store = store or RecordingStore()
-    strategy = ResearchStrategyAdapter(Idea(), symbols=["SPY"], asset_class="stocks", timeframe="1Min",
+    strategy = StrategyHost(Idea(), symbols=["SPY"], asset_class="stocks", timeframe="1Min",
                                        implementation_ref="implementation-fixture-v1")
     orders = strategy.generate_orders(run_id="run", cycle_id="cycle", decision_ts=NOW,
                                       event_store=store, portfolio=Portfolio.empty())
@@ -49,9 +49,9 @@ def run_result(result, store=None):
 
 def test_no_trade_decision_retains_reopenable_forecast_and_diagnostics():
     """A no-trade result retains the complete forecast, fit, uncertainty and input clocks."""
-    result = DecisionResult(observations=(observation(),),
-                            diagnostics=(DecisionDiagnostic("training_rows", 60, "count", "alpha"),))
-    assert DecisionResult.from_dict(json.loads(json.dumps(result.to_dict()))) == result
+    result = StrategyOutput(observations=(observation(),),
+                            diagnostics=(StrategyDiagnostic("training_rows", 60, "count", "alpha"),))
+    assert StrategyOutput.from_dict(json.loads(json.dumps(result.to_dict()))) == result
     orders, store = run_result(result)
     assert orders == ()
     kind, row = store.events[0]
@@ -68,7 +68,7 @@ def test_no_trade_decision_retains_reopenable_forecast_and_diagnostics():
 
 def test_diagnostics_without_predictions_or_orders_are_retained():
     """Insufficient-history diagnostics remain inspectable even before a model is fitted."""
-    _, store = run_result(DecisionResult(diagnostics=(DecisionDiagnostic("training_rows", 0, "count"),)))
+    _, store = run_result(StrategyOutput(diagnostics=(StrategyDiagnostic("training_rows", 0, "count"),)))
     assert len(store.events) == 1
     assert store.events[0][1]["value_payload"] is None
     assert json.loads(store.events[0][1]["payload"])["diagnostics"][0]["value"] == 0
@@ -78,7 +78,7 @@ def test_descriptive_universe_observation_does_not_imply_tradable_symbol():
     """A named universe statistic can be retained independently of instrument orders."""
     value = observation(semantics="event_response", symbol=None,
                         provenance=ObservationProvenance(("universe:fixture",), NOW, NOW, ("events-v1",)))
-    orders, store = run_result(DecisionResult(observations=(value,)))
+    orders, store = run_result(StrategyOutput(observations=(value,)))
     assert orders == () and store.events[0][1]["symbol"] is None
 
 
@@ -106,7 +106,7 @@ def test_incomplete_or_shifted_producer_evidence_fails_before_any_write(change):
         else:
             value = replace(value, **{"units": None} if change == "units" else
                             {"value": None} if change == "null" else {"provenance": None})
-        run_result(DecisionResult(observations=(value,)), store)
+        run_result(StrategyOutput(observations=(value,)), store)
     assert store.events == []
 
 
@@ -123,11 +123,11 @@ def test_future_availability_and_invalid_evidence_identity_are_rejected():
 def test_output_limits_and_mutated_nested_values_are_rechecked():
     """Invalid producer state cannot bypass host validation through nested mutable payloads."""
     with pytest.raises(ValueError, match="collection limits"):
-        DecisionResult(diagnostics=tuple(DecisionDiagnostic(str(i), i, "count") for i in range(129)))
+        StrategyOutput(diagnostics=tuple(StrategyDiagnostic(str(i), i, "count") for i in range(129)))
     with pytest.raises(ValueError, match="100000-byte"):
-        DecisionResult(observations=(observation(metadata={"oversized": "x" * 100_000}),))
+        StrategyOutput(observations=(observation(metadata={"oversized": "x" * 100_000}),))
     value = observation(metadata={"fit": "ok"})
-    result = DecisionResult(observations=(value,))
+    result = StrategyOutput(observations=(value,))
     value.metadata["fit"] = float("nan")
     store = RecordingStore()
     with pytest.raises(ValueError):
@@ -137,21 +137,21 @@ def test_output_limits_and_mutated_nested_values_are_rechecked():
 
 def test_obsolete_order_only_callback_is_rejected():
     """The custom callback cutover has one explicit result contract, without a fallback reader."""
-    with pytest.raises(ValueError, match="DecisionResult"):
+    with pytest.raises(ValueError, match="StrategyOutput"):
         run_result([])
 
 
-SOURCE = '''from trader.strategies import DecisionStrategy, DecisionResult, DecisionDiagnostic
+SOURCE = '''from trader.strategies import Strategy, StrategyOutput, StrategyDiagnostic
 from trader.predictions import PredictionObservation, ObservationProvenance
-class Idea(DecisionStrategy):
+class Idea(Strategy):
     strategy_id = "evidence-fixture"
-    def decide(self, context):
-        return DecisionResult(observations=(PredictionObservation(
+    def evaluate(self, context):
+        return StrategyOutput(observations=(PredictionObservation(
             output_name="alpha", semantics="expected_return", value=0.002, horizon="28min",
             symbol=context.symbols[0], units="simple_return", uncertainty={"standard_error": 0.001},
-            provenance=ObservationProvenance(context.symbols, context.decision_ts, context.decision_ts,
+            provenance=ObservationProvenance(context.symbols, context.as_of_ts, context.as_of_ts,
                 ("fixture-input-v1",), "fixture-fit-v1")),),
-            diagnostics=(DecisionDiagnostic("training_rows", 60, "count", "alpha"),))
+            diagnostics=(StrategyDiagnostic("training_rows", 60, "count", "alpha"),))
 def build_strategy():
     return Idea()
 '''
@@ -189,7 +189,7 @@ def test_no_trade_numeric_diagnostics_are_visible_in_scoped_replay():
     output = io.StringIO()
     sink = RuntimeLogger("test", LogConfig("DEBUG", "json"), output)
     with replay_diagnostics(sink, details=True, run_id="run"):
-        orders, _ = run_result(DecisionResult(diagnostics=(DecisionDiagnostic("training_rows", 0, "count"),)))
+        orders, _ = run_result(StrategyOutput(diagnostics=(StrategyDiagnostic("training_rows", 0, "count"),)))
     logs = [json.loads(line) for line in output.getvalue().splitlines()]
     diagnostic = next(row for row in logs if row["event"] == "strategy.diagnostic")
     assert orders == () and diagnostic["fields"]["diagnostic_value"] == 0

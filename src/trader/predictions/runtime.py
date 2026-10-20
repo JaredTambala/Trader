@@ -9,7 +9,7 @@ from typing import Mapping, Protocol, Sequence
 
 from trader.event_store import EventStore
 from trader.market_data.recent_bars import RecentBarReader, StoredRecentBarReader
-from trader.strategies.decision import materialize_decision_context
+from trader.strategies.decision import materialize_strategy_context
 
 from .domain import (
     DECISION_SCOPES,
@@ -107,7 +107,7 @@ class RuntimePredictionBinding:
         requested_symbols = tuple(str(item).strip().upper() for item in (symbols or self.symbols) if str(item).strip())
         if self.decision_scope == "universe_snapshot" and requested_symbols != self.symbols:
             raise PredictionRuntimeError("universe_snapshot inference requires the complete ordered symbol universe")
-        context = materialize_decision_context(
+        context = materialize_strategy_context(
             decision_ts=decision_ts,
             symbols=requested_symbols,
             asset_class=self.asset_class,

@@ -20,7 +20,7 @@ from trader.market_data import RecentBarRequest
 from trader.market_data.availability import completed_bar
 from trader.portfolio import Position
 from trader.signals import Bar, BarTiming
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.market_data.test_snapshots import capture
@@ -30,7 +30,7 @@ MINUTE = timedelta(minutes=1)
 BOUNDARY = datetime(2026, 1, 2, 15, 0, tzinfo=timezone.utc)  # 10:00 New York
 
 
-class ObservingStrategy(Strategy):
+class ObservingRuntimeStrategy(RuntimeStrategy):
     """Record actual inputs and emit orders through the public reader extension."""
 
     def __init__(self):
@@ -70,7 +70,7 @@ def _snapshot(future_close, convention):
 
 
 def _run(store, snapshot, *, initial_positions=()):
-    strategy = ObservingStrategy()
+    strategy = ObservingRuntimeStrategy()
     config = build_config({"runtime": {"mode": "backtest"},
                            "market_data": {"asset_class": "stocks", "symbols": ["SPY"]}})
     result = BacktestRunner(config, BacktestSpec(BOUNDARY, BOUNDARY + MINUTE, "1Min"),
@@ -146,7 +146,7 @@ def test_missing_opening_cost_basis_cannot_borrow_future_close(tmp_path):
 
 def test_feature_rows_report_completion_and_publication_clocks():
     """Feature provenance uses the completed interval and actual availability, not its label."""
-    from trader.strategies import materialize_decision_context
+    from trader.strategies import materialize_strategy_context
     from trader_standard.predictions.features import BarFeatureProvider
 
     timing = BarTiming(BOUNDARY - MINUTE, BOUNDARY, BOUNDARY + MINUTE)
@@ -156,7 +156,7 @@ def test_feature_rows_report_completion_and_publication_clocks():
         "feature_set_id": "clock-oracle", "feature_set_digest": "clock-oracle-v1",
         "schema": [{"name": "close", "transform": {"kind": "bar_field", "field": "close"}}],
     }, decision_scope="per_symbol")
-    batch = provider.build(context=materialize_decision_context(
+    batch = provider.build(context=materialize_strategy_context(
         decision_ts=BOUNDARY + MINUTE, symbols=["SPY"], asset_class="stocks", timeframe="1Min",
         lookback=provider.required_lookback, reader=reader.at_cutoff(BOUNDARY + MINUTE)))
     assert batch.rows[0].as_of_ts == BOUNDARY

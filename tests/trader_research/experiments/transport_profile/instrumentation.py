@@ -6,9 +6,9 @@ import json
 from time import perf_counter
 from unittest.mock import patch
 
-from trader.strategies import DecisionResult
+from trader.strategies import StrategyOutput
 from trader_research.experiments.implementations.isolation import adapters, process
-from trader_research.experiments.implementations.isolation.codec import decision_payload, json_default
+from trader_research.experiments.implementations.isolation.codec import strategy_payload, json_default
 from trader_research.experiments.implementations import strategy_adapter
 from tests.trader_research.experiments.transport_profile.protocol import WindowEncoder
 
@@ -35,7 +35,7 @@ class Meter:
         original_close = process.ManagedProcess.close
         original_risk = adapters.risk_payload
         original_popen = process.subprocess.Popen
-        original_context = strategy_adapter.materialize_decision_context
+        original_context = strategy_adapter.materialize_strategy_context
         meter = self
 
         class JsonMeter:
@@ -115,16 +115,16 @@ class Meter:
                     worker.request({"operation": "profile"})
             return original_close(worker)
 
-        def decide(strategy, context):
-            bucket = meter.bucket("decide")
+        def evaluate(strategy, context):
+            bucket = meter.bucket("evaluate")
             before = perf_counter()
             if meter.mode == "delta":
                 payload = strategy._worker._qualification_encoder.encode(context)
             else:
-                payload = decision_payload(context)
+                payload = strategy_payload(context)
             bucket["payload_copy_seconds"] += perf_counter() - before
             bucket["bars_selected"] += sum(len(bars) for bars in context.windows.values())
-            return DecisionResult.from_dict(strategy._worker.request({"operation": "decide", "context": payload}))
+            return StrategyOutput.from_dict(strategy._worker.request({"operation": "evaluate", "context": payload}))
 
         def risk(context):
             before = perf_counter()
@@ -144,7 +144,7 @@ class Meter:
             try:
                 return original_context(**kwargs)
             finally:
-                meter.bucket("decide")["host_materialization_seconds"] += perf_counter() - before
+                meter.bucket("evaluate")["host_materialization_seconds"] += perf_counter() - before
 
         original_os = process.os
         with patch.object(process, "os", OsMeter()), patch.object(process, "json", JsonMeter()), \
@@ -152,14 +152,14 @@ class Meter:
              patch.object(process.ManagedProcess, "__init__", start), \
              patch.object(process.ManagedProcess, "request", request), \
              patch.object(process.ManagedProcess, "close", close), \
-             patch.object(adapters.ManagedDecisionStrategy, "decide", decide), \
-             patch.object(strategy_adapter, "materialize_decision_context", materialize), \
+             patch.object(adapters.ManagedStrategyWorker, "evaluate", evaluate), \
+             patch.object(strategy_adapter, "materialize_strategy_context", materialize), \
              patch.object(adapters, "risk_payload", risk):
             yield self
 
     def report(self):
         """Return disjoint transport estimate plus clearly labelled inclusive detail."""
-        steady = [self.samples.get("replay:" + operation, Counter()) for operation in ("decide", "risk")]
+        steady = [self.samples.get("replay:" + operation, Counter()) for operation in ("evaluate", "risk")]
         for row in self.samples.values():
             row["pipe_wait_scheduling_supervision_residual_seconds"] = max(0, row["request_seconds"]
                 - row["host_encode_seconds"] - row["host_decode_seconds"] - row["worker_wall_seconds"]

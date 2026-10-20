@@ -18,9 +18,9 @@ from trader.event_store import NoOpEventStore
 from trader.market_data import RecentBarRequest
 from trader.portfolio import Portfolio, PortfolioState, Position
 from trader.signals import Bar
-from trader.strategies import DecisionResult, DecisionStrategy, materialize_decision_context
+from trader.strategies import StrategyOutput, Strategy, materialize_strategy_context
 from trader_research.experiments.implementations.strategy_adapter import (
-    ResearchStrategyAdapter,
+    StrategyHost,
 )
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -37,7 +37,7 @@ def _reader():
 
 
 def _context():
-    return materialize_decision_context(
+    return materialize_strategy_context(
         decision_ts=NOW,
         symbols=["SPY"],
         asset_class="stocks",
@@ -74,7 +74,7 @@ def test_context_rejects_scope_clock_and_window_expansion(symbol, cutoff, limit)
         _context().read(RecentBarRequest(symbol, "stocks", "1Min", cutoff, limit))
 
 
-class StatefulIdea(DecisionStrategy):
+class StatefulIdea(Strategy):
     """Generate increasing quantities to expose accidental instance reuse."""
 
     strategy_id = "custom-stateful"
@@ -83,10 +83,10 @@ class StatefulIdea(DecisionStrategy):
     def __init__(self):
         self.calls = 0
 
-    def decide(self, context):
+    def evaluate(self, context):
         self.calls += 1
         assert context.account.cash_balance == 100
-        return DecisionResult(orders=[
+        return StrategyOutput(orders=[
             {
                 "symbol": context.symbols[0],
                 "side": "buy",
@@ -100,7 +100,7 @@ def test_fresh_strategy_instances_isolate_trials_and_reuse_is_rejected():
     """Within-run state is deliberate; another run must construct and replay afresh."""
 
     def adapter():
-        return ResearchStrategyAdapter(
+        return StrategyHost(
             StatefulIdea(), symbols=["SPY"], asset_class="stocks", timeframe="1Min"
         )
 
@@ -129,7 +129,7 @@ def test_host_rejects_unmatured_training_labels_before_callback():
     for offset in (-1, 0, 1):
 
         def build():
-            return materialize_decision_context(
+            return materialize_strategy_context(
                 decision_ts=NOW,
                 symbols=["SPY"],
                 asset_class="stocks",
@@ -151,14 +151,14 @@ def test_host_rejects_unmatured_training_labels_before_callback():
 def test_single_symbol_scope_is_applied_before_custom_decision():
     """A per-symbol call cannot observe or generate decisions for unrelated symbols."""
 
-    class ScopeIdea(DecisionStrategy):
+    class ScopeIdea(Strategy):
         strategy_id = "scope"
 
-        def decide(self, context):
+        def evaluate(self, context):
             assert context.symbols == ("SPY",)
-            return DecisionResult()
+            return StrategyOutput()
 
-    strategy = ResearchStrategyAdapter(
+    strategy = StrategyHost(
         ScopeIdea(), symbols=["SPY", "QQQ"], asset_class="stocks", timeframe="1Min"
     )
     assert (
@@ -183,8 +183,8 @@ def test_faulty_host_reader_cannot_publish_future_bars():
                 RecentBarRequest("SPY", "stocks", "1Min", NOW + timedelta(days=1), 1)
             )
 
-    with pytest.raises(ValueError, match="outside the bounded decision"):
-        materialize_decision_context(
+    with pytest.raises(ValueError, match="outside the bounded strategy"):
+        materialize_strategy_context(
             decision_ts=NOW,
             symbols=["SPY"],
             asset_class="stocks",
@@ -198,8 +198,8 @@ def test_admission_rejects_custom_raw_store_strategy_contract():
     """Custom authors cannot regain a raw EventStore by selecting the host interface."""
     from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
     from trader_research.foundation import InMemoryResearchArtifactStore
-    source = '''from trader.strategies import Strategy
-class RawStrategy(Strategy):
+    source = '''from trader.strategies.base import RuntimeStrategy
+class RawStrategy(RuntimeStrategy):
     strategy_id = "raw"
     def generate_orders(self, **kwargs):
         return ()
@@ -212,4 +212,4 @@ def build_strategy():
     report = validate_strategy_implementation(
         implementation_version_id=registered.data['implementation_version']['implementation_version_id'], artifact_store=store)
     assert not report.ok
-    assert 'raw Strategy callbacks are host-only' in report.errors[0]['message']
+    assert 'raw runtime strategies are host-only' in report.errors[0]['message']

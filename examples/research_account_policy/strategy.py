@@ -1,9 +1,9 @@
 """A controlled capacity experiment: two simultaneous buys, once per fresh trial."""
 
-from trader.strategies import DecisionResult, DecisionStrategy
+from trader.strategies import Strategy, StrategyOutput
 
 
-class CompetingBuys(DecisionStrategy):
+class CompetingBuys(Strategy):
     """Preserve decision state within a run while making the initial competition explicit."""
 
     def __init__(self):
@@ -14,13 +14,13 @@ class CompetingBuys(DecisionStrategy):
         """Identify this controlled strategy in retained run evidence."""
         return "competing-buys"
 
-    def decide(self, context):
+    def evaluate(self, context):
         """Propose both competing buys on the first decision, then retain state."""
         if self.proposed:
-            return DecisionResult()
+            return StrategyOutput()
         self.proposed = True
         order = {"symbol": "DEMO", "side": "buy", "qty": 1, "order_type": "market"}
-        return DecisionResult(orders=(order, dict(order)))
+        return StrategyOutput(orders=(order, dict(order)))
 
 
 def build_strategy():

@@ -10,18 +10,18 @@ from trader.portfolio import PortfolioState
 from trader.risk import RiskContext
 from trader.risk.history import HistoryRequirement, RiskHistoryView
 from trader.signals import Bar
-from trader.strategies import DecisionContext
+from trader.strategies import StrategyContext
 from trader_research.data import bind_retained_equity_snapshot, build_replay_data_identity
 from trader_research.experiments.implementations import BehaviorCase, PythonSourceBundle, capture_python_environment, submit_python_revision
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 
 
-STRATEGY = '''from trader.strategies import DecisionStrategy, DecisionResult
-class MeanReversion(DecisionStrategy):
+STRATEGY = '''from trader.strategies import Strategy, StrategyOutput
+class MeanReversion(Strategy):
     strategy_id = "transport-mean-reversion"
-    decision_scope = "universe_snapshot"
+    evaluation_scope = "universe_snapshot"
     required_lookback = LOOKBACK
-    def decide(self, context):
+    def evaluate(self, context):
         orders = []
         for symbol in context.symbols:
             bars = context.windows[symbol]
@@ -34,7 +34,7 @@ class MeanReversion(DecisionStrategy):
                 orders.append({"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"})
             elif bars[0].close > mean + .3 and qty > 0:
                 orders.append({"symbol": symbol, "side": "sell", "qty": qty, "order_type": "market"})
-        return DecisionResult(orders=orders)
+        return StrategyOutput(orders=orders)
 def build_strategy():
     return MeanReversion()
 '''
@@ -47,7 +47,7 @@ class QuantityCap(RiskManager):
     def validate(self, orders, context):
         assert context.history is not None
         assert len(context.history.terminal) <= 64
-        assert all(row.occurred_at <= context.decision_ts for row in context.history.terminal)
+        assert all(row.occurred_at <= context.as_of_ts for row in context.history.terminal)
         return [dict(order, qty=min(order["qty"], 2)) for order in orders]
 def build_risk():
     return QuantityCap()
@@ -60,7 +60,7 @@ def run_trial(events, dsn, data, lookback, meter):
     start = data.start + timedelta(minutes=257)
     bars = tuple(Bar(start - timedelta(minutes=i + 1), 100, 102, 98, 98 if i == 0 else 100, 100, None, None)
                  for i in range(lookback))
-    context = DecisionContext(start, symbols, "stocks", "1Min", PortfolioState({}, 1000),
+    context = StrategyContext(start, symbols, "stocks", "1Min", PortfolioState({}, 1000),
                               {symbol: bars for symbol in symbols}, lookback)
     expected = tuple({"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"} for symbol in symbols)
     requirement = HistoryRequirement(count=64)

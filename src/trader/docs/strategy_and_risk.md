@@ -265,13 +265,18 @@ The event writer rejects tuple observations before any write. Custom observation
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
 
-## Closed custom research decisions
+## Closed custom strategy evaluations
 
-Admitted custom strategies implement `trader.strategies.DecisionStrategy.decide(context)` and return `DecisionResult` containing order intents, typed observations and bounded diagnostics.
-`DecisionContext` holds the actual decision clock, declared symbols/timeframe, immutable account snapshot and bounded
-completed-bar windows. It contains no EventStore, broker, mutable portfolio or full-history reader. Host materialization
-checks returned bar availability as well as requests. Supplied `TrainingLabel` values must have matured by this clock;
-future labels are rejected before dispatch. This does not prove that an author supplied honest label timestamps.
+Admitted custom strategies implement `trader.strategies.Strategy.evaluate(context)` and return a `StrategyOutput`
+containing candidate order intents, optional `SignalObservation` evidence, typed prediction observations and bounded
+diagnostics. The same bounded contract is usable by a backtest, paper or live host; the host, rather than the strategy,
+owns risk, broker calls and persistence.
+
+`StrategyContext` holds the information cutoff as `as_of_ts`, the declared symbols and `evaluation_scope`, timeframe,
+immutable account snapshot and bounded completed-bar windows. It contains no EventStore, broker, mutable portfolio or
+full-history reader. Host materialization checks returned bar availability as well as requests. Supplied
+`TrainingLabel` values must have matured by this clock; future labels are rejected before dispatch. This does not prove
+that an author supplied honest label timestamps.
 
 Research admission wraps this contract in a host-owned adapter and rejects custom raw `Strategy` callbacks. Exact
 maintained host strategies remain usable. `TargetRebalanceStrategy` with arbitrary callbacks remains a trusted local
@@ -287,7 +292,7 @@ materialization, not query a database from the callback.
 These are in-process capability contracts. OS isolation, resource enforcement and protection from malicious Python
 introspection remain separate requirements; this API must not be described as a sandbox.
 
-`DecisionResult` is the sole custom callback return shape: `orders`, `observations` and `diagnostics`. Use the existing
+`StrategyOutput` is the sole custom callback return shape: `orders`, `signals`, `observations` and `diagnostics`. Use the existing
 `PredictionObservation` with `ObservationProvenance` for scalar or descriptive outputs. Provenance records an explicit
 subject, decision/availability clocks, input references and optional fit reference. Custom expected-return observations
 require the fit reference; all custom observations require units. Known meanings distinguish score, ordinal rank,

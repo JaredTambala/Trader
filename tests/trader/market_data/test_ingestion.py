@@ -23,9 +23,9 @@ from trader.event_store import EventStore
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.market_data import CryptoBarEvent, StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
-from trader_standard.strategies.noop import NoOpStrategy
+from trader_standard.strategies.noop import NoOpRuntimeStrategy
 
 
 class RecordingEventStore(EventStore):
@@ -48,8 +48,8 @@ class RecordingEventStore(EventStore):
         self.events.append((event_type, payload))
 
 
-class ProbeStrategy(Strategy):
-    """Strategy that asserts market data was ingested before signal generation."""
+class ProbeRuntimeStrategy(RuntimeStrategy):
+    """RuntimeStrategy that asserts market data was ingested before signal generation."""
 
     def __init__(self, event_store: RecordingEventStore) -> None:
         """Create the probe strategy.
@@ -65,7 +65,7 @@ class ProbeStrategy(Strategy):
         """Return the strategy identifier.
 
         Returns:
-            Strategy identifier string.
+            RuntimeStrategy identifier string.
         """
         return "probe"
 
@@ -162,7 +162,7 @@ def test_market_data_ingested_before_strategy(tmp_path: Path) -> None:
             source="test",
         )
     ]
-    strategy = ProbeStrategy(event_store)
+    strategy = ProbeRuntimeStrategy(event_store)
     control = ControlState(clock=lambda: 0.0)
     control.observe(False, observed_at=0.0)
     result = run_cycle(
@@ -205,7 +205,7 @@ def test_stale_market_data_skips_strategy(tmp_path: Path) -> None:
             source="test",
         )
     ]
-    strategy = ProbeStrategy(event_store)
+    strategy = ProbeRuntimeStrategy(event_store)
     control = ControlState(clock=lambda: 0.0)
     control.observe(False, observed_at=0.0)
     result = run_cycle(
@@ -250,7 +250,7 @@ def test_market_data_persisted_to_duckdb(tmp_path: Path) -> None:
         )
     ]
 
-    strategy = NoOpStrategy()
+    strategy = NoOpRuntimeStrategy()
     run_cycle(
         event_store=store,
         strategy=strategy,

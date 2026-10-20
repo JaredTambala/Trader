@@ -82,11 +82,11 @@ RISK_PARAMETER_SCHEMA = {
 
 STRATEGY_SOURCE = '''
 from trader.portfolio import Position
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.bar_signals import fetch_recent_bars
 
 
-class TrailingReturnTransitionStrategy(Strategy):
+class TrailingReturnTransitionRuntimeStrategy(RuntimeStrategy):
     def __init__(
         self,
         *,
@@ -194,7 +194,7 @@ class TrailingReturnTransitionStrategy(Strategy):
 
 
 def build_strategy(**kwargs):
-    return TrailingReturnTransitionStrategy(**kwargs)
+    return TrailingReturnTransitionRuntimeStrategy(**kwargs)
 '''.lstrip()
 
 RISK_SOURCE = '''

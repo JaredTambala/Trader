@@ -254,8 +254,8 @@ for the user-code boundary and Linux managed-isolation profile; resource-failure
 
 ## Custom producer observations and diagnostics
 
-Custom `decide(context)` returns `DecisionResult`, including independent `PredictionObservation` values with
-`ObservationProvenance` and finite `DecisionDiagnostic` scalars. Bare order sequences are rejected. The host checks
+Custom `evaluate(context)` returns `StrategyOutput`, including independent `PredictionObservation` values with
+`ObservationProvenance` and finite `StrategyDiagnostic` scalars. Bare order sequences are rejected. The host checks
 result bounds, semantic value/unit validity, exact decision clock, availability and expected-return fit identity before
 writing any evidence. The existing `prediction_events` table retains the admitted implementation reference, complete
 observation payload and diagnostics whether or not orders are generated. Custom rows have no fictitious model or

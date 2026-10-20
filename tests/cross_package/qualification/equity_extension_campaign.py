@@ -20,16 +20,16 @@ from trader.market_data.equity.sessions import build_session_observation_grid, N
 from trader.portfolio import Position
 from trader.portfolio.corporate_actions import EquityAccountActions
 from trader.portfolio.financing import CashFinancingPolicy, CashRatePoint, BorrowRatePoint, ShortBorrowPolicy
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
-from trader_standard.strategies import NoOpStrategy, TargetRebalanceStrategy
+from trader_standard.strategies import NoOpRuntimeStrategy, TargetRebalanceRuntimeStrategy
 from trader_research.data import create_executable_label_series, create_equity_return_series
 from trader_research.foundation import ExecutableLabelRequest
 from trader_research.experiments import retain_forecast_sequence, load_forecast_sequence
 from tests.cross_package.qualification.equity_extension_inputs import profile_inputs, exposures, common_mandate, supplied_sequence, ScheduledTargets
 
 
-class SessionFeatureEntry(Strategy):
+class SessionFeatureEntry(RuntimeStrategy):
     """Use only completed session features to submit one known-answer E1 entry."""
 
     def __init__(self):
@@ -119,7 +119,7 @@ def run_profile(profile, *, event_store, artifact_store, snapshot_store, snapsho
         else:
             evidence["descriptive_series"] = create_equity_return_series(snapshot_id=snapshot.snapshot_id,
                 snapshot_store=snapshot_store, calendar=calendar, actions=actions, artifact_store=artifact_store)["series"]
-        consumers = [NoOpStrategy()]
+        consumers = [NoOpRuntimeStrategy()]
     else:
         sequence = None
         observations = ()
@@ -142,7 +142,7 @@ def run_profile(profile, *, event_store, artifact_store, snapshot_store, snapsho
                                                poison_future=poison_future, return_observations=observations))
     results, run_ids = [], []
     for index, consumer in enumerate(consumers):
-        strategy = consumer if profile in {"E1", "E3"} else TargetRebalanceStrategy(
+        strategy = consumer if profile in {"E1", "E3"} else TargetRebalanceRuntimeStrategy(
             provider_id=f"engineering-{profile}-{index}", securities=securities, producer=consumer,
             mandate=common_mandate(), exposure_provider=lambda context: exposures(context, securities))
         loan = None

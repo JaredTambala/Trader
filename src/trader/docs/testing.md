@@ -1253,4 +1253,4 @@ cover movement, revisions, eviction, future inputs, missing/replayed sequences a
 isolation, termination and fresh account/risk context. The public research journey exercises buffered execution and
 reopen. Existing structured lifecycle logs are preserved. Worker context construction, admission/startup and fresh
 risk snapshots remain costs. Existing managed environment pins require recapture and readmission; researchers keep
-implementing `DecisionStrategy.decide(DecisionContext)`.
+implementing `Strategy.evaluate(StrategyContext)`.

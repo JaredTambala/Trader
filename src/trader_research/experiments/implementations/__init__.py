@@ -7,7 +7,7 @@ the safety, interface, and bounded fixture checks required before execution.
 
 from .authoring import BehaviorCase, submit_python_revision
 from .bundles import PythonSourceBundle, capture_python_environment
-from .function_adapter import FunctionDecisionStrategy, decision_strategy_from_function
+from .function_adapter import FunctionStrategyAdapter, strategy_from_function
 from .domain import (
     ImplementationVersion,
     build_implementation_version,
@@ -44,7 +44,7 @@ from .templates import (
 __all__ = [
     "BehaviorCase", "submit_python_revision",
     "PythonSourceBundle", "capture_python_environment",
-    "FunctionDecisionStrategy", "decision_strategy_from_function",
+    "FunctionStrategyAdapter", "strategy_from_function",
     "ImplementationVersion",
     "ImplementationComparisonRequest",
     "ImplementationSearchRequest",

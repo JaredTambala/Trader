@@ -44,7 +44,7 @@ from trader.runtime.service_config import (
 )
 from trader.runtime.status import set_halt_state
 from trader.runtime.service import TraderService
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader.risk.history import OrderHistoryUpdate, RiskHistory
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
 from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
@@ -166,8 +166,8 @@ class CampaignReport:
         }
 
 
-class _CampaignStrategy(Strategy):
-    """Strategy fixture that emits one traceable order per cycle."""
+class _CampaignRuntimeStrategy(RuntimeStrategy):
+    """RuntimeStrategy fixture that emits one traceable order per cycle."""
 
     @property
     def strategy_id(self) -> str:
@@ -635,7 +635,7 @@ def _risk_rejection_scenario(tmp_path: Path, admission_id: str) -> ScenarioEvide
                   "recovered-existing-order", decision_ts, "existing-client-order",
                   "prior-strategy", "AAPL", "buy", 1.0, 0.0, "submitted"))
     result = run_cycle(
-        strategy=_CampaignStrategy(),
+        strategy=_CampaignRuntimeStrategy(),
         risk_manager=manager,
         risk_history=history,
         event_store=store,
@@ -673,7 +673,7 @@ def _broker_rejection_scenario(tmp_path: Path, admission_id: str) -> ScenarioEvi
     store = DuckDBEventStore(str(tmp_path / "broker-rejection.duckdb"))
     decision_ts = _QUALIFICATION_NOW
     result = run_cycle(
-        strategy=_CampaignStrategy(),
+        strategy=_CampaignRuntimeStrategy(),
         risk_manager=NoOpRiskManager(),
         event_store=store,
         broker=InternalPaperBroker(reject_probability=1.0, rng_seed=7),
@@ -732,7 +732,7 @@ def _restart_scenario(
             event_store=store,
             cadence_seconds=0.0,
             max_iterations=1,
-            strategy=_CampaignStrategy(),
+            strategy=_CampaignRuntimeStrategy(),
             risk_manager=NoOpRiskManager(),
         ).run()
     sessions = store.connection().execute(
@@ -761,7 +761,7 @@ def _halt_scenario(tmp_path: Path, admission_id: str) -> ScenarioEvidence:
     store = DuckDBEventStore(str(tmp_path / "halt.duckdb"))
     set_halt_state(store, halted=True, reason="campaign halt", now=_QUALIFICATION_NOW)
     broker = _CountingBroker()
-    strategy = _CampaignStrategy()
+    strategy = _CampaignRuntimeStrategy()
     result = run_cycle(
         strategy=strategy,
         risk_manager=NoOpRiskManager(),

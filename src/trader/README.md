@@ -19,8 +19,8 @@ The package root exposes the stable, commonly composed contracts:
 - event stores: `EventStore`, `PostgresEventStore`, and `NoOpEventStore`
 - deployment tooling: the explicit `trader-console-read-contract` installer/verifier for the versioned, read-only
   Console database boundary, plus its non-mutating `status --offline` impact report and connected status check
-- strategies and risk: trusted host `Strategy`, closed-input `trader.strategies.DecisionStrategy` and
-  `DecisionContext`/`DecisionResult`, plus `RiskManager`, `RiskPipeline`, and `RiskContext`
+- strategies and risk: trusted host `Strategy`, closed-input `trader.strategies.Strategy` and
+  `StrategyContext`/`StrategyOutput`, plus `RiskManager`, `RiskPipeline`, and `RiskContext`
 - market data: shared bar/source contracts and focused `ingestion`, `queries`, `quality`, and `equity` subpackages
   for provider loading, stored reads, coverage checks and retained session-aware inputs
 - execution state: `Broker`, portfolio value objects, and deterministic identifiers

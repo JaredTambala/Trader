@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from datetime import datetime
 
 from trader.market_data.availability import bar_available_at
-from trader_research.experiments.implementations.isolation.codec import decision_payload, decision_context
+from trader_research.experiments.implementations.isolation.codec import strategy_payload, strategy_context
 
 
 class WindowEncoder:
@@ -25,12 +25,12 @@ class WindowEncoder:
         reset = previous is None or (
             context.symbols, context.timeframe, context.asset_class, context.lookback
         ) != (previous.symbols, previous.timeframe, previous.asset_class, previous.lookback)
-        payload = decision_payload(replace(context, windows={s: () for s in context.symbols}))
+        payload = strategy_payload(replace(context, windows={s: () for s in context.symbols}))
         windows = {}
         for symbol in context.symbols:
             old = {} if reset else {bar.ts: bar for bar in previous.windows[symbol]}
             bars = context.windows[symbol]
-            if len(bars) > context.lookback or any((bar_available_at(bar) if bar.timing is not None else bar.ts) > context.decision_ts for bar in bars):
+            if len(bars) > context.lookback or any((bar_available_at(bar) if bar.timing is not None else bar.ts) > context.as_of_ts for bar in bars):
                 raise ValueError("Delta input exceeds the causal window")
             windows[symbol] = {
                 "order": [bar.ts.isoformat() for bar in bars],
@@ -81,11 +81,11 @@ class WindowDecoder:
                 raise ValueError("Delta references missing history; require a fresh reset")
             reconstructed[symbol] = [rows[key] for key in order]
         payload["windows"] = reconstructed
-        context = decision_context(payload)
-        if any((bar_available_at(bar) if bar.timing is not None else bar.ts) > context.decision_ts for bars in context.windows.values() for bar in bars):
+        context = strategy_context(payload)
+        if any((bar_available_at(bar) if bar.timing is not None else bar.ts) > context.as_of_ts for bars in context.windows.values() for bar in bars):
             raise ValueError("Delta contains a future observation")
         # Validate clocks even when a malformed revision is evicted immediately.
-        if any(datetime.fromisoformat(key) > context.decision_ts for rows in reconstructed.values() for key in (r["ts"] for r in rows)):
+        if any(datetime.fromisoformat(key) > context.as_of_ts for rows in reconstructed.values() for key in (r["ts"] for r in rows)):
             raise ValueError("Delta contains a future timestamp")
         self.sequence, self.scope = sequence, scope
         self.windows = {s: {row["ts"]: row for row in rows} for s, rows in reconstructed.items()}

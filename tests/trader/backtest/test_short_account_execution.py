@@ -16,7 +16,7 @@ import pytest
 from trader.backtest import BacktestRunner,BacktestSpec,RecordedOpenPolicy,TerminalPositionPolicy
 from trader.config import build_config
 from trader.portfolio import Portfolio
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.backtest.test_recorded_open_execution import BuyOnce,open_capture
@@ -83,7 +83,7 @@ def test_unavailable_or_unfunded_short_is_rejected_without_a_fill(tmp_path,avail
         store.close()
 
 
-class SpendProceeds(Strategy):
+class SpendProceeds(RuntimeStrategy):
     """Try to spend more than the cash remaining after the declared short reserve."""
 
     def __init__(self):
@@ -138,7 +138,7 @@ def test_short_proceeds_do_not_allow_an_unfunded_long_purchase(tmp_path):
 def test_split_share_units_and_dividend_liability_preserve_short_fee_notional(tmp_path):
     """A 2:1 split keeps loan notional consistent and the short pays twenty dollars of dividends."""
     from trader.portfolio import Position
-    from trader_standard.strategies import NoOpStrategy
+    from trader_standard.strategies import NoOpRuntimeStrategy
     from tests.trader.portfolio.test_account_corporate_actions import action_case
     snapshot,actions,start=action_case()
     end=snapshot.end+timedelta(minutes=1)
@@ -148,7 +148,7 @@ def test_split_share_units_and_dividend_liability_preserve_short_fee_notional(tm
     store=DuckDBEventStore(str(tmp_path/'actions.duckdb'))
     try:
         result=BacktestRunner(build_config({'market_data':{'asset_class':'stocks','symbols':['SPY']}}),
-            BacktestSpec(start,end,'1Min'),strategy=NoOpStrategy(),risk_manager=NoOpRiskManager(),event_store=store,
+            BacktestSpec(start,end,'1Min'),strategy=NoOpRuntimeStrategy(),risk_manager=NoOpRiskManager(),event_store=store,
             data_snapshot=snapshot,account_actions=actions,initial_positions=[Position('SPY',-10,100)],initial_cash=3000,
             execution_policy=RecordedOpenPolicy('full_minute_delay'),terminal_position_policy=TerminalPositionPolicy('retain','fail'),
             cash_financing=financing_policy(start,end,credit=0,debit=0),short_borrow_policy=loan).run()

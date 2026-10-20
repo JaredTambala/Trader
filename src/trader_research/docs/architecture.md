@@ -397,28 +397,56 @@ remain distinct dimensions.
 
 ## Custom Python input and source boundary
 
-Core owns `DecisionContext`, `DecisionStrategy`, `DecisionResult`, `DecisionDiagnostic` and prediction `ObservationProvenance`. Research's `FunctionDecisionStrategy` owns the small authoring adapter that invokes a plain closed-input function against one
+Core owns `StrategyContext`, `Strategy`, `StrategyOutput`, `StrategyDiagnostic` and prediction `ObservationProvenance`. Research's `FunctionStrategyAdapter` owns the small authoring adapter that invokes a plain closed-input function against one
 run, materializes immutable account/history values and returns candidate intents to the ordinary core risk/execution
 path. Custom raw-store Strategy subclasses are rejected at admission. Exact maintained host adapters are a separate
 trusted implementation path. Features use the same closed context; core never imports research.
 
 The plain-function route is deliberately a staged boundary. A researcher can first test a pure function against an
-in-memory `DecisionContext`, then wrap that function with `decision_strategy_from_function` and pass the resulting
+in-memory `StrategyContext`, then wrap that function with `strategy_from_function` and pass the resulting
 strategy through the ordinary admitted backtest path. The adapter adds identity, scope and lookback declarations and
 rechecks the closed input/output types; it does not expose an event store, broker, mutable portfolio or persistence
 writer. This keeps the code expressing the hypothesis stable while the platform takes responsibility for causal data,
 risk, execution and retained evidence. See the [worked multi-asset example](tutorial.md#start-with-a-plain-idea-function).
 
-Optional reusable research calculations use `trader.strategies.DecisionInputProvider`, not the prediction runtime's
+The portable contract is deliberately small:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import Strategy, StrategyContext, StrategyOutput
+>>> class MeanReversion(Strategy):
+...     strategy_id = "mean-reversion-v1"
+...     evaluation_scope = "universe_snapshot"
+...     required_lookback = 20
+...     def evaluate(self, context: StrategyContext) -> StrategyOutput:
+...         closes = {symbol: context.windows[symbol][-1].close for symbol in context.symbols}
+...         centre = sum(closes.values()) / len(closes)
+...         orders = tuple(
+...             {"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"}
+...             for symbol, close in closes.items() if close < centre
+...         )
+...         return StrategyOutput(orders=orders)
+>>> MeanReversion.evaluation_scope
+'universe_snapshot'
+```
+
+`StrategyHost` materializes the bounded windows and account snapshot, calls `evaluate`, validates the complete
+`StrategyOutput`, and only then hands candidate orders to risk and the selected broker host. The same source can
+therefore be selected by a backtest, paper or live host. A strategy never receives an event store, SQL connection,
+broker or mutable portfolio; it can retain its own state only for the lifetime of one run-scoped instance. Persisted
+cycles continue to use `decision_ts`, while `StrategyContext.as_of_ts` names the information cutoff visible to the
+researcher.
+
+Optional reusable research calculations use `trader.strategies.StrategyInputProvider`, not the prediction runtime's
 `FeatureProvider` and not a new universal scalar `Signal` abstraction. The host calls each provider after bounded
 context materialization and combines its declared lookback with the strategy's. A provider returns immutable
-`DecisionInputs`: each value carries provider/name identity, decision and availability clocks, scope, provenance and a
+`StrategyInputs`: each value carries provider/name identity, decision and availability clocks, scope, provenance and a
 bounded JSON payload. A payload may be a scalar, a per-symbol mapping, or one universe-level ranking/allocation/matrix.
-The adapter rejects mismatched provider identity, scope or clock before calling user strategy code. `DecisionContext`
+The adapter rejects mismatched provider identity, scope or clock before calling user strategy code. `StrategyContext`
 transports these values through the existing managed JSON codec; only their value representation crosses the worker
 boundary, never the provider object or a host collaborator. These values are decision inputs, not automatically
 persisted evidence; a strategy that needs a durable research record must emit a typed observation or diagnostic in its
-`DecisionResult`. Existing strategies omit providers and therefore retain their previous behavior. The [provider
+`StrategyOutput`. Existing strategies omit providers and therefore retain their previous behavior. The [provider
 tutorial](tutorial.md#add-reusable-inputs-only-when-the-idea-needs-them) shows when to introduce this seam.
 
 `implementations.PythonSourceBundle` extends canonical `runtime_requirements.python_bundle` with plain sibling Python
@@ -434,14 +462,14 @@ installation are unsupported. Seeds are passed to strategy factories explicitly;
 generators. Pinning a seed is not a claim that arbitrary user code is deterministic.
 
 Execution profile is part of canonical runtime requirements. `trusted_local` is the explicitly recorded default for
-trusted library use; `linux_bwrap` routes custom DecisionStrategy and RiskManager source, import and factory execution
+trusted library use; `linux_bwrap` routes custom Strategy and RiskManager source, import and factory execution
 into a persistent Linux namespace worker. Old identities without the canonical profile must be registered/readmitted;
 there is no old-record fallback. Host prediction binding objects, arbitrary Strategy adapters and objective code are
 not supported by this managed profile. They remain explicitly trusted-local capabilities. Research-agent retained packages still authorize one source
 file; MCP rejects attaching extra bundle modules through that package selector. Human direct registration may submit
 a bundle. Default catalogue projections omit all source modules; explicit source retrieval includes the full bundle.
 
-Custom callback outputs cross back through `DecisionResult` revalidation. The host adapter retains observations and
+Custom callback outputs cross back through `StrategyOutput` revalidation. The host adapter retains observations and
 finite diagnostics in existing `prediction_events`, with run/cycle and implementation identity; user code receives no
 writer. Diagnostic-only records have null observation fields. No database migration, new universal Signal abstraction,
 or execution DAG is introduced. Core owns observation meaning/provenance checks; maintained mappers preserve raw
@@ -582,7 +610,7 @@ Runtime source changes require environment recapture and readmission, as for eve
 ### Causal managed Python window transport
 
 `isolation.window_transport` is the managed strategy protocol. The host adapter encodes only bars already selected
-by `materialize_decision_context`; the isolated worker reconstructs a closed `DecisionContext` before calling user
+by `materialize_strategy_context`; the isolated worker reconstructs a closed `StrategyContext` before calling user
 code. One encoder and decoder belong to one worker attempt. The first decision is a complete reset. Each later
 decision carries an exact consecutive sequence, predecessor, ordered bar identities and changed bar values. Scope
 or lookback change sends a complete reset within that sequence. The decoder rejects a missing, replayed or skipped
@@ -649,7 +677,7 @@ before the separate canonical artifact save and revalidates completion on reuse/
 through application lifecycle cleanup; a core result alone does not certify a saved research artifact.
 
 The integrated managed adapter uses `window_transport.WindowEncoder`: one full reset then ordered bar changes,
-with strict reconstruction by `WindowDecoder`. It receives a complete `DecisionResult`; account/label/risk facts stay
+with strict reconstruction by `WindowDecoder`. It receives a complete `StrategyOutput`; account/label/risk facts stay
 fresh detached snapshots. This bounded protocol state belongs to one worker attempt and cannot survive a trial reset.
 No worker receives a database/broker handle. The transport changes neither causal input selection, ordinary custom
 Python strategy authoring nor core authority. See [current integration evidence](../../trader/docs/testing.md#managed-window-transport-integration).

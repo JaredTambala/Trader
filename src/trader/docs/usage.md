@@ -131,7 +131,7 @@ research agents SQL authority or place live orders.
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` consumes a closed `DecisionContext`. The host-owned
+`FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
 `RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
 adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
 to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
@@ -476,9 +476,9 @@ still apply; the invalid batch never reaches inference. Naive request timestamps
 This closes a custom-provider look-ahead route for E1, but does not establish correctness of arbitrary training data.
 Regression and future-bar perturbation evidence: `tests/trader/predictions/test_feature_clock.py`.
 
-Custom research callbacks return `trader.strategies.DecisionResult`. Import `DecisionDiagnostic` from the same facade
+Custom research callbacks return `trader.strategies.StrategyOutput`. Import `StrategyDiagnostic` from the same facade
 and `PredictionObservation`/`ObservationProvenance` from `trader.predictions` to return bounded producer evidence
-independently of orders. See [closed decisions](strategy_and_risk.md#closed-custom-research-decisions) and the
+independently of orders. See [closed strategy evaluations](strategy_and_risk.md#closed-custom-strategy-evaluations) and the
 [executable researcher tutorial](../../trader_research/docs/tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade).
 
 Backtest runtime output now follows the [live replay narrative](backtesting.md#follow-a-backtest-while-it-runs).

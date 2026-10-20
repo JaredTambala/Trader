@@ -21,7 +21,7 @@ from ..config import Config
 from ..event_store import EventStore, build_event_store
 from ..market_data import MarketDataSource, RecentBarReader
 from ..portfolio import Portfolio, PortfolioState
-from ..strategies import Strategy
+from ..strategies.base import RuntimeStrategy as Strategy
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState, SessionAdmissionCounter
 from ..risk import RiskManager

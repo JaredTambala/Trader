@@ -109,8 +109,8 @@ indicator rows are rewritten. Numeric signal calculations and event/series ident
 
 ## Researcher-written modules through admission
 
-Trusted local wrappers remain useful. For canonical custom-code admission, implement core `DecisionStrategy.decide`
-with closed `DecisionContext` inputs, rather than a raw-store `Strategy` subclass. The
+Trusted local wrappers remain useful. For canonical custom-code admission, implement core `Strategy.evaluate`
+with closed `StrategyContext` inputs, rather than a raw-store `Strategy` subclass. The
 [research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
 Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
 Maintained strategies remain host adapters; their availability does not grant custom code storage authority.
@@ -125,7 +125,7 @@ prices qualify mechanics and accounting rather than the scientific usefulness of
 
 For a complete custom `Signal.evaluate` example, follow [evaluate a signal once](tutorial.md#evaluate-a-signal-once).
 Return `SignalEvaluation(value, observations)` and reuse the computed series for both fields. The retired two-method
-signal interface has no compatibility fallback. This does not change arbitrary Python `DecisionStrategy` authoring.
+signal interface has no compatibility fallback. This does not change arbitrary Python `Strategy` authoring.
 
 
 ## Host execution boundary for authored strategies

@@ -27,7 +27,7 @@ from trader.market_data import StaticMarketDataSource
 from trader.portfolio import Portfolio
 from trader.portfolio.reservations import ReservationPolicy
 from trader.risk import RiskPipeline
-from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
 from trader_standard.risk import NoOpRiskManager, MaxOrdersPerRunRiskManager, OpenBuyOrderLimitRiskManager
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -39,7 +39,7 @@ def order(key, symbol="AAPL", qty=7):
             "price": 100, "order_type": "market"}
 
 
-class Proposal(Strategy):
+class Proposal(RuntimeStrategy):
     """Return a configured decision using either supported scope."""
 
     strategy_id = "admission"

@@ -16,49 +16,49 @@ from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
 from trader.strategies import (
-    DecisionContext,
-    DecisionInputProvider,
-    DecisionInputs,
-    DecisionResult,
-    DecisionStrategy,
     Strategy,
-    materialize_decision_context,
+    StrategyContext,
+    StrategyInputProvider,
+    StrategyInputs,
+    StrategyOutput,
+    materialize_strategy_context,
 )
+from trader.strategies.base import RuntimeStrategy
 
 
-def validate_decision_result(returned: DecisionResult, context: DecisionContext) -> DecisionResult:
+def validate_strategy_output(returned: StrategyOutput, context: StrategyContext) -> StrategyOutput:
     """Apply the same closed-scope output checks at admission and execution."""
-    if not isinstance(returned, DecisionResult):
-        raise ValueError("Custom strategy must return DecisionResult")
+    if not isinstance(returned, StrategyOutput):
+        raise ValueError("Custom strategy must return StrategyOutput")
     # Reconstruct at the trust boundary: frozen dataclasses may contain mutable
     # nested producer values and must not bypass validation after construction.
-    result = DecisionResult.from_dict(returned.to_dict())
+    result = StrategyOutput.from_dict(returned.to_dict())
     for observation in result.observations:
-        if observation.provenance is None or observation.provenance.decision_ts != context.decision_ts:
-            raise ValueError("observation decision differs from requested clock")
+        if observation.provenance is None or observation.provenance.decision_ts != context.as_of_ts:
+            raise ValueError("observation clock differs from requested information cutoff")
     orders = tuple(dict(order) for order in result.orders)
     if any(
         str(order.get("symbol", "")).strip().upper() not in context.symbols
         for order in orders
     ):
         raise ValueError(
-            "Research strategy returned an order outside its decision scope"
+            "Research strategy returned an order outside its evaluation scope"
         )
     return result
 
 
-class ResearchStrategyAdapter(Strategy):
-    """Own one freshly constructed decision strategy for exactly one run."""
+class StrategyHost(RuntimeStrategy):
+    """Host one freshly constructed portable strategy for exactly one run."""
 
     def __init__(
         self,
-        strategy: DecisionStrategy,
+        strategy: Strategy,
         *,
         symbols: Sequence[str],
         asset_class: str,
         timeframe: str,
         implementation_ref: str | None = None,
-        input_providers: Sequence[DecisionInputProvider] = (),
+        input_providers: Sequence[StrategyInputProvider] = (),
     ) -> None:
         """Bind fixed scope; reject implicit reuse or restored object state."""
         self._strategy = strategy
@@ -73,16 +73,16 @@ class ResearchStrategyAdapter(Strategy):
         self._asset_class = asset_class
         self._timeframe = timeframe
         self._input_providers = tuple(input_providers)
-        if any(provider.decision_scope != strategy.decision_scope for provider in self._input_providers):
-            raise ValueError("decision input provider scope must match strategy scope")
+        if any(provider.evaluation_scope != strategy.evaluation_scope for provider in self._input_providers):
+            raise ValueError("strategy input provider scope must match strategy scope")
         if len({provider.provider_id for provider in self._input_providers}) != len(self._input_providers):
-            raise ValueError("decision input provider identities must be unique")
+            raise ValueError("strategy input provider identities must be unique")
         for provider in self._input_providers:
             if isinstance(provider.required_lookback, bool) or not isinstance(provider.required_lookback, int) or provider.required_lookback < 0:
-                raise ValueError("decision input provider lookback must be a nonnegative integer")
+                raise ValueError("strategy input provider lookback must be a nonnegative integer")
         self._run_id: str | None = None
-        if strategy.decision_scope not in {"per_symbol", "universe_snapshot"}:
-            raise ValueError("Unsupported research decision scope")
+        if strategy.evaluation_scope not in {"per_symbol", "universe_snapshot"}:
+            raise ValueError("Unsupported strategy evaluation scope")
 
     @property
     def strategy_id(self) -> str:
@@ -91,8 +91,8 @@ class ResearchStrategyAdapter(Strategy):
 
     @property
     def decision_scope(self) -> str:
-        """Return the declared decision scope."""
-        return self._strategy.decision_scope
+        """Return the runtime scope name consumed by the existing cycle pipeline."""
+        return self._strategy.evaluation_scope
 
     @property
     def required_lookback(self) -> int:
@@ -196,7 +196,7 @@ class ResearchStrategyAdapter(Strategy):
                 "Research strategy instance cannot cross runs; construct a fresh instance and replay"
             )
         self._run_id = run_id
-        context = materialize_decision_context(
+        context = materialize_strategy_context(
             decision_ts=decision_ts,
             symbols=symbols,
             asset_class=self._asset_class,
@@ -209,18 +209,18 @@ class ResearchStrategyAdapter(Strategy):
             supplied = []
             for provider in self._input_providers:
                 produced = provider.build(context=context)
-                if not isinstance(produced, DecisionInputs):
-                    raise TypeError("decision input provider must return DecisionInputs")
+                if not isinstance(produced, StrategyInputs):
+                    raise TypeError("strategy input provider must return StrategyInputs")
                 if any(
                     value.provider_id != provider.provider_id
-                    or value.decision_scope != provider.decision_scope
-                    or value.decision_ts != context.decision_ts
+                    or value.evaluation_scope != provider.evaluation_scope
+                    or value.as_of_ts != context.as_of_ts
                     for value in produced.values
                 ):
-                    raise ValueError("decision input provider returned mismatched identity, scope or clock")
+                    raise ValueError("strategy input provider returned mismatched identity, scope or clock")
                 supplied.extend(produced.values)
-            context = DecisionContext(
-                context.decision_ts,
+            context = StrategyContext(
+                context.as_of_ts,
                 context.symbols,
                 context.asset_class,
                 context.timeframe,
@@ -228,38 +228,38 @@ class ResearchStrategyAdapter(Strategy):
                 context.windows,
                 context.lookback,
                 context.training_labels,
-                DecisionInputs(tuple(supplied)),
+                StrategyInputs(tuple(supplied)),
             )
-        returned = self._strategy.decide(context)
-        result = validate_decision_result(returned, context)
+        returned = self._strategy.evaluate(context)
+        result = validate_strategy_output(returned, context)
         orders = tuple(dict(order) for order in result.orders)
-        self._record_result(event_store, run_id, cycle_id, context.decision_ts, result)
+        self._record_result(event_store, run_id, cycle_id, context.as_of_ts, result)
         from trader.diagnostics import fact, public_code
         fact("strategy.evidence", "Strategy supplied decision evidence", detail=True,
-             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.decision_ts.isoformat(),
+             identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.as_of_ts.isoformat(),
              observation_count=len(result.observations), diagnostic_count=len(result.diagnostics))
         for diagnostic in result.diagnostics:
             fact("strategy.diagnostic", "Strategy numeric diagnostic", detail=True,
-                 identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.decision_ts.isoformat(),
+                 identities={"run_id": run_id, "cycle_id": cycle_id}, decision_ts=context.as_of_ts.isoformat(),
                  diagnostic_name=public_code(diagnostic.name), diagnostic_value=diagnostic.value,
                  units=public_code(diagnostic.units))
         return orders
 
     def cancel(self) -> None:
         """Cancel only a managed worker; trusted callbacks have no cancellation hook."""
-        from .isolation.adapters import ManagedDecisionStrategy
-        if isinstance(self._strategy, ManagedDecisionStrategy):
+        from .isolation.adapters import ManagedStrategyWorker
+        if isinstance(self._strategy, ManagedStrategyWorker):
             self._strategy.cancel()
 
     def close(self) -> None:
         """Release an isolated worker when this host strategy has finished its run."""
-        from .isolation.adapters import ManagedDecisionStrategy
-        if isinstance(self._strategy, ManagedDecisionStrategy):
+        from .isolation.adapters import ManagedStrategyWorker
+        if isinstance(self._strategy, ManagedStrategyWorker):
             self._strategy.close()
 
     def _record_result(
         self, event_store: EventStore, run_id: str, cycle_id: str,
-        decision_ts: datetime, result: DecisionResult,
+        decision_ts: datetime, result: StrategyOutput,
     ) -> None:
         if not result.observations and not result.diagnostics:
             return

@@ -18,8 +18,9 @@ import types
 from typing import Any, Mapping, Sequence
 
 from trader.risk import RiskContext, RiskManager
-from trader.strategies import DecisionStrategy, Strategy
-from .strategy_adapter import ResearchStrategyAdapter
+from trader.strategies import Strategy
+from trader.strategies.base import RuntimeStrategy
+from .strategy_adapter import StrategyHost
 from .loading import load_module_from_source, load_source_bundle
 from .bundles import PythonSourceBundle, NUMERICAL_PACKAGES
 
@@ -257,7 +258,7 @@ def instantiate_strategy(
 
     The implementation is loaded in memory, its factory receives only supported
     symbol, asset, timeframe, parameter, sizing, and optional prediction values,
-    and custom results must implement ``DecisionStrategy``. Exact maintained host adapters
+    and custom results must implement ``Strategy``. Exact maintained host adapters
     remain supported; custom raw ``Strategy`` callbacks are rejected. Prediction
     bindings are required exactly when the implementation declares them.
 
@@ -298,18 +299,18 @@ def instantiate_strategy(
     if prediction_requirements:
         kwargs["prediction_bindings"] = tuple(prediction_bindings or ())
     instance = _call_supported(factory, kwargs)
-    if isinstance(instance, DecisionStrategy):
-        return ResearchStrategyAdapter(instance, symbols=symbols, asset_class=asset_class, timeframe=timeframe,
+    if isinstance(instance, Strategy):
+        return StrategyHost(instance, symbols=symbols, asset_class=asset_class, timeframe=timeframe,
                                        implementation_ref=implementation.implementation_version_id)
     from trader_standard import strategies as maintained
 
     trusted_types = tuple(value for name in maintained.__all__
                           if isinstance(value := getattr(maintained, name), type)
-                          and issubclass(value, Strategy)
+                          and issubclass(value, RuntimeStrategy)
                           and name != "TargetRebalanceStrategy")
     if type(instance) not in trusted_types:
-        raise ValueError("Custom research factory must return trader.strategies.DecisionStrategy; "
-                         "raw Strategy callbacks are host-only")
+        raise ValueError("Custom strategy factory must return trader.strategies.Strategy; "
+                         "raw runtime strategies are host-only")
     return instance
 
 
@@ -492,12 +493,12 @@ def _load_objective_module(module_name: str, source_code: str, *, filename: str)
 def close_runtime_instance(instance: object) -> None:
     """Release known managed resources without calling arbitrary user cleanup code."""
     from .isolation.adapters import ManagedRiskManager
-    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+    if isinstance(instance, (StrategyHost, ManagedRiskManager)):
         instance.close()
 
 
 def cancel_runtime_instance(instance: object) -> None:
     """Interrupt a managed strategy/risk worker; never invoke trusted user hooks."""
     from .isolation.adapters import ManagedRiskManager
-    if isinstance(instance, (ResearchStrategyAdapter, ManagedRiskManager)):
+    if isinstance(instance, (StrategyHost, ManagedRiskManager)):
         instance.cancel()

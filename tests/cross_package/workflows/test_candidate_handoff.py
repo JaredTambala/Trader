@@ -36,15 +36,15 @@ from trader_research.governance import (
 
 
 STRATEGY_SOURCE = """
-from trader.strategies import DecisionResult, DecisionStrategy
+from trader.strategies import StrategyOutput, Strategy
 
-class CandidateStrategy(DecisionStrategy):
+class CandidateStrategy(Strategy):
     @property
     def strategy_id(self):
         return "candidate:1"
 
-    def decide(self, context):
-        return DecisionResult()
+    def evaluate(self, context):
+        return StrategyOutput()
 
 def build_strategy(period=2, **kwargs):
     return CandidateStrategy()

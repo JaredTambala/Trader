@@ -1,4 +1,4 @@
-"""Optional immutable inputs supplied to a closed decision strategy."""
+"""Optional immutable inputs supplied to a bounded strategy."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from typing import Any, Protocol, TYPE_CHECKING, runtime_checkable
 from types import MappingProxyType
 
 if TYPE_CHECKING:
-    from .decision import DecisionContext
+    from .decision import StrategyContext
 
 
-DECISION_INPUT_MAX_ITEMS = 256
-DECISION_INPUT_MAX_BYTES = 100_000
+STRATEGY_INPUT_MAX_ITEMS = 256
+STRATEGY_INPUT_MAX_BYTES = 100_000
 
 
 @dataclass(frozen=True)
-class DecisionInput:
+class StrategyInput:
     """One named, point-in-time value produced outside strategy authority.
 
     ``value`` may be a scalar, a per-symbol mapping, or a bounded JSON value
@@ -29,8 +29,8 @@ class DecisionInput:
 
     provider_id: str
     name: str
-    decision_scope: str
-    decision_ts: datetime
+    evaluation_scope: str
+    as_of_ts: datetime
     available_at: datetime
     value: object
     provenance: Mapping[str, object]
@@ -38,20 +38,20 @@ class DecisionInput:
     def __post_init__(self) -> None:
         """Normalize clocks and recursively freeze the JSON value."""
         if not self.provider_id.strip() or not self.name.strip():
-            raise ValueError("decision input provider_id and name are required")
-        if self.decision_scope not in {"per_symbol", "universe_snapshot"}:
-            raise ValueError("decision input scope is unsupported")
-        decision_ts = _utc(self.decision_ts)
+            raise ValueError("strategy input provider_id and name are required")
+        if self.evaluation_scope not in {"per_symbol", "universe_snapshot"}:
+            raise ValueError("strategy input scope is unsupported")
+        as_of_ts = _utc(self.as_of_ts)
         available_at = _utc(self.available_at)
-        if available_at > decision_ts:
-            raise ValueError("decision input is not available at its decision clock")
-        object.__setattr__(self, "decision_ts", decision_ts)
+        if available_at > as_of_ts:
+            raise ValueError("strategy input is not available at its information cutoff")
+        object.__setattr__(self, "as_of_ts", as_of_ts)
         object.__setattr__(self, "available_at", available_at)
-        object.__setattr__(self, "value", _freeze_json(self.value, "decision input value"))
+        object.__setattr__(self, "value", _freeze_json(self.value, "strategy input value"))
         object.__setattr__(
             self,
             "provenance",
-            MappingProxyType(_freeze_mapping(self.provenance, "decision input provenance")),
+            MappingProxyType(_freeze_mapping(self.provenance, "strategy input provenance")),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -59,8 +59,8 @@ class DecisionInput:
         return {
             "provider_id": self.provider_id,
             "name": self.name,
-            "decision_scope": self.decision_scope,
-            "decision_ts": self.decision_ts.isoformat(),
+            "evaluation_scope": self.evaluation_scope,
+            "as_of_ts": self.as_of_ts.isoformat(),
             "available_at": self.available_at.isoformat(),
             "value": _jsonable(self.value),
             "provenance": _jsonable(self.provenance),
@@ -68,48 +68,48 @@ class DecisionInput:
 
 
 @dataclass(frozen=True)
-class DecisionInputs:
+class StrategyInputs:
     """Bounded immutable collection of optional strategy inputs."""
 
-    values: tuple[DecisionInput, ...] = ()
+    values: tuple[StrategyInput, ...] = ()
 
     def __post_init__(self) -> None:
         """Reject duplicates, mixed clocks and oversized provider output."""
         values = tuple(self.values)
-        if len(values) > DECISION_INPUT_MAX_ITEMS:
-            raise ValueError("decision inputs exceed item limit")
-        if any(not isinstance(value, DecisionInput) for value in values):
-            raise TypeError("decision inputs must contain DecisionInput values")
+        if len(values) > STRATEGY_INPUT_MAX_ITEMS:
+            raise ValueError("strategy inputs exceed item limit")
+        if any(not isinstance(value, StrategyInput) for value in values):
+            raise TypeError("strategy inputs must contain StrategyInput values")
         identities = [(value.provider_id, value.name) for value in values]
         if len(identities) != len(set(identities)):
-            raise ValueError("decision input identities must be unique")
-        clocks = {value.decision_ts for value in values}
+            raise ValueError("strategy input identities must be unique")
+        clocks = {value.as_of_ts for value in values}
         if len(clocks) > 1:
-            raise ValueError("decision inputs must share one decision timestamp")
+            raise ValueError("strategy inputs must share one information cutoff")
         object.__setattr__(self, "values", values)
         encoded = json.dumps(self.to_dict(), allow_nan=False, sort_keys=True)
-        if len(encoded.encode("utf-8")) > DECISION_INPUT_MAX_BYTES:
-            raise ValueError("decision inputs exceed byte limit")
+        if len(encoded.encode("utf-8")) > STRATEGY_INPUT_MAX_BYTES:
+            raise ValueError("strategy inputs exceed byte limit")
 
     def to_dict(self) -> dict[str, object]:
         """Return the closed transport representation."""
         return {"values": [value.to_dict() for value in self.values]}
 
     @classmethod
-    def from_dict(cls, payload: Mapping[str, Any]) -> "DecisionInputs":
+    def from_dict(cls, payload: Mapping[str, Any]) -> "StrategyInputs":
         """Reconstruct and revalidate managed-worker input values."""
         if set(payload) != {"values"}:
-            raise ValueError("decision input fields differ from the closed contract")
+            raise ValueError("strategy input fields differ from the closed contract")
         raw_values = payload["values"]
         if not isinstance(raw_values, Sequence) or isinstance(raw_values, (str, bytes)):
-            raise ValueError("decision input values must be a sequence")
+            raise ValueError("strategy input values must be a sequence")
         return cls(
             tuple(
-                DecisionInput(
+                StrategyInput(
                     provider_id=str(item["provider_id"]),
                     name=str(item["name"]),
-                    decision_scope=str(item["decision_scope"]),
-                    decision_ts=datetime.fromisoformat(item["decision_ts"]),
+                    evaluation_scope=str(item["evaluation_scope"]),
+                    as_of_ts=datetime.fromisoformat(item["as_of_ts"]),
                     available_at=datetime.fromisoformat(item["available_at"]),
                     value=item["value"],
                     provenance=item["provenance"],
@@ -120,22 +120,22 @@ class DecisionInputs:
 
 
 @runtime_checkable
-class DecisionInputProvider(Protocol):
-    """Build optional values from one already materialized decision context."""
+class StrategyInputProvider(Protocol):
+    """Build optional values from one already materialized strategy context."""
 
     @property
     def provider_id(self) -> str:
         """Return a stable provider identity."""
 
     @property
-    def decision_scope(self) -> str:
+    def evaluation_scope(self) -> str:
         """Return the scope for which this provider was configured."""
 
     @property
     def required_lookback(self) -> int:
         """Return the bounded bar warmup required by the provider."""
 
-    def build(self, *, context: "DecisionContext") -> DecisionInputs:
+    def build(self, *, context: "StrategyContext") -> StrategyInputs:
         """Return immutable, causal values without storage or broker access."""
 
 

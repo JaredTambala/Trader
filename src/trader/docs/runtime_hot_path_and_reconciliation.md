@@ -391,18 +391,18 @@ invalidated; the simulation and arbitrary strategy state are not rewound to the 
 ## Custom Python and the work that still happens
 
 A managed strategy follows the same complete-decision contract, but computes in an isolated worker.
-`ManagedDecisionStrategy.decide` shows the host boundary directly:
+`ManagedStrategyWorker.evaluate` shows the host boundary directly:
 
 [src/trader_research/experiments/implementations/isolation/adapters.py](../../trader_research/experiments/implementations/isolation/adapters.py)
 
 <!-- verified: source-excerpt ../../trader_research/experiments/implementations/isolation/adapters.py -->
 ```python
-return DecisionResult.from_dict(self._worker.request(
-    {"operation": "decide", "context": self._window_encoder.encode(context)}))
+return StrategyOutput.from_dict(self._worker.request(
+    {"operation": "evaluate", "context": self._window_encoder.encode(context)}))
 ```
 
-The host encodes the supplied context, sends a `decide` request, waits for the worker response and validates it as a
-`DecisionResult`. Isolation does not make this request fire-and-forget. The platform still needs the complete result
+The host encodes the supplied context, sends an `evaluate` request, waits for the worker response and validates it as a
+`StrategyOutput`. Isolation does not make this request fire-and-forget. The platform still needs the complete result
 before risk and execution.
 
 `WindowEncoder.encode` reduces repeated serialization when adjacent decisions share most bars:
@@ -429,7 +429,7 @@ new bar value, while still sending the ordered 32 identities. `_sequence` and `b
 or out-of-order predecessor. A scope change or fresh worker starts with a reset (`base=0`).
 
 The decoder validates scope, sequence, symbol coverage, size and cutoff, removes evicted bars, and reconstructs a
-complete `DecisionContext` for ordinary researcher code. Account, training and selected risk-history inputs remain
+complete `StrategyContext` for ordinary researcher code. Account, training and selected risk-history inputs remain
 fresh full snapshots; only window transport is incremental. Both ends retain only the previous bounded window.
 There is one protocol, without a fallback full-window reader. See the
 [worker protocol](../../trader_research/docs/architecture.md#causal-managed-python-window-transport) for its owner.
