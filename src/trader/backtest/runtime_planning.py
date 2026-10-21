@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Mapping, Sequence
 
 from ..config import Config
-from ..strategies.base import _StrategyRuntime as Strategy
+from ..strategies import StrategyHost as Strategy
 
 __all__ = [
     "_build_backtest_runtime_config",

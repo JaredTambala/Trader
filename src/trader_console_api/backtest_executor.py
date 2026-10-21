@@ -17,7 +17,7 @@ from trader.backtest.persistence import persist_backtest_result
 from trader.config import Config
 from trader.market_data.diagnostics import data_logging
 from trader.portfolio import Position
-from trader.strategies.base import _StrategyRuntime as Strategy
+from trader.strategies import StrategyHost as Strategy
 from trader_standard.catalogue import Catalogue, maintained_catalogue
 
 from .execution_progress import thread_progress_sink

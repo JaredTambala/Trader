@@ -196,8 +196,7 @@ def test_admission_rejects_custom_raw_store_strategy_contract():
     """Custom authors cannot regain a raw EventStore by selecting the host interface."""
     from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
     from trader_research.foundation import InMemoryResearchArtifactStore
-    source = '''from trader.strategies.base import _StrategyRuntime
-class RawStrategy(_StrategyRuntime):
+    source = '''class RawStrategy:
     strategy_id = "raw"
     def generate_orders(self, **kwargs):
         return ()
@@ -210,4 +209,4 @@ def build_strategy():
     report = validate_strategy_implementation(
         implementation_version_id=registered.data['implementation_version']['implementation_version_id'], artifact_store=store)
     assert not report.ok
-    assert 'raw runtime strategies are host-only' in report.errors[0]['message']
+    assert 'Custom strategy factory must return trader.strategies.Strategy' in report.errors[0]['message']

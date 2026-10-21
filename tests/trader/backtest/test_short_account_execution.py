@@ -16,7 +16,7 @@ import pytest
 from trader.backtest import BacktestRunner,BacktestSpec,RecordedOpenPolicy,TerminalPositionPolicy
 from trader.config import build_config
 from trader.portfolio import Portfolio
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.backtest.test_recorded_open_execution import BuyOnce,open_capture
@@ -83,7 +83,7 @@ def test_unavailable_or_unfunded_short_is_rejected_without_a_fill(tmp_path,avail
         store.close()
 
 
-class SpendProceeds(_StrategyRuntime):
+class SpendProceeds(ExecutionHarness):
     """Try to spend more than the cash remaining after the declared short reserve."""
 
     def __init__(self):

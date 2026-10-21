@@ -454,22 +454,16 @@ for signal in signals:
         output[signal.name] = evaluation
 ```
 
-`subset` is this signal's finite lookback. `evaluation` carries both the strategy value and the observations used
-for its indicator evidence. The higher-level `compute_signal_map` converts those values to scalar output. After the
-intervening failure handler, the same result supplies the audit call:
+`signal.window` is this signal's finite lookback. `evaluation` carries both the strategy value and the observations
+used for its indicator evidence. `StrategyHost` receives those observations through `SignalObservation` and persists
+them only after validating the complete `StrategyOutput`:
 
-[src/trader_standard/bar_signals.py](../../trader_standard/bar_signals.py)
+[src/trader/strategies/host.py](../strategies/host.py)
 
-<!-- verified: source-excerpt ../../trader_standard/bar_signals.py -->
+<!-- verified: source-excerpt ../strategies/host.py -->
 ```python
-record_indicator_events(
-    event_store,
-    run_id=run_id,
-    cycle_id=cycle_id,
-    symbol=symbol,
-    signal=signal,
-    observations=evaluation.observations,
-)
+for indicator in signal.indicators:
+    self._record_indicator(event_store, run_id, cycle_id, symbol, signal_id, indicator)
 ```
 
 There is no second indicator computation just to explain the signal. Another signal with overlapping indicators

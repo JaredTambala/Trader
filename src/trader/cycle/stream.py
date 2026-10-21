@@ -17,7 +17,7 @@ from ..portfolio import Portfolio
 from ..risk import RiskManager
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState
-from ..strategies.base import _StrategyRuntime as Strategy
+from ..strategies import StrategyHost as Strategy
 from .readiness import MarketDataEventFreshness, assess_market_data_event_freshness
 
 

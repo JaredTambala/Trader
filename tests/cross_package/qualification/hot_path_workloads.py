@@ -15,7 +15,7 @@ from trader.backtest import BacktestRunner, BacktestSpec, BacktestAssumptions, F
 from trader.config import build_config
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 from trader.market_data.queries.domain import BarRecord
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 
 
@@ -35,7 +35,7 @@ def snapshot(count: int, symbols=("DEMO",), warmup=257) -> EquitySnapshot:
                           START + timedelta(minutes=count - 1), records)
 
 
-class ClockRuntimeStrategy(_StrategyRuntime):
+class ClockRuntimeStrategy(ExecutionHarness):
     """Make one alternating market proposal every ten decisions per universe member."""
 
     strategy_id = "hot-path-clock"

@@ -98,10 +98,10 @@ are not silently promoted into forecasts or target weights.
 
 Core owns `SignalEvaluation(value, observations)` and the `Signal.evaluate` interface. A maintained signal calculates
 its component series once for the supplied latest-first finite window, derives its scalar and builds typed
-observations from those same values. `bar_signals.compute_signal_evaluations` gathers the evaluations; the legacy
-`compute_signal_map` adapter remains only for signal-generator migration and its writer serializes
-already computed observations without calling indicator code. Missing persistence context skips writes. A failed
-evaluation is logged and skipped; failed optional evidence logs a warning while retaining the valid scalar.
+observations from those same values. `bar_signals.compute_signal_evaluations` gathers the evaluations and has no
+event-store dependency. `StrategyHost` converts those values into bounded `SignalObservation` evidence and owns all
+signal/indicator persistence after output validation. A failed evaluation is logged and skipped; failed optional
+evidence logs a warning while retaining the valid scalar.
 
 There is no old `Signal.compute`/`indicator_values` path, compatibility alias, cross-cycle cache or implicit shared
 indicator deduplication. Reusing one indicator in two distinct signals still means two evaluations. EMA seeding,

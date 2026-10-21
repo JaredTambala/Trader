@@ -147,7 +147,7 @@ def execute(args):
     phases = Counter()
     import trader.backtest.core as core
     import trader_standard.strategies.policy_driven as policies
-    original_cycle, original_signals = core.run_cycle, policies.compute_signal_map
+    original_cycle, original_signals = core.run_cycle, policies.compute_signal_evaluations
 
     def timed_cycle(*a, **kw):
         start = perf_counter()
@@ -163,7 +163,7 @@ def execute(args):
         finally:
             phases["signal_and_evidence"] += perf_counter() - start
 
-    core.run_cycle, policies.compute_signal_map = timed_cycle, timed_signals
+    core.run_cycle, policies.compute_signal_evaluations = timed_cycle, timed_signals
     setup_seconds = perf_counter() - setup_start
     wall_start, cpu_start = perf_counter(), process_time()
     try:
@@ -212,7 +212,7 @@ def execute(args):
         output.write_text(json.dumps(report, indent=2, default=json_value) + "\n")
         print(json.dumps({k: report[k] for k in ("workload", "decisions", "full_seconds", "economics_sha256")}), flush=True)
     finally:
-        core.run_cycle, policies.compute_signal_map = original_cycle, original_signals
+        core.run_cycle, policies.compute_signal_evaluations = original_cycle, original_signals
         events.close()
         # Keep the owned schema for independent investigation/reopen. It is never
         # shared with another run or silently recycled between benchmark samples.

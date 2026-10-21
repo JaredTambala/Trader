@@ -74,6 +74,24 @@ The codebase now enforces a strict package boundary:
 Dependency direction is one-way. `trader_standard` depends on `trader`; core runtime code does not import
 `trader_standard`.
 
+### Portable Strategy Boundary
+
+`trader.strategies.Strategy` is the only strategy contract supplied by user or maintained code:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import Strategy
+>>> Strategy.__name__
+'Strategy'
+```
+
+`StrategyHost` is the execution boundary around one run-scoped instance. It materializes bounded bars and account
+facts, runs input providers, calls `evaluate`, validates the complete output, records signal/indicator evidence, and
+then exposes candidate orders to the existing risk and broker pipeline. The lifecycle methods used by batch, replay,
+and streaming orchestration belong to `StrategyHost`; they are not inherited by or available to strategy authors.
+This keeps the same source portable between backtest, paper, live, streaming, and console hosts while preserving
+the persisted `decision_ts` audit clock and the researcher-facing `as_of_ts` information cutoff.
+
 ### Broker-Truth for Live Portfolio State
 
 For Alpaca-backed live trading, the broker account is the source of truth for:

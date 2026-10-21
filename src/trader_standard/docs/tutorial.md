@@ -193,13 +193,14 @@ A signal's scalar and its indicator observations are one result. A strategy uses
 >>> evaluation = CloseChange().evaluate(bars)
 >>> evaluation.value, evaluation.observations[0].scalar_value
 (1.0, 2.0)
->>> from trader_standard.bar_signals import compute_signal_map
->>> compute_signal_map(signals=(CloseChange(),), bars=bars)
-{'close_change': 1.0}
+>>> from trader_standard.bar_signals import compute_signal_evaluations
+>>> compute_signal_evaluations(signals=(CloseChange(),), bars=bars)["close_change"].value
+1.0
 ```
 
-Pass the signal to a maintained strategy as before. The helper evaluates it once even when indicator persistence is
-enabled. Implement `evaluate`; the previous scalar `compute` and separate `indicator_values` methods are removed.
-`Indicator.compute` remains available for independently evaluating an indicator. Optional evidence failures are
-logged without removing a valid scalar, while an exception from `evaluate` means that signal is unavailable.
+Pass the signal to a maintained strategy as before. The pure helper evaluates it once and returns both the scalar and
+typed observations. `StrategyHost` turns those observations into signal/indicator events after validating the complete
+strategy output. Implement `evaluate`; the previous scalar `compute` and separate `indicator_values` methods are
+removed. `Indicator.compute` remains available for independently evaluating an indicator. An exception from
+`evaluate` means that signal is unavailable.
 Full custom universe strategies can use `Strategy` directly and need not compose scalar signals.

@@ -18,7 +18,7 @@ from psycopg import Cursor
 from trader.cycle import run_cycle
 from trader.cycle.paper_events import PaperReconciliationRequired
 from trader.runtime.service import TraderService
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.trader.runtime.test_trader_service import _config
 from tests.trader.runtime.test_paper_account_recovery_postgres import Broker, NOW, SETTINGS, order
@@ -27,7 +27,7 @@ from tests.trader.runtime.test_paper_account_recovery_postgres import prepared a
 pytestmark = pytest.mark.postgres
 
 
-class EmitOrder(_StrategyRuntime):
+class EmitOrder(ExecutionHarness):
     """Produce one deterministic AAPL proposal per actual service decision."""
 
     strategy_id = "recovered-cycle-test"

@@ -18,7 +18,7 @@ from trader.cycle import run_cycle
 from trader.cycle.risk import _evaluate_cycle_order_risk
 from trader.portfolio import Portfolio, Position
 from trader.risk import RiskContext, RiskPipeline
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import (
     MaxGrossExposureRiskManager,
     MaxOrdersPerRunRiskManager,
@@ -40,7 +40,7 @@ def _context(**changes):
     return replace(RiskContext({}, (), {"AAPL": 100.0, "MSFT": 100.0}, "run", "cycle", NOW), **changes)
 
 
-class _TwoBuys(_StrategyRuntime):
+class _TwoBuys(ExecutionHarness):
     @property
     def strategy_id(self):
         return "cash_competition"

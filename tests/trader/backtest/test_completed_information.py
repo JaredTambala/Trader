@@ -20,7 +20,7 @@ from trader.market_data import RecentBarRequest
 from trader.market_data.availability import completed_bar
 from trader.portfolio import Position
 from trader.signals import Bar, BarTiming
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.market_data.test_snapshots import capture
@@ -30,7 +30,7 @@ MINUTE = timedelta(minutes=1)
 BOUNDARY = datetime(2026, 1, 2, 15, 0, tzinfo=timezone.utc)  # 10:00 New York
 
 
-class ObservingRuntimeStrategy(_StrategyRuntime):
+class ObservingRuntimeStrategy(ExecutionHarness):
     """Record actual inputs and emit orders through the public reader extension."""
 
     def __init__(self):

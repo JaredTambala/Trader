@@ -17,13 +17,13 @@ from trader.backtest import BacktestRunner, BacktestSpec, RecordedOpenIndex, Rec
 from trader.config import build_config
 from trader.market_data import RecentBarRequest
 from trader.portfolio import Portfolio
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.market_data.test_snapshots import capture
 
 
-class BuyOnce(_StrategyRuntime):
+class BuyOnce(ExecutionHarness):
     """Submit one market intent and observe actual subsequent account/history state."""
 
     def __init__(self, timeframe="1Min"):

@@ -18,7 +18,7 @@ from trader.portfolio import EquityAccountActions, Position
 from trader.portfolio.reservations import ReservationPolicy
 from trader.portfolio.financing import CashFinancingPolicy, ShortBorrowPolicy
 from trader.risk import RiskManager
-from trader.strategies.base import _StrategyRuntime as Strategy
+from trader.strategies import StrategyHost as Strategy
 from .core import BacktestRunner
 from .execution import RecordedOpenPolicy
 from .execution.terminal import TerminalPositionPolicy

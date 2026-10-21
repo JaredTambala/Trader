@@ -11,7 +11,7 @@ from trader.portfolio import Position
 from trader.portfolio.corporate_actions import EquityAccountActions
 from trader.portfolio.financing import CashFinancingPolicy, ShortBorrowPolicy
 from trader.portfolio.targets import PortfolioMandate
-from trader.strategies.base import _StrategyRuntime as Strategy
+from trader.strategies import StrategyHost as Strategy
 from ..accounts import DailyAccountPolicy
 from ..execution import RecordedOpenPolicy
 from ..execution.terminal import TerminalPositionPolicy

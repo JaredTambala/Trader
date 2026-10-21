@@ -44,7 +44,7 @@ from trader.runtime.service_config import (
 )
 from trader.runtime.status import set_halt_state
 from trader.runtime.service import TraderService
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader.risk.history import OrderHistoryUpdate, RiskHistory
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
 from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
@@ -166,7 +166,7 @@ class CampaignReport:
         }
 
 
-class _CampaignRuntimeStrategy(_StrategyRuntime):
+class _CampaignRuntimeStrategy(ExecutionHarness):
     """Private runtime fixture that emits one traceable order per cycle."""
 
     @property

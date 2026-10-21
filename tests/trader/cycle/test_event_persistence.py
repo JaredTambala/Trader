@@ -18,7 +18,7 @@ from trader.cycle import run_cycle
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.signals import Bar
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.indicators import SmaIndicator
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.signal_generators import InMemoryBarsSignalGenerator
@@ -26,8 +26,8 @@ from trader_standard.signals import SmaCrossoverSignal
 from trader_standard.strategies import SimpleStrategy
 
 
-class SingleOrderRuntimeStrategy(_StrategyRuntime):
-    """_StrategyRuntime that always emits a single buy order."""
+class SingleOrderRuntimeStrategy(ExecutionHarness):
+    """ExecutionHarness that always emits a single buy order."""
 
     @property
     def strategy_id(self) -> str:

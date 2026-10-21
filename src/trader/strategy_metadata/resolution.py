@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-from ..strategies.base import _StrategyRuntime as Strategy
+from ..strategies import StrategyHost as Strategy
 
 
 @dataclass(frozen=True)

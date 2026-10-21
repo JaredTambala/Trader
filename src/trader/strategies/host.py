@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import datetime
 import json
-from typing import Mapping, Sequence
+from typing import AsyncIterator, Mapping, Sequence
 
 from trader.event_store import EventStore
 from trader.identifiers import deterministic_signal_event_id
@@ -19,8 +19,6 @@ from trader.market_data import RecentBarReader
 from trader.market_data.recent_bars import StoredRecentBarReader
 from trader.portfolio import Portfolio, PortfolioState
 from trader.predictions.domain import canonical_json_hash
-from trader.strategies.base import _StrategyRuntime
-
 from .decision import Strategy, StrategyContext, materialize_strategy_context
 from .inputs import StrategyInputProvider, StrategyInputs
 from .result import StrategyOutput
@@ -54,7 +52,7 @@ def validate_strategy_output(
     return result
 
 
-class StrategyHost(_StrategyRuntime):
+class StrategyHost:
     """Run one portable strategy instance through the core execution ports."""
 
     def __init__(
@@ -194,6 +192,90 @@ class StrategyHost(_StrategyRuntime):
             run_id, cycle_id, decision_ts, event_store, portfolio,
             recent_bar_reader, (normalized,),
         )
+
+    async def order_stream(
+        self,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+    ) -> AsyncIterator[Mapping[str, object]]:
+        """Yield validated candidate orders for a complete host evaluation."""
+        for order in self.generate_orders(
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+        ):
+            yield order
+
+    async def order_stream_with_recent_bar_reader(
+        self,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+        recent_bar_reader: RecentBarReader | None,
+    ) -> AsyncIterator[Mapping[str, object]]:
+        """Yield complete-scope orders through a supplied replay reader."""
+        for order in self.generate_orders_with_recent_bar_reader(
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+            recent_bar_reader=recent_bar_reader,
+        ):
+            yield order
+
+    async def order_stream_for_symbol(
+        self,
+        symbol: str,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+    ) -> AsyncIterator[Mapping[str, object]]:
+        """Yield validated candidate orders for one per-symbol evaluation."""
+        for order in self.generate_orders_for_symbol(
+            symbol,
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+        ):
+            yield order
+
+    async def order_stream_for_symbol_with_recent_bar_reader(
+        self,
+        symbol: str,
+        *,
+        run_id: str,
+        cycle_id: str,
+        decision_ts: datetime,
+        event_store: EventStore,
+        portfolio: Portfolio,
+        recent_bar_reader: RecentBarReader | None,
+    ) -> AsyncIterator[Mapping[str, object]]:
+        """Yield one-symbol orders through a supplied replay reader."""
+        for order in self.generate_orders_for_symbol_with_recent_bar_reader(
+            symbol,
+            run_id=run_id,
+            cycle_id=cycle_id,
+            decision_ts=decision_ts,
+            event_store=event_store,
+            portfolio=portfolio,
+            recent_bar_reader=recent_bar_reader,
+        ):
+            yield order
 
     def _evaluate(
         self,

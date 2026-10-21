@@ -11,17 +11,22 @@ import json
 
 import pytest
 
-from trader.event_store import NoOpEventStore
 from trader.indicators import IndicatorObservation
-from trader.signals import Bar, Signal, SignalEvaluation
-from trader_standard.bar_signals import record_indicator_events
+from trader.signals import Bar, BarTiming
 from trader_standard.indicators import RsiIndicator, SmaIndicator
 from trader_standard.signals import RsiThresholdSignal, SmaStretchSignal, BollingerBwmaActionSignal
+from trader.strategies import SignalObservation, Strategy, StrategyContext, StrategyHost, StrategyOutput
+from trader.portfolio import Portfolio
+from trader.market_data import RecentBarRequest
 
 
 def _bars():
     return [Bar(datetime(2026, 1, 1, tzinfo=timezone.utc)+timedelta(minutes=i),
-                10+i, 10+i, 10+i, 10+i, 0, None, None) for i in reversed(range(25))]
+                10+i, 10+i, 10+i, 10+i, 0, None, None,
+                BarTiming(datetime(2026, 1, 1, tzinfo=timezone.utc)+timedelta(minutes=i-1),
+                          datetime(2026, 1, 1, tzinfo=timezone.utc)+timedelta(minutes=i),
+                          datetime(2026, 1, 1, tzinfo=timezone.utc)+timedelta(minutes=i)))
+            for i in reversed(range(25))]
 
 
 @pytest.mark.parametrize('signal', [RsiThresholdSignal(RsiIndicator(5)), SmaStretchSignal(SmaIndicator(5)),
@@ -46,7 +51,7 @@ def test_maintained_observations_preserve_values_and_explicit_units(signal):
         assert observations[3].payload['display']['unit'] == 'ratio'
 
 
-class _Store(NoOpEventStore):
+class _Store:
     def __init__(self):
         self.events = []
 
@@ -55,35 +60,58 @@ class _Store(NoOpEventStore):
         self.events.append((event_type, payload))
 
 
-class _Signal(Signal):
-    name = 'custom'
-    window = 1
+class _Reader:
+    """Return the finite latest-first bars supplied to the host."""
 
-    def __init__(self, observations):
-        self.observations = observations
+    def __init__(self, bars):
+        self.bars = tuple(bars)
 
-    def evaluate(self, bars):
-        """Return a neutral scalar and explicit evidence in one evaluation."""
-        return SignalEvaluation(0, tuple(self.observations))
+    def read(self, request: RecentBarRequest):
+        """Serve only the requested bounded window."""
+        return self.bars[: request.limit]
+
+
+class _EvidenceStrategy(Strategy):
+    """Emit one maintained signal so the host owns its indicator evidence."""
+
+    strategy_id = "indicator-evidence"
+    required_lookback = 5
+
+    def evaluate(self, context: StrategyContext):
+        """Convert a pure signal evaluation into bounded host evidence."""
+        evaluation = SmaStretchSignal(SmaIndicator(5)).evaluate(context.windows["X"])
+        return StrategyOutput(signals=(SignalObservation(
+            signal_name="sma_stretch",
+            symbol="X",
+            evaluation_scope="per_symbol",
+            value=evaluation.value,
+            indicators=evaluation.observations,
+        ),))
 
 
 def test_unknown_display_is_not_inferred_from_series_name():
-    """A custom SMA-like name cannot manufacture price-chart meaning."""
+    """The host persists explicit display metadata from a bounded signal observation."""
     store = _Store()
-    observation = IndicatorObservation('sma_custom', _bars()[0].ts, 1.5)
-    record_indicator_events(store, run_id='run', cycle_id='cycle', symbol='X',
-                            signal=_Signal([observation]), observations=(observation,))
-    payload = json.loads(store.events[0][1]['payload'])
-    assert payload['metadata']['display']['pane'] == 'unknown'
-    assert payload['metadata']['series_id'] == 'sma_custom'
-    assert payload['value'] == 1.5
+    host = StrategyHost(_EvidenceStrategy(), symbols=("X",), asset_class="stocks", timeframe="1Min")
+    host.generate_orders_with_recent_bar_reader(
+        run_id="run", cycle_id="cycle", decision_ts=_bars()[0].ts,
+        event_store=store, portfolio=Portfolio.empty(), recent_bar_reader=_Reader(_bars()),
+    )
+    indicator = next(
+        payload
+        for kind, payload in store.events
+        if kind == "indicator_events" and payload["indicator_name"] == "sma_stretch_pct_5"
+    )
+    metadata = json.loads(indicator["payload"])["metadata"]
+    assert metadata["display"]["pane"] == "secondary"
+    assert metadata["series_id"] == "sma_stretch_pct_5"
+    assert indicator["value"] == pytest.approx(2 / 32)
 
 
 def test_tuple_observations_are_rejected_before_any_event_write():
-    """Mixed old/new observations cannot leave a partially written evidence batch."""
+    """The canonical signal observation rejects malformed indicator evidence before host writes."""
     store = _Store()
     observations = [IndicatorObservation('valid', _bars()[0].ts, 1), ('old', 1, _bars()[0].ts)]
     with pytest.raises(TypeError, match='IndicatorObservation'):
-        record_indicator_events(store, run_id='run', cycle_id='cycle', symbol='X',
-                                signal=_Signal(observations), observations=observations)
+        SignalObservation("custom", "X", "per_symbol", 0, indicators=tuple(observations))
     assert store.events == []

@@ -20,7 +20,7 @@ from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.runtime.status import set_halt_state
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
 from trader_standard.strategies.noop import NoOpStrategy
 
@@ -125,7 +125,7 @@ def test_run_cycle_uses_deterministic_cycle_id(tmp_path, monkeypatch):
     assert result.cycle_id == deterministic_cycle_id(strategy.strategy_id, decision_ts)
 
 
-class ProbeRuntimeStrategy(_StrategyRuntime):
+class ProbeRuntimeStrategy(ExecutionHarness):
     def __init__(self) -> None:
         self.calls = 0
 
@@ -208,7 +208,7 @@ def test_run_cycle_uses_event_store_market_data(tmp_path) -> None:
     assert strategy.calls == 1
 
 
-class BuyRuntimeStrategy(_StrategyRuntime):
+class BuyRuntimeStrategy(ExecutionHarness):
     @property
     def strategy_id(self) -> str:
         return "buy-probe"

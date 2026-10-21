@@ -4,13 +4,10 @@ from __future__ import annotations
 
 from trader.operational import operational_event
 
-import json
 from datetime import datetime, timezone
 from typing import Sequence
 
 from trader.event_store import EventStore
-from trader.indicators import IndicatorObservation
-from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader, RecentBarRequest, StoredRecentBarReader
 from trader.signals import Bar, Signal, SignalEvaluation
 
@@ -48,48 +45,6 @@ def fetch_recent_bars(
     return list(reader.read(request))
 
 
-def compute_signal_map(
-    *,
-    signals: Sequence[Signal],
-    bars: Sequence[Bar],
-    event_store: EventStore | None = None,
-    run_id: str | None = None,
-    cycle_id: str | None = None,
-    symbol: str | None = None,
-) -> dict[str, float]:
-    """Compute signal values and persist indicator audit events when possible.
-
-    Individual signal failures are logged and skipped so one bad signal does not
-    prevent the strategy from using other available signals.
-    """
-    evaluations = compute_signal_evaluations(signals=signals, bars=bars, symbol=symbol)
-    output = {name: float(evaluation.value) for name, evaluation in evaluations.items()}
-    for signal in signals:
-        evaluation = evaluations.get(signal.name)
-        if evaluation is None:
-            continue
-        try:
-            record_indicator_events(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol,
-                signal=signal,
-                observations=evaluation.observations,
-            )
-        except Exception:
-            operational_event(
-                'trader_standard.bar_signals.indicator_values_failed',
-                'Indicator values failed',
-                level='WARNING',
-                fields={
-                    'signal': signal.name,
-                    'symbol': symbol or '<unknown>',
-                },
-            )
-    return output
-
-
 def compute_signal_evaluations(
     *,
     signals: Sequence[Signal],
@@ -117,56 +72,3 @@ def compute_signal_evaluations(
                 fields={'signal': signal.name, 'symbol': symbol or '<unknown>'},
             )
     return output
-
-
-def record_indicator_events(
-    event_store: EventStore | None,
-    *,
-    run_id: str | None,
-    cycle_id: str | None,
-    symbol: str | None,
-    signal: Signal,
-    observations: Sequence[IndicatorObservation],
-) -> None:
-    """Persist normalized indicator telemetry for one signal evaluation.
-
-    Missing event-store or correlation identifiers make telemetry optional; the
-    function returns without writing so signal computation can still proceed.
-    """
-    if event_store is None or not run_id or not cycle_id or not symbol:
-        return
-    indicators = tuple(observations)
-    if any(not isinstance(indicator, IndicatorObservation) for indicator in indicators):
-        raise TypeError("SignalEvaluation.observations must contain IndicatorObservation values")
-    for indicator in indicators:
-        indicator_name, value, bar_ts = indicator.indicator_name, indicator.scalar_value, indicator.ts
-        payload_document = indicator.to_payload()
-        metadata = dict(payload_document.get("metadata", {})) if payload_document else {}
-        metadata.setdefault("series_id", indicator_name)
-        metadata.setdefault("series_label", indicator_name)
-        metadata.setdefault("display", {"pane": "unknown", "scale_group": "unknown", "unit": "unknown", "series_kind": "line"})
-        metadata["signal_name"] = signal.name
-        metadata["signal_event_id"] = deterministic_signal_event_id(run_id, cycle_id, symbol, signal.name)
-        payload = json.dumps(
-            {
-                "indicator_name": indicator_name,
-                "ts": bar_ts,
-                "value": payload_document.get("value") if payload_document else value,
-                "metadata": metadata,
-            },
-            default=str,
-            sort_keys=True,
-        )
-        event_store.record_event(
-            "indicator_events",
-            {
-                "run_id": run_id,
-                "session_id": run_id,
-                "cycle_id": cycle_id,
-                "symbol": symbol,
-                "indicator_name": indicator_name,
-                "value": value,
-                "bar_ts": bar_ts,
-                "payload": payload,
-            },
-        )

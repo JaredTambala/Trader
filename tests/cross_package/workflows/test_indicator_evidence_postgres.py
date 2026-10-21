@@ -11,12 +11,43 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from trader.signals import Bar
-from trader_standard.bar_signals import record_indicator_events
 from trader_standard.indicators import SmaIndicator
 from trader_standard.signals import SmaStretchSignal
 from trader.event_store.console_read_contract import install_console_read_contract, rollback_console_read_contract
+from trader.market_data import RecentBarRequest
+from trader.portfolio import Portfolio
+from trader.strategies import SignalObservation, Strategy, StrategyContext, StrategyHost, StrategyOutput
 
 pytestmark = pytest.mark.postgres
+
+
+class _Reader:
+    """Serve the finite latest-first window used by the host."""
+
+    def __init__(self, bars):
+        self.bars = tuple(bars)
+
+    def read(self, request: RecentBarRequest):
+        """Return only the requested bounded rows."""
+        return self.bars[: request.limit]
+
+
+class _EvidenceStrategy(Strategy):
+    """Return a typed signal; StrategyHost owns the persisted indicator rows."""
+
+    strategy_id = "indicator-review"
+    required_lookback = 5
+
+    def evaluate(self, context: StrategyContext):
+        """Evaluate the maintained signal against the immutable context window."""
+        evaluation = SmaStretchSignal(SmaIndicator(5)).evaluate(context.windows["X"])
+        return StrategyOutput(signals=(SignalObservation(
+            signal_name="sma_stretch",
+            symbol="X",
+            evaluation_scope="per_symbol",
+            value=evaluation.value,
+            indicators=evaluation.observations,
+        ),))
 
 
 @pytest.fixture
@@ -39,9 +70,11 @@ def test_typed_and_historical_indicator_values_project_without_name_inference(in
     start = datetime(2026, 1, 1, tzinfo=timezone.utc)
     bars = [Bar(start+timedelta(minutes=i), 10+i, 10+i, 10+i, 10+i, 0, None, None)
             for i in reversed(range(5))]
-    signal = SmaStretchSignal(SmaIndicator(5))
-    record_indicator_events(store, run_id='indicator-review', cycle_id='cycle', symbol='X',
-                            signal=signal, observations=signal.evaluate(bars).observations)
+    host = StrategyHost(_EvidenceStrategy(), symbols=("X",), asset_class="stocks", timeframe="1Min")
+    host.generate_orders_with_recent_bar_reader(
+        run_id="indicator-review", cycle_id="cycle", decision_ts=bars[0].ts,
+        event_store=store, portfolio=Portfolio.empty(), recent_bar_reader=_Reader(bars),
+    )
     store.record_event('indicator_events', dict(run_id='indicator-review', session_id='indicator-review',
         cycle_id='old-cycle', symbol='X', indicator_name='sma_historical', value=12, bar_ts=start, payload='{}'))
     rows = store.connection().execute(

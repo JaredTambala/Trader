@@ -20,7 +20,7 @@ from trader.market_data.equity.sessions import build_session_observation_grid, N
 from trader.portfolio import Position
 from trader.portfolio.corporate_actions import EquityAccountActions
 from trader.portfolio.financing import CashFinancingPolicy, CashRatePoint, BorrowRatePoint, ShortBorrowPolicy
-from trader.strategies.base import _StrategyRuntime
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.strategies import NoOpStrategy, TargetRebalanceStrategy
 from trader_research.data import create_executable_label_series, create_equity_return_series
@@ -29,7 +29,7 @@ from trader_research.experiments import retain_forecast_sequence, load_forecast_
 from tests.cross_package.qualification.equity_extension_inputs import profile_inputs, exposures, common_mandate, supplied_sequence, ScheduledTargets
 
 
-class SessionFeatureEntry(_StrategyRuntime):
+class SessionFeatureEntry(ExecutionHarness):
     """Use only completed session features to submit one known-answer E1 entry."""
 
     def __init__(self):
