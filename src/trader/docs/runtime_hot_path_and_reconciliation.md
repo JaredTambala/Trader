@@ -121,7 +121,7 @@ filled = False
 if pending_broker is not None:
     filled = pending_broker.advance(ts, portfolio)
     pending_broker.set_decision_time(ts)
-if decision_scope == "universe_snapshot" and ts in decision_timestamps:
+if evaluation_scope == "universe_snapshot" and ts in decision_timestamps:
     universe_data_source.set_as_of(ts)
 ```
 
@@ -440,19 +440,23 @@ changes require recapture and readmission. Maintained scalar signals likewise us
 value and indicator evidence, but do not share an indicator cache across signals or maintain incremental EMA/RSI
 state. Those are separate computational changes, not consequences of this transport.
 
-The maintained `compute_signal_map` makes the single-evaluation boundary visible:
+The maintained `compute_signal_evaluations` makes the single-evaluation boundary visible:
 
 [src/trader_standard/bar_signals.py](../../trader_standard/bar_signals.py)
 
 <!-- verified: source-excerpt ../../trader_standard/bar_signals.py -->
 ```python
-subset = bars[: signal.window]
-evaluation = signal.evaluate(subset)
-output[signal.name] = float(evaluation.value)
+for signal in signals:
+    try:
+        evaluation = signal.evaluate(bars[: signal.window])
+        if not isinstance(evaluation, SignalEvaluation):
+            raise TypeError("Signal.evaluate must return SignalEvaluation")
+        output[signal.name] = evaluation
 ```
 
 `subset` is this signal's finite lookback. `evaluation` carries both the strategy value and the observations used
-for its indicator evidence. After the intervening failure handler, the same result supplies the audit call:
+for its indicator evidence. The higher-level `compute_signal_map` converts those values to scalar output. After the
+intervening failure handler, the same result supplies the audit call:
 
 [src/trader_standard/bar_signals.py](../../trader_standard/bar_signals.py)
 

@@ -19,9 +19,7 @@ from trader.market_data import RecentBarRequest
 from trader.portfolio import Portfolio, PortfolioState, Position
 from trader.signals import Bar
 from trader.strategies import StrategyOutput, Strategy, materialize_strategy_context
-from trader_research.experiments.implementations.strategy_adapter import (
-    StrategyHost,
-)
+from trader.strategies import StrategyHost
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -198,8 +196,8 @@ def test_admission_rejects_custom_raw_store_strategy_contract():
     """Custom authors cannot regain a raw EventStore by selecting the host interface."""
     from trader_research.experiments.implementations import register_strategy_implementation, validate_strategy_implementation
     from trader_research.foundation import InMemoryResearchArtifactStore
-    source = '''from trader.strategies.base import RuntimeStrategy
-class RawStrategy(RuntimeStrategy):
+    source = '''from trader.strategies.base import _StrategyRuntime
+class RawStrategy(_StrategyRuntime):
     strategy_id = "raw"
     def generate_orders(self, **kwargs):
         return ()

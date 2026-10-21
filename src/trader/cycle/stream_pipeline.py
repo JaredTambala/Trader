@@ -20,7 +20,7 @@ from ..portfolio import Portfolio
 from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState
 from ..risk import RiskManager
-from ..strategies.base import RuntimeStrategy as Strategy
+from ..strategies.base import _StrategyRuntime as Strategy
 from .broker_state import _build_cycle_broker_response_plan
 from .proposals import StrategyProposal, gather_proposal, admit_proposal
 from .paper_events import PaperReconciliationRequired, normalize_paper_execution_response
@@ -134,7 +134,7 @@ async def _process_market_events(
     event_stream: AsyncIterator[MarketDataEvent],
 ) -> None:
     """Generate enriched order intents from fresh per-symbol market events."""
-    if runtime.strategy.decision_scope == "universe_snapshot":
+    if runtime.strategy.evaluation_scope == "universe_snapshot":
         proposal = await _gather_universe_proposal(
             runtime=runtime,
             state=state,
@@ -143,8 +143,8 @@ async def _process_market_events(
         approved = _admit_orders(runtime=runtime, state=state, proposal=proposal)
         _submit_orders(runtime=runtime, state=state, orders=approved)
         return
-    if runtime.strategy.decision_scope != "per_symbol":
-        raise ValueError(f"unsupported strategy decision scope: {runtime.strategy.decision_scope}")
+    if runtime.strategy.evaluation_scope != "per_symbol":
+        raise ValueError(f"unsupported strategy evaluation scope: {runtime.strategy.evaluation_scope}")
     async for event in event_stream:
         plan = _plan_cycle_stream_market_event(
             event,

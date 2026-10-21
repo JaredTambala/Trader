@@ -2,7 +2,7 @@
 
 Level: unit. Collaborators: only closed core value objects. Guarantees: a
 research function receives StrategyContext and returns StrategyOutput while
-metadata and authority boundaries are validated. Non-goal: execution,
+metadata and authority boundaries are validated. Non-goals: execution,
 risk admission, managed-process isolation, or persistence.
 """
 

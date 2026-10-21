@@ -19,7 +19,7 @@ from ..risk.history import RiskHistory
 from .admission import AccountAdmissionState
 from .coordinator import CycleCoordinator
 from ..risk import RiskManager
-from ..strategies.base import RuntimeStrategy as Strategy
+from ..strategies.base import _StrategyRuntime as Strategy
 from . import state as cycle_state
 from .adapters import _build_market_data_source
 from .lifecycle import (

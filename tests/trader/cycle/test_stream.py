@@ -28,11 +28,11 @@ from trader.cycle.stream import (
 from trader.cycle.stream_pipeline import _gather_universe_proposal
 from trader.market_data import StockBarEvent
 from trader.portfolio import Portfolio
-from trader.strategies.base import RuntimeStrategy
+from trader.strategies.base import _StrategyRuntime
 from trader_standard.risk import NoOpRiskManager
 
 
-class UniverseOrderRuntimeStrategy(RuntimeStrategy):
+class UniverseOrderRuntimeStrategy(_StrategyRuntime):
     """Record synchronized callbacks and emit one order per configured symbol."""
 
     def __init__(self) -> None:

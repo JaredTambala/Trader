@@ -81,7 +81,7 @@ training labels and arbitrary custom data access remain outside this runtime gua
 >>> from trader.portfolio.targets import TargetContribution
 >>> strategy = TargetRebalanceStrategy(provider_id="fixed-pairs-v1", securities={"security-A": "A"},
 ...     producer=lambda context: (TargetContribution("pair-1", "security-A", 10), TargetContribution("pair-2", "security-A", -4)))
->>> strategy.decision_scope
+>>> strategy.evaluation_scope
 'universe_snapshot'
 >>> strategy.strategy_info.parameters["provider_id"]
 'fixed-pairs-v1'
@@ -89,7 +89,7 @@ training labels and arbitrary custom data access remain outside this runtime gua
 
 Inject this strategy into `BacktestRunner`; supply matching symbols, ordinary risk, synchronous signal/order logging
 and the desired recorded-open execution policy. The producer receives `TargetContext.account` and
-`TargetContext.recent_bar_reader` at `decision_at`. It must supply all current contributions for its declared book;
+`TargetContext.windows` at `decision_at`. It must supply all current contributions for its declared book;
 omissions flatten that security. This adapter does not fit a model or reserve an independently funded account for
 individual ideas. The executable full replay and persistence examples are
 `tests/trader/portfolio/test_target_netting.py` and `tests/trader/portfolio/test_target_netting_postgres.py`.

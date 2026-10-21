@@ -44,7 +44,7 @@ from trader.runtime.service_config import (
 )
 from trader.runtime.status import set_halt_state
 from trader.runtime.service import TraderService
-from trader.strategies.base import RuntimeStrategy
+from trader.strategies.base import _StrategyRuntime
 from trader.risk.history import OrderHistoryUpdate, RiskHistory
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
 from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
@@ -166,8 +166,8 @@ class CampaignReport:
         }
 
 
-class _CampaignRuntimeStrategy(RuntimeStrategy):
-    """RuntimeStrategy fixture that emits one traceable order per cycle."""
+class _CampaignRuntimeStrategy(_StrategyRuntime):
+    """Private runtime fixture that emits one traceable order per cycle."""
 
     @property
     def strategy_id(self) -> str:

@@ -18,7 +18,7 @@ from trader.portfolio import Portfolio
 from trader.strategies import StrategyOutput
 from trader_standard.risk import NoOpRiskManager
 from trader_research.experiments.implementations import strategy_from_function
-from trader_research.experiments.implementations.strategy_adapter import StrategyHost
+from trader.strategies import StrategyHost
 from tests.support.duckdb_store import DuckDBEventStore
 
 

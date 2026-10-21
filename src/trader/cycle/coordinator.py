@@ -15,7 +15,7 @@ from typing import Coroutine, Any, TypeVar, cast
 from trader.config import Config
 from trader.risk import RiskManager, build_risk_composition
 from trader.risk.evidence import RiskComposition
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.strategies.base import _StrategyRuntime as Strategy
 from trader.strategy_metadata import resolve_strategy_id, resolve_strategy_type
 from .lifecycle import CycleExecutionPlan, _build_cycle_execution_plan
 

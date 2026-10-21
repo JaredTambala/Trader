@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 from trader.event_store import NoOpEventStore
 from trader.portfolio import Portfolio
+from trader.strategies import StrategyInputs
 from trader_research.foundation.artifacts import ResearchArtifactStore, ResearchArtifactStoreError, load_artifact_ref
 from trader_research.foundation import stable_research_id
 from trader_research.governance.artifacts import (
@@ -490,6 +491,21 @@ class _FixturePredictionBinding:
     def __post_init__(self) -> None:
         if self.mapper is None:
             object.__setattr__(self, "mapper", _FixturePredictionMapper())
+
+    @property
+    def provider_id(self) -> str:
+        """Expose the canonical provider identity used by validation hosts."""
+        return self.binding_name
+
+    @property
+    def evaluation_scope(self) -> str:
+        """Expose the canonical strategy input scope used by validation hosts."""
+        return self.decision_scope
+
+    def build(self, *, context: object) -> StrategyInputs:
+        """Return no values; validation only exercises construction and identity."""
+        del context
+        return StrategyInputs()
 
 
 @dataclass(frozen=True)

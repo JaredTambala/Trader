@@ -22,7 +22,7 @@ from trader_research.experiments.implementations.isolation.codec import (
     strategy_payload,
     json_default,
 )
-from trader_research.experiments.implementations.strategy_adapter import StrategyHost
+from trader.strategies import StrategyHost
 
 from tests.trader_research.experiments.test_decision_context import NOW, _context, _reader
 

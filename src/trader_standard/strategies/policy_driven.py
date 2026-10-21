@@ -377,10 +377,7 @@ class CrossSectionalMomentumStrategy(Strategy):
         self._target_qty_when_long = max(0.0, float(target_qty_when_long))
         self._rebalance_cadence = str(rebalance_cadence or "every_bar")
 
-    @property
-    def decision_scope(self) -> str:
-        """Require one synchronized decision over the configured universe."""
-        return "universe_snapshot"
+    evaluation_scope = "universe_snapshot"
 
     @property
     def required_lookback(self) -> int:
@@ -480,10 +477,7 @@ class PairsMeanReversionStrategy(Strategy):
         self._pair_mode = pair_mode
         self._pairs = _disjoint_sorted_pairs(self._symbols, self._max_pairs)
 
-    @property
-    def decision_scope(self) -> str:
-        """Require one synchronized decision over every pair leg."""
-        return "universe_snapshot"
+    evaluation_scope = "universe_snapshot"
 
     @property
     def required_lookback(self) -> int:

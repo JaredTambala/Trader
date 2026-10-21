@@ -23,9 +23,9 @@ from trader.event_store import EventStore
 from tests.support.duckdb_store import DuckDBEventStore
 from trader.market_data import CryptoBarEvent, StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
-from trader.strategies.base import RuntimeStrategy
+from trader.strategies.base import _StrategyRuntime
 from trader_standard.risk import NoOpRiskManager
-from trader_standard.strategies.noop import NoOpRuntimeStrategy
+from trader_standard.strategies.noop import NoOpStrategy
 
 
 class RecordingEventStore(EventStore):
@@ -48,8 +48,8 @@ class RecordingEventStore(EventStore):
         self.events.append((event_type, payload))
 
 
-class ProbeRuntimeStrategy(RuntimeStrategy):
-    """RuntimeStrategy that asserts market data was ingested before signal generation."""
+class ProbeRuntimeStrategy(_StrategyRuntime):
+    """_StrategyRuntime that asserts market data was ingested before signal generation."""
 
     def __init__(self, event_store: RecordingEventStore) -> None:
         """Create the probe strategy.
@@ -65,7 +65,7 @@ class ProbeRuntimeStrategy(RuntimeStrategy):
         """Return the strategy identifier.
 
         Returns:
-            RuntimeStrategy identifier string.
+            Stable strategy identifier string.
         """
         return "probe"
 
@@ -250,7 +250,7 @@ def test_market_data_persisted_to_duckdb(tmp_path: Path) -> None:
         )
     ]
 
-    strategy = NoOpRuntimeStrategy()
+    strategy = NoOpStrategy()
     run_cycle(
         event_store=store,
         strategy=strategy,

@@ -3,7 +3,6 @@
 from collections.abc import Mapping, Sequence
 import math
 
-from trader.market_data import RecentBarRequest
 from trader.portfolio.targets import TargetContribution
 from .target_rebalance import TargetContext
 
@@ -40,13 +39,11 @@ class PassiveTargets:
             return tuple(TargetContribution("passive", security,
                 context.account.positions[symbol].qty if symbol in context.account.positions else 0, "passive:hold-actual")
                 for security, symbol in self._securities.items())
-        if context.recent_bar_reader is None:
-            raise ValueError("Passive sizing requires the cutoff-bound historical reader")
         if not set(context.account.positions) <= set(self._securities.values()):
             raise ValueError("Passive funding includes an out-of-scope holding")
         prices = {}
         for symbol in self._securities.values():
-            rows = context.recent_bar_reader.read(RecentBarRequest(symbol, "stocks", self._timeframe, context.decision_at, 1))
+            rows = context.windows.get(symbol, ())
             if not rows or not math.isfinite(rows[0].close) or rows[0].close <= 0:
                 raise ValueError("Passive sizing requires a completed positive price for every security")
             prices[symbol] = rows[0].close

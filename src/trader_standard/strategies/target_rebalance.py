@@ -7,38 +7,72 @@ from datetime import datetime
 from types import MappingProxyType
 from typing import Callable, Mapping, Sequence
 
-from trader.event_store import EventStore
-from trader.market_data import RecentBarReader
-from trader.portfolio import Portfolio, PortfolioState
-from trader.portfolio.targets import TargetContribution, net_rebalance_targets, pending_account_symbols, persist_rebalance_plan
-from trader.portfolio.targets import ExposureInputs, PortfolioMandate, assess_rebalance_mandate
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.market_data import RecentBarRequest
+from trader.portfolio import PortfolioState
+from trader.portfolio.targets import (
+    ExposureInputs,
+    PortfolioMandate,
+    RebalancePlan,
+    TargetContribution,
+    assess_rebalance_mandate,
+    net_rebalance_targets,
+)
+from trader.signals import Bar
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 from trader.strategy_metadata import StrategyInfo
 
 
 @dataclass(frozen=True)
 class TargetContext:
-    """Completed-information context supplied to an application-owned target producer."""
+    """Closed inputs supplied to an application-owned target producer.
+
+    The producer sees completed bars already bounded by the host. It has no
+    replay reader or event-store handle and therefore cannot expand the data
+    scope or persist its own plan.
+    """
 
     decision_at: datetime
     account: PortfolioState
-    recent_bar_reader: RecentBarReader | None
+    windows: Mapping[str, tuple[Bar, ...]]
+
+    def __post_init__(self) -> None:
+        """Detach the host-owned window mapping before producer dispatch."""
+        object.__setattr__(self, "windows", MappingProxyType({
+            str(symbol): tuple(bars) for symbol, bars in self.windows.items()
+        }))
+
+    def read(self, request: RecentBarRequest) -> tuple[Bar, ...]:
+        """Read only the already-materialized target scope."""
+        if request.as_of_ts > self.decision_at:
+            raise ValueError("Target request exceeds the strategy information cutoff")
+        if request.symbol not in self.windows:
+            raise ValueError("Target request is outside the declared strategy scope")
+        if request.limit < 0:
+            raise ValueError("Target request limit must be nonnegative")
+        return tuple(self.windows[request.symbol][:request.limit])
 
 
 class TargetRebalanceStrategy(Strategy):
-    """Net a complete supplied target book before emitting any risk-reviewed orders.
+    """Net supplied absolute targets before emitting risk-reviewed orders.
 
-    The producer owns its signal/model, covariance estimate and target policy.
-    This adapter owns deterministic composition and account-delta conversion,
-    not optimisation, complete-basket admission or borrow/margin qualification.
+    Target composition remains a maintained strategy implementation, while the
+    host owns pending-order state and persistence of the resulting plan.
     """
 
-    def __init__(self, *, provider_id: str, securities: Mapping[str, str],
-                 producer: Callable[[TargetContext], Sequence[TargetContribution]], required_lookback: int = 0,
-                 mandate: PortfolioMandate | None = None,
-                 exposure_provider: Callable[[TargetContext], ExposureInputs] | None = None) -> None:
+    evaluation_scope = "universe_snapshot"
+
+    def __init__(
+        self,
+        *,
+        provider_id: str,
+        securities: Mapping[str, str],
+        producer: Callable[[TargetContext], Sequence[TargetContribution]],
+        required_lookback: int = 0,
+        mandate: PortfolioMandate | None = None,
+        exposure_provider: Callable[[TargetContext], ExposureInputs] | None = None,
+    ) -> None:
         """Freeze the controlled security scope and identify the supplied producer."""
-        if not provider_id.strip() or required_lookback < 0:
+        if not provider_id.strip() or isinstance(required_lookback, bool) or required_lookback < 0:
             raise ValueError("Target producer identity and nonnegative lookback are required")
         if (mandate is None) != (exposure_provider is None):
             raise ValueError("Supply both a mandate and its exposure provider")
@@ -47,54 +81,79 @@ class TargetRebalanceStrategy(Strategy):
         self._provider_id = provider_id
         self._securities = dict(securities)
         self._producer = producer
-        self._lookback = required_lookback
+        # Target producers may size from the current completed price even when
+        # callers omit an explicit warmup; one bar is the smallest bounded
+        # context that preserves that existing baseline behaviour.
+        self._lookback = max(required_lookback, 1)
+        self._pending_symbols: frozenset[str] = frozenset()
+        self._last_plan: RebalancePlan | None = None
 
     @property
     def strategy_id(self) -> str:
-        """Identify this supplied-target adapter in the ordinary strategy lifecycle."""
+        """Identify this supplied-target strategy in the ordinary lifecycle."""
         return "target_rebalance:" + self._provider_id
 
     @property
     def strategy_info(self) -> StrategyInfo:
-        """Retain adapter version, supplied-producer identity and controlled securities."""
-        return StrategyInfo(strategy_id=self.strategy_id, name="Target rebalance", version="1",
+        """Retain strategy version, producer identity and controlled securities."""
+        return StrategyInfo(
+            strategy_id=self.strategy_id,
+            name="Target rebalance",
+            version="1",
             description="Net supplied absolute targets before trading one shared account.",
-            parameters={"provider_id": self._provider_id, "securities": self._securities,
-                        "required_lookback": self._lookback,
-                        "mandate": self._mandate.to_dict() if self._mandate is not None else None}, author="trader_standard",
-            source=f"{type(self).__module__}.{type(self).__qualname__}")
-
-    @property
-    def decision_scope(self) -> str:
-        """Compose the whole target book at one synchronized universe decision."""
-        return "universe_snapshot"
+            parameters={
+                "provider_id": self._provider_id,
+                "securities": self._securities,
+                "required_lookback": self._lookback,
+                "mandate": self._mandate.to_dict() if self._mandate is not None else None,
+            },
+            author="trader_standard",
+            source=f"{type(self).__module__}.{type(self).__qualname__}",
+        )
 
     @property
     def required_lookback(self) -> int:
         """Request the supplied producer's declared completed-bar warmup."""
         return self._lookback
 
-    def generate_orders(self, *, run_id: str, cycle_id: str, decision_ts: datetime,
-                        event_store: EventStore, portfolio: Portfolio) -> Sequence[Mapping[str, object]]:
-        """Use the same target workflow when no replay reader was supplied."""
-        return self.generate_orders_with_recent_bar_reader(run_id=run_id, cycle_id=cycle_id,
-            decision_ts=decision_ts, event_store=event_store, portfolio=portfolio, recent_bar_reader=None)
+    def set_pending_symbols(self, symbols: Sequence[str]) -> None:
+        """Accept host-derived pending symbols without receiving persistence authority."""
+        self._pending_symbols = frozenset(str(symbol).strip().upper() for symbol in symbols)
 
-    def generate_orders_with_recent_bar_reader(self, *, run_id: str, cycle_id: str, decision_ts: datetime,
-            event_store: EventStore, portfolio: Portfolio,
-            recent_bar_reader: RecentBarReader | None) -> Sequence[Mapping[str, object]]:
-        """Persist desired/netted targets and emit only the current account's aggregate deltas."""
-        account = PortfolioState(MappingProxyType(dict(portfolio.positions)), portfolio.cash_balance)
-        context = TargetContext(decision_ts, account, recent_bar_reader)
-        contributions = tuple(self._producer(context))
-        plan = net_rebalance_targets(decision_at=decision_ts, securities=self._securities,
-            contributions=contributions, positions=account.positions,
-            pending_symbols=pending_account_symbols(event_store, run_id=run_id))
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Compose one synchronized target book and return bounded order intents."""
+        account = context.account or PortfolioState({}, 0.0)
+        target_context = TargetContext(context.as_of_ts, account, context.windows)
+        contributions = tuple(self._producer(target_context))
+        plan = net_rebalance_targets(
+            decision_at=context.as_of_ts,
+            securities=self._securities,
+            contributions=contributions,
+            positions=target_context.account.positions,
+            pending_symbols=self._pending_symbols,
+        )
         if self._mandate is not None:
-            assessment = assess_rebalance_mandate(plan, account=account, mandate=self._mandate,
-                                                  inputs=self._exposure_provider(context))
-            digest = hashlib.sha256(json.dumps({"target_plan_id": plan.plan_id, "assessment": assessment},
-                sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+            if self._exposure_provider is None:
+                raise ValueError("Target mandate requires an exposure provider")
+            assessment = assess_rebalance_mandate(
+                plan,
+                account=target_context.account,
+                mandate=self._mandate,
+                inputs=self._exposure_provider(target_context),
+            )
+            digest = hashlib.sha256(
+                json.dumps(
+                    {"target_plan_id": plan.plan_id, "assessment": assessment},
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    allow_nan=False,
+                ).encode()
+            ).hexdigest()
             plan = replace(plan, plan_id="rebalance:" + digest, mandate_assessment=assessment)
-        persist_rebalance_plan(event_store, plan, run_id=run_id, cycle_id=cycle_id)
-        return plan.orders()
+        self._last_plan = plan
+        return StrategyOutput(orders=plan.orders())
+
+    def consume_rebalance_plan(self) -> RebalancePlan | None:
+        """Transfer the completed plan to the host for persistence exactly once."""
+        plan, self._last_plan = self._last_plan, None
+        return plan

@@ -73,10 +73,11 @@ training labels and arbitrary custom data access remain outside this runtime gua
 
 ## Supplied target strategy
 
-`TargetRebalanceStrategy` is the remaining migration target for the portable contract. The target design supplies
-immutable actual holdings and bounded context inputs to an application-owned producer, calls core target netting, and
-returns aggregate candidate orders; `StrategyHost` owns plan persistence. Pending account orders block repeated target
-deltas for their security.
+`TargetRebalanceStrategy` implements the portable `Strategy.evaluate` contract. It supplies an application-owned
+producer with immutable actual holdings and bounded completed-bar windows, calls core target netting, and returns
+aggregate candidate orders. `StrategyHost` derives pending-account symbols, persists the completed
+`rebalance_plans` record, and then hands the validated order intents to risk and the broker. Pending account orders
+block repeated target deltas for their security without exposing the event store to the producer.
 
 
 When a mandate is supplied, the target adapter calls its application-owned exposure provider at the same decision

@@ -1,4 +1,9 @@
-"""Privileged runtime strategy interface."""
+"""Private execution adapter retained while callers migrate to ``StrategyHost``.
+
+This module is intentionally not imported from ``trader.strategies``. It is an
+internal cycle port for the host-owned execution pipeline; user strategies
+must implement the portable ``Strategy.evaluate`` contract instead.
+"""
 
 from __future__ import annotations
 
@@ -11,19 +16,24 @@ from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio
 
 
-class RuntimeStrategy(ABC):
-    """Contract for turning event-store/portfolio state into order intents.
+class _StrategyRuntime(ABC):
+    """Internal lifecycle port used by the host-owned cycle pipeline.
 
-    Strategies receive run and cycle identifiers so generated orders can be
-    traced through risk, broker submission, and event persistence. The base
-    class also provides per-symbol and async streaming adapters for realtime
-    market-data paths.
+    The portable :class:`trader.strategies.Strategy` contract is the only
+    user-facing strategy API. This adapter remains private while the existing
+    cycle, streaming and broker orchestration finishes moving behind
+    :class:`trader.strategies.StrategyHost`.
     """
 
     @property
     def decision_scope(self) -> str:
         """Return whether decisions run independently or on one synchronized universe."""
         return "per_symbol"
+
+    @property
+    def evaluation_scope(self) -> str:
+        """Return the portable scope exposed to host-owned execution paths."""
+        return self.decision_scope
 
     @property
     def required_lookback(self) -> int:

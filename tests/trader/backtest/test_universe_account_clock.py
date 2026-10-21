@@ -12,13 +12,13 @@ from datetime import timedelta
 
 from trader.backtest import BacktestRunner,BacktestSpec,RecordedOpenPolicy
 from trader.config import build_config
-from trader.strategies.base import RuntimeStrategy
+from trader.strategies.base import _StrategyRuntime
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 from tests.trader.backtest.test_recorded_open_execution import open_capture
 
 
-class ObserveUniverse(RuntimeStrategy):
+class ObserveUniverse(_StrategyRuntime):
     """Record the real public strategy calls without generating trades."""
 
     def __init__(self):

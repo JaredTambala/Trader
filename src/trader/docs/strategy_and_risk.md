@@ -215,12 +215,11 @@ This is target attribution; risk transformations, actual fills and realised sign
 The declared `proportional_surviving_side_v1` policy and all zero/blocked contributions are retained.
 
 The maintained `trader_standard.strategies.TargetRebalanceStrategy` calls a supplied producer once per synchronized
-universe decision with `TargetContext`: actual immutable account state and the bounded replay reader. It persists one
-`rebalance_plans` record before emitting net intents through normal risk and broker stages. Securities with an
-outstanding account order retain their new target but emit no duplicate until that order resolves. The strategy
-requires atomic target and order logging; fresh buffered replay uses run-owned plan identities and bounded active
-order history instead of querying outstanding writes; signal logging controls target-plan retention. A duplicate decision
-requires explicit recovery rather than silently re-emitting orders.
+universe decision with `TargetContext`: immutable account state and bounded completed-bar windows. The host derives
+outstanding account symbols, persists one `rebalance_plans` record, and emits net intents through normal risk and
+broker stages. Securities with an outstanding account order retain their new target but emit no duplicate until that
+order resolves. The producer has no event-store or replay-reader authority; duplicate decisions are rejected by the
+host persistence boundary and require explicit recovery.
 
 This supports overlapping pairs, combined forecasts and allocator targets for E4–E8. It does not implement a signal or optimizer. The optional supplied mandate below checks aggregate target
 constraints; all-or-none basket execution remains separate. A risk rejection can leave an unachieved target; compare
@@ -278,10 +277,11 @@ full-history reader. Host materialization checks returned bar availability as we
 `TrainingLabel` values must have matured by this clock; future labels are rejected before dispatch. This does not prove
 that an author supplied honest label timestamps.
 
-Research admission wraps this contract in a host-owned adapter and rejects custom raw `Strategy` callbacks. Exact
-maintained host strategies remain usable. `TargetRebalanceStrategy` with arbitrary callbacks remains a trusted local
-Python composition, not an admitted custom-code factory result; it needs a separately qualified portfolio bridge.
-The core `Strategy` interface remains available to trusted applications and live adapters.
+Research admission wraps every canonical `Strategy` in a host-owned adapter. Custom strategies and maintained
+strategies therefore receive the same bounded context and return the same `StrategyOutput`; the host alone persists
+signals, prediction evidence and target plans before risk and broker stages. The core `Strategy` interface remains
+available to trusted applications and live adapters, while source admission and isolated execution add the separate
+resource and import controls required for researcher-authored Python.
 
 Each admitted custom strategy is freshly constructed per run/trial. Its instance state persists between that run's
 cycles; cross-run reuse is rejected. Restart means reconstruct and replay. Automatic object deserialization and implicit

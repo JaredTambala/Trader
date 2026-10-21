@@ -9,7 +9,7 @@ from typing import Mapping, Protocol, Sequence
 
 from trader.event_store import EventStore
 from trader.market_data.recent_bars import RecentBarReader, StoredRecentBarReader
-from trader.strategies.decision import materialize_strategy_context
+from trader.strategies import StrategyContext, StrategyInput, StrategyInputs, materialize_strategy_context
 
 from .domain import (
     DECISION_SCOPES,
@@ -87,6 +87,100 @@ class RuntimePredictionBinding:
     def required_lookback(self) -> int:
         """Return the feature provider warmup requirement."""
         return self.feature_provider.required_lookback
+
+    @property
+    def provider_id(self) -> str:
+        """Expose the binding identity for the host-owned input-provider seam."""
+        return self.binding_name
+
+    @property
+    def evaluation_scope(self) -> str:
+        """Expose the binding scope under the strategy input provider contract."""
+        return self.decision_scope
+
+    def build(self, *, context: StrategyContext) -> StrategyInputs:
+        """Build mapped prediction values from one already materialized context.
+
+        This provider path deliberately does not receive an event store or
+        broker authority. The host owns any persistence of the returned bounded
+        inputs; the legacy ``evaluate`` method remains for non-strategy callers
+        while migration completes.
+        """
+        return self.build_strategy_inputs(context)
+
+    def build_strategy_inputs(self, context: StrategyContext) -> StrategyInputs:
+        """Run feature, prediction, and mapping steps over closed strategy inputs."""
+        if context.symbols != self.symbols and self.decision_scope == "universe_snapshot":
+            raise PredictionRuntimeError("universe_snapshot inference requires the complete ordered symbol universe")
+        feature_batch = self.feature_provider.build(context=context)
+        request = PredictionRequest(
+            run_id="strategy-input-provider",
+            cycle_id=f"cycle-{context.as_of_ts.isoformat()}",
+            feature_batch=feature_batch,
+            requested_outputs=self.output_names,
+            timeout_ms=self.policy.timeout_ms,
+        )
+        prediction_batch: PredictionBatch | None = None
+        try:
+            self._validate_feature_batch(feature_batch, context.symbols, context.as_of_ts)
+            prediction_batch = self.predictor.predict(request)
+            self._validate_prediction_batch(prediction_batch, feature_batch)
+            mapped = tuple(self.mapper.map_predictions(prediction_batch))
+        except Exception as exc:
+            if self.policy.failure_action == "fail_closed":
+                raise PredictionRuntimeError(f"prediction failed closed: {exc}") from exc
+            if self.policy.failure_action == "skip_decision":
+                mapped = ()
+            elif self.fallback is not None:
+                mapped = tuple(self.fallback.fallback(
+                    decision_ts=context.as_of_ts,
+                    symbols=context.symbols,
+                    reason=str(exc),
+                ))
+            else:
+                raise PredictionRuntimeError("validated fallback is unavailable") from exc
+        grouped: dict[str, list[dict[str, object]]] = {}
+        prediction_observations = tuple(
+            item.to_dict() for item in (prediction_batch.observations if prediction_batch else ())
+        )
+        prediction_provenance = {
+            "model_identity": prediction_batch.model_identity.to_dict() if prediction_batch else {},
+            "prediction_observations": prediction_observations,
+            "feature_set_id": feature_batch.feature_set_id,
+            "feature_batch_hash": feature_batch.input_hash,
+            "latency_ms": prediction_batch.latency_ms if prediction_batch else 0.0,
+            "status": prediction_batch.status if prediction_batch else "skipped",
+        }
+        for item in mapped:
+            grouped.setdefault(item.name, []).append({
+                "symbol": item.symbol,
+                "value": item.value,
+                "source_output_names": list(item.source_output_names),
+                "metadata": {**dict(item.metadata), **prediction_provenance},
+            })
+        return StrategyInputs(tuple(
+            StrategyInput(
+                provider_id=self.provider_id,
+                name=name,
+                evaluation_scope=self.decision_scope,
+                as_of_ts=context.as_of_ts,
+                available_at=context.as_of_ts,
+                value=tuple(records),
+                provenance={
+                    "binding_name": self.binding_name,
+                    "deployment_id": self.deployment_id,
+                    "deployment_validation_id": self.deployment_validation_id,
+                    "feature_set_id": feature_batch.feature_set_id,
+                    "feature_batch_hash": feature_batch.input_hash,
+                    "mapper_id": self.mapper.mapper_id,
+                    "model_identity": prediction_batch.model_identity.to_dict() if prediction_batch else {},
+                    "prediction_observations": prediction_observations,
+                    "latency_ms": prediction_batch.latency_ms if prediction_batch else 0.0,
+                    "status": prediction_batch.status if prediction_batch else "skipped",
+                },
+            )
+            for name, records in sorted(grouped.items())
+        ))
 
     def evaluate(
         self,

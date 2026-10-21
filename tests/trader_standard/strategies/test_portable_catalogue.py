@@ -37,7 +37,7 @@ def test_noop_is_a_portable_strategy() -> None:
 
 
 def test_random_strategy_uses_context_symbols_and_seeded_output() -> None:
-    """Seeded smoke orders remain deterministic after migration."""
+    """Seeded smoke orders remain deterministic and use only the supplied context symbols."""
     result = RandomStrategy(symbols=("AAA", "BBB"), buy_probability=1.0, rng_seed=7).evaluate(_context())
 
     assert tuple(order["symbol"] for order in result.orders) == ("AAA", "BBB")
