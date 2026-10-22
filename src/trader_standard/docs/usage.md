@@ -26,11 +26,13 @@ subpackage when needed.
 
 ## Runtime expectations
 
-Bar-backed maintained strategies expect the event store to contain normalized bars for their asset class, symbols,
-timeframe, and decision window. Stored reads use core `StoredRecentBarReader`; custom callers of
+The host expects the event store (or an injected replay reader) to contain normalized bars for the strategy's asset
+class, symbols, timeframe, and decision window. Stored reads use core `StoredRecentBarReader`; custom callers of
 `bar_signals.fetch_recent_bars` supply `asset_class`, not a table name. Injected replay readers still require an
-explicit `as_of_ts` and never open a stored-data connection. They emit plain candidate-order mappings and may record signal evidence. The core
-runtime owns risk evaluation, submission/simulation, portfolio accounting, and lifecycle evidence.
+explicit `as_of_ts` and never open a stored-data connection. `StrategyHost` turns those completed bars and the account
+snapshot into a bounded `StrategyContext`, calls `Strategy.evaluate`, validates the returned `StrategyOutput`, and
+records signal/indicator evidence before exposing candidate orders to risk. The core runtime owns risk evaluation,
+submission/simulation, portfolio accounting, and lifecycle evidence.
 
 Backtests also publish the composed risk profile and per-manager decision trace when order evidence is enabled. Use
 the manager descriptors and composition fingerprint in Console review to reproduce which limits were active; a

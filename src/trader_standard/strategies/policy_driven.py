@@ -228,9 +228,9 @@ class CompositeStopPolicy(StopPolicy):
 class LongFlatSignalStrategy(Strategy):
     """Reusable long/flat strategy driven by bar-backed signals and policies.
 
-    The strategy fetches signal windows, builds a snapshot per symbol, applies
-    stop/exit/entry policies, and emits only market orders needed to transition
-    between flat and long states.
+    The host supplies bounded signal windows; the strategy builds a snapshot per
+    symbol, applies stop/exit/entry policies, and emits only market orders needed
+    to transition between flat and long states.
     """
 
     def __init__(

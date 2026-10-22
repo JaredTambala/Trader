@@ -46,8 +46,42 @@ Builders bind indicators, signals, entry/exit policies, and optional stops into 
 ['AAPL', 'MSFT']
 ```
 
-The strategy has not read data or emitted an order. Those effects occur only when the runtime supplies an event store,
-portfolio, decision timestamp, and run identifiers.
+The builder only constructs a run-scoped `Strategy` instance. It does not open a database or submit anything. At each
+eligible timestamp, `StrategyHost` materializes a bounded immutable `StrategyContext`, calls
+`strategy.evaluate(context)`, validates the complete `StrategyOutput`, records its signal and indicator evidence, and
+then passes candidate orders to risk and the selected broker host.
+
+The maintained strategy therefore has the same authoring boundary as a researcher strategy:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import UTC, datetime
+>>> from trader.portfolio import PortfolioState
+>>> from trader.signals import Bar
+>>> from trader.strategies import StrategyContext, StrategyOutput
+>>> from trader_standard import ToggleUnitStrategy
+>>> strategy = ToggleUnitStrategy(symbols=("AAPL",), order_qty=1.0)
+>>> context = StrategyContext(
+...     datetime(2026, 1, 2, tzinfo=UTC), ("AAPL",), "stocks", "1Hour",
+...     PortfolioState({}, 1_000.0),
+...     {"AAPL": (Bar(datetime(2026, 1, 2, tzinfo=UTC), 10, 10, 10, 10, 1, None, None),)},
+...     1,
+... )
+>>> result = strategy.evaluate(context)
+>>> isinstance(result, StrategyOutput)
+True
+>>> result.orders[0]["symbol"]
+'AAPL'
+>>> strategy.evaluation_scope
+'per_symbol'
+```
+
+The strategy sees only the closed bars, symbols, account snapshot and declared inputs in that context. It never receives
+the event store, broker, mutable portfolio or replay reader. `StrategyHost` owns those collaborators and the lifecycle
+identifiers used to persist the resulting cycle. This toggle example is `per_symbol`: the host evaluates one symbol at a
+time. A maintained `TargetRebalanceStrategy` declares `universe_snapshot` and receives the complete synchronized
+universe, so its producer can calculate a multi-asset target book in one evaluation. Both are the same `Strategy`
+contract and return the same `StrategyOutput` shape.
 
 ## 3. Add risk independently
 
@@ -69,14 +103,17 @@ they appear to enforce related limits: they answer different questions and gener
 ## 4. Execute through core
 
 Use the [`trader` tutorial](../../trader/docs/tutorial.md) for the Postgres-backed sample. The wrapper constructs a
-maintained strategy and risk manager, injects them into `BacktestRunner`, and exports results. The strategy package does
-not own execution.
+maintained strategy and risk manager, injects them into `BacktestRunner`, and exports results. `BacktestRunner` selects
+the evaluation scope, loads completed bars into the host, and shares the resulting account with risk and the
+deterministic backtest broker. The strategy package does not own persistence or execution.
 
 ## 5. Extend safely
 
-Subclass a core interface when no maintained implementation has the required semantics. Test pure calculations first;
-then test event-store reads, metadata, and runtime composition. Do not alter a maintained strategy merely to make one
-experiment fit: author and admit a separate research candidate so comparison and provenance remain visible.
+Use a maintained implementation when its semantics match the idea. For a new idea, start with a pure function over
+`StrategyContext` and wrap it with `strategy_from_function`, or implement `Strategy.evaluate` directly when the idea
+needs state, metadata, or a reusable class. Test the pure calculation first, then test host composition and retained
+evidence. Do not add event-store or broker calls to a strategy to make one experiment fit: those concerns belong to the
+host and remain visible in the run evidence.
 
 The [strategy authoring workflow](strategy_authoring.md) provides a larger Postgres example. Its research steps are
 executed through the current MCP evidence boundary, not by loading arbitrary YAML code.
