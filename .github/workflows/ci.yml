@@ -23,6 +23,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --dev --extra full --group docs
 
+      - name: Build documentation site
+        run: uv run mkdocs build --strict --clean
+
       - name: Ruff
         run: uv run ruff check src tests examples run_*.py external_strategy_demo.py
 

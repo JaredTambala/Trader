@@ -119,4 +119,8 @@ docs = [
     "ipykernel>=6,<8",
     "nbclient>=0.10,<1",
     "nbformat>=5.10,<6",
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.6.22",
+    "mkdocstrings[python]==0.29.0",
+    "mike==2.1.3",
 ]

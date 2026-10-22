@@ -3,6 +3,10 @@
 Documentation is owned at the same boundary as the code it explains. Package internals live beside and ship with their
 package; repository docs cover only relationships and workflows that cross package boundaries.
 
+## Published documentation site
+
+The MkDocs Material site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](../.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt).
+
 ## Planning and delivery
 
 Notion is the source of truth for development work intake, assignment, priority, dependencies, and progress. Trader
