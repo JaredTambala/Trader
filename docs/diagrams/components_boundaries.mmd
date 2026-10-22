@@ -1,0 +1,11 @@
+```mermaid
+flowchart TB
+    %% Source: docs/system_architecture.md and src/* package boundaries; Scope: dependency direction
+    standard[trader_standard] --> core[trader]
+    mlflow[trader_mlflow] --> core
+    research[trader_research] --> core
+    mcp[trader_mcp] --> research
+    agents[trader_agents] --> mcp
+    console[trader_console_api] --> schema[(console_read schema)]
+    core --> schema
+```

@@ -26,6 +26,12 @@ jobs:
       - name: Build documentation site
         run: uv run mkdocs build --strict --clean
 
+      - name: Validate Mermaid diagrams
+        run: uv run python tests/cross_package/documentation/support/validate_mermaid.py
+
+      - name: Verify package Markdown links and anchors
+        run: uv run pytest tests/cross_package/documentation/test_package_documentation.py -q
+
       - name: Ruff
         run: uv run ruff check src tests examples run_*.py external_strategy_demo.py
 

@@ -1,0 +1,18 @@
+```mermaid
+sequenceDiagram
+    %% Source: src/trader/runtime/cycle.py; Scope: one runtime decision cycle
+    participant MD as Market data
+    participant C as Cycle coordinator
+    participant S as Strategy
+    participant R as Risk pipeline
+    participant B as Broker
+    participant E as Event store
+    MD->>C: bar/update
+    C->>S: decision inputs
+    S-->>C: decision
+    C->>R: ordered admission
+    R-->>C: approved or rejected
+    C->>B: submit approved order
+    B-->>C: fill/rejection
+    C->>E: persist cycle evidence
+```

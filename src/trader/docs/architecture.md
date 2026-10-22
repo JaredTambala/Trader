@@ -343,6 +343,7 @@ Representative runtime surface:
 ## Component Diagram
 
 ```mermaid
+    %% Source: src/trader/docs/architecture.md; Scope: Trader runtime component dependencies
 flowchart LR
     Streamer[MarketData Stream / Backfill / Replay] -->|persist bars + NOTIFY| PG[(Postgres Event Store)]
     PG -->|LISTEN/NOTIFY + queries| Service[TraderService]

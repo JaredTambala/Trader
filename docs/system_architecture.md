@@ -459,3 +459,26 @@ and [research persistence](../src/trader_research/docs/artifacts_and_persistence
 
 
 The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; [indicative development measurements](../src/trader/docs/testing.md#indicative-integrated-development-evidence) now cover complete order-heavy and admitted-Python runs. Exhaustive release qualification is deferred at the PO’s direction.
+
+## Behavioural diagrams
+
+The architecture map is easier to review alongside the concrete boundaries and lifecycles it describes. The source-backed
+examples below are included from editable Mermaid files; each file names the implementation source and scope in comments.
+
+### Component boundaries
+
+--8<-- "diagrams/components_boundaries.mmd"
+
+### Runtime decision sequence
+
+--8<-- "diagrams/sequence_runtime_cycle.mmd"
+
+### Console execution state
+
+--8<-- "diagrams/state_console_execution.mmd"
+
+### Research evidence flow
+
+--8<-- "diagrams/flow_research_evidence.mmd"
+
+See [behavioural diagram conventions](diagrams/README.md) for selection, authoring, and review rules.

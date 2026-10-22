@@ -5,7 +5,7 @@ package; repository docs cover only relationships and workflows that cross packa
 
 ## Published documentation site
 
-The MkDocs Material site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](../.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt).
+The MkDocs Material site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](../.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt). Because package Markdown keeps repository-relative links, the CI job follows the build with `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`. Its link/anchor verifier resolves local paths and Markdown headings from the canonical root and package sources without rewriting or copying prose.
 
 ## Planning and delivery
 

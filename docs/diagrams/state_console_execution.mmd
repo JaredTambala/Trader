@@ -1,0 +1,14 @@
+```mermaid
+stateDiagram-v2
+    %% Source: src/trader_console_api/execution; Scope: durable Console execution lifecycle
+    [*] --> queued
+    queued --> running: worker claims lease
+    running --> succeeded: terminal evidence retained
+    running --> failed: deterministic failure
+    running --> reconciliation_required: ambiguous adapter outcome
+    running --> queued: lease expires before work starts
+    reconciliation_required --> succeeded: operator reconciles
+    reconciliation_required --> failed: operator records failure
+    succeeded --> [*]
+    failed --> [*]
+```

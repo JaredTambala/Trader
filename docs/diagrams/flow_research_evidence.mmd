@@ -1,0 +1,9 @@
+```mermaid
+flowchart LR
+    %% Source: src/trader_research; Scope: deterministic research evidence flow
+    A[Approved research input] --> B[Typed service]
+    B --> C[Validation and diagnostics]
+    C --> D[Evidence artifact]
+    D --> E[Report or recommendation]
+    C -->|blocker| F[Explicit blocked outcome]
+```

@@ -33,7 +33,12 @@ markdown_extensions:
   - admonition
   - attr_list
   - pymdownx.details
-  - pymdownx.superfences
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.snippets
   - toc:
       permalink: true
 nav:
@@ -51,6 +56,7 @@ nav:
       - Superset local evaluation: _examples/superset_demo/README.md
   - Reference:
       - System architecture: system_architecture.md
+      - Behavioural diagram conventions: diagrams/README.md
       - Generated API:
           - Strategy contracts: reference/api/strategies.md
           - Risk contracts: reference/api/risk.md
