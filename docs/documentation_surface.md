@@ -1,0 +1,222 @@
+# Documentation surface inventory and navigation proposal
+
+This is the canonical audit for TRD-569. It records the active documentation and executable-example surface as reviewed on 2026-10-23, assigns one owner and learning classification to every path, captures known stale or contradictory claims, and maps the journeys required by the Trader Documentation Product initiative. Repository files remain authoritative; this page is an index and review record, not a second source of behavioral truth.
+
+## Scope and counting method
+
+Inventory roots are `docs/`, `src/*/docs/`, `examples/`, and `plans/`, matching TRD-569. The pre-existing surface contained **94 Markdown pages**; this audit adds this canonical index as the 95th page. It also found **4 package notebooks** and **31 Python example files** (plus YAML/compose support files). Active means a file shipped in the working tree and not under `docs/history/`; history is listed separately so it remains discoverable without being mistaken for current guidance. Documentation tests define the executable contract in `tests/cross_package/documentation/test_package_documentation.py`; notebook, source-excerpt, research, roadmap and qualification checks extend it.
+
+## Canonical inventory
+
+| Path | Classification | Canonical owner |
+|---|---|---|
+| [`docs/README.md`](docs/README.md) | reference / navigation | `repository cross-package docs` |
+| [`docs/development_harness.md`](docs/development_harness.md) | operations | `repository cross-package docs` |
+| [`docs/environment.md`](docs/environment.md) | operations | `repository cross-package docs` |
+| [`docs/functional_refactoring_control_document.md`](docs/functional_refactoring_control_document.md) | explanation | `repository cross-package docs` |
+| [`docs/history/README.md`](docs/history/README.md) | history | `repository cross-package docs` |
+| [`docs/history/platform_audit_2026-05-03.md`](docs/history/platform_audit_2026-05-03.md) | history | `repository cross-package docs` |
+| [`docs/history/platform_sprint_5_plan_2026-05-04.md`](docs/history/platform_sprint_5_plan_2026-05-04.md) | history | `repository cross-package docs` |
+| [`docs/history/platform_sprint_task_breakdown_2026-05-03.md`](docs/history/platform_sprint_task_breakdown_2026-05-03.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/AGENTS_trading_research_addendum.md`](docs/history/research_agents/AGENTS_trading_research_addendum.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/agent_operating_model.md`](docs/history/research_agents/agent_operating_model.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/agents_mcp_user_guide.md`](docs/history/research_agents/agents_mcp_user_guide.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/ai_tool_workflows.md`](docs/history/research_agents/ai_tool_workflows.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/codex_trading_research_framework_brief.md`](docs/history/research_agents/codex_trading_research_framework_brief.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/mcp_trading_research_tools.md`](docs/history/research_agents/mcp_trading_research_tools.md) | history | `repository cross-package docs` |
+| [`docs/history/research_agents/research_operations_before_package_ownership.md`](docs/history/research_agents/research_operations_before_package_ownership.md) | history | `repository cross-package docs` |
+| [`docs/product_intent.md`](docs/product_intent.md) | explanation | `repository cross-package docs` |
+| [`docs/product_state.md`](docs/product_state.md) | explanation | `repository cross-package docs` |
+| [`docs/python_code_quality.md`](docs/python_code_quality.md) | explanation | `repository cross-package docs` |
+| [`docs/system_architecture.md`](docs/system_architecture.md) | explanation | `repository cross-package docs` |
+| [`docs/test_architecture.md`](docs/test_architecture.md) | explanation | `repository cross-package docs` |
+| [`docs/workflows/getting_started.md`](docs/workflows/getting_started.md) | explanation | `repository cross-package docs` |
+| [`docs/workflows/research.md`](docs/workflows/research.md) | explanation | `repository cross-package docs` |
+| [`docs/workflows/research_operations.md`](docs/workflows/research_operations.md) | operations | `repository cross-package docs` |
+| [`src/trader/docs/architecture.md`](src/trader/docs/architecture.md) | explanation | `trader` |
+| [`src/trader/docs/backtesting.md`](src/trader/docs/backtesting.md) | explanation | `trader` |
+| [`src/trader/docs/broker_and_portfolio.md`](src/trader/docs/broker_and_portfolio.md) | explanation | `trader` |
+| [`src/trader/docs/configuration.md`](src/trader/docs/configuration.md) | reference | `trader` |
+| [`src/trader/docs/data_model.md`](src/trader/docs/data_model.md) | reference | `trader` |
+| [`src/trader/docs/event_store.md`](src/trader/docs/event_store.md) | explanation | `trader` |
+| [`src/trader/docs/execution.md`](src/trader/docs/execution.md) | explanation | `trader` |
+| [`src/trader/docs/market_data.md`](src/trader/docs/market_data.md) | explanation | `trader` |
+| [`src/trader/docs/operations.md`](src/trader/docs/operations.md) | operations | `trader` |
+| [`src/trader/docs/results_and_metrics.md`](src/trader/docs/results_and_metrics.md) | explanation | `trader` |
+| [`src/trader/docs/runtime.md`](src/trader/docs/runtime.md) | explanation | `trader` |
+| [`src/trader/docs/runtime_hot_path_and_reconciliation.md`](src/trader/docs/runtime_hot_path_and_reconciliation.md) | explanation | `trader` |
+| [`src/trader/docs/schema.md`](src/trader/docs/schema.md) | reference | `trader` |
+| [`src/trader/docs/strategy_and_risk.md`](src/trader/docs/strategy_and_risk.md) | explanation | `trader` |
+| [`src/trader/docs/testing.md`](src/trader/docs/testing.md) | explanation | `trader` |
+| [`src/trader/docs/tutorial.md`](src/trader/docs/tutorial.md) | tutorial | `trader` |
+| [`src/trader/docs/usage.md`](src/trader/docs/usage.md) | reference | `trader` |
+| [`src/trader_agents/docs/architecture.md`](src/trader_agents/docs/architecture.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/checkpointing_and_recovery.md`](src/trader_agents/docs/checkpointing_and_recovery.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/contracts.md`](src/trader_agents/docs/contracts.md) | reference | `trader_agents` |
+| [`src/trader_agents/docs/coordinator.md`](src/trader_agents/docs/coordinator.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/mcp_integration.md`](src/trader_agents/docs/mcp_integration.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/model_runtime.md`](src/trader_agents/docs/model_runtime.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/qualification.md`](src/trader_agents/docs/qualification.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/roles_and_authority.md`](src/trader_agents/docs/roles_and_authority.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/specialists.md`](src/trader_agents/docs/specialists.md) | explanation | `trader_agents` |
+| [`src/trader_agents/docs/tutorial.md`](src/trader_agents/docs/tutorial.md) | tutorial | `trader_agents` |
+| [`src/trader_agents/docs/usage.md`](src/trader_agents/docs/usage.md) | reference | `trader_agents` |
+| [`src/trader_console_api/docs/architecture.md`](src/trader_console_api/docs/architecture.md) | explanation | `trader_console_api` |
+| [`src/trader_console_api/docs/tutorial.md`](src/trader_console_api/docs/tutorial.md) | tutorial | `trader_console_api` |
+| [`src/trader_console_api/docs/usage.md`](src/trader_console_api/docs/usage.md) | reference | `trader_console_api` |
+| [`src/trader_mcp/docs/architecture.md`](src/trader_mcp/docs/architecture.md) | explanation | `trader_mcp` |
+| [`src/trader_mcp/docs/configuration.md`](src/trader_mcp/docs/configuration.md) | reference | `trader_mcp` |
+| [`src/trader_mcp/docs/contracts.md`](src/trader_mcp/docs/contracts.md) | reference | `trader_mcp` |
+| [`src/trader_mcp/docs/tools.md`](src/trader_mcp/docs/tools.md) | reference | `trader_mcp` |
+| [`src/trader_mcp/docs/tutorial.md`](src/trader_mcp/docs/tutorial.md) | tutorial | `trader_mcp` |
+| [`src/trader_mcp/docs/usage.md`](src/trader_mcp/docs/usage.md) | reference | `trader_mcp` |
+| [`src/trader_mlflow/docs/architecture.md`](src/trader_mlflow/docs/architecture.md) | explanation | `trader_mlflow` |
+| [`src/trader_mlflow/docs/tutorial.md`](src/trader_mlflow/docs/tutorial.md) | tutorial | `trader_mlflow` |
+| [`src/trader_mlflow/docs/usage.md`](src/trader_mlflow/docs/usage.md) | reference | `trader_mlflow` |
+| [`src/trader_research/docs/architecture.md`](src/trader_research/docs/architecture.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/artifacts_and_persistence.md`](src/trader_research/docs/artifacts_and_persistence.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/coding.md`](src/trader_research/docs/coding.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/data.md`](src/trader_research/docs/data.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/experiments.md`](src/trader_research/docs/experiments.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/knowledge.md`](src/trader_research/docs/knowledge.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/methodology.md`](src/trader_research/docs/methodology.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/ml.md`](src/trader_research/docs/ml.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/review.md`](src/trader_research/docs/review.md) | explanation | `trader_research` |
+| [`src/trader_research/docs/tutorial.md`](src/trader_research/docs/tutorial.md) | tutorial | `trader_research` |
+| [`src/trader_research/docs/usage.md`](src/trader_research/docs/usage.md) | reference | `trader_research` |
+| [`src/trader_standard/docs/architecture.md`](src/trader_standard/docs/architecture.md) | explanation | `trader_standard` |
+| [`src/trader_standard/docs/catalogue.md`](src/trader_standard/docs/catalogue.md) | reference | `trader_standard` |
+| [`src/trader_standard/docs/strategy_authoring.md`](src/trader_standard/docs/strategy_authoring.md) | explanation | `trader_standard` |
+| [`src/trader_standard/docs/tutorial.md`](src/trader_standard/docs/tutorial.md) | tutorial | `trader_standard` |
+| [`src/trader_standard/docs/usage.md`](src/trader_standard/docs/usage.md) | reference | `trader_standard` |
+| [`examples/console_demo/README.md`](examples/console_demo/README.md) | reference / navigation | `example owner: console_demo` |
+| [`examples/superset_demo/README.md`](examples/superset_demo/README.md) | reference / navigation | `example owner: superset_demo` |
+| [`plans/agent_designs/data_research.md`](plans/agent_designs/data_research.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/experiment_design.md`](plans/agent_designs/experiment_design.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/first_agentic_slice_implementation_plan.md`](plans/agent_designs/first_agentic_slice_implementation_plan.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/knowledge_research.md`](plans/agent_designs/knowledge_research.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/long_running_operation_model.md`](plans/agent_designs/long_running_operation_model.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/quantitative_methods.md`](plans/agent_designs/quantitative_methods.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/research_coordinator.md`](plans/agent_designs/research_coordinator.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/robustness_walk_forward.md`](plans/agent_designs/robustness_walk_forward.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs/strategy_engineering.md`](plans/agent_designs/strategy_engineering.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agent_designs.md`](plans/agent_designs.md) | explanation / design | `planning authority (design only)` |
+| [`plans/agentic_orchestration_redesign.md`](plans/agentic_orchestration_redesign.md) | explanation / design | `planning authority (design only)` |
+| [`plans/mcp_trading_research_tools_plan.md`](plans/mcp_trading_research_tools_plan.md) | explanation / design | `planning authority (design only)` |
+| [`plans/research_capability_roadmap.md`](plans/research_capability_roadmap.md) | explanation / design | `planning authority (design only)` |
+
+### Executable examples
+
+| Path | Role and verifier owner |
+|---|---|
+| [`examples/backtest_support.py`](examples/backtest_support.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/console_demo/__init__.py`](examples/console_demo/__init__.py) | Console local demo (see `examples/console_demo/README.md`); execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/console_demo/__main__.py`](examples/console_demo/__main__.py) | Console local demo (see `examples/console_demo/README.md`); execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/console_demo/runtime.py`](examples/console_demo/runtime.py) | Console local demo (see `examples/console_demo/README.md`); execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/frozen_study.py`](examples/frozen_study.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/funded_admission.py`](examples/funded_admission.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/load_sample_market_data.py`](examples/load_sample_market_data.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/python_research/function_idea.py`](examples/python_research/function_idea.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/python_research/risk.py`](examples/python_research/risk.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/python_research/strategy.py`](examples/python_research/strategy.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/python_research_journey.py`](examples/python_research_journey.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/research_account_policy/risk.py`](examples/research_account_policy/risk.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/research_account_policy/strategy.py`](examples/research_account_policy/strategy.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/research_account_policy_journey.py`](examples/research_account_policy_journey.py) | research journey component; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/run_injected_backtest.py`](examples/run_injected_backtest.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/run_injected_trader_service.py`](examples/run_injected_trader_service.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/run_library_backtest.py`](examples/run_library_backtest.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/run_library_trader_service.py`](examples/run_library_trader_service.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/run_reproducible_backtest.py`](examples/run_reproducible_backtest.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/session_momentum_labels.py`](examples/session_momentum_labels.py) | E1 label construction demonstration; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/strategy_library_support.py`](examples/strategy_library_support.py) | offline runnable journey/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/__init__.py`](examples/superset_demo/__init__.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/__main__.py`](examples/superset_demo/__main__.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/backtest_fixtures.py`](examples/superset_demo/backtest_fixtures.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/candlestick.py`](examples/superset_demo/candlestick.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/database.py`](examples/superset_demo/database.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/initialize.py`](examples/superset_demo/initialize.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/mcp_seed.py`](examples/superset_demo/mcp_seed.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/runtime.py`](examples/superset_demo/runtime.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/smoke.py`](examples/superset_demo/smoke.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+| [`examples/superset_demo/superset_config.py`](examples/superset_demo/superset_config.py) | Superset local evaluation/support fixture; execution contract is documented by its owning README/tutorial or focused tests. |
+
+### Notebooks and non-Python executable material
+
+| Surface | Classification and check |
+|---|---|
+| `src/trader/docs/backtesting_tutorial.ipynb` | Core tutorial; temporary-copy execution by `test_tutorial_notebooks.py`. |
+| `src/trader_standard/docs/strategy_composition_tutorial.ipynb` | Maintained-strategy tutorial; same notebook check. |
+| `src/trader_research/docs/research_evidence_tutorial.ipynb` | Research evidence tutorial; same notebook check. |
+| `src/trader_mlflow/docs/mlflow_prediction_tutorial.ipynb` | MLflow adapter tutorial; same notebook check. |
+| YAML fences in active Markdown | Configuration reference; normalized through production config by `test_configuration_snippets_use_the_real_config_boundary`. |
+| Shell fences in active Markdown | Syntax checked and, when declared, run by `test_declared_shell_examples`; verifier must name a test or integration requirement. |
+
+## Classification and ownership decisions
+
+* **Tutorial** teaches a normal first journey and is owned by the package that executes it. **How-to** pages are currently embedded in package usage/operations pages; until split, the containing page is canonical. **Reference** covers contracts, APIs, schemas and catalogues. **Explanation** covers architecture, rationale, product state and design. **Operations** covers setup, recovery and operator response. **History** is retained context under `docs/history/` and is never a current procedure.
+* Root `docs/` owns only cross-package relationships, workflows, product state/intent, environment, testing and contributor standards. Package internals stay under `src/<package>/docs`; examples own their runnable README and scripts. Plans are design authority and must not be presented as implementation status.
+* `docs/product_state.md` is the current-state authority; `docs/product_intent.md` is desired behavior. `plans/research_capability_roadmap.md` is a migration/design reference, not live status. This distinction resolves the most consequential navigation ambiguity.
+
+## Stale and contradictory claim register
+
+| Finding | Evidence and risk | Resolution / owner |
+|---|---|---|
+| No versioned MkDocs site or checked navigation is present in the repository. | Initiative requires a strict site and Read the Docs, while current CI/docs tests operate directly on Markdown and notebooks. Readers can discover package trees only through `docs/README.md`. | Track as downstream site-foundation work; `docs/README.md` remains the current landing page until MkDocs configuration exists. Owner: documentation initiative. |
+| Package READMEs promise each package has architecture/tutorial/usage, but focused pages are only discoverable if README links are complete. | `test_package_readme...` enforces links for files under package `docs/`; missing links fail. | Keep test as guard; inventory above is review baseline. Owner: each package README. |
+| Historical research-agent pages contain old operating models and pre-package ownership. | `docs/history/README.md` and filenames explicitly mark them historical; some pages still use imperative language. | Keep under history navigation and label as historical evidence; never link from current how-to paths. Owner: repository docs. |
+| E1–E8 labels can be mistaken for shipped models. | `docs/product_state.md` states no programme-compliant E1–E8 experiment is qualified; tutorials repeat that examples are engineering evidence. | Every E1–E8 page must link to product state and state its limitation; package tutorial owners maintain wording. |
+| Plans and roadmap contain future-tense capabilities beside current docs. | `plans/*` is design-only and `docs/product_state.md` carries current status. | Navigation proposal separates Plans/History from user journeys; do not merge their claims into reference pages. |
+
+## Critical user-journey and E1–E8 demonstration map
+
+| Journey / dependency | Tutorial or how-to entry | Explanation / reference owner | Executable evidence | Status and gap |
+|---|---|---|---|---|
+| Install and run locally | docs/workflows/getting_started.md | docs/environment.md; src/trader/docs/configuration.md | examples/load_sample_market_data.py | Covered; site landing still absent. |
+| Author plain and stateful strategy | src/trader/docs/tutorial.md; src/trader_standard/docs/tutorial.md | src/trader/docs/strategy_and_risk.md; src/trader_standard/docs/strategy_authoring.md | examples/run_reproducible_backtest.py | Covered. |
+| Per-symbol/universe StrategyHost | src/trader_standard/docs/tutorial.md | src/trader/docs/runtime.md; src/trader/docs/strategy_and_risk.md | examples/run_library_backtest.py | Covered; link from root nav should be surfaced. |
+| Backtest, paper and live hosts | src/trader/docs/tutorial.md | src/trader/docs/execution.md; src/trader/docs/operations.md | examples/run_injected_backtest.py; examples/run_injected_trader_service.py | Covered with paper/live limitations. |
+| Bars → risk → broker → portfolio → evidence | src/trader/docs/tutorial.md | src/trader/docs/runtime_hot_path_and_reconciliation.md; src/trader/docs/broker_and_portfolio.md; src/trader/docs/event_store.md | examples/run_reproducible_backtest.py | Covered; runtime walkthrough is exposition exemplar. |
+| Timing, delayed fills, sharing, reproducibility | src/trader/docs/backtesting.md; src/trader/docs/backtesting_tutorial.ipynb | src/trader/docs/results_and_metrics.md; src/trader/docs/data_model.md | examples/run_reproducible_backtest.py | Covered. |
+| Managed Python isolation and failure | src/trader_research/docs/tutorial.md | src/trader_research/docs/coding.md; src/trader_research/docs/artifacts_and_persistence.md | examples/python_research_journey.py | Covered; environment prerequisites explicit. |
+| Retained research experiment and evidence | docs/workflows/research.md; src/trader_research/docs/tutorial.md | src/trader_research/docs/experiments.md; src/trader_research/docs/review.md | examples/python_research_journey.py | Covered; Console path needs site-level cross-link. |
+| E1 momentum labels | src/trader_research/docs/tutorial.md | docs/product_state.md; src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles | examples/session_momentum_labels.py | Engineering evidence only; model qualification absent. |
+| E2 continuation | src/trader_research/docs/tutorial.md | docs/product_intent.md; docs/product_state.md | examples/frozen_study.py | Journey entry is narrative; no dedicated E2 producer. |
+| E3 descriptive response | src/trader_research/docs/tutorial.md | docs/product_intent.md; src/trader_research/docs/data.md | examples/frozen_study.py | Data/measurement prerequisites remain explicit. |
+| E4 shared-account portfolio | src/trader_standard/docs/tutorial.md | src/trader/docs/broker_and_portfolio.md; src/trader_standard/docs/usage.md | examples/research_account_policy_journey.py | Engineering mechanics covered; scientific portfolio result absent. |
+| E5 prediction inputs | src/trader_standard/docs/usage.md | src/trader/docs/backtesting.md; src/trader_mlflow/docs/usage.md | examples/funded_admission.py | Prediction contract covered; fitted model absent. |
+| E6 static allocation | src/trader_standard/docs/usage.md | docs/product_state.md; src/trader/docs/backtesting.md | examples/research_account_policy_journey.py | Fixed forecast comparison only. |
+| E7 scheduled ranks/statistics | src/trader_standard/docs/usage.md | src/trader_research/docs/methodology.md | examples/frozen_study.py | Planned scientific producer. |
+| E8 signal decay/dynamic allocation | src/trader_standard/docs/usage.md | docs/product_intent.md; docs/product_state.md | examples/frozen_study.py | Deferred until E6 and decay evidence. |
+| Recover/reconcile/diagnose | docs/workflows/research_operations.md; src/trader/docs/operations.md | src/trader/docs/runtime_hot_path_and_reconciliation.md; src/trader_agents/docs/checkpointing_and_recovery.md | examples/console_demo/README.md | Covered; no unified root recovery landing page. |
+
+## Reviewed navigation proposal
+
+Adopt a single landing path while preserving package ownership:
+
+1. `docs/README.md` remains the repository landing page and adds four top-level routes: **Start here** (getting started and normal tutorials), **Journeys** (cross-package workflows and E1–E8 map), **Reference** (contracts/API links by package), and **Operate** (environment, recovery, testing and qualification).
+2. Each package README remains the canonical package landing page. Its first links are Tutorial, How-to/Usage, Reference, Architecture, then notebooks and focused pages. The inventory table above is the review checklist for link completeness.
+3. Keep `docs/history/` and `plans/` in separate, clearly labelled navigation groups. History is contextual; plans are design authority. Neither appears in the normal user journey.
+4. When the MkDocs/Read the Docs site is implemented, generate API reference from docstrings and include the same four routes. Do not copy package prose into root pages. Add Mermaid source beside the owning page and validate it in CI.
+5. Every critical journey row above must expose at least one tutorial/how-to, one explanation/reference, executable evidence, and limitations. Rows with a stated gap are explicit work items; none is unowned.
+
+## Verification performed for this audit
+
+- `find docs src/*/docs examples plans -type f ...` inventory: 130 files reviewed; counts recorded above.
+- `uv run pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q` (run after this page is linked).
+- `git status --short` reviewed before handoff; only TRD-569 documentation files should be changed.
+
+## Open limitations
+
+The repository has no checked-in MkDocs configuration, rendered-site artifact, Mermaid validator, or generated API page set yet; those are downstream initiative work. This audit therefore proves discoverability and ownership against the current source tree and documentation tests, not the future hosted site.
+
+## Generated API reference (TRD-572)
+
+The MkDocs site publishes source-generated contract pages under `docs/reference/api/`. These pages select supported public exports and let `mkdocstrings` render signatures and members from the installed packages:
+
+- [`docs/reference/api/strategies.md`](reference/api/strategies.md) — `Strategy`, `StrategyContext`, `StrategyOutput`, and `StrategyHost`.
+- [`docs/reference/api/risk.md`](reference/api/risk.md) — core risk context, evaluation, manager, and pipeline contracts.
+- [`docs/reference/api/backtest.md`](reference/api/backtest.md) — the public `trader.backtest` package API.
+- [`docs/reference/api/research.md`](reference/api/research.md) — research foundation and governance implementation/evidence contracts.
+
+The Markdown files contain only page framing and generated directives; package docstrings remain the authority for signatures and public member descriptions.
