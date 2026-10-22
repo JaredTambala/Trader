@@ -7,8 +7,8 @@ This guide explains how backtesting works in this system, what data it uses, and
 A backtest replays the trading cycle over historical bar timestamps that already exist in the event store. It does
 not call Alpaca during the run and it does not write new bar data. Backtests force the internal broker path, even if
 the input YAML references Alpaca. Bars are loaded once into memory and treated as immutable inputs for the strategy
-and signal generator. Bar-backed strategies receive a typed replay reader over those loaded bars, so strategy history
-does not issue a database query for every decision. Core market-data `queries.runtime` owns the initial stored
+and signal generator. The host materializes a bounded `StrategyContext` over those loaded bars, so strategy history
+does not issue a database query for every decision or receive replay authority. Core market-data `queries.runtime` owns the initial stored
 window, warmup and valuation reads; the backtest package owns replay selection and scheduling.
 
 ## Preconditions

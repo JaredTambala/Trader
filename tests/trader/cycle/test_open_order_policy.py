@@ -18,7 +18,7 @@ from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.risk import RiskContext, RiskManager
 from trader.risk.history import RiskHistory, OrderHistoryUpdate
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 
 
 class RecordingEventStore(NoOpEventStore):
@@ -36,7 +36,7 @@ class AcceptAllRiskManager(RiskManager):
         return list(orders)
 
 
-class BuyOnceRuntimeStrategy(RuntimeStrategy):
+class BuyOnceRuntimeStrategy(ExecutionHarness):
 
     @property
     def strategy_id(self) -> str:

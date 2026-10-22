@@ -34,7 +34,8 @@ from .cash_financing import CashFinancingReplay
 from .short_financing import ShortFinancingReplay
 from ..portfolio.financing import ShortBorrowPolicy, retain_short_borrow_policy
 from .execution.terminal import TerminalPositionPolicy, funded_nav, record_account_boundary, apply_terminal_policy
-from ..strategies.base import RuntimeStrategy as Strategy
+from ..strategies import StrategyHost as Strategy
+from ..strategies import Strategy as PortableStrategy, StrategyHost as PortableStrategyHost
 from ..risk import RiskManager
 from ..control import ControlState
 from ..risk.history import HistoryLimits, RiskHistory
@@ -255,6 +256,13 @@ class BacktestRunner:
             raise ValueError("BacktestRunner requires an injected strategy instance.")
         if risk_manager is None:
             raise ValueError("BacktestRunner requires an injected risk manager instance.")
+        if isinstance(strategy, PortableStrategy):
+            strategy = PortableStrategyHost(
+                strategy,
+                symbols=self._symbols,
+                asset_class=self._asset_class,
+                timeframe=spec.timeframe,
+            )
         self._strategy = strategy
         self._risk_manager = risk_manager
         self._config = _build_backtest_runtime_config(
@@ -445,10 +453,10 @@ class BacktestRunner:
             symbol_schedule = action_replay.eligible_schedule(symbol_schedule, bars_by_symbol)
             warnings.append("Action-aware replay omits the frictionless benchmark; a matched account baseline is required.")
         timestamps = sorted(symbol_schedule.keys())
-        decision_scope = self._strategy.decision_scope
-        if decision_scope not in {"per_symbol", "universe_snapshot"}:
-            raise ValueError(f"unsupported strategy decision scope: {decision_scope}")
-        if decision_scope == "universe_snapshot":
+        evaluation_scope = self._strategy.evaluation_scope
+        if evaluation_scope not in {"per_symbol", "universe_snapshot"}:
+            raise ValueError(f"unsupported strategy evaluation scope: {evaluation_scope}")
+        if evaluation_scope == "universe_snapshot":
             expected_symbols = set(self._symbols)
             incomplete = [
                 ts for ts in timestamps if set(symbol_schedule.get(ts, ())) != expected_symbols
@@ -646,11 +654,11 @@ class BacktestRunner:
             )
         total_runs = (
             len(timestamps)
-            if decision_scope == "universe_snapshot"
+            if evaluation_scope == "universe_snapshot"
             else _count_scheduled_symbol_runs(symbol_schedule, timestamps)
         )
         effective_limit = _resolve_effective_replay_limit(total_bars=total_runs, max_runs=limit)
-        fact("backtest.prepared", "Replay schedule prepared", total=effective_limit or total_runs, scope=decision_scope,
+        fact("backtest.prepared", "Replay schedule prepared", total=effective_limit or total_runs, scope=evaluation_scope,
              cash_balance=portfolio.cash_balance, position_count=len(portfolio.positions))
 
         data_sources_by_symbol = _build_data_sources(
@@ -723,7 +731,7 @@ class BacktestRunner:
                 if pending_broker is not None:
                     filled = pending_broker.advance(ts, portfolio)
                     pending_broker.set_decision_time(ts)
-                if decision_scope == "universe_snapshot" and ts in decision_timestamps:
+                if evaluation_scope == "universe_snapshot" and ts in decision_timestamps:
                     universe_data_source.set_as_of(ts)
                     run_cycle(
                         coordinator=coordinator,
@@ -749,7 +757,7 @@ class BacktestRunner:
                         progress_callback(count, effective_limit or total_runs, ts)
                     if limit is not None and count >= limit:
                         stop = True
-                elif decision_scope == "per_symbol":
+                elif evaluation_scope == "per_symbol":
                     for symbol in sorted(symbol_schedule.get(ts, [])):
                         data_source = data_sources_by_symbol.get(symbol)
                         config = configs_by_symbol.get(symbol)

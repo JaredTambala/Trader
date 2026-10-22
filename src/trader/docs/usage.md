@@ -132,8 +132,8 @@ research agents SQL authority or place live orders.
 ## Prediction features during retained replay
 
 `FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
-`RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
-adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
+`RuntimePredictionBinding.build_strategy_inputs` consumes the host-materialized lookback before calling feature and
+prediction code. The context contains immutable bounded windows, not an event store or a reference
 to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
 symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
 instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.

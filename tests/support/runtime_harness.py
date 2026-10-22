@@ -1,8 +1,14 @@
-"""Privileged runtime strategy interface."""
+"""Test-only execution doubles for exercising host lifecycle seams.
+
+Production strategies implement ``trader.strategies.Strategy`` and are evaluated
+by ``StrategyHost``. These doubles intentionally model the old orchestration
+port for cycle and broker tests that isolate admission, replay, or cancellation
+without making the test's callback the subject under test. They are not a
+public strategy API and are never imported by ``src``.
+"""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from datetime import datetime
 from typing import AsyncIterator, Mapping, Sequence
 
@@ -11,31 +17,29 @@ from trader.market_data import RecentBarReader
 from trader.portfolio import Portfolio
 
 
-class RuntimeStrategy(ABC):
-    """Contract for turning event-store/portfolio state into order intents.
-
-    Strategies receive run and cycle identifiers so generated orders can be
-    traced through risk, broker submission, and event persistence. The base
-    class also provides per-symbol and async streaming adapters for realtime
-    market-data paths.
-    """
+class ExecutionHarness:
+    """Test-owned lifecycle double accepted by host-owned cycle orchestration."""
 
     @property
     def decision_scope(self) -> str:
-        """Return whether decisions run independently or on one synchronized universe."""
+        """Return the default independent-symbol scope for the test double."""
         return "per_symbol"
 
     @property
+    def evaluation_scope(self) -> str:
+        """Expose the scope consumed by current cycle orchestration."""
+        return self.decision_scope
+
+    @property
     def required_lookback(self) -> int:
-        """Return the minimum market-data warmup required before decisions."""
+        """Return the default test warmup requirement."""
         return 0
 
     @property
-    @abstractmethod
     def strategy_id(self) -> str:
-        """Return the stable strategy/version identifier stored in run metadata and artifacts."""
+        """Return the test strategy identity."""
+        raise NotImplementedError
 
-    @abstractmethod
     def generate_orders(
         self,
         *,
@@ -45,12 +49,8 @@ class RuntimeStrategy(ABC):
         event_store: EventStore,
         portfolio: Portfolio,
     ) -> Sequence[Mapping[str, object]]:
-        """Generate order intents for the current decision point.
-
-        Returned mappings should contain at least symbol, side, quantity, and
-        order type. The cycle adds traceability, prices, asset class, and
-        time-in-force before risk validation and broker submission.
-        """
+        """Generate test order intents for a complete cycle."""
+        raise NotImplementedError
 
     def generate_orders_for_symbol(
         self,
@@ -62,12 +62,7 @@ class RuntimeStrategy(ABC):
         event_store: EventStore,
         portfolio: Portfolio,
     ) -> Sequence[Mapping[str, object]]:
-        """Generate decision-point orders and keep only the requested canonical symbol.
-
-        The default adapter calls batch generation, then compares symbols
-        case-insensitively after trimming whitespace. Strategies with native
-        per-symbol logic can override this to avoid computing the full universe.
-        """
+        """Filter a complete test proposal to one symbol."""
         return [
             order
             for order in self.generate_orders(
@@ -90,13 +85,7 @@ class RuntimeStrategy(ABC):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        """Generate orders with an explicit optional replay bar reader.
-
-        The default delegates to the established strategy contract so custom
-        strategies that do not consume historical bars remain source-compatible.
-        Maintained bar-backed strategies override this entrypoint to use the
-        reader during replay.
-        """
+        """Generate test orders with an optional bounded replay reader."""
         del recent_bar_reader
         return self.generate_orders(
             run_id=run_id,
@@ -117,7 +106,7 @@ class RuntimeStrategy(ABC):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> Sequence[Mapping[str, object]]:
-        """Generate one-symbol orders with an explicit optional replay reader."""
+        """Generate one-symbol test orders with an optional replay reader."""
         del recent_bar_reader
         return self.generate_orders_for_symbol(
             symbol,
@@ -137,11 +126,7 @@ class RuntimeStrategy(ABC):
         event_store: EventStore,
         portfolio: Portfolio,
     ) -> AsyncIterator[Mapping[str, object]]:
-        """Yield batch-generated orders through the async strategy-stream interface.
-
-        Realtime cycle code can consume strategies uniformly as streams while the
-        default implementation still delegates to synchronous `generate_orders`.
-        """
+        """Yield complete-cycle test orders."""
         for order in self.generate_orders(
             run_id=run_id,
             cycle_id=cycle_id,
@@ -161,7 +146,7 @@ class RuntimeStrategy(ABC):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> AsyncIterator[Mapping[str, object]]:
-        """Stream orders through the explicit optional replay reader path."""
+        """Yield complete-cycle test orders through the replay path."""
         for order in self.generate_orders_with_recent_bar_reader(
             run_id=run_id,
             cycle_id=cycle_id,
@@ -182,12 +167,7 @@ class RuntimeStrategy(ABC):
         event_store: EventStore,
         portfolio: Portfolio,
     ) -> AsyncIterator[Mapping[str, object]]:
-        """Yield per-symbol orders through the async strategy-stream interface.
-
-        The default implementation delegates to `generate_orders_for_symbol`, so
-        native per-symbol overrides automatically flow through streaming cycle
-        execution as well.
-        """
+        """Yield one-symbol test orders."""
         for order in self.generate_orders_for_symbol(
             symbol,
             run_id=run_id,
@@ -209,7 +189,7 @@ class RuntimeStrategy(ABC):
         portfolio: Portfolio,
         recent_bar_reader: RecentBarReader | None,
     ) -> AsyncIterator[Mapping[str, object]]:
-        """Stream one-symbol orders through the explicit replay reader path."""
+        """Yield one-symbol test orders through the replay path."""
         for order in self.generate_orders_for_symbol_with_recent_bar_reader(
             symbol,
             run_id=run_id,

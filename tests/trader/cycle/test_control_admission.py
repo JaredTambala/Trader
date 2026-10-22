@@ -18,11 +18,11 @@ from trader.control import ControlState
 from trader.cycle import run_cycle
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 
 
-class Proposals(RuntimeStrategy):
+class Proposals(ExecutionHarness):
     strategy_id = 'control-probe'
 
     def __init__(self, during_strategy=lambda: None):

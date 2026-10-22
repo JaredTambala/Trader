@@ -16,7 +16,7 @@ from hot_path_evidence import encoded, fingerprint_rows
 from hot_path_workloads import START, maintained_signals, snapshot
 from trader.event_store import NoOpEventStore, PostgresEventStore
 from trader.signals import Bar
-from trader_standard.bar_signals import compute_signal_map
+from trader_standard.bar_signals import compute_signal_evaluations
 
 
 class EvidenceDigest(NoOpEventStore):
@@ -42,18 +42,27 @@ def signal_phase(count=10_000):
     values = hashlib.sha256()
     # Warm every implementation before starting the retained measurement.
     for _ in range(100):
-        compute_signal_map(signals=signals, bars=bars)
+        compute_signal_evaluations(signals=signals, bars=bars)
     start = perf_counter()
     for _ in range(count):
-        result = compute_signal_map(signals=signals, bars=bars, event_store=store,
-                                   run_id="hot_path_run", cycle_id="phase", symbol="DEMO")
-        values.update(encoded(result))
+        result = compute_signal_evaluations(signals=signals, bars=bars, symbol="DEMO")
+        values.update(encoded({name: {
+            "value": evaluation.value,
+            "observations": [observation.to_payload() for observation in evaluation.observations],
+        } for name, evaluation in result.items()}))
+        for evaluation in result.values():
+            for observation in evaluation.observations:
+                store.record_event("indicator_events", {
+                    "indicator_name": observation.indicator_name,
+                    "value": observation.scalar_value,
+                    "bar_ts": observation.ts,
+                })
     elapsed = perf_counter() - start
     return {"full_seconds": elapsed, "signal_phase_seconds": elapsed, "reopened": False,
         "failed_runs": 0, "decisions": count, "input_digest": data.snapshot_id,
         "economics_sha256": values.hexdigest(), "tables": {"indicator_events": {
             "count": store.count, "sha256": store.digest.hexdigest()}},
-        "classification": "compute/evidence construction microbenchmark; no database durability claim"}
+        "classification": "pure compute/evidence serialization microbenchmark; no database durability claim"}
 
 
 def history_phase(dsn, schema):

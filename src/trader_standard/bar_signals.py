@@ -4,15 +4,12 @@ from __future__ import annotations
 
 from trader.operational import operational_event
 
-import json
 from datetime import datetime, timezone
 from typing import Sequence
 
 from trader.event_store import EventStore
-from trader.indicators import IndicatorObservation
-from trader.identifiers import deterministic_signal_event_id
 from trader.market_data import RecentBarReader, RecentBarRequest, StoredRecentBarReader
-from trader.signals import Bar, Signal
+from trader.signals import Bar, Signal, SignalEvaluation
 
 
 def max_window_for_signals(signals: Sequence[Signal]) -> int:
@@ -48,26 +45,25 @@ def fetch_recent_bars(
     return list(reader.read(request))
 
 
-def compute_signal_map(
+def compute_signal_evaluations(
     *,
     signals: Sequence[Signal],
     bars: Sequence[Bar],
-    event_store: EventStore | None = None,
-    run_id: str | None = None,
-    cycle_id: str | None = None,
     symbol: str | None = None,
-) -> dict[str, float]:
-    """Compute signal values and persist indicator audit events when possible.
+) -> dict[str, SignalEvaluation]:
+    """Evaluate signals without persistence or runtime authority.
 
-    Individual signal failures are logged and skipped so one bad signal does not
-    prevent the strategy from using other available signals.
+    The returned evaluations contain the scalar and typed indicator observations
+    from the same bounded latest-first bar window. Hosts decide whether and where
+    to persist those values.
     """
-    output: dict[str, float] = {}
+    output: dict[str, SignalEvaluation] = {}
     for signal in signals:
         try:
-            subset = bars[: signal.window]
-            evaluation = signal.evaluate(subset)
-            output[signal.name] = float(evaluation.value)
+            evaluation = signal.evaluate(bars[: signal.window])
+            if not isinstance(evaluation, SignalEvaluation):
+                raise TypeError("Signal.evaluate must return SignalEvaluation")
+            output[signal.name] = evaluation
         except Exception:
             operational_event(
                 'trader_standard.bar_signals.signal_compute_failed',
@@ -75,77 +71,4 @@ def compute_signal_map(
                 level='WARNING',
                 fields={'signal': signal.name, 'symbol': symbol or '<unknown>'},
             )
-            continue
-        try:
-            record_indicator_events(
-                event_store,
-                run_id=run_id,
-                cycle_id=cycle_id,
-                symbol=symbol,
-                signal=signal,
-                observations=evaluation.observations,
-            )
-        except Exception:
-            operational_event(
-                'trader_standard.bar_signals.indicator_values_failed',
-                'Indicator values failed',
-                level='WARNING',
-                fields={
-                    'signal': signal.name,
-                    'symbol': symbol or '<unknown>',
-                },
-            )
     return output
-
-
-def record_indicator_events(
-    event_store: EventStore | None,
-    *,
-    run_id: str | None,
-    cycle_id: str | None,
-    symbol: str | None,
-    signal: Signal,
-    observations: Sequence[IndicatorObservation],
-) -> None:
-    """Persist normalized indicator telemetry for one signal evaluation.
-
-    Missing event-store or correlation identifiers make telemetry optional; the
-    function returns without writing so signal computation can still proceed.
-    """
-    if event_store is None or not run_id or not cycle_id or not symbol:
-        return
-    indicators = tuple(observations)
-    if any(not isinstance(indicator, IndicatorObservation) for indicator in indicators):
-        raise TypeError("SignalEvaluation.observations must contain IndicatorObservation values")
-    for indicator in indicators:
-        indicator_name, value, bar_ts = indicator.indicator_name, indicator.scalar_value, indicator.ts
-        payload_document = indicator.to_payload()
-        metadata = dict(payload_document.get("metadata", {})) if payload_document else {}
-        metadata.setdefault("series_id", indicator_name)
-        metadata.setdefault("series_label", indicator_name)
-        metadata.setdefault("display", {"pane": "unknown", "scale_group": "unknown", "unit": "unknown", "series_kind": "line"})
-        metadata["signal_name"] = signal.name
-        metadata["signal_event_id"] = deterministic_signal_event_id(run_id, cycle_id, symbol, signal.name)
-        payload = json.dumps(
-            {
-                "indicator_name": indicator_name,
-                "ts": bar_ts,
-                "value": payload_document.get("value") if payload_document else value,
-                "metadata": metadata,
-            },
-            default=str,
-            sort_keys=True,
-        )
-        event_store.record_event(
-            "indicator_events",
-            {
-                "run_id": run_id,
-                "session_id": run_id,
-                "cycle_id": cycle_id,
-                "symbol": symbol,
-                "indicator_name": indicator_name,
-                "value": value,
-                "bar_ts": bar_ts,
-                "payload": payload,
-            },
-        )

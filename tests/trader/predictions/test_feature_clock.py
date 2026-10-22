@@ -30,7 +30,7 @@ class ShiftedFeatures(FixtureFeatureProvider):
 
     def build(self, **kwargs):
         kwargs["context"] = replace(
-            kwargs["context"], decision_ts=kwargs["context"].decision_ts + self.shift
+            kwargs["context"], as_of_ts=kwargs["context"].as_of_ts + self.shift
         )
         return super().build(**kwargs)
 

@@ -12,21 +12,27 @@ from trader.config import build_config
 from trader.event_store import EventStore
 from trader.market_data.equity.snapshots import EquitySnapshot
 from trader.portfolio.reservations import ReservationPolicy
-from trader.strategies import Strategy
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 from trader_standard.risk import NoOpRiskManager
 
 
 class OneUnitIdea(Strategy):
     """Ask for a unit every completed bar; the host owns shared cash commitments."""
 
-    strategy_id = "funded-admission-example"
+    @property
+    def strategy_id(self) -> str:
+        """Return the stable example strategy identity."""
+        return "funded-admission-example"
 
     def __init__(self, symbols: tuple[str, ...]):
         self.symbols = symbols
 
-    def generate_orders(self, **kwargs):
-        """Produce a complete proposal without reading or mutating account state."""
-        return [{"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"} for symbol in self.symbols]
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
+        """Produce one unit per bounded symbol without reading host authority."""
+        return StrategyOutput(orders=tuple(
+            {"symbol": symbol, "side": "buy", "qty": 1, "order_type": "market"}
+            for symbol in context.symbols
+        ))
 
 
 def run_funded_example(event_store: EventStore, snapshot: EquitySnapshot):

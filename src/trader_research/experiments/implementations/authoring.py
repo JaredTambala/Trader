@@ -22,7 +22,7 @@ from .domain import ImplementationVersion
 from .isolation.codec import strategy_context, strategy_payload, json_default, risk_context, risk_payload
 from .isolation.adapters import ManagedStrategyWorker, ManagedRiskManager
 from .isolation.process import ManagedProcess
-from .strategy_adapter import validate_strategy_output
+from trader.strategies.host import validate_strategy_output
 
 
 @dataclass(frozen=True)
@@ -134,7 +134,11 @@ def check_behavior_cases(
                             raise ValueError(
                                 "Case lookback is smaller than the strategy requirement"
                             )
-                        actual = validate_strategy_output(strategy.evaluate(context), context).to_dict()
+                        actual = validate_strategy_output(
+                            strategy.evaluate(context),
+                            context,
+                            evaluation_scope=strategy.evaluation_scope,
+                        ).to_dict()
                     else:
                         risk = ManagedRiskManager(
                             worker, implementation.implementation_version_id

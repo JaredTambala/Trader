@@ -40,9 +40,12 @@ class CycleRecorder:
 
 
 class UniverseNoOpStrategy(NoOpStrategy):
+    evaluation_scope = "universe_snapshot"
+
     @property
-    def decision_scope(self) -> str:
-        return "universe_snapshot"
+    def strategy_id(self) -> str:
+        """Return a stable identity for synchronized-universe scheduling."""
+        return "universe_noop"
 
 
 def _config(tmp_path: Path) -> Config:

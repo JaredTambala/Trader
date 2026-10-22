@@ -74,6 +74,24 @@ The codebase now enforces a strict package boundary:
 Dependency direction is one-way. `trader_standard` depends on `trader`; core runtime code does not import
 `trader_standard`.
 
+### Portable Strategy Boundary
+
+`trader.strategies.Strategy` is the only strategy contract supplied by user or maintained code:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import Strategy
+>>> Strategy.__name__
+'Strategy'
+```
+
+`StrategyHost` is the execution boundary around one run-scoped instance. It materializes bounded bars and account
+facts, runs input providers, calls `evaluate`, validates the complete output, records signal/indicator evidence, and
+then exposes candidate orders to the existing risk and broker pipeline. The lifecycle methods used by batch, replay,
+and streaming orchestration belong to `StrategyHost`; they are not inherited by or available to strategy authors.
+This keeps the same source portable between backtest, paper, live, streaming, and console hosts while preserving
+the persisted `decision_ts` audit clock and the researcher-facing `as_of_ts` information cutoff.
+
 ### Broker-Truth for Live Portfolio State
 
 For Alpaca-backed live trading, the broker account is the source of truth for:
@@ -174,7 +192,7 @@ Representative standard implementations outside core:
 - `trader_standard.build_bollinger_band_strategy(...)`
 - `trader_standard.PredictionDrivenStrategy`
 
-Strategies declare a `decision_scope`. `per_symbol` strategies run independently for each symbol callback.
+Strategies declare an `evaluation_scope`. `per_symbol` strategies run independently for each symbol callback.
 `universe_snapshot` strategies run once only after the complete configured universe is synchronized at one decision
 timestamp. This distinction is used by cross-sectional and portfolio predictors and is enforced in both backtest and
 stream cycle paths.
@@ -409,8 +427,8 @@ Core market data owns immutable equity capture validation and its PostgreSQL ada
 ## Prediction features during retained replay
 
 `FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
-`RuntimePredictionBinding.evaluate` materializes the declared lookback from the replay reader or stored completed-bar
-adapter before calling custom code. The context contains immutable bounded windows, not an event store or a reference
+`RuntimePredictionBinding.build_strategy_inputs` consumes the host-materialized lookback before calling feature and
+prediction code. The context contains immutable bounded windows, not an event store or a reference
 to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
 symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
 instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.
@@ -453,10 +471,11 @@ immediate paper-broker behavior remains a different explicit simulation conventi
 
 `portfolio.targets.models` owns pure netting, actual-holding deltas and contributor attribution. Its persistence module
 owns retained decision writes and current-run outstanding-order reads. The maintained `TargetRebalanceStrategy` in
-`trader_standard` adapts a supplied target producer to the existing universe Strategy interface. Core never imports
-the maintained adapter; the existing risk/broker/account path handles its net orders. Target generation and numerical
-optimisation remain research/application responsibilities. There is one account, not a separate synthetic account
-for each contributing pair or forecast.
+`trader_standard` implements the portable `Strategy.evaluate` contract: its producer receives bounded windows and an
+immutable account snapshot, while the core `StrategyHost` supplies pending symbols and persists the plan after output
+validation. Core never imports the maintained adapter; the existing risk/broker/account path handles its net orders.
+Target generation and numerical optimisation remain research/application responsibilities. There is one account, not a
+separate synthetic account for each contributing pair or forecast.
 
 ## Cash financing chronology
 

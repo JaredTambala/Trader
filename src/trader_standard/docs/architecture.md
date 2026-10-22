@@ -13,19 +13,20 @@ these implementations.
 
 - Indicators transform ordered `Bar` windows into scalar or structured observations.
 - Signals interpret bars and indicators as normalized decision values; they do not submit orders.
-- Signal generators obtain bounded bar windows and evaluate signals for configured symbols.
+- Pure signal helpers obtain bounded bar windows and evaluate signals for configured symbols; they return scalar
+  evaluations and indicator observations without persistence authority.
 - Strategies combine signal state with portfolio state and emit candidate order mappings.
 - Risk managers accept or reject candidate orders using an explicit `RiskContext`.
 - Prediction helpers build point-in-time features and map typed predictions into strategy-specific decisions.
 
-## Replay bar-reader injection
+## Replay context materialization
 
-Bar-backed maintained strategies expose the core strategy reader entrypoints used by `BacktestRunner`. During replay,
-the runner supplies a typed `RecentBarReader` over its loaded bars; the strategy passes requests through the existing
-signal and indicator calculation path. When no reader is supplied, core `StoredRecentBarReader` owns stored
-queries, row decoding and completed-interval timing. Standard passes an asset class and explicit decision time;
-it does not select SQL tables or decode database rows. This boundary preserves as-of and warmup semantics while
-making replay query counts independent of decision count.
+During replay, `StrategyHost` supplies each maintained strategy with an immutable
+`StrategyContext` backed by its loaded bars. The host owns the typed
+`RecentBarReader`, stored queries, row decoding, and completed-interval timing;
+standard code only sees the resulting windows and account snapshot. This boundary
+preserves as-of and warmup semantics while making replay query counts independent
+of decision count.
 
 The policy-driven strategy separates three decisions: entry when flat, ordinary exit when long, and protective exit.
 `StrategySnapshot` is the immutable handoff to these policies. Stateful trailing stops own only their per-symbol
@@ -33,9 +34,10 @@ high-water marks and reset when the position is flat.
 
 ## Effects and state
 
-Most indicator, signal, and policy calculations are deterministic. Bar fetching and signal-event recording cross the
-event-store boundary inside signal generators or strategies because those operations need timestamp and audit context.
-The caller owns long-lived strategy instances; stateful policies therefore survive between cycles within the same run.
+Most indicator, signal, and policy calculations are deterministic. Bar fetching is host-owned. Signal and policy
+calculations return values and typed observations; `StrategyHost` records signal and indicator events after validating
+the complete `StrategyOutput`. The caller owns long-lived strategy instances; stateful policies therefore survive
+between cycles within the same run.
 
 ## Extension boundary
 
@@ -71,11 +73,11 @@ training labels and arbitrary custom data access remain outside this runtime gua
 
 ## Supplied target strategy
 
-`TargetRebalanceStrategy` implements the existing universe decision interface. It supplies immutable actual holdings
-and the cutoff-bound reader to an application-owned producer, calls core target netting, persists the complete plan
-and emits aggregate candidate orders. Core owns netting and persistence semantics; this package owns the maintained
-adapter. The producer identity, security scope and lookback enter strategy metadata. No estimator or optimizer is
-hidden in the adapter. Pending account orders block repeated target deltas for their security.
+`TargetRebalanceStrategy` implements the portable `Strategy.evaluate` contract. It supplies an application-owned
+producer with immutable actual holdings and bounded completed-bar windows, calls core target netting, and returns
+aggregate candidate orders. `StrategyHost` derives pending-account symbols, persists the completed
+`rebalance_plans` record, and then hands the validated order intents to risk and the broker. Pending account orders
+block repeated target deltas for their security without exposing the event store to the producer.
 
 
 When a mandate is supplied, the target adapter calls its application-owned exposure provider at the same decision
@@ -96,9 +98,10 @@ are not silently promoted into forecasts or target weights.
 
 Core owns `SignalEvaluation(value, observations)` and the `Signal.evaluate` interface. A maintained signal calculates
 its component series once for the supplied latest-first finite window, derives its scalar and builds typed
-observations from those same values. `bar_signals.compute_signal_map` gathers the evaluations; its writer serializes
-already computed observations without calling indicator code. Missing persistence context skips writes. A failed
-evaluation is logged and skipped; failed optional evidence logs a warning while retaining the valid scalar.
+observations from those same values. `bar_signals.compute_signal_evaluations` gathers the evaluations and has no
+event-store dependency. `StrategyHost` converts those values into bounded `SignalObservation` evidence and owns all
+signal/indicator persistence after output validation. A failed evaluation is logged and skipped; failed optional
+evidence logs a warning while retaining the valid scalar.
 
 There is no old `Signal.compute`/`indicator_values` path, compatibility alias, cross-cycle cache or implicit shared
 indicator deduplication. Reusing one indicator in two distinct signals still means two evaluations. EMA seeding,

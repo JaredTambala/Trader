@@ -32,7 +32,7 @@ INITIAL_CASH = 100_000.0
 SEARCH_LOOKBACKS = (2, 3, 4, 5)
 SELECTION_CONTENT_SHA256 = "e883fa92e7eea43292bcb2f78e1d5ec48b7bf7aec5fe19dee2169646d150d0b0"
 HOLDOUT_CONTENT_SHA256 = "96a896db53cfcbfc76b8bc9115d46b2d6bcf8fcc538905410c81ceb1f88debbf"
-STRATEGY_SOURCE_SHA256 = "18981219e1efbc090a47e2376f560601fb401de04a1e1ec64ec262cc8d408572"
+STRATEGY_SOURCE_SHA256 = "85f55cd15298e2c04f91177b253b242a2b703d7b2949d94670e34cb99fe86a36"
 RISK_SOURCE_SHA256 = "3713e6405efd1ecf10c7136475172a1aea7c862b0d80a80473c893d1d1cd2aee"
 OBJECTIVE_SOURCE_SHA256 = "a6b826690cf58353c6c6d1ba49bd612737c7ffcbe631b6ea0526324f14a81012"
 SELECTION_DATASET_ID = "dataset_e02d3f18f9ee9abc"
@@ -82,11 +82,14 @@ RISK_PARAMETER_SCHEMA = {
 
 STRATEGY_SOURCE = '''
 from trader.portfolio import Position
-from trader.strategies.base import RuntimeStrategy
-from trader_standard.bar_signals import fetch_recent_bars
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 
 
-class TrailingReturnTransitionRuntimeStrategy(RuntimeStrategy):
+class TrailingReturnTransitionStrategy(Strategy):
+    """Portable point-in-time strategy used by the deterministic fixture."""
+
+    evaluation_scope = "per_symbol"
+
     def __init__(
         self,
         *,
@@ -102,6 +105,7 @@ class TrailingReturnTransitionRuntimeStrategy(RuntimeStrategy):
         self._asset_class = str(asset_class)
         self._timeframe = str(timeframe)
         self._lookback_bars = int(lookback_bars)
+        self.required_lookback = self._lookback_bars + 1
         self._entry_threshold_bps = float(entry_threshold_bps)
         self._exit_threshold_bps = float(exit_threshold_bps)
         self._qty_by_symbol = {
@@ -113,77 +117,44 @@ class TrailingReturnTransitionRuntimeStrategy(RuntimeStrategy):
     def strategy_id(self):
         return "verification-trailing-return-transition-v1"
 
-    def generate_orders(self, *, run_id, cycle_id, decision_ts, event_store, portfolio):
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
         orders = []
-        for symbol in self._symbols:
-            orders.extend(
-                self.generate_orders_for_symbol(
-                    symbol,
-                    run_id=run_id,
-                    cycle_id=cycle_id,
-                    decision_ts=decision_ts,
-                    event_store=event_store,
-                    portfolio=portfolio,
-                )
-            )
-        return tuple(orders)
-
-    def generate_orders_for_symbol(
-        self,
-        symbol,
-        *,
-        run_id,
-        cycle_id,
-        decision_ts,
-        event_store,
-        portfolio,
-    ):
-        del run_id, cycle_id
-        requested = str(symbol).strip().upper()
-        if requested not in self._qty_by_symbol:
-            return ()
-        bars = fetch_recent_bars(
-            event_store,
-            asset_class=self._asset_class,
-            symbol=requested,
-            timeframe=self._timeframe,
-            limit=self._lookback_bars + 1,
-            as_of_ts=decision_ts,
-        )
-        if len(bars) < self._lookback_bars + 1 or not self._is_contiguous(bars):
-            return ()
-        oldest = float(bars[-1].close)
-        if oldest <= 0.0:
-            return ()
-        trailing_return_bps = ((float(bars[0].close) / oldest) - 1.0) * 10000.0
-        position = portfolio.positions.get(
-            requested,
-            Position(symbol=requested, qty=0.0, avg_price=None),
-        )
-        if position.qty <= 0.0 and trailing_return_bps >= self._entry_threshold_bps:
-            return ({
-                "symbol": requested,
-                "side": "buy",
-                "qty": self._qty_by_symbol[requested],
-                "order_type": "market",
-            },)
-        if position.qty > 0.0 and trailing_return_bps <= -self._exit_threshold_bps:
-            return ({
-                "symbol": requested,
-                "side": "sell",
-                "qty": float(position.qty),
-                "order_type": "market",
-            },)
-        return ()
+        for requested in context.symbols:
+            if requested not in self._qty_by_symbol:
+                continue
+            bars = context.windows.get(requested, ())
+            if len(bars) < self.required_lookback or not self._is_contiguous(bars):
+                continue
+            oldest = float(bars[-1].close)
+            if oldest <= 0.0:
+                continue
+            trailing_return_bps = ((float(bars[0].close) / oldest) - 1.0) * 10000.0
+            positions = context.account.positions if context.account else {}
+            position = positions.get(requested, Position(symbol=requested, qty=0.0, avg_price=None))
+            if position.qty <= 0.0 and trailing_return_bps >= self._entry_threshold_bps:
+                orders.append({
+                    "symbol": requested,
+                    "side": "buy",
+                    "qty": self._qty_by_symbol[requested],
+                    "order_type": "market",
+                })
+            elif position.qty > 0.0 and trailing_return_bps <= -self._exit_threshold_bps:
+                orders.append({
+                    "symbol": requested,
+                    "side": "sell",
+                    "qty": float(position.qty),
+                    "order_type": "market",
+                })
+        return StrategyOutput(orders=tuple(orders))
 
     def _is_contiguous(self, bars):
         interval = self._interval_seconds()
         if interval is None:
             return False
-        for newer, older in zip(bars, bars[1:]):
-            if int((newer.ts - older.ts).total_seconds()) != interval:
-                return False
-        return True
+        return all(
+            int((newer.ts - older.ts).total_seconds()) == interval
+            for newer, older in zip(bars, bars[1:])
+        )
 
     def _interval_seconds(self):
         if self._timeframe.endswith("Min"):
@@ -194,7 +165,7 @@ class TrailingReturnTransitionRuntimeStrategy(RuntimeStrategy):
 
 
 def build_strategy(**kwargs):
-    return TrailingReturnTransitionRuntimeStrategy(**kwargs)
+    return TrailingReturnTransitionStrategy(**kwargs)
 '''.lstrip()
 
 RISK_SOURCE = '''

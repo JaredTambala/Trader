@@ -23,7 +23,7 @@ from trader.config import Config, build_config
 from trader.event_store import NoOpEventStore
 from trader.market_data import RecentBarRequest
 from trader.signals import Bar
-from trader.strategies.base import RuntimeStrategy
+from trader.strategies import StrategyHost
 from trader_standard.strategies import build_bollinger_band_strategy
 from trader_standard.bar_signals import fetch_recent_bars
 from trader_standard.risk import NoOpRiskManager
@@ -117,7 +117,12 @@ def test_bollinger_strategy_uses_reader_without_event_store_connection() -> None
         period=20,
     )
 
-    orders = strategy.generate_orders_with_recent_bar_reader(
+    orders = StrategyHost(
+        strategy,
+        symbols=("BTC/USD",),
+        asset_class="crypto",
+        timeframe="1Min",
+    ).generate_orders_with_recent_bar_reader(
         run_id="run",
         cycle_id="cycle",
         decision_ts=bars[-1].ts,
@@ -126,7 +131,7 @@ def test_bollinger_strategy_uses_reader_without_event_store_connection() -> None
         recent_bar_reader=reader,
     )
 
-    assert orders == []
+    assert list(orders) == []
     assert reader.stats.request_count == 1
 
 
@@ -179,29 +184,6 @@ def test_reader_matches_database_window_order_and_cutoff(tmp_path: Path) -> None
     assert [(bar.ts.replace(tzinfo=timezone.utc), bar.close) for bar in replay_window] == [
         (bar.ts.replace(tzinfo=timezone.utc), bar.close) for bar in database_window
     ]
-
-
-class _DatabasePathRuntimeStrategy(RuntimeStrategy):
-    """Delegate to a maintained strategy while deliberately using its DB path."""
-
-    def __init__(self, delegate: RuntimeStrategy) -> None:
-        self._delegate = delegate
-
-    @property
-    def strategy_id(self) -> str:
-        return self._delegate.strategy_id
-
-    @property
-    def required_lookback(self) -> int:
-        return self._delegate.required_lookback
-
-    def generate_orders(self, **kwargs: object) -> list[dict[str, object]]:
-        """Use the delegate's ordinary event-store reads for parity comparison."""
-        return list(self._delegate.generate_orders(**kwargs))
-
-    def generate_orders_with_recent_bar_reader(self, **kwargs: object) -> list[dict[str, object]]:
-        """Ignore the replay reader to preserve the pre-optimization comparison path."""
-        return self.generate_orders(**kwargs)
 
 
 def _replay_config() -> Config:
@@ -265,9 +247,12 @@ def test_replay_reader_preserves_backtest_result_against_database_strategy_path(
         symbols=("BTC/USD",),
         asset_class="crypto",
         event_store=database_store,
-        strategy=_DatabasePathRuntimeStrategy(build_bollinger_band_strategy(
-            symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min", period=20
-        )),
+        strategy=StrategyHost(
+            build_bollinger_band_strategy(
+                symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min", period=20
+            ),
+            symbols=("BTC/USD",), asset_class="crypto", timeframe="1Min",
+        ),
         risk_manager=NoOpRiskManager(),
         initial_cash=1000.0,
         run_id="parity-run",

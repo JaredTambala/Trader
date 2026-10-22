@@ -21,11 +21,11 @@ from trader.cycle import state as cycle_state
 from trader.cycle.risk_history import RiskHistoryEventStore
 from trader.event_store import NoOpEventStore
 from trader.risk.history import HistoryRequirement
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 
 
-class _EveryDecision(RuntimeStrategy):
+class _EveryDecision(ExecutionHarness):
     strategy_id = "history-probe"
 
     def generate_orders(self, **kwargs):

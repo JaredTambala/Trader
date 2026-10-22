@@ -113,7 +113,8 @@ Trusted local wrappers remain useful. For canonical custom-code admission, imple
 with closed `StrategyContext` inputs, rather than a raw-store `Strategy` subclass. The
 [research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
 Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
-Maintained strategies remain host adapters; their availability does not grant custom code storage authority.
+Maintained strategies are ordinary implementations of the same portable contract; their availability does not grant
+custom code storage authority.
 
 ## Researcher-owned multi-file strategies and risk rules
 
@@ -139,3 +140,66 @@ Strategy instance state persists across decisions; per-symbol partitioning is yo
 per asset. Across research trials, construct fresh implementations. Independent custom computations may be async,
 but risk and broker/account mutation remain host-owned and ordered. No shared indicator cache or host compute pool
 is installed by the performance refactor.
+
+## Maintained strategies use the same portable contract
+
+The smoke-test catalogue is not a second execution model. A maintained strategy
+is a normal `Strategy` implementation; the host adds the account snapshot and
+keeps persistence and broker authority outside the class:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.strategies import Strategy, StrategyContext, StrategyOutput
+>>> class ToggleUnitStrategy(Strategy):
+...     strategy_id = "toggle"
+...
+...     def evaluate(self, context: StrategyContext) -> StrategyOutput:
+...         positions = context.account.positions if context.account else {}
+...         orders = []
+...         for symbol in context.symbols:
+...             position = positions.get(symbol)
+...             if position is None or position.qty <= 0:
+...                 orders.append({"symbol": symbol, "side": "buy", "qty": 1.0, "order_type": "market"})
+...             else:
+...                 orders.append({"symbol": symbol, "side": "sell", "qty": position.qty, "order_type": "market"})
+...         return StrategyOutput(orders=tuple(orders))
+>>> ToggleUnitStrategy().strategy_id
+'toggle'
+```
+
+`evaluate` receives only the bounded `StrategyContext` for one decision. The
+`StrategyHost` validates the returned `StrategyOutput`, persists evidence, and
+then hands candidate orders to risk and the selected broker. The same instance
+can therefore be run by a backtest, paper, or live host without changing the
+strategy source.
+
+## Universe target composition
+
+Universe strategies use the same method and receive all configured symbols in one synchronized context. A target
+producer can stay close to the research idea while the maintained adapter handles account deltas:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.portfolio.targets import TargetContribution
+>>> from trader_standard.strategies import TargetContext, TargetRebalanceStrategy
+>>> def pair_targets(context: TargetContext):
+...     """Keep the research idea as a plain function over closed inputs."""
+...     del context
+...     return (
+...         TargetContribution("pair", "left", 1.0, "idea:left"),
+...         TargetContribution("pair", "right", -1.0, "idea:right"),
+...     )
+>>> strategy = TargetRebalanceStrategy(
+...     provider_id="pair-targets:v1",
+...     securities={"left": "AAA", "right": "BBB"},
+...     producer=pair_targets,
+...     required_lookback=1,
+... )
+>>> strategy.evaluation_scope
+'universe_snapshot'
+```
+
+`TargetRebalanceStrategy` is the maintained implementation of this pattern. Its producer receives
+`TargetContext.windows` and immutable `account` values only. `StrategyHost` supplies pending-order state, persists
+the resulting `rebalance_plans` evidence, and then invokes risk and the selected broker. No producer can write SQL,
+submit an order, or read bars beyond the bounded context.

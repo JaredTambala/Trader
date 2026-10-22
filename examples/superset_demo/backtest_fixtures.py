@@ -27,7 +27,7 @@ from trader.config import build_config
 from trader.event_store import PostgresEventStore
 from trader.event_store.console_read_contract import install_console_read_contract
 from trader.event_store.schema import POSTGRES_SCHEMA_STATEMENTS
-from trader.strategies import Strategy
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 from trader_standard.risk import NoOpRiskManager
 from trader_standard.strategies import NoOpStrategy, ToggleUnitStrategy
 
@@ -58,7 +58,7 @@ class _UniverseNoOpStrategy(NoOpStrategy):
     """Run the no-op strategy on synchronized symbols to expose missing bars."""
 
     @property
-    def decision_scope(self) -> str:
+    def evaluation_scope(self) -> str:
         """Require complete symbol alignment at each replay timestamp."""
         return "universe_snapshot"
 
@@ -79,13 +79,13 @@ class _FailingStrategy(NoOpStrategy):
         """Return a stable fixture-specific strategy identifier."""
         return "fixture_failure"
 
-    def generate_orders(self, **kwargs: object) -> Sequence[dict[str, object]]:
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
         """Fail after the first production strategy invocation."""
-        del kwargs
+        del context
         self._calls += 1
         if self._calls > 1:
             raise RuntimeError("intentional Superset fixture failure")
-        return []
+        return StrategyOutput()
 
 
 def fixture_cases() -> tuple[FixtureCase, ...]:

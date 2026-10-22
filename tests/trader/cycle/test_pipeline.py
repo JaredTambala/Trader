@@ -20,15 +20,15 @@ from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from trader.runtime.status import set_halt_state
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager, OpenBuyOrderLimitRiskManager
-from trader_standard.strategies.noop import NoOpRuntimeStrategy
+from trader_standard.strategies.noop import NoOpStrategy
 
 
 def test_run_cycle_returns_success(tmp_path, monkeypatch):
     """Complete an isolated no-op cycle with identified persisted execution state."""
     store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
-    strategy = NoOpRuntimeStrategy()
+    strategy = NoOpStrategy()
     result = run_cycle(
         event_store=store,
         strategy=strategy,
@@ -79,7 +79,7 @@ def test_run_cycle_returns_success(tmp_path, monkeypatch):
 def test_run_cycle_uses_deterministic_cycle_id(tmp_path, monkeypatch):
     """Derive the cycle identifier from strategy identity and fixed decision time."""
     decision_ts = datetime(2024, 1, 1, tzinfo=timezone.utc)
-    strategy = NoOpRuntimeStrategy()
+    strategy = NoOpStrategy()
     result = run_cycle(
         event_store=NoOpEventStore(),
         strategy=strategy,
@@ -125,7 +125,7 @@ def test_run_cycle_uses_deterministic_cycle_id(tmp_path, monkeypatch):
     assert result.cycle_id == deterministic_cycle_id(strategy.strategy_id, decision_ts)
 
 
-class ProbeRuntimeStrategy(RuntimeStrategy):
+class ProbeRuntimeStrategy(ExecutionHarness):
     def __init__(self) -> None:
         self.calls = 0
 
@@ -208,7 +208,7 @@ def test_run_cycle_uses_event_store_market_data(tmp_path) -> None:
     assert strategy.calls == 1
 
 
-class BuyRuntimeStrategy(RuntimeStrategy):
+class BuyRuntimeStrategy(ExecutionHarness):
     @property
     def strategy_id(self) -> str:
         return "buy-probe"
@@ -438,7 +438,7 @@ def test_recovered_cycle_uses_account_owner_without_balance_refresh(
         run_id="paper-session", risk_history=history,
         admission_state=owner, portfolio=portfolio,
         event_store=store,
-        strategy=NoOpRuntimeStrategy(),
+        strategy=NoOpStrategy(),
         risk_manager=NoOpRiskManager(),
         broker=broker,
         market_data_source=StaticMarketDataSource([]),

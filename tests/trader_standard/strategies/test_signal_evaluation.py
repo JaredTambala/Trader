@@ -18,8 +18,7 @@ import pytest
 
 from trader.signals import Bar, Signal, SignalEvaluation
 from trader_standard import indicators, signals
-from trader_standard.bar_signals import compute_signal_map
-from tests.trader_standard.strategies.test_indicator_evidence import _Store
+from trader_standard.bar_signals import compute_signal_evaluations
 
 
 def maintained():
@@ -63,9 +62,8 @@ def test_reference_values_evidence_and_warmup_errors_are_exact(case):
 
 
 @pytest.mark.parametrize("signal", maintained(), ids=lambda s: type(s).__name__)
-@pytest.mark.parametrize("record", [False, True])
-def test_each_indicator_series_is_calculated_once_per_evaluation(monkeypatch, signal, record):
-    """Turning evidence on never triggers a second calculation of a component series."""
+def test_each_indicator_series_is_calculated_once_per_evaluation(monkeypatch, signal):
+    """Pure evaluation calculates each component series once; the host owns evidence writes."""
     calls = Counter()
     observed_instances = []
     for cls in (indicators.SmaIndicator, indicators.EmaIndicator, indicators.RsiIndicator,
@@ -78,17 +76,13 @@ def test_each_indicator_series_is_calculated_once_per_evaluation(monkeypatch, si
             return original(self, bars)
 
         monkeypatch.setattr(cls, "compute_series", counted)
-    store = _Store() if record else None
-    result = compute_signal_map(signals=[signal], bars=case_bars("oscillating", 40),
-        event_store=store, run_id="run", cycle_id="cycle", symbol="X")
+    result = compute_signal_evaluations(signals=[signal], bars=case_bars("oscillating", 40), symbol="X")
     assert signal.name in result and calls
     assert all(count == 1 for count in calls.values())
-    if record:
-        assert store.events
 
 
-def test_optional_evidence_failure_retains_value_and_useful_diagnostics():
-    """A broken signal is skipped; invalid optional evidence cannot erase a valid scalar."""
+def test_signal_failure_is_logged_without_affecting_other_evaluations():
+    """A broken signal is skipped while a valid signal remains available to the host."""
     from trader_logging import RuntimeLogger, LogConfig
     from trader.operational import operational_logging
 
@@ -99,18 +93,17 @@ def test_optional_evidence_failure_retains_value_and_useful_diagnostics():
             """Fail the scalar calculation before producing an evaluation."""
             raise ValueError("private source")
 
-    class BrokenEvidence(Signal):
+    class ValidSignal(Signal):
         name, window = "evidence", 1
 
         def evaluate(self, bars):
-            """Supply a valid scalar with deliberately invalid optional evidence."""
-            return SignalEvaluation(1.0, ("invalid",))
+            """Supply a valid scalar and typed evidence."""
+            return SignalEvaluation(1.0)
 
     stream = io.StringIO()
     with operational_logging(RuntimeLogger("signal", LogConfig(format="json"), stream)):
-        result = compute_signal_map(signals=[BrokenSignal(), BrokenEvidence()], bars=case_bars("flat", 1),
-            event_store=_Store(), run_id="run", cycle_id="cycle", symbol="X")
-    assert result == {"evidence": 1.0}
+        result = compute_signal_evaluations(signals=[BrokenSignal(), ValidSignal()], bars=case_bars("flat", 1),
+            symbol="X")
+    assert result["evidence"].value == 1.0
     assert "signal_compute_failed" in stream.getvalue()
-    assert "indicator_values_failed" in stream.getvalue()
     assert "private source" not in stream.getvalue()

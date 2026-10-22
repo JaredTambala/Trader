@@ -93,7 +93,9 @@ OWNER_CONTEXTS = {
 }
 ALLOWED_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
 ALLOWED_ROOT_DIRECTORIES = PACKAGE_OWNERS | {"cross_package", "support"}
-ALLOWED_SHARED_SUPPORT_FILES = frozenset({"__init__.py", "duckdb_store.py"})
+ALLOWED_SHARED_SUPPORT_FILES = frozenset(
+    {"__init__.py", "duckdb_store.py", "runtime_harness.py"}
+)
 MODULE_NARRATIVE_FIELDS = (
     "Subject:",
     "Level:",

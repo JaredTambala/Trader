@@ -9,7 +9,7 @@ from unittest.mock import patch
 from trader.strategies import StrategyOutput
 from trader_research.experiments.implementations.isolation import adapters, process
 from trader_research.experiments.implementations.isolation.codec import strategy_payload, json_default
-from trader_research.experiments.implementations import strategy_adapter
+from trader.strategies import host as strategy_host
 from tests.trader_research.experiments.transport_profile.protocol import WindowEncoder
 
 
@@ -35,7 +35,7 @@ class Meter:
         original_close = process.ManagedProcess.close
         original_risk = adapters.risk_payload
         original_popen = process.subprocess.Popen
-        original_context = strategy_adapter.materialize_strategy_context
+        original_context = strategy_host.materialize_strategy_context
         meter = self
 
         class JsonMeter:
@@ -153,7 +153,7 @@ class Meter:
              patch.object(process.ManagedProcess, "request", request), \
              patch.object(process.ManagedProcess, "close", close), \
              patch.object(adapters.ManagedStrategyWorker, "evaluate", evaluate), \
-             patch.object(strategy_adapter, "materialize_strategy_context", materialize), \
+             patch.object(strategy_host, "materialize_strategy_context", materialize), \
              patch.object(adapters, "risk_payload", risk):
             yield self
 

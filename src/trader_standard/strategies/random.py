@@ -4,13 +4,10 @@ from __future__ import annotations
 
 from trader.operational import operational_event
 
-from datetime import datetime
 import random
-from typing import Mapping, Sequence
+from typing import Sequence
 
-from trader.event_store import EventStore
-from trader.portfolio import Portfolio
-from trader.strategies.base import RuntimeStrategy as Strategy
+from trader.strategies import Strategy, StrategyContext, StrategyOutput
 from trader.strategy_metadata import StrategyInfo
 
 
@@ -72,15 +69,7 @@ class RandomStrategy(Strategy):
             source=f"{self.__class__.__module__}.{self.__class__.__qualname__}",
         )
 
-    def generate_orders(
-        self,
-        *,
-        run_id: str,
-        cycle_id: str,
-        decision_ts: datetime,
-        event_store: EventStore,
-        portfolio: Portfolio,
-    ) -> Sequence[Mapping[str, object]]:
+    def evaluate(self, context: StrategyContext) -> StrategyOutput:
         """Generate bounded random buy/sell market-order intents for configured symbols.
 
         Each symbol draws once from the configured RNG; buy and sell probabilities
@@ -88,9 +77,9 @@ class RandomStrategy(Strategy):
         roll falls outside both probabilities.
         """
         if not self._symbols or self._order_qty <= 0:
-            return []
-        orders: list[Mapping[str, object]] = []
-        for symbol in self._symbols:
+            return StrategyOutput()
+        orders: list[dict[str, object]] = []
+        for symbol in context.symbols:
             roll = self._rng.random()
             if roll < self._buy_probability:
                 side = "buy"
@@ -106,4 +95,4 @@ class RandomStrategy(Strategy):
                     "order_type": "market",
                 }
             )
-        return orders
+        return StrategyOutput(orders=tuple(orders))

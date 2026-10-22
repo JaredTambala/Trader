@@ -159,7 +159,7 @@ Tasks:
 
 1. Choose `mypy` or `pyright`.
 2. Configure an incremental scope around public contracts first.
-3. Type-check `trader.risk`, `trader.strategies.base`, `trader.broker`, key dataclasses, and config.
+3. Type-check `trader.risk`, `trader.strategies`, `trader.broker`, key dataclasses, and config.
 4. Add type ignores only where justified.
 5. Document the command and the intended expansion path.
 

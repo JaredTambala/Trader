@@ -21,6 +21,7 @@ from trader.cycle import run_cycle
 from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio, Position
 from trader.signals import Bar
+from trader.strategies import StrategyHost
 from tests.support.duckdb_store import DuckDBEventStore
 from trader_standard.indicators import (
     BollingerBandsIndicator,
@@ -127,6 +128,19 @@ def _config(tmp_path: Path) -> Config:
         log_fill_events=True,
         log_position_snapshots=True,
         broker_type="internal",
+    )
+
+
+def _evaluate_orders(strategy, store, decision_ts, portfolio, *, symbols=("AAPL",)):
+    """Evaluate a maintained strategy through the host boundary."""
+    return list(
+        StrategyHost(strategy, symbols=symbols, asset_class="stocks", timeframe="1Min").generate_orders(
+            run_id="run1",
+            cycle_id="cycle1",
+            decision_ts=decision_ts,
+            event_store=store,
+            portfolio=portfolio,
+        )
     )
 
 
@@ -297,13 +311,7 @@ def test_strategy_stop_precedes_entry_and_flattens_existing_long(
     )
     decision_ts = datetime(2026, 1, 20, 12, 5, tzinfo=timezone.utc)
 
-    orders = strategy.generate_orders(
-        run_id="run1",
-        cycle_id="cycle1",
-        decision_ts=decision_ts,
-        event_store=store,
-        portfolio=portfolio,
-    )
+    orders = _evaluate_orders(strategy, store, decision_ts, portfolio)
 
     assert len(orders) == 1
     assert orders[0]["side"] == "sell"
@@ -327,12 +335,8 @@ def test_strategy_does_not_pyramid_existing_long(tmp_path: Path) -> None:
         cash_balance=0.0,
     )
 
-    orders = strategy.generate_orders(
-        run_id="run1",
-        cycle_id="cycle1",
-        decision_ts=datetime(2026, 1, 20, 12, 5, tzinfo=timezone.utc),
-        event_store=store,
-        portfolio=portfolio,
+    orders = _evaluate_orders(
+        strategy, store, datetime(2026, 1, 20, 12, 5, tzinfo=timezone.utc), portfolio
     )
 
     assert orders == []
@@ -375,27 +379,9 @@ def test_built_in_compositions_behave_differently_on_same_bars(tmp_path: Path) -
         stddev_multiplier=1.0,
     )
 
-    trend_orders = trend.generate_orders(
-        run_id="run",
-        cycle_id="cycle",
-        decision_ts=decision_ts,
-        event_store=store,
-        portfolio=portfolio,
-    )
-    mean_orders = mean.generate_orders(
-        run_id="run",
-        cycle_id="cycle",
-        decision_ts=decision_ts,
-        event_store=store,
-        portfolio=portfolio,
-    )
-    boll_orders = boll.generate_orders(
-        run_id="run",
-        cycle_id="cycle",
-        decision_ts=decision_ts,
-        event_store=store,
-        portfolio=portfolio,
-    )
+    trend_orders = _evaluate_orders(trend, store, decision_ts, portfolio)
+    mean_orders = _evaluate_orders(mean, store, decision_ts, portfolio)
+    boll_orders = _evaluate_orders(boll, store, decision_ts, portfolio)
 
     assert len(trend_orders) == 1
     assert trend_orders[0]["side"] == "buy"
@@ -414,27 +400,19 @@ def test_bollinger_band_strategy_enters_and_exits_on_reversion(tmp_path: Path) -
         period=5,
         stddev_multiplier=1.0,
     )
-    entry_orders = strategy.generate_orders(
-        run_id="run",
-        cycle_id="cycle",
-        decision_ts=datetime(2026, 1, 20, 12, 6, tzinfo=timezone.utc),
-        event_store=entry_store,
-        portfolio=Portfolio.empty(),
+    entry_orders = _evaluate_orders(
+        strategy, entry_store, datetime(2026, 1, 20, 12, 6, tzinfo=timezone.utc), Portfolio.empty()
     )
     assert len(entry_orders) == 1
     assert entry_orders[0]["side"] == "buy"
 
     exit_store = DuckDBEventStore(str(tmp_path / "exit.duckdb"))
     _seed_stock_bars(exit_store, "AAPL", [8, 8, 8, 8, 8, 9, 10])
-    exit_orders = strategy.generate_orders(
-        run_id="run",
-        cycle_id="cycle2",
-        decision_ts=datetime(2026, 1, 20, 12, 6, tzinfo=timezone.utc),
-        event_store=exit_store,
-        portfolio=Portfolio(
-            positions={"AAPL": Position(symbol="AAPL", qty=1.0, avg_price=8.0)},
-            cash_balance=0.0,
-        ),
+    exit_orders = _evaluate_orders(
+        strategy,
+        exit_store,
+        datetime(2026, 1, 20, 12, 6, tzinfo=timezone.utc),
+        Portfolio(positions={"AAPL": Position(symbol="AAPL", qty=1.0, avg_price=8.0)}, cash_balance=0.0),
     )
     assert len(exit_orders) == 1
     assert exit_orders[0]["side"] == "sell"

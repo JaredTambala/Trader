@@ -18,7 +18,7 @@ import pytest
 from tests.support.duckdb_store import DuckDBEventStore
 
 from trader.cycle import CycleCoordinator
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.trader.cycle.factories import build_cycle_config
 from tests.trader.cycle.test_gathered_admission import Proposal, execute, order
@@ -114,7 +114,7 @@ def test_rejected_nested_foreign_and_closed_calls_close_input_coroutines():
 @pytest.mark.parametrize('failure', [ValueError('custom failure'), asyncio.CancelledError('custom cancellation')])
 def test_custom_generator_failure_closes_before_any_submission(store, failure):
     """An async strategy yielding then failing never publishes a partial proposal or success."""
-    class Custom(RuntimeStrategy):
+    class Custom(ExecutionHarness):
         strategy_id = 'custom'
         decision_scope = 'universe_snapshot'
         closed = False

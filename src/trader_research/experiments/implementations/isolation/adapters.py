@@ -6,7 +6,7 @@ from trader.risk import RiskContext, RiskManager
 from trader.risk.history import HistoryRequirement
 from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
-from trader.strategies import StrategyContext, StrategyOutput, Strategy
+from trader.strategies import StrategyContext, StrategyOutput, Strategy, StrategyHost
 from .codec import risk_payload
 from .process import ManagedProcess
 from .window_transport import WindowEncoder
@@ -108,7 +108,6 @@ class ManagedRiskManager(RiskManager):
 
 def start_strategy(implementation, arguments: Mapping[str, Any]):
     """Construct the existing research host adapter around an isolated callback."""
-    from ..strategy_adapter import StrategyHost
     worker = ManagedProcess(implementation.to_dict(), arguments)
     return StrategyHost(ManagedStrategyWorker(worker), symbols=arguments["symbols"],
         asset_class=arguments["asset_class"], timeframe=arguments["timeframe"],

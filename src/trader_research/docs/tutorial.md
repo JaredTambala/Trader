@@ -315,7 +315,7 @@ class StrategyInputProvider(Protocol):
 ```
 
 The adapter validates that provider scope and clocks match the strategy call, combines provider lookbacks with the
-strategy lookback, and passes the resulting immutable `context.inputs` to `decide`. Managed Python receives the same
+strategy lookback, and passes the resulting immutable `context.inputs` to `evaluate`. Managed Python receives the same
 values through the existing JSON window transport; provider objects and any host collaborators stay outside the
 worker. Providers are optional, so the plain function and existing `Strategy` paths retain their behavior when
 no provider is configured.
@@ -442,7 +442,7 @@ model. Real research must retain the referenced fit and inputs through the appro
 True
 ```
 
-Inside `decide`, use the actual `context.decision_ts` and the producer's information availability. The host rejects
+Inside `evaluate`, use the actual `context.as_of_ts` and the producer's information availability. The host rejects
 shifted clocks, future information, missing units and expected returns without a fit reference before any evidence
 write. A no-trade result still writes `prediction_events`; a diagnostics-only result uses a null observation. The row's
 payload names the custom producer and admitted implementation; it does not invent an ML deployment. Predictions carry

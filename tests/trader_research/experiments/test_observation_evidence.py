@@ -18,7 +18,7 @@ from trader.portfolio import Portfolio
 from trader.indicators import IndicatorObservation
 from trader.predictions import ObservationProvenance, PredictionObservation
 from trader.strategies import SignalObservation, StrategyDiagnostic, StrategyOutput, Strategy
-from trader_research.experiments.implementations.strategy_adapter import StrategyHost
+from trader.strategies import StrategyHost
 from tests.trader.predictions.test_predictions import NOW, RecordingStore
 
 

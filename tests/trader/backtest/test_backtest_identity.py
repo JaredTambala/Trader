@@ -13,12 +13,12 @@ from pathlib import Path
 from trader.backtest import BacktestRunner, BacktestSpec
 from trader.config import build_config
 from trader.event_store import EventStore
-from trader.strategies.base import RuntimeStrategy
+from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
 from tests.support.duckdb_store import DuckDBEventStore
 
 
-class BuyEachSymbol(RuntimeStrategy):
+class BuyEachSymbol(ExecutionHarness):
     """Emit a deterministic buy to exercise every lifecycle identity."""
 
     @property

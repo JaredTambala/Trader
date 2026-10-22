@@ -78,8 +78,7 @@ def common_mandate():
 
 def exposures(context, securities):
     """Read completed marks under the cutoff and supply declared constant beta/sector assumptions."""
-    prices = {symbol: context.recent_bar_reader.read(
-        RecentBarRequest(symbol, "stocks", "1Min", context.decision_at, 1))[0].close for symbol in securities.values()}
+    prices = {symbol: context.windows[symbol][0].close for symbol in securities.values()}
     return ExposureInputs(context.decision_at, context.decision_at, "engineering-fixture-exposure-model",
                           prices, {s: "fixture-sector" for s in prices}, {s: 1 for s in prices})
 
@@ -128,8 +127,8 @@ class ScheduledTargets:
         rejected_future = False
         try:
             symbol = next(iter(self.securities.values()))
-            context.recent_bar_reader.read(RecentBarRequest(symbol, "stocks", "1Min",
-                                                            context.decision_at+timedelta(minutes=1), 1))
+            context.read(RecentBarRequest(symbol, "stocks", "1Min",
+                                          context.decision_at+timedelta(minutes=1), 1))
         except ValueError:
             rejected_future = True
         if not rejected_future:

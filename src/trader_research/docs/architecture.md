@@ -614,7 +614,7 @@ by `materialize_strategy_context`; the isolated worker reconstructs a closed `St
 code. One encoder and decoder belong to one worker attempt. The first decision is a complete reset. Each later
 decision carries an exact consecutive sequence, predecessor, ordered bar identities and changed bar values. Scope
 or lookback change sends a complete reset within that sequence. The decoder rejects a missing, replayed or skipped
-sequence even when the message claims to be a reset. There is one managed `decide` reader; full-window requests are
+sequence even when the message claims to be a reset. There is one managed `evaluate` reader; full-window requests are
 not accepted by the isolated worker.
 
 Both ends retain only the previous host-selected bounded window. Changed values upsert explicit revisions; the
