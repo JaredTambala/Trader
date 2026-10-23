@@ -80,6 +80,7 @@ nav:
           - Operations: _packages/trader/operations.md
           - Results And Metrics: _packages/trader/results_and_metrics.md
           - Runtime Hot Path And Reconciliation: _packages/trader/runtime_hot_path_and_reconciliation.md
+          - Execution and backtest behaviour atlas: _packages/trader/behavior_atlas.md
           - Schema: _packages/trader/schema.md
           - Testing: _packages/trader/testing.md
       - Standard implementations (trader_standard):
@@ -94,6 +95,7 @@ nav:
           - Tutorial: _packages/trader_research/tutorial.md
           - Usage: _packages/trader_research/usage.md
           - Architecture: _packages/trader_research/architecture.md
+          - Demonstration journeys: _packages/trader_research/demonstration_journeys.md
           - Experiments: _packages/trader_research/experiments.md
           - Review: _packages/trader_research/review.md
           - Artifacts And Persistence: _packages/trader_research/artifacts_and_persistence.md
