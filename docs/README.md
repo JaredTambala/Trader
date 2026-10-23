@@ -72,6 +72,7 @@ worked application of this standard; other pages are not certified by that examp
 ## Cross-package documentation
 
 - [Documentation surface inventory and navigation proposal](documentation_surface.md)
+- [Documentation reconciliation report](documentation_reconciliation.md)
 
 - [System architecture](system_architecture.md)
 - [Repository and test architecture](test_architecture.md)

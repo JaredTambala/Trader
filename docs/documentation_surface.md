@@ -162,7 +162,7 @@ Inventory roots are `docs/`, `src/*/docs/`, `examples/`, and `plans/`, matching 
 
 | Finding | Evidence and risk | Resolution / owner |
 |---|---|---|
-| No versioned MkDocs site or checked navigation is present in the repository. | Initiative requires a strict site and Read the Docs, while current CI/docs tests operate directly on Markdown and notebooks. Readers can discover package trees only through `docs/README.md`. | Track as downstream site-foundation work; `docs/README.md` remains the current landing page until MkDocs configuration exists. Owner: documentation initiative. |
+| The versioned documentation site was previously absent. | TRD-570–TRD-573 now provide `mkdocs.yml`, `.readthedocs.yaml`, generated API pages, editable Mermaid sources, and CI validation. | **Resolved 2026-10-23.** `docs/README.md` remains the repository landing page; `mkdocs.yml` is the site navigation authority and `docs/documentation_reconciliation.md` records the current audit. |
 | Package READMEs promise each package has architecture/tutorial/usage, but focused pages are only discoverable if README links are complete. | `test_package_readme...` enforces links for files under package `docs/`; missing links fail. | Keep test as guard; inventory above is review baseline. Owner: each package README. |
 | Historical research-agent pages contain old operating models and pre-package ownership. | `docs/history/README.md` and filenames explicitly mark them historical; some pages still use imperative language. | Keep under history navigation and label as historical evidence; never link from current how-to paths. Owner: repository docs. |
 | E1–E8 labels can be mistaken for shipped models. | `docs/product_state.md` states no programme-compliant E1–E8 experiment is qualified; tutorials repeat that examples are engineering evidence. | Every E1–E8 page must link to product state and state its limitation; package tutorial owners maintain wording. |
@@ -172,7 +172,7 @@ Inventory roots are `docs/`, `src/*/docs/`, `examples/`, and `plans/`, matching 
 
 | Journey / dependency | Tutorial or how-to entry | Explanation / reference owner | Executable evidence | Status and gap |
 |---|---|---|---|---|
-| Install and run locally | docs/workflows/getting_started.md | docs/environment.md; src/trader/docs/configuration.md | examples/load_sample_market_data.py | Covered; site landing still absent. |
+| Install and run locally | docs/workflows/getting_started.md | docs/environment.md; src/trader/docs/configuration.md | examples/load_sample_market_data.py | Covered; site navigation is published through `mkdocs.yml`. |
 | Author plain and stateful strategy | src/trader/docs/tutorial.md; src/trader_standard/docs/tutorial.md | src/trader/docs/strategy_and_risk.md; src/trader_standard/docs/strategy_authoring.md | examples/run_reproducible_backtest.py | Covered. |
 | Per-symbol/universe StrategyHost | src/trader_standard/docs/tutorial.md | src/trader/docs/runtime.md; src/trader/docs/strategy_and_risk.md | examples/run_library_backtest.py | Covered; link from root nav should be surfaced. |
 | Backtest, paper and live hosts | src/trader/docs/tutorial.md | src/trader/docs/execution.md; src/trader/docs/operations.md | examples/run_injected_backtest.py; examples/run_injected_trader_service.py | Covered with paper/live limitations. |
@@ -197,7 +197,7 @@ Adopt a single landing path while preserving package ownership:
 1. `docs/README.md` remains the repository landing page and adds four top-level routes: **Start here** (getting started and normal tutorials), **Journeys** (cross-package workflows and E1–E8 map), **Reference** (contracts/API links by package), and **Operate** (environment, recovery, testing and qualification).
 2. Each package README remains the canonical package landing page. Its first links are Tutorial, How-to/Usage, Reference, Architecture, then notebooks and focused pages. The inventory table above is the review checklist for link completeness.
 3. Keep `docs/history/` and `plans/` in separate, clearly labelled navigation groups. History is contextual; plans are design authority. Neither appears in the normal user journey.
-4. When the MkDocs/Read the Docs site is implemented, generate API reference from docstrings and include the same four routes. Do not copy package prose into root pages. Add Mermaid source beside the owning page and validate it in CI.
+4. The MkDocs/Read the Docs site now generates API reference from docstrings and includes the same four routes. Do not copy package prose into root pages. Mermaid source stays beside the owning page and is validated in CI.
 5. Every critical journey row above must expose at least one tutorial/how-to, one explanation/reference, executable evidence, and limitations. Rows with a stated gap are explicit work items; none is unowned.
 
 ## Verification performed for this audit
@@ -208,7 +208,9 @@ Adopt a single landing path while preserving package ownership:
 
 ## Open limitations
 
-The repository has no checked-in MkDocs configuration, rendered-site artifact, Mermaid validator, or generated API page set yet; those are downstream initiative work. This audit therefore proves discoverability and ownership against the current source tree and documentation tests, not the future hosted site.
+The repository does not commit rendered HTML; the hosted site is produced by Read the Docs from the checked-in
+configuration. The reconciliation report records remaining claims that require a code or product decision rather than
+silently treating historical prose as current behavior.
 
 ## Generated API reference (TRD-572)
 
