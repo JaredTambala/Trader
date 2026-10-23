@@ -15,16 +15,21 @@ beside the owning documentation under `docs/diagrams/`; update it in the same ch
 
 Use a diagram only when it explains a real implementation or contract. Do not add a diagram for decoration, and do not
 show speculative future paths as implemented behavior. Keep node labels concrete, preserve source ownership, and show
-failure or blocked outcomes when they change what a caller can trust.
+failure or blocked outcomes when they change what a caller can trust. A useful diagram must let a reader answer four
+questions without opening another architecture page: which function or worker acts, what data crosses the boundary, what
+state or evidence changes, and what happens when the boundary rejects or loses ownership.
 
 ## Create and review one
 
 1. Identify the owning source and the reader's question. Write `%% Source:` and `Scope:` comments in the `.mmd` file.
-2. Model only the bounded behavior: sequence participants and returns, state transitions and triggers, flow outputs and
-   blockers, or components and dependency arrows.
-3. Include the source with `--8<-- "diagrams/name.mmd"` in the owning Markdown page. The included file contains the
+2. Name the implementation function, worker, or contract at each meaningful step. Label messages with the real payload,
+   event, lock, lease, or state transition rather than generic verbs such as “process” or “handle”.
+3. Model the bounded behavior: sequence participants and returns, state transitions and triggers, flow outputs and
+   blockers, or components and dependency arrows. Include the normal path and every failure path that changes evidence,
+   authority, persistence, or retry behavior.
+4. Include the source with `--8<-- "diagrams/name.mmd"` in the owning Markdown page. The included file contains the
    complete fenced Mermaid block so it remains editable outside the rendered site.
-4. Run `uv run python tests/cross_package/documentation/support/validate_mermaid.py` and the strict MkDocs build. Review
+5. Run `uv run python tests/cross_package/documentation/support/validate_mermaid.py` and the strict MkDocs build. Review
    the rendered page and compare every arrow or transition with the named source before merging.
 
 The validator checks every Mermaid source and fenced block for a supported declaration, balanced delimiters, unique node

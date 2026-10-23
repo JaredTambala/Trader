@@ -1,14 +1,24 @@
 ```mermaid
 stateDiagram-v2
-    %% Source: src/trader_console_api/execution; Scope: durable Console execution lifecycle
-    [*] --> queued
-    queued --> running: worker claims lease
-    running --> succeeded: terminal evidence retained
-    running --> failed: deterministic failure
-    running --> reconciliation_required: ambiguous adapter outcome
-    running --> queued: lease expires before work starts
-    reconciliation_required --> succeeded: operator reconciles
-    reconciliation_required --> failed: operator records failure
+    %% Source: src/trader_console_api/candidate_execution_contracts.py::BacktestExecutionRecord; src/trader_console_api/worker.py::BacktestExecutionWorker; src/trader_console_api/repositories; Scope: durable Console execution command and lease lifecycle
+    [*] --> queued: POST request admitted
+    queued --> running: worker claim_next() reserves lease + run_id
+    queued --> cancelled: operator cancels before claim
+    queued --> queued: expired unstarted lease requeued
+    running --> running: renew_lease() extends deadline
+    running --> partial: producer returns bounded partial evidence
+    running --> succeeded: producer completes + terminal receipt persists
+    running --> failed: deterministic producer failure + receipt persists
+    running --> ambiguous: lease or terminal receipt ownership is lost
+    running --> reconciliation_required: reserved run exists but outcome is not durable
+    running --> cancelled: cancellation accepted at safe boundary
+    partial --> succeeded: completion resumes with retained child evidence
+    partial --> failed: bounded retry exhausted or producer rejects continuation
+    ambiguous --> reconciliation_required: reconciliation pass inspects durable run/evidence
+    reconciliation_required --> succeeded: operator verifies terminal evidence
+    reconciliation_required --> failed: operator records unresolved failure
+    reconciliation_required --> reconciliation_required: evidence remains insufficient
     succeeded --> [*]
     failed --> [*]
+    cancelled --> [*]
 ```
