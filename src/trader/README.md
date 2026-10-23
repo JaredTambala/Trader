@@ -68,6 +68,7 @@ Research models should consume these public interfaces; programme qualification 
 - Trading state and evidence: [broker and portfolio](docs/broker_and_portfolio.md) and
   [results and metrics](docs/results_and_metrics.md)
 - Contributor verification: [testing](docs/testing.md)
+- Scenario-led execution and replay reference: [execution and backtest behaviour atlas](docs/behavior_atlas.md)
 
 The repository-wide environment, product state, and cross-package flows are indexed in the
 [root documentation](../../docs/README.md). Package pages are shipped with the wheel and are the canonical source for

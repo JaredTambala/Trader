@@ -1,0 +1,44 @@
+```mermaid
+flowchart LR
+    %% Source: src/trader_research/experiments/implementations/bundles.py; authoring.py; services.py; src/trader_research/governance/orchestration; Scope: retained Python strategy implementation from source to reviewable evidence
+    subgraph Author[Researcher authoring]
+        source[Python source bundle]
+        env[capture_python_environment]
+        cases[BehaviorCase fixtures]
+        source --> bundle[PythonSourceBundle]
+        env --> bundle
+        cases --> bundle
+    end
+    subgraph Admission[Implementation admission]
+        submit[submit_python_revision]
+        validate[validate_strategy_implementation]
+        isolated[isolated worker / bounded context]
+        reject[ApplicationResult ok=false + diagnostics]
+        bundle --> submit
+        submit --> validate
+        validate --> isolated
+        validate -->|schema, source, environment, behavior failure| reject
+    end
+    subgraph Execution[Deterministic execution]
+        spec[BacktestSpecification]
+        run[run_backtest_specification]
+        events[runs / run_events / orders / fills]
+        metrics[portfolio and metric results]
+        isolated --> spec
+        spec --> run
+        run --> events
+        run --> metrics
+    end
+    subgraph Review[Evidence and decision]
+        artifact[ArtifactReference + persisted artifact]
+        report[review or evaluation report]
+        decision[research recommendation / next experiment]
+        events --> artifact
+        metrics --> artifact
+        artifact --> report
+        report --> decision
+    end
+    reject --> blocked[blocked implementation; no experiment claim]
+    run -->|lease loss, failed persistence, or ambiguous outcome| incomplete[partial / failed / reconciliation_required]
+    incomplete --> report
+```

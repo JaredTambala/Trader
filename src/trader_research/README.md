@@ -92,11 +92,12 @@ admission or demonstrate trading efficacy. A missing, stale, restricted, or mism
 
 1. Follow the [tutorial](docs/tutorial.md) to learn the result and artifact-reference vocabulary.
 2. Read [architecture](docs/architecture.md) for context ownership and dependency direction.
-3. Use the [usage reference](docs/usage.md) to choose a public facade.
-4. Continue into [artifacts and persistence](docs/artifacts_and_persistence.md), [data](docs/data.md),
+3. Use the [research demonstration journeys](docs/demonstration_journeys.md) to distinguish Trader-owned evidence from researcher-owned E1–E8 work.
+4. Use the [usage reference](docs/usage.md) to choose a public facade.
+5. Continue into [artifacts and persistence](docs/artifacts_and_persistence.md), [data](docs/data.md),
    [knowledge](docs/knowledge.md), [methodology](docs/methodology.md), [coding](docs/coding.md),
    [experiments](docs/experiments.md), [review](docs/review.md), and [ML](docs/ml.md).
-5. Execute the [research evidence notebook](docs/research_evidence_tutorial.ipynb) for an offline example.
+6. Execute the [research evidence notebook](docs/research_evidence_tutorial.ipynb) for an offline example.
 
 For a cross-package workflow, read the repository [research workflow](../../docs/workflows/research.md) after the
 tutorial. It shows how the same deterministic services are reached through MCP and how evidence moves between Data,

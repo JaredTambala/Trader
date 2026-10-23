@@ -1,0 +1,1 @@
+docs/artifacts_and_persistence.md

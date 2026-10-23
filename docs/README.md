@@ -3,6 +3,10 @@
 Documentation is owned at the same boundary as the code it explains. Package internals live beside and ship with their
 package; repository docs cover only relationships and workflows that cross package boundaries.
 
+## Published documentation site
+
+The MkDocs Material site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](../.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt). Because package Markdown keeps repository-relative links, the CI job follows the build with `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`. Its link/anchor verifier resolves local paths and Markdown headings from the canonical root and package sources without rewriting or copying prose.
+
 ## Planning and delivery
 
 Notion is the source of truth for development work intake, assignment, priority, dependencies, and progress. Trader
@@ -15,6 +19,15 @@ uses continuous flow rather than required sprints:
 The repository remains authoritative for architecture, technical design, functional behavior, contracts,
 implementation documentation, tests, and executable evidence. Notion records the work and its delivery state without
 replacing those technical sources.
+
+## Documentation quality gate
+
+The documentation contract is enforced in CI by the [quality-gate workflow](documentation_quality_gate.md). Every
+check runs against the current source rather than a copied site tree: MkDocs builds the navigation and generated API
+pages, the package suite resolves links and anchors and executes declared examples, the Mermaid verifier checks source
+diagrams, notebook tests execute tutorials from temporary copies, and the wheel verifier checks the packaged docs.
+The pull-request guard also requires a changed owning page, README, notebook, diagram, or executable example when
+Python behavior under `src/` changes. This records the documentation decision at the same boundary as the code.
 
 ## Package documentation
 
@@ -66,6 +79,10 @@ Use the [runtime walkthrough](../src/trader/docs/runtime_hot_path_and_reconcilia
 worked application of this standard; other pages are not certified by that example.
 
 ## Cross-package documentation
+
+- [Documentation surface inventory and navigation proposal](documentation_surface.md)
+- [Documentation reconciliation report](documentation_reconciliation.md)
+- [Documentation quality gate](documentation_quality_gate.md)
 
 - [System architecture](system_architecture.md)
 - [Repository and test architecture](test_architecture.md)

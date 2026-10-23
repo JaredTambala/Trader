@@ -28,6 +28,7 @@ one complete invocation against the selected inputs. It does not mean one symbol
 The dependency is visible in the flow below. Only persistence has a separate platform worker in this diagram.
 
 ```mermaid
+    %% Source: src/trader/docs/runtime_hot_path_and_reconciliation.md; Scope: one decision hot-path ordering
 flowchart LR
     A[Bars available at decision time] --> B[Gather complete strategy proposal]
     B --> C[Risk checks and ordered reservations]

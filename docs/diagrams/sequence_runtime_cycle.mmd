@@ -1,0 +1,68 @@
+```mermaid
+sequenceDiagram
+    %% Source: src/trader/cycle/stream_pipeline.py::_process_market_events and _gather_universe_proposal; src/trader/strategies/host.py::StrategyHost._evaluate; src/trader/cycle/stream_pipeline.py::_admit_orders/_submit_orders; Scope: one live, paper, or in-memory backtest cycle
+    autonumber
+    participant Feed as MarketDataEvent stream
+    participant Cycle as _process_market_events
+    participant Gather as gather_proposal
+    participant Host as StrategyHost._evaluate
+    participant Context as materialize_strategy_context
+    participant User as Strategy.evaluate
+    participant Store as EventStore / BufferedEventStore
+    participant Risk as _admit_orders → admit_proposal
+    participant Broker as _submit_orders → Broker.submit_orders
+    participant Account as Portfolio / admission_state
+
+    Feed->>Cycle: emit symbol, bar timestamp, close
+    Cycle->>Cycle: _plan_cycle_market_event()
+    alt unavailable or stale bar
+        Cycle-->>Feed: skip and emit warning
+    else per_symbol scope
+        Cycle->>Gather: gather_proposal({symbol}, close, decision_ts)
+        Gather->>Host: order_stream_for_symbol_with_recent_bar_reader()
+        Host->>Host: enforce run_id and set_pending_symbols()
+        Host->>Context: materialize bounded lookback + PortfolioState
+        Context-->>Host: immutable StrategyContext(as_of_ts=decision_ts)
+        Host->>User: evaluate(context)
+        User-->>Host: StrategyOutput(orders, signals, observations)
+        Host->>Host: validate_strategy_output()
+        Host->>Store: queue input, signal, indicator, observation evidence
+        Store-->>Host: event identities available to order intents
+        Host-->>Gather: validated candidate orders
+    else universe_snapshot scope
+        Cycle->>Gather: _gather_universe_proposal(event_stream)
+        Gather->>Gather: collect all configured symbols
+        alt missing, duplicate, stale, or misaligned symbols
+            Gather-->>Cycle: fail cycle before strategy evaluation
+        else complete aligned snapshot
+            Gather->>Host: order_stream_with_recent_bar_reader()
+            Host->>Context: materialize synchronized universe context
+            Context-->>Host: immutable multi-symbol StrategyContext
+            Host->>User: evaluate(context)
+            User-->>Host: multi-symbol StrategyOutput
+            Host->>Host: validate scope, cutoff, evidence, and order references
+            Host->>Store: queue input, signal, indicator, observation evidence
+            Host-->>Gather: validated candidate orders
+        end
+    end
+    Gather-->>Risk: StrategyProposal(candidate orders + evidence IDs)
+    Risk->>Account: lock admission state and risk-history buffer
+    Risk->>Risk: apply ordered managers and build risk decisions
+    alt rejected or basket incomplete
+        Risk->>Store: record created/rejected orders and risk decisions
+        Risk-->>Cycle: no broker mutation
+    else approved
+        Risk->>Store: admit transition: created → validated
+        Risk-->>Broker: approved orders in proposal order
+        Broker->>Account: recheck control authority immediately before mutation
+        alt halted or reconciliation required
+            Broker->>Store: record local rejection
+        else broker accepts/submits
+            Broker-->>Account: broker response / fill / rejection
+            Account->>Account: apply fill delta and update positions/cash
+            Account->>Store: queue order, fill, portfolio, and position evidence
+        end
+    end
+    Note over Store: record_event() stays on the hot path only long enough to enqueue;
+    Note over Store: the writer thread flushes admitted events later; flush/close is the lifecycle barrier.
+```

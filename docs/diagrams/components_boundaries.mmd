@@ -1,0 +1,53 @@
+```mermaid
+flowchart TB
+    %% Source: docs/system_architecture.md; src/trader/{strategies,cycle,risk,event_store}; src/trader_research; src/trader_mcp; src/trader_agents; src/trader_console_api; Scope: authority and dependency boundaries used by runtime and research journeys
+    subgraph Core[trader — platform authority]
+        host[StrategyHost
+bounded context + output validation]
+        cycle[Cycle pipeline
+gather → risk → broker]
+        risk[RiskPipeline
+ordered managers + in-memory history]
+        broker[Broker adapter
+submission + responses]
+        portfolio[Portfolio / account state]
+        store[EventStore
+buffered evidence writer]
+        host --> cycle
+        cycle --> risk
+        risk --> broker
+        broker --> portfolio
+        cycle --> store
+        portfolio --> store
+    end
+    subgraph Standard[trader_standard — maintained implementations]
+        strategies[portable Strategy implementations]
+        signals[pure signals and indicators]
+        strategies --> signals
+    end
+    subgraph Research[trader_research — deterministic research services]
+        authoring[Python admission and behavior cases]
+        experiments[retained experiments and backtests]
+        artifacts[artifact and evidence models]
+        authoring --> experiments
+        experiments --> artifacts
+    end
+    subgraph Adapters[tool and product adapters]
+        mcp[trader_mcp
+typed tool envelopes]
+        agents[trader_agents
+identity and policy]
+        console[trader_console_api
+HTTP + worker lifecycle]
+    end
+    strategies --> host
+    signals --> host
+    experiments --> host
+    artifacts --> store
+    mcp --> Research
+    agents --> mcp
+    console --> cycle
+    console --> Research
+    Research -. never owns broker mutation .-> broker
+    Adapters -. no direct SQL authority .-> store
+```

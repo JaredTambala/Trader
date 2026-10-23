@@ -35,7 +35,13 @@ STALE_CURRENT_CLAIMS = ('backtest tools are not registered yet', 'No backtest to
 
 
 def _current_markdown_docs() -> tuple[Path, ...]:
-    paths = [path for path in DOC_ROOT.rglob('*.md') if 'history' not in path.relative_to(DOC_ROOT).parts]
+    generated_site_aliases = {'_examples', '_packages', '_plans'}
+    paths = [
+        path
+        for path in DOC_ROOT.rglob('*.md')
+        if 'history' not in path.relative_to(DOC_ROOT).parts
+        and not generated_site_aliases.intersection(path.relative_to(DOC_ROOT).parts)
+    ]
     for package_root in PACKAGE_ROOTS:
         paths.append(package_root / 'README.md')
         paths.extend((package_root / 'docs').glob('*.md'))

@@ -23,6 +23,32 @@ jobs:
       - name: Install dependencies
         run: uv sync --dev --extra full --group docs
 
+      - name: Build documentation site
+        run: uv run mkdocs build --strict --clean
+
+      - name: Validate Mermaid diagrams
+        run: uv run python tests/cross_package/documentation/support/validate_mermaid.py
+
+      - name: Documentation quality gate
+        run: >-
+          uv run pytest
+          tests/cross_package/documentation/test_package_documentation.py
+          tests/cross_package/documentation/test_source_excerpts.py
+          tests/cross_package/documentation/test_tutorial_notebooks.py
+          tests/cross_package/documentation/test_agent_orchestration_docs.py
+          tests/cross_package/documentation/test_controlled_qualification_docs.py
+          tests/cross_package/documentation/test_research_capability_docs.py
+          tests/cross_package/documentation/test_research_roadmap_docs.py
+          tests/cross_package/documentation/test_journey_update_guard.py
+          tests/cross_package/documentation/test_development_harness.py -q
+
+      - name: Require a journey update for public behavior changes
+        if: github.event_name == 'pull_request'
+        run: >-
+          uv run python
+          tests/cross_package/documentation/support/verify_journey_updates.py
+          --base "${{ github.event.pull_request.base.sha }}"
+
       - name: Ruff
         run: uv run ruff check src tests examples run_*.py external_strategy_demo.py
 
