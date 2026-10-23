@@ -20,6 +20,15 @@ The repository remains authoritative for architecture, technical design, functio
 implementation documentation, tests, and executable evidence. Notion records the work and its delivery state without
 replacing those technical sources.
 
+## Documentation quality gate
+
+The documentation contract is enforced in CI by the [quality-gate workflow](documentation_quality_gate.md). Every
+check runs against the current source rather than a copied site tree: MkDocs builds the navigation and generated API
+pages, the package suite resolves links and anchors and executes declared examples, the Mermaid verifier checks source
+diagrams, notebook tests execute tutorials from temporary copies, and the wheel verifier checks the packaged docs.
+The pull-request guard also requires a changed owning page, README, notebook, diagram, or executable example when
+Python behavior under `src/` changes. This records the documentation decision at the same boundary as the code.
+
 ## Package documentation
 
 - [`trader`](../src/trader/README.md): core platform and runtime
@@ -73,6 +82,7 @@ worked application of this standard; other pages are not certified by that examp
 
 - [Documentation surface inventory and navigation proposal](documentation_surface.md)
 - [Documentation reconciliation report](documentation_reconciliation.md)
+- [Documentation quality gate](documentation_quality_gate.md)
 
 - [System architecture](system_architecture.md)
 - [Repository and test architecture](test_architecture.md)
