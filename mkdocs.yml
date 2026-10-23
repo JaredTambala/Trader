@@ -51,6 +51,7 @@ nav:
   - Journeys:
       - Research workflows: workflows/research.md
       - Research and agent operations: workflows/research_operations.md
+      - Managed research, MCP, Console, and recovery: workflows/managed_research_operations.md
       - Documentation surface and ownership: documentation_surface.md
       - Console local demo: _examples/console_demo/README.md
       - Superset local evaluation: _examples/superset_demo/README.md
