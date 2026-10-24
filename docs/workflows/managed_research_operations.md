@@ -9,6 +9,18 @@ The boundary is simple: researcher code proposes bounded strategy or risk behavi
 behaviour; MCP and Console expose the operation with policy and durable lifecycle; agents may coordinate those tools
 but cannot bypass them or acquire broker authority.
 
+## Start with a task and an expected result
+
+**Starting question:** can one named strategy/risk revision move from authored Python to a retained, reviewable
+backtest without losing authority or evidence at a package boundary? **Expected result:** a source revision, admission
+report, role-scoped request, durable job/run identity, terminal receipt, and reopenable artifacts—or a named blocker at
+the first failed boundary.
+
+The researcher supplies the question, data scope, source bundle, behavior cases, and interpretation. Trader supplies
+bounded contexts, managed execution, immutable lineage, persistence, and failure states. A successful admission is not
+an execution approval; a successful backtest is not paper/live approval. For the broader task map, see the
+[task-led journeys](../journeys.md).
+
 ```mermaid
 %% Source: docs/workflows/managed_research_operations.md; Scope: managed research request and recovery ownership
 sequenceDiagram
@@ -171,6 +183,38 @@ The recovery function documents the invariant in its own contract:
 If recovery finds an unknown order outcome, the operator reconciles it against broker truth and the durable event
 history. A local clean-start or a newly created research run cannot certify that outcome. The evidence trail therefore
 distinguishes `failed`, `ambiguous`, and `reconciliation_required` instead of flattening all three into “retry”.
+
+## 6. Move the same strategy source through backtest, paper, and live hosts
+
+The source boundary is portable, while the host evidence and authority differ:
+
+| Host | Inputs and control | Persisted evidence | What a successful result means |
+| --- | --- | --- | --- |
+| Backtest | Cutoff-bound in-memory history, immutable specification, deterministic internal broker, declared costs and timing. | Signals, orders, fills, positions, metrics, assumptions, completion receipt, and research artifact lineage. | The declared simulation completed and can be reopened; it says nothing about venue fills. |
+| Paper | Recovered scoped account, current marks/open orders, local history, operator controls, and the same `Strategy.evaluate` contract. | Broker order identity and responses, fills, portfolio snapshots, reconciliation and readiness events. | The account baseline was stable for the admitted cycle; it does not authorize live mutation. |
+| Live | Separately configured live scope, broker authority, halt/reconciliation controls, and recovered account state. | The same causal order/fill/account evidence plus operator decisions and unresolved-outcome records. | The runtime observed and recorded broker effects; an uncertain response still blocks continuation. |
+
+The strategy cannot choose a host or access its event store. `StrategyHost` validates the bounded context before risk;
+the selected host owns broker and persistence behavior. A source that passes backtest admission must still pass the
+paper/live account and control gates. See [the execution behavior atlas](../../src/trader/docs/behavior_atlas.md#scenario-3-strategyhost-is-the-authority-boundary-around-user-code)
+for the source excerpt and [the operations runbook](../../src/trader/docs/operations.md) for operator commands.
+
+## 7. Inspect, challenge, and reopen the evidence
+
+**Starting question:** what can a reviewer establish from durable evidence without rerunning or silently widening the
+study? **Expected result:** an exact artifact graph, explicit controls and limitations, and a human decision tied to the
+same run identity.
+
+Read the completion receipt only after the evidence drain reports success; `backtest.completed` alone does not prove the
+research artifact was saved. Reopen the artifact and compare its source hash, data manifest, assumptions, implementation
+revision, and event/run IDs. Challenge costs, delay, parameters, concentration, cohort membership, or estimator choice
+using a declared comparison scope. Evaluation and Adversarial reports remain separate artifacts; `not_assessed` is a
+visible state.
+
+If a worker response is lost, inspect the durable job and producer evidence first. An expired lease, missing artifact,
+or conflicting broker outcome stays `reconciliation_required`; a retry is a new attempt with the same request lineage.
+The [E1–E8 profiles](../../src/trader_research/docs/demonstration_journeys.md) show the expected evidence and
+researcher-owned limitation for each demonstration.
 
 ## What this journey proves, and what it does not
 
