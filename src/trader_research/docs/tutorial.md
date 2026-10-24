@@ -14,6 +14,36 @@ request -> normalize and validate -> bounded service operation
 The result tells the caller what happened now. The artifact reference tells a later caller which durable record to
 re-read and verify.
 
+## Explore session returns in Jupyter
+
+The [session-return research notebook](session_return_research.ipynb) asks whether an ETF's morning return helps
+predict its closing half-hour. It begins with Trader's stored-data inventory and reads an explicitly selected retained
+minute dataset. You can inspect the raw bars, session boundaries, exclusions, fitted coefficients and each forecast's
+training dates before reviewing forecast errors and plots. The model and comparisons are ordinary notebook cells.
+
+From the repository root, run `uv sync --group docs --group notebooks`, then
+`uv run --group docs --group notebooks jupyter lab src/trader_research/docs/session_return_research.ipynb`.
+Use the repository's Python kernel. Set `TRADER_RESEARCH_DSN` in the Jupyter process environment; the notebook keeps
+the database read-only. Its inventory lists retained `equity_return_series` IDs. Select one in `return_series_id`
+(or set `TRADER_RETURN_SERIES_ID` before launching), choose the scoring dates and training window, then restart and
+run the cells in order. The defaults are exploratory settings that you should review before examining results.
+
+The selected return series must contain point-in-time action evidence and a one-minute source grid, with its raw
+snapshot available in the same schema. See [action-aware return preparation](data.md#persist-action-aware-return-observations).
+No input is selected automatically and no sample data replaces a missing database or dataset. The notebook reports
+unavailable observations and insufficient training history. Missing source/calendar/action evidence needs preparation
+through the existing data services before the study can run.
+
+Outputs include common-date model/baseline forecast errors, a scatter plot, cumulative forecast-error differences,
+and a local JSON export with source identities and settings. Forecast error is measured in log-return units.
+The notebook performs an exploratory association analysis; execution, trading costs, uncertainty estimation and
+protected holdout governance require their own steps. Save your edited notebook alongside the exported JSON.
+
+`tests/cross_package/documentation/test_session_return_notebook.py` executes the analysis and export cells with
+explicitly synthetic test inputs, checks target availability and future-data independence, and exercises the actual
+retained-data loader in an isolated PostgreSQL schema when the guarded test database is configured. The notebook has
+no synthetic execution mode. No strategy, runtime or broker contract changes are required by this example.
+
 ## 1. Produce a transport-neutral outcome
 
 A research application service reports normal data separately from durable artifact references and retains warnings.

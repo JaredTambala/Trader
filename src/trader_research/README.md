@@ -98,6 +98,9 @@ admission or demonstrate trading efficacy. A missing, stale, restricted, or mism
    [knowledge](docs/knowledge.md), [methodology](docs/methodology.md), [coding](docs/coding.md),
    [experiments](docs/experiments.md), [review](docs/review.md), and [ML](docs/ml.md).
 6. Execute the [research evidence notebook](docs/research_evidence_tutorial.ipynb) for an offline example.
+7. Use the [session-return research notebook](docs/session_return_research.ipynb) to inspect a hypothesis in Jupyter:
+   read retained data through Trader, derive session returns, fit past-only regressions and compare forecast errors.
+   Its [setup instructions](docs/tutorial.md#explore-session-returns-in-jupyter) describe the required data and environment.
 
 For a cross-package workflow, read the repository [research workflow](../../docs/workflows/research.md) after the
 tutorial. It shows how the same deterministic services are reached through MCP and how evidence moves between Data,

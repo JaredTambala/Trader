@@ -124,3 +124,8 @@ docs = [
     "mkdocstrings[python]==0.29.0",
     "mike==2.1.3",
 ]
+notebooks = [
+    "jupyterlab>=4,<5",
+    "matplotlib>=3.9,<4",
+    "pandas>=2,<4",
+]

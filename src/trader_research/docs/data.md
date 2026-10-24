@@ -157,6 +157,11 @@ bounded integration evidence, not full-cohort/full-window study qualification or
 
 ## Persist action-aware return observations
 
+The [session-return notebook](session_return_research.ipynb) reads these retained series through
+`load_equity_return_series` and loads their raw bars through `PostgresEquitySnapshotStore.load`. It uses their
+calendar and corporate-action evidence to calculate session observations, then exposes the regression and scoring
+in editable cells. Its inventory and setup are described in the [Jupyter tutorial](tutorial.md#explore-session-returns-in-jupyter).
+
 `create_equity_return_series` loads a retained raw snapshot, builds its complete session grid, applies explicit `CorporateActionEvidence`, and persists actual observations as `equity_return_series`. Its content-derived ID includes raw source/grid evidence, action source/version and knowledge mode. `load_equity_return_series` recomputes that identity after reread. The artifact retains the source grid and complete action evidence, so corrections create distinct series rather than rewriting an earlier interpretation.
 
 E1–E3 gain statistical inputs in which supported splits/dividends are not artificial shocks. E4–E8 gain action-aware multi-session return construction with raw execution prices preserved. This does not qualify the programme's actual action coverage or support merger/spin-off economics. Portfolio cash distributions use the separate core account-action policy; this producer only constructs statistical observations. The service is library-only and adds no agent permission.
