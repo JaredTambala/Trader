@@ -1,5 +1,13 @@
 # Strategy And Risk
 
+**Primary reader:** a strategy author or reviewer deciding what user code may read and return.
+
+**Reader question:** how does a bounded strategy evaluation become a candidate order, and who is allowed to approve it?
+
+**Canonical owner:** `trader.strategies` owns `Strategy`, `StrategyContext`, `StrategyOutput`, and `StrategyHost`; `trader.risk` owns risk admission. This page explains their shared boundary. Exact signatures remain in the [generated strategy reference](../../../docs/reference/api/strategies.md).
+
+**Status:** current and implemented for in-process backtest and paper paths. Managed execution and research-agent adapters consume this boundary; they do not change it. Scientific strategy quality, arbitrary training-data honesty, and automatic promotion to live operation remain outside this contract.
+
 The strategy and risk component turns market context into candidate orders and then decides which candidate orders are
 allowed to reach the broker.
 

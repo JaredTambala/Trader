@@ -1,17 +1,137 @@
 # Concepts
 
-**Reader question:** which objects and data rules control a Trader run?
+**Primary reader:** a researcher or contributor who needs to predict what a Trader run will do.
 
-- [Strategy, risk, and execution contracts](../src/trader/docs/strategy_and_risk.md)
-- [Information time, market data, and lookback](../src/trader/docs/market_data.md)
-- [Orders, fills, brokers, and portfolio state](../src/trader/docs/broker_and_portfolio.md)
-- [Events, evidence, and result metrics](../src/trader/docs/event_store.md)
-- [Cross-package system boundary](system_architecture.md)
-- [Managed research and authority boundaries](../src/trader_research/docs/architecture.md)
+**Reader question:** how do bounded information, strategy intent, risk, execution, account state, and evidence become one reproducible run?
 
-The canonical authoring boundary is
-`StrategyContext → Strategy.evaluate() → StrategyOutput`, called by
-`StrategyHost`. The host owns persistence, risk, broker interaction, and
-lifecycle policy. See the [full information architecture](documentation_information_architecture.md)
-for vocabulary and ownership rules.
+**Canonical owner:** this page owns the cross-package vocabulary and relationships. The package-owned pages linked below own the detailed contracts and implementation excerpts.
 
+**Status:** current platform behaviour is described here. Qualification and product readiness are separate claims; see [product state](product_state.md) for the evidence level and remaining limits.
+
+Trader turns a declared information cutoff, strategy code, account state, risk policy, and execution adapter into an inspectable run. The same shape is used for a historical backtest and for paper operation, while the data source, clock, broker, and persistence policy differ. A run is evidence about those declared inputs and assumptions; it is not a claim that a strategy will be profitable in a venue.
+
+## The mental model
+
+The normal path is a sequence of owned state transitions. A strategy receives a bounded, immutable context and returns a bounded value. The host validates that value before risk or persistence can use it. Risk may approve, transform, or reject candidate orders. Only approved orders reach a broker. Fills update the host-owned portfolio, and the event store records the lineage needed to inspect or reproduce the run.
+
+```mermaid
+flowchart LR
+    %% Source: docs/concepts.md; Scope: cross-package run data and authority flow
+    A[Market data and account snapshot] --> B[StrategyContext]
+    S[Strategy code] --> H[StrategyHost]
+    B --> H
+    H --> O[StrategyOutput and candidate orders]
+    O --> R[Risk admission]
+    R --> Q[Accepted orders]
+    Q --> X[Broker or deterministic simulator]
+    X --> F[Fills and order status]
+    F --> P[Portfolio state]
+    H --> E[Signal and input evidence]
+    R --> D[Risk decision evidence]
+    X --> T[Order and fill evidence]
+    P --> M[Run result and metrics]
+    E --> M
+    D --> M
+    T --> M
+```
+
+The arrows carry data, not authority. Strategy code cannot call the event store, broker, mutable portfolio, SQL connection, or an unbounded replay reader. The host owns context materialization and output validation; risk owns admission; broker and portfolio adapters own execution and accounting; the event store owns durable lineage. The detailed owners are [strategy and risk](../src/trader/docs/strategy_and_risk.md), [market data](../src/trader/docs/market_data.md), [broker and portfolio](../src/trader/docs/broker_and_portfolio.md), and [event evidence](../src/trader/docs/event_store.md).
+
+## What a strategy can see
+
+`StrategyContext` is the input boundary for one evaluation. It carries the UTC `as_of_ts` cutoff, the declared symbols, asset class and timeframe, an immutable account snapshot, finite windows, the declared lookback, mature training labels, and provider inputs. `StrategyContext.read` can move backwards inside that materialized window, but it rejects a future cutoff, a symbol or timeframe outside scope, and a request larger than the declared lookback.
+
+The source contract makes the boundary explicit:
+
+<!-- verified: source-excerpt ../src/trader/strategies/decision.py -->
+```python
+@dataclass(frozen=True)
+class StrategyContext:
+    """Immutable information cutoff, scope, account and historical windows.
+
+    Historical requests may move backwards within the materialized window; they
+    cannot expand its declared scope, lookback or information cutoff. Training code
+    must also check label outcome maturity with ``require_available``.
+    """
+```
+
+`Bar.ts` identifies the source observation; availability and interval timing determine whether it is visible at the cutoff. This prevents an unfinished interval or an immature label from silently becoming an input. It does not certify that arbitrary user-provided training data or SQL outside this boundary is honest; those claims need their own research validation.
+
+## What the host does with a strategy
+
+`StrategyHost` is a run-scoped authority boundary. It materializes the context, adds configured provider inputs, calls `Strategy.evaluate`, revalidates the returned `StrategyOutput`, persists strategy evidence, and returns candidate orders to the cycle coordinator. `StrategyOutput` may contain orders, signals, typed prediction observations, and bounded diagnostics, including a valid no-trade result. It contains no broker operation or hidden object state.
+
+This is the production call sequence (the excerpt is checked against [`StrategyHost._evaluate`](../src/trader/strategies/host.py)):
+
+<!-- verified: source-excerpt ../src/trader/strategies/host.py -->
+```python
+context = materialize_strategy_context(
+    decision_ts=decision_ts,
+    symbols=symbols,
+    asset_class=self._asset_class,
+    timeframe=self._timeframe,
+    lookback=self.required_lookback,
+    reader=reader or StoredRecentBarReader(event_store),
+    account=PortfolioState(portfolio.positions, portfolio.cash_balance),
+)
+context = self._with_provider_inputs(context)
+result = validate_strategy_output(
+    self._strategy.evaluate(context), context,
+    evaluation_scope=self._evaluation_scope,
+)
+```
+
+The host rejects an invalid output before recording signals or handing orders to risk. A host instance is bound to one run; crossing run IDs is an error, so restart means constructing a fresh strategy instance and replaying from retained inputs rather than deserializing arbitrary Python state.
+
+## How execution and evidence relate
+
+The cycle coordinator keeps the stages ordered:
+
+1. Establish the run and cycle identity and the control authority.
+2. Load or ingest the selected market data and the current account view.
+3. Evaluate the strategy through `StrategyHost` and retain signal/input evidence.
+4. Run the ordered risk pipeline. Rejected candidates remain risk evidence and never reach the broker.
+5. Submit approved orders to the deterministic internal broker in a backtest or to the configured paper broker in operation.
+6. Apply confirmed fills, fees, and modeled slippage to portfolio state.
+7. Persist run, order, fill, position, and metric evidence and record the terminal cycle outcome.
+
+The [execution reference](../src/trader/docs/execution.md) describes the call order. The [event-store concept](../src/trader/docs/event_store.md) explains which records make the lineage inspectable. A missing bar, stale control snapshot, invalid output, risk rejection, broker error, or failed evidence write is a meaningful run outcome; it must remain visible as a failure or limitation rather than being represented as a successful trade.
+
+## What a run means
+
+A **run** is one configured execution lifecycle with stable strategy, risk, broker, data-scope, and assumption identities. A **cycle** is one timestamped evaluation inside that run. Deterministic run, cycle, and client-order identifiers make retries and comparisons addressable. Reproducibility requires the same retained data scope, cutoff rules, strategy and risk implementation references, broker assumptions, initial account, and persisted evidence. Postgres is the durable runtime source of truth; an in-memory backtest account is working state that becomes auditable through its snapshots and events.
+
+Backtests use preloaded historical bars and an internal broker, so they do not contact a venue or mutate bar tables during replay. Paper operation uses broker responses as current account truth and appends reconciliation facts to local history. Live venue fill quality, provider corrections that are not retained, and arbitrary external data preparation are outside what a run can prove.
+
+## Trust and ownership
+
+The trusted local host is an in-process execution boundary, not an operating-system sandbox. Managed Python workers add explicit resource and serialization boundaries for admitted code, but they do not grant broker mutation or direct SQL authority. Research, MCP, and agent packages consume these platform contracts through their own adapters; they do not replace the core strategy, risk, broker, portfolio, or event concepts. No research agent may place live orders, clear a halt, reconcile broker state, or write raw SQL.
+
+## E1–E8 are capability consumers
+
+The E1–E8 labels are illustrative research demonstrations. They consume the platform capabilities above; they do not redefine the product's top-level concepts or establish a qualified scientific result. Their current engineering entry points are documented in the [extension profile matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles).
+
+| Demonstration | Platform capability it exercises |
+| --- | --- |
+| E1 session momentum | cutoff-bound history, executable labels, and delayed recorded-open fills |
+| E2 continuation | target rebalancing, funded cash accounting, and daily account evidence |
+| E3 shock response | session grids, action-aware return inputs, and descriptive no-trade replay |
+| E4 pairs | shared-account target netting, mandates, complete baskets, and conditional short accounting |
+| E5 residual forecasts | supplied prediction observations and constrained target composition |
+| E6 allocation | frozen forecast replay, account constraints, and cost-aware comparisons |
+| E7 cross-sectional momentum | retained total returns, scheduled targets, and corporate-action-aware accounts |
+| E8 dynamic allocation | stateful target production and deterministic first-action consumption |
+
+The platform qualification fixtures prove bounded mechanics and known answers. They do not prove that the proposed models, datasets, estimators, or live deployment are ready; the current boundary is recorded in [product state](product_state.md#equity-programme-qualification-boundary).
+
+## Failure and limitation boundaries
+
+- A future or out-of-scope context request fails before strategy code can use it.
+- An invalid or oversized strategy output fails before risk or broker submission.
+- Risk rejection is distinct from broker rejection and from an absent fill; each has its own evidence.
+- A stale or unavailable live control authority blocks submission and records the reason.
+- A broker response with an uncertain outcome requires reconciliation; it is not silently treated as canceled or filled.
+- Deferred evidence can leave working state ahead of durable reads until the run-bound completion receipt is committed; a successful result waits for that receipt.
+- A passing fixture or backtest is evidence about declared assumptions, not a profitability, deployability, or full E1–E8 qualification claim.
+
+Continue with the [strategy journey](../src/trader/docs/tutorial.md), then use the focused concept pages for exact fields, persistence details, and implementation-owned limits.

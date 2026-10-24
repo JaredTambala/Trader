@@ -1,5 +1,13 @@
 # Market Data
 
+**Primary reader:** a strategy author or researcher checking whether an observation is eligible at a decision time.
+
+**Reader question:** what market information can a strategy see at its information cutoff, and what data remains out of scope?
+
+**Canonical owner:** `trader.market_data` owns provider normalization, stored reads, bounded recent-bar windows, quality reports, and retained equity inputs. `StrategyContext` is the host-owned consumer boundary described in [strategy and risk](strategy_and_risk.md).
+
+**Status:** current bounded reads and completed-information checks are implemented. Provider entitlements, unretained corrections, arbitrary SQL or feature construction, and full E1–E8 dataset qualification remain limitations; see [product state](../../../docs/product_state.md).
+
 `trader.market_data` owns the journey from provider bars to inputs that execution and research can inspect.
 It does not own trading ideas, experiment orchestration or account economics. Choose the subpackage by the operation:
 
