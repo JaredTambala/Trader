@@ -29,6 +29,10 @@ the database read-only. Choose a retained raw `snapshot_id` and `calendar_path` 
 The supplied defaults identify the locally loaded 2023–2024 SPY/QQQ snapshot and calendar.
 Other installations must provide their own retained inputs. No sample data replaces missing inputs.
 
+For a local VS Code kernel, configure `TRADER_RESEARCH_DSN` in the ignored workspace `.env` file and restart the
+kernel before running the notebook. See [VS Code notebook setup](../../../docs/environment.md#research-notebooks-in-vs-code)
+for the environment-file setting and the distinction between local kernels and separately launched Jupyter servers.
+
 The notebook imports `inspect_stored_bars` and `load_equity_snapshot` from
 `trader_research.infrastructure.postgres`, and `load_exchange_calendar` from
 `trader_research.infrastructure.market_data`. These [reusable readers](data.md#read-retained-data-in-python)
