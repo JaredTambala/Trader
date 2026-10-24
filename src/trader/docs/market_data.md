@@ -27,6 +27,79 @@ These are the canonical import locations. The former flat implementation modules
 callers and executable examples use the new locations directly. The grouping changes navigation, not data identities,
 provider entitlements or experiment qualification.
 
+## Data lifecycle and the OHLCV contract
+
+The package has five stages: obtain a provider or fixture payload, normalize it into a local event, retain it, read
+that event through a bounded runtime query, and apply the availability gate. A strategy only sees the final bounded `Bar` window; it does not receive an
+Alpaca client, an event-store connection, or an unfiltered response mapping.
+
+| Stage | Current implementation | Output and responsibility |
+| --- | --- | --- |
+| Obtain | `AlpacaMarketDataSource`, `MarketDataBackfillRunner`, `MarketDataStreamRunner`, `StaticMarketDataSource`, or the sample loader | Provider or fixture payloads for a declared symbol, asset class, timeframe, and window |
+| Normalize | `build_alpaca_bar_event` and the event constructors in `trader.market_data.domain` | `StockBarEvent` or `CryptoBarEvent` with UTC timestamp, OHLCV, optional VWAP/trade count, source, and ingestion time |
+| Retain | `MarketDataIngestor` or the backfill/stream persistence path | Idempotent rows in `stock_bar_events` or `crypto_bar_events`, plus a notification after successful writes |
+| Read | `BarQuery`, `fetch_all_bars`, `StoredRecentBarReader`, or `InMemoryRecentBarReader` | Typed rows and bounded windows used by a backtest or a live cycle |
+| Gate | `BarTiming`, completed-bar checks, staleness checks, and `StrategyContext` validation | Only information available at the decision cutoff enters strategy evaluation |
+
+Alpaca is therefore a current source adapter, not the definition of a bar. The normalized contract is deliberately
+provider-neutral so a backtest can use retained rows or a deterministic static source while production can use the
+Alpaca REST and websocket clients. The source value currently records the generic `alpaca` provider label; it does not
+fully identify a stock feed, adjustment convention, or stable security identity. Do not infer those properties from
+the row key or from the OHLCV values.
+
+The runtime `Bar` contract is the final strategy-facing form:
+
+<!-- verified: source-excerpt ../signals/bar.py -->
+```python
+@dataclass(frozen=True)
+class Bar:
+    """Normalized OHLCV input consumed by indicators and strategies.
+
+    Bars are generally passed latest-first. Optional `vwap` and `trade_count`
+    fields preserve provider details when available without forcing every data
+    source to supply them. ``ts`` remains the source label; ``timing`` describes
+    the interval and earliest permitted use once normalized at a runtime boundary.
+    """
+
+    ts: datetime
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+    vwap: float | None
+    trade_count: float | None
+```
+
+Alpaca's response is mapped field by field and incomplete payloads are discarded before persistence:
+
+<!-- verified: source-excerpt ../market_data/ingestion/alpaca_payloads.py -->
+```python
+def build_alpaca_bar_event(
+    *,
+    asset_class: str,
+    symbol: str,
+    bar: object,
+    ingested_at: datetime,
+    timeframe: str,
+    source: str = "alpaca",
+) -> StockBarEvent | CryptoBarEvent | None:
+    """Convert one Alpaca bar payload into a local market-data event."""
+    ts_value = _bar_value(bar, "t", ("t", "timestamp", "time"))
+    open_value = _bar_value(bar, "o", ("o", "open"))
+    high_value = _bar_value(bar, "h", ("h", "high"))
+    low_value = _bar_value(bar, "l", ("l", "low"))
+    close_value = _bar_value(bar, "c", ("c", "close", "price"))
+    volume_value = _bar_value(bar, "v", ("v", "volume"))
+    if None in (ts_value, open_value, high_value, low_value, close_value, volume_value):
+        return None
+```
+
+The event retains the source timestamp and adds `ingested_at`, so callers can distinguish when an observation describes
+from when Trader accepted it. At the strategy boundary, `BarTiming.interval_end` and `available_at` prevent a completed
+OHLCV value from being used before it is available. Mutable event tables keep the interval-start label; retained
+research inputs can carry the richer timing information when the source provides it.
+
 ## Backtest operation
 
 Backtests do not fetch live data and do not write bar data. They read historical bars that already exist in Postgres.

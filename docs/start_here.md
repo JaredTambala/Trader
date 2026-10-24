@@ -57,6 +57,7 @@ need from this repository:
 | Purpose | Begin with | Result |
 | --- | --- | --- |
 | Learn the platform vocabulary and boundaries | [Trader concepts](concepts.md) | A description of the data, strategy, risk, broker, portfolio, and evidence flow |
+| Understand where market data comes from | [Market-data lifecycle](concepts.md#where-market-data-comes-from) | The Alpaca, fixture, Postgres, backtest, and strategy-input paths, including availability cutoffs |
 | Run a local example | [Environment and local services](environment.md), then [Getting started](workflows/getting_started.md) | A reproducible local run and the records it produces |
 | Learn the smallest core implementation | [Core tutorial](_packages/trader/tutorial.md) | A strategy, risk configuration, broker, and result path you can trace in code |
 | Write or adapt a maintained strategy | [Strategy authoring](_packages/trader_standard/strategy_authoring.md) | The authoring contract, validation rules, and supported examples |

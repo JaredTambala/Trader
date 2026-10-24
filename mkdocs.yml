@@ -43,7 +43,9 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:mkdocs_mermaid.mermaid_fence_format
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      base_path: [docs]
+      check_paths: true
   - toc:
       permalink: true
 nav:

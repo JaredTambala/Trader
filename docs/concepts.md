@@ -10,6 +10,31 @@
 
 Trader turns a declared information cutoff, strategy code, account state, risk policy, and execution adapter into an inspectable run. The same shape is used for a historical backtest and for paper operation, while the data source, clock, broker, and persistence policy differ. A run is evidence about those declared inputs and assumptions; it is not a claim that a strategy will be profitable in a venue.
 
+## Where market data comes from
+
+Market data is an input that must be supplied to a run. Trader does not contain an invisible universal market database. A source or loader provides observations, an ingestion boundary normalizes them, and the event store retains the normalized rows that later reads can inspect.
+
+Alpaca is the current external provider implementation. The Alpaca adapter can request historical bars through its REST client or receive current bars through its websocket client. It converts each provider response into Trader's generic OHLCV event shape. Sample files and static in-memory sources use the same normalized shape for deterministic examples and tests; they do not pretend to be Alpaca data.
+
+The lifecycle is:
+
+--8<-- "diagrams/market_data_lifecycle.mmd"
+
+The normalized bar has an observation timestamp, OHLCV values, and optional provider fields. In the runtime contract, `ts` labels the source observation, while `BarTiming.available_at` records the earliest time at which a completed interval may be used. These are separate because a bar labelled `10:00` can describe an interval that is not complete until `10:01`. The host applies that availability boundary before constructing the strategy's `StrategyContext`; a strategy cannot request future or incomplete bars through that context.
+
+The two main paths differ in when the rows arrive:
+
+| Path | How rows arrive | What the run reads |
+| --- | --- | --- |
+| Backtest | A sample loader, historical backfill, or another source writes the selected historical window before replay. | `BacktestRunner` loads the bounded rows once into an in-memory reader, then replays them without contacting Alpaca or changing bar tables. |
+| Paper or live operation | The Alpaca stream persists each completed bar and sends a Postgres notification after persistence. | `TraderService` treats the notification as a wake-up, reads recent rows from Postgres, applies staleness and availability checks, then starts a cycle. |
+
+The database row is the fact; the notification is only a prompt to look for it. If persistence fails, a notification cannot make the bar available. If a row is duplicated, the event-store key and ingestion path preserve idempotency rather than creating a second observation.
+
+Trader keeps raw execution bars separate from research-derived inputs. Coverage and gap reports inspect stored bars. An optional `EquitySnapshot` retains source-aware observations for research; session grids, corporate-action transformations, and total-return series are derived artifacts with their own lineage. Those derived series do not replace the raw OHLCV rows used to model execution.
+
+For the provider-specific details and commands, see [market data](_packages/trader/market_data.md). For the strategy-facing cutoff and window contract, see [strategy and risk](_packages/trader/strategy_and_risk.md).
+
 ## How to read capability status
 
 The concept pages keep behavior labels separate so a working path is not mistaken for a stronger claim:
