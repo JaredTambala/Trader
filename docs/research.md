@@ -66,22 +66,22 @@ E1–E8 are linked demonstrations of platform capability, not the site's product
 Each profile states the research question, what Trader supplies, what the researcher must implement, evidence to inspect,
 and the current qualification limit:
 
-- [E1 — equity session momentum](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles) uses
+- [E1 — equity session momentum](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles) uses
   session/action-aware labels and delayed execution; its synthetic example proves label construction only.
-- [E2 — single-asset continuation](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E2 — single-asset continuation](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   exercises completed-bar timing and matched risk/account evidence; no programme-compliant conclusion is qualified.
-- [E3 — conditional shock response](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E3 — conditional shock response](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   is descriptive event-window evidence unless a separate trading policy is authored.
-- [E4 — portfolio of pairs](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles) tests
+- [E4 — portfolio of pairs](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles) tests
   shared-account, overlapping-leg, borrow, and cost semantics; pair formation remains research work.
-- [E5 — factor-residual statistical arbitrage](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E5 — factor-residual statistical arbitrage](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   composes point-in-time data, supplied forecast replay, constrained execution, and independent review; estimator and
   scientific robustness are still open.
-- [E6 — portfolio allocation and estimation](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E6 — portfolio allocation and estimation](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   compares allocators under one frozen forecast identity; fitted covariance and acceptance remain open.
-- [E7 — cross-sectional momentum](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E7 — cross-sectional momentum](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   exercises synchronized universe/ranking scheduling; present-selected cohorts do not support market-wide claims.
-- [E8 — dynamic allocation with signal decay](../src/trader_research/docs/demonstration_journeys.md#e1--e8-demonstration-profiles)
+- [E8 — dynamic allocation with signal decay](../src/trader_research/docs/demonstration_journeys.md#e1e8-demonstration-profiles)
   is gated on completed E5/E6 forecast and decay evidence; the dynamic model is later research work.
 
 Read the full [E1–E8 demonstration map](../src/trader_research/docs/demonstration_journeys.md) before interpreting a
