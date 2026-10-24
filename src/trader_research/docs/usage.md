@@ -1,5 +1,14 @@
 # Research Capability Usage Reference
 
+## Read data from a research notebook
+
+Use `inspect_stored_bars(dsn, query)` and `load_equity_snapshot(dsn, snapshot_id)` from
+`trader_research.infrastructure.postgres` for read-only database access. Use `load_exchange_calendar(path)`
+from `trader_research.infrastructure.market_data` for retained calendar JSON. The
+[data reader reference](data.md#read-retained-data-in-python) explains inputs, returned core types and failures;
+the [session-return notebook](session_return_research.ipynb) provides an executable caller using scikit-learn.
+Install the `notebooks` dependency group for its scientific and plotting libraries.
+
 ## Import by bounded context
 
 `trader_research` intentionally has no broad root re-export. Import from a public context facade:

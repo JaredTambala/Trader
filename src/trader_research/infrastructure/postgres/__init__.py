@@ -17,8 +17,10 @@ from .job_store import (
     ResearchJobTransitionError,
 )
 from .knowledge import PostgresKnowledgeStore
+from .market_data_reader import inspect_stored_bars, load_equity_snapshot, read_only_research_dsn
 
 __all__ = [
+    "inspect_stored_bars", "load_equity_snapshot", "read_only_research_dsn",
     "RESEARCH_ARTIFACT_SCHEMA_STATEMENTS",
     "PostgresKnowledgeStore",
     "PostgresResearchArtifactStore",

@@ -24,6 +24,12 @@ core market/event evidence
                                   MCP adapters and model agents
 ```
 
+Human-authored notebooks compose the reusable [data readers](data.md#read-retained-data-in-python)
+in `infrastructure.postgres` and `infrastructure.market_data` with core snapshot/calendar values.
+Infrastructure owns PostgreSQL connection policy and local JSON reads. Notebook code owns the scientific
+transformation, training chronology and estimator selection. scikit-learn is an optional notebook dependency;
+no model library is imported by these readers or added to the trading runtime. Reads create no research artifacts.
+
 MCP adds transport, tool metadata, side-effect policy, and environment gates. It does not replace the deterministic
 service or reinterpret its result.
 

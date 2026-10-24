@@ -3064,6 +3064,7 @@ notebooks = [
     { name = "jupyterlab" },
     { name = "matplotlib" },
     { name = "pandas" },
+    { name = "scikit-learn" },
 ]
 
 [package.metadata]
@@ -3112,6 +3113,7 @@ notebooks = [
     { name = "jupyterlab", specifier = ">=4,<5" },
     { name = "matplotlib", specifier = ">=3.9,<4" },
     { name = "pandas", specifier = ">=2,<4" },
+    { name = "scikit-learn", specifier = ">=1.5,<2" },
 ]
 
 [[package]]

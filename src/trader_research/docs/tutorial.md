@@ -19,7 +19,7 @@ re-read and verify.
 The [session-return research notebook](session_return_research.ipynb) asks whether an ETF's morning return helps
 predict its closing half-hour. It begins with Trader's stored-data inventory and reads an explicitly selected retained
 minute dataset. You can inspect the raw bars, session boundaries, exclusions, fitted coefficients and each forecast's
-training dates before reviewing forecast errors and plots. The model and comparisons are ordinary notebook cells.
+training dates before reviewing forecast errors and plots. The model and comparisons are ordinary notebook cells using scikit-learn's `LinearRegression`.
 
 From the repository root, run `uv sync --group docs --group notebooks`, then
 `uv run --group docs --group notebooks jupyter lab src/trader_research/docs/session_return_research.ipynb`.
@@ -28,6 +28,12 @@ the database read-only. Choose a retained raw `snapshot_id` and `calendar_path` 
 (or set `TRADER_SNAPSHOT_ID` and `TRADER_CALENDAR_PATH` before launching), then restart and run the cells in order.
 The supplied defaults identify the locally loaded 2023–2024 SPY/QQQ snapshot and calendar.
 Other installations must provide their own retained inputs. No sample data replaces missing inputs.
+
+The notebook imports `inspect_stored_bars` and `load_equity_snapshot` from
+`trader_research.infrastructure.postgres`, and `load_exchange_calendar` from
+`trader_research.infrastructure.market_data`. These [reusable readers](data.md#read-retained-data-in-python)
+return core records and close connections after each read. pandas conversion remains in the notebook.
+The `notebooks` dependency group includes scikit-learn; the export records its installed version.
 
 Trader verifies the raw snapshot and constructs the completed-minute session grid. Notebook cells calculate raw
 log price returns and retain exclusions for missing minutes, missing references and early closes. The morning

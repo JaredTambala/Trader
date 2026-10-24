@@ -29,6 +29,7 @@ from trader.market_data.equity.sessions import ExchangeCalendar
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.queries.domain import BarRecord
+from trader_research.infrastructure.postgres import read_only_research_dsn
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -40,7 +41,7 @@ def notebook_namespace():
     namespace = {}
     notebook = nbformat.read(NOTEBOOK, as_version=4)
     for cell in notebook.cells:
-        if cell.id in {"imports", "data-functions", "observation-functions", "model-functions", "scoring-functions"}:
+        if cell.id in {"imports", "observation-functions", "model-functions", "scoring-functions"}:
             exec(compile(cell.source, f"{NOTEBOOK}:{cell.id}", "exec"), namespace)
     return namespace
 
@@ -172,10 +173,10 @@ def test_notebook_requires_explicit_database_and_dataset():
     """Missing settings fail before I/O; connection options preserve the selected schema."""
     namespace = notebook_namespace()
     with pytest.raises(ValueError, match="TRADER_RESEARCH_DSN"):
-        namespace["read_only_dsn"]("")
+        read_only_research_dsn("")
     with pytest.raises(ValueError, match="Select a snapshot_id"):
-        namespace["load_inputs"]("", "", "")
-    options = psycopg.conninfo.conninfo_to_dict(namespace["read_only_dsn"]("dbname=example options='-c search_path=chosen'"))
+        namespace["load_equity_snapshot"]("", "")
+    options = psycopg.conninfo.conninfo_to_dict(read_only_research_dsn("dbname=example options='-c search_path=chosen'"))
     assert "search_path=chosen" in options["options"]
     assert "default_transaction_read_only=on" in options["options"]
 
@@ -193,7 +194,8 @@ def test_session_return_notebook_executes_with_explicit_controlled_inputs(sessio
         if cell.id == "inventory":
             cell.source = 'print("CONTROLLED SYNTHETIC VERIFICATION: database reads injected by the test")'
             cell.source += f'\nimport pickle\nwith open({str(fixture_path)!r}, "rb") as fixture_file:\n    controlled_inputs = pickle.load(fixture_file)'
-            cell.source += '\nload_inputs = lambda value, selected_snapshot_id, selected_calendar_path: controlled_inputs'
+            cell.source += '\nload_equity_snapshot = lambda dsn, snapshot_id: controlled_inputs[0]'
+            cell.source += '\nload_exchange_calendar = lambda path: controlled_inputs[1]'
     monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
     monkeypatch.setenv("MPLBACKEND", "Agg")
     executed = NotebookClient(notebook, timeout=60, kernel_name="python3").execute(cwd=str(tmp_path))
@@ -202,6 +204,7 @@ def test_session_return_notebook_executes_with_explicit_controlled_inputs(sessio
             assert not any(output.output_type == "error" for output in cell.outputs)
     output = json.loads(next((tmp_path / "artifacts/session_return_research").glob("*.json")).read_text())
     assert output["settings"]["interpretation"] == "exploratory_association"
+    assert output["estimator"]["class"] == "sklearn.linear_model.LinearRegression"
     assert len(output["summary"]) == 4
     assert all(row["scored_sessions"] > 0 for row in output["summary"])
     assert NOTEBOOK.read_bytes() == original
@@ -223,9 +226,10 @@ def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, post
             dsn = make_conninfo(**postgres_settings, options=f"-c search_path={schema}")
             calendar_path = tmp_path / "calendar.json"
             calendar_path.write_text(json.dumps(calendar.to_dict()))
-            loaded = namespace["load_inputs"](dsn, snapshot.snapshot_id, calendar_path)
+            loaded = (namespace["load_equity_snapshot"](dsn, snapshot.snapshot_id),
+                      namespace["load_exchange_calendar"](calendar_path))
             assert loaded == session_inputs[:2]
-            with psycopg.connect(namespace["read_only_dsn"](dsn)) as reader:
+            with psycopg.connect(read_only_research_dsn(dsn)) as reader:
                 assert reader.execute("SHOW transaction_read_only").fetchone()[0] == "on"
         finally:
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
