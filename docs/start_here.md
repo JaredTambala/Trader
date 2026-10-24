@@ -61,9 +61,10 @@ need from this repository:
 | Run a local example | [Environment and local services](environment.md), then [Getting started](workflows/getting_started.md) | A reproducible local run and the records it produces |
 | Learn the smallest core implementation | [Core tutorial](_packages/trader/tutorial.md) | A strategy, risk configuration, broker, and result path you can trace in code |
 | Write or adapt a maintained strategy | [Strategy authoring](_packages/trader_standard/strategy_authoring.md) | The authoring contract, validation rules, and supported examples |
-| Inspect research capabilities | [Research methods and examples](research.md) | The research workflows and the E1–E8 demonstrations they exercise |
+| Inspect research capabilities | [Research methods and examples](research.md) | The research workflows, E1–E8 examples, and E9 validation process they exercise |
 | Check whether a capability is ready to rely on | [Product state](product_state.md) | Its implementation state, evidence level, availability, and open limitations |
 
-E1–E8 are demonstrations of platform capability. They are examples and do not
-form a required learning sequence.
+E1–E8 are demonstrations of platform capability. E9 describes the reusable
+validation process around those examples. They do not form a required learning
+sequence.
 

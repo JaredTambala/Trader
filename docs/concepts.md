@@ -144,9 +144,13 @@ Backtests use preloaded historical bars and an internal broker, so they do not c
 
 The trusted local host is an in-process execution boundary, not an operating-system sandbox. Managed Python workers add explicit resource and serialization boundaries for admitted code, but they do not grant broker mutation or direct SQL authority. Research, MCP, and agent packages consume these platform contracts through their own adapters; they do not replace the core strategy, risk, broker, portfolio, or event concepts. No research agent may place live orders, clear a halt, reconcile broker state, or write raw SQL.
 
-## E1–E8 are capability consumers
+## E1–E8 examples and E9 validation
 
-The E1–E8 labels are illustrative research demonstrations. They consume the platform capabilities above; they do not redefine the product's top-level concepts or establish a qualified scientific result. Their current engineering entry points are documented in the [extension profile matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles).
+The E1–E8 labels are illustrative research demonstrations. E9 describes the reusable validation process around them.
+Together they consume the platform capabilities above. Product concepts remain defined by the runtime contracts, and
+scientific qualification requires the evidence described in the profiles. The runtime mechanics are documented in the
+[extension profile matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles); the protocol and
+review path are documented in the [research workflow](workflows/research.md).
 
 | Demonstration | Platform capability it exercises |
 | --- | --- |
@@ -158,6 +162,7 @@ The E1–E8 labels are illustrative research demonstrations. They consume the pl
 | E6 allocation | frozen forecast replay, account constraints, and cost-aware comparisons |
 | E7 cross-sectional momentum | retained total returns, scheduled targets, and corporate-action-aware accounts |
 | E8 dynamic allocation | stateful target production and deterministic first-action consumption |
+| E9 protocol-driven validation | immutable protocol compilation, child-run lineage, holdout protection, trial budgets, and review artifacts |
 
 The platform qualification fixtures prove bounded mechanics and known answers. They do not prove that the proposed models, datasets, estimators, or live deployment are ready; the current boundary is recorded in [product state](product_state.md#equity-programme-qualification-boundary).
 

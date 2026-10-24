@@ -1,7 +1,7 @@
 # Research demonstration journeys
 
-This page is the map for the illustrative E1–E8 research journeys. The labels name examples that demonstrate
-platform capability; they are not shipped models, canonical product features, or claims of profitability. A reader
+This page maps the illustrative E1–E8 research examples and the E9 validation demonstration. The labels identify
+examples of platform capability. Product status and scientific qualification are recorded separately. A reader
 should be able to answer five questions before implementing an experiment:
 
 1. What question is the demonstration asking?
@@ -115,7 +115,24 @@ it. A missing review is a blocker or an explicit `not_assessed` state, never an 
 A human decision records the exact run and review references and may reject, refine, or continue. The decision is the
 end of a demonstrated research journey; it does not authorize live trading by itself.
 
-## E1–E8 demonstration profiles
+## E9 — Protocol-driven validation
+
+E9 answers the platform question that sits around the substantive research examples: can one approved research
+protocol turn a supplied strategy, data scope, and research question into a reproducible validation campaign? The
+protocol compiler is responsible for expanding the declaration into a baseline, walk-forward folds, robustness
+variants, protected holdout, and review artifacts. Each child run keeps its parent protocol digest and trial identity,
+so a reviewer can inspect how the campaign was assembled and which evidence belongs to each stage.
+
+The researcher supplies the hypothesis, falsifier, strategy and risk implementations, tunable dimensions, fold policy,
+robustness attacks, costs, and acceptance rules. Trader supplies the immutable protocol, child specifications, bounded
+execution, trial lineage, holdout protection, artifact persistence, and Evaluation/Adversarial review boundaries.
+
+The current implementation covers immutable protocol and governance records, baseline execution, parameter
+optimisation, sealed holdout execution, and optimisation-specific variant/audit records. General walk-forward plan
+compilation, stitched out-of-sample results, and broad robustness attacks remain implementation work. The E9 profile
+records those availability limits beside the reusable validation capability and its evidence contract.
+
+## E1–E8 research examples and E9 validation
 
 The table is deliberately explicit about ownership. “Trader supplies” means an implemented, bounded platform contract;
 “researcher implements” means work that remains specific to the hypothesis. “Evidence” names what a reviewer can
@@ -131,6 +148,7 @@ inspect. “Limit” is the reason the row must not be read as a qualified scien
 | **E6 — Portfolio allocation and estimation** | Holding forecasts constant, which allocator and cost policy is preferable? | Matched policy runs that consume one immutable forecast identity and expose infeasible decisions. | Immutable forecast replay, shared-account allocation path, cost/timing assumptions, matched comparison and reproducible run evidence. | Implement simple baseline, covariance/constraints, cost-aware variants, selection/holdout split, and interpretation. | Identical forecast identity across runs, allocator specs, rejected/infeasible orders, matched-account comparison, uncertainty report. | Fixed-forecast comparison infrastructure exists; fitted forecasts, covariance qualification, and scientific acceptance remain open. |
 | **E7 — Cross-sectional momentum** | Does ranking a declared cohort produce a robust cross-sectional portfolio result? | A point-in-time cohort replay with rank, rebalance, fill, and review evidence. | Universe snapshot scheduling, ranking-capable strategy output, shared risk/account, weekly/delayed execution, and comparison evidence. | Define ranking features, rebalance cadence, cohort membership, turnover/cost model, null, and robustness tests. | Point-in-time universe evidence, rank observations, target/rebalance orders, fills, equity, and review reports. | No market-wide or survivor-free claim follows from the present selected cohort; the scientific producer remains to be written. |
 | **E8 — Dynamic allocation with signal decay** | Does a signal-decay estimate justify changing allocation through time? | A matched static/dynamic comparison that preserves the shared forecast and decay diagnostics. | Reusable E5/E6 forecast and account evidence, time-aligned universe evaluation, policy comparison, and reproducible lineage. | Estimate decay, define dynamic policy, compare against static E6 using frozen forecasts, and set a decision rule. | Shared forecast identity, decay diagnostics, static/dynamic matched runs, sensitivity and review evidence. | E8 is gated on completed static E6 and decay evidence; the dynamic model is later research work. |
+| **E9 — Protocol-driven validation** | Can a declared research protocol produce an inspectable baseline, WFO, robustness, holdout, and review campaign around one strategy? | A parent protocol plus immutable child specifications, runs, trial lineage, protected holdout, and review artifacts. | Protocol validation, child-run compilation, deterministic execution, trial budgets, holdout lock, artifact lineage, and review boundaries. | Supply the hypothesis, falsifier, strategy/risk code, data scope, fold and attack policy, costs, and acceptance rules. | Protocol digest; child specs and run IDs; fold/variant results; trial ledger; holdout receipt; robustness, Evaluation, and Adversarial reports. | Baseline, parameter optimisation, sealed holdout, and optimisation-specific audit are implemented. General WFO and broad robustness execution remain open. |
 
 The rows intentionally distinguish platform readiness from scientific completion. The current data feasibility scope also
 warns that the cohort is present-selected and conditional, not historical market-wide membership. Read the [data
