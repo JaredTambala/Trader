@@ -80,6 +80,7 @@ worked application of this standard; other pages are not certified by that examp
 
 ## Cross-package documentation
 
+- [Documentation information architecture](documentation_information_architecture.md)
 - [Documentation surface inventory and navigation proposal](documentation_surface.md)
 - [Documentation reconciliation report](documentation_reconciliation.md)
 - [Documentation quality gate](documentation_quality_gate.md)
