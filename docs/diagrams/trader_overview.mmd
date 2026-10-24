@@ -1,0 +1,21 @@
+```mermaid
+flowchart LR
+    %% Source: src/trader; src/trader_standard; src/trader_research; src/trader_mcp; src/trader_agents; src/trader_console_api; Scope: first-page conceptual and architectural overview
+    Inputs[Market data
+and account snapshot] --> Host[Trader core runtime
+StrategyHost → risk → portfolio]
+    Code[Strategy code
+custom or maintained] --> Host
+    Host --> Venue[Selected execution host
+backtest, paper, or live]
+    Venue --> Host
+    Host --> Evidence[Run evidence
+orders, fills, positions,
+metrics, diagnostics]
+    Host --> Research[Research services
+specifications, experiments,
+comparisons, review artifacts]
+    Research --> Host
+    Console[Console, MCP, and agents
+product and tool adapters] --> Research
+```

@@ -14,6 +14,28 @@ defines the strategy, the risk rules, the data scope, and the assumptions used
 to interpret the result. A completed run is evidence about those definitions;
 it is not a promise of returns or a substitute for research judgement.
 
+## How the platform is arranged
+
+The `trader` package is the execution core. It turns bounded inputs and
+strategy code into risk decisions, broker activity, portfolio state, and
+durable run evidence. `trader_standard` supplies maintained strategies,
+signals, indicators, and risk managers that can be passed into that core.
+`trader_research` builds deterministic experiment specifications, validations,
+comparisons, and research artifacts around the same execution contracts.
+`trader_mcp`, `trader_agents`, and `trader_console_api` provide tool, agent, and
+human-facing entry points; they do not create a second execution engine.
+
+The arrows in this diagram show the main data path. A backtest, paper run, and
+live run use the same core sequence and select a different execution host.
+
+--8<-- "diagrams/trader_overview.mmd"
+
+The core runtime is the part that can submit orders and change portfolio state.
+Research services can request a bounded backtest and retain its result, while
+tool and agent layers can request research operations through their declared
+interfaces. This separation lets a reader inspect a strategy result without
+assuming that every surrounding interface has broker authority.
+
 ## The small set of terms used here
 
 - A **strategy** receives a time-bounded view of data and account state and
