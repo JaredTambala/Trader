@@ -29,19 +29,19 @@ The normal path is a sequence of owned state transitions. A strategy receives a 
 ```mermaid
 flowchart LR
     %% Source: docs/concepts.md; Scope: cross-package run data and authority flow
-    A[Market data and account snapshot] --> B[StrategyContext]
-    S[Strategy code] --> H[StrategyHost]
+    A["Market data and account snapshot"] --> B["StrategyContext"]
+    S["Strategy code"] --> H["StrategyHost"]
     B --> H
-    H --> O[StrategyOutput and candidate orders]
-    O --> R[Risk admission]
-    R --> Q[Accepted orders]
-    Q --> X[Broker or deterministic simulator]
-    X --> F[Fills and order status]
-    F --> P[Portfolio state]
-    H --> E[Signal and input evidence]
-    R --> D[Risk decision evidence]
-    X --> T[Order and fill evidence]
-    P --> M[Run result and metrics]
+    H --> O["StrategyOutput and candidate orders"]
+    O --> R["Risk admission"]
+    R --> Q["Accepted orders"]
+    Q --> X["Broker or deterministic simulator"]
+    X --> F["Fills and order status"]
+    F --> P["Portfolio state"]
+    H --> E["Signal and input evidence"]
+    R --> D["Risk decision evidence"]
+    X --> T["Order and fill evidence"]
+    P --> M["Run result and metrics"]
     E --> M
     D --> M
     T --> M
