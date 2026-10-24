@@ -1,6 +1,9 @@
 # Getting Started Workflow
 
-This workflow links package tutorials into one safe progression.
+This is one route for running a complete local example from the repository. It
+assumes the goal is to execute code and inspect its evidence. The package
+tutorials can also be read independently when the goal is to understand a
+contract or implementation.
 
 1. Install the repository and start local Postgres using [Environment](../environment.md).
 2. Learn core configuration and assumptions in the [`trader` tutorial](../_packages/trader/tutorial.md).
@@ -15,6 +18,7 @@ This workflow links package tutorials into one safe progression.
 8. If evaluating model-backed orchestration, read the qualification status before following the
    [`trader_agents` tutorial](../_packages/trader_agents/tutorial.md).
 
-Do not begin with paper trading. Historical success is followed by prospective experiment design, robustness,
-walk-forward evaluation, independent review, and a separate operator-controlled paper-candidate process. Several of
-those agentic stages remain planned rather than qualified; the [Product State](../product_state.md) is authoritative.
+Paper trading is an operational path with separate controls and evidence
+requirements. The documentation does not treat a successful historical run as
+evidence that those requirements have been met; the current boundary is in
+[Product State](../product_state.md).

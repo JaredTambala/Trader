@@ -640,7 +640,7 @@ a tuple of `trader.risk.history.HistoryRequirement` values. Read the selected im
 `context.history.terminal` and unresolved orders through `context.history.active`. The host supplies coverage and
 decision time; do not fetch history from SQL or retain an unbounded private order list. A manager with a nonzero
 requirement cannot run with an ordinary empty `RiskContext`; supplied behavior cases must include a matching history
-view. See the [core history example](../../trader/docs/tutorial.md#declare-bounded-risk-history). Re-capture the runtime
+view. See the [core history example](../../trader/docs/strategy_and_risk.md#bounded-risk-history-values). Re-capture the runtime
 environment and readmit bundled code after updating Trader.
 
 Standard risk admission smoke checks now supply a fresh-run history with the manager's declarations. Representative

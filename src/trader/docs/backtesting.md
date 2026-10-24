@@ -161,7 +161,7 @@ Pass `risk_history_limits=HistoryLimits(...)` to `BacktestRunner` to set explici
 requirements are retained in `runs.config_snapshot.risk_history`. Every trial starts fresh from explicit inputs;
 existing rows never seed another trial, and this creates no resume/checkpoint feature. Callers driving several
 standalone `run_cycle(run_type="backtest", ...)` calls must supply the same `risk_history` owner themselves.
-See the [manager declaration example](tutorial.md#declare-bounded-risk-history).
+See the [manager declaration example](strategy_and_risk.md#bounded-risk-history-values).
 
 ## Risk evidence
 
@@ -722,7 +722,7 @@ assumptions therefore cannot masquerade as the same comparison scope.
 Every decision gathers completely before risk. Final approvals reserve against earlier approvals, while manager
 positions remain immutable actual holdings. Required computation or malformed manager output submits no prefix.
 Actual delayed fill prices are checked again, including whole complete-basket final accounts. Existing financed,
-conditional-short and mandate checks remain in force. See [the executable tutorial](tutorial.md#run-a-cash-constrained-strategy-decision)
+conditional-short and mandate checks remain in force. See [the executable admission example](usage.md#select-account-admission-explicitly)
 and [the canonical contract](strategy_and_risk.md#gathered-strategy-admission-in-actual-replay).
 
 The retained research specification API also accepts this policy through its top-level `reservation_policy` argument,
