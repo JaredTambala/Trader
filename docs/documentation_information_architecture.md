@@ -42,6 +42,8 @@ Backtest, paper, live, streaming, managed Python, and console paths use this
 same sequence with different data and broker adapters.
 
 ```mermaid
+%% Source: src/trader/strategies/decision.py; src/trader/strategies/result.py; src/trader/strategies/host.py; src/trader/risk; src/trader/event_store
+%% Scope: bounded strategy evaluation through risk, broker execution, portfolio accounting, and persisted evidence
 flowchart LR
     A[Market data and account snapshot] --> B[StrategyContext]
     C[Strategy source] --> D[StrategyHost]

@@ -10,6 +10,7 @@ operations run outside the live trading hot path and cannot clear a halt, reconc
 
 Use the injected wrappers so strategy and risk objects are explicit:
 
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_trader_service.py tests/trader/market_data/test_quality_cli.py -->
 ```bash
 # Postgres baseline
  docker compose -f docker-compose.postgres.yml up -d
@@ -33,6 +34,7 @@ polls at the configured cadence.
 
 The normal operator queries are:
 
+<!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
 ```bash
 uv run python run_operator.py configs/example.yaml status --json
 uv run python run_operator.py configs/example.yaml health --json
@@ -58,6 +60,7 @@ A backtest's `computed_cycles` is progress, not saved success. During draining, 
 
 Stop a process safely, then inspect its final status. To block new trading decisions:
 
+<!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
 ```bash
 uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"
 uv run python run_operator.py configs/example.yaml halt clear
@@ -85,6 +88,7 @@ health --json
 
 For local order repair:
 
+<!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
 ```bash
 uv run python run_order_recovery.py configs/example.yaml reconcile
 # local-only cleanup before a fresh run, after the operator has inspected the state
