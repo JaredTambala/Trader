@@ -1,5 +1,13 @@
 # Broker, Execution, And Portfolio
 
+**Primary reader:** a researcher or operator interpreting an accepted order, fill, and account balance.
+
+**Reader question:** how does an approved order become a fill and a portfolio state that can be audited or recovered?
+
+**Canonical owner:** `trader.broker` owns submission and broker-status normalization; `trader.portfolio` owns deterministic cash and position transitions; runtime recovery owns reconciliation of external paper state. This page is the canonical explanation of the seam.
+
+**Status:** deterministic backtest accounting and Alpaca paper recovery are implemented. A bar-based simulation is not venue microstructure, paper fills are not live-fill evidence, and conditional financing or borrowing assumptions require explicit supplied evidence.
+
 The broker/execution/portfolio component turns approved orders into broker responses or simulated fills, then updates
 cash and positions.
 

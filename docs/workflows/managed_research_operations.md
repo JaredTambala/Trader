@@ -9,6 +9,18 @@ The boundary is simple: researcher code proposes bounded strategy or risk behavi
 behaviour; MCP and Console expose the operation with policy and durable lifecycle; agents may coordinate those tools
 but cannot bypass them or acquire broker authority.
 
+## Start with a task and an expected result
+
+**Starting question:** can one named strategy/risk revision move from authored Python to a retained, reviewable
+backtest without losing authority or evidence at a package boundary? **Expected result:** a source revision, admission
+report, role-scoped request, durable job/run identity, terminal receipt, and reopenable artifacts—or a named blocker at
+the first failed boundary.
+
+The researcher supplies the question, data scope, source bundle, behavior cases, and interpretation. Trader supplies
+bounded contexts, managed execution, immutable lineage, persistence, and failure states. A successful admission is not
+an execution approval; a successful backtest is not paper/live approval. For the broader task map, see the
+[task-led journeys](../journeys.md).
+
 ```mermaid
 %% Source: docs/workflows/managed_research_operations.md; Scope: managed research request and recovery ownership
 sequenceDiagram
@@ -40,7 +52,7 @@ to the prior one; the failed attempt is evidence rather than something silently 
 
 The public service makes that policy explicit:
 
-[`submit_python_revision`](../../src/trader_research/experiments/implementations/authoring.py)
+[`submit_python_revision`](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/implementations/authoring.py)
 
 <!-- verified: source-excerpt ../../src/trader_research/experiments/implementations/authoring.py -->
 ```python
@@ -71,7 +83,7 @@ MCP does not expose arbitrary Python objects or an unscoped database handle. Eve
 the command, owning agent identity, declared side-effect class, bounded data, artifact references, warnings, and
 structured errors.
 
-[`ToolEnvelope`](../../src/trader_mcp/protocol/contracts.py)
+[`ToolEnvelope`](https://github.com/JaredTambala/Trader/blob/main/src/trader_mcp/protocol/contracts.py)
 
 <!-- verified: source-excerpt ../../src/trader_mcp/protocol/contracts.py -->
 ```python
@@ -101,7 +113,7 @@ durable job records the request digest, code and environment identities, idempot
 artifacts, warnings, and blockers. It deliberately contains no prompts, credentials, hidden reasoning, or checkpoint
 bytes.
 
-[`ResearchJob`](../../src/trader_research/governance/orchestration/operations.py)
+[`ResearchJob`](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/governance/orchestration/operations.py)
 
 <!-- verified: source-excerpt ../../src/trader_research/governance/orchestration/operations.py -->
 ```python
@@ -126,7 +138,7 @@ digest, and renews the lease while the backtest runs. A lease loss is an ambiguo
 retry blindly: the job becomes `reconciliation_required` until the operator establishes whether the run published
 artifacts or broker effects.
 
-[`ResearchJobWorker._prepare`](../../src/trader_console_api/worker.py)
+[`ResearchJobWorker._prepare`](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/worker.py)
 
 <!-- verified: source-excerpt ../../src/trader_console_api/worker.py -->
 ```python
@@ -155,7 +167,7 @@ moving evidence blocks readiness; no strategy evaluation or broker mutation occu
 
 The recovery function documents the invariant in its own contract:
 
-[`recover_paper_account`](../../src/trader/runtime/account_recovery/core.py)
+[`recover_paper_account`](https://github.com/JaredTambala/Trader/blob/main/src/trader/runtime/account_recovery/core.py)
 
 <!-- verified: source-excerpt ../../src/trader/runtime/account_recovery/core.py -->
 ```python
@@ -172,6 +184,38 @@ If recovery finds an unknown order outcome, the operator reconciles it against b
 history. A local clean-start or a newly created research run cannot certify that outcome. The evidence trail therefore
 distinguishes `failed`, `ambiguous`, and `reconciliation_required` instead of flattening all three into “retry”.
 
+## 6. Move the same strategy source through backtest, paper, and live hosts
+
+The source boundary is portable, while the host evidence and authority differ:
+
+| Host | Inputs and control | Persisted evidence | What a successful result means |
+| --- | --- | --- | --- |
+| Backtest | Cutoff-bound in-memory history, immutable specification, deterministic internal broker, declared costs and timing. | Signals, orders, fills, positions, metrics, assumptions, completion receipt, and research artifact lineage. | The declared simulation completed and can be reopened; it says nothing about venue fills. |
+| Paper | Recovered scoped account, current marks/open orders, local history, operator controls, and the same `Strategy.evaluate` contract. | Broker order identity and responses, fills, portfolio snapshots, reconciliation and readiness events. | The account baseline was stable for the admitted cycle; it does not authorize live mutation. |
+| Live | Separately configured live scope, broker authority, halt/reconciliation controls, and recovered account state. | The same causal order/fill/account evidence plus operator decisions and unresolved-outcome records. | The runtime observed and recorded broker effects; an uncertain response still blocks continuation. |
+
+The strategy cannot choose a host or access its event store. `StrategyHost` validates the bounded context before risk;
+the selected host owns broker and persistence behavior. A source that passes backtest admission must still pass the
+paper/live account and control gates. See [the execution behavior atlas](../_packages/trader/behavior_atlas.md#scenario-3-strategyhost-is-the-authority-boundary-around-user-code)
+for the source excerpt and [the operations runbook](../_packages/trader/operations.md) for operator commands.
+
+## 7. Inspect, challenge, and reopen the evidence
+
+**Starting question:** what can a reviewer establish from durable evidence without rerunning or silently widening the
+study? **Expected result:** an exact artifact graph, explicit controls and limitations, and a human decision tied to the
+same run identity.
+
+Read the completion receipt only after the evidence drain reports success; `backtest.completed` alone does not prove the
+research artifact was saved. Reopen the artifact and compare its source hash, data manifest, assumptions, implementation
+revision, and event/run IDs. Challenge costs, delay, parameters, concentration, cohort membership, or estimator choice
+using a declared comparison scope. Evaluation and Adversarial reports remain separate artifacts; `not_assessed` is a
+visible state.
+
+If a worker response is lost, inspect the durable job and producer evidence first. An expired lease, missing artifact,
+or conflicting broker outcome stays `reconciliation_required`; a retry is a new attempt with the same request lineage.
+The [E1–E8 profiles](../_packages/trader_research/demonstration_journeys.md) show the expected evidence and
+researcher-owned limitation for each demonstration.
+
 ## What this journey proves, and what it does not
 
 The complete journey proves that a named source revision can be admitted under bounded isolation, selected through a
@@ -180,8 +224,8 @@ receipts. It gives an E1–E8 demonstration a teachable path from authored idea 
 
 It does not prove a scientific result, realistic venue execution, calibrated forecasts, historical cohort validity, or
 paper/live readiness. Those remain researcher-owned or explicitly qualified platform concerns. Read the [research
-demonstration journeys](../../src/trader_research/docs/demonstration_journeys.md) and the [execution behaviour
-atlas](../../src/trader/docs/behavior_atlas.md) alongside this page before interpreting a result.
+demonstration journeys](../_packages/trader_research/demonstration_journeys.md) and the [execution behaviour
+atlas](../_packages/trader/behavior_atlas.md) alongside this page before interpreting a result.
 
 ## Verification references
 

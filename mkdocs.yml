@@ -8,6 +8,11 @@ docs_dir: docs
 site_dir: site
 use_directory_urls: true
 strict: true
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
+  - javascripts/mermaid.js
+extra_css:
+  - stylesheets/extra.css
 watch:
   - docs
   - src
@@ -37,28 +42,43 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
-  - pymdownx.snippets
+          format: !!python/name:mkdocs_mermaid.mermaid_fence_format
+  - pymdownx.snippets:
+      base_path: [docs]
+      check_paths: true
   - toc:
       permalink: true
 nav:
   - Start here:
       - Trader documentation: README.md
+      - Start here: start_here.md
       - Getting started: workflows/getting_started.md
       - Environment and local services: environment.md
       - Product state: product_state.md
       - Product intent: product_intent.md
+  - Concepts:
+      - Concepts: concepts.md
+      - System architecture: system_architecture.md
+      - Strategy and risk: _packages/trader/strategy_and_risk.md
+      - Market data: _packages/trader/market_data.md
+      - Broker and portfolio: _packages/trader/broker_and_portfolio.md
+      - Event store and evidence: _packages/trader/event_store.md
   - Journeys:
+      - Journeys: journeys.md
       - Research workflows: workflows/research.md
       - Research and agent operations: workflows/research_operations.md
       - Managed research, MCP, Console, and recovery: workflows/managed_research_operations.md
-      - Documentation surface and ownership: documentation_surface.md
-      - Documentation reconciliation: documentation_reconciliation.md
-      - Documentation quality gate: documentation_quality_gate.md
       - Console local demo: _examples/console_demo/README.md
       - Superset local evaluation: _examples/superset_demo/README.md
+  - Architecture:
+      - Architecture: architecture.md
+      - Full-cycle runtime: _packages/trader/runtime.md
+      - Hot path and reconciliation: _packages/trader/runtime_hot_path_and_reconciliation.md
+      - Backtesting: _packages/trader/backtesting.md
+      - Event store: _packages/trader/event_store.md
+      - Research architecture: _packages/trader_research/architecture.md
+      - Agent architecture: _packages/trader_agents/architecture.md
   - Reference:
-      - System architecture: system_architecture.md
       - Behavioural diagram conventions: diagrams/README.md
       - Generated API:
           - Strategy contracts: reference/api/strategies.md
@@ -138,12 +158,30 @@ nav:
           - Tutorial: _packages/trader_console_api/tutorial.md
           - Usage: _packages/trader_console_api/usage.md
           - Architecture: _packages/trader_console_api/architecture.md
-  - Operate:
-      - Operations: _packages/trader/operations.md
-      - Runtime hot path and reconciliation: _packages/trader/runtime_hot_path_and_reconciliation.md
-      - Concurrent development harness: development_harness.md
+  - Operations:
+      - Operations: operations.md
+      - Local environment: environment.md
+      - Runtime operations: _packages/trader/operations.md
+      - Research operations: workflows/research_operations.md
+      - Documentation quality gate: documentation_quality_gate.md
+      - Development harness: development_harness.md
       - Python code quality: python_code_quality.md
       - Functional refactoring control: functional_refactoring_control_document.md
+  - Research methods and examples:
+      - Research methods and examples: research.md
+      - Research workflows: workflows/research.md
+      - E1–E8 demonstration journeys: _packages/trader_research/demonstration_journeys.md
+      - Data and temporal boundaries: _packages/trader_research/data.md
+      - Methodology and review: _packages/trader_research/methodology.md
+      - Experiments and artifacts: _packages/trader_research/experiments.md
+  - Capability status and history:
+      - Capability status: capability_status.md
+      - Product state: product_state.md
+      - Product intent: product_intent.md
+      - Historical documentation surface inventory (superseded): documentation_surface.md
+      - Documentation migration map: documentation_migration_map.md
+      - Documentation reconciliation: documentation_reconciliation.md
+      - History: history/README.md
   - Plans:
       - Agent designs: _plans/agent_designs.md
       - Research capability roadmap: _plans/research_capability_roadmap.md

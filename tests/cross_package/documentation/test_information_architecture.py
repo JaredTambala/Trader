@@ -1,0 +1,108 @@
+"""Reader-task contracts for the concept-first documentation architecture.
+
+Subject: Reader-led navigation and representative Trader documentation journeys.
+Level: Cross-package documentation contract.
+Collaborators: ``mkdocs.yml`` and the root/package-owned landing pages.
+Guarantees: Each representative reader task has a stable entry page, linked
+concepts and implementation references, evidence guidance, and limitations.
+Non-goals: Judging prose quality, executing a trading run, or replacing package
+link, source-excerpt, example, notebook, Mermaid, packaging, and wheel checks.
+"""
+
+from pathlib import Path
+import re
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _read(path: str) -> str:
+    """Read one repository documentation source as UTF-8 text."""
+    return (REPO_ROOT / path).read_text(encoding="utf-8")
+
+
+def test_mkdocs_has_one_reader_led_top_level_structure() -> None:
+    """Keep the rendered site organized by reader intent and stable concepts."""
+    nav = _read("mkdocs.yml")
+    for section in (
+        "  - Start here:",
+        "  - Concepts:",
+        "  - Journeys:",
+        "  - Architecture:",
+        "  - Reference:",
+        "  - Operations:",
+        "  - Research methods and examples:",
+        "  - Capability status and history:",
+    ):
+        assert section in nav
+    assert "  - Operate:" not in nav
+    assert "E1–E8 demonstration journeys: _packages/trader_research/demonstration_journeys.md" in nav
+    assert "Historical documentation surface inventory (superseded): documentation_surface.md" in nav
+
+
+def test_representative_reader_tasks_have_entry_evidence_and_limits() -> None:
+    """Require each D1 reader scenario to expose its next page and boundary."""
+    tasks = {
+        "mental model": (
+            "docs/concepts.md",
+            ("concepts.md", "capability", "StrategyHost"),
+        ),
+        "strategy authoring": (
+            "docs/journeys.md",
+            ("Strategy authoring", "StrategyHost", "failure", "limit"),
+        ),
+        "full cycle": (
+            "docs/architecture.md",
+            ("StrategyHost", "risk", "persistence", "reconciliation"),
+        ),
+        "evidence review": (
+            "docs/journeys.md",
+            ("Evidence journey", "signals", "orders", "fills", "metrics"),
+        ),
+        "recovery": (
+            "docs/operations.md",
+            ("recovery", "structured", "reconciliation", "duplicate"),
+        ),
+        "managed Python and MCP": (
+            "docs/journeys.md",
+            ("Managed Python", "MCP", "worker", "authority"),
+        ),
+        "E1–E8 demonstration": (
+            "docs/research.md",
+            ("E1–E8", "reproducibility", "limitations", "qualification"),
+        ),
+    }
+    for task, (path, required_terms) in tasks.items():
+        content = _read(path).lower()
+        for term in required_terms:
+            assert term.lower() in content, (task, path, term)
+
+
+def test_superseded_inventory_is_labelled_and_replaced_by_the_migration_map() -> None:
+    """Prevent the TRD-569 inventory from presenting its old proposal as current."""
+    surface = _read("docs/documentation_surface.md")
+    assert "Status: superseded as the active navigation proposal" in surface
+    assert "documentation_migration_map.md" in surface
+    assert "do not use its former navigation proposal as current site structure" in surface
+    migration = _read("docs/documentation_migration_map.md")
+    assert "145" in migration or "active source map" in migration.lower()
+    assert "The map does not authorize deletion" in migration
+
+
+def test_status_language_is_visible_before_capability_claims() -> None:
+    """Keep implementation, qualification, proposal, and history distinct."""
+    concepts = _read("docs/concepts.md")
+    status = _read("docs/capability_status.md")
+    for term in ("Current", "Qualified", "Partial", "Proposed", "Historical"):
+        assert term in concepts
+    assert "implemented, qualified, partial, deferred, or retired" in status
+
+
+def test_reader_pages_use_published_routes_for_package_links() -> None:
+    """Keep rendered reader pages from linking to checkout-only ``src`` paths."""
+    pages = list((REPO_ROOT / "docs").glob("*.md"))
+    pages.extend((REPO_ROOT / "docs" / "workflows").glob("*.md"))
+    checkout_link = re.compile(r"\]\((?:\.\./)+src/")
+    for path in pages:
+        content = path.read_text(encoding="utf-8")
+        assert checkout_link.search(content) is None, path.relative_to(REPO_ROOT)

@@ -1,5 +1,11 @@
 # Documentation surface inventory and navigation proposal
 
+> **Status: superseded as the active navigation proposal.** The reader-led
+> information architecture in [documentation information architecture](documentation_information_architecture.md),
+> the [target navigation](start_here.md), and the [page-level migration map](documentation_migration_map.md)
+> are current. This page remains as the TRD-569 inventory and migration history;
+> do not use its former navigation proposal as current site structure.
+
 This is the canonical audit for TRD-569. It records the active documentation and executable-example surface as reviewed on 2026-10-23, assigns one owner and learning classification to every path, captures known stale or contradictory claims, and maps the journeys required by the Trader Documentation Product initiative. Repository files remain authoritative; this page is an index and review record, not a second source of behavioral truth.
 
 ## Scope and counting method

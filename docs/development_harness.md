@@ -107,7 +107,7 @@ Every work item records seven things:
 - **Evidence** — what must be inspectable before a merge decision.
 - **Human review** — the question and decision point that keep the track aligned.
 
-The manifest is [plans/development_tracks.yaml](../plans/development_tracks.yaml). It is deliberately declarative so the
+The manifest is [plans/development_tracks.yaml](_plans/development_tracks.yaml). It is deliberately declarative so the
 same track definition can drive a worktree, focused checks, and a progress report.
 
 ## Local commands

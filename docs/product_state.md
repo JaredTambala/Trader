@@ -9,7 +9,7 @@ sequence. Notion's
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
 [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52) are authoritative for work assignments,
 dependencies, and delivery progress. Use the repository
-[capability roadmap](../plans/research_capability_roadmap.md) only for its retained architecture, dependency,
+[capability roadmap](_plans/research_capability_roadmap.md) only for its retained architecture, dependency,
 acceptance, and migration context.
 
 Last reviewed: 2026-10-18.
@@ -17,10 +17,10 @@ Last reviewed: 2026-10-18.
 Backtests now maintain bounded run-local order history for trusted and isolated custom Python risk managers.
 Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
 prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
-[history evidence](../src/trader/docs/testing.md#risk-history-development-evidence). This is a runtime foundation,
+[history evidence](_packages/trader/testing.md#risk-history-development-evidence). This is a runtime foundation,
 not completion of the programme models or paper recovery. Asynchronous replay persistence is described below.
 Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
-execution; stale or unavailable authority blocks submission. See the [freshness limits](../src/trader/docs/operations.md#freshness-and-failure-behavior).
+execution; stale or unavailable authority blocks submission. See the [freshness limits](_packages/trader/operations.md#freshness-and-failure-behavior).
 
 ## Equity programme qualification boundary
 
@@ -47,7 +47,7 @@ separate work; supplied forecasts do not qualify the model that will eventually 
 
 Report readiness independently: **platform behaviour qualified**, **historical data suitable**, **experiment model
 implemented**, **scientific evaluation complete**, and **Console journey available**. A pass in one dimension does
-not establish the others. The public Python platform gate is qualified on bounded engineering inputs: all eight profiles execute canonical services, with real PostgreSQL source/artifact retention and fresh-process reexecution. See the [per-profile evidence matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles) for exact entrypoints, results, negative cases, data limits and remaining model work. The read-only equity feasibility audit established
+not establish the others. The public Python platform gate is qualified on bounded engineering inputs: all eight profiles execute canonical services, with real PostgreSQL source/artifact retention and fresh-process reexecution. See the [per-profile evidence matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles) for exact entrypoints, results, negative cases, data limits and remaining model work. The read-only equity feasibility audit established
 provider access and bounded coverage findings. Core and research library paths now retain source-aware equity
 snapshots in PostgreSQL and replay exact inputs after corrections or removal of mutable ingestion rows. Capture
 identity includes feed, adjustment, timestamp convention and observed security mapping; model features consume
@@ -80,7 +80,7 @@ on all 752 exchange sessions. Current asset identities, adjusted-price access an
 available. E1 is the first feasible acquisition route; E2 need not be substituted merely because minute history was
 previously unknown. Exact eligibility, source-aware retention, session construction and corporate-action accounting
 remain unqualified; portfolio intraday coverage was not fully certified. Detailed independent E1–E8 dispositions and
-cohort limitations are in the [research data guide](../src/trader_research/docs/data.md#equity-feasibility-scope).
+cohort limitations are in the [research data guide](_packages/trader_research/data.md#equity-feasibility-scope).
 Long-short results remain conditional research scenarios when borrow and margin assumptions lack historical evidence.
 No profitability or deployability claim follows from implementing the programme. A reproducible rejection can satisfy
 the product outcome when the workflow and evidence are complete.
@@ -104,7 +104,7 @@ Bollinger strategy inputs with nonzero costs. Both maintained browser campaigns 
 reopen retained evidence after restart. These campaigns retain their prepared-data and admitted-implementation
 prerequisites; they do not resolve the user-entry limitations below or qualify E1–E8 scientific experiments.
 Canonical ownership and deployment details are in the
-[Console execution architecture](../src/trader_console_api/docs/architecture.md#execution-consolidation-design).
+[Console execution architecture](_packages/trader_console_api/architecture.md#execution-consolidation-design).
 
 ## Human research entry boundary
 
@@ -442,7 +442,7 @@ independent scientific review. Its retained PostgreSQL qualification is
 `tests/cross_package/qualification/test_postgres_experiment_session_lineage.py`.
 
 The first bounded single-backtest Evaluation and robustness contracts are specified in
-[Independent Review](../src/trader_research/docs/review.md#bounded-single-backtest-review-contracts), with executable
+[Independent Review](_packages/trader_research/review.md#bounded-single-backtest-review-contracts), with executable
 observed-return and fixed-path fee-sensitivity examples. These are reviewed contract specifications; the actual
 independent producers remain unavailable and their workflow blockers are unchanged.
 
@@ -542,8 +542,8 @@ resolvable after its disposable workspace is destroyed.
 
 ## Active Agentic Redesign
 
-The clean control plane is specified by [Agent Designs](../plans/agent_designs.md) and the temporary
-[First Agentic Slice Implementation Plan](../plans/agent_designs/first_agentic_slice_implementation_plan.md). The
+The clean control plane is specified by [Agent Designs](_plans/agent_designs.md) and the temporary
+[First Agentic Slice Implementation Plan](_plans/agent_designs/first_agentic_slice_implementation_plan.md). The
 first runtime supporting Coordinator-to-Data, Coordinator-to-Strategy, and combined Coordinator–Data–Strategy work has
 now been implemented with no compatibility for old `trader_agents` imports, graphs, checkpoints, tasks, policies,
 catalogs, or fixed workflow state. It is not yet a controlled product capability.
@@ -605,7 +605,7 @@ dossier into an implementation brief that separates source-backed semantics from
 Engineering will author code from an accepted brief, after which normal admission and experimental evidence still
 apply. Model-generated source maps and summaries are navigation aids, never citations. Missing or conflicting material
 detail blocks or branches the method rather than being guessed. The complete target is in
-[Research-Backed Implementation Architecture](../plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture).
+[Research-Backed Implementation Architecture](_plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture).
 The MCP server no longer exposes model-owned Python method generation or imports the agent package. Quantitative
 Methods remains a pre-code evidence and brief authority; Strategy Engineering owns model-directed authoring through
 the isolated Coding Workspace and independent Experiments admission path.
@@ -622,7 +622,7 @@ Design review has accepted the complete Research Coordinator, Data Research, and
 shared first-slice pattern review. The measured runtime choice implements those boundaries through native Postgres
 checkpoints/interrupts, single-writer state, parallel branches with explicit joins, strict model outputs, role-scoped
 MCP, and redacted traces. Later specialist records remain under review or parked. The durable working record is
-[Agent Designs](../plans/agent_designs.md); accepted design, implemented loops, and focused tests still do not make
+[Agent Designs](_plans/agent_designs.md); accepted design, implemented loops, and focused tests still do not make
 the production model-backed slice controlled.
 
 The implemented agenda boundary now admits a non-empty subset of the available specialist roles, with either one
@@ -648,14 +648,14 @@ is recovered only when the unchanged scope proves an incomplete-to-complete tran
 closed for explicit reconciliation.
 
 The Knowledge Research Agent review is now active in the separate
-[Knowledge Research design](../plans/agent_designs/knowledge_research.md). The existing iterative retrieval,
+[Knowledge Research design](_plans/agent_designs/knowledge_research.md). The existing iterative retrieval,
 exact-evidence, cross-source dossier, and fail-closed gap decisions have moved into that build-lifecycle record;
 model-selected use of MCP source registration and ingestion inside a session-approved source envelope is now accepted.
 External acquisition, licensing, and corpus admission remain operator decisions. The remaining Knowledge architecture
 record is not yet accepted.
 
 The Quantitative Methods Agent review has started in its own
-[Quantitative Methods design](../plans/agent_designs/quantitative_methods.md). Its responsibility is now accepted as
+[Quantitative Methods design](_plans/agent_designs/quantitative_methods.md). Its responsibility is now accepted as
 one pre-code, outcome-blind translation from validated research dossier to implementation-ready quantitative brief.
 Experiment statistics, execution, conformance diagnostics, and result interpretation belong to other agents or
 deterministic services. Behaviorally material Trader adaptations belong explicitly in the brief, while non-semantic
@@ -663,7 +663,7 @@ software design belongs to Strategy Engineering. The remaining Quantitative Meth
 accepted.
 
 The Strategy Engineering Agent review has started in its own
-[Strategy Engineering design](../plans/agent_designs/strategy_engineering.md). Isolated model-selected coding through
+[Strategy Engineering design](_plans/agent_designs/strategy_engineering.md). Isolated model-selected coding through
 MCP, content-addressed candidate packaging, and independent admission are established constraints. The acceptable
 knowledge-backed and operator-specified entry contracts are both accepted and normalize into a typed build contract.
 Every target coding attempt must first use MCP to discover and compare relevant maintained or previously admitted
@@ -680,7 +680,7 @@ every revision needs an actionable finding and material source change, while equ
 problems terminate or escalate.
 
 The Experiment Design Agent review has a complete two-phase architecture proposal in its separate
-[Experiment Design design](../plans/agent_designs/experiment_design.md). The governance context now persists a
+[Experiment Design design](_plans/agent_designs/experiment_design.md). The governance context now persists a
 revisioned `HypothesisBrief` as an Experiments-owned `hypothesis_card` before protocol authoring. The brief records the
 question, mechanism, falsifier, intended universe/timeframe, typed data requirements, strategy intent, risk intent,
 expected evidence, assumptions, and outcome-to-decision rules; exact retries are idempotent, contradictory scopes and
@@ -989,7 +989,7 @@ the current first slice.
 
 The following decision map describes the controlled deterministic surface and its original intended extension. It is
 retained to explain current authority and artifacts, but it is superseded as a target by
-[Agentic Research Orchestration Redesign](../plans/agentic_orchestration_redesign.md).
+[Agentic Research Orchestration Redesign](_plans/agentic_orchestration_redesign.md).
 
 Agent boundaries are defined by exclusive research decisions, not by Python package boundaries or by which tools an
 identity can call:
@@ -1219,17 +1219,17 @@ trading and live trading. This evidence does not apply to the model-backed repla
 
 ## Canonical References
 
-- Target agent control-plane design: [Agentic Research Orchestration Redesign](../plans/agentic_orchestration_redesign.md)
+- Target agent control-plane design: [Agentic Research Orchestration Redesign](_plans/agentic_orchestration_redesign.md)
 - Work assignments and delivery dependencies:
   [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
   [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52)
-- Capability architecture and migration snapshot: [research capability roadmap](../plans/research_capability_roadmap.md)
+- Capability architecture and migration snapshot: [research capability roadmap](_plans/research_capability_roadmap.md)
 - Cross-package architecture: [System Architecture](system_architecture.md)
-- Agent identities, decision boundaries, and runtime: [`trader_agents`](../src/trader_agents/README.md)
-- Callable MCP surface and contracts: [`trader_mcp`](../src/trader_mcp/README.md)
+- Agent identities, decision boundaries, and runtime: [`trader_agents`](_packages/trader_agents/README.md)
+- Callable MCP surface and contracts: [`trader_mcp`](_packages/trader_mcp/README.md)
 - Supported procedures: [Research Workflows](workflows/research.md)
 - Configuration and qualification: [Research And Agent Operations](workflows/research_operations.md)
-- Historical linear tracker: [deprecated tracker](../plans/mcp_trading_research_tools_plan.md)
+- Historical linear tracker: [deprecated tracker](_plans/mcp_trading_research_tools_plan.md)
 
 ## Equity research library capabilities
 
@@ -1364,13 +1364,13 @@ closed representative inputs, exact candidate/approved-order expectations, fresh
 failed and passed revisions, and canonical validation references consumed by Console's lineage resolver. This
 supports E1's author/check/fix step and the same extension workflow for E2–E8. It does not complete browser
 source editing, integrated experiment qualification or scientific E1 acceptance. See the
-[research tutorial](../src/trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+[research tutorial](_packages/trader_research/tutorial.md#check-an-editable-revision-against-your-own-inputs).
 
 The custom-Python integration campaign now covers actual canonical managed strategy/risk backtests over retained
 controlled prices, explicit delayed recorded opens, charged fills, repeat-trial state and fresh-process result
 reopening. It also exercises the managed-risk order-clock normalization and canonical persisted-response boundary.
 This is engineering qualification; provider-backed E1 estimation, study freeze, uncertainty and robustness remain
-separate programme work. The [research tutorial](../src/trader_research/docs/tutorial.md) describes the runnable path.
+separate programme work. The [research tutorial](_packages/trader_research/tutorial.md) describes the runnable path.
 
 E1's public `build/create/load_session_momentum_labels` path now derives and retains the exact previous-close/10:00/
 15:30/close association variables separately from the delayed 15:31–15:59 executable outcome. Independent numerical,
@@ -1416,11 +1416,11 @@ out-of-sample robustness, profitability or scientific programme acceptance, nor 
 
 ## Performance runtime implementation
 
-The [code-level walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md) explains the integrated
+The [code-level walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md) explains the integrated
 runtime in execution order, with source ownership, thread/process, blocking, state and failure boundaries. It covers
 single signal evaluation, bounded history/control, complete gathering and reservations, reusable coordination,
 ordered persistence, completion and scoped paper recovery. This section describes current integrated behavior;
-component timing history remains in [testing](../src/trader/docs/testing.md).
+component timing history remains in [testing](_packages/trader/testing.md).
 
 Fresh backtests own one causal bar reader, risk history, account admission state and compute coordinator across
 symbols and decisions. Strategy output gathers completely before ordered manager validation and reservation of final
@@ -1464,8 +1464,8 @@ and missed its 20% target. These component observations cannot be added to whole
 
 The PO deferred exhaustive release qualification. The final campaign completed order/Python cohorts, stopped during
 universe measurements, and did not run its maintained-signal/phase cohorts. Earlier unsuccessful/interrupted
-checkpoints remain labelled by revision in [the evidence record](../src/trader/docs/testing.md#integrated-research-release-qualification).
-They do not supersede the [current development verdict](../src/trader/docs/testing.md#indicative-integrated-development-evidence).
+checkpoints remain labelled by revision in [the evidence record](_packages/trader/testing.md#integrated-research-release-qualification).
+They do not supersede the [current development verdict](_packages/trader/testing.md#indicative-integrated-development-evidence).
 
 ### Optional implementation integration boundary
 
@@ -1474,7 +1474,7 @@ Managed causal window transport from `9ff5e65` is also integrated after the shor
 matched indicative comparisons. The worker receives a full reset then bounded ordered bar changes, while account,
 labels and risk history remain fresh snapshots. No strategy API, sandbox authority or mathematical signal definition
 changes. Existing runtime pins require environment recapture and readmission. The
-[integration evidence](../src/trader/docs/testing.md#managed-window-transport-integration) retains the original failing
+[integration evidence](_packages/trader/testing.md#managed-window-transport-integration) retains the original failing
 samples alongside the new source/phase/parity comparisons; it is not full release qualification.
 Shared indicator caching had no useful indicative benefit and leaves no retained implementation. Notion owns current
 delivery status. Remaining periodic paper refresh and pre-submit intent work do not block historical E1 research.

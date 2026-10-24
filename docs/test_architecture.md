@@ -257,7 +257,7 @@ The Console demo workflows are an explicit exception to the shared database iden
 `CONSOLE_BROWSER_TESTS=1` provision a unique Docker Compose project, random loopback port and test-owned volume using
 the demo's fixed local database identity. They never consume `PG_*` or `PG_TEST_*` credentials. Process/database
 orchestration lives under `tests/cross_package/workflows/`; TypeScript unit tests and Playwright browser assertions
-live under `apps/trader-console/tests/`. See the [demo](../examples/console_demo/README.md) and
+live under `apps/trader-console/tests/`. See the [demo](_examples/console_demo/README.md) and
 [frontend](../apps/trader-console/README.md) for the executable checks and prerequisites.
 
 The UJ-09 execution-to-decision campaign in
@@ -308,7 +308,7 @@ with each producer's existing package/context. The module is shipped explicitly 
 fresh-process evidence readback across separately selected source trees. The pure equivalence and budget oracle lives
 in `hot_path_evidence.py`; deterministic workloads, phase measurements and instrumentation have separate helper modules.
 The suite retains five alternating pairs and explicit pass/fail/inconclusive verdicts. Microbenchmarks explain a
-result but cannot qualify full-run throughput or durability. See the [core testing guide](../src/trader/docs/testing.md#hot-path-performance-and-equivalence).
+result but cannot qualify full-run throughput or durability. See the [core testing guide](_packages/trader/testing.md#hot-path-performance-and-equivalence).
 
 Maintained scalar/observation characterizations and calculation-count checks belong to
 `tests/trader_standard/strategies/test_signal_evaluation.py`, with frozen reference inputs/results in its `fixtures`

@@ -170,4 +170,4 @@ set. A downstream rejection therefore leaves capacity available for later propos
 include earlier final commitments without changing actual position facts. Pure direct calls with no host admission
 count remain isolated evaluations; use the actual cycle for run-level guarantees. Quantity reductions are supported;
 expansion, duplicate identity and protected-field edits fail the complete decision before submission. See the core
-[funded journey](../../trader/docs/tutorial.md#run-a-cash-constrained-strategy-decision).
+[funded admission example](../../trader/docs/usage.md#select-account-admission-explicitly).

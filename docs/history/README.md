@@ -4,8 +4,8 @@ This directory contains historical audits, sprint plans, and superseded implemen
 
 These documents are useful for understanding why the platform evolved, but active documentation should live in:
 
-- [`trader`](../../src/trader/README.md) for the core trading platform
-- [`trader_agents`](../../src/trader_agents/README.md) and [`trader_mcp`](../../src/trader_mcp/README.md) for active agent and MCP behavior
+- [`trader`](../_packages/trader/README.md) for the core trading platform
+- [`trader_agents`](../_packages/trader_agents/README.md) and [`trader_mcp`](../_packages/trader_mcp/README.md) for active agent and MCP behavior
 
 When historical links point at old paths, prefer the active bounded-context docs above.
 

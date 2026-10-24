@@ -1,0 +1,16 @@
+```mermaid
+flowchart LR
+    %% Source: src/trader/market_data/ingestion; src/trader/market_data/domain.py; src/trader/signals/bar.py; Scope: provider-to-strategy market-data lifecycle
+    Alpaca["Alpaca REST / websocket<br/>current external adapter"] --> Normalize["Provider normalization<br/>build_alpaca_bar_event"]
+    Sample["Sample CSV / static source<br/>deterministic alternatives"] --> Normalize
+    Normalize --> Event["StockBarEvent / CryptoBarEvent<br/>normalized OHLCV event"]
+    Event --> Store["Postgres event store<br/>stock_bar_events / crypto_bar_events"]
+    Store --> Query["Typed queries<br/>BarRecord / recent-bar reader"]
+    Query --> Replay["Backtest in-memory bar set<br/>or live recent-bar window"]
+    Replay --> Cutoff["Availability and cutoff filter<br/>completed bars only"]
+    Cutoff --> Context["StrategyContext<br/>bounded immutable windows"]
+    Context --> Strategy["Indicators and<br/>Strategy.evaluate"]
+    Store --> Quality["Coverage, gaps,<br/>dedupe and source checks"]
+    Store --> Capture["Optional EquitySnapshot<br/>retained research input"]
+    Capture --> Derived["Sessions, actions and<br/>return-series artifacts"]
+```

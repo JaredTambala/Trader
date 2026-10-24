@@ -88,7 +88,7 @@ The worker lifecycle seam is now implemented as an injected `BacktestExecutor` p
 run identity is deterministic from execution content, heartbeats are coarse and durable, and ambiguous adapter
 outcomes become `reconciliation_required`; unreserved lease retries are bounded before the same terminal state is
 used. `BacktestDefinitionExecutor` binds this port to the canonical `BacktestRunner` and internal broker.
-The [execution consolidation design](../src/trader_console_api/docs/architecture.md#execution-consolidation-design)
+The [execution consolidation design](_packages/trader_console_api/architecture.md#execution-consolidation-design)
 defines the implemented shared resolved-run boundary and backtest worker loop while preserving the two admission/evidence owners.
 Both operational entrypoints use these owners; Console leases fence writes by attempt and expiry, while Research
 leases retain their unique token. Reserved expired work requires reconciliation rather than automatic replay.
@@ -198,7 +198,7 @@ the canonical backtest record. Every transition between these stores uses a type
 ## Execution paths
 
 For source-level sequencing, process/thread ownership, SQL/broker calls and failure boundaries, use the canonical
-[hot-path walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview). Its modality table
+[hot-path walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md#hot-path-overview). Its modality table
 distinguishes run-owned replay from standalone cycles and external paper service behavior.
 
 The trading hot path is market data to strategy, risk, broker, portfolio, and event evidence. It contains no LLM or
@@ -218,8 +218,8 @@ Research specifications retain the selected core account admission policy in the
 through the resolved execution boundary. MCP adapts that selection without owning a second accounting model.
 External paper service startup and reconciliation establish scoped account/history baselines before dispatch; full
 external reservation lifecycle integration remains a separate qualification boundary. Package-level details belong in
-the [strategy/risk contract](../src/trader/docs/strategy_and_risk.md) and
-[runtime architecture](../src/trader/docs/runtime_hot_path_and_reconciliation.md).
+the [strategy/risk contract](_packages/trader/strategy_and_risk.md) and
+[runtime architecture](_packages/trader/runtime_hot_path_and_reconciliation.md).
 
 ## Safety and evidence principles
 
@@ -278,7 +278,7 @@ The public library path now composes retained raw equity captures/session/action
 execution-consistent labels and supplied forecast retention with maintained target strategies and one core funded
 account. Core owns netting, mandates, exact recorded-open/basket execution, actions, financing/conditional loans,
 terminal handling and daily/matched results. Research owns deterministic label/forecast artifacts; their shared
-window value lives in Foundation. The [E1–E8 matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles)
+window value lives in Foundation. The [E1–E8 matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles)
 records bounded PostgreSQL extension qualification. Fitted study producers and Console authoring remain separate;
 no new agent identity or alternate execution engine is required by this path.
 
@@ -454,11 +454,11 @@ Computed progress/lease callbacks are not durability authority. Core logs expose
 accepted/committed groups and writer health. PostgreSQL partial inspection uses one statement snapshot of the run and
 stream watermark. Existing Console command progress remains computed cycles; its terminal status still follows
 successful result publication. No UI or read-view schema change is needed for this boundary. Details and executable
-qualification belong to [core backtesting](../src/trader/docs/backtesting.md#deferred-evidence-and-successful-results)
-and [research persistence](../src/trader_research/docs/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
+qualification belong to [core backtesting](_packages/trader/backtesting.md#deferred-evidence-and-successful-results)
+and [research persistence](_packages/trader_research/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication).
 
 
-The [integrated research release qualification](../src/trader/docs/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; [indicative development measurements](../src/trader/docs/testing.md#indicative-integrated-development-evidence) now cover complete order-heavy and admitted-Python runs. Exhaustive release qualification is deferred at the PO’s direction.
+The [integrated research release qualification](_packages/trader/testing.md#integrated-research-release-qualification) exercises these boundaries together: managed authoring/admission, deterministic execution, ordered account mutation, asynchronous evidence writing and durable publication. Original raw hashes and authenticated comparison hashes are retained separately so new policy/completion metadata cannot conceal changed economics. This qualification adds no production boundary or compatibility path; [indicative development measurements](_packages/trader/testing.md#indicative-integrated-development-evidence) now cover complete order-heavy and admitted-Python runs. Exhaustive release qualification is deferred at the PO’s direction.
 
 ## Behavioural diagrams
 

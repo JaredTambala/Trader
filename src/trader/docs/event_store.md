@@ -1,5 +1,13 @@
 # Event Store And Audit
 
+**Primary reader:** a contributor or reviewer reopening a run and asking which evidence supports its outcome.
+
+**Reader question:** how can a run be reconstructed from append-only events, snapshots, and result projections?
+
+**Canonical owner:** `trader.event_store` owns runtime persistence, event lineage, typed read projections, and completion receipts. Runtime and research services write through this boundary; Console and other consumers use the versioned read contract rather than constructing the writer.
+
+**Status:** current Postgres persistence, evidence ordering, and typed Console projections are implemented with focused qualification. A missing or deferred evidence stream remains explicit; persisted rows cannot restore provider history or prove a scientific E1–E8 result by themselves.
+
 The event-store/audit component persists runtime facts and makes backtests and live trading reconstructable.
 
 ## Component responsibilities
