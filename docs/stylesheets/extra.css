@@ -1,0 +1,11 @@
+.mermaid {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 1rem 0;
+}
+
+.mermaid svg {
+  min-width: 1200px;
+  max-width: none;
+  height: auto;
+}
