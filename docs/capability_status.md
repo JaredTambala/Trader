@@ -6,7 +6,7 @@
 - [Product intent and user journeys](product_intent.md)
 - [Documentation reconciliation](documentation_reconciliation.md)
 - [Documentation quality gate](documentation_quality_gate.md)
-- [Documentation surface and migration inventory](documentation_surface.md)
+- [Historical documentation surface inventory (superseded)](documentation_surface.md)
 - [Historical records](history/README.md)
 
 Status pages separate implementation, qualification, availability, known limits,

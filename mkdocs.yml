@@ -171,7 +171,7 @@ nav:
       - Capability status: capability_status.md
       - Product state: product_state.md
       - Product intent: product_intent.md
-      - Documentation surface and ownership: documentation_surface.md
+      - Historical documentation surface inventory (superseded): documentation_surface.md
       - Documentation migration map: documentation_migration_map.md
       - Documentation reconciliation: documentation_reconciliation.md
       - History: history/README.md

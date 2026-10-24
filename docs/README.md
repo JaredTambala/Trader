@@ -82,7 +82,7 @@ worked application of this standard; other pages are not certified by that examp
 
 - [Documentation information architecture](documentation_information_architecture.md)
 - [Documentation migration map](documentation_migration_map.md)
-- [Documentation surface inventory and navigation proposal](documentation_surface.md)
+- [Historical documentation surface inventory (superseded)](documentation_surface.md)
 - [Documentation reconciliation report](documentation_reconciliation.md)
 - [Documentation quality gate](documentation_quality_gate.md)
 
