@@ -10,6 +10,18 @@
 
 Trader turns a declared information cutoff, strategy code, account state, risk policy, and execution adapter into an inspectable run. The same shape is used for a historical backtest and for paper operation, while the data source, clock, broker, and persistence policy differ. A run is evidence about those declared inputs and assumptions; it is not a claim that a strategy will be profitable in a venue.
 
+## How to read capability status
+
+The concept pages keep behavior labels separate so a working path is not mistaken for a stronger claim:
+
+| Label | Meaning in this documentation |
+| --- | --- |
+| **Current** | Implemented behavior described by the present source and tests. |
+| **Qualified** | Current behavior with the stated focused, integration, or controlled evidence level. |
+| **Partial** | A usable slice exists, but a named dependency, scope, or evidence boundary is still open. |
+| **Proposed** | A design or future capability; it is not available to a normal run. |
+| **Historical** | A retired name or path kept only to explain migration or prior evidence. |
+
 ## The mental model
 
 The normal path is a sequence of owned state transitions. A strategy receives a bounded, immutable context and returns a bounded value. The host validates that value before risk or persistence can use it. Risk may approve, transform, or reject candidate orders. Only approved orders reach a broker. Fills update the host-owned portfolio, and the event store records the lineage needed to inspect or reproduce the run.
