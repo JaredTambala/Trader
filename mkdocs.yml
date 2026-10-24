@@ -158,6 +158,8 @@ nav:
       - Research operations: workflows/research_operations.md
       - Documentation quality gate: documentation_quality_gate.md
       - Development harness: development_harness.md
+      - Python code quality: python_code_quality.md
+      - Functional refactoring control: functional_refactoring_control_document.md
   - Research methods and examples:
       - Research methods and examples: research.md
       - Research workflows: workflows/research.md
@@ -173,9 +175,6 @@ nav:
       - Documentation migration map: documentation_migration_map.md
       - Documentation reconciliation: documentation_reconciliation.md
       - History: history/README.md
-  - Operate:
-      - Python code quality: python_code_quality.md
-      - Functional refactoring control: functional_refactoring_control_document.md
   - Plans:
       - Agent designs: _plans/agent_designs.md
       - Research capability roadmap: _plans/research_capability_roadmap.md
