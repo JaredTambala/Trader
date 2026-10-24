@@ -41,11 +41,11 @@ Alpaca client, an event-store connection, or an unfiltered response mapping.
 | Read | `BarQuery`, `fetch_all_bars`, `StoredRecentBarReader`, or `InMemoryRecentBarReader` | Typed rows and bounded windows used by a backtest or a live cycle |
 | Gate | `BarTiming`, completed-bar checks, staleness checks, and `StrategyContext` validation | Only information available at the decision cutoff enters strategy evaluation |
 
-Alpaca is therefore a current source adapter, not the definition of a bar. The normalized contract is deliberately
-provider-neutral so a backtest can use retained rows or a deterministic static source while production can use the
-Alpaca REST and websocket clients. The source value currently records the generic `alpaca` provider label; it does not
-fully identify a stock feed, adjustment convention, or stable security identity. Do not infer those properties from
-the row key or from the OHLCV values.
+Trader currently obtains external market data from Alpaca's Data API. The REST and websocket clients supply provider
+payloads; the normalization boundary maps those payloads into Trader's provider-neutral event and `Bar` contracts. A
+backtest can then use retained rows or a deterministic static source, while production can use the Alpaca clients. The
+source value currently records the generic `alpaca` provider label. It does not fully identify a stock feed, adjustment
+convention, or stable security identity, so those properties require separate configuration or retained provenance.
 
 The runtime `Bar` contract is the final strategy-facing form:
 

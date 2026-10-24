@@ -14,7 +14,7 @@ Trader turns a declared information cutoff, strategy code, account state, risk p
 
 Market data is an input that must be supplied to a run. Trader does not contain an invisible universal market database. A source or loader provides observations, an ingestion boundary normalizes them, and the event store retains the normalized rows that later reads can inspect.
 
-Alpaca is the current external provider implementation. The Alpaca adapter can request historical bars through its REST client or receive current bars through its websocket client. It converts each provider response into Trader's generic OHLCV event shape. Sample files and static in-memory sources use the same normalized shape for deterministic examples and tests; they do not pretend to be Alpaca data.
+Trader currently obtains external market data from Alpaca's Data API. The adapter requests historical bars through its REST client and receives current bars through its websocket client. It converts each provider response into Trader's normalized OHLCV event shape. Trader also uses Alpaca's Broker API for paper-trading execution; that account and order path is described in [broker and portfolio](_packages/trader/broker_and_portfolio.md). Sample files and static in-memory sources produce the same local event shape with deterministic values for examples and tests.
 
 The lifecycle is:
 
