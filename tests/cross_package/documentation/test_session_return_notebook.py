@@ -2,14 +2,13 @@
 
 Subject: Researcher-visible notebook calculations and retained-data loading.
 Level: Documentation integration and focused numerical contracts.
-Collaborators: Actual notebook cells, Trader label producer, pandas, nbclient;
+Collaborators: Actual notebook cells, Trader session grid, pandas, nbclient;
     explicitly synthetic prices, with optional isolated real PostgreSQL retention.
 Guarantees: Cells execute, dates remain causal, losses share the same observations,
     unavailable inputs stay explicit, and the shipped notebook remains output-free.
 Non-goals: Historical dataset qualification, statistical significance, profitability.
 """
 
-from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 import json
 import math
@@ -30,8 +29,6 @@ from trader.market_data.equity.sessions import ExchangeCalendar
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.queries.domain import BarRecord
-from trader_research.data import build_session_momentum_labels, create_equity_return_series
-from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -94,10 +91,10 @@ def session_inputs():
 
 @pytest.fixture
 def analysis(session_inputs):
-    """Load real notebook functions and real Trader labels over controlled inputs."""
+    """Load real notebook functions and real Trader session grid over controlled inputs."""
     namespace = notebook_namespace()
     snapshot, calendar, actions = session_inputs
-    labels = build_session_momentum_labels(snapshot=snapshot, calendar=calendar, actions=actions)
+    labels = namespace["raw_session_labels"](snapshot, calendar)
     table = namespace["observation_table"](labels, ("SPY", "QQQ"))
     return namespace, table
 
@@ -176,8 +173,8 @@ def test_notebook_requires_explicit_database_and_dataset():
     namespace = notebook_namespace()
     with pytest.raises(ValueError, match="TRADER_RESEARCH_DSN"):
         namespace["read_only_dsn"]("")
-    with pytest.raises(ValueError, match="Select a return_series_id"):
-        namespace["load_inputs"]("", "")
+    with pytest.raises(ValueError, match="Select a snapshot_id"):
+        namespace["load_inputs"]("", "", "")
     options = psycopg.conninfo.conninfo_to_dict(namespace["read_only_dsn"]("dbname=example options='-c search_path=chosen'"))
     assert "search_path=chosen" in options["options"]
     assert "default_transaction_read_only=on" in options["options"]
@@ -188,16 +185,15 @@ def test_session_return_notebook_executes_with_explicit_controlled_inputs(sessio
     original = NOTEBOOK.read_bytes()
     notebook = nbformat.read(NOTEBOOK, as_version=4)
     fixture_path = tmp_path / "controlled-inputs.pkl"
-    fixture_path.write_bytes(pickle.dumps(session_inputs))
+    fixture_path.write_bytes(pickle.dumps(session_inputs[:2]))
     for cell in notebook.cells:
         if cell.id == "parameters":
             cell.source += '\nscore_start = date(2023, 1, 2)\nscore_end = date(2023, 1, 31)\nlookback_sessions = 4\nminimum_pairs = 3\n'
-            cell.source += 'return_series_id = "explicit-synthetic-verification"\n'
             cell.source += 'settings.update(score_start=str(score_start), score_end=str(score_end), lookback_sessions=4, minimum_pairs=3)'
         if cell.id == "inventory":
             cell.source = 'print("CONTROLLED SYNTHETIC VERIFICATION: database reads injected by the test")'
             cell.source += f'\nimport pickle\nwith open({str(fixture_path)!r}, "rb") as fixture_file:\n    controlled_inputs = pickle.load(fixture_file)'
-            cell.source += '\nload_inputs = lambda value, series_id: controlled_inputs'
+            cell.source += '\nload_inputs = lambda value, selected_snapshot_id, selected_calendar_path: controlled_inputs'
     monkeypatch.setenv("PYTHONPATH", str(ROOT / "src"))
     monkeypatch.setenv("MPLBACKEND", "Agg")
     executed = NotebookClient(notebook, timeout=60, kernel_name="python3").execute(cwd=str(tmp_path))
@@ -212,7 +208,7 @@ def test_session_return_notebook_executes_with_explicit_controlled_inputs(sessio
 
 
 @pytest.mark.postgres
-def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, postgres_settings):
+def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, postgres_settings, tmp_path):
     """Notebook reads its actual Trader dataset references from a separate, cleaned-up schema."""
     namespace = notebook_namespace()
     schema = "session_notebook_" + uuid4().hex
@@ -225,15 +221,34 @@ def test_notebook_loads_exact_retained_inputs_from_postgres(session_inputs, post
             snapshot, calendar, actions = session_inputs
             retention.save(snapshot)
             dsn = make_conninfo(**postgres_settings, options=f"-c search_path={schema}")
-            with closing(PostgresResearchArtifactStore(dsn=dsn)) as store:
-                result = create_equity_return_series(
-                    snapshot_id=snapshot.snapshot_id, snapshot_store=retention, calendar=calendar,
-                    actions=actions, artifact_store=store, interval_minutes=1,
-                )
-            series_id = result["series"]["series_id"]
-            loaded = namespace["load_inputs"](dsn, series_id)
-            assert loaded == session_inputs
+            calendar_path = tmp_path / "calendar.json"
+            calendar_path.write_text(json.dumps(calendar.to_dict()))
+            loaded = namespace["load_inputs"](dsn, snapshot.snapshot_id, calendar_path)
+            assert loaded == session_inputs[:2]
             with psycopg.connect(namespace["read_only_dsn"](dsn)) as reader:
                 assert reader.execute("SHOW transaction_read_only").fetchone()[0] == "on"
         finally:
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+def test_raw_returns_keep_overnight_gap_and_missing_minutes(session_inputs):
+    """Raw predictors include overnight gaps; a missing afternoon bar cannot erase morning data."""
+    from dataclasses import replace
+
+    namespace = notebook_namespace()
+    snapshot, calendar, _ = session_inputs
+    day = calendar.sessions[5]
+    missing_at = day.opens_at + timedelta(minutes=120)
+    bars = tuple(replace(bar, open=bar.open * 0.98, high=bar.high * 0.98,
+                         low=bar.low * 0.98, close=bar.close * 0.98)
+                 if day.opens_at <= bar.ts < day.closes_at else bar
+                 for bar in snapshot.bars if bar.ts != missing_at)
+    changed = replace(snapshot, bars=bars)
+    baseline = namespace["observation_table"](namespace["raw_session_labels"](snapshot, calendar), ("SPY",))
+    actual = namespace["observation_table"](namespace["raw_session_labels"](changed, calendar), ("SPY",))
+    before = baseline[baseline.session_date.eq(day.session_date)].iloc[0]
+    after = actual[actual.session_date.eq(day.session_date)].iloc[0]
+    assert after.morning_return == pytest.approx(before.morning_return + math.log(0.98))
+    assert after.morning_return_exclusions == ""
+    assert "missing_minute" in after.pre_close_return_exclusions
+    assert after.closing_return == pytest.approx(before.closing_return)

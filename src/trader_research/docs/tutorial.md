@@ -24,15 +24,17 @@ training dates before reviewing forecast errors and plots. The model and compari
 From the repository root, run `uv sync --group docs --group notebooks`, then
 `uv run --group docs --group notebooks jupyter lab src/trader_research/docs/session_return_research.ipynb`.
 Use the repository's Python kernel. Set `TRADER_RESEARCH_DSN` in the Jupyter process environment; the notebook keeps
-the database read-only. Its inventory lists retained `equity_return_series` IDs. Select one in `return_series_id`
-(or set `TRADER_RETURN_SERIES_ID` before launching), choose the scoring dates and training window, then restart and
-run the cells in order. The defaults are exploratory settings that you should review before examining results.
+the database read-only. Choose a retained raw `snapshot_id` and `calendar_path` in the parameter cell
+(or set `TRADER_SNAPSHOT_ID` and `TRADER_CALENDAR_PATH` before launching), then restart and run the cells in order.
+The supplied defaults identify the locally loaded 2023–2024 SPY/QQQ snapshot and calendar.
+Other installations must provide their own retained inputs. No sample data replaces missing inputs.
 
-The selected return series must contain point-in-time action evidence and a one-minute source grid, with its raw
-snapshot available in the same schema. See [action-aware return preparation](data.md#persist-action-aware-return-observations).
-No input is selected automatically and no sample data replaces a missing database or dataset. The notebook reports
-unavailable observations and insufficient training history. Missing source/calendar/action evidence needs preparation
-through the existing data services before the study can run.
+Trader verifies the raw snapshot and constructs the completed-minute session grid. Notebook cells calculate raw
+log price returns and retain exclusions for missing minutes, missing references and early closes. The morning
+and pre-close predictors start at the previous session's close: overnight dividend and split price effects remain
+in these unadjusted returns. The closing-half-hour outcome stays within the session. This exploratory price-return
+analysis needs no corporate-action publication timestamps or qualified return-series artifact. Total-return
+research requires the separate [action-aware return preparation](data.md#persist-action-aware-return-observations).
 
 Outputs include common-date model/baseline forecast errors, a scatter plot, cumulative forecast-error differences,
 and a local JSON export with source identities and settings. Forecast error is measured in log-return units.
