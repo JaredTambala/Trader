@@ -72,6 +72,10 @@ def test_continuation_notebook_executes_core_accounts(session_inputs, tmp_path, 
     executed = NotebookClient(notebook, timeout=180, kernel_name='python3').execute(cwd=str(ROOT))
     assert not any(o.output_type == 'error' for c in executed.cells if c.cell_type == 'code' for o in c.outputs)
     payload = json.loads(next((tmp_path / 'results').glob('*.json')).read_text())
+    result_cell = next(c for c in executed.cells if c.id == 'results')
+    images = [o for o in result_cell.outputs if 'image/png' in o.get('data', {})]
+    assert len(images) == 2
+    assert (tmp_path / 'results' / 'spy-performance.png').stat().st_size > 10000
     assert len(payload['summary']) == 8
     for row in payload['summary']:
         if row['policy'] == 'cash':

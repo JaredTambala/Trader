@@ -64,6 +64,10 @@ PostgreSQL schema-creation and write privileges for the backtests. Each account 
 `continuation_...` schema; its schema name and run ID are exported with the result. Connections close after each
 run. Re-execution creates new evidence; the notebook does not delete prior runs.
 
+Performance is shown separately for each asset: formatted return/drawdown and cost/exposure tables, plus
+cumulative return, passive-relative return difference, sampled drawdown and pre-trade exposure charts.
+Figures are embedded as PNG images and saved beside the result export, including under a noninteractive backend.
+
 The portable strategy runs through `BacktestRunner`, `NoOpRiskManager`, funded-capital admission and the
 recorded-open broker. Decisions at 11:30 fill at the exact 11:31 recorded open with declared fees and slippage.
 Replay uses original decision/fill/session-close boundary bars in a derived snapshot, whose identity is exported
