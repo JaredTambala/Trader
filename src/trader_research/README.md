@@ -102,6 +102,9 @@ admission or demonstrate trading efficacy. A missing, stale, restricted, or mism
    read retained data through Trader, derive session returns, fit past-only regressions and compare forecast errors.
    Its [setup instructions](docs/tutorial.md#explore-session-returns-in-jupyter) describe the required data and environment.
 
+8. Use the [continuation notebook](docs/continuation_research.ipynb) to inspect a five-session long/cash idea
+   through real Trader delayed-fill backtests and passive comparisons. See its explicit raw-price assumptions.
+
 For a cross-package workflow, read the repository [research workflow](../../docs/workflows/research.md) after the
 tutorial. It shows how the same deterministic services are reached through MCP and how evidence moves between Data,
 Strategy Engineering, Experiments, Evaluation, and Adversarial review.

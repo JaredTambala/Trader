@@ -52,6 +52,35 @@ explicitly synthetic test inputs, checks target availability and future-data ind
 retained-data loader in an isolated PostgreSQL schema when the guarded test database is configured. The notebook has
 no synthetic execution mode. No strategy, runtime or broker contract changes are required by this example.
 
+## Explore multi-session continuation in Jupyter
+
+The [continuation research notebook](continuation_research.ipynb) tests a five-session same-clock price rule.
+At 11:30 New York it measures the completed price against five exchange sessions earlier. A lagged 60-session
+volatility estimate normalizes the score; the first policy uses its sign to choose a fixed long allocation or cash.
+The cells expose each feature, target quantity and comparison. SPY and QQQ run in separate accounts.
+
+Use the same notebook environment and retained-data settings described above. This example additionally needs
+PostgreSQL schema-creation and write privileges for the backtests. Each account run creates a distinct printed
+`continuation_...` schema; its schema name and run ID are exported with the result. Connections close after each
+run. Re-execution creates new evidence; the notebook does not delete prior runs.
+
+The portable strategy runs through `BacktestRunner`, `NoOpRiskManager`, funded-capital admission and the
+recorded-open broker. Decisions at 11:30 fill at the exact 11:31 recorded open with declared fees and slippage.
+Replay uses original decision/fill/session-close boundary bars in a derived snapshot, whose identity is exported
+alongside the full parent identity. Missing boundary bars stop the comparison. Drawdown is sampled at these
+boundaries and does not measure all intraday excursions.
+
+Buy-and-hold, cash and a constant fractional passive allocation provide comparisons. The fractional weight is
+chosen from eligible development-session target exposure before the scoring period, not from future results.
+This is an approximate exposure control; inspect actual exposure in the summary. Raw prices omit dividends and
+split adjustments, cash earns zero, final holdings stay open, and costs are illustrative. The result is an
+exploratory price-account simulation, with no total-return or statistical-significance claim.
+
+`tests/cross_package/documentation/test_continuation_notebook.py` verifies future-price independence, missing-session
+handling, actual core delayed execution and full notebook export using explicit controlled test data. The example
+adds no runtime contracts. Volatility scaling, the twenty-session alternative and total-return qualification remain
+separate investigations.
+
 ## 1. Produce a transport-neutral outcome
 
 A research application service reports normal data separately from durable artifact references and retains warnings.
