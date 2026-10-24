@@ -8,6 +8,9 @@ docs_dir: docs
 site_dir: site
 use_directory_urls: true
 strict: true
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
+  - javascripts/mermaid.js
 watch:
   - docs
   - src
