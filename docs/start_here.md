@@ -10,8 +10,8 @@ operations, streaming, managed Python, and Console paths.
 Choose a starting task:
 
 - [Set up the repository and local services](workflows/getting_started.md)
-- [Run the core tutorial](../src/trader/docs/tutorial.md)
-- [Author and validate a maintained strategy](../src/trader_standard/docs/strategy_authoring.md)
+- [Run the core tutorial](_packages/trader/tutorial.md)
+- [Author and validate a maintained strategy](_packages/trader_standard/strategy_authoring.md)
 - [Run a research workflow](workflows/research.md)
 - [Inspect current capability and limits](product_state.md)
 

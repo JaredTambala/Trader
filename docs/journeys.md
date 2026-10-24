@@ -13,13 +13,13 @@ calibration, realistic venue fills, historical cohort coverage, or paper/live re
 
 | Task | Starting question | Expected result | Continue with |
 | --- | --- | --- | --- |
-| Author a strategy | What is the smallest deterministic strategy I can express over a bounded context? | A plain function or `Strategy` class returns validated candidate orders without database, broker, or persistence authority. | [Strategy authoring](#1-author-a-plain-or-class-based-strategy), [maintained strategy workflow](../src/trader_standard/docs/strategy_authoring.md) |
+| Author a strategy | What is the smallest deterministic strategy I can express over a bounded context? | A plain function or `Strategy` class returns validated candidate orders without database, broker, or persistence authority. | [Strategy authoring](#1-author-a-plain-or-class-based-strategy), [maintained strategy workflow](_packages/trader_standard/strategy_authoring.md) |
 | Admit managed Python | Does this source revision behave as declared under the managed worker policy? | An immutable implementation revision and validation report, or a retained failed revision with blockers. | [Managed Python and MCP](workflows/managed_research_operations.md#1-author-and-admit-custom-python) |
-| Run a backtest | What did this exact strategy/risk/data specification do over the declared historical window? | A terminal run receipt plus persisted signals, orders, fills, positions, metrics, assumptions, and provenance. | [Backtest journey](#3-run-a-backtest), [backtesting reference](../src/trader/docs/backtesting.md) |
-| Inspect and challenge evidence | Which result is reproducible, and what assumptions could change it? | Reopened artifacts, matched comparisons, control/robustness findings, and an explicit review decision or blocker. | [Evidence journey](#4-inspect-evidence-and-challenge-the-result), [research review](../src/trader_research/docs/review.md) |
-| Recover or reopen | Did a worker, process, or broker response finish, and can I safely continue? | The same immutable identity is reopened; an unknown effect remains `ambiguous` or `reconciliation_required` until reconciled. | [Recovery journey](#5-recover-or-reopen-a-run), [operations runbook](../src/trader/docs/operations.md) |
-| Run paper/live | Is the scoped broker account known and stable enough to admit another cycle? | A complete account/order/history/mark baseline, then host-owned strategy execution; failures fail closed. | [Paper/live journey](#6-move-the-source-to-paper-or-live), [runtime atlas](../src/trader/docs/behavior_atlas.md) |
-| Reproduce E1–E8 | What must the researcher provide for the demonstration, and what does Trader retain? | An example-specific protocol and evidence chain with the unsupported scientific claim stated next to it. | [E1–E8 demonstrations](../src/trader_research/docs/demonstration_journeys.md) |
+| Run a backtest | What did this exact strategy/risk/data specification do over the declared historical window? | A terminal run receipt plus persisted signals, orders, fills, positions, metrics, assumptions, and provenance. | [Backtest journey](#3-run-a-backtest), [backtesting reference](_packages/trader/backtesting.md) |
+| Inspect and challenge evidence | Which result is reproducible, and what assumptions could change it? | Reopened artifacts, matched comparisons, control/robustness findings, and an explicit review decision or blocker. | [Evidence journey](#4-inspect-evidence-and-challenge-the-result), [research review](_packages/trader_research/review.md) |
+| Recover or reopen | Did a worker, process, or broker response finish, and can I safely continue? | The same immutable identity is reopened; an unknown effect remains `ambiguous` or `reconciliation_required` until reconciled. | [Recovery journey](#5-recover-or-reopen-a-run), [operations runbook](_packages/trader/operations.md) |
+| Run paper/live | Is the scoped broker account known and stable enough to admit another cycle? | A complete account/order/history/mark baseline, then host-owned strategy execution; failures fail closed. | [Paper/live journey](#6-move-the-source-to-paper-or-live), [runtime atlas](_packages/trader/behavior_atlas.md) |
+| Reproduce E1–E8 | What must the researcher provide for the demonstration, and what does Trader retain? | An example-specific protocol and evidence chain with the unsupported scientific claim stated next to it. | [E1–E8 demonstrations](_packages/trader_research/demonstration_journeys.md) |
 
 ## The shared path
 
@@ -41,7 +41,7 @@ question + falsifier
 The same strategy contract crosses hosts. `StrategyHost` materializes a cutoff-bound context, validates the returned
 output, and keeps persistence and broker authority outside user code:
 
-[Strategy host](../src/trader/strategies/host.py)
+[Strategy host](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/host.py)
 
 <!-- verified: source-excerpt ../src/trader/strategies/host.py -->
 ```python
@@ -76,15 +76,15 @@ broker call, mutable portfolio access, or hidden future data.
    in offline research artifacts.
 2. Implement a plain producer or a `Strategy.evaluate(context)` method. Use `StrategyContext` windows, immutable
    account facts, and declared provider inputs only. For maintained implementations, follow the
-   [strategy authoring workflow](../src/trader_standard/docs/strategy_authoring.md#maintained-strategies-use-the-same-portable-contract).
+   [strategy authoring workflow](_packages/trader_standard/strategy_authoring.md#maintained-strategies-use-the-same-portable-contract).
 3. Return orders through the core output contract. `StrategyHost` validates scope and order shape, derives signal
    identities, and records strategy evidence before risk sees the proposal.
 4. Exercise representative cases, including no signal, existing position, missing required input, and an invalid
    output. Construct a fresh instance for a new run; instance state is run-scoped.
 
 The output is a candidate proposal, not an order submission. A host may reject it at risk admission, a broker may
-reject or leave it uncertain, and a no-trade result still has useful evidence. The [runtime walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order)
-shows the ordered transition and [strategy reference](../src/trader_standard/docs/strategy_authoring.md) shows the
+reject or leave it uncertain, and a no-trade result still has useful evidence. The [runtime walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order)
+shows the ordered transition and [strategy reference](_packages/trader_standard/strategy_authoring.md) shows the
 maintained wrapper.
 
 ## 2. Validate and admit managed Python, then cross MCP or Console
@@ -120,8 +120,8 @@ answer in a fresh process.
    admit risk in order, and apply deterministic broker/portfolio transitions. A later bar cannot be requested from a
    cutoff-bound reader.
 4. Wait for the completion barrier and evidence drain before accepting the result. Inspect the run receipt, assumptions,
-   warnings, signals, orders, fills, positions, equity, metrics, and provenance. Use the [backtesting execution flow](../src/trader/docs/backtesting.md#execution-flow)
-   and [result fields](../src/trader/docs/backtesting.md#output-summary-fields) for the exact contract.
+   warnings, signals, orders, fills, positions, equity, metrics, and provenance. Use the [backtesting execution flow](_packages/trader/backtesting.md#execution-flow)
+   and [result fields](_packages/trader/backtesting.md#output-summary-fields) for the exact contract.
 
 Risk rejection and no-trade are valid terminal evidence. A failed cycle is retained in `run_events`; a broker or
 artifact-writer uncertainty is `ambiguous` or `reconciliation_required`, not permission to replay blindly. Backtests
@@ -141,8 +141,8 @@ and holdout boundaries explicit.
 
 Evaluation asks whether the evidence answers the stated question. Adversarial review asks what could weaken it. Missing
 review is `not_assessed` or a blocker, never an implicit pass. A successful persisted artifact proves reproducibility;
-it does not prove a profitable or calibrated strategy. Use [research review](../src/trader_research/docs/review.md),
-[experiments](../src/trader_research/docs/experiments.md), and the [research tutorial](../src/trader_research/docs/tutorial.md#inspect-e1s-research-target-before-fitting-a-model) for artifact and control details.
+it does not prove a profitable or calibrated strategy. Use [research review](_packages/trader_research/review.md),
+[experiments](_packages/trader_research/experiments.md), and the [research tutorial](_packages/trader_research/tutorial.md#inspect-e1s-research-target-before-fitting-a-model) for artifact and control details.
 
 ## 5. Recover or reopen a run
 
@@ -158,7 +158,7 @@ does not execute the strategy again.
 Paper recovery is a separate boundary. `recover_paper_account` repeatedly reads the scoped broker account, positions,
 open orders, fills, marks, and local risk history, then persists a complete baseline before strategy dispatch. Unknown
 orders, moving snapshots, scope mismatches, missing marks, or incomplete history block readiness. Read the
-[paper recovery contract](../src/trader/runtime/account_recovery/core.py) and [operations recovery decision tree](../src/trader/docs/operations.md#recovery-decision-tree).
+[paper recovery contract](https://github.com/JaredTambala/Trader/blob/main/src/trader/runtime/account_recovery/core.py) and [operations recovery decision tree](_packages/trader/operations.md#recovery-decision-tree).
 
 Never convert a missing acknowledgment into success, apply cumulative fills twice, or create a clean-start run to hide
 an unknown broker outcome. Reconcile broker truth and event history first; then create a new attempt with the original
@@ -184,8 +184,8 @@ Backtest success does not grant paper or live authority. Paper and live hosts us
 but they require account recovery, current marks, broker order identity, reconciliation, and operator controls. The
 runtime records created/validated/rejected orders, broker responses, fills, and portfolio snapshots in causal order.
 An uncertain broker response stops further dispatch until reconciliation; a research MCP tool cannot clear a halt,
-reconcile an account, or submit a live order. Follow [execution behavior](../src/trader/docs/behavior_atlas.md#scenario-1-one-live-or-paper-cycle),
-[operations](../src/trader/docs/operations.md), and [agent authority](../src/trader_agents/docs/roles_and_authority.md).
+reconcile an account, or submit a live order. Follow [execution behavior](_packages/trader/behavior_atlas.md#scenario-1-one-live-or-paper-cycle),
+[operations](_packages/trader/operations.md), and [agent authority](_packages/trader_agents/roles_and_authority.md).
 
 ## 7. Reproduce E1–E8 as bounded demonstrations
 
@@ -193,7 +193,7 @@ reconcile an account, or submit a live order. Follow [execution behavior](../src
 researcher still implement? **Expected result:** a named question, protocol, source/data lineage, retained run and
 review evidence, plus a limitation that prevents overclaiming.
 
-Start with the [E1–E8 demonstration journeys](../src/trader_research/docs/demonstration_journeys.md). Each profile
+Start with the [E1–E8 demonstration journeys](_packages/trader_research/demonstration_journeys.md). Each profile
 identifies its question, expected engineering result, Trader-supplied contracts, researcher-owned estimator or policy,
 evidence to inspect, and current limit. E1 session labels, E2 continuation, E3 descriptive shocks, E4 pairs, E5
 factor residuals, E6 allocation, E7 cross-sectional momentum, and E8 signal decay deliberately share the same
@@ -209,7 +209,7 @@ qualified. [Product State](product_state.md) records the current availability bo
 - [Research workflows](workflows/research.md) describes deterministic MCP composition and resumable specialist tasks.
 - [Managed research, MCP, Console, and recovery](workflows/managed_research_operations.md) follows source admission,
   leases, artifacts, and paper recovery in one flow.
-- [Execution behavior atlas](../src/trader/docs/behavior_atlas.md) shows the cycle, evidence barrier, and recovery
+- [Execution behavior atlas](_packages/trader/behavior_atlas.md) shows the cycle, evidence barrier, and recovery
   failure paths with source excerpts.
 
 For this cross-package documentation tranche, run the focused documentation suite from `AGENTS.md`; source excerpts

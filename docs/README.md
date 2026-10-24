@@ -31,13 +31,13 @@ Python behavior under `src/` changes. This records the documentation decision at
 
 ## Package documentation
 
-- [`trader`](../src/trader/README.md): core platform and runtime
-- [`trader_standard`](../src/trader_standard/README.md): maintained implementations
-- [`trader_research`](../src/trader_research/README.md): deterministic research capabilities
-- [`trader_mcp`](../src/trader_mcp/README.md): MCP tools and contracts
-- [`trader_agents`](../src/trader_agents/README.md): multi-agent coordination
-- [`trader_mlflow`](../src/trader_mlflow/README.md): MLflow inference adapter
-- [`trader_console_api`](../src/trader_console_api/README.md): Trader Console HTTP application boundary
+- [`trader`](_packages/trader/README.md): core platform and runtime
+- [`trader_standard`](_packages/trader_standard/README.md): maintained implementations
+- [`trader_research`](_packages/trader_research/README.md): deterministic research capabilities
+- [`trader_mcp`](_packages/trader_mcp/README.md): MCP tools and contracts
+- [`trader_agents`](_packages/trader_agents/README.md): multi-agent coordination
+- [`trader_mlflow`](_packages/trader_mlflow/README.md): MLflow inference adapter
+- [`trader_console_api`](_packages/trader_console_api/README.md): Trader Console HTTP application boundary
 
 Each package provides a README, architecture, tutorial, and usage reference. Focused pages are linked from its README.
 Runnable Python examples use doctest-compatible form; executable shell fences name their verifier; selected notebooks are
@@ -75,7 +75,7 @@ Review the explanation alongside the code whenever behavior changes. Check the m
 carefully as its introduction, and replace stale explanations in place. A passing excerpt check proves quotation
 fidelity, not that the excerpt is representative, the prose is correct, or a newcomer can follow it. Reviewers must
 also ask whether the reader can predict a normal outcome, explain a failure, and locate the implementing code.
-Use the [runtime walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
+Use the [runtime walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
 worked application of this standard; other pages are not certified by that example.
 
 ## Cross-package documentation
@@ -91,8 +91,8 @@ worked application of this standard; other pages are not certified by that examp
 - [Product state](product_state.md)
 - [Product intent](product_intent.md)
 - [Environment and local services](environment.md)
-- [Console local demo](../examples/console_demo/README.md) and [frontend application](../apps/trader-console/README.md)
-- [Apache Superset local evaluation](../examples/superset_demo/README.md)
+- [Console local demo](_examples/console_demo/README.md) and [frontend application](../apps/trader-console/README.md)
+- [Apache Superset local evaluation](_examples/superset_demo/README.md)
 - [Getting started workflow](workflows/getting_started.md)
 - [Research workflows](workflows/research.md)
 - [Research and agent operations](workflows/research_operations.md)

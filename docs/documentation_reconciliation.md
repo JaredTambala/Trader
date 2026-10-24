@@ -17,7 +17,7 @@ the following evidence in this checkout:
 | Are package pages canonical rather than copied? | `docs/_packages/` symlinks and package-documentation verifier | Package Markdown remains the source of truth. |
 | Do public strategy names match code? | `trader.strategies` exports and `src/trader/strategies/{decision,result,host}.py` | `Strategy`, `StrategyContext`, `StrategyOutput`, `SignalObservation`, and `StrategyHost` are current names. |
 | Are behavior diagrams source-backed? | `docs/diagrams/*.mmd`, Mermaid validator, linked architecture pages | Runtime, state, evidence, and component diagrams are checked in and validated. |
-| Are E1–E8 claims bounded? | [`product_state.md`](product_state.md), [`demonstration_journeys.md`](../src/trader_research/docs/demonstration_journeys.md), profile matrix | E1–E8 are illustrative demonstrations; no page may imply scientific qualification or shipped models. |
+| Are E1–E8 claims bounded? | [`product_state.md`](product_state.md), [`demonstration_journeys.md`](_packages/trader_research/demonstration_journeys.md), profile matrix | E1–E8 are illustrative demonstrations; no page may imply scientific qualification or shipped models. |
 | Are historical plans distinguishable from implementation? | `plans/`, `docs/history/`, current package docs | Plans and history remain separate navigation sections. |
 
 ## Corrections made in this tranche

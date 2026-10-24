@@ -165,7 +165,7 @@ The default listener is `127.0.0.1:8001`. Startup opens one bounded pool and adm
 `/health/live` reports process liveness; `/health/ready` rechecks schema compatibility in a fresh read-only
 transaction. Neither route claims trading health, brokerage-account verification, or production authorization. Pool
 size, acquisition/open/close timeouts, statement timeout, and presentation timezone are listed in the Console API
-[usage reference](../src/trader_console_api/docs/usage.md).
+[usage reference](_packages/trader_console_api/usage.md).
 
 ### Existing local Trader data
 

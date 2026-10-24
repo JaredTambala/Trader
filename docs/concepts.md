@@ -47,7 +47,7 @@ flowchart LR
     T --> M
 ```
 
-The arrows carry data, not authority. Strategy code cannot call the event store, broker, mutable portfolio, SQL connection, or an unbounded replay reader. The host owns context materialization and output validation; risk owns admission; broker and portfolio adapters own execution and accounting; the event store owns durable lineage. The detailed owners are [strategy and risk](../src/trader/docs/strategy_and_risk.md), [market data](../src/trader/docs/market_data.md), [broker and portfolio](../src/trader/docs/broker_and_portfolio.md), and [event evidence](../src/trader/docs/event_store.md).
+The arrows carry data, not authority. Strategy code cannot call the event store, broker, mutable portfolio, SQL connection, or an unbounded replay reader. The host owns context materialization and output validation; risk owns admission; broker and portfolio adapters own execution and accounting; the event store owns durable lineage. The detailed owners are [strategy and risk](_packages/trader/strategy_and_risk.md), [market data](_packages/trader/market_data.md), [broker and portfolio](_packages/trader/broker_and_portfolio.md), and [event evidence](_packages/trader/event_store.md).
 
 ## What a strategy can see
 
@@ -73,7 +73,7 @@ class StrategyContext:
 
 `StrategyHost` is a run-scoped authority boundary. It materializes the context, adds configured provider inputs, calls `Strategy.evaluate`, revalidates the returned `StrategyOutput`, persists strategy evidence, and returns candidate orders to the cycle coordinator. `StrategyOutput` may contain orders, signals, typed prediction observations, and bounded diagnostics, including a valid no-trade result. It contains no broker operation or hidden object state.
 
-This is the production call sequence (the excerpt is checked against [`StrategyHost._evaluate`](../src/trader/strategies/host.py)):
+This is the production call sequence (the excerpt is checked against [`StrategyHost._evaluate`](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/host.py)):
 
 <!-- verified: source-excerpt ../src/trader/strategies/host.py -->
 ```python
@@ -107,7 +107,7 @@ The cycle coordinator keeps the stages ordered:
 6. Apply confirmed fills, fees, and modeled slippage to portfolio state.
 7. Persist run, order, fill, position, and metric evidence and record the terminal cycle outcome.
 
-The [execution reference](../src/trader/docs/execution.md) describes the call order. The [event-store concept](../src/trader/docs/event_store.md) explains which records make the lineage inspectable. A missing bar, stale control snapshot, invalid output, risk rejection, broker error, or failed evidence write is a meaningful run outcome; it must remain visible as a failure or limitation rather than being represented as a successful trade.
+The [execution reference](_packages/trader/execution.md) describes the call order. The [event-store concept](_packages/trader/event_store.md) explains which records make the lineage inspectable. A missing bar, stale control snapshot, invalid output, risk rejection, broker error, or failed evidence write is a meaningful run outcome; it must remain visible as a failure or limitation rather than being represented as a successful trade.
 
 ## What a run means
 
@@ -121,7 +121,7 @@ The trusted local host is an in-process execution boundary, not an operating-sys
 
 ## E1–E8 are capability consumers
 
-The E1–E8 labels are illustrative research demonstrations. They consume the platform capabilities above; they do not redefine the product's top-level concepts or establish a qualified scientific result. Their current engineering entry points are documented in the [extension profile matrix](../src/trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles).
+The E1–E8 labels are illustrative research demonstrations. They consume the platform capabilities above; they do not redefine the product's top-level concepts or establish a qualified scientific result. Their current engineering entry points are documented in the [extension profile matrix](_packages/trader/backtesting.md#qualified-e1e8-public-extension-profiles).
 
 | Demonstration | Platform capability it exercises |
 | --- | --- |
@@ -146,4 +146,4 @@ The platform qualification fixtures prove bounded mechanics and known answers. T
 - Deferred evidence can leave working state ahead of durable reads until the run-bound completion receipt is committed; a successful result waits for that receipt.
 - A passing fixture or backtest is evidence about declared assumptions, not a profitability, deployability, or full E1–E8 qualification claim.
 
-Continue with the [strategy journey](../src/trader/docs/tutorial.md), then use the focused concept pages for exact fields, persistence details, and implementation-owned limits.
+Continue with the [strategy journey](_packages/trader/tutorial.md), then use the focused concept pages for exact fields, persistence details, and implementation-owned limits.

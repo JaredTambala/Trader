@@ -20,7 +20,7 @@ research-write authority.
 
 The dependency direction is visible in the source-backed component diagram below. The complete package map and import
 rules are in [system architecture](system_architecture.md) and the package ownership pages for
-[core](../src/trader/docs/architecture.md) and [research](../src/trader_research/docs/architecture.md).
+[core](_packages/trader/architecture.md) and [research](_packages/trader_research/architecture.md).
 
 --8<-- "diagrams/components_boundaries.mmd"
 
@@ -49,8 +49,8 @@ broker adapters named in the diagram. The important blocking points are:
 A stale bar, incomplete universe snapshot, stale control version, rejected risk result, or broker reconciliation need
 stops the path before broker mutation. A strategy exception leaves any earlier private strategy state to the caller and
 persists no partial decision. A writer or close failure leaves a failed or incomplete run; queue counters never certify
-success. See the [hot-path walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md) for the code-order
-excerpts and [deferred evidence contract](../src/trader/docs/event_store.md#asynchronous-durability-contract) for
+success. See the [hot-path walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md) for the code-order
+excerpts and [deferred evidence contract](_packages/trader/event_store.md#asynchronous-durability-contract) for
 receipt semantics.
 
 ## State, persistence, and recovery
@@ -85,16 +85,16 @@ universe is evaluated, while the account remains shared across symbols. Recorded
 corporate actions, and financing are explicit policies owned by core; research binds qualified inputs to those policies.
 
 This timing boundary is why a research label cannot silently become an executable return and why a present-selected cohort
-cannot be presented as market-wide historical membership. See [backtest timing](../src/trader/docs/backtesting.md),
-[data timing](../src/trader_research/docs/data.md), and [research demonstrations](research.md#e1e8-demonstration-boundaries).
+cannot be presented as market-wide historical membership. See [backtest timing](_packages/trader/backtesting.md),
+[data timing](_packages/trader_research/data.md), and [research demonstrations](research.md#e1e8-demonstration-boundaries).
 
 ## Canonical implementation pages
 
-- [Core architecture](../src/trader/docs/architecture.md) — component responsibilities, source-of-truth rules, and
+- [Core architecture](_packages/trader/architecture.md) — component responsibilities, source-of-truth rules, and
   runtime ownership.
-- [Runtime hot path and reconciliation](../src/trader/docs/runtime_hot_path_and_reconciliation.md) — code-order control
+- [Runtime hot path and reconciliation](_packages/trader/runtime_hot_path_and_reconciliation.md) — code-order control
   flow, locks, waits, failure paths, and restart behavior.
-- [Research capability architecture](../src/trader_research/docs/architecture.md) — context ownership, durable jobs,
+- [Research capability architecture](_packages/trader_research/architecture.md) — context ownership, durable jobs,
   isolation, artifact publication, and review boundaries.
-- [Agent and MCP architecture](../src/trader_agents/docs/architecture.md) — model identity, tool policy, and bounded
+- [Agent and MCP architecture](_packages/trader_agents/architecture.md) — model identity, tool policy, and bounded
   graph state.

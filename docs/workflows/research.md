@@ -9,7 +9,7 @@ bounded next action, and composition executes their registered routes, pauses fo
 immutable proposal, then enters the one registered implementation-to-evidence workflow. The fixed executor runs that
 plan mechanically through MCP. See
 [Product State](../product_state.md#agent-state) and the
-[orchestration roadmap](../../plans/research_capability_roadmap.md#orchestration).
+[orchestration roadmap](../_plans/research_capability_roadmap.md#orchestration).
 
 ## Current Delivery Focus
 
@@ -429,7 +429,7 @@ are not translated; reset and reingest the source after the evidence-unit schema
 payload first.
 
 The detailed evidence hierarchy, non-exclusive chunk invariant, claim-span model, multi-span synthesis, and semantic
-validation process are defined in [Knowledge Ingestion And Semantic Methodology Extraction](../../src/trader_research/docs/knowledge.md).
+validation process are defined in [Knowledge Ingestion And Semantic Methodology Extraction](../_packages/trader_research/knowledge.md).
 
 Candidate discovery is not approval. Discovery groups candidate spans by discovered method identity, not by broad
 heading or family proximity, and writes methodology candidate refs with canonical/source names, aliases, abbreviation

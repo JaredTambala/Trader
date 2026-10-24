@@ -10,6 +10,7 @@ link, source-excerpt, example, notebook, Mermaid, packaging, and wheel checks.
 """
 
 from pathlib import Path
+import re
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -95,3 +96,13 @@ def test_status_language_is_visible_before_capability_claims() -> None:
     for term in ("Current", "Qualified", "Partial", "Proposed", "Historical"):
         assert term in concepts
     assert "implemented, qualified, partial, deferred, or retired" in status
+
+
+def test_reader_pages_use_published_routes_for_package_links() -> None:
+    """Keep rendered reader pages from linking to checkout-only ``src`` paths."""
+    pages = list((REPO_ROOT / "docs").glob("*.md"))
+    pages.extend((REPO_ROOT / "docs" / "workflows").glob("*.md"))
+    checkout_link = re.compile(r"\]\((?:\.\./)+src/")
+    for path in pages:
+        content = path.read_text(encoding="utf-8")
+        assert checkout_link.search(content) is None, path.relative_to(REPO_ROOT)

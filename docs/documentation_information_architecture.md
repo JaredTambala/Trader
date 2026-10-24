@@ -73,9 +73,9 @@ The host boundary is an authority boundary. A strategy does not receive an
 `EventStore`, broker, mutable portfolio, SQL connection, or raw replay reader.
 
 The current source implements this boundary in
-[`StrategyContext`](../src/trader/strategies/decision.py),
-[`StrategyOutput`](../src/trader/strategies/result.py), and
-[`StrategyHost`](../src/trader/strategies/host.py). The documentation rewrite
+[`StrategyContext`](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/decision.py),
+[`StrategyOutput`](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/result.py), and
+[`StrategyHost`](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/host.py). The documentation rewrite
 must describe those objects by their data and control responsibilities before
 listing their package paths.
 

@@ -28,13 +28,13 @@ below are the canonical package pages; the root site provides the entry point.
 
 | Boundary | Exact reference | Use it for |
 | --- | --- | --- |
-| `trader` | [Usage](../src/trader/docs/usage.md), [Configuration](../src/trader/docs/configuration.md), [Data model](../src/trader/docs/data_model.md), [Schema](../src/trader/docs/schema.md) | Core configuration, value shapes, persistence schema, and public runtime ports |
-| `trader_standard` | [Usage](../src/trader_standard/docs/usage.md), [Catalogue](../src/trader_standard/docs/catalogue.md) | Maintained strategy, signal, indicator, and risk names and parameters |
-| `trader_research` | [Usage](../src/trader_research/docs/usage.md), [Artifacts and persistence](../src/trader_research/docs/artifacts_and_persistence.md), [Data](../src/trader_research/docs/data.md) | Deterministic research service inputs, artifacts, and data-quality contracts |
-| `trader_mcp` | [Contracts](../src/trader_mcp/docs/contracts.md), [Tools](../src/trader_mcp/docs/tools.md), [Configuration](../src/trader_mcp/docs/configuration.md) | Tool envelopes, registration, side effects, and transport configuration |
-| `trader_agents` | [Contracts](../src/trader_agents/docs/contracts.md), [Usage](../src/trader_agents/docs/usage.md) | Agent state, tool permissions, and invocation contracts |
-| `trader_mlflow` | [Usage](../src/trader_mlflow/docs/usage.md) | Optional model loading and prediction normalization |
-| `trader_console_api` | [Usage](../src/trader_console_api/docs/usage.md) | HTTP request, response, and API operation contracts |
+| `trader` | [Usage](_packages/trader/usage.md), [Configuration](_packages/trader/configuration.md), [Data model](_packages/trader/data_model.md), [Schema](_packages/trader/schema.md) | Core configuration, value shapes, persistence schema, and public runtime ports |
+| `trader_standard` | [Usage](_packages/trader_standard/usage.md), [Catalogue](_packages/trader_standard/catalogue.md) | Maintained strategy, signal, indicator, and risk names and parameters |
+| `trader_research` | [Usage](_packages/trader_research/usage.md), [Artifacts and persistence](_packages/trader_research/artifacts_and_persistence.md), [Data](_packages/trader_research/data.md) | Deterministic research service inputs, artifacts, and data-quality contracts |
+| `trader_mcp` | [Contracts](_packages/trader_mcp/contracts.md), [Tools](_packages/trader_mcp/tools.md), [Configuration](_packages/trader_mcp/configuration.md) | Tool envelopes, registration, side effects, and transport configuration |
+| `trader_agents` | [Contracts](_packages/trader_agents/contracts.md), [Usage](_packages/trader_agents/usage.md) | Agent state, tool permissions, and invocation contracts |
+| `trader_mlflow` | [Usage](_packages/trader_mlflow/usage.md) | Optional model loading and prediction normalization |
+| `trader_console_api` | [Usage](_packages/trader_console_api/usage.md) | HTTP request, response, and API operation contracts |
 
 ## Contract lookup
 
@@ -44,10 +44,10 @@ Use the first matching question:
 | --- | --- |
 | What does a strategy receive and return? | [Strategy API](reference/api/strategies.md) and [strategy concepts](concepts.md) |
 | Which fields can a backtest specification contain? | [Backtest API](reference/api/backtest.md) and [backtesting journey](journeys.md) |
-| How are risk decisions represented? | [Risk API](reference/api/risk.md) and [risk concepts](../src/trader/docs/strategy_and_risk.md) |
-| Which events and payloads are persisted? | [Core data model](../src/trader/docs/data_model.md) and [event store](../src/trader/docs/event_store.md) |
-| Which MCP tool envelope should a client send? | [MCP contracts](../src/trader_mcp/docs/contracts.md) |
-| Which Console endpoint or schema is available? | [Console usage](../src/trader_console_api/docs/usage.md) |
+| How are risk decisions represented? | [Risk API](reference/api/risk.md) and [risk concepts](_packages/trader/strategy_and_risk.md) |
+| Which events and payloads are persisted? | [Core data model](_packages/trader/data_model.md) and [event store](_packages/trader/event_store.md) |
+| Which MCP tool envelope should a client send? | [MCP contracts](_packages/trader_mcp/contracts.md) |
+| Which Console endpoint or schema is available? | [Console usage](_packages/trader_console_api/usage.md) |
 
 ## Source and verification rules
 

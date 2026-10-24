@@ -2,7 +2,7 @@
 
 **Reader question:** how do I start, observe, stop, recover, or reconcile a run?
 
-This page is the cross-package runbook. The detailed core procedure is in [core operations](../src/trader/docs/operations.md);
+This page is the cross-package runbook. The detailed core procedure is in [core operations](_packages/trader/operations.md);
 research worker lifecycle and publication are in [research operations](workflows/research_operations.md). Research and MCP
 operations run outside the live trading hot path and cannot clear a halt, reconcile a broker, or write core runtime state.
 
@@ -119,5 +119,5 @@ run still needs the separate research artifact publication barrier.
   scratchpads.
 
 The package runbooks contain the exact state transitions, configuration, resource limits, and persistence failure matrix:
-[core operations](../src/trader/docs/operations.md), [runtime recovery walkthrough](../src/trader/docs/runtime_hot_path_and_reconciliation.md),
+[core operations](_packages/trader/operations.md), [runtime recovery walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md),
 and [managed research operations](workflows/research_operations.md).
