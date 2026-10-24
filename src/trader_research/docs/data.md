@@ -305,6 +305,13 @@ The raw snapshot reader accepts retained equity timeframes and source adjustment
 requirements belong to the caller: the session-return notebook checks for raw minute bars before deriving returns.
 These functions do not certify action coverage, select a model or submit broker orders.
 
+A retained snapshot may intentionally contain only selected minute references. The factor and allocation
+notebooks use original 11:29–11:33 New York bars and each session's final minute. Their source metadata and load
+manifest describe this sampling. Missing provider minutes remain absent. Formation, decision, fill and valuation
+coverage are checked separately; the notebooks expose excluded decisions and never manufacture fill prices.
+These snapshots cannot supply full intraday indicators or continuous drawdown measurements. See the
+[notebook tutorials](tutorial.md) for their data-selection and account assumptions.
+
 Verification: `tests/trader_research/data/test_research_market_data_readers.py` checks connection policy,
 closure on both outcomes, scope forwarding and calendar round trips.
 `tests/cross_package/documentation/test_session_return_notebook.py` executes the actual notebook and includes

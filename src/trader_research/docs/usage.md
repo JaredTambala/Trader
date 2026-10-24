@@ -9,6 +9,18 @@ from `trader_research.infrastructure.market_data` for retained calendar JSON. Th
 the [session-return notebook](session_return_research.ipynb) provides an executable caller using scikit-learn.
 Install the `notebooks` dependency group for its scientific and plotting libraries.
 
+The research notebooks are independent callers of these APIs:
+
+| Question | Notebook | Additional execution requirements |
+| --- | --- | --- |
+| Do large intraday moves continue or reverse? | [Shock responses](shock_response_research.ipynb) | Retained SPY/QQQ minute history; read-only data access. |
+| Do factor residuals predict correction? | [Factor residuals](factor_residual_research.ipynb) | Explicit equity/factor snapshot; database schema creation for conditional-short account evidence. |
+| How does covariance estimation change allocation? | [Sector allocation](allocation_research.ipynb) | Explicit sector-ETF snapshot; database schema creation for four funded account comparisons. |
+
+The [tutorial](tutorial.md) explains their settings and limitations. Source notebooks contain no saved results;
+executed copies and exports belong under each notebook's configured artifact directory. PNG figures are embedded
+explicitly, so saved notebooks retain charts under a noninteractive plotting backend.
+
 ## Import by bounded context
 
 `trader_research` intentionally has no broad root re-export. Import from a public context facade:

@@ -85,6 +85,121 @@ handling, actual core delayed execution and full notebook export using explicit 
 adds no runtime contracts. Volatility scaling, the twenty-session alternative and total-return qualification remain
 separate investigations.
 
+## Explore conditional shock responses in Jupyter
+
+The [shock-response notebook](shock_response_research.ipynb) asks whether unusually large intraday moves continue
+or reverse, and whether high trading activity changes their subsequent returns. It reads the retained raw SPY/QQQ
+minute snapshot and calendar using the same environment and read-only readers as the session-return notebook.
+
+Each completed full-hour return is scaled by the preceding 60 sessions at the same clock time. Relative volume
+uses the preceding 20-session median. A fixed two-scale shock screen and 1.5-times-volume partition are declared
+before analysis. Events require a normal session with room for both one-hour and three-hour responses after a
+one-minute entry delay; overlapping events for each asset are suppressed. Missing bins and outcomes remain visible
+in the exclusions table.
+
+The notebook compares signed raw price responses against zero and five previously matured same-clock non-events
+matched on prior volatility. Positive signed returns mean continuation; negative returns mean reversal. It shows
+response distributions, group/date counts, activity contrasts and joint-date moving-block bootstrap intervals.
+Groups with fewer than 20 event dates are unresolved. Intervals are conditional on the calculated features and
+selected controls and do not correct for all control reuse or research selection.
+
+This event study produces no orders. Delayed open-to-open returns are gross price references with no account,
+transaction-cost or total-return claim. Two PNG figures, all hourly observations, matched control dates, exclusions
+and summary estimates are retained under `artifacts/shock_response_research`. Source notebooks remain output-free;
+save an executed copy for review.
+
+`tests/cross_package/documentation/test_shock_response_notebook.py` checks raw-price arithmetic, lagged estimation,
+future-data independence, nonoverlap, matured controls, missing-minute exclusions and complete execution with two
+embedded PNGs under a noninteractive plotting backend. Synthetic data exists only in the controlled tests.
+
+## Explore factor-residual reversal in Jupyter
+
+The [factor-residual notebook](factor_residual_research.ipynb) asks whether recent equity returns unexplained
+by market and sector movements predict subsequent correction. It declares a fixed 22-equity cohort with SPY,
+XLK, XLF and XLV as factor references. Set `TRADER_FACTOR_SNAPSHOT_ID` to its retained raw-minute snapshot.
+The notebook displays coverage and rejects missing inputs or unreviewed large raw-price moves. A reviewed
+price event must match its symbol, date and observed return, and retain its evidence; reviewing a genuine
+shock leaves its prices unchanged. BLK is excluded for insufficient same-clock observations; NVDA and AVGO are
+excluded for known unhandled splits. This retrospectively chosen cohort supports conclusions about its
+included securities; historical market-wide eligibility is not established.
+
+For each decision, scikit-learn fits the latest 60 eligible one-session returns within the preceding 126
+sessions. The current coefficients are applied across the entire five-session state window, making the
+residual state comparable within that window. Missing prices remain missing; a return spanning a missing
+reference is excluded rather than bridged. Decisions require all five exact state returns. A shared
+eligibility table excludes a decision from every comparison when any required model or replay reference is
+absent, while daily account marks and existing positions are retained. Checking future fill-bar presence is a
+retrospective complete-case filter and limits the historical interpretation. Only development labels whose
+delayed exit has already occurred enter forecast calibration. The notebook retains the coefficients,
+observation cutoffs, residual states, matured labels and forecasts for inspection.
+
+Raw reversal, market-residual reversal and market-plus-sector reversal each run through the same constrained
+allocation method and Trader account pipeline. Target weights obey security, gross, sector and estimated-beta
+limits, including a common 35% gross-exposure cap. The cap leaves room for temporary buy and short-collateral
+reservations during turnover; any rejected order still fails the comparison. The notebook shows how
+constraints change desired weights and reconciles orders, costs and account returns. Short positions use
+explicitly assumed stock loans at 3% annual cost and 150% collateral; these are conditional research
+assumptions, with zero cash interest. Dividend-inclusive accounting and historical borrowing availability
+remain outside this example.
+
+The notebook saves its charts, forecasts, allocations and account evidence under
+`artifacts/factor_residual_research`. Local checkpoints before allocation and account replay retain the exact
+fitted inputs for investigating a failed stage. The final JSON export provides a readable calculation record.
+
+`tests/cross_package/documentation/test_factor_residual_notebook.py`
+checks current-fit residual arithmetic, forecast chronology, input failures, actual delayed fills and
+independent final-account reconciliation with controlled inputs. Real historical results require the declared
+cohort data.
+
+## Compare long-only sector allocations in Jupyter
+
+The [allocation research notebook](allocation_research.ipynb) compares equal weights, capped inverse
+volatility, capped sample minimum variance and capped Ledoit–Wolf minimum variance over a declared cohort of
+eight to twelve sector ETFs. Set `TRADER_ALLOCATION_SNAPSHOT_ID` to a retained raw minute snapshot covering
+the whole cohort and `TRADER_CALENDAR_PATH` to its exchange calendar. The proposed eleven ETFs are explicit
+notebook settings; missing symbols stop the study with coverage evidence. A fixed 126-session formation window
+requires at least 120 jointly observed one-session returns by default. Incomplete rows are omitted within that
+horizon, without filling prices, bridging gaps or reaching further back. The strict original policy remains
+available with `minimum_formation_observations=126`. Insufficient formation coverage or a missing cohort
+rebalance boundary excludes that week equally for all four policies. The exported schedule retains dates,
+eligibility, reasons and missing observations; missing return rows never expand the formation window. At least
+four common eligible weeks are required by default. Existing positions remain held on excluded weeks, and all
+accounts wait in cash until their first eligible investment. Daily close marks remain mandatory.
+
+The model uses the preceding 126-session same-clock return window and rebalances on the first normal exchange
+session of each ISO week. NumPy calculates sample covariance, scikit-learn estimates Ledoit–Wolf shrinkage,
+and SciPy solves the capped-simplex problems. Each model records its information cutoff, training window,
+covariance, conditioning, weights and forecast variance. All security-sleeve weights sum to one; every funded
+account invests a common 95% of equity with a 5% execution reserve. This explicitly changes the theoretical
+fully invested mandate.
+
+`AllocationPolicy` is a portable universe strategy. `BacktestRunner` supplies the shared account and recorded-
+open broker. Sell decisions at 11:30 New York fill at 11:31; buy decisions at 11:32 use the resulting account
+and fill at 11:33. This common staged schedule makes sale proceeds available before buy admission. Fees and
+slippage are each one basis point per side by default. A rejected order fails the comparison; a cash buffer
+cannot guarantee funding under every price gap. Each PostgreSQL `allocation_...` schema, run ID and fill-event
+ID is retained in the export. Required evidence includes original 11:29–11:33 bars on rebalance sessions and
+final-minute bars on evaluation sessions. Covariance observations require the 11:29 bar on every formation
+session.
+
+Formatted account and activity tables and three embedded PNG figures show returns, sampled drawdowns, realised
+risk, target weights, conditioning, pre-order exposure, turnover and costs. Variance calibration uses the
+frozen sleeve weights over following holding intervals, separately from actual account risk. Raw prices omit
+dividends, split cash/share adjustments and cash interest; final holdings remain open. The fixed historical
+cohort is a retrospective universe choice. This study estimates risk and implementation behaviour without
+claiming alpha or protected-holdout qualification.
+
+`tests/cross_package/documentation/test_allocation_notebook.py` checks an independent analytic minimum-
+variance oracle, common feasibility bounds, future-price independence, missing observations, actual core
+delayed fills, funded account reconciliation, fill evidence and embedded images using explicitly synthetic
+test data.
+
+The execution-availability filter is retrospective complete-case selection: later fill-bar presence is known
+from the retained sample. Future prices do not enter covariance estimates, but this coverage filter cannot be
+known at the live decision instant. Interpret results for the retained common schedule. The summary reports
+intended/eligible/excluded weeks and initial cash-waiting sessions; the four-week threshold is a sample guard,
+not evidence of statistical power.
+
 ## 1. Produce a transport-neutral outcome
 
 A research application service reports normal data separately from durable artifact references and retains warnings.

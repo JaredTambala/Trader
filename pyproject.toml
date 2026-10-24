@@ -126,6 +126,7 @@ docs = [
 ]
 notebooks = [
     "scikit-learn>=1.5,<2",
+    "scipy>=1.14,<2",
     "jupyterlab>=4,<5",
     "matplotlib>=3.9,<4",
     "pandas>=2,<4",
