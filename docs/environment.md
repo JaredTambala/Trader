@@ -193,6 +193,26 @@ then discovers the published `console_read` stock/crypto datasets and bounded OH
 producer-owned views only and does not copy, truncate, or otherwise mutate market-data rows. Keep the synthetic demo
 available for isolated outage and compatibility exercises.
 
+Run the contract verifier before replacing a working API process. An older installation may fail an explicit upgrade
+when PostgreSQL rejects changed view-column ordinals (for example, version 9 `backtest_scope` and the version 11 Data
+identity columns). A failed transactional installation is a deployment blocker: retain the existing database and API,
+record the installed version and catalog issues, and repair the producer migration before retrying. Do not drop the
+schema or use `CASCADE` to force the upgrade. API liveness alone does not prove the selected database is compatible.
+
+The normal API entrypoint supplies no human authentication provider. Public dataset/review reads can be configured
+as above after compatibility verification; hypothesis, candidate, protocol and operator workflows require an explicitly
+composed deployment `AuthenticationProvider`. Do not point the manual research test launcher or its fixed demo
+principal at the real database. A complete local human workflow remains blocked until that composition is provided.
+See the API [authentication boundary](../src/trader_console_api/docs/usage.md#human-hypothesis-and-candidate-evidence).
+
+Producer read views and Console-owned persistence are separate installation steps. The supported comparison installer
+is `python -m trader_console_api.repositories.comparison_schema install`, using only the explicitly selected
+`TRADER_CONSOLE_DATABASE_URL`; `status` checks the table shape. It is additive and safe to repeat, preserving existing
+comparison definitions and producer data. Follow the API [comparison storage instructions](../src/trader_console_api/docs/usage.md#saved-comparison-views)
+for installation and HTTP verification. A successful storage status does not establish API compatibility, eligible
+comparison evidence, or a successful save/reopen journey; verify those through the selected API after its read contract
+is admitted.
+
 Rollback is an owner action and removes only the Console schema. It refuses to cross an unknown version boundary:
 
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->

@@ -32,8 +32,9 @@ Pool and query bounds may be adjusted server-side with:
 
 `create_app(settings=None, *, pool_factory=create_connection_pool, authentication_provider=None)` returns the FastAPI
 application. Passing settings avoids process-environment access in tests and alternate composition roots. A custom pool
-factory owns later connection authentication; an `AuthenticationProvider` will supply Trader principals to future
-scoped routes. The current health and public-context routes intentionally do not invoke it and are local-development
+factory owns later connection authentication; an injected `AuthenticationProvider` supplies Trader principals to the implemented human and operator
+routes. The normal CLI does not configure a provider; deployments must compose one explicitly before those routes
+can be used against real data. Fixed demo/test principals are confined to their isolated fixtures. The current health and public-context routes intentionally do not invoke it and are local-development
 surfaces, not authenticated remote deployment.
 
 The composition root wires routers to application services and repositories. HTTP code does not execute SQL, and
