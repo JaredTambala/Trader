@@ -8,6 +8,8 @@ if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Source verification can use the API’s sixty-second workflow budget.
+  experimental: { proxyTimeout: 70_000 },
   async rewrites() {
     return [
       "/api/context",
@@ -27,6 +29,9 @@ const config: NextConfig = {
       "/api/market-data/datasets",
       "/api/market-data/bars",
       "/api/market-data/evidence",
+      "/api/market-data/snapshots",
+      "/api/market-data/qualifications",
+      "/api/market-data/qualifications/:qualification_id",
       "/api/data-scopes",
       "/api/data-scopes/:saved_scope_id",
       "/api/data-scopes/:saved_scope_id/revalidate",

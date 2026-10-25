@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { compareSavedDataScopes, datasetKey, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScope, loadSavedDataScopes, revalidateSavedDataScope, saveDataScope, type BarPoint, type BarsResponse, type DataScopeComparisonResponse, type MarketDataDiscovery, type MarketDataset, type MarketDataEvidenceResponse, type SavedDataScope } from "./client";
+import { compareSavedDataScopes, datasetKey, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScopes, type BarPoint, type BarsResponse, type DataScopeComparisonResponse, type MarketDataDiscovery, type MarketDataset, type MarketDataEvidenceResponse, type SavedDataScope } from "./client";
 import { MarketChart } from "./chart";
+import { DataQualificationPanel } from "./qualification-panel";
 import { ConsoleShell } from "../shell/console-shell";
 import styles from "./market-data-workspace.module.css";
 
@@ -10,6 +11,13 @@ const REQUEST_TIMEOUT = 10_000;
 
 type Range = { start: string; end: string };
 type RequestState = "idle" | "loading" | "ready" | "error";
+
+function clearRetainedSelection() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("qualification_id");
+  url.searchParams.delete("saved_scope_id");
+  window.history.replaceState(null, "", url);
+}
 
 function formatInputDate(value: string | null | undefined) {
   if (!value) return "";
@@ -85,13 +93,8 @@ export function MarketDataWorkspace() {
   const [barsOffset, setBarsOffset] = useState(0);
   const [barsRevision, setBarsRevision] = useState(0);
   const [savedScopes, setSavedScopes] = useState<SavedDataScope[]>([]);
-  const [savedScopeId, setSavedScopeId] = useState("");
   const [savedScopeState, setSavedScopeState] = useState<RequestState>("loading");
   const [savedScopeError, setSavedScopeError] = useState<string | null>(null);
-  const [saveName, setSaveName] = useState("Research data scope");
-  const [manifestRef, setManifestRef] = useState("");
-  const [qualityRef, setQualityRef] = useState("");
-  const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<MarketDataEvidenceResponse | null>(null);
   const [evidenceState, setEvidenceState] = useState<RequestState>("idle");
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
@@ -237,6 +240,7 @@ export function MarketDataWorkspace() {
   }, [appliedRange, deadline, selectedDataset]);
 
   const selectDataset = (key: string) => {
+    clearRetainedSelection();
     const dataset = datasets.find((candidate) => datasetKey(candidate) === key);
     if (!dataset) return;
     selectedKeyRef.current = key;
@@ -248,6 +252,7 @@ export function MarketDataWorkspace() {
   };
 
   const applyRange = () => {
+    clearRetainedSelection();
     if (draftRange.start && draftRange.end && draftRange.end < draftRange.start) {
       setRangeError("The UTC end must not precede the UTC start.");
       return;
@@ -258,6 +263,7 @@ export function MarketDataWorkspace() {
   };
 
   const choosePreset = (days: number | null) => {
+    clearRetainedSelection();
     setRangeError(null);
     if (days === null) {
       const empty = { start: "", end: "" };
@@ -274,92 +280,9 @@ export function MarketDataWorkspace() {
     setBarsOffset(0);
   };
 
-  const saveScope = async () => {
-    if (!selectedDataset) {
-      setSaveNotice("Choose a dataset before saving an exact scope.");
-      return;
-    }
-    if (!manifestRef.trim() || !qualityRef.trim()) {
-      setSaveNotice("Enter the matching Data manifest and quality artifact references.");
-      return;
-    }
-    setSavedScopeState("loading");
-    setSaveNotice(null);
-    const source = new AbortController();
-    try {
-      const saved = await saveDataScope(source.signal, {
-        name: saveName.trim() || "Research data scope",
-        asset_class: selectedDataset.asset_class,
-        symbols: [selectedDataset.symbol],
-        universe: null,
-        timeframe: selectedDataset.timeframe,
-        interval: selectedDataset.timeframe,
-        start: inputToIso(appliedRange.start) ?? selectedDataset.first_ts ?? new Date(0).toISOString(),
-        end: inputToIso(appliedRange.end) ?? selectedDataset.last_ts ?? new Date().toISOString(),
-        source_policy: { provider: responseDiscovery?.provider ?? "unknown", source: selectedDataset.source, allow_fallback: false },
-        research_role: "backtest_authoring",
-        manifest_artifact_id: manifestRef.trim(),
-        quality_artifact_id: qualityRef.trim(),
-        evidence_status: "active",
-        evidence_reason: null,
-        created_by: "console-operator",
-        idempotency_key: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${selectedDataset.symbol}`,
-      });
-      setSavedScopes((previous) => [saved, ...previous.filter((item) => item.saved_scope_id !== saved.saved_scope_id)]);
-      setSavedScopeId(saved.saved_scope_id);
-      setSavedScopeState("ready");
-      setSaveNotice(`Saved exact scope ${saved.saved_scope_id}.`);
-    } catch (error: unknown) {
-      setSavedScopeState("error");
-      setSavedScopeError(errorMessage(error, "Saved data scope"));
-    } finally {
-      source.abort();
-    }
-  };
-
-  const reopenScope = async (id: string) => {
-    if (!id) return;
-    setSavedScopeId(id);
-    setSavedScopeState("loading");
-    setSaveNotice(null);
-    const source = new AbortController();
-    try {
-      const saved = await loadSavedDataScope(source.signal, id);
-      setSavedScopes((previous) => previous.map((item) => item.saved_scope_id === saved.saved_scope_id ? saved : item));
-      const matching = datasets.find((dataset) => dataset.asset_class === saved.asset_class && dataset.symbol === saved.symbols[0] && dataset.timeframe === saved.timeframe && (dataset.source ?? null) === (saved.source_policy.source ?? null));
-      if (matching) {
-        selectDataset(datasetKey(matching));
-        setDraftRange({ start: formatInputDate(saved.start), end: formatInputDate(saved.end) });
-        setAppliedRange({ start: formatInputDate(saved.start), end: formatInputDate(saved.end) });
-      }
-      setManifestRef(saved.manifest_artifact_id);
-      setQualityRef(saved.quality_artifact_id);
-      setSavedScopeState("ready");
-      setSaveNotice(matching ? `Reopened exact scope (${saved.evidence_status}).` : `Scope reopened as ${saved.evidence_status}; its exact dataset is not currently visible.`);
-    } catch (error: unknown) {
-      setSavedScopeState("error");
-      setSavedScopeError(errorMessage(error, "Saved data scope"));
-    } finally {
-      source.abort();
-    }
-  };
-
-  const revalidateScope = async () => {
-    if (!savedScopeId) return;
-    const source = new AbortController();
-    setSavedScopeState("loading");
-    try {
-      const saved = await revalidateSavedDataScope(source.signal, savedScopeId);
-      setSavedScopes((previous) => previous.map((item) => item.saved_scope_id === saved.saved_scope_id ? saved : item));
-      setSavedScopeState("ready");
-      setSaveNotice(`Evidence revalidated as ${saved.evidence_status}.`);
-    } catch (error: unknown) {
-      setSavedScopeState("error");
-      setSavedScopeError(errorMessage(error, "Saved data scope evidence"));
-    } finally {
-      source.abort();
-    }
-  };
+  const retainSavedScope = useCallback((saved: SavedDataScope) => {
+    setSavedScopes((previous) => [saved, ...previous.filter((item) => item.saved_scope_id !== saved.saved_scope_id)]);
+  }, []);
 
   const toggleComparisonScope = (id: string) => {
     setComparisonScopeIds((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]);
@@ -421,8 +344,8 @@ export function MarketDataWorkspace() {
             <label className={styles.field}><span>Dataset</span><select aria-label="Market dataset" value={selectedKey} onChange={(event) => selectDataset(event.target.value)}>{datasets.map((dataset) => <option value={datasetKey(dataset)} key={datasetKey(dataset)}>{describeDataset(dataset)}</option>)}</select></label>
             {selectedDataset && <div className={styles.datasetMeta}><span><strong>{selectedDataset.symbol}</strong> / {selectedDataset.timeframe}</span><span>{sourceLabel(selectedDataset.source)}</span><span>{selectedDataset.bar_count.toLocaleString("en-US")} bars available</span></div>}
             <div className={styles.rangeRow}>
-              <label className={styles.field}><span>From (UTC)</span><input aria-label="From UTC" type="datetime-local" value={draftRange.start} onChange={(event) => setDraftRange((range) => ({ ...range, start: event.target.value }))} /></label>
-              <label className={styles.field}><span>To (UTC)</span><input aria-label="To UTC" type="datetime-local" value={draftRange.end} onChange={(event) => setDraftRange((range) => ({ ...range, end: event.target.value }))} /></label>
+              <label className={styles.field}><span>From (UTC)</span><input aria-label="From UTC" type="datetime-local" value={draftRange.start} onChange={(event) => { clearRetainedSelection(); setDraftRange((range) => ({ ...range, start: event.target.value })); }} /></label>
+              <label className={styles.field}><span>To (UTC)</span><input aria-label="To UTC" type="datetime-local" value={draftRange.end} onChange={(event) => { clearRetainedSelection(); setDraftRange((range) => ({ ...range, end: event.target.value })); }} /></label>
               <button className={styles.secondaryButton} type="button" onClick={applyRange}>Apply range</button>
             </div>
             <div className={styles.presetRow} aria-label="Range presets"><span>Quick range</span><button type="button" onClick={() => choosePreset(null)}>All available</button><button type="button" onClick={() => choosePreset(1)}>1 day</button><button type="button" onClick={() => choosePreset(5)}>5 days</button><button type="button" onClick={() => choosePreset(30)}>30 days</button></div>
@@ -449,22 +372,16 @@ export function MarketDataWorkspace() {
           </>}
         </section>
 
-        <section className={styles.controls} aria-labelledby="saved-scope-heading">
-          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>EXACT HANDOFF</p><h2 id="saved-scope-heading">Save or reopen a data scope</h2></div><span className={styles.utc}>Immutable scope identity</span></div>
-          {savedScopeState === "error" && savedScopeError && <div className={styles.errorBox} role="alert"><p>{savedScopeError}</p></div>}
-          <div className={styles.rangeRow}>
-            <label className={styles.field}><span>Name</span><input aria-label="Saved scope name" value={saveName} onChange={(event) => setSaveName(event.target.value)} /></label>
-            <label className={styles.field}><span>Manifest artifact ref</span><input aria-label="Manifest artifact reference" value={manifestRef} onChange={(event) => setManifestRef(event.target.value)} placeholder="dataset manifest ref" /></label>
-            <label className={styles.field}><span>Quality artifact ref</span><input aria-label="Quality artifact reference" value={qualityRef} onChange={(event) => setQualityRef(event.target.value)} placeholder="quality report ref" /></label>
-          </div>
-          <div className={styles.presetRow}>
-            <button className={styles.secondaryButton} type="button" onClick={() => void saveScope()} disabled={!selectedDataset || savedScopeState === "loading"}>Save exact scope</button>
-            <label className={styles.field}><span>Reopen saved scope</span><select aria-label="Reopen saved scope" value={savedScopeId} onChange={(event) => void reopenScope(event.target.value)}><option value="">Choose a saved scope</option>{savedScopes.map((scope) => <option value={scope.saved_scope_id} key={scope.saved_scope_id}>{scope.name} · {scope.evidence_status}</option>)}</select></label>
-            <button className={styles.secondaryButton} type="button" onClick={() => void revalidateScope()} disabled={!savedScopeId || savedScopeState === "loading"}>Revalidate evidence</button>
-            {savedScopeId && <a className={styles.button} href={`/backtests/new?saved_scope_id=${encodeURIComponent(savedScopeId)}`}>Author backtest with this scope</a>}
-          </div>
-          {saveNotice && <p className={styles.status} role="status">{saveNotice}</p>}
-        </section>
+        {(datasetState !== "loading" || datasets.length > 0) && <DataQualificationPanel
+          key={`${selectedKey}|${draftRange.start}|${draftRange.end}|${appliedRange.start}|${appliedRange.end}`}
+          dataset={selectedDataset}
+          provider={responseDiscovery?.provider ?? selectedDataset?.source ?? ""}
+          start={inputToIso(appliedRange.start) ?? selectedDataset?.first_ts ?? ""}
+          end={inputToIso(appliedRange.end) ?? selectedDataset?.last_ts ?? ""}
+          savedScopes={savedScopes}
+          onSaved={retainSavedScope}
+        />}
+        {savedScopeState === "error" && <p role="alert" className={styles.fieldError}>{savedScopeError}</p>}
 
         <section className={styles.controls} aria-labelledby="comparison-heading">
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>ALTERNATIVES</p><h2 id="comparison-heading">Compare saved data scopes</h2></div><span className={styles.utc}>No preferred source</span></div>

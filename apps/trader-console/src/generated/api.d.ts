@@ -551,6 +551,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market-data/qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Qualify Existing Data
+         * @description Qualify an explicit stored selection and automatically retain its exact saved scope.
+         */
+        post: operations["qualify_existing_data_api_market_data_qualifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/qualifications/{qualification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Data Qualification
+         * @description Reopen actual owner-bound evidence and report content or source drift explicitly.
+         */
+        get: operations["get_data_qualification_api_market_data_qualifications__qualification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Frozen Equity Snapshots
+         * @description Return source-aware capture metadata without transferring selected bars.
+         */
+        get: operations["list_frozen_equity_snapshots_api_market_data_snapshots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/paper/commands": {
         parameters: {
             query?: never;
@@ -1534,7 +1594,56 @@ export interface components {
          *     resolves ``saved_scope_id`` and never widens the selection to a new
          *     catalogue or aggregate coverage query.
          */
-        BacktestDataScopeHandoff: {
+        "BacktestDataScopeHandoff-Input": {
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "stock" | "crypto";
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Evidence Reason */
+            evidence_reason?: string | null;
+            evidence_status: components["schemas"]["DataScopeEvidenceStatus"];
+            /** Fingerprint */
+            fingerprint: string;
+            /** Interval */
+            interval: string;
+            /** Manifest Artifact Id */
+            manifest_artifact_id: string;
+            /** Quality Artifact Id */
+            quality_artifact_id: string;
+            /**
+             * Saved Scope Id
+             * Format: uuid
+             */
+            saved_scope_id: string;
+            source_policy: components["schemas"]["DataScopeSourcePolicy"];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Symbols */
+            symbols: string[];
+            /** Timeframe */
+            timeframe: string;
+            /** Universe */
+            universe?: string | null;
+        };
+        /**
+         * BacktestDataScopeHandoff
+         * @description Exact saved Data evidence handed into backtest authoring.
+         *
+         *     The handoff repeats the immutable scope identity and evidence references so
+         *     a preflight can detect a stale client or a changed selection.  The server
+         *     resolves ``saved_scope_id`` and never widens the selection to a new
+         *     catalogue or aggregate coverage query.
+         */
+        "BacktestDataScopeHandoff-Output": {
             /**
              * Asset Class
              * @enum {string}
@@ -1591,7 +1700,7 @@ export interface components {
              * @enum {string}
              */
             benchmark_id: "buy_hold" | "none";
-            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff-Output"];
             /** Display Name */
             display_name: string;
             /**
@@ -1768,7 +1877,7 @@ export interface components {
              * @enum {string}
              */
             benchmark_id: "buy_hold" | "none";
-            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff-Input"];
             /**
              * Display Name
              * @default Untitled backtest
@@ -2000,7 +2109,7 @@ export interface components {
          */
         "CandidateComparisonRequest-Input": {
             brief_handoff: components["schemas"]["HypothesisBriefHandoffContract"];
-            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff-Input"];
             requirements: components["schemas"]["CandidateCompatibilityRequirements"];
             /** Risk Managers */
             risk_managers: components["schemas"]["CandidateImplementationSelection"][];
@@ -2014,7 +2123,7 @@ export interface components {
          */
         "CandidateComparisonRequest-Output": {
             brief_handoff: components["schemas"]["HypothesisBriefHandoffContract"];
-            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff-Output"];
             requirements: components["schemas"]["CandidateCompatibilityRequirements"];
             /** Risk Managers */
             risk_managers: components["schemas"]["CandidateImplementationSelection"][];
@@ -2553,6 +2662,97 @@ export interface components {
             timeframe: string;
         };
         /**
+         * DataQualificationRequest
+         * @description Exact existing-data selection; actor, source facts and evidence are server-owned.
+         */
+        DataQualificationRequest: {
+            /**
+             * Asset Class
+             * @enum {string}
+             */
+            asset_class: "stock" | "crypto";
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            equity_policy?: components["schemas"]["EquityQualificationPolicy"] | null;
+            /** Equity Snapshot Id */
+            equity_snapshot_id?: string | null;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Name */
+            name: string;
+            /** Provider */
+            provider: string;
+            /** Source */
+            source?: string | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Symbols */
+            symbols: string[];
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * DataQualificationResponse
+         * @description Persisted canonical Data evidence, exact saved scope and explicit readiness.
+         */
+        DataQualificationResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Equity Quality */
+            equity_quality?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
+            handoff: components["schemas"]["BacktestDataScopeHandoff-Output"];
+            /**
+             * Idempotent Replay
+             * @default false
+             */
+            idempotent_replay: boolean;
+            /**
+             * Limitations
+             * @default []
+             */
+            limitations: string[];
+            /** Manifest */
+            manifest: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Owner */
+            owner: string;
+            policy?: components["schemas"]["EquityQualificationPolicy"] | null;
+            /**
+             * Qualification Id
+             * Format: uuid
+             */
+            qualification_id: string;
+            /** Quality */
+            quality: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            saved_scope: components["schemas"]["SavedDataScope"];
+            /** Scope Id */
+            scope_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "qualified" | "blocked" | "stale";
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
+        };
+        /**
          * DataScopeComparisonAlternative
          * @description One selected scope with its independent evidence and pair exclusions.
          */
@@ -2665,6 +2865,16 @@ export interface components {
              * @default false
              */
             allow_fallback: boolean;
+            /** Calendar Id */
+            calendar_id?: string | null;
+            /** Corporate Actions Status */
+            corporate_actions_status?: ("unqualified" | "retained") | null;
+            /** Equity Snapshot Id */
+            equity_snapshot_id?: string | null;
+            /** Equity Source */
+            equity_source?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            } | null;
             /** Provider */
             provider: string;
             /** Source */
@@ -2716,6 +2926,38 @@ export interface components {
             review_refs: components["schemas"]["NextDecisionArtifactReference"][];
             session_review?: components["schemas"]["SessionReviewLinkContract"] | null;
             source_run_ref: components["schemas"]["NextDecisionArtifactReference"];
+        };
+        /**
+         * EquityQualificationPolicy
+         * @description Optional study-specific session and decision-window eligibility requirements.
+         */
+        EquityQualificationPolicy: {
+            /**
+             * Decision Clock
+             * Format: time
+             * @default 11:30:00
+             */
+            decision_clock: string;
+            /**
+             * History Minutes
+             * @default 60
+             */
+            history_minutes: number;
+            /**
+             * Maximum Age Seconds
+             * @default 60
+             */
+            maximum_age_seconds: number;
+            /**
+             * Normal Sessions Only
+             * @default true
+             */
+            normal_sessions_only: boolean;
+            /**
+             * Require Positive Volume
+             * @default true
+             */
+            require_positive_volume: boolean;
         };
         /**
          * ExperimentRunSummary
@@ -2826,6 +3068,55 @@ export interface components {
             items: components["schemas"]["ExperimentSummary"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * FrozenEquitySnapshot
+         * @description Capture metadata for selection without transferring its bars to the browser.
+         */
+        FrozenEquitySnapshot: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Row Count */
+            row_count: number;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /** Source */
+            source: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Symbols */
+            symbols: string[];
+            /** Timeframe */
+            timeframe: string;
+        };
+        /**
+         * FrozenEquitySnapshotsResponse
+         * @description Bounded metadata page and server calendar availability.
+         */
+        FrozenEquitySnapshotsResponse: {
+            /** Calendar Id */
+            calendar_id?: string | null;
+            /**
+             * Calendar Status
+             * @enum {string}
+             */
+            calendar_status: "available" | "unavailable";
+            /** Items */
+            items: components["schemas"]["FrozenEquitySnapshot"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2852,7 +3143,7 @@ export interface components {
              * @constant
              */
             currency: "USD";
-            data_scope: components["schemas"]["BacktestDataScopeHandoff"];
+            data_scope: components["schemas"]["BacktestDataScopeHandoff-Input"];
             /** Deterministic Seed */
             deterministic_seed: number;
             /** Idempotency Key */
@@ -4491,6 +4782,8 @@ export interface components {
             manifest_artifact_id: string;
             /** Name */
             name: string;
+            /** Qualification Id */
+            qualification_id?: string | null;
             /** Quality Artifact Id */
             quality_artifact_id: string;
             /** Research Role */
@@ -4555,6 +4848,8 @@ export interface components {
             manifest_artifact_id: string;
             /** Name */
             name: string;
+            /** Qualification Id */
+            qualification_id?: string | null;
             /** Quality Artifact Id */
             quality_artifact_id: string;
             /** Research Role */
@@ -6382,6 +6677,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    qualify_existing_data_api_market_data_qualifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataQualificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualificationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_data_qualification_api_market_data_qualifications__qualification_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qualification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualificationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    list_frozen_equity_snapshots_api_market_data_snapshots_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrozenEquitySnapshotsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Service Unavailable */

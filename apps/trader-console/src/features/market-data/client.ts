@@ -150,3 +150,23 @@ export async function compareSavedDataScopes(
 export function datasetKey(dataset: MarketDataset): string {
   return [dataset.asset_class, dataset.symbol, dataset.timeframe, dataset.source ?? ""].join("|");
 }
+
+export type DataQualificationRequest = components["schemas"]["DataQualificationRequest"];
+export type DataQualificationResponse = components["schemas"]["DataQualificationResponse"];
+export type FrozenEquitySnapshot = components["schemas"]["FrozenEquitySnapshot"];
+export type FrozenEquitySnapshotsResponse = components["schemas"]["FrozenEquitySnapshotsResponse"];
+
+export async function loadFrozenSnapshots(signal: AbortSignal, offset = 0): Promise<FrozenEquitySnapshotsResponse> {
+  const result = await client.GET("/api/market-data/snapshots", { params: { query: { limit: 20, offset } }, signal });
+  return requireResponse(result, "Frozen equity snapshots");
+}
+
+export async function qualifyData(signal: AbortSignal, body: DataQualificationRequest): Promise<DataQualificationResponse> {
+  const result = await client.POST("/api/market-data/qualifications", { body, signal });
+  return requireResponse(result, "Data qualification");
+}
+
+export async function loadQualification(signal: AbortSignal, qualificationId: string): Promise<DataQualificationResponse> {
+  const result = await client.GET("/api/market-data/qualifications/{qualification_id}", { params: { path: { qualification_id: qualificationId } }, signal });
+  return requireResponse(result, "Retained data qualification");
+}

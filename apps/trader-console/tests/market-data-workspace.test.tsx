@@ -1,14 +1,17 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BarsResponse, MarketDataset, SavedDataScope } from "../src/features/market-data/client";
 import { MarketDataWorkspace } from "../src/features/market-data/market-data-workspace";
-import { loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScope, loadSavedDataScopes, revalidateSavedDataScope, saveDataScope } from "../src/features/market-data/client";
+import { loadQualification, loadFrozenSnapshots, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScope, loadSavedDataScopes, revalidateSavedDataScope, saveDataScope } from "../src/features/market-data/client";
 
 vi.mock("../src/features/market-data/chart", () => ({
   MarketChart: ({ bars }: { bars: unknown[] }) => <div data-testid="market-chart">chart ({bars.length} bars)</div>,
 }));
 vi.mock("../src/features/market-data/client", () => ({
+  loadFrozenSnapshots: vi.fn(),
+  loadQualification: vi.fn(),
+  qualifyData: vi.fn(),
   loadMarketDatasets: vi.fn(),
   loadMarketBars: vi.fn(),
   loadMarketDataEvidence: vi.fn(),
@@ -32,6 +35,9 @@ const bars: BarsResponse = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/data");
+  vi.mocked(loadQualification).mockReset();
+  vi.mocked(loadFrozenSnapshots).mockReset().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 20, calendar_status: "unavailable", calendar_id: null });
   vi.mocked(loadMarketDatasets).mockReset().mockResolvedValue({ items: [dataset], page: { limit: 500, offset: 0, total: 1, has_more: false } });
   vi.mocked(loadMarketBars).mockReset().mockResolvedValue(bars);
   vi.mocked(loadMarketDataEvidence).mockReset().mockResolvedValue({ state: "complete", evidence_reason: "Evidence matches.", scope: { asset_class: "stock", symbols: ["AAPL"], timeframe: "1Min", interval: "1Min", bar_type: "trade_bar", start: "2026-09-10T09:30:00Z", end: "2026-09-10T16:00:00Z" }, warnings: [], findings: [], provenance: [], coverage: {}, manifest: null, quality: null, provider: "alpaca", source_policy: "alpaca" });
@@ -133,7 +139,7 @@ describe("market data exploration workflow", () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it("saves and reopens the exact selected scope with its evidence state", async () => {
+  it("reopens a previously saved scope without asking for evidence references", async () => {
     const saved: SavedDataScope = {
       saved_scope_id: "11111111-1111-4111-8111-111111111111",
       scope_id: "paper-primary",
@@ -158,23 +164,33 @@ describe("market data exploration workflow", () => {
       created_at: "2026-09-10T16:01:00Z",
       updated_at: "2026-09-10T16:01:00Z",
     };
-    vi.mocked(saveDataScope).mockResolvedValue(saved);
+    vi.mocked(loadSavedDataScopes).mockResolvedValue({ items: [saved], page: { limit: 100, offset: 0, total: 1, has_more: false } });
     vi.mocked(loadSavedDataScope).mockResolvedValue(saved);
     const user = userEvent.setup();
     render(<MarketDataWorkspace />);
     await screen.findByRole("heading", { name: "AAPL · 1Min" });
-    await user.type(screen.getByLabelText("Manifest artifact reference"), "manifest-1");
-    await user.type(screen.getByLabelText("Quality artifact reference"), "quality-1");
-    await user.click(screen.getByRole("button", { name: "Save exact scope" }));
-    expect(await screen.findByText(/Saved exact scope/)).toBeVisible();
-    expect(vi.mocked(saveDataScope)).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-      manifest_artifact_id: "manifest-1",
-      quality_artifact_id: "quality-1",
-      start: "2026-09-10T09:30:00.000Z",
-      end: "2026-09-10T16:00:00.000Z",
-    }));
     await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
-    expect(await screen.findByText("Reopened exact scope (active).")).toBeVisible();
+    expect(await screen.findByText("Reopened exact scope (active). This scope has no qualification receipt.")).toBeVisible();
     expect(vi.mocked(loadSavedDataScope)).toHaveBeenCalledWith(expect.anything(), saved.saved_scope_id);
+    expect(screen.getByRole("link", { name: "Author backtest with this scope" })).toBeVisible();
+    await user.clear(screen.getByLabelText("From UTC"));
+    expect(screen.queryByRole("link", { name: "Author backtest with this scope" })).not.toBeInTheDocument();
   });
+});
+
+
+it("starts a retained receipt URL once after initial catalogue selection settles", async () => {
+  window.history.replaceState(null, "", "/data?qualification_id=retained-receipt");
+  vi.mocked(loadQualification).mockImplementation(() => new Promise<never>(() => {}));
+  let finishDiscovery: (() => void) | undefined;
+  vi.mocked(loadMarketDatasets).mockImplementation(() => new Promise((resolve) => {
+    finishDiscovery = () => resolve({ items: [dataset], page: { limit: 500, offset: 0, total: 1, has_more: false } });
+  }));
+  render(<MarketDataWorkspace />);
+  await waitFor(() => expect(loadMarketDatasets).toHaveBeenCalledTimes(1));
+  expect(loadQualification).not.toHaveBeenCalled();
+  await act(async () => { finishDiscovery?.(); });
+  await screen.findByRole("heading", { name: "AAPL · 1Min" });
+  await waitFor(() => expect(loadQualification).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(loadQualification).mock.calls[0]?.[0].aborted).toBe(false);
 });

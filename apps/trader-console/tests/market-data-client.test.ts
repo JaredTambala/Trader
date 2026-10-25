@@ -58,3 +58,21 @@ it("keeps typed service-unavailable failures retryable", async () => {
   const { loadMarketBars, MarketDataRequestError } = await import("../src/features/market-data/client");
   await expect(loadMarketBars(new AbortController().signal, { asset_class: "stock", symbol: "AAPL", timeframe: "1Min" })).rejects.toBeInstanceOf(MarketDataRequestError);
 });
+
+it("discovers bounded frozen metadata and uses typed qualification commands and reopen paths", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(Response.json({ qualification_id: "retained" }))));
+  vi.resetModules();
+  const { loadFrozenSnapshots, qualifyData, loadQualification } = await import("../src/features/market-data/client");
+  const signal = new AbortController().signal;
+  await loadFrozenSnapshots(signal, 20);
+  const metadata = requestUrl(vi.mocked(fetch).mock.calls[0]?.[0]);
+  expect(metadata.pathname).toBe("/api/market-data/snapshots");
+  expect(metadata.searchParams.get("limit")).toBe("20");
+  expect(metadata.searchParams.get("offset")).toBe("20");
+  await qualifyData(signal, { name: "Exact scope", asset_class: "crypto", symbols: ["BTC/USD"], timeframe: "1Min", start: "2026-09-10T00:00:00Z", end: "2026-09-11T00:00:00Z", provider: "alpaca", source: "alpaca", idempotency_key: "retry-same-key", equity_policy: null });
+  const request = vi.mocked(fetch).mock.calls[1]?.[0] as Request;
+  expect(request.method).toBe("POST");
+  expect(await request.json()).toMatchObject({ idempotency_key: "retry-same-key", equity_policy: null });
+  await loadQualification(signal, "retained");
+  expect(requestUrl(vi.mocked(fetch).mock.calls[2]?.[0]).pathname).toBe("/api/market-data/qualifications/retained");
+});
