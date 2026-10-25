@@ -1,7 +1,7 @@
 # Research notebooks
 
 These independent studies use Trader to read retained market data and, where needed, execute funded backtests.
-The research question, features, model and interpretation are visible in each notebook. They can be run independently.
+The research question, features, model and interpretation are visible in each notebook. Each notebook has its own execution; studies that consume a retained result declare that file as an input.
 
 | Notebook | Question | Execution |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ The research question, features, model and interpretation are visible in each no
 | [Sector allocation](allocation_research.ipynb) | Does covariance modelling reduce realised portfolio risk? | Four long-only sector-ETF account comparisons. |
 | [Pairs portfolio](pairs_research.ipynb) | Do declared same-sector price relationships converge? | Monthly formation screens, entry-frozen pair lifecycles and two funded shared-account comparisons. |
 | [Cross-sectional momentum](cross_sectional_momentum_research.ipynb) | Do lagged relative winners outperform peers? | Weekly top-third portfolios at 20/60-session lookbacks against two full-cohort baselines. |
+| [Fixed-forecast allocation](fixed_forecast_allocation_research.ipynb) | How do allocation and costs change the use of identical forecasts? | Three constrained accounts consuming an explicit retained factor-result file. |
 
 ## Run a study
 

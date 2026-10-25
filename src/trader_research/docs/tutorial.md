@@ -947,3 +947,45 @@ The distinction is explicit in the notebook. The data are raw-price and present-
 point-in-time membership, return attribution and robust uncertainty remain outside its initial conclusion.
 `tests/cross_package/documentation/test_cross_sectional_momentum_notebook.py` verifies the skip interval, future-data
 independence, shared exclusions, capped targets and actual long-only execution with terminal liquidation.
+
+## Hold forecasts fixed while comparing allocators
+
+The [fixed-forecast allocation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/fixed_forecast_allocation_research.ipynb)
+reads the factor study's exported JSON. Set `TRADER_FACTOR_RESULT_PATH` to that file when using a different retained
+result. It checks scoring dates, records a content identity, and extracts only decision time, symbol, forecast and
+market beta. Future return labels never enter the allocation function.
+
+Each common date receives a Ledoit–Wolf covariance estimate from at least 60 jointly observed returns within the
+preceding 126 sessions. Risk aversion is calibrated once from development forecasts and variances. Three policies
+share sector neutrality, beta limits, gross and name caps: projection of forecast-proportional targets, mean–variance,
+and mean–variance with trade and borrowing costs. The cost-aware policy receives actual marked pretrade holdings
+from the account, so estimated turnover includes price drift and previously executed orders.
+
+The shared [`TargetPortfolio.evaluate`](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/account_support.py)
+calculates pretrade weights from actual shares and current prices:
+
+<!-- verified: source-excerpt ../../../notebooks/research/account_support.py -->
+```python
+        pretrade = held * marks / equity
+        weights = np.asarray(self.targets[context.as_of_ts], dtype=float)
+        if self.allocator is not None:
+            weights = self.allocator(context.as_of_ts, pretrade.copy())
+        if weights.shape != marks.shape or not np.isfinite(weights).all():
+            raise ValueError("Invalid target weights.")
+        delta = equity * weights / marks - held
+```
+
+The callback sees a copy of those weights and returns a target vector in the same symbol order. Dividing target
+notional by current marks produces desired shares; subtracting held shares produces candidate orders. This makes
+transaction-cost estimates depend on actual holdings. Trader then applies risk admission, delayed fills and costs.
+
+The notebook's `allocate_forecast` function returns weights and solver evidence. `account_support.run_account`
+passes those targets through the portable strategy contract and core backtester. Failed optimisation, constraint
+violations or rejected orders stop the comparison. The account chart includes fees, slippage, elapsed-time borrow
+charges and terminal liquidation. Its JSON retains the common input identity, risk inputs, allocation diagnostics,
+account evidence and an explicit exploratory conclusion.
+
+Forecast size determines exposure in the optimised policies. Compare turnover and gross exposure alongside return;
+a low-risk cash allocation does not establish forecasting skill. The dataset uses raw prices and an inspected period.
+`tests/cross_package/documentation/test_fixed_forecast_allocation_notebook.py` checks an analytic two-stock solution,
+the cost no-trade region, actual drifted holdings and independence from future labels and prices.

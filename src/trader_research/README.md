@@ -173,3 +173,5 @@ distinguishes short-run startup cost, replay gains and unchanged financial evide
 The [pairs portfolio notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb) keeps formation, trade lifecycles and overlapping-leg account comparisons inspectable.
 
 The [cross-sectional momentum notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/cross_sectional_momentum_research.ipynb) compares weekly lagged rankings with same-cohort passive allocations.
+
+The [fixed-forecast allocation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/fixed_forecast_allocation_research.ipynb) compares three policies using identical retained forecasts and actual account holdings.
