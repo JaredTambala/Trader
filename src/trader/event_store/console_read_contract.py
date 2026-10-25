@@ -2249,7 +2249,9 @@ def install_console_read_contract(connection: Any) -> None:
             owner. It must own the runtime source tables.
 
     Raises:
-        RuntimeError: If installation would downgrade a newer contract.
+        RuntimeError: If installation would downgrade a newer contract, the
+            version 9 scope layout/dependencies are unrecognized, or existing
+            authority cannot be restored during its transactional replacement.
         Exception: If PostgreSQL rejects a migration statement.
     """
     _require_psycopg()
@@ -2276,6 +2278,16 @@ def install_console_read_contract(connection: Any) -> None:
                 "Refusing to downgrade Console read contract from version "
                 f"{existing_version[0]} to {CONSOLE_READ_CONTRACT_VERSION}."
             )
+        from trader.event_store.console_read_migration import (
+            prepare_scope_upgrade,
+            restore_view_access,
+        )
+
+        rebuilt_views = prepare_scope_upgrade(
+            connection,
+            int(existing_version[0]) if existing_version is not None else None,
+            CONSOLE_READ_COLUMNS,
+        )
         for view_name, source_table in CONSOLE_READ_SOURCES.items():
             columns = CONSOLE_READ_COLUMNS[view_name]
             custom_definition = CONSOLE_READ_VIEW_SQL.get(view_name)
@@ -2311,6 +2323,7 @@ def install_console_read_contract(connection: Any) -> None:
                     sql.Identifier(source_table),
                 )
             )
+        restore_view_access(connection, rebuilt_views)
         connection.execute(
             """
             INSERT INTO console_read.contract_versions (

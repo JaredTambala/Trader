@@ -114,7 +114,7 @@ The core event-store owner publishes a versioned contract in the `console_read` 
 step; `PostgresEventStore` construction does not install, upgrade, or repair this interface. The Console API uses a
 separate connection pool and must never construct `PostgresEventStore` for reads.
 
-The contract provides stable, ordinary `security_barrier` views for sessions, runs, cycles, stock and crypto bars, signals,
+The contract provides stable, ordinary views with producer-defined security options for sessions, runs, cycles, stock and crypto bars, signals,
 indicators, predictions, orders, fills, and position snapshots. Contract version 2 adds typed backtest evidence relations:
 `backtest_runs`, `backtest_performance`, `backtest_exposure`, `backtest_equity_curve`, `backtest_trades`,
 `backtest_positions`, `backtest_assumptions`, `backtest_warnings`, and `backtest_provenance`. Every view selects a fixed
@@ -205,7 +205,9 @@ compatible when its supported version is between `minimum_consumer_version` and 
 or malformed metadata, catalog drift, or unavailable views fails readiness. Relation and Python symbol names do not
 embed the version; compatibility metadata carries evolution explicitly.
 
-The installer does not create service principals, roles, grants, credentials, or database-wide policy. Local
+The installer does not provision service principals, roles, new grants, credentials, or database-wide policy.
+When an upgrade must recreate a producer view, it replays only that view's existing relation and column grants,
+including their original grantors and grant options; this preserves externally managed authority. Local
 development may use the existing developer connection while the API enforces short read-only transactions and bounded
 queries. The API configuration is the extension point for a later deployment to supply a secret-backed DSN, managed
 identity, proxy, or another IAM mechanism without changing the read contract.
@@ -216,6 +218,44 @@ deliberately separate. Upgrades must remain additive while their recorded `minim
 deployed API. Removing or changing a column requires a new contract version and coordinated API rollout. Rollback of
 the current contract drops only the `console_read` schema, refuses to run over an unknown/later version, and leaves
 source evidence and externally managed database access unchanged.
+
+### Upgrading an installed version 9 scope
+
+The explicit installer supports the observed version 9 `backtest_scope` layout, where `benchmark_id` follows
+`data_scope_id`. Version 11 inserts `data_scope_fingerprint` and `saved_scope_id` between those fields. PostgreSQL
+cannot apply that ordinal change with `CREATE OR REPLACE VIEW`. Appending the new columns would produce a different
+current contract and break existing version 11 consumers, so the installer retains the single canonical version 11
+column order. It accepts the exact old scope names and PostgreSQL types, and the known dependent view column layouts;
+version metadata alone does not authorize replacement of drifted views.
+
+`console_read_migration.prepare_scope_upgrade` acquires exclusive DDL locks on `backtest_scope`, `indicator_series`,
+`backtest_comparison_curves`, and `backtest_comparison_runs` with an unchanged-owner `ALTER VIEW`. Unlike `LOCK TABLE`
+on a view, this avoids recursively requesting exclusive locks on source relations under historical view owners.
+It reads PostgreSQL dependencies and removes only those four producer views, dependents first, with `DROP VIEW RESTRICT`.
+The regular installer recreates their current definitions in its existing dependency order. It then restores the old
+owners, named-column and relation grants, original grantors, and supported nonsecurity view options, clearing any new
+view default privileges before replay. The migration identity must be authorized to restore these existing owners and
+assume their grantor roles. It creates no database identities or new authority.
+
+Security options come from each current producer definition. The direct `backtest_scope` projection retains the
+canonical `security_barrier=false, security_invoker=false`; the three dependent projections use
+`security_barrier=true, security_invoker=false`. Historical security flags never override current SQL. Ordinary current
+version reinstallation uses `CREATE OR REPLACE VIEW`, retains view identity and access rights, and returns the same
+canonical options. The resulting catalog still has one version 11 layout; the API gains no alternate layout reader.
+
+An unknown or external dependent is a named migration blocker. Dependencies outside view rules, such as a function
+accepting the view's composite row type, are also protected by PostgreSQL's `RESTRICT` check. A refusal, unsupported
+option, missing migration permission, or later installer failure aborts the transaction, restoring the previous
+view definitions, OIDs, ACLs, and version metadata. No source evidence is rewritten, and this upgrade never uses
+`CASCADE`. Resolve the named deployment dependency explicitly before retrying; API startup remains read-only with
+respect to this migration. The canonical version 11 SQL deliberately adds benchmark/snapshot recovery behavior already
+described above, so unchanged source rows can expose additional previously unavailable evidence after the upgrade.
+
+The historical SQL fixture and real PostgreSQL regression in
+`tests/trader/event_store/test_console_scope_migration_postgres.py` qualify the old-to-current replacement, source and
+dependent row semantics, grant chains and default privileges, external and composite-type refusal, late-failure
+rollback, and unchanged current-version reinstall. This bounded migration is owned by `trader.event_store`; it does
+not admit arbitrary older layouts or external consumer migrations.
 
 ### Migration impact report
 

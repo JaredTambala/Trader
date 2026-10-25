@@ -28,7 +28,23 @@ then prove the behavior that fakes cannot: real schema bootstrap, lifecycle pers
 append-only records, status queries, notifications, and the Console read contract's installed projections and
 compatibility metadata. The word `postgres` in a module name identifies the production subject; only tests marked
 `postgres` require the guarded database environment. The Console contract uses the standard guarded `PG_TEST_*`
-owner and does not create cluster roles.
+owner. The bounded scope-migration ACL qualification additionally requires a superuser disposable test profile;
+it creates random temporary roles inside a force-rollback transaction to prove owner and delegated-grant restoration,
+then rolls them back. Other contract tests do not require cluster role creation.
+
+`test_console_scope_migration_postgres.py` installs the retained historical version 9 scope/dependent definitions
+from `support/console_scope_version9.sql` over guarded runtime tables. It proves the exact version 11 layout,
+unchanged source records, preserved existing access rights, canonical per-view security options, and reinstall
+stability. External view consumers and functions accepting the old composite row type must block replacement;
+a later unrelated installer error must also restore old view OIDs, definitions, and version metadata. The
+[producer migration reference](event_store.md#upgrading-an-installed-version-9-scope) explains operational boundaries.
+
+The bounded upgrade qualification ran with an isolated, randomly named database and the standard verification
+marker. The focused Console migration/read-contract/status/API-admission checks passed 41 cases; the five mandatory
+documentation modules passed 45 cases, and touched Python passed Ruff. The optional repository boundary group passed
+15 cases and found two pre-existing short test docstrings in `test_fixed_forecast_allocation_notebook.py` and
+`test_information_architecture.py`; those unrelated files were left unchanged. No general performance campaign or
+full non-Postgres suite was run for this bounded DDL repair.
 
 The market-data suite lives under `tests/trader/market_data/` and separates ingestion, backfill, gap analysis, quality
 summaries, stable quality-report export, query execution, pure query shaping, and streaming. Provider behavior is

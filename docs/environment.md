@@ -124,7 +124,9 @@ dedicated verification database named by the complete guarded profile.
 
 The Console read contract does not provision a service principal, PostgreSQL roles, grants, credentials, or
 database-wide access policy. During local development, its migration DSN may use the existing developer database
-identity. Run installation explicitly; API startup never runs it:
+identity. Run installation explicitly; API startup never runs it. The installer includes a bounded, transactional
+version 9 scope-layout upgrade; review the [producer migration behavior](../src/trader/docs/event_store.md#upgrading-an-installed-version-9-scope)
+before upgrading an existing deployment. External dependent objects block that upgrade and remain intact on rollback:
 
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->
 ```bash
@@ -193,11 +195,27 @@ then discovers the published `console_read` stock/crypto datasets and bounded OH
 producer-owned views only and does not copy, truncate, or otherwise mutate market-data rows. Keep the synthetic demo
 available for isolated outage and compatibility exercises.
 
-Run the contract verifier before replacing a working API process. An older installation may fail an explicit upgrade
-when PostgreSQL rejects changed view-column ordinals (for example, version 9 `backtest_scope` and the version 11 Data
-identity columns). A failed transactional installation is a deployment blocker: retain the existing database and API,
-record the installed version and catalog issues, and repair the producer migration before retrying. Do not drop the
-schema or use `CASCADE` to force the upgrade. API liveness alone does not prove the selected database is compatible.
+Run the contract verifier before replacing a working API process. The supported installer now upgrades the exact
+version 9 `backtest_scope` layout transactionally to the canonical version 11 layout, rebuilding only its checked
+producer-owned dependent views and retaining existing owners and grants. Unknown layouts or external dependencies
+remain explicit blockers: retain the previous database/API, resolve the named dependency, and retry the installer.
+Do not drop the schema or use `CASCADE` to force an upgrade. API liveness alone does not prove that the selected database
+is compatible; check readiness and the published dataset inventory.
+
+The local upgrade was verified on 25 October 2026: the `trader` database now publishes contract 11, with all
+77,956,963 crypto bars and 1,579,151 stock bars retained. Exact source counts and relation identities matched before
+and after; bar-row fingerprints used a deterministic bounded sample, while other source relations were fully hashed.
+The normal API on `127.0.0.1:29976` admits scope `trader-local`, and the rebuilt frontend on `127.0.0.1:25059` targets
+it. Browser navigation and hard refresh showed the real dataset catalog and OHLCV chart; public inventory reports
+178 datasets and both experiment/run lists and existing comparison definitions return HTTP 200. Local schema-only
+backup, source evidence, HTTP responses and browser screenshots are retained under `artifacts/console_scope_migration/`.
+
+This verifies the producer upgrade and public market-data reads, with explicit remaining deployment gaps. The
+saved-data-scope section returns HTTP 503 `saved_data_scope_storage_unavailable` and instructs the operator to install
+its separate Console storage. One full real-run detail request exceeded a 45-second client limit, so full backtest
+review and eligible comparison save/reopen are not qualified by this deployment check. These follow-ups belong to
+the linked local deployment work rather than the producer migration. The previous isolated API on port 29975 remains
+available for separate synthetic testing; the frontend now uses the real-data API.
 
 The normal API entrypoint supplies no human authentication provider. Public dataset/review reads can be configured
 as above after compatibility verification; hypothesis, candidate, protocol and operator workflows require an explicitly
