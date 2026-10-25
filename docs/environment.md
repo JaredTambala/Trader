@@ -287,6 +287,18 @@ environment before launching the normal API. This file is private, mode `0600`, 
 and choose **Sign in**; username `jared` and its generated password resolve the exact configured human rather than a
 fixed demo identity. Keep the same file on restart. Protected routes still fail closed without valid credentials;
 remote/multiuser deployment remains outside this local composition. The actual Chromium native Basic challenge,
-authentication cache, exact identity status and reload were checked against these origins. The protected hypothesis
-list currently reaches its explicit `503 hypothesis_brief_storage_unavailable` boundary because those bindings are
-not installed; authentication now succeeds but that separate research-storage setup is still required.
+authentication cache, exact identity status and reload were checked against these origins.
+
+The separate hypothesis storage prerequisite was resolved on 25 October 2026. Canonical Research storage already
+contained ten genuine Data loading artifacts; Console's hypothesis ownership bindings were absent. The supported
+`trader_console_api.repositories.hypothesis_briefs_schema` installer, followed by `status`, repeat installation and
+another `status`, added the bindings to the intended `trader` database. All pre-existing relation identities, owners
+and grants, and full Research/Console record counts and hashes matched afterward. Follow the
+[hypothesis storage instructions](../src/trader_console_api/docs/usage.md#human-hypothesis-and-candidate-evidence)
+for the separate storage owners and availability check.
+
+The normal authenticated API returns HTTP 200 with an empty hypothesis list for `human:jared` in `trader-local`.
+The frontend's `/research` page and hard refresh show the genuine empty state with no browser errors. Evidence is
+retained under `artifacts/console_hypothesis_setup/`. No authored brief or research approval was inserted into this
+database to demonstrate availability; save/reopen behavior is checked separately in a disposable PostgreSQL database.
+Full-run detail and comparison review remain separate deployment limitations.

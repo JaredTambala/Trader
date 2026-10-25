@@ -155,6 +155,16 @@ server-owned `TRADER_CONSOLE_DATABASE_URL`, after the Research owner has install
 `status` command checks the binding shape. PostgreSQL installation, rollback and reopened handoffs are verified by
 `tests/trader_console_api/repositories/test_hypothesis_briefs_postgres.py`.
 
+The Console installer creates only `console_app.hypothesis_brief_revisions`; a successful binding `status` does not
+check canonical Research storage. Inspect `public.research_artifacts` separately before installation. If it is absent,
+the Research deployment owner initializes it through
+`trader_research.infrastructure.postgres.PostgresResearchArtifactStore` with explicit schema installation enabled.
+Do not drop an existing artifact store or recreate its records to repair a Console binding.
+After installation, repeat `install` and `status`, then authenticate and request the bounded list above. HTTP 200
+with `items: []` is the valid initial state for a human with no briefs; it establishes storage availability without
+creating research intent or approval. Saving and reopening a brief requires the human's actual authored question.
+The PostgreSQL test named above verifies immutable save/reopen and fresh-process handoffs in an isolated test database.
+
 ## Candidate construction and prospective design
 
 `GET /api/strategy-candidates/implementations?kind=strategy&limit=20&offset=0` discovers bounded admitted strategy
