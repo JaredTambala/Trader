@@ -924,8 +924,11 @@ repository studies. Statistical rules remain in notebook cells. It creates a fre
 account and executes through core `BacktestRunner`; final positions liquidate at the last session's last-minute open
 with declared costs. Complete source bars are required, and a rejected order fails the account comparison.
 
-The study is conditional on a retrospective raw-price cohort and assumed borrowing. A cash result after no
-admissions is legitimate. The notebook does not certify corporate-action completeness, historical borrowing, or
+The study is conditional on a retrospective raw-price cohort and assumed borrowing. The formation summary separates candidate windows, incomplete windows, estimated fits and admitted fits.
+Failed-rule counts can overlap: one fit may fail both the cointegration and validation rules. The notebook plots
+monthly p-values against the actual cutoff and an inspectable formation spread with its validation interval.
+A cash account after no admissions leaves the allocation comparison unassessed. Missing-data exclusions provide
+no evidence about the pair relationship; failure to pass a statistical screen does not prove absence of convergence. The notebook does not certify corporate-action completeness, historical borrowing, or
 robustness to pair removal. `tests/cross_package/documentation/test_pairs_notebook.py` checks causal formation,
 entry-frozen hedges, overlapping-leg netting, delayed fills and paid terminal liquidation with controlled data.
 

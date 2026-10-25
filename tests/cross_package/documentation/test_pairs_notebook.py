@@ -178,3 +178,45 @@ def test_actual_shared_account_delays_and_liquidates(factor_inputs):  # noqa: F8
     assert min(t.fill_ts for t in result.trades) == at + pd.Timedelta(minutes=1)
     assert result.position_count == 0
     assert audit[0]["weights"] == [0.1, -0.1]
+
+
+def test_formation_reporting_separates_unavailable_windows_and_failed_rules():
+    """Missing data is unassessed; overlapping statistical failures do not inflate fitted count."""
+    ns = namespace()
+    rows = pd.DataFrame(
+        [
+            dict(
+                pair="A/B",
+                estimated=False,
+                admitted=False,
+                reason="incomplete_formation",
+            ),
+            dict(
+                pair="A/B",
+                estimated=True,
+                admitted=False,
+                reason="cointegration_screen;validation_instability",
+            ),
+            dict(pair="C/D", estimated=True, admitted=True, reason=""),
+        ]
+    )
+    counts, failures = ns["formation_summary"](rows)
+    assert counts.iloc[0].to_dict() == dict(
+        candidate_windows=3, incomplete_windows=1, estimated_fits=2, admitted_fits=1
+    )
+    assert failures.loc["A/B"].to_dict() == dict(
+        cointegration_screen=1, incomplete_formation=1, validation_instability=1
+    )
+
+
+def test_missing_formation_retains_coverage_without_fabricating_fit():
+    """A gap preserves its expected/available/observed counts and never creates a p-value."""
+    ns = namespace()
+    window = pd.DataFrame({"A": [100.0] * 126, "B": [90.0] * 126})
+    window.loc[10, "B"] = np.nan
+    fit = ns["fit_pair"](window, "A", "B", dict(ns["settings"], candidate_count=6))
+    assert not fit["estimated"] and not fit["admitted"]
+    assert fit["expected_sessions"] == fit["available_sessions"] == 126
+    assert fit["observed_sessions"] == 125 and fit["missing_sessions"] == 1
+    assert "pvalue" not in fit
+    assert fit["pvalue_cutoff"] == pytest.approx(0.05 / 6)
