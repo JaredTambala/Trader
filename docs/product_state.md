@@ -215,6 +215,16 @@ a Trader-core abstraction. Paper operator commands now have an explicit authenti
 operational command families and general remote authentication policy remain outside this slice. This is not a trading
 qualification claim.
 
+The human data-selection path now has an authenticated existing-data qualification command. It calls canonical Data
+services, retains actual manifest/quality artifacts and an exact saved scope atomically, and reopens that evidence with
+content/source drift checks before authoring. Frozen equity minute coverage follows the retained exchange calendar;
+continuous cadence diagnostics and optional explicitly requested study eligibility remain visible separately. The
+backtest handoff pins the immutable parent capture, preserving feed/adjustment/calendar/action identity and retained
+warmup instead of substituting mutable ingestion prices. The owning [Console tutorial](_packages/trader_console_api/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope)
+explains this journey and its row/time/resource limits. Ordinary provider-only equity ingestion cannot establish full
+source identity. Extended-hours observations remain selected inputs with explicit regular-session qualification
+blockers; corporate-action completeness, programme study suitability and strategy admission remain separate.
+
 The Console backtest read contract now includes standalone `BacktestRunner` runs alongside experiment-linked runs.
 Standalone runs are grouped under `standalone_backtests`, and the review page assembles their persisted indicator,
 signal, order, fill, position, and lifecycle evidence. Release 8 derives equity, performance and exposure directly from

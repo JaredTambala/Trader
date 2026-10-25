@@ -393,6 +393,43 @@ expired reserved command and proves a fresh worker marks it reconciliation-requi
 Focused worker tests own partial, failed, ambiguous, and lost-lease outcomes; this fixture does not turn a deterministic local run into a live or
 profitability claim.
 
+## Human qualification of existing data
+
+`routers.data_qualifications` → `DataQualificationService` → `DataQualificationRepository` owns the explicit command
+boundary. Existing resource, health and compatibility slices keep their read-only policy. This command may call the
+public Research Data services and persist their canonical artifacts; it neither constructs a broker nor loads data
+from a provider. Authentication supplies the exact human namespace, and every receipt query binds that owner plus
+the server-configured Console scope.
+
+The repository reads existing rows or verifies a source-aware frozen parent capture under a repeatable evidence
+snapshot. It bounds selected observations and full capture size before hashing; CPU work runs outside the event loop.
+The service passes the same exact fetched records to public inventory/quality services. Data owns the content digest,
+calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console never
+inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping, calendar
+identity and explicit unqualified action policy survive into the saved scope fingerprint.
+
+One transaction retains the canonical Data records/projections, immutable saved scope and
+`console_app.data_qualifications` receipt. The parent snapshot and ingestion rows remain untouched. An error anywhere
+rolls back every new artifact and scope. An exact owner/idempotency retry reuses the receipt; changed input conflicts.
+The API returns a busy conflict rather than queueing unbounded work, and timeout means retry/reopen with the same key.
+The immutable receipt is the committed completion evidence after a restart.
+
+Reopening compares the retained manifest/report to canonical records and recomputes source content identity. For
+qualification-owned scopes the normal saved-scope resolver invokes the same check before preflight. Frozen replay
+also loads and verifies the entire existing parent capture through the core store; coverage and strategy warmup come
+only from it. Its prior bars may satisfy an allowlisted strategy's lookback, while only the selected trading window
+has the reported Data qualification. Missing history, source drift, corruption or an unavailable capture fail closed.
+The worker passes the verified object as `ResolvedBacktest.data_snapshot`; mutable ingestion cannot substitute prices.
+
+This source excerpt shows the atomic evidence-to-scope ordering. Its inputs are already validated Data records;
+subsequent scope/receipt failures still roll back the artifact writes in the surrounding transaction.
+
+<!-- verified: source-excerpt ../services/data_qualifications.py -->
+```python
+            await session.persist_artifacts(store)
+            saved = await session.save_scope(SavedDataScopeCreate(
+```
+
 `routers.resources` currently exposes a general resource surface rather than a permanently named experiment/comparison
 API:
 

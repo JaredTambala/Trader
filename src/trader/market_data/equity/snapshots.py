@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import cached_property
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -148,9 +149,9 @@ class EquitySnapshot:
         object.__setattr__(self, "end", end)
         object.__setattr__(self, "timeframe", timeframe)
 
-    @property
+    @cached_property
     def snapshot_id(self) -> str:
-        """Identify all source semantics and retained values deterministically."""
+        """Hash immutable source/values once per instance; fresh loads verify anew."""
         digest = hashlib.sha256(_json_bytes(self.metadata()))
         for row in self.bars:
             digest.update(_json_bytes(bar_payload(row)))

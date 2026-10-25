@@ -8,8 +8,12 @@ market data.
 from __future__ import annotations
 
 from typing import Any
+from collections.abc import Sequence
 
 from trader.event_store import EventStore
+from trader.market_data.queries.domain import BarRecord
+from trader.market_data.quality.stored import BarObservation
+from trader.market_data.quality.summary import summarize_bar_quality_from_timestamps
 from trader.market_data.quality.stored import summarize_bar_quality
 from trader.market_data.queries.stored import EventStoreConnectionUnavailable
 
@@ -21,18 +25,22 @@ from .catalog import (
     _provider_error_result,
 )
 from .domain import DATA_SUMMARIZE_QUALITY, DataProviderResolutionError, DataQualityRequest
-from .inventory import _bar_query_from_fields
+from .inventory import _bar_query_from_fields, _validate_records
 
 
 from .diagnostics import observed
 
 @observed("research.data.quality")
-def data_summarize_quality(event_store: EventStore, request: DataQualityRequest) -> ApplicationResult:
+def data_summarize_quality(event_store: EventStore | None, request: DataQualityRequest, *,
+                          records: Sequence[BarRecord] | None = None) -> ApplicationResult:
     """Return a read-only Data Agent data-quality result.
 
     Args:
         event_store: Event store that exposes a read-only database connection.
         request: Bounded quality request.
+        records: Optional exact fetched records from a caller-owned read
+            snapshot. Core timestamp and activity rules are unchanged; rows
+            outside the normalized scope are rejected before assessment.
 
     Returns:
         Data Agent tool result with an embedded data-quality report.
@@ -47,7 +55,19 @@ def data_summarize_quality(event_store: EventStore, request: DataQualityRequest)
             end=request.end,
             source=request.source,
         )
-        report, warnings = summarize_bar_quality(event_store, query)
+        if records is None:
+            if event_store is None:
+                raise ValueError("Supply an event store or exact stored records")
+            report, warnings = summarize_bar_quality(event_store, query)
+        else:
+            _validate_records(records, query)
+            grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
+            report, warnings = summarize_bar_quality_from_timestamps(
+                query, {symbol: [row.ts for row in rows] for symbol, rows in grouped.items()},
+                observations_by_symbol={symbol: [BarObservation(
+                    ts=row.ts, volume=row.volume, trade_count=row.trade_count, source=row.source,
+                ) for row in rows] for symbol, rows in grouped.items()},
+            )
         report["provider_context"] = provider_context.to_dict()
         _merge_provider_context_fields(report, provider_context)
     except DataProviderResolutionError as exc:

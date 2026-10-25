@@ -304,6 +304,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/market-data/datasets?limit=&offset=` | Discover available stock/crypto symbol, timeframe and source slices. The response also carries `discovery` capability evidence. |
 | `GET /api/market-data/bars?asset_class=&symbol=&timeframe=&source=&start=&end=&limit=&offset=` | Return ordered OHLCV bars; `start` and `end` are ISO timestamps. |
 | `GET /api/market-data/evidence?asset_class=&symbols=&timeframe=&interval=&bar_type=&provider=&source_policy=&start=&end=` | Resolve Data-owned manifest and quality evidence for one exact scope with explicit qualification state. |
+| `GET /api/market-data/snapshots?limit=&offset=` | Authenticated metadata-only discovery of frozen equity captures and retained-calendar availability. |
+| `POST /api/market-data/qualifications` | Authenticated bounded qualification of existing data, canonical Data artifacts and automatic exact scope retention. |
+| `GET /api/market-data/qualifications/{qualification_id}` | Reopen an owner-bound receipt and detect canonical/source-content drift. |
 | `POST /api/data-scopes` | Save one exact scope and matching manifest/quality references with an idempotency key. |
 | `GET /api/data-scopes?limit=&offset=` | List saved exact scopes in the configured Console scope. |
 | `GET /api/data-scopes/{saved_scope_id}` | Reopen an exact scope without widening or refreshing it. |
@@ -322,6 +325,51 @@ The dataset response includes a `discovery` object with `catalogue_completeness`
 `load_capability` (`load_capable`, `discover_only`, or `unavailable`). Existing `console_read` rows prove stored
 coverage only, so the default response is `partial` and `discover_only` until Data evidence supplies provider
 catalogue and loading receipts. The Console never treats a visible symbol as proof of a complete provider universe.
+
+### Qualify an existing stored selection
+
+`POST /api/market-data/qualifications` accepts `name`, `asset_class`, normalized `symbols`, `timeframe`, aware inclusive
+UTC `start`/`end`, `provider`, optional bar `source`, optional `equity_snapshot_id`, and `idempotency_key`.
+The frozen ID is selected through `/snapshots`; it is not a manually entered research artifact reference. Equity
+source/feed/adjustment, extraction/security-mapping observations and corporate-action policy are validated from that
+capture. `TRADER_CONSOLE_EQUITY_CALENDAR_PATH` configures retained calendar evidence at startup. No request field
+accepts credentials, actor, filesystem path, arbitrary SQL, provider-loading intent or positive quality assertions.
+
+Optional `equity_policy` requests study-specific eligibility with explicit `decision_clock` (New York local minute),
+`history_minutes`, `maximum_age_seconds`, `normal_sessions_only` and `require_positive_volume`. Omit it for generic
+stored-window coverage. The returned `policy` is null when no such decision-window claim was requested.
+
+A successful retention returns HTTP 201 with `qualification_id`, authenticated `owner`, `scope_id`, `status`,
+`manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`. Complete
+coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed/missing
+canonical or input content produces `stale`. The saved-scope vocabulary uses `active` for qualified evidence and
+`stale` for both initially incomplete findings and later drift; the receipt distinguishes those outcomes explicitly.
+Raw corporate-action status remains `unqualified`, and generic coverage never claims scientific suitability.
+
+Frozen minute completeness follows retained exchange sessions, including holidays, DST and early closes. The
+continuous cadence report remains nested evidence; overnight closures cannot manufacture a coverage gap. Every
+actually selected observation remains pinned by content identity. Bars outside regular sessions retain explicit
+coverage limitations. The optional study assessment reports actual exclusions and does not silently relax them.
+
+The command uses the standard bounded pool, one repeatable-read write transaction, at most 20 symbols/three years,
+250,000 selected rows and a 1,000,000-row source capture. Optional equity policy limits output to 32 symbol/session
+assessments. Materialization and hashing run outside the HTTP event loop. One process admits one qualification or
+revalidation at a time, with a 60-second operation budget; the ordinary statement timeout still applies. No provider
+retry, hidden background job or automatic experiment approval occurs. A concurrent command is HTTP 409; a deadline or
+unavailable store is HTTP 503. Retry the same key after a network/timeout failure: an existing committed receipt is
+reopened with HTTP 200 and `idempotent_replay=true`; a changed request under that key is HTTP 409. Failed writes roll
+back both Data artifacts, scope and receipt. A missing optional snapshot table yields explicit storage unavailability.
+
+`GET /api/market-data/qualifications/{qualification_id}` requires the same authenticated human and Console scope.
+It verifies artifact payloads/status and selected source content rather than relying only on a producer view's stored
+quality flags. `SavedDataScopeService.get` invokes this revalidation for qualification-owned scopes, so preflight
+cannot bypass drift detection by omitting a separate receipt read. Frozen preflight and execution additionally verify
+the complete retained parent digest and source, use only retained coverage/warmup, and never fall back to mutable bars.
+The selected trading window is qualified; preceding warmup remains separately retained source history.
+
+The installer and complete positive/negative HTTP/PostgreSQL contracts are verified by
+`tests/trader_console_api/repositories/test_data_qualifications_postgres.py`. Core replay isolation is verified by
+`tests/trader_console_api/services/test_equity_snapshot_replay_postgres.py`; the tutorial explains the normal journey.
 
 ### Saved exact data scopes
 

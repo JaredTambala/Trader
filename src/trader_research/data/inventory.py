@@ -11,8 +11,11 @@ from datetime import datetime
 import hashlib
 import json
 from typing import Any
+from collections import Counter
+from collections.abc import Sequence
 
 from trader.event_store import EventStore
+from trader.market_data.queries.domain import BarRecord, BarRange
 from trader.market_data.queries.stored import (
     BarQuery,
     EventStoreConnectionUnavailable,
@@ -37,12 +40,16 @@ from .diagnostics import observed
 from trader.market_data.diagnostics import emit
 
 @observed("research.data.inventory")
-def get_data_inventory(event_store: EventStore, request: DataInventoryRequest) -> ApplicationResult:
+def get_data_inventory(event_store: EventStore | None, request: DataInventoryRequest, *,
+                       records: Sequence[BarRecord] | None = None) -> ApplicationResult:
     """Return a Data Agent inventory result for existing market data.
 
     Args:
         event_store: Event store that exposes a read-only database connection.
         request: Bounded inventory request.
+        records: Optional exact fetched records from one caller-owned repeatable
+            read snapshot. Every row must match the normalized request. When
+            supplied, no event-store query is performed.
 
     Returns:
         Data Agent tool result with an embedded dataset manifest.
@@ -55,6 +62,7 @@ def get_data_inventory(event_store: EventStore, request: DataInventoryRequest) -
             query,
             provider=provider_context.resolved_provider,
             bar_type=provider_context.bar_type,
+            records=records,
         )
         manifest["provider_context"] = provider_context.to_dict()
         _merge_provider_context_fields(manifest, provider_context)
@@ -145,11 +153,12 @@ def _bar_query_from_fields(
 
 
 def _build_manifest(
-    event_store: EventStore,
+    event_store: EventStore | None,
     query: BarQuery,
     *,
     provider: str | None = None,
     bar_type: str = "trade_bar",
+    records: Sequence[BarRecord] | None = None,
 ) -> tuple[dict[str, Any], tuple[str, ...]]:
     """Build an embedded dataset manifest from typed market-data queries.
 
@@ -164,10 +173,21 @@ def _build_manifest(
         EventStoreConnectionUnavailable: If no queryable connection is available.
         MarketDataQueryValidationError: If the query is invalid.
     """
-    counts = {item.symbol: item.row_count for item in count_bar_rows(event_store, query)}
-    ranges = {item.symbol: item for item in fetch_bar_ranges(event_store, query)}
-    source_counts = _source_counts_by_symbol(event_store, query)
-    records = fetch_all_bars(event_store, query)
+    if records is None:
+        if event_store is None:
+            raise ValueError("Supply an event store or exact stored records")
+        counts = {item.symbol: item.row_count for item in count_bar_rows(event_store, query)}
+        ranges = {item.symbol: item for item in fetch_bar_ranges(event_store, query)}
+        source_counts = _source_counts_by_symbol(event_store, query)
+        records = fetch_all_bars(event_store, query)
+    else:
+        _validate_records(records, query)
+        grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
+        counts = {symbol: len(rows) for symbol, rows in grouped.items()}
+        ranges = {symbol: BarRange(symbol, min((r.ts for r in rows), default=None),
+                                  max((r.ts for r in rows), default=None)) for symbol, rows in grouped.items()}
+        source_counts = {symbol: dict(Counter(str(row.source or "unknown") for row in rows))
+                         for symbol, rows in grouped.items()}
     # Import lazily because evidence also composes the inventory and quality
     # services for snapshot creation.
     from .evidence import build_replay_data_identity
@@ -219,6 +239,14 @@ def _build_manifest(
          window_start=query.start.isoformat(), window_end=query.end.isoformat(),
          source=query.source, timeframe=query.timeframe, symbol_count=len(query.symbols))
     return manifest, tuple(warnings)
+
+
+def _validate_records(records: Sequence[BarRecord], query: BarQuery) -> None:
+    """Reject cross-scope records before deriving canonical evidence."""
+    if any(row.symbol not in query.symbols or row.timeframe != query.timeframe
+           or not query.start <= row.ts <= query.end
+           or (query.source is not None and row.source != query.source) for row in records):
+        raise ValueError("Stored records differ from the exact requested scope")
 
 
 def _source_counts_by_symbol(event_store: EventStore, query: BarQuery) -> dict[str, dict[str, int]]:

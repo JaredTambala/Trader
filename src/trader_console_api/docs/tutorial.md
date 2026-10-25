@@ -142,24 +142,50 @@ curl --fail 'http://127.0.0.1:8001/api/market-data/evidence?asset_class=stock&sy
 The response keeps complete, partial, stale, warning, empty, and unavailable states explicit and references the
 Data-owned manifest and quality artifacts instead of recomputing their findings in the Console API.
 
-## 4. Save and reopen an exact data scope
+## 4. Qualify existing data and reopen its exact scope
 
-After selecting a dataset and UTC window, obtain the matching Data manifest and quality artifact references from the
-Data evidence surface. Save the scope with the same identity that will be handed to authoring:
+Install the two Console command tables explicitly, and configure
+`TRADER_CONSOLE_EQUITY_CALENDAR_PATH` with an existing retained exchange-calendar JSON file when using equity captures.
+Startup reads that server-selected file; browser requests cannot supply a filesystem path. The normal API still owns
+one bounded pool. Qualification adds no provider download or market-data mutation.
 
-<!-- verified: integration:console tests/trader_console_api/repositories/test_saved_data_scopes_schema.py -->
+<!-- verified: integration:console tests/trader_console_api/repositories/test_data_qualifications_postgres.py -->
 ```bash
-TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
-  uv run python -m trader_console_api.repositories.saved_data_scopes_schema install
-curl --fail -X POST http://127.0.0.1:8001/api/data-scopes \
-  -H 'content-type: application/json' \
-  -d '{"name":"Instrument-agnostic research window","asset_class":"stock","symbols":["AAPL"],"timeframe":"1Min","interval":"1Min","start":"2026-01-01T00:00:00Z","end":"2026-01-02T00:00:00Z","source_policy":{"provider":"alpaca","source":"iex","allow_fallback":false},"research_role":"backtest_authoring","manifest_artifact_id":"research://postgres/dataset_manifest/manifest-1","quality_artifact_id":"research://postgres/data_quality_report/quality-1","created_by":"console-operator","idempotency_key":"scope-demo-1"}'
+uv run python -m trader_console_api.repositories.saved_data_scopes_schema install
+uv run python -m trader_console_api.repositories.data_qualifications_schema install
 ```
 
-Use the returned `saved_scope_id` with `GET /api/data-scopes/{saved_scope_id}` after a fresh process. The response keeps
-the original scope and evidence references. `POST /api/data-scopes/{saved_scope_id}/revalidate` updates only the
-qualification state; it reports `active`, `stale`, or `unavailable` instead of silently refreshing or widening the
-request. The market-data workspace exposes the same save/reopen actions.
+Sign in through **Connection**, then open **Market data**. Select a stored symbol and UTC window. For equities,
+choose **Frozen equity snapshot** under **Data to qualify**: its provider, feed, adjustment, security mapping and action policy
+come from retained metadata. Ordinary ingestion rows cannot establish those source facts. The chart remains a bounded
+preview; qualification reads the complete selected stored scope on the server.
+
+Choose **Qualify and save exact scope**. The authenticated command computes real Data inventory and quality evidence, saves
+both canonical artifacts, then saves their exact scope and a durable owner-bound receipt in the same transaction.
+The browser supplies neither actor nor artifact references. A missing bar or zero-activity warning remains visible;
+it is never filled, downloaded or changed by this action. A failed command rolls back the entire write set.
+
+Generic frozen-minute qualification checks the selected window against the retained exchange calendar. Closures do
+not become missing intraday observations. Continuous timestamp-cadence findings remain inspectable separately.
+Optional session/decision eligibility checks require an explicit policy; the response retains its New York clock,
+history, freshness, normal-session and activity requirements. They do not silently impose an 11:30 research question
+on every data selection. Raw bars do not qualify corporate-action completeness or total returns.
+
+The receipt returns `qualification_id`, actual `manifest` and `quality`, the automatically created `saved_scope`, and
+its exact typed `handoff`. `GET /api/market-data/qualifications/{qualification_id}` reopens the same owner/scope receipt
+and checks the canonical artifacts and current source content. Saved scopes retain `qualification_id`, so reopening
+one and resolving it during backtest preflight perform the same content check. Changed observations or source/calendar
+identity produce an explicit stale result rather than silently refreshing the scope.
+
+Choose **Author backtest with this scope** only for active evidence. The handoff keeps the complete selected window,
+independent of chart pagination. Frozen execution uses the pinned parent capture; its retained prior bars can satisfy
+strategy warmup without changing the selected trading window. Qualification assesses the selected trading window; preceding warmup bars retain their source identity. Selected source-label timestamps remain distinct from strategy availability: an interval-start minute becomes usable one minute later, and the trading-window bounds determine which decision cycles run. Strategy admission, prospective approval and scientific acceptance
+remain their own requirements.
+
+Commands are synchronous and bounded to 20 symbols, three years, 250,000 selected observations and a 1,000,000-row
+source capture. Explicit equity eligibility is additionally limited to 32 symbol/session assessments. A busy command
+or deadline failure is actionable: retry the same idempotency key, or choose a smaller source capture/window. Exact
+retries reopen the original identity instead of producing a new artifact pair.
 
 ## 5. Compare saved source or window alternatives
 

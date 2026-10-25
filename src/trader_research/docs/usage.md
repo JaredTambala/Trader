@@ -21,6 +21,16 @@ The [tutorial](tutorial.md) explains their settings and limitations. Source note
 executed copies and exports belong under each notebook's configured artifact directory. PNG figures are embedded
 explicitly, so saved notebooks retain charts under a noninteractive plotting backend.
 
+## Supply exact stored records to Data qualification
+
+The public `get_data_inventory(event_store, request, records=...)` and
+`data_summarize_quality(event_store, request, records=...)` facades can consume a caller-owned repeatable read.
+`create_data_research_snapshot` passes those same records to both services and retains genuine canonical artifacts.
+Use `event_store=None` only when exact records are supplied. The caller must enforce row/resource bounds and commit
+all required artifacts atomically; cross-scope records fail before retention. See the
+[stored-selection contract](data.md#qualify-an-already-fetched-exact-selection) for frozen source/calendar handling,
+optional explicit equity eligibility, incomplete-source outcomes and verification ownership.
+
 ## Import by bounded context
 
 `trader_research` intentionally has no broad root re-export. Import from a public context facade:

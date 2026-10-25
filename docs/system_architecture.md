@@ -55,6 +55,14 @@ repositories own persistence access and transaction policy. Current compatibilit
 transactions. Future mutation paths require dedicated command services, explicit authority, and operation-specific
 tests; read-only is not the identity of the package.
 
+The authenticated existing-data qualification command crosses the public Research Data boundary explicitly. It supplies
+exact bounded stored records, stages genuine canonical artifacts, then atomically retains them with a Console-owned
+scope and owner-bound completion receipt. Source bars and frozen parent captures stay unchanged. The saved-scope
+resolver revalidates canonical/content identity for downstream preflight; frozen coverage and worker replay verify the
+retained parent and consume its exact observations. The [owning architecture](_packages/trader_console_api/architecture.md#human-qualification-of-existing-data)
+describes transaction/failure behavior, source/calendar identity and bounded operation policy. Health and ordinary
+resource reads retain their existing dependency and read-only constraints.
+
 The core event-store owner publishes those approved surfaces as versioned ordinary views in the `console_read` schema.
 Their relation names remain stable while compatibility metadata carries the version. An explicit producer migration
 process owns installation and rollback but does not provision roles, credentials, grants, or database-wide policy.

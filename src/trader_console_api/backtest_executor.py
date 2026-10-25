@@ -23,6 +23,7 @@ from trader_standard.catalogue import Catalogue, maintained_catalogue
 from .execution_progress import thread_progress_sink
 from .diagnostics import current_logger
 from .contracts import BacktestDefinition
+from .equity_snapshot_replay import load_qualified_equity_snapshot
 from .worker import AmbiguousExecutionError, ExecutionOutcome, ProgressSink
 
 
@@ -47,6 +48,12 @@ class BacktestDefinitionExecutor:
     ) -> ExecutionOutcome:
         """Execute the frozen definition in a worker thread with durable progress."""
         _require_allowlisted_lineage(definition)
+        data_snapshot = None
+        if definition.data_scope.source_policy.equity_snapshot_id is not None:
+            _require_exact_replay_scope(definition)
+            data_snapshot = await asyncio.to_thread(
+                load_qualified_equity_snapshot, self.config.pg_dsn, definition.data_scope,
+            )
         strategy = self.catalogue.build_strategy(
             definition.strategy_profile_id,
             version=definition.strategy_catalogue_version,
@@ -77,12 +84,13 @@ class BacktestDefinitionExecutor:
             strategy=cast(Strategy, strategy),
             risk_manager=risk_manager,
             symbols=definition.symbols,
-            asset_class=definition.asset_class,
+            asset_class="stocks" if definition.asset_class == "stock" else definition.asset_class,
             initial_positions=positions,
             initial_cash=definition.initial_cash,
             assumptions=assumptions,
             run_id=run_id,
             config_snapshot=_canonical_config_snapshot(definition, self.config),
+            data_snapshot=data_snapshot,
         )
         try:
             with data_logging(current_logger()):
@@ -104,6 +112,18 @@ class BacktestDefinitionExecutor:
             total_cycles=result.total_runs,
             warnings=result.warnings,
         )
+
+
+def _require_exact_replay_scope(definition: BacktestDefinition) -> None:
+    scope = definition.data_scope
+    if (
+        definition.asset_class != scope.asset_class
+        or set(definition.symbols) != set(scope.symbols)
+        or definition.timeframe != scope.timeframe
+        or definition.start != scope.start
+        or definition.end != scope.end
+    ):
+        raise ValueError("Frozen equity replay definition differs from its saved data scope")
 
 
 def _require_allowlisted_lineage(definition: BacktestDefinition) -> None:

@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 
 class DataScopeEvidenceStatus(StrEnum):
@@ -26,6 +26,10 @@ class DataScopeSourcePolicy(BaseModel):
     provider: str = Field(min_length=1, max_length=100)
     source: str | None = Field(default=None, max_length=100)
     allow_fallback: bool = False
+    equity_snapshot_id: str | None = Field(default=None, max_length=200)
+    equity_source: dict[str, JsonValue] | None = None
+    calendar_id: str | None = Field(default=None, max_length=200)
+    corporate_actions_status: Literal["unqualified", "retained"] | None = None
 
 
 class BacktestDataScopeHandoff(BaseModel):
@@ -102,6 +106,7 @@ class SavedDataScopeCreate(BaseModel):
     evidence_reason: str | None = Field(default=None, max_length=500)
     created_by: str = Field(min_length=1, max_length=200)
     idempotency_key: str = Field(min_length=1, max_length=200)
+    qualification_id: UUID | None = None
 
     @field_validator("symbols")
     @classmethod
@@ -157,6 +162,7 @@ class SavedDataScope(BaseModel):
     idempotency_key: str
     created_at: datetime
     updated_at: datetime
+    qualification_id: UUID | None = None
 
 
 class SavedDataScopesResponse(BaseModel):

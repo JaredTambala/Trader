@@ -59,6 +59,15 @@ class SavedScopeLookup(Protocol):
         """Resolve one saved scope in the server-owned Console scope."""
 
 
+class SnapshotReplayReader(Protocol):
+    """Verify exact retained inputs and expose their completed replay coverage."""
+
+    async def coverage(
+        self, handoff: BacktestDataScopeHandoff, *, lookback_bars: int,
+    ) -> tuple[BacktestCoverageCheck, ...]:
+        """Return retained coverage or raise when the snapshot cannot be verified."""
+
+
 class CatalogueService:
     """Expose immutable allowlisted profile metadata."""
 
@@ -89,12 +98,14 @@ class PreflightService:
         catalogue: Catalogue,
         saved_scope_lookup: SavedScopeLookup | None = None,
         lineage_resolver: ImplementationLineageResolver | None = None,
+        snapshot_replay_reader: SnapshotReplayReader | None = None,
     ) -> None:
         """Bind read-only coverage access and an immutable catalogue snapshot."""
         self._repository = repository
         self._catalogue = catalogue
         self._lineage_resolver = lineage_resolver
         self._saved_scope_lookup = saved_scope_lookup
+        self._snapshot_replay_reader = snapshot_replay_reader
 
     @classmethod
     def default(
@@ -102,9 +113,10 @@ class PreflightService:
         repository: ConsoleResourceRepository,
         saved_scope_lookup: SavedScopeLookup | None = None,
         lineage_resolver: ImplementationLineageResolver | None = None,
+        snapshot_replay_reader: SnapshotReplayReader | None = None,
     ) -> "PreflightService":
         """Bind the current maintained catalogue to a resource repository."""
-        return cls(repository, maintained_catalogue(), saved_scope_lookup, lineage_resolver)
+        return cls(repository, maintained_catalogue(), saved_scope_lookup, lineage_resolver, snapshot_replay_reader)
 
     async def preflight(self, request: BacktestPreflightRequest) -> BacktestPreflightResponse:
         """Return normalized definition, coverage, and field-level issues."""
@@ -270,11 +282,15 @@ class PreflightService:
             estimated_bars = estimated_cycles + lookback_bars * len(normalized_symbols)
             if estimated_bars > request.resource_limits.max_bars:
                 issues.append(_error("resource_limits.max_bars", "bar_budget_exceeded", f"Estimated bars {estimated_bars} exceed the configured limit"))
-            coverage_rows = await self._repository.backtest_coverage(
-                asset_class=asset_class,
-                symbols=normalized_symbols,
-                timeframe=timeframe,
-            )
+            if request.data_scope.source_policy.equity_snapshot_id is not None:
+                coverage.extend(await self._snapshot_coverage(request.data_scope, lookback_bars, issues))
+                coverage_rows = []
+            else:
+                coverage_rows = await self._repository.backtest_coverage(
+                    asset_class=asset_class,
+                    symbols=normalized_symbols,
+                    timeframe=timeframe,
+                )
             required_start = start - _timeframe_delta(timeframe) * lookback_bars
             for row in coverage_rows:
                 first_ts = _as_utc(row.get("first_ts"))
@@ -298,13 +314,14 @@ class PreflightService:
                         warmup_satisfied=warmup_satisfied,
                     )
                 )
-                if not available:
-                    issues.append(_error(f"coverage.{row['symbol']}", "data_coverage_missing", "No bars cover the requested replay window"))
+            for check in coverage:
+                if not check.available:
+                    issues.append(_error(f"coverage.{check.symbol}", "data_coverage_missing", "No bars cover the requested replay window"))
                 else:
-                    if last_ts is not None and last_ts < end:
-                        issues.append(_error(f"coverage.{row['symbol']}", "data_coverage_incomplete", "Bars do not reach the requested end"))
-                    if not warmup_satisfied:
-                        issues.append(_error(f"coverage.{row['symbol']}", "warmup_unavailable", f"At least {lookback_bars} warmup bars are required"))
+                    if check.last_ts is not None and check.last_ts < end:
+                        issues.append(_error(f"coverage.{check.symbol}", "data_coverage_incomplete", "Bars do not reach the requested end"))
+                    if not check.warmup_satisfied:
+                        issues.append(_error(f"coverage.{check.symbol}", "warmup_unavailable", f"At least {lookback_bars} warmup bars are required"))
 
             if not coverage:
                 issues.append(_error("coverage", "data_coverage_missing", "No coverage rows were returned"))
@@ -322,6 +339,19 @@ class PreflightService:
             coverage=tuple(coverage),
             issues=tuple(issues),
         )
+
+    async def _snapshot_coverage(
+        self, handoff: BacktestDataScopeHandoff, lookback_bars: int,
+        issues: list[PreflightIssue],
+    ) -> tuple[BacktestCoverageCheck, ...]:
+        if self._snapshot_replay_reader is None:
+            issues.append(_error("data_scope", "equity_snapshot_unavailable", "No retained equity replay reader is configured"))
+            return ()
+        try:
+            return await self._snapshot_replay_reader.coverage(handoff, lookback_bars=lookback_bars)
+        except Exception as exc:
+            issues.append(_error("data_scope", "equity_snapshot_unavailable", str(exc)))
+            return ()
 
     async def _qualify_data_scope(
         self,

@@ -48,6 +48,7 @@ class ConsoleApiSettings(BaseModel):
     statement_timeout_ms: int = Field(default=10_000, ge=100, le=60_000)
     research_code_identity: str | None = Field(default=None, min_length=1, max_length=500)
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
+    equity_calendar_path: str | None = Field(default=None, min_length=1, max_length=1000)
 
     @model_validator(mode="after")
     def validate_pool_bounds(self) -> ConsoleApiSettings:
@@ -109,6 +110,7 @@ class ConsoleApiSettings(BaseModel):
             scope=scope,
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
+            equity_calendar_path=values.get("TRADER_CONSOLE_EQUITY_CALENDAR_PATH", "").strip() or None,
             pool_min_size=_integer(values, "TRADER_CONSOLE_POOL_MIN_SIZE", 1),
             pool_max_size=_integer(values, "TRADER_CONSOLE_POOL_MAX_SIZE", 4),
             pool_timeout_seconds=_number(

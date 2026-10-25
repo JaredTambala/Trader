@@ -85,3 +85,19 @@ def test_duplicate_observations_are_not_silently_overwritten():
     original = capture()
     with pytest.raises(ValueError, match="duplicate"):
         replace(original, bars=(*original.bars, original.bars[0]))
+
+
+def test_immutable_capture_identity_is_cached_per_instance_and_fresh_corrections_rehash():
+    """Repeated access reuses one immutable digest; a corrected new capture derives a new identity."""
+    from dataclasses import FrozenInstanceError
+
+    original = capture()
+    assert "snapshot_id" not in original.__dict__
+    identity = original.snapshot_id
+    assert original.__dict__["snapshot_id"] == identity
+    assert original.snapshot_id == identity
+    corrected = replace(original, bars=(replace(original.bars[0], close=101), *original.bars[1:]))
+    assert "snapshot_id" not in corrected.__dict__
+    assert corrected.snapshot_id != identity
+    with pytest.raises(FrozenInstanceError):
+        original.bars[0].close = 101

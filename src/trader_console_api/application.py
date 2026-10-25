@@ -49,6 +49,8 @@ from .services.backtest_definitions import BacktestDefinitionService
 from .services.backtest_executions import BacktestExecutionService
 from .services import ContextService, HealthService, ResourceService
 from .services.saved_data_scopes import SavedDataScopeService
+from .services.data_qualifications import DataQualificationService
+from .routers.data_qualifications import router as data_qualification_router
 from .services.paper_runtime import PaperRuntimeService
 from .repositories.paper_runtime import PaperRuntimeRepository
 from .repositories.paper_operator_commands import PaperOperatorCommandRepository
@@ -146,8 +148,18 @@ def create_app(
         resource_service = ResourceService(resource_repository)
         catalogue_service = CatalogueService.default()
         from .repositories.saved_data_scopes import SavedDataScopeRepository
+        from .repositories.data_qualifications import DataQualificationRepository
+        from .equity_snapshot_replay import PostgresEquitySnapshotReplayReader
+        calendar = None
+        if configured_settings.equity_calendar_path:
+            from .data_qualification_composition import read_configured_calendar
+            calendar = read_configured_calendar(configured_settings.equity_calendar_path)
+        data_qualification_service = DataQualificationService(DataQualificationRepository(
+            database, configured_settings.scope.scope_id, calendar,
+        ))
         saved_data_scope_service = SavedDataScopeService(
-            SavedDataScopeRepository(database, configured_settings.scope.scope_id)
+            SavedDataScopeRepository(database, configured_settings.scope.scope_id),
+            qualification_validator=data_qualification_service,
         )
         data_scope_comparison_service = DataScopeComparisonService(
             DataScopeComparisonRepository(database, configured_settings.scope.scope_id)
@@ -156,6 +168,7 @@ def create_app(
             resource_repository,
             lineage_resolver=implementation_lineage_resolver,
             saved_scope_lookup=saved_data_scope_service,
+            snapshot_replay_reader=PostgresEquitySnapshotReplayReader(configured_settings.database_url.get_secret_value()),
         )
         backtest_definition_service = BacktestDefinitionService(
             BacktestDefinitionRepository(database, configured_settings.scope.scope_id),
@@ -190,6 +203,7 @@ def create_app(
         app.state.backtest_execution_service = backtest_execution_service
         app.state.comparison_view_service = comparison_view_service
         app.state.saved_data_scope_service = saved_data_scope_service
+        app.state.data_qualification_service = data_qualification_service
         app.state.data_scope_comparison_service = data_scope_comparison_service
         app.state.paper_runtime_service = paper_runtime_service
         app.state.paper_operator_command_service = paper_operator_command_service
@@ -273,6 +287,7 @@ def create_app(
     app.include_router(backtest_execution_router)
     app.include_router(resource_router)
     app.include_router(saved_data_scope_router)
+    app.include_router(data_qualification_router)
     app.include_router(data_scope_comparison_router)
     app.include_router(paper_runtime_router)
     app.include_router(paper_operator_command_router)

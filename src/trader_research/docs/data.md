@@ -316,3 +316,47 @@ Verification: `tests/trader_research/data/test_research_market_data_readers.py` 
 closure on both outcomes, scope forwarding and calendar round trips.
 `tests/cross_package/documentation/test_session_return_notebook.py` executes the actual notebook and includes
 a guarded PostgreSQL snapshot-loading test. The source excerpt is checked by the package documentation suite.
+
+## Qualify an already-fetched exact selection
+
+`get_data_inventory`, `data_summarize_quality` and `create_data_research_snapshot` accept optional `records` from a
+caller-owned repeatable read. Supplied records must match every requested symbol, timeframe, inclusive timestamp
+and source filter; no record is silently dropped to make the scope pass. Omitting records preserves the normal
+read-only event-store path. Both paths use the same replay content identity and core quality calculations.
+
+An outer command can stage canonical artifacts in an `InMemoryResearchArtifactStore`, validate the complete result,
+then persist those records and context-owned projections in its own atomic transaction. The library does not own
+HTTP authentication, the Console receipt table, a provider retry or a hidden worker. The Console uses this seam to
+qualify stored selections without moving an entire dataset into the browser or manufacturing artifact references.
+
+Frozen evidence pins the existing complete parent snapshot and its full `EquitySnapshotSource`; its manifest digest
+covers the selected trading observations. The optional exchange calendar is retained verbatim with its identity.
+Source bar label convention controls which regular-session minutes lie inside the selected window. Calendar-aware
+session coverage determines frozen-minute completeness; the continuous cadence report remains separately inspectable
+so expected overnight, weekend, holiday and early-close gaps cannot become unexplained ingestion loss. Missing actual
+in-session minutes and zero-activity observations stay explicit. Generic coverage does not assess a research model.
+
+`equity_policy` requests the existing real equity observation eligibility producer with its explicit decision clock,
+history, age, normal-session and activity rules. The canonical quality report retains both findings and reference;
+actual exclusions make the requested assessment incomplete. Omission makes no 11:30 or whole-session eligibility
+claim. `require_equity_source=True` retains incomplete quality when ordinary equity ingestion cannot establish a
+frozen feed/adjustment/calendar identity; it cannot infer those facts from an `alpaca` provider string.
+
+The existing parent may contain prior bars used by a later strategy's warmup. Those observations remain immutable
+source history; selection qualification does not claim to have assessed a wider requested window. Raw corporate-action
+policy and unqualified completeness remain explicit, and no total-return series or economic action treatment is
+invented. Execution through a consumer must independently load the pinned capture and validate source and scope.
+
+The implementation passes the same exact records to both Data services:
+
+<!-- verified: source-excerpt ../data/evidence.py -->
+```python
+    inventory = get_data_inventory(event_store, inventory_request, records=records)
+    if not inventory.ok:
+        return _upstream_error(inventory)
+    quality = data_summarize_quality(event_store, quality_request, records=records)
+```
+
+`tests/trader_research/data/test_stored_record_qualification.py` verifies event-store/record parity, scope denial and
+truthful source limitations. The Console PostgreSQL qualification tests verify actual canonical persistence,
+transaction rollback, owner/scope identity, idempotency, stale detection and fresh-process reopening.

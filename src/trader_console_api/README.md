@@ -57,6 +57,11 @@ operations read model, and Console-owned comparison-definition commands. Paper o
 authentication provider and require explicit human/operator principal namespaces; other public resource routes retain
 their local-development behavior. The separate frontend consumes the comparison, evidence, and paper operations APIs.
 
+The [stored-data qualification journey](docs/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope) turns an
+authenticated selection into real Data artifacts and an automatically saved exact scope. Frozen equity qualification
+preserves source/calendar/action identity, and preflight/execution use the pinned immutable capture. Generic coverage
+and optional study eligibility remain separate; raw action completeness is explicit.
+
 The run-review paths expose a bounded whole-run chart, inclusive UTC range selection, exact fill pagination and
 explicit ancillary coverage. Original first/last values and extrema survive declared reduction; producer metrics and
 accounting stay authoritative. The same surface serves equity study child runs and crypto runs. See the
