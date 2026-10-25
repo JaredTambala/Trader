@@ -210,9 +210,23 @@ it. Browser navigation and hard refresh showed the real dataset catalog and OHLC
 178 datasets and both experiment/run lists and existing comparison definitions return HTTP 200. Local schema-only
 backup, source evidence, HTTP responses and browser screenshots are retained under `artifacts/console_scope_migration/`.
 
-This verifies the producer upgrade and public market-data reads, with explicit remaining deployment gaps. The
-saved-data-scope section returns HTTP 503 `saved_data_scope_storage_unavailable` and instructs the operator to install
-its separate Console storage. One full real-run detail request exceeded a 45-second client limit, so full backtest
+This verifies the producer upgrade and public market-data reads, with explicit remaining deployment gaps. Saved
+data scopes require separate Console-owned storage: HTTP 503 `saved_data_scope_storage_unavailable` means the
+selected database lacks the expected table shape. Use the explicit
+`python -m trader_console_api.repositories.saved_data_scopes_schema install` command with the selected
+`TRADER_CONSOLE_DATABASE_URL`, then run the same module with `status`. Installation is additive and safe to repeat;
+it preserves existing scopes and does not create Data manifests or quality evidence. Follow the API
+[saved-scope instructions](../src/trader_console_api/docs/usage.md#saved-exact-data-scopes) for the verified command.
+Check `GET /api/data-scopes?limit=100&offset=0` through the selected API afterward. An empty HTTP 200 list proves
+storage availability; saving and reopening a qualified scope additionally requires matching, existing Data evidence.
+Do not manufacture manifest or quality references to turn a storage check into a research qualification claim.
+On 25 October 2026 the supported installer and repeat installation both succeeded against `trader`, with `status`
+confirming version 1 after each. Existing relation identities, owners and grants, and the full existing Console-owned
+record counts and hashes matched before and after. The normal API's readiness, context and saved-scope list all
+returned HTTP 200 for `trader-local`; the saved-scope list was empty. The producer evidence projection existed but returned no rows,
+so this setup did not create a scope with invented evidence references. Installer and preservation evidence is retained
+under `artifacts/console_saved_scope_setup/`.
+One full real-run detail request exceeded a 45-second client limit, so full backtest
 review and eligible comparison save/reopen are not qualified by this deployment check. These follow-ups belong to
 the linked local deployment work rather than the producer migration. The previous isolated API on port 29975 remains
 available for separate synthetic testing; the frontend now uses the real-data API.
