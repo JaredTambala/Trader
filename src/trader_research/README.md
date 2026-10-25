@@ -170,7 +170,7 @@ without changing `Strategy.evaluate(StrategyContext)`. Account/labels/risk facts
 or environment changes require deliberate readmission. The [integration evidence](../trader/docs/testing.md#managed-window-transport-integration)
 distinguishes short-run startup cost, replay gains and unchanged financial evidence.
 
-The [pairs portfolio notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb) keeps formation, trade lifecycles and overlapping-leg account comparisons inspectable.
+The [pairs portfolio notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb) investigates relative-price relationships and forward correction before comparing statistical admission and costed pair portfolios.
 
 The [cross-sectional momentum notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/cross_sectional_momentum_research.ipynb) compares weekly lagged rankings with same-cohort passive allocations.
 

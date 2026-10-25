@@ -906,31 +906,63 @@ robustness, profitable alpha, real-data readiness or conditional-short research 
 
 The [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification) follows this public journey with actual PostgreSQL and isolated Python workers in human/JSON logging modes. It checks policy retention, complete durable publication and fresh-process inspection. Separate synthetic scale workloads compare runtime economics with the original implementation; their timing cannot substitute for the scientific hypothesis, robustness and acceptance work in an E1 study. The [indicative integrated results](../../trader/docs/testing.md#indicative-integrated-development-evidence) show about 40% lower full runtime for the synthetic admitted-Python workload, with exact compared economics. This is development evidence; full release qualification is deferred.
 
-## Explore a portfolio of pairs
+## Investigate relative-price correction
 
 The [pairs notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb)
-uses the retained equity snapshot and declares six economically grouped candidate pairs. It records every monthly
-126-session fit, a fixed-lag Engle–Granger screen with within-month Bonferroni adjustment, hedge/AR constraints
-and a past-only validation segment. No rejected candidate is replaced using future outcomes.
+starts with six declared same-sector pairs and asks whether their relative-price departures predict correction.
+It presents relationship diagnostics, forward response measurements and funded trading accounts in that order.
+This is an exploratory revision on an already-inspected period; the notebook identifies that limitation before
+showing results. No displayed winner is a confirmed strategy.
 
-Entry at absolute z-score two freezes the hedge, mean and scale until convergence below0.5, a five-session limit
-or the declared structural-break threshold4. Missing common decision bars can delay an exit; the lifecycle audit
-retains elapsed exchange-session age. Equal-gross and inverse-spread-risk budgets consume the same signals.
-Overlapping legs net into security targets before common gross/name/sector limits. Target contributions explain
-allocation and are not realised pair P&L attribution.
+### Inspect the relationships
 
-`notebooks/research/account_support.py` owns exact-price panels, account replay and result plotting for these
-repository studies. Statistical rules remain in notebook cells. It creates a fresh Postgres evidence schema per
-account and executes through core `BacktestRunner`; final positions liquidate at the last session's last-minute open
-with declared costs. Complete source bars are required, and a rejected order fails the account comparison.
+Trader loads the retained snapshot. `price_panel` keeps one row per exchange session: completed 11:29 closes are
+available at the 11:30 decision, and 11:31 opens supply delayed execution references. Missing observations remain
+in place. The notebook plots each pair's price histories and monthly hedge estimates, including pairs without a
+complete formation window.
 
-The study is conditional on a retrospective raw-price cohort and assumed borrowing. The formation summary separates candidate windows, incomplete windows, estimated fits and admitted fits.
-Failed-rule counts can overlap: one fit may fail both the cointegration and validation rules. The notebook plots
-monthly p-values against the actual cutoff and an inspectable formation spread with its validation interval.
-A cash account after no admissions leaves the allocation comparison unassessed. Missing-data exclusions provide
-no evidence about the pair relationship; failure to pass a statistical screen does not prove absence of convergence. The notebook does not certify corporate-action completeness, historical borrowing, or
-robustness to pair removal. `tests/cross_package/documentation/test_pairs_notebook.py` checks causal formation,
-entry-frozen hedges, overlapping-leg netting, delayed fills and paid terminal liquidation with controlled data.
+`fit_pair` estimates log-price intercept and hedge from exactly 126 preceding sessions. Its audit separates
+unavailable windows from estimated fits and retains every failed rule. A **usable fit** has finite nondegenerate
+estimates and a positive hedge in [0.2, 5]. The **original screen** also requires the existing adjusted cointegration
+cutoff, stable daily AR estimate and validation checks. The two policies therefore compare the complete statistical
+admission rule. A change in their outcomes cannot be attributed solely to the cointegration p-value.
+
+### Measure correction without statistical admission
+
+`pair_observations` freezes the origin's fitted coefficients and measures spread changes after one, three and five
+exchange sessions. A later monthly refit cannot redefine either endpoint. Positive signed spread response means
+movement in the original mean-reverting direction; distance reduction measures whether the absolute departure
+actually shrank. Reporting both exposes overshoots.
+
+The same row retains a fixed-share delayed-open return when the hedge is usable. A unit of initial gross exposure
+has weights proportional to `(1, -hedge)`, with direction opposite the original z-score. Entry shares stay fixed to
+the horizon. The cost scenario charges both entry and exit notionals plus borrowing on initial short notional over
+elapsed calendar days. It is an event-response estimate; actual accounts below calculate daily resizing and realised
+borrow charges. Missing endpoints, unusable hedges and horizons beyond the period retain explicit exclusion rows.
+
+The notebook plots responses against fixed initial z-score bins and horizon. It reports counts for every pair,
+including unassessed groups. Descriptive 90% intervals use 300 ten-session calendar-block resamples, with common
+weights for all pairs on a date. Groups below 20 distinct dates have point estimates without intervals. These
+intervals condition on fitted models and do not account for selection across pairs, horizons or bins.
+
+### Compare costed trading policies
+
+Each admission rule drives equal-gross and equal-risk shared accounts. The entry and exit rules remain fixed:
+enter at `2 <= |z| < 4`; exit at `|z| < 0.5`, `|z| >= 4`, or five elapsed sessions. Daily sampling can miss an
+intraday crossing, and missing common decision bars can delay an exit. Entry coefficients remain frozen.
+Up to five pairs are admitted in declared candidate order. Overlapping legs net before common name and sector limits.
+
+Standalone usable-fit accounts show the same rule on each declared pair using pair-specific execution coverage.
+Their returns are not additive shared-account attribution: capital allocation, netting and eligible dates differ.
+All accounts retain actual fees, slippage, borrowing and terminal liquidation through `account_support.run_account`
+and core `BacktestRunner`. A rejected order or failed cycle fails the comparison. The existing
+[holdings-to-orders excerpt](#hold-forecasts-fixed-while-comparing-allocators) explains the shared account adapter.
+
+The JSON export keeps formation, exclusions, forward labels, interval summaries, both signal streams, pair-specific
+coverage and all account results. The response table is never supplied to the strategy; only causal target weights
+reach execution. The two pairs notebook test modules cover causal fits, frozen labels, independent share/cost
+arithmetic, missing sessions, summary counts and real long/short execution. Raw prices, retrospective membership,
+assumed borrowing and repeated inspection continue to limit the research conclusion.
 
 ## Rank an equity cohort by momentum
 
