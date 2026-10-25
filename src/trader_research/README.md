@@ -175,3 +175,5 @@ The [pairs portfolio notebook](https://github.com/JaredTambala/Trader/blob/main/
 The [cross-sectional momentum notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/cross_sectional_momentum_research.ipynb) compares weekly lagged rankings with same-cohort passive allocations.
 
 The [fixed-forecast allocation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/fixed_forecast_allocation_research.ipynb) compares three policies using identical retained forecasts and actual account holdings.
+
+The [predictive-decay notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/signal_decay_research.ipynb) checks whether return-predictive persistence supports further dynamic allocation research and retains an explicit no-go when it does not.

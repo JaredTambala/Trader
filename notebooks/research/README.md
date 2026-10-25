@@ -13,6 +13,7 @@ The research question, features, model and interpretation are visible in each no
 | [Pairs portfolio](pairs_research.ipynb) | Do declared same-sector price relationships converge? | Monthly formation screens, entry-frozen pair lifecycles and two funded shared-account comparisons. |
 | [Cross-sectional momentum](cross_sectional_momentum_research.ipynb) | Do lagged relative winners outperform peers? | Weekly top-third portfolios at 20/60-session lookbacks against two full-cohort baselines. |
 | [Fixed-forecast allocation](fixed_forecast_allocation_research.ipynb) | How do allocation and costs change the use of identical forecasts? | Three constrained accounts consuming an explicit retained factor-result file. |
+| [Predictive signal decay](signal_decay_research.ipynb) | Is predictive persistence strong enough to justify dynamic allocation? | Development-only horizon estimates and an explicit admission/no-go decision using retained factor and static-allocation results. |
 
 ## Run a study
 

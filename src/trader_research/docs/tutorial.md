@@ -989,3 +989,25 @@ Forecast size determines exposure in the optimised policies. Compare turnover an
 a low-risk cash allocation does not establish forecasting skill. The dataset uses raw prices and an inspected period.
 `tests/cross_package/documentation/test_fixed_forecast_allocation_notebook.py` checks an analytic two-stock solution,
 the cost no-trade region, actual drifted holdings and independence from future labels and prices.
+
+## Assess predictive decay before modelling dynamic allocation
+
+The [signal-decay notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/signal_decay_research.ipynb)
+consumes the retained factor result and completed fixed-forecast allocation result. Set `TRADER_FACTOR_RESULT_PATH`
+and `TRADER_STATIC_ALLOCATION_RESULT` to those explicit JSON files. It verifies their shared source and forecast
+variant before loading prices through Trader.
+
+The first calculation estimates how today's score relates to the next consecutive session's score. A high AR
+coefficient describes signal persistence. The second calculation asks whether the original score predicts residual
+returns during the first, third and fifth future sessions. Those labels use exposures frozen at the original decision;
+they measure separate one-session returns, and every label must mature before the development cutoff.
+
+The notebook displays each predictive slope with a 90% five-session date-block bootstrap interval. Stocks on the same
+date receive the same resampling weight. The declared gate needs sufficient dates, positive lower bounds at horizons
+one and three, and a smaller third-session effect. It emits named rejection reasons when these conditions fail.
+The inference conditions on the original fitted states and cohort; it does not repeat upstream model selection.
+
+A no-go leaves dynamic allocation unstarted. A passing gate permits review of a three-decision controller and its
+five-decision alternative. `tests/cross_package/documentation/test_signal_decay_notebook.py` checks both outcomes,
+proves that signal persistence alone cannot pass, and verifies incremental labels and development-cutoff isolation.
+The notebook exports the estimates, input identities and decision so the reason for stopping can be inspected.
