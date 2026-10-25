@@ -79,6 +79,13 @@ npm run dev
 
 Open `http://127.0.0.1:3000`. The frontend and API stay in separate foreground processes.
 `npm run build` and `npm start` provide the production-build local check. Both development and start bind to loopback.
+A production server must keep the `.next` output it started with. Stop that app's existing `next start` process before
+running `npm run build`, then start it again from the same directory after the build succeeds. Do not run browser
+qualification builds against a directory served by another process. Replacing `.next` while an old process is still
+serving can leave HTML referring to removed chunk files and crash routes on navigation or hard refresh. After a restart,
+verify the intended API origin, navigate each route and hard refresh it; readiness alone does not check browser assets.
+Record `.next/BUILD_ID`, the listening process and the API origin with local verification evidence.
+
 The committed app-local lockfile pins the tested dependencies. ESLint 9 is retained for compatibility with Next's
 React lint plugin; moving to ESLint 10 currently requires compatible plugin updates.
 
