@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../src/generated/api";
 import { ConnectionPanel } from "../src/features/connection/connection-panel";
-import { loadContext, loadLiveness, loadReadiness } from "../src/features/connection/client";
+import { loadAuthentication, loadContext, loadLiveness, loadReadiness } from "../src/features/connection/client";
 
-vi.mock("../src/features/connection/client", () => ({ loadContext: vi.fn(), loadLiveness: vi.fn(), loadReadiness: vi.fn() }));
+vi.mock("../src/features/connection/client", () => ({ loadAuthentication: vi.fn(), loadContext: vi.fn(), loadLiveness: vi.fn(), loadReadiness: vi.fn() }));
 const context: components["schemas"]["ConsoleScope"] = {
   scope_id: "console-demo", display_name: "Local Console demo", environment: "synthetic_demo",
   broker_account_binding: "not_applicable", broker_account_display_label: null,
@@ -14,12 +14,26 @@ const context: components["schemas"]["ConsoleScope"] = {
 const ready: components["schemas"]["ReadinessResponse"] = { status: "ready", scope_id: "console-demo", issues: [], contract_version: 1 };
 
 beforeEach(() => {
+  vi.mocked(loadAuthentication).mockReset().mockResolvedValue({ authenticated: false, principal_id: null, scope_id: null });
   vi.mocked(loadContext).mockReset().mockResolvedValue(context);
   vi.mocked(loadLiveness).mockReset().mockResolvedValue({ status: "alive", service: "trader-console-api" });
   vi.mocked(loadReadiness).mockReset().mockResolvedValue(ready);
 });
 
 describe("first-screen workflow", () => {
+  it("offers explicit local sign-in without asking for credentials on initial load", async () => {
+    render(<ConnectionPanel />);
+    expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/api/authentication?sign_in=true");
+    expect(screen.getByText(/Sign in to use protected/)).toBeVisible();
+  });
+
+  it("shows exact authenticated human and scope after sign-in", async () => {
+    vi.mocked(loadAuthentication).mockResolvedValue({ authenticated: true, principal_id: "human:jared", scope_id: "trader-local" });
+    render(<ConnectionPanel />);
+    expect(await screen.findByText("Signed in as human:jared · trader-local")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+  });
+
   it("shows synthetic identity and independent connectivity without invented account data", async () => {
     render(<ConnectionPanel />);
     expect(await screen.findByText("Compatible")).toBeVisible();

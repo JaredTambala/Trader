@@ -62,15 +62,13 @@ class ComparisonViewSession:
         return await cursor.fetchone() is not None
 
     async def candidates(self, run_ids: tuple[str, ...]) -> dict[str, ComparisonCandidate]:
-        """Read only selected IDs, preserving experiment membership and unknown scope."""
+        """Read scoped membership without reconstructing optional comparison performance."""
         if not run_ids:
             return {}
         cursor = await self._connection.execute(
             """
             SELECT runs.run_id, scope.scope_fingerprint,
-                EXISTS (SELECT 1 FROM console_read.backtest_comparison_runs comparison
-                        WHERE comparison.run_id = runs.run_id
-                          AND comparison.experiment_id = runs.experiment_id) AS projection_available
+                (scope.scope_fingerprint IS NOT NULL) AS projection_available
             FROM console_read.backtest_runs runs
             LEFT JOIN console_read.backtest_scope scope
               ON scope.run_id = runs.run_id AND scope.experiment_id = runs.experiment_id

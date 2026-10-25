@@ -34,6 +34,11 @@ defines nor exports that research persistence surface.
 Core does own the versioned `console_read` projections over its runtime evidence. Their stable names and compatibility
 metadata are installed explicitly rather than constructed by the runtime. The migration does not provision roles or
 credentials; the separate Console API and deployment layer own connection, transaction, and future IAM policy.
+Backtest reconstruction enters through a selected-run lateral boundary before materializing its account evidence;
+comparison performance is correlated to that same selection. Narrow identity/cash rows and one parsed indicator
+document per event keep large result payloads out of repeated work. See the
+[query flow and preservation contract](event_store.md#console-read-contract). No read cache or additional product state
+is introduced, and deploying revised SQL remains an explicit producer installation.
 
 ## System Principles
 

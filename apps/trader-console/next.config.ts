@@ -11,6 +11,7 @@ const config: NextConfig = {
   async rewrites() {
     return [
       "/api/context",
+      "/api/authentication",
       "/api/hypothesis-briefs",
       "/api/hypothesis-briefs/:brief_id",
       "/api/strategy-candidates",
@@ -48,6 +49,9 @@ const config: NextConfig = {
       "/api/paper/commands",
       "/api/paper/commands/:command_id",
       "/api/runs/:run_id",
+      "/api/runs/:run_id/comparison-evidence",
+      "/api/runs/:run_id/chart",
+      "/api/runs/:run_id/trades",
       "/api/runs/:run_id/risk-decisions",
       "/api/runs/:run_id/decision-basis",
       "/api/runs/:run_id/next-decisions",

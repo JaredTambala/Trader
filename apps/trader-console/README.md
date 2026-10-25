@@ -68,7 +68,11 @@ it with `nvm use`. If necessary, run `npm install --global npm@11.19.0` **after*
 that user-local Node installation. Verify `node --version` and `npm --version` before installing dependencies.
 
 To explore the existing local Trader database instead, follow the [real-data API configuration](../../docs/environment.md#existing-local-trader-data)
-before starting this frontend. The frontend remains unchanged; it consumes the API's published `console_read` views.
+before starting this frontend. The frontend consumes the API's published `console_read` views. For protected human workflows, configure the
+[supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
+**Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
+dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
+browser windows to end cached sign-in. No frontend environment variable automatically authenticates a visitor.
 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
 ```bash
@@ -79,6 +83,13 @@ npm run dev
 
 Open `http://127.0.0.1:3000`. The frontend and API stay in separate foreground processes.
 `npm run build` and `npm start` provide the production-build local check. Both development and start bind to loopback.
+A production server must keep the `.next` output it started with. Stop that app's existing `next start` process before
+running `npm run build`, then start it again from the same directory after the build succeeds. Do not run browser
+qualification builds against a directory served by another process. Replacing `.next` while an old process is still
+serving can leave HTML referring to removed chunk files and crash routes on navigation or hard refresh. After a restart,
+verify the intended API origin, navigate each route and hard refresh it; readiness alone does not check browser assets.
+Record `.next/BUILD_ID`, the listening process and the API origin with local verification evidence.
+
 The committed app-local lockfile pins the tested dependencies. ESLint 9 is retained for compatibility with Next's
 React lint plugin; moving to ESLint 10 currently requires compatible plugin updates.
 
@@ -137,8 +148,18 @@ labelled as exploratory context and cannot be displayed as independent confirmat
 
 The backtest review keeps run identity, scope and replay dates visible above every metric and curve. Missing scope
 identity remains visible in the run context, while metrics are shown when the persisted runtime evidence supports a
-reconstructed result. Completed, partial, failed and zero-trade statuses remain distinct. Curve, trade and position
-sections use the API's bounded projections; empty evidence is labelled instead of replaced with inferred values.
+reconstructed result. Completed, partial, failed and zero-trade statuses remain distinct. Chart and trade navigation use independent bounded endpoints. The initial `/api/runs/{run_id}/chart` response spans
+the full run and displays at most 1,000 original source observations selected by first/last and per-series extrema.
+Its coverage identifies exact full-run and selected boundaries, source counts and exact extrema, alongside the
+unrounded first and last strategy/benchmark equity values. Source-order buckets retain original values without averaging. The full-run overview
+stays visible while the UTC range form or percentage window controls request a freshly reduced chart window. Summary
+metrics and normalization/drawdown retain the full-run basis. Explicit nulls, unavailable timestamps and source segment changes break lines;
+equal timestamps remain separate ordered observations, and differing reduced timestamps do not introduce gaps.
+Trades load `/api/runs/{run_id}/trades` in 50-row pages. First, previous, next and last controls show the exact displayed
+range and total, making the final fill reachable without loading all trades. Each row includes its fill index,
+client order identity, timestamp, quantity, price and fee. **Full run** resets a chart range. Ancillary detail sections request
+`section_limit=100`; their coverage shows returned rows, limit and whether additional evidence remains. Empty evidence
+is labelled instead of replaced with inferred values.
 The Risk controls panel shows the ordered manager chain, typed parameters, a composition fingerprint, summary counts,
 and a paged decision trace. Reviewers can filter by manager, outcome, cycle, and client order; each row keeps its manager
 reason and before/after quantity. Cycle and client-order cells link back to the run with those filters selected, so a
@@ -149,6 +170,13 @@ labelled a risk block.
 The comparison workspace stores only the saved definition through the API. It resets stale evidence when the draft
 changes, requires a server preview before rendering, filters curves and metrics to eligible runs, and displays every
 selected exclusion reason. Empty and one-run states remain usable while compatible runs are unavailable or incomplete.
+Eligible runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity, scope,
+producer comparison metrics, a typed full-run chart and review evidence. This keeps the existing ten-second browser deadline while
+avoiding the unrelated indicator, trade and lifecycle sections used by full backtest review. The comparison client
+keeps at most two evidence requests in flight and rechecks run/experiment/scope identity before rendering. Comparison ranges request the same chart endpoint for each admitted run with at most two requests in flight. Each
+run and series retains its own timestamp/segment array, so no timestamp union drops duplicates or creates gaps between
+independently reduced runs. Full `/backtests` review retains its other bounded evidence sections. The comparison
+endpoint's `section_limit` bounds review evidence; chart responses retain a separate 1,000-point budget.
 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
 ```bash

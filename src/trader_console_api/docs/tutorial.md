@@ -5,6 +5,19 @@ and performs no schema migration. For the first Console screen, start with the d
 [demo walkthrough](../../../examples/console_demo/README.md), then the
 [frontend instructions](../../../apps/trader-console/README.md). The steps below cover independent API configuration.
 
+## Sign in against the existing local database
+
+Configure the [supported local human provider](usage.md#supported-local-human-authentication), then start the API
+and frontend with their exact configured loopback origins. Open **Connection**, choose **Sign in**, and enter your
+configured username suffix and generated private password. Confirm that Connection shows your exact `human:` or
+`operator:` principal and scope before opening Research. Refreshing or restarting the API with the same credential
+file retains the same owner identity. Closing all browser windows ends cached browser sign-in; rotating the private
+password and restarting the API revokes the old credential. Missing Data evidence still blocks research handoffs.
+
+This normal-entrypoint journey uses your configured local identity. The dedicated demo remains an isolated fixture.
+The real browser authentication challenge and protected read checks are in
+`apps/trader-console/tests/e2e/local-authentication.spec.ts`.
+
 ## Start a research question in Console
 
 With the authenticated local demo running, open **Research** at `/research`. Record a question, expected mechanism
@@ -338,6 +351,39 @@ TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
 
 Use the API's comparison-view endpoints from [the usage reference](usage.md#saved-comparison-views). The API stores
 the definition only and evaluates selected runs from current published evidence whenever it previews or loads a view.
+Open `/comparisons`, select the experiment and saved view, and inspect the eligibility reasons. For each eligible run,
+the screen reads `/api/runs/{run_id}/comparison-evidence?section_limit=1000`; its run identity, scope, summary, normalized
+whole-run chart and three review-evidence states are enough to render the comparison. The chart declares its
+reduction and exact source/display counts. It includes the actual last observation, rather than a first-page prefix.
+The request does not load the full backtest's indicator or lifecycle streams. Compare the returned scope with the
+eligibility response before trusting a curve; changed membership or scope must remain excluded.
+
+Open `/backtests`, select that same run, and inspect the full-run overview with exact first/last timestamps and
+per-series extrema. Apply a UTC range or zoom window to request more detail within the same bounded point budget;
+normalization still begins at the original run start. Empty windows retain whole-run coverage and show no selected
+observations. Reset the range to return to the complete domain. Counts distinguish original observations from displayed
+points, and the aggregation label explains what was retained.
+
+The trades tab opens 50 exact fills. Use **Last** to reach the final fill and compare its timestamp, order identity,
+quantity, price and fee with persisted producer evidence. **First**, **Previous** and **Next** navigate the intervening
+pages; total fills remain exact on every page. Other evidence tabs explicitly show their bounded prefix coverage and
+whether more rows exist. A truncated indicator or lifecycle section is not proof that later evidence is absent.
+These controls work for stock study child runs and crypto runs through the same API and interface. A successful run
+review does not establish data quality or independent scientific acceptance.
+
+For an existing published run, the equivalent bounded API reads are below. Set `RUN_ID` to that run's canonical ID;
+the selected API deployment supplies the database scope. The chart request returns an overview, while the fill request
+returns the first 50 exact rows and the complete fill count.
+
+<!-- verified: integration:console tests/trader_console_api/routers/test_run_review_router.py -->
+```bash
+curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/chart?max_points=1000"
+curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/trades?limit=50&offset=0"
+```
+
+Read `coverage` before interpreting the chart and `page.total` before navigating fills. A 404 means the run is absent
+from this deployment; a 503 is a failed read, not an empty experiment. The browser makes the same requests through
+its same-origin gateway.
 
 ## 9. Shut down and clear local secrets
 

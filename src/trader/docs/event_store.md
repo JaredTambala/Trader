@@ -114,7 +114,7 @@ The core event-store owner publishes a versioned contract in the `console_read` 
 step; `PostgresEventStore` construction does not install, upgrade, or repair this interface. The Console API uses a
 separate connection pool and must never construct `PostgresEventStore` for reads.
 
-The contract provides stable, ordinary `security_barrier` views for sessions, runs, cycles, stock and crypto bars, signals,
+The contract provides stable, ordinary views with producer-defined security options for sessions, runs, cycles, stock and crypto bars, signals,
 indicators, predictions, orders, fills, and position snapshots. Contract version 2 adds typed backtest evidence relations:
 `backtest_runs`, `backtest_performance`, `backtest_exposure`, `backtest_equity_curve`, `backtest_trades`,
 `backtest_positions`, `backtest_assumptions`, `backtest_warnings`, and `backtest_provenance`. Every view selects a fixed
@@ -154,6 +154,72 @@ in positional lockstep; missing benchmark points stay null and benchmark-only tr
 runtime reconstruction retains precedence. The guarded PostgreSQL regression in
 `tests/trader/event_store/test_console_curve_scale_postgres.py` exercises both producers at 41,004 points under the
 normal ten-second statement budget, including absent/short/null benchmark evidence and scope exclusions.
+The positional expansion uses PostgreSQL `ROWS FROM ... WITH ORDINALITY`: a shorter benchmark contributes SQL-null
+padding, while a JSON-null strategy element retains its original index and unknown equity. Filtering SQL-null
+strategy padding removes only points beyond the strategy array. Neither timestamps nor benchmark values are used to
+invent additional strategy observations. This changes query execution cost without changing the view columns or
+contract version. Existing deployments receive the revised SQL by explicitly reinstalling the producer read contract;
+ordinary API startup does not migrate views.
+
+Run predicates enter reconstruction before its materialized CTEs. The producer's
+`_run_scoped_backtest_view` anchors each query on distinct run identities and evaluates the existing evidence SQL
+through `CROSS JOIN LATERAL`. Inside that evaluation, `run_meta`, orders and fills bind to the selected run; account
+calculation joins a materialized `account_config` containing only run identity and initial cash. Thus a bounded
+single-run read does not rebuild another account's bar timeline or carry its serialized result through each marked
+point. Before materialization, `_backtest_metadata_cte` retains only the snapshot keys used by the specific view:
+scope reads retain scope/variant metadata, performance retains its summary fields, and curve reads retain their arrays.
+Missing keys stay absent and explicit JSON nulls stay null; coverage and provenance do not read a metrics snapshot.
+Runtime `run_meta` and `config` remain separate from `result_config`, which decodes the latest snapshot only where
+declared metadata or a result fallback is consumed. Direct equity, exposure and trade branches can therefore use
+their retained runtime evidence without decoding unused result arrays. This avoids repeatedly spilling an unrelated
+large payload while reading a small summary.
+In [console_read_contract.py](../event_store/console_read_contract.py), `_run_scoped_backtest_view` builds that
+outer boundary without exposing the internal CTEs to consumers:
+
+<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
+```python
+    return (
+        header + f"\nSELECT {columns}\n"
+        "FROM (SELECT DISTINCT run_id FROM console_read.backtest_runs) AS selected_run\n"
+        "CROSS JOIN LATERAL (\n" + body + "\n) AS evidence\n"
+    )
+```
+
+The outer `run_id` column comes from `selected_run`, so a caller's predicate narrows that relation before entering
+the evidence body. Null run identities still retain failed-experiment warnings and provenance, and multiple experiment memberships
+retain their existing evidence multiplicity. Comparison summaries correlate performance through a lateral read as
+well, so selecting several run IDs does not first reconstruct every account. The source rows, accounting formulas,
+snapshot precedence, scope exclusions and published columns remain unchanged.
+
+Indicator projection similarly parses each event's payload once in a lateral `parsed` row. Its `OFFSET 0` prevents
+the planner from repeating the JSON conversion for each metadata field while sorting a bounded page. Labels, units,
+lineage and explicit unknown values still come from the same persisted event. Both optimizations use the existing
+installer and ten-second query budget; they add no cache, state table or automatic API startup migration.
+Core schema installation and explicit read-contract installation also ensure `indicator_events_run_clock_idx` on
+`(run_id, bar_ts)`. It lets an ordered page stop after its requested event clock buckets, using an incremental sort for
+series identity within each bucket. Building this source index is an explicit deployment operation on an existing
+database; read-contract rollback retains this core-owned index and all source rows.
+
+`indicator_series` uses `security_barrier=false` so the planner can use that ordering through its projection, consistent
+with the direct backtest views. It has no row or tenant exclusion predicate to protect: it exposes the same fixed typed
+columns for all retained indicator events. Its `security_invoker=false`, owner and grants are unchanged, and raw payload
+and configuration columns remain outside the contract. This setting does not grant client SQL or change the API's
+server-owned scope. Selected-account
+isolation, null-run metadata and indicator values are checked by
+`tests/trader/event_store/test_console_run_isolation_postgres.py` and
+`tests/trader/event_store/test_console_indicator_projection_postgres.py`, alongside the large-curve regression above.
+
+Initial equity is a narrow `DISTINCT ON (run_id)` row joined to the timeline. Comparison curves select independent
+first non-null strategy and benchmark values by point index, then join those scalars before computing running peaks.
+Each comparison reconstruction is already restricted to one selected run, so each starting value uses an ordered
+`LIMIT 1` rather than sorting the full curve by run identity for `DISTINCT ON`. PostgreSQL can use bounded top-N
+selection for these two scalar reads. Scope filtering and join multiplicity remain in the original point projection;
+null and zero starts preserve their existing normalization rules. This reduces read work without changing any
+published row or increasing the API/browser deadlines.
+This preserves zero/null normalization and duplicate timestamp ordering while avoiding a `FIRST_VALUE` window that
+repeatedly fetches a spilled partition's first tuple. Sorting and full-run aggregation still occur; temporary reads grow
+with the evidence rather than rereading the start of the partition for every point. A low-memory PostgreSQL regression
+checks that behavior under actual spill without increasing the API's memory or time budgets.
 
 Contract version 6 adds `indicator_series` and `signal_markers` for backtest review. `indicator_series` is a typed,
 producer-owned projection of persisted indicator events: each point retains run/session/cycle lineage and declares its
@@ -199,7 +265,9 @@ compatible when its supported version is between `minimum_consumer_version` and 
 or malformed metadata, catalog drift, or unavailable views fails readiness. Relation and Python symbol names do not
 embed the version; compatibility metadata carries evolution explicitly.
 
-The installer does not create service principals, roles, grants, credentials, or database-wide policy. Local
+The installer does not provision service principals, roles, new grants, credentials, or database-wide policy.
+When an upgrade must recreate a producer view, it replays only that view's existing relation and column grants,
+including their original grantors and grant options; this preserves externally managed authority. Local
 development may use the existing developer connection while the API enforces short read-only transactions and bounded
 queries. The API configuration is the extension point for a later deployment to supply a secret-backed DSN, managed
 identity, proxy, or another IAM mechanism without changing the read contract.
@@ -210,6 +278,44 @@ deliberately separate. Upgrades must remain additive while their recorded `minim
 deployed API. Removing or changing a column requires a new contract version and coordinated API rollout. Rollback of
 the current contract drops only the `console_read` schema, refuses to run over an unknown/later version, and leaves
 source evidence and externally managed database access unchanged.
+
+### Upgrading an installed version 9 scope
+
+The explicit installer supports the observed version 9 `backtest_scope` layout, where `benchmark_id` follows
+`data_scope_id`. Version 11 inserts `data_scope_fingerprint` and `saved_scope_id` between those fields. PostgreSQL
+cannot apply that ordinal change with `CREATE OR REPLACE VIEW`. Appending the new columns would produce a different
+current contract and break existing version 11 consumers, so the installer retains the single canonical version 11
+column order. It accepts the exact old scope names and PostgreSQL types, and the known dependent view column layouts;
+version metadata alone does not authorize replacement of drifted views.
+
+`console_read_migration.prepare_scope_upgrade` acquires exclusive DDL locks on `backtest_scope`, `indicator_series`,
+`backtest_comparison_curves`, and `backtest_comparison_runs` with an unchanged-owner `ALTER VIEW`. Unlike `LOCK TABLE`
+on a view, this avoids recursively requesting exclusive locks on source relations under historical view owners.
+It reads PostgreSQL dependencies and removes only those four producer views, dependents first, with `DROP VIEW RESTRICT`.
+The regular installer recreates their current definitions in its existing dependency order. It then restores the old
+owners, named-column and relation grants, original grantors, and supported nonsecurity view options, clearing any new
+view default privileges before replay. The migration identity must be authorized to restore these existing owners and
+assume their grantor roles. It creates no database identities or new authority.
+
+Security options come from each current producer definition. The direct `backtest_scope` projection retains the
+canonical `security_barrier=false, security_invoker=false`; the three dependent projections use
+`security_barrier=true, security_invoker=false`. Historical security flags never override current SQL. Ordinary current
+version reinstallation uses `CREATE OR REPLACE VIEW`, retains view identity and access rights, and returns the same
+canonical options. The resulting catalog still has one version 11 layout; the API gains no alternate layout reader.
+
+An unknown or external dependent is a named migration blocker. Dependencies outside view rules, such as a function
+accepting the view's composite row type, are also protected by PostgreSQL's `RESTRICT` check. A refusal, unsupported
+option, missing migration permission, or later installer failure aborts the transaction, restoring the previous
+view definitions, OIDs, ACLs, and version metadata. No source evidence is rewritten, and this upgrade never uses
+`CASCADE`. Resolve the named deployment dependency explicitly before retrying; API startup remains read-only with
+respect to this migration. The canonical version 11 SQL deliberately adds benchmark/snapshot recovery behavior already
+described above, so unchanged source rows can expose additional previously unavailable evidence after the upgrade.
+
+The historical SQL fixture and real PostgreSQL regression in
+`tests/trader/event_store/test_console_scope_migration_postgres.py` qualify the old-to-current replacement, source and
+dependent row semantics, grant chains and default privileges, external and composite-type refusal, late-failure
+rollback, and unchanged current-version reinstall. This bounded migration is owned by `trader.event_store`; it does
+not admit arbitrary older layouts or external consumer migrations.
 
 ### Migration impact report
 
@@ -239,6 +345,35 @@ provenance rows retain source event identity, while equity, performance and expo
 fills, fees and bars at read time. `backtest_runs` retains the original experiment, strategy, environment, symbol,
 timeframe, replay-window, status, error, and artifact identifiers. Original run IDs are never inferred from timestamps;
 the standalone group label is only a UI selector context.
+
+`backtest_trades.trade_index` is the stable fill ordinal used by Console's exact trade pages. Direct runtime fills
+sort by fill timestamp, client-order identity, and retained `fill_event_id`; equal timestamps are separate fills.
+Rows with unknown event identity retain an explicit null identity and sort by their published cycle, symbol, side,
+quantity, prices, fees and slippage. Completely identical rows are interchangeable observations; this ordering does
+not invent an event identity. Snapshot fallback fills retain their original array ordinality. Consumers page by the
+published ordinal instead of deduplicating by timestamp or client order.
+
+The producer's ordering is explicit in [console_read_contract.py](../event_store/console_read_contract.py):
+
+<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
+```python
+    ROW_NUMBER() OVER (
+        PARTITION BY fill.run_id
+        ORDER BY fill.fill_ts NULLS LAST, fill.client_order_id NULLS LAST,
+            fill.fill_event_id NULLS LAST, fill.cycle_id NULLS LAST,
+            fill.symbol NULLS LAST, fill.side NULLS LAST,
+            fill.fill_qty NULLS LAST, fill.fill_price NULLS LAST,
+            fill.raw_fill_price NULLS LAST, fill.fee_amount NULLS LAST,
+            fill.slippage_amount NULLS LAST
+    ) - 1 AS trade_index,
+```
+
+The guarded PostgreSQL test `tests/trader/event_store/test_console_trade_order_postgres.py` reverses insertion order
+for equal-clock/order fills and verifies unchanged ordinals, including rows whose event identity is unavailable.
+This changes only deterministic ordering within ties; it changes no accounting number, fill value, view column or
+contract version. Existing deployments explicitly reinstall the current read contract before relying on this ordering;
+API startup never mutates the installed producer views. Completed runs have stable pages while their evidence stays
+unchanged. Independently refreshed pages of an active run can shift as new retained fills arrive.
 
 Optional metrics snapshots may still be written for other consumers, but they are not required for Console evidence.
 External database consumers may consume these views, and the relation names and fields remain independent of any

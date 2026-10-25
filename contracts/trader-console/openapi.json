@@ -1135,6 +1135,42 @@
         "title": "ApiError",
         "type": "object"
       },
+      "AuthenticationStatus": {
+        "description": "Public credential-check result with no password or connection information.",
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "principal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Id"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "title": "AuthenticationStatus",
+        "type": "object"
+      },
       "BacktestAssumptions": {
         "additionalProperties": false,
         "description": "Bounded execution and missing-data assumptions for preflight.",
@@ -3266,6 +3302,52 @@
           "runs"
         ],
         "title": "ComparisonEvaluation",
+        "type": "object"
+      },
+      "ComparisonEvidence": {
+        "additionalProperties": false,
+        "description": "Published run identity, scope, comparison curves and research review evidence.",
+        "properties": {
+          "chart": {
+            "$ref": "#/components/schemas/RunChartResponse"
+          },
+          "comparison_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewEvidence"
+            },
+            "title": "Review Evidence",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/ExperimentRunSummary"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run",
+          "chart"
+        ],
+        "title": "ComparisonEvidence",
         "type": "object"
       },
       "ComparisonRunEligibility": {
@@ -8143,6 +8225,321 @@
         "title": "RiskSummary",
         "type": "object"
       },
+      "RunChartBoundary": {
+        "additionalProperties": false,
+        "description": "An actual producer observation at an ordered domain boundary.",
+        "properties": {
+          "point_index": {
+            "title": "Point Index",
+            "type": "integer"
+          },
+          "ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts"
+          }
+        },
+        "required": [
+          "point_index",
+          "ts"
+        ],
+        "title": "RunChartBoundary",
+        "type": "object"
+      },
+      "RunChartCoverage": {
+        "additionalProperties": false,
+        "description": "Full-domain and selected-range coverage for deterministic chart reduction.",
+        "properties": {
+          "full_end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunChartBoundary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunChartBoundary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_points": {
+            "maximum": 5000.0,
+            "minimum": 100.0,
+            "title": "Max Points",
+            "type": "integer"
+          },
+          "range_end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunChartBoundary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "range_start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunChartBoundary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reduction": {
+            "const": "bucket_first_last_extrema",
+            "default": "bucket_first_last_extrema",
+            "title": "Reduction",
+            "type": "string"
+          },
+          "returned_count": {
+            "minimum": 0.0,
+            "title": "Returned Count",
+            "type": "integer"
+          },
+          "series_extrema": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RunChartExtrema"
+            },
+            "propertyNames": {
+              "enum": [
+                "strategy_equity",
+                "benchmark_equity",
+                "strategy_normalized",
+                "benchmark_normalized",
+                "strategy_drawdown",
+                "benchmark_drawdown"
+              ]
+            },
+            "title": "Series Extrema",
+            "type": "object"
+          },
+          "source_count": {
+            "minimum": 0.0,
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "source_total": {
+            "minimum": 0.0,
+            "title": "Source Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_total",
+          "source_count",
+          "returned_count",
+          "max_points",
+          "full_start",
+          "full_end",
+          "range_start",
+          "range_end",
+          "series_extrema"
+        ],
+        "title": "RunChartCoverage",
+        "type": "object"
+      },
+      "RunChartExtrema": {
+        "additionalProperties": false,
+        "description": "Exact extrema of a displayed series over the requested source range.",
+        "properties": {
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "RunChartExtrema",
+        "type": "object"
+      },
+      "RunChartPoint": {
+        "additionalProperties": false,
+        "description": "An unmodified source observation selected for bounded chart display.\n\nSegment counters increase at null values or missing timestamps before reduction.\nA renderer must break a series when its counter changes, including when the\nmissing observations themselves are absent from the reduced response.",
+        "properties": {
+          "benchmark_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Drawdown"
+          },
+          "benchmark_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Equity"
+          },
+          "benchmark_normalized": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Normalized"
+          },
+          "point_index": {
+            "title": "Point Index",
+            "type": "integer"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "segments": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "strategy_equity",
+                "benchmark_equity",
+                "strategy_normalized",
+                "benchmark_normalized",
+                "strategy_drawdown",
+                "benchmark_drawdown"
+              ]
+            },
+            "title": "Segments",
+            "type": "object"
+          },
+          "strategy_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Drawdown"
+          },
+          "strategy_equity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Equity"
+          },
+          "strategy_normalized": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strategy Normalized"
+          },
+          "ts": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts"
+          }
+        },
+        "required": [
+          "run_id",
+          "point_index",
+          "ts",
+          "strategy_equity",
+          "benchmark_equity",
+          "strategy_normalized",
+          "benchmark_normalized",
+          "strategy_drawdown",
+          "benchmark_drawdown",
+          "segments"
+        ],
+        "title": "RunChartPoint",
+        "type": "object"
+      },
+      "RunChartResponse": {
+        "additionalProperties": false,
+        "description": "Bounded synchronized equity, growth and drawdown observations for one run.",
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/RunChartCoverage"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/RunChartPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "points",
+          "coverage"
+        ],
+        "title": "RunChartResponse",
+        "type": "object"
+      },
       "RunDetail": {
         "additionalProperties": false,
         "description": "Published evidence for one backtest run, grouped by projection.",
@@ -8302,6 +8699,13 @@
               }
             ]
           },
+          "section_coverage": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RunSectionCoverage"
+            },
+            "title": "Section Coverage",
+            "type": "object"
+          },
           "signal_markers": {
             "default": [],
             "items": {
@@ -8340,6 +8744,73 @@
           "run"
         ],
         "title": "RunDetail",
+        "type": "object"
+      },
+      "RunSectionCoverage": {
+        "additionalProperties": false,
+        "description": "Coverage of an ancillary prefix; unknown totals remain explicitly null.",
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "returned_count": {
+            "minimum": 0.0,
+            "title": "Returned Count",
+            "type": "integer"
+          },
+          "source_total": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Total"
+          }
+        },
+        "required": [
+          "returned_count",
+          "limit",
+          "has_more"
+        ],
+        "title": "RunSectionCoverage",
+        "type": "object"
+      },
+      "RunTradesResponse": {
+        "additionalProperties": false,
+        "description": "An exact ordered fill page with its complete source count.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResourceRecord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "items",
+          "page"
+        ],
+        "title": "RunTradesResponse",
         "type": "object"
       },
       "RuntimeEvidence": {
@@ -9441,6 +9912,50 @@
         "summary": "Get Agent Session Command",
         "tags": [
           "agent-sessions"
+        ]
+      }
+    },
+    "/api/authentication": {
+      "get": {
+        "description": "Check identity without prompting, or challenge and return to Connection.\n\nThe explicit sign-in navigation uses the browser's native HTTP Basic dialog.\nIts /api/ credential scope covers later same-origin API fetches. Status checks\nomit a challenge so merely opening Connection never opens a password dialog.",
+        "operationId": "get_authentication_api_authentication_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sign_in",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sign In",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Authentication",
+        "tags": [
+          "authentication"
         ]
       }
     },
@@ -12144,6 +12659,190 @@
         ]
       }
     },
+    "/api/runs/{run_id}/chart": {
+      "get": {
+        "description": "Reduce the entire run or an inclusive UTC range to bounded original points.",
+        "operationId": "run_chart_api_runs__run_id__chart_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_points",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 5000,
+              "minimum": 100,
+              "title": "Max Points",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunChartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Run Chart",
+        "tags": [
+          "resources"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/comparison-evidence": {
+      "get": {
+        "description": "Return the published sections required for one run's comparison review.",
+        "operationId": "comparison_evidence_api_runs__run_id__comparison_evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_limit",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Section Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonEvidence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Comparison Evidence",
+        "tags": [
+          "resources"
+        ]
+      }
+    },
     "/api/runs/{run_id}/decision-basis": {
       "get": {
         "description": "Return verified references without writing a decision or launching execution.",
@@ -12679,6 +13378,92 @@
           }
         },
         "summary": "Risk Decisions",
+        "tags": [
+          "resources"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/trades": {
+      "get": {
+        "description": "Return exact fills with stable producer ordering and complete page totals.",
+        "operationId": "run_trades_api_runs__run_id__trades_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunTradesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Run Trades",
         "tags": [
           "resources"
         ]

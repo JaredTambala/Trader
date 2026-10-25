@@ -7,6 +7,7 @@ import os
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
+from .authentication import LocalAuthenticationSettings
 from .contracts import BrokerAccountBinding, ConsoleEnvironment, ConsoleScope
 
 
@@ -18,6 +19,7 @@ class ConsoleApiSettings(BaseModel):
     """Validated process settings for one isolated Console scope.
 
     Attributes:
+        local_authentication: Optional explicit loopback human credential and scope binding.
         database_url: Local DSN baseline or value supplied by deployment
             composition. It is never part of a response model.
         scope: Safe server-owned scope description.
@@ -35,6 +37,7 @@ class ConsoleApiSettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    local_authentication: LocalAuthenticationSettings | None = None
     database_url: SecretStr
     scope: ConsoleScope
     pool_min_size: int = Field(default=1, ge=1, le=16)
@@ -93,7 +96,15 @@ class ConsoleApiSettings(BaseModel):
                 "TRADER_CONSOLE_PRESENTATION_TIMEZONE", "UTC"
             ),
         )
+        auth_names = ("PRINCIPAL_ID", "PASSWORD", "SCOPE_ID", "API_ORIGIN", "BROWSER_ORIGIN")
+        auth_values = {name.lower(): values.get(f"TRADER_CONSOLE_LOCAL_AUTH_{name}", "") for name in auth_names}
+        local_authentication = None
+        if any(auth_values.values()):
+            if not all(auth_values.values()):
+                raise ConsoleConfigurationError("All TRADER_CONSOLE_LOCAL_AUTH settings must be supplied together")
+            local_authentication = LocalAuthenticationSettings.model_validate(auth_values)
         return cls(
+            local_authentication=local_authentication,
             database_url=SecretStr(database_url),
             scope=scope,
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,

@@ -125,7 +125,16 @@ proposal, approval and execution.
 
 A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
 That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
-navigation and the entire existing-data-to-decision browser journey require their own acceptance evidence. The target
+curve expansion is linear, and producer reconstruction now scopes its materialized account calculations to the
+selected run before reading bars. Comparison summaries retain that scope and indicator projection parses each event
+once. These query changes preserve full-run accounting and the existing statement budget. Run review and comparison
+now use a dedicated bounded whole-domain chart with deterministic original-point selection, exact first/last values,
+source counts and extrema. Inclusive UTC window queries retain full-run normalization, null gaps and equal-clock rows.
+Exact fill pages expose complete totals and direct last-fill access; ancillary prefixes declare their coverage. The
+same surface is checked against a large equity study-child fixture and retained BTC producer/API/browser evidence.
+This qualifies complete-result navigation, while the entire existing-data-to-decision browser journey still requires
+its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
+The target
 manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
 JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
 when manual execution and review succeed. Notion owns the remaining atomic work and acceptance status.

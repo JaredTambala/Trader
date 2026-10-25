@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from ..contracts import (
     ApiError,
     BarsResponse,
+    ComparisonEvidence,
     ExperimentRunsResponse,
     ExperimentsResponse,
     MAX_MARKET_DATA_BARS_PER_PAGE,
@@ -18,6 +19,8 @@ from ..contracts import (
     MarketDataEvidenceResponse,
     RiskDecisionsResponse,
     RunDetail,
+    RunChartResponse,
+    RunTradesResponse,
 )
 from ..services import ResourceDatabaseUnavailable, ResourceService
 
@@ -231,6 +234,99 @@ async def risk_decisions(
         )
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.get(
+    "/runs/{run_id}/comparison-evidence",
+    response_model=ComparisonEvidence,
+    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+)
+async def comparison_evidence(
+    run_id: str,
+    response: Response,
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+    section_limit: Limit = 1000,
+) -> ComparisonEvidence | JSONResponse:
+    """Return the published sections required for one run's comparison review."""
+    try:
+        result = await service.comparison_evidence(run_id=run_id, section_limit=section_limit)
+    except ResourceDatabaseUnavailable:
+        return _unavailable()
+    if result is None:
+        return JSONResponse(
+            status_code=404,
+            content=ApiError(
+                code="run_not_found",
+                message=f"No published run was found for {run_id}",
+            ).model_dump(mode="json"),
+            headers={"Cache-Control": "no-store"},
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get(
+    "/runs/{run_id}/chart",
+    response_model=RunChartResponse,
+    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+)
+async def run_chart(
+    run_id: str,
+    response: Response,
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+    start: datetime | None = None,
+    end: datetime | None = None,
+    max_points: Annotated[int, Query(ge=100, le=5000)] = 1000,
+) -> RunChartResponse | JSONResponse:
+    """Reduce the entire run or an inclusive UTC range to bounded original points."""
+    for value in (start, end):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
+            raise HTTPException(status_code=422, detail="Chart bounds must include a UTC offset")
+    start = start.astimezone(UTC) if start is not None else None
+    end = end.astimezone(UTC) if end is not None else None
+    if start is not None and end is not None and start > end:
+        raise HTTPException(status_code=422, detail="Chart start must not exceed end")
+    try:
+        result = await service.run_chart(run_id=run_id, start=start, end=end, max_points=max_points)
+    except ResourceDatabaseUnavailable:
+        return _unavailable()
+    if result is None:
+        return _run_not_found(run_id)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get(
+    "/runs/{run_id}/trades",
+    response_model=RunTradesResponse,
+    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+)
+async def run_trades(
+    run_id: str,
+    response: Response,
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Offset = 0,
+) -> RunTradesResponse | JSONResponse:
+    """Return exact fills with stable producer ordering and complete page totals."""
+    try:
+        result = await service.run_trades(run_id=run_id, limit=limit, offset=offset)
+    except ResourceDatabaseUnavailable:
+        return _unavailable()
+    if result is None:
+        return _run_not_found(run_id)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+def _run_not_found(run_id: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=404,
+        content=ApiError(
+            code="run_not_found", message=f"No published run was found for {run_id}",
+        ).model_dump(mode="json"),
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get(

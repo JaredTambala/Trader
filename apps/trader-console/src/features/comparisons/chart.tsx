@@ -1,12 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import type { RunDetail } from "./client";
-import { numberValue, SERIES, type SeriesKey } from "./model";
+import type { ComparisonEvidence } from "./client";
+import { SERIES, type SeriesKey } from "./model";
+import { seriesData } from "../run-chart/model";
+import { RangeControls } from "../run-chart/range-controls";
+import { ChartCoverage } from "../backtest-review/run-evidence-panels";
+import { loadRunChart, type ChartRange } from "../backtest-review/client";
 import styles from "./workspace.module.css";
 
-export function buildComparisonChart(details: RunDetail[], keys: SeriesKey[], start = 0, end = 100): EChartsOption {
-  const timestamps = [...new Set(details.flatMap((detail) => detail.comparison_curves.map((row) => typeof row.ts === "string" ? Date.parse(row.ts) : NaN)))].filter(Number.isFinite).sort((a, b) => a - b);
+export function buildComparisonChart(details: ComparisonEvidence[], keys: SeriesKey[], start = 0, end = 100): EChartsOption {
+  const timestamps = [...new Set(details.flatMap((detail) => detail.chart.points.map((row) => Date.parse(row.ts ?? ""))))].filter(Number.isFinite).sort((a, b) => a - b);
   const min = timestamps[0];
   const max = timestamps.at(-1);
   const panes = ["growth", "drawdown"].filter((pane) => keys.some((key) => key.endsWith("drawdown") === (pane === "drawdown")));
@@ -20,11 +24,10 @@ export function buildComparisonChart(details: RunDetail[], keys: SeriesKey[], st
     yAxis: panes.map((pane, gridIndex) => ({ type: "value", gridIndex, name: pane === "growth" ? "Growth (×)" : "Drawdown (%)", scale: true, splitLine: { lineStyle: { color: "#303b49" } }, axisLabel: pane === "drawdown" ? { formatter: (value: number) => `${(value * 100).toFixed(1)}%` } : {} })),
     dataZoom: [{ type: "inside", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end }, { type: "slider", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end, height: 22, bottom: 5 }],
     series: details.flatMap((detail, runIndex) => {
-      const rows = new Map(detail.comparison_curves.filter((row) => row.run_id === detail.run.run_id && row.scope_fingerprint === detail.scope?.scope_fingerprint).map((row) => [typeof row.ts === "string" ? Date.parse(row.ts) : NaN, row]));
       return keys.map((key) => ({
         name: `${detail.run.run_id} · ${SERIES[key]}`, type: "line" as const,
         xAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"), yAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"),
-        data: timestamps.map((ts) => [ts, numberValue(rows.get(ts), key)]),
+        data: seriesData(detail.chart.points.filter((point) => point.run_id === detail.run.run_id), key),
         connectNulls: false, showSymbol: true, symbolSize: 4,
         itemStyle: { color: ["#9bbaff", "#8cdbb3", "#f2c980", "#ffb1ab", "#c7a4f4"][runIndex % 5] },
         lineStyle: { width: 2, type: key.startsWith("benchmark") ? "dashed" as const : "solid" as const },
@@ -33,10 +36,26 @@ export function buildComparisonChart(details: RunDetail[], keys: SeriesKey[], st
   };
 }
 
-export function ComparisonChart({ details, keys }: { details: RunDetail[]; keys: SeriesKey[] }) {
+export function ComparisonChart({ details, keys }: { details: ComparisonEvidence[]; keys: SeriesKey[] }) {
   const container = useRef<HTMLDivElement>(null);
-  const [range, setRange] = useState([0, 100]);
   const [error, setError] = useState("");
+  const [range, setRange] = useState([0, 100]);
+  const [windowDetails, setWindowDetails] = useState<ComparisonEvidence[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [requestRange, setRequestRange] = useState<ChartRange | null>(null);
+  const displayedDetails = windowDetails ?? details;
+  useEffect(() => {
+    if (requestRange === null) return;
+    const controller = new AbortController();
+    void (async () => {
+      const results: ComparisonEvidence[] = [];
+      for (let offset = 0; offset < details.length; offset += 2) {
+        results.push(...await Promise.all(details.slice(offset, offset + 2).map(async (detail) => ({ ...detail, chart: await loadRunChart(AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), detail.run.run_id, requestRange) }))));
+      }
+      if (!controller.signal.aborted) { setWindowDetails(results); setBusy(false); }
+    })().catch((reason: unknown) => { if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : "Chart window unavailable."); setBusy(false); } });
+    return () => controller.abort();
+  }, [details, requestRange]);
   useEffect(() => {
     let disposed = false;
     let chart: import("echarts").ECharts | undefined;
@@ -44,15 +63,18 @@ export function ComparisonChart({ details, keys }: { details: RunDetail[]; keys:
     void import("echarts").then((echarts) => {
       if (disposed || !container.current) return;
       chart = echarts.init(container.current, undefined, { renderer: "svg" });
-      chart.setOption(buildComparisonChart(details, keys, range[0], range[1]));
+      chart.setOption(buildComparisonChart(displayedDetails, keys, range[0], range[1]));
       observer = new ResizeObserver(() => chart?.resize());
       observer.observe(container.current);
     }).catch(() => { if (!disposed) setError("Chart could not be loaded. Reload this page to try again."); });
     return () => { disposed = true; observer?.disconnect(); chart?.dispose(); };
-  }, [details, keys, range]);
-  const hasValues = details.some((detail) => detail.comparison_curves.some((row) => row.run_id === detail.run.run_id && row.scope_fingerprint === detail.scope?.scope_fingerprint && typeof row.ts === "string" && Number.isFinite(Date.parse(row.ts)) && keys.some((key) => numberValue(row, key) !== null)));
+  }, [displayedDetails, keys, range]);
+  const hasValues = displayedDetails.some((detail) => detail.chart.points.some((point) => keys.some((key) => point[key] !== null)));
   const [rangeStart, rangeEnd] = range;
   return <>
+    <RangeControls domain={[Math.min(...details.map((detail) => Date.parse(detail.chart.coverage.full_start?.ts ?? ""))), Math.max(...details.map((detail) => Date.parse(detail.chart.coverage.full_end?.ts ?? "")))]} busy={busy} onChange={(next) => { setError(""); setBusy(true); setWindowDetails([]); setRange([0, 100]); setRequestRange(next); }} />
+    {busy && <p role="status">Loading comparison chart window…</p>}
+    {displayedDetails.map((detail) => <div key={detail.run.run_id}><strong>{detail.run.run_id}</strong><ChartCoverage chart={detail.chart} /></div>)}
     {error && <p role="alert">{error}</p>}
     {!hasValues && <p>No observations are available for the selected series.</p>}
     <div ref={container} className={styles.chart} role="img" aria-label="Comparison performance curves on a shared UTC timeline" />

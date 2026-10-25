@@ -3,7 +3,7 @@
 ## Entry point
 
 `trader-console-api [--host HOST] [--port PORT]` launches Uvicorn with the `create_app` factory. It binds to
-`127.0.0.1:8001` by default. Binding remotely does not add authentication or authorization.
+`127.0.0.1:8001` by default. The supported local human authentication below requires an exact loopback binding. Remote authentication remains deployment-owned.
 
 ## Required environment
 
@@ -32,12 +32,60 @@ Pool and query bounds may be adjusted server-side with:
 
 `create_app(settings=None, *, pool_factory=create_connection_pool, authentication_provider=None)` returns the FastAPI
 application. Passing settings avoids process-environment access in tests and alternate composition roots. A custom pool
-factory owns later connection authentication; an `AuthenticationProvider` will supply Trader principals to future
-scoped routes. The current health and public-context routes intentionally do not invoke it and are local-development
+factory owns later connection authentication; an injected `AuthenticationProvider` supplies Trader principals to the implemented human and operator
+routes. Supplying all `TRADER_CONSOLE_LOCAL_AUTH_*` settings composes the supported local provider in the normal CLI and factory; without them protected routes remain closed. Fixed demo/test principals are confined to their isolated fixtures. The current health and public-context routes intentionally do not invoke it and are local-development
 surfaces, not authenticated remote deployment.
 
 The composition root wires routers to application services and repositories. HTTP code does not execute SQL, and
 repository code does not construct HTTP responses.
+
+## Supported local human authentication
+
+For one trusted local operator, the normal entrypoint supports HTTP Basic authentication. Generate a private
+credential once, then load that same file before each API restart. Choose the real human identity explicitly;
+`human:jared` maps to browser username `jared`, and `operator:alice` maps to `alice`. The exact namespaced principal
+is retained by the existing human services. There is no fixed identity, test principal or automatically inserted
+frontend credential. The password is a generated 256-bit random secret, and the new file is mode `0600`; setup
+refuses to overwrite it. Keep it outside version control.
+
+<!-- verified: integration:console tests/trader_console_api/application/test_local_authentication.py -->
+```bash
+uv run python -c "from pathlib import Path; from trader_console_api.authentication import write_local_auth_environment; write_local_auth_environment(Path('.env.console-auth'), principal_id='human:jared', scope_id='trader-local', api_origin='http://127.0.0.1:29976', browser_origin='http://127.0.0.1:25059')"
+source .env.console-auth
+uv run trader-console-api --host 127.0.0.1 --port 29976
+```
+
+Supply the database and normal scope settings first. The credential scope must exactly equal
+`TRADER_CONSOLE_SCOPE_ID`. The CLI API host and port must equal the credential's API origin. Partial settings,
+agent/MCP principals, short passwords, remote origins and scope mismatches fail at startup.
+
+| Variable | Meaning |
+| --- | --- |
+| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private generated random password, at least 32 ASCII characters. |
+| `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
+| `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
+| `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
+
+Open **Connection → Sign in** on the configured frontend. The browser opens its native username/password dialog;
+enter the configured suffix and the password from the private file. A successful challenge returns to Connection,
+which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
+site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
+the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
+
+The existing protected research/review/operator routes authenticate each request and keep their owner and scope
+checks. Missing/malformed/wrong credentials return `401`; foreign Host or Origin, `Origin: null` and cross-site
+browser fetch metadata return `403`, even with valid cached credentials. Forwarded identity/host headers supply no
+authority. Nonbrowser clients may omit Origin and fetch metadata; they still need the credential and exact Host.
+Public data/context/health routes retain their existing local behavior, so this is a loopback single-user composition,
+not a remotely secured Console deployment or a multiuser account system.
+
+HTTP Basic credentials live in the browser's authentication cache. There is no reliable application logout button:
+close all browser windows and use a fresh browser session to end cached sign-in. Reusing the same private file across
+API restarts preserves the credential. To revoke it, deliberately replace the file and restart the API; the old
+password then fails. Neither a browser session nor this provider grants research approval or broker authority.
+The browser challenge/cache/reload proof is `apps/trader-console/tests/e2e/local-authentication.spec.ts`; run it only
+against an explicitly configured local deployment with the matching `CONSOLE_AUTH_*` credential environment.
 
 ## First-screen contract
 
@@ -106,6 +154,16 @@ Install `trader_console_api.repositories.hypothesis_briefs_schema` explicitly us
 server-owned `TRADER_CONSOLE_DATABASE_URL`, after the Research owner has installed canonical artifact storage. Its
 `status` command checks the binding shape. PostgreSQL installation, rollback and reopened handoffs are verified by
 `tests/trader_console_api/repositories/test_hypothesis_briefs_postgres.py`.
+
+The Console installer creates only `console_app.hypothesis_brief_revisions`; a successful binding `status` does not
+check canonical Research storage. Inspect `public.research_artifacts` separately before installation. If it is absent,
+the Research deployment owner initializes it through
+`trader_research.infrastructure.postgres.PostgresResearchArtifactStore` with explicit schema installation enabled.
+Do not drop an existing artifact store or recreate its records to repair a Console binding.
+After installation, repeat `install` and `status`, then authenticate and request the bounded list above. HTTP 200
+with `items: []` is the valid initial state for a human with no briefs; it establishes storage availability without
+creating research intent or approval. Saving and reopening a brief requires the human's actual authored question.
+The PostgreSQL test named above verifies immutable save/reopen and fresh-process handoffs in an isolated test database.
 
 ## Candidate construction and prospective design
 
@@ -254,6 +312,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/experiments?limit=&offset=` | Discover experiment IDs by published backtest-run membership. |
 | `GET /api/experiments/{experiment_id}/runs?compatible_with_run_id=&limit=&offset=` | List runs and scope-fingerprint comparison eligibility. |
 | `GET /api/runs/{run_id}?section_limit=` | Return one run and bounded performance/evidence sections. |
+| `GET /api/runs/{run_id}/chart?start=&end=&max_points=` | Return bounded full-domain or selected-range chart observations with exact coverage and extrema. |
+| `GET /api/runs/{run_id}/trades?limit=&offset=` | Return an exact fill page with complete source total, including offsets past the last fill. |
+| `GET /api/runs/{run_id}/comparison-evidence?section_limit=` | Return comparison run identity, scope, producer summary, reduced whole-run chart and review evidence. |
 | `GET /api/runs/{run_id}/risk-decisions?manager_id=&outcome=&cycle_id=&client_order_id=&limit=&offset=` | Return a bounded, filterable ordered manager-decision trace. |
 
 The dataset response includes a `discovery` object with `catalogue_completeness`
@@ -298,6 +359,17 @@ distinct producer states.
 The run detail response keeps sections separate (`performance`, `comparison_summary`, `exposure`, `scope`, `equity_curve`, `comparison_curves`, `trades`,
 `positions`, `assumptions`, `warnings`, `provenance`, `indicator_series`, `signal_markers`, `risk_composition`, `risk_summary`,
 `risk_decisions`, `review_evidence`, `signals`, `orders`, `fills`, and `evidence_coverage`).
+Producer reconstruction applies the selected run before its account timeline is built; comparison reads evaluate
+performance only for their selected cohort. Run detail maps comparison availability from its already loaded comparison
+summary, avoiding a second reconstruction for the run header. Indicator metadata is parsed once per retained event,
+and the producer's run/clock index supports bounded ordered event reads. Deploy these query improvements and their
+source index with an explicit producer read-contract reinstall; the API does not repair installed views. The normal
+ten-second per-statement budget still applies to every section. A section limit bounds returned rows, while summary
+metrics continue to use the full selected run. Detail arrays remain supported bounded prefixes; they are not full-run
+chart or fill navigation. Each bounded array has a `section_coverage` entry: `returned_count`, `limit`, `has_more`,
+and nullable `source_total`. The repository reads at most one extra row: totals are exact when complete and explicitly
+unknown when truncated. This coverage describes the published projection, not whether the producer retained every
+possible kind of research evidence. The browser requests 100 ancillary rows and uses the dedicated chart/fill paths.
 `indicator_series` is the exact persisted observation stream for the run. Each point carries producer-declared `pane`,
 `scale_group`, `unit`, and `series_kind` fields: `price` series are eligible for the OHLC pane, while secondary panes
 use their declared scale group. `signal_markers.event_ts` comes from the recorded decision cycle, so markers bind to
@@ -313,7 +385,79 @@ the review can inspect a long trace without loading it into one run-detail paylo
 `unavailable` means the run predates the risk evidence contract or did not publish it. The API does not infer a risk
 block from a broker rejection or an absent fill.
 
+### Whole-run charts and exact fills
+
+`GET /api/runs/{run_id}/chart` defaults to `max_points=1000`, accepting 100–5,000. Optional `start` and `end`
+are inclusive ISO timestamps with explicit UTC offsets; naive or reversed bounds return 422. The response contains
+`run_id`, `points` and `coverage`. A point retains the original `point_index`, precise `ts`, raw strategy/benchmark
+equity, normalized growth, drawdown and per-series `segments`. All six values come from producer views; neither
+selection nor zoom recalculates the account. Growth and drawdown retain their full-run bases before range selection.
+
+`coverage.source_total` counts the complete published equity domain; `source_count` counts original observations in
+the selected range; `returned_count` counts displayed observations. `full_start`/`full_end` and
+`range_start`/`range_end` carry actual source `point_index` and timestamp, with null boundaries for empty domains.
+`series_extrema` gives exact nullable `min` and `max` for each series in the selected range. Counts are exact even
+when no points match. A null timestamp remains part of the unfiltered source domain but cannot match a bounded time
+range. Missing comparison scope leaves normalized/drawdown values null; it does not erase raw equity.
+
+The declared reduction is `bucket_first_last_extrema`. Small ranges within the display budget retain every row.
+Larger ranges use at most `floor(max_points / 14)` consecutive buckets by source ordinal. Each bucket selects its
+first and last rows and one deterministic minimum/maximum row for each of the six series, then deduplicates by source
+index. At most 14 original rows per bucket cross the API boundary. Values are never averaged or rounded. This
+preserves actual first/last values and global extrema while allowing intermediate observations to be omitted; the
+chart is an overview rather than an export or proof of every local oscillation.
+
+Each series' segment counter increases at null values or missing timestamps in the full source stream before reduction. Renderers
+break a line when its counter changes, even if the null row was omitted. They use timestamp coordinates, retain
+same-timestamp observations by index, and distinguish a zero value from a null. Independent reduced runs do not
+acquire gaps merely because their selected timestamps differ. The browser keeps a full-run overview and makes a
+fresh bounded request when an inclusive UTC range or zoom window is applied; **Full run** reloads the domain.
+
+`GET /api/runs/{run_id}/trades` defaults to 50 rows, accepting 1–100, with a non-negative `offset`. `items` are exact
+published fill rows, ordered by producer `trade_index` and deterministic row fields. The producer assigns direct
+indices using fill timestamp, client order and stable source fill ID; snapshot arrays retain their ordinal. Equal
+fill timestamps therefore remain distinct. `page.total` is an independent exact count, including an empty page after
+the last fill; `has_more` is derived from that count. The table's **First**, **Previous**, **Next** and **Last** controls
+reach every fill while bounding the page height. Each response uses one repeatable-read, read-only snapshot for
+identity, counts and observations. Completed runs have stable pages; refreshing an active/partial run can change page
+membership when new evidence arrives, so pages are not a cross-request frozen export.
+
+The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`, `chart` and
+`review_evidence`. Its chart uses the same whole-domain reduction and a 1,000-point display budget. `section_limit`
+defaults to 1,000 and accepts 1–5,000 for retained review rows only. The workspace verifies eligibility and scope before
+rendering and uses the chart endpoint for range changes. This replaces the earlier prefix-curve consumer. It does not
+load full-detail indicator, trade or lifecycle streams. Unknown runs return 404; database failures return 503 with
+`Cache-Control: no-store`. All queries retain the normal statement budget and producer read-view boundary.
+
+Direct behavior is verified by `tests/trader_console_api/repositories/test_run_review_postgres.py`,
+`tests/trader/event_store/test_console_trade_order_postgres.py` and
+`tests/trader_console_api/routers/test_run_review_router.py`; the frontend owns range, gap and paging interaction tests.
+
+Listing and saved-view admission use the producer's current comparison membership rule: an experiment-member run
+with a non-null scope fingerprint has a comparison projection even when performance is unavailable. The canonical
+comparison view left-joins performance, so these availability checks do not reconstruct it. PostgreSQL regression
+checks keep the shortcut aligned with that rule, including foreign experiment and target-scope exclusions.
+
 ### Human next-decision record
+
+Before opening this workspace, the Research owner must explicitly install canonical artifacts and their typed
+projections in the selected database. Construct
+`trader_research.infrastructure.postgres.PostgresResearchArtifactStore` with the selected database connection and
+`ensure_schema=True`, then close it. This supported owner installation includes `public.research_next_decisions`;
+Console has no next-decision installer and never repairs it at startup or during a request. See
+[Research storage setup](../../trader_research/docs/artifacts_and_persistence.md#explicit-postgresql-storage-setup)
+for installation scope, preservation checks and failure recovery.
+
+Verify the projection against `COLUMNS` and `CATALOG_SQL` in
+`trader_console_api.repositories.next_research_decisions_schema`, repeat the owner installation, and verify again.
+Authenticate the configured human and request both the decision basis and bounded next-decision list below.
+A missing or incompatible projection returns `next_decision_storage_unavailable`; HTTP 200 with an unavailable basis
+or empty history instead means storage is usable but the required canonical evidence or human decision is absent.
+For example, an existing producer run without a canonical Research `backtest_run` returns
+`Canonical run artifact is unavailable`, no evidence and no permitted outcomes. The browser shows that reason and
+keeps **Record decision** disabled. Installation must not invent a canonical run, review, approval or human decision.
+PostgreSQL persistence/reopen behavior is verified separately by
+`tests/trader_console_api/repositories/test_postgres_blocked_decisions.py` in a guarded disposable database.
 
 The review workspace first loads `GET /api/runs/{run_id}/decision-basis` with the authenticated human
 principal. This read resolves the canonical run, a uniquely linked workflow outcome and protocol, or genuine

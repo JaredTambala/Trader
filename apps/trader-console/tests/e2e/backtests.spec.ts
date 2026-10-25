@@ -1,3 +1,4 @@
+import { chartFixture } from "../support/chart-fixture";
 import { test, expect } from "@playwright/test";
 import type { components } from "../../src/generated/api";
 
@@ -170,6 +171,8 @@ test("backtest review shows scoped metrics, curves, and execution evidence", asy
   await page.route("**/api/experiments/exp-bollinger/runs**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [run], page: { limit: 100, offset: 0, total: 1, has_more: false } }) }));
   await page.route("**/api/runs/run-1**", (route) => {
     const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith("/chart")) return route.fulfill({ json: chartFixture("run-1", detail.equity_curve.map((row, index) => ({ ...row, ...detail.comparison_curves[index] }))) });
+    if (pathname.endsWith("/trades")) return route.fulfill({ json: { run_id: "run-1", items: detail.trades, page: { limit: 50, offset: 0, total: detail.trades.length, has_more: false } } });
     if (pathname.endsWith("/decision-basis")) {
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(decisionBasis) });
     }

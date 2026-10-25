@@ -1,9 +1,13 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ChartCoverage, RunLineChart } from "../src/features/backtest-review/run-evidence-panels";
+import { chartFixture } from "./support/chart-fixture";
 import { BacktestReviewWorkspace } from "../src/features/backtest-review/backtest-review-workspace";
-import { loadDecisionBasis, createNextResearchDecision, loadExperimentRuns, loadExperiments, loadNextResearchDecisions, loadRiskDecisions, loadRunDetail, type RunDetail } from "../src/features/backtest-review/client";
+import { loadRunChart, loadRunTrades, loadDecisionBasis, createNextResearchDecision, loadExperimentRuns, loadExperiments, loadNextResearchDecisions, loadRiskDecisions, loadRunDetail, type RunDetail } from "../src/features/backtest-review/client";
 
 vi.mock("../src/features/backtest-review/client", () => ({
+  loadRunChart: vi.fn(),
+  loadRunTrades: vi.fn(),
   loadDecisionBasis: vi.fn(),
   loadExperimentRuns: vi.fn(),
   loadExperiments: vi.fn(),
@@ -25,6 +29,7 @@ const run = {
 
 const detail = {
   run,
+  section_coverage: {},
   scope: { run_id: "run-1", scope_fingerprint: "scope-1", data_scope_id: "btc-3m", benchmark_id: "buy_hold", replay_start: run.start_ts, replay_end: run.end_ts, initial_cash: 100_000 },
   performance: { run_id: "run-1", observed_at: run.end_ts, strategy_total_return: 0.12, benchmark_total_return: 0.08, realized_pnl: 1200, strategy_max_drawdown: -0.04, strategy_sharpe: 1.3, strategy_trade_count: 4, strategy_hit_rate: 0.5, total_fees: 12 },
   equity_curve: [{ run_id: "run-1", ts: run.start_ts, strategy_equity: 100_000, benchmark_equity: 100_000 }, { run_id: "run-1", ts: run.end_ts, strategy_equity: 112_000, benchmark_equity: 108_000 }],
@@ -39,6 +44,8 @@ const detail = {
 } satisfies RunDetail;
 
 beforeEach(() => {
+  vi.mocked(loadRunChart).mockResolvedValue({ run_id: "run-1", points: detail.equity_curve.map((row, point_index) => ({ ...row, point_index, strategy_normalized: 1, benchmark_normalized: 1, strategy_drawdown: 0, benchmark_drawdown: 0, segments: { strategy_equity: 0, benchmark_equity: 0, strategy_normalized: 0, benchmark_normalized: 0, strategy_drawdown: 0, benchmark_drawdown: 0 } })), coverage: { source_total: 2000, source_count: 2000, returned_count: 2, max_points: 1000, reduction: "bucket_first_last_extrema", full_start: { point_index: 0, ts: run.start_ts }, full_end: { point_index: 1999, ts: run.end_ts }, range_start: { point_index: 0, ts: run.start_ts }, range_end: { point_index: 1999, ts: run.end_ts }, series_extrema: { strategy_drawdown: { min: -0.9, max: 0 } } } });
+  vi.mocked(loadRunTrades).mockResolvedValue({ run_id: "run-1", items: detail.trades, page: { limit: 50, offset: 0, total: 1, has_more: false } });
   vi.mocked(loadDecisionBasis).mockResolvedValue({ run_id: "run-1", status: "unavailable", reason: "No canonical decision basis is published", permitted_outcomes: [], limitations: [] });
   vi.mocked(loadExperiments).mockResolvedValue({ items: [experiment], page: { limit: 100, offset: 0, total: 1, has_more: false } });
   vi.mocked(loadExperimentRuns).mockResolvedValue({ items: [run], page: { limit: 100, offset: 0, total: 1, has_more: false } });
@@ -54,7 +61,7 @@ describe("single-backtest review workflow", () => {
     expect(await screen.findByRole("heading", { name: "BTC/USD Bollinger Bands" })).toBeVisible();
     expect(screen.getByText("Completed")).toBeVisible();
     expect(screen.getByText("12%")).toBeVisible();
-    expect(screen.getByRole("img", { name: "Strategy and benchmark equity chart" })).toBeVisible();
+    expect(await screen.findByRole("img", { name: "Strategy and benchmark equity chart" })).toBeVisible();
     expect(screen.getByText("Executed trades")).toBeVisible();
     expect(screen.getAllByText("BTC/USD").length).toBeGreaterThan(0);
     expect(screen.getByText("Assumptions and exposure")).toBeVisible();
@@ -138,4 +145,58 @@ describe("single-backtest review workflow", () => {
     expect(await screen.findByText("Risk block recorded")).toBeVisible();
     expect(screen.getByText("Broker rejection recorded")).toBeVisible();
   });
+});
+
+it("requests a fresh bounded UTC chart window and retains full-run overview", async () => {
+  render(<BacktestReviewWorkspace />);
+  expect(await screen.findByRole("img", { name: "Full run equity overview" })).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Chart start (UTC)"), { target: { value: "2026-09-01T01:00:00" } });
+  fireEvent.change(screen.getByLabelText("Chart end (UTC)"), { target: { value: "2026-09-01T02:00:00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply UTC range" }));
+  await waitFor(() => expect(loadRunChart).toHaveBeenLastCalledWith(expect.anything(), "run-1", { start: "2026-09-01T01:00:00.000Z", end: "2026-09-01T02:00:00.000Z" }));
+  expect(screen.getByRole("img", { name: "Full run equity overview" })).toBeVisible();
+  await screen.findByRole("img", { name: "Strategy and benchmark equity chart" });
+  fireEvent.click(screen.getByRole("button", { name: "Full run" }));
+  await waitFor(() => expect(loadRunChart).toHaveBeenLastCalledWith(expect.anything(), "run-1", {}));
+});
+
+it("pages to the final exact fill without loading all trade rows", async () => {
+  vi.mocked(loadRunTrades).mockImplementation(async (_signal, runId, offset = 0) => ({ run_id: runId, items: [{ ...detail.trades[0], trade_index: offset, client_order_id: `order-${offset}`, fee_amount: 1.25, fill_ts: offset === 100 ? "2026-09-21T21:24:59Z" : "2026-09-01T00:00:00Z" }], page: { limit: 50, offset, total: 101, has_more: offset < 100 } }));
+  render(<BacktestReviewWorkspace />);
+  expect(await screen.findByText("Trades 1–1 of 101")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Last trades" }));
+  expect(await screen.findByText("2026-09-21T21:24:59Z")).toBeVisible();
+  expect(screen.getByText("Trades 101–101 of 101")).toBeVisible();
+  expect(screen.getByRole("cell", { name: "order-100" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "100" })).toBeVisible();
+  expect(screen.getByRole("cell", { name: "1.25" })).toBeVisible();
+  expect(loadRunTrades).toHaveBeenLastCalledWith(expect.anything(), "run-1", 100);
+  expect(screen.getByRole("button", { name: "Next trades" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Previous trades" }));
+  await waitFor(() => expect(loadRunTrades).toHaveBeenLastCalledWith(expect.anything(), "run-1", 50));
+  await screen.findByText("Trades 51–51 of 101");
+  fireEvent.click(screen.getByRole("button", { name: "First trades" }));
+  await waitFor(() => expect(loadRunTrades).toHaveBeenLastCalledWith(expect.anything(), "run-1", 0));
+});
+
+it("shows unavailable chart evidence when every source timestamp is null", () => {
+  const chart = chartFixture("run-1", [{ ts: null, strategy_equity: 100, benchmark_equity: 100 }]);
+  render(<RunLineChart chart={chart} />);
+  expect(screen.getByText("No observations are available for this chart window.")).toBeVisible();
+  expect(screen.queryByRole("img")).not.toBeInTheDocument();
+});
+
+it("shows original first and last equity values separately from exact source extrema", () => {
+  const chart = chartFixture("run-1", [
+    { ts: "2026-01-01T00:00:00Z", strategy_equity: 0, benchmark_equity: 100.123456789 },
+    { ts: "2026-01-01T00:00:01Z", strategy_equity: 999, benchmark_equity: 200 },
+    { ts: "2026-01-01T00:00:02Z", strategy_equity: 12.123456789, benchmark_equity: 123.987654321 },
+  ]);
+  chart.coverage.series_extrema = { strategy_equity: { min: 0, max: 999 } };
+  render(<ChartCoverage chart={chart} />);
+  expect(screen.getByText("Strategy equity first → last: 0 → 12.123456789", { exact: false })).toBeVisible();
+  expect(screen.getByText("Benchmark equity first → last: 100.123456789 → 123.987654321", { exact: false })).toBeVisible();
+  expect(screen.getByText("Source-order buckets retain first/last and each series extrema; original values, no averaging.")).toBeVisible();
+  fireEvent.click(screen.getByText("Exact source extrema for this window"));
+  expect(screen.getByText("0 → 999")).toBeVisible();
 });

@@ -14,6 +14,8 @@ from typing import Any
 
 import asyncio
 
+import pytest
+
 from trader_console_api.repositories.resources import ConsoleResourceRepository
 
 
@@ -55,17 +57,29 @@ class _Database:
         self.connection = connection
 
     @asynccontextmanager
-    async def transaction(self) -> Any:
+    async def transaction(self, *, repeatable_read: bool = False) -> Any:
         yield self.connection
 
 
 class _DetailConnection(_Connection):
+    def __init__(self, *, scope_fingerprint: str | None = "scope-a", comparison_available: bool = False) -> None:
+        super().__init__()
+        self.scope_fingerprint = scope_fingerprint
+        self.comparison_available = comparison_available
+
     async def execute(self, query: str, parameters: object | None = None) -> _Cursor:
         self.calls.append((query, parameters))
+        if "WITH equity_source AS MATERIALIZED" in query:
+            return _Cursor([], [([], 0, 0, None, None, None, None, {})])
         if "FROM console_read.backtest_runs" in query:
             return _Cursor(
-                ["experiment_run_id", "experiment_id", "run_id", "status", "comparison_projection_available", "comparison_eligible", "comparison_exclusion_reason"],
-                [("er-1", "exp-1", "run-1", "failed", False, False, "no_comparison_projection")],
+                ["experiment_run_id", "experiment_id", "run_id", "status", "scope_fingerprint"],
+                [("er-1", "exp-1", "run-1", "failed", self.scope_fingerprint)],
+            )
+        if "FROM console_read.backtest_comparison_runs" in query:
+            return _Cursor(
+                ["run_id", "scope_fingerprint"],
+                [("run-1", self.scope_fingerprint)] if self.comparison_available else [],
             )
         if "research_review_evidence" in query:
             return _Cursor(
@@ -238,6 +252,7 @@ def test_run_discovery_returns_comparison_eligibility_as_a_run_property() -> Non
 
     query, parameters = connection.calls[0]
     assert "console_read.backtest_scope" in query
+    assert "console_read.backtest_comparison_runs" not in query
     assert parameters == ["run-0", "run-0", "run-0", "exp-1", 10, 0]
     assert rows[0]["comparison_eligible"] is True
 
@@ -264,8 +279,52 @@ def test_run_detail_bounds_each_evidence_section_and_keeps_empty_sections() -> N
         parameters for query, parameters in section_calls if "LIMIT %s" in query
     ]
     assert bounded_sections
-    assert all(parameters[-1] == 2 for parameters in bounded_sections)
+    assert all(parameters[-1] == 3 for parameters in bounded_sections)
+    assert detail["section_coverage"]["equity_curve"] == {
+        "returned_count": 0, "limit": 2, "has_more": False, "source_total": 0,
+    }
     assert all("LIMIT" in query for query, _parameters in section_calls)
+
+
+@pytest.mark.parametrize(
+    ("scope_fingerprint", "comparison_available", "eligible", "exclusion_reason"),
+    [
+        (None, False, False, "missing_scope_fingerprint"),
+        (None, True, False, "missing_scope_fingerprint"),
+        ("scope-a", False, False, "no_comparison_projection"),
+        ("scope-a", True, True, None),
+    ],
+)
+def test_run_detail_reuses_comparison_summary_for_availability(
+    scope_fingerprint: str | None,
+    comparison_available: bool,
+    eligible: bool,
+    exclusion_reason: str | None,
+) -> None:
+    """Map availability and exclusion precedence from the single bounded summary read."""
+    connection = _DetailConnection(
+        scope_fingerprint=scope_fingerprint,
+        comparison_available=comparison_available,
+    )
+    repository = ConsoleResourceRepository(_Database(connection))  # type: ignore[arg-type]
+
+    detail = asyncio.run(repository.get_run_detail(run_id="run-1", section_limit=2))
+
+    assert detail is not None
+    assert detail["run"]["comparison_projection_available"] is comparison_available
+    assert detail["run"]["comparison_eligible"] is eligible
+    assert detail["run"]["comparison_exclusion_reason"] == exclusion_reason
+    assert detail["comparison_summary"] == (
+        {"run_id": "run-1", "scope_fingerprint": scope_fingerprint}
+        if comparison_available else None
+    )
+    comparison_queries = [
+        query for query, _parameters in connection.calls
+        if "console_read.backtest_comparison_runs" in query
+    ]
+    assert len(comparison_queries) == 1
+    assert "LIMIT 1" in comparison_queries[0]
+    assert "console_read.backtest_comparison_runs" not in connection.calls[0][0]
 
 
 def test_risk_decision_trace_is_filterable_and_bounded() -> None:
@@ -312,3 +371,40 @@ def test_risk_decision_trace_returns_none_for_unknown_run() -> None:
     )
 
     assert result is None
+
+
+def test_comparison_evidence_reads_only_its_published_sections() -> None:
+    """Read the five comparison sections without loading full-detail evidence streams."""
+    connection = _DetailConnection(comparison_available=True)
+    repository = ConsoleResourceRepository(_Database(connection))  # type: ignore[arg-type]
+
+    evidence = asyncio.run(repository.get_comparison_evidence(run_id="run-1", section_limit=7))
+
+    assert evidence is not None
+    assert set(evidence) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert evidence["run"]["comparison_projection_available"] is True
+    assert evidence["run"]["comparison_eligible"] is True
+    assert evidence["comparison_summary"] == {"run_id": "run-1", "scope_fingerprint": "scope-a"}
+    assert evidence["scope"] is None
+    assert evidence["chart"]["points"] == []
+    assert evidence["review_evidence"][0]["artifact_id"] == "robust-1"
+    assert len(connection.calls) == 6
+    assert connection.calls[-2] == ("SET LOCAL jit = off", None)
+    assert [
+        parameters for query, parameters in connection.calls if "LIMIT %s" in query
+    ] == [["run-1", 7]]
+    for query, _parameters in connection.calls:
+        assert not any(relation in query for relation in (
+            "backtest_performance", "backtest_exposure", "backtest_trades",
+            "indicator_series", "risk_decisions", "order_lifecycle", "fill_lifecycle", "signal_lifecycle",
+        ))
+
+
+def test_comparison_evidence_stops_after_an_unknown_run() -> None:
+    """An unknown identity returns no evidence and does not query dependent sections."""
+    connection = _MissingRiskRunConnection()
+    repository = ConsoleResourceRepository(_Database(connection))  # type: ignore[arg-type]
+
+    assert asyncio.run(repository.get_comparison_evidence(run_id="missing", section_limit=7)) is None
+    assert len(connection.calls) == 1
+    assert "FROM console_read.backtest_runs" in connection.calls[0][0]

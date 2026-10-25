@@ -82,6 +82,15 @@ The current compatibility repository enters through `repositories.ConsoleDatabas
 pooled connection, starts one transaction, applies `SET TRANSACTION READ ONLY`, sets a transaction-local statement
 timeout, performs the query, and releases the connection. Repositories never receive client-supplied SQL identifiers.
 
+Comparison rendering enters through `GET /api/runs/{run_id}/comparison-evidence`, with its own closed response contract.
+The resource router calls `ResourceService`, which maps run identity and review states in
+`ConsoleResourceRepository`. The repository reads run/scope, comparison summary, linked review evidence and the same
+bounded whole-run chart used by individual review. Its repeatable-read, read-only transaction gives counts, boundaries
+and points one snapshot. It does not construct strategy metrics or fetch full-detail indicator, trade and lifecycle
+streams. The browser limits evidence loading to two requests at a time and verifies the returned experiment and scope
+against the saved view's current eligibility before rendering. Full run-detail orchestration remains separate and
+retains every supported evidence section, with explicit prefix coverage.
+
 The Console duplicates the consumer-side catalog expectation intentionally. It does not import the producer migration
 module from `trader`; this keeps deployment and schema mutation outside API startup.
 
@@ -268,15 +277,25 @@ manual run publishes a canonical one-step workflow and an honest blocked scienti
 services, retaining the real human provenance. The existing decision-basis adapter consumes this output for reject/refine
 with `not_assessed` science. Failed execution supplies no positive review. No client-selected source, deployment identity or synthetic scientific review enters this path.
 
-Local development supplies `TRADER_CONSOLE_DATABASE_URL`. The app factory accepts a pool factory so later deployment
-composition can resolve credentials through a secret manager, managed identity, database proxy, or another IAM
-mechanism without changing repositories. It also accepts an `AuthenticationProvider` for future Trader-principal
-resolution.
+Local development supplies `TRADER_CONSOLE_DATABASE_URL`. The app factory accepts a pool factory so deployment
+composition can resolve database credentials without changing repositories. Separately, its `AuthenticationProvider`
+resolves the Trader principal for the human and operator routes; public resource/context/health routes keep their
+local-development behavior.
 
-The scaffold stores but does not invoke the authentication provider: local resource routes currently expose configured
-evidence without a remote authorization policy. These routes are for local development. It creates
-no service principal, role, grant, credential, middleware policy, or application RBAC. Remote authentication and scope
-authorization become required when scoped evidence routes are exposed and a deployment threat model exists.
+The normal entrypoint and app factory compose `LocalBasicAuthenticationProvider` when complete local-auth settings
+are supplied. `LocalAuthenticationSettings` normalizes the exact human principal, secret, scope and loopback API/browser
+origins at startup. The scope must match the server scope, and the CLI also verifies its actual bind host/port.
+The provider verifies the exact Host, any browser Origin and fetch metadata before constant-time credential comparison.
+Forwarded headers never confer identity or scope. A successful request yields only `TraderPrincipal`; existing
+services remain responsible for human namespace, resource owner, scope and operation authority.
+
+Connection requests a non-prompting `/api/authentication` status. Its explicit sign-in navigation challenges with
+HTTP Basic at an `/api/` credential path and redirects to Connection after verification. Chromium retains the credential
+for subsequent same-origin API requests and reloads. The frontend proxy forwards those browser credentials and never
+inserts a server secret. The private credential generator creates a mode-0600 file exclusively; loading the same file
+preserves identity across API restarts. No user table, session database or model/broker authority is created.
+See the [usage reference](usage.md#supported-local-human-authentication) for setup, revocation, the browser-cache
+sign-out limitation and the boundaries that still prevent remote deployment claims.
 
 ## Health semantics
 
@@ -418,6 +437,76 @@ selector context required by the current UI.
 No endpoint joins by matching timestamps, table names, or inferred identifiers. All cross-projection joins use the
 published `run_id`/`experiment_id` keys. User-authored comparison definitions belong to the API's application schema
 and never mutate canonical backtest evidence.
+
+### Bounded complete-run review
+
+The individual review separates summary/ancillary evidence, chart exploration and exact fill pages. This lets the
+Product Owner inspect the end of a large experiment without transferring every retained event or rendering thousands
+of table rows. Stock study child runs and crypto runs share these contracts; no asset-specific review path is needed.
+
+```mermaid
+flowchart LR
+    Browser[Run review and comparison] --> Routes[Resource routes]
+    Routes --> Service[ResourceService]
+    Service --> Repository[ConsoleResourceRepository]
+    Repository --> Snapshot[Repeatable read / read only]
+    Snapshot --> Chart[Original-point chart reduction]
+    Snapshot --> Trades[Exact fill count and page]
+    Chart --> Views[Producer console_read views]
+    Trades --> Views
+```
+
+`GET /api/runs/{run_id}/chart` validates inclusive, offset-aware time bounds and a 100–5,000 point display budget.
+The repository admits the canonical run, then `repositories.run_review.read_run_chart` reads published equity and
+comparison curves into narrow, run-filtered materialized sources. The join uses `(run_id, point_index)`, preserving
+same-clock observations. A materialized full join followed by an equity-domain filter prevents underestimated
+producer set-returning-function cardinalities from selecting a quadratic nested loop. Comparison-only rows cannot
+extend the equity domain. No raw runtime table or strategy executor enters the API.
+
+The [ConsoleResourceRepository.get_run_chart](../repositories/resources.py) method passes its existing snapshot
+and display budget to the bounded selector:
+
+<!-- verified: source-excerpt ../repositories/resources.py -->
+```python
+            return await read_run_chart(
+                connection, run_id=run_id, start=start, end=end, max_points=max_points,
+            )
+```
+
+Source comparison values already use the full-run normalization base and running peak. Time filtering occurs after
+those producer values and per-series null-segment counters exist. For an oversized range, ordinal buckets retain
+first/last observations plus minimum/maximum observations of all six chart series. With at most
+`floor(max_points / 14)` buckets, deduplicated original rows cannot exceed the budget. Small ranges return every row.
+Exact source/range counts, boundary identities and extrema are aggregated before reduction, including empty ranges.
+This is deterministic overview selection, not averaging, interpolation or accounting recomputation.
+
+Segment counters make missing evidence visible even when intervening null-value or missing-timestamp rows are omitted by reduction. A renderer
+breaks a line whenever that series' counter changes, uses timestamps for horizontal coordinates, and retains duplicate
+timestamps in source-index order. Comparison series use their own observation arrays, so different selected times do
+not create artificial nulls. Zero is a real value. Missing scope leaves normalized/drawdown series unavailable while
+raw equity can still be shown.
+
+`GET /api/runs/{run_id}/trades` admits the run and reads an independent exact count plus one ordered 1–100-row page
+in the same repeatable snapshot. It preserves producer rows and indices, including tied timestamps. The producer's
+source-fill-ID tie-break makes repeated completed-run pages stable. Offset beyond the last fill returns an empty page
+with its real total. The frontend defaults to 50 rows and exposes direct first/last navigation. Responses are snapshot
+consistent; pages across separate requests are stable for completed immutable runs, while active-run refreshes may
+change membership. No cross-request snapshot or export is claimed.
+
+Ancillary detail arrays retain their supported shape and add `section_coverage`. One extra row determines `has_more`;
+`source_total` is exact for complete sections and null for truncated prefixes. This avoids reconstructing all retained
+indicator/lifecycle rows merely to count them. The UI requests 100 ancillary rows and labels coverage independently
+of chart/fill totals. Unknown run IDs are 404, invalid bounds are 422, and database failures remain uncached 503s.
+Timeouts do not become empty successful charts. The chart selector disables PostgreSQL expression JIT only inside
+its caller's explicit transaction: compiling the many nested producer/selection expressions costs more than the
+narrow observation scans. `SET LOCAL` restores the pooled connection's prior setting on commit or rollback; it does
+not alter global settings, the statement budget or working memory. Guarded PostgreSQL tests check restoration after
+the read. Refresh cancels stale browser reads; no retained account state or execution setting changes. Stopping the API releases its pool; selection leaves no new persisted product state.
+
+The guarded PostgreSQL review tests cover 41,004-point equity child evidence, exact boundaries/extrema, null and
+short benchmarks, equal timestamps, empty/ranged reads and complete fill paging. Producer ordering tests exercise
+tied direct fills. Transport and frontend tests cover admission, bounded requests, rendering and controls; actual
+retained-run API/browser qualification remains separate from those engineering fixtures.
 
 ### Saved comparison definitions
 

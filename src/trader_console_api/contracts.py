@@ -32,7 +32,7 @@ class BrokerAccountBinding(StrEnum):
 
 
 class TraderPrincipal(BaseModel):
-    """Authenticated Trader-platform identity supplied by a future gateway.
+    """Authenticated Trader-platform identity supplied by deployment composition.
 
     This is deliberately separate from brokerage-account identity and does not
     imply a Trader-owned user table.
@@ -1310,6 +1310,105 @@ class NextResearchDecisionsResponse(BaseModel):
     page: PageInfo
 
 
+ChartSeries = Literal[
+    "strategy_equity", "benchmark_equity", "strategy_normalized",
+    "benchmark_normalized", "strategy_drawdown", "benchmark_drawdown",
+]
+
+
+class RunChartBoundary(BaseModel):
+    """An actual producer observation at an ordered domain boundary."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    point_index: int
+    ts: datetime | None
+
+
+class RunChartExtrema(BaseModel):
+    """Exact extrema of a displayed series over the requested source range."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    min: float | None
+    max: float | None
+
+
+class RunChartPoint(BaseModel):
+    """An unmodified source observation selected for bounded chart display.
+
+    Segment counters increase at null values or missing timestamps before reduction.
+    A renderer must break a series when its counter changes, including when the
+    missing observations themselves are absent from the reduced response.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    run_id: str
+    point_index: int
+    ts: datetime | None
+    strategy_equity: float | None
+    benchmark_equity: float | None
+    strategy_normalized: float | None
+    benchmark_normalized: float | None
+    strategy_drawdown: float | None
+    benchmark_drawdown: float | None
+    segments: dict[ChartSeries, int]
+
+
+class RunChartCoverage(BaseModel):
+    """Full-domain and selected-range coverage for deterministic chart reduction."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    source_total: int = Field(ge=0)
+    source_count: int = Field(ge=0)
+    returned_count: int = Field(ge=0)
+    max_points: int = Field(ge=100, le=5000)
+    reduction: Literal["bucket_first_last_extrema"] = "bucket_first_last_extrema"
+    full_start: RunChartBoundary | None
+    full_end: RunChartBoundary | None
+    range_start: RunChartBoundary | None
+    range_end: RunChartBoundary | None
+    series_extrema: dict[ChartSeries, RunChartExtrema]
+
+
+class RunChartResponse(BaseModel):
+    """Bounded synchronized equity, growth and drawdown observations for one run."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    run_id: str
+    points: tuple[RunChartPoint, ...]
+    coverage: RunChartCoverage
+
+
+class RunTradesResponse(BaseModel):
+    """An exact ordered fill page with its complete source count."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    run_id: str
+    items: tuple[ResourceRecord, ...]
+    page: PageInfo
+
+
+class RunSectionCoverage(BaseModel):
+    """Coverage of an ancillary prefix; unknown totals remain explicitly null."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    returned_count: int = Field(ge=0)
+    limit: int = Field(ge=1, le=5000)
+    has_more: bool
+    source_total: int | None = Field(default=None, ge=0)
+
+
+class ComparisonEvidence(BaseModel):
+    """Published run identity, scope, comparison curves and research review evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    run: ExperimentRunSummary
+    comparison_summary: ResourceRecord | None = None
+    scope: ResourceRecord | None = None
+    chart: RunChartResponse
+    review_evidence: tuple[ReviewEvidence, ...] = ()
+
+
 class RunDetail(BaseModel):
     """Published evidence for one backtest run, grouped by projection."""
 
@@ -1337,6 +1436,7 @@ class RunDetail(BaseModel):
     signals: tuple[dict[str, Any], ...] = ()
     orders: tuple[dict[str, Any], ...] = ()
     fills: tuple[dict[str, Any], ...] = ()
+    section_coverage: dict[str, RunSectionCoverage] = Field(default_factory=dict)
 
 
 RuntimeEvidenceStatus = Literal["available", "partial", "stale", "unavailable", "out_of_scope"]

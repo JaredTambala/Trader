@@ -124,7 +124,9 @@ dedicated verification database named by the complete guarded profile.
 
 The Console read contract does not provision a service principal, PostgreSQL roles, grants, credentials, or
 database-wide access policy. During local development, its migration DSN may use the existing developer database
-identity. Run installation explicitly; API startup never runs it:
+identity. Run installation explicitly; API startup never runs it. The installer includes a bounded, transactional
+version 9 scope-layout upgrade; review the [producer migration behavior](../src/trader/docs/event_store.md#upgrading-an-installed-version-9-scope)
+before upgrading an existing deployment. External dependent objects block that upgrade and remain intact on rollback:
 
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->
 ```bash
@@ -193,6 +195,56 @@ then discovers the published `console_read` stock/crypto datasets and bounded OH
 producer-owned views only and does not copy, truncate, or otherwise mutate market-data rows. Keep the synthetic demo
 available for isolated outage and compatibility exercises.
 
+Run the contract verifier before replacing a working API process. The supported installer now upgrades the exact
+version 9 `backtest_scope` layout transactionally to the canonical version 11 layout, rebuilding only its checked
+producer-owned dependent views and retaining existing owners and grants. Unknown layouts or external dependencies
+remain explicit blockers: retain the previous database/API, resolve the named dependency, and retry the installer.
+Do not drop the schema or use `CASCADE` to force an upgrade. API liveness alone does not prove that the selected database
+is compatible; check readiness and the published dataset inventory.
+
+The local upgrade was verified on 25 October 2026: the `trader` database now publishes contract 11, with all
+77,956,963 crypto bars and 1,579,151 stock bars retained. Exact source counts and relation identities matched before
+and after; bar-row fingerprints used a deterministic bounded sample, while other source relations were fully hashed.
+The normal API on `127.0.0.1:29976` admits scope `trader-local`, and the rebuilt frontend on `127.0.0.1:25059` targets
+it. Browser navigation and hard refresh showed the real dataset catalog and OHLCV chart; public inventory reports
+178 datasets and both experiment/run lists and existing comparison definitions return HTTP 200. Local schema-only
+backup, source evidence, HTTP responses and browser screenshots are retained under `artifacts/console_scope_migration/`.
+
+This verifies the producer upgrade and public market-data reads, with explicit remaining deployment gaps. Saved
+data scopes require separate Console-owned storage: HTTP 503 `saved_data_scope_storage_unavailable` means the
+selected database lacks the expected table shape. Use the explicit
+`python -m trader_console_api.repositories.saved_data_scopes_schema install` command with the selected
+`TRADER_CONSOLE_DATABASE_URL`, then run the same module with `status`. Installation is additive and safe to repeat;
+it preserves existing scopes and does not create Data manifests or quality evidence. Follow the API
+[saved-scope instructions](../src/trader_console_api/docs/usage.md#saved-exact-data-scopes) for the verified command.
+Check `GET /api/data-scopes?limit=100&offset=0` through the selected API afterward. An empty HTTP 200 list proves
+storage availability; saving and reopening a qualified scope additionally requires matching, existing Data evidence.
+Do not manufacture manifest or quality references to turn a storage check into a research qualification claim.
+On 25 October 2026 the supported installer and repeat installation both succeeded against `trader`, with `status`
+confirming version 1 after each. Existing relation identities, owners and grants, and the full existing Console-owned
+record counts and hashes matched before and after. The normal API's readiness, context and saved-scope list all
+returned HTTP 200 for `trader-local`; the saved-scope list was empty. The producer evidence projection existed but returned no rows,
+so this setup did not create a scope with invented evidence references. Installer and preservation evidence is retained
+under `artifacts/console_saved_scope_setup/`.
+One full real-run detail request exceeded a 45-second client limit, so full backtest
+review and eligible comparison save/reopen are not qualified by this deployment check. These follow-ups belong to
+the linked local deployment work rather than the producer migration. The previous isolated API on port 29975 remains
+available for separate synthetic testing; the frontend now uses the real-data API.
+
+The normal API entrypoint supports explicitly configured local human authentication. Configure the
+[local provider](../src/trader_console_api/docs/usage.md#supported-local-human-authentication) before using protected
+hypothesis, candidate, protocol or operator workflows; public dataset reads retain their local behavior.
+Do not point the manual research test launcher or its fixed demo principal at the real database. Authentication
+alone does not install the separate research bindings or qualify a complete human research journey.
+
+Producer read views and Console-owned persistence are separate installation steps. The supported comparison installer
+is `python -m trader_console_api.repositories.comparison_schema install`, using only the explicitly selected
+`TRADER_CONSOLE_DATABASE_URL`; `status` checks the table shape. It is additive and safe to repeat, preserving existing
+comparison definitions and producer data. Follow the API [comparison storage instructions](../src/trader_console_api/docs/usage.md#saved-comparison-views)
+for installation and HTTP verification. A successful storage status does not establish API compatibility, eligible
+comparison evidence, or a successful save/reopen journey; verify those through the selected API after its read contract
+is admitted.
+
 Rollback is an owner action and removes only the Console schema. It refuses to cross an unknown version boundary:
 
 <!-- verified: integration:postgres tests/trader/event_store/test_console_read_contract.py -->
@@ -227,3 +279,39 @@ CI builds the wheel and runs `tests/cross_package/documentation/support/verify_i
 environments for base and each extra, including a real empty replay without agent/PDF dependencies. Shipped docs are
 checked separately. Runtime servers, external brokers, model loading and database roles still need their own configured
 services; an import/install smoke is not those integration qualifications.
+
+The normal API now supports [explicit local human sign-in](../src/trader_console_api/docs/usage.md#supported-local-human-authentication).
+Generate `.env.console-auth` once for exact principal `human:jared`, scope `trader-local`, API origin
+`http://127.0.0.1:29976` and frontend origin `http://127.0.0.1:25059`; load it alongside the existing database/scope
+environment before launching the normal API. This file is private, mode `0600`, and ignored by Git. Open Connection
+and choose **Sign in**; username `jared` and its generated password resolve the exact configured human rather than a
+fixed demo identity. Keep the same file on restart. Protected routes still fail closed without valid credentials;
+remote/multiuser deployment remains outside this local composition. The actual Chromium native Basic challenge,
+authentication cache, exact identity status and reload were checked against these origins.
+
+The separate hypothesis storage prerequisite was resolved on 25 October 2026. Canonical Research storage already
+contained ten genuine Data loading artifacts; Console's hypothesis ownership bindings were absent. The supported
+`trader_console_api.repositories.hypothesis_briefs_schema` installer, followed by `status`, repeat installation and
+another `status`, added the bindings to the intended `trader` database. All pre-existing relation identities, owners
+and grants, and full Research/Console record counts and hashes matched afterward. Follow the
+[hypothesis storage instructions](../src/trader_console_api/docs/usage.md#human-hypothesis-and-candidate-evidence)
+for the separate storage owners and availability check.
+
+The normal authenticated API returns HTTP 200 with an empty hypothesis list for `human:jared` in `trader-local`.
+The frontend's `/research` page and hard refresh show the genuine empty state with no browser errors. Evidence is
+retained under `artifacts/console_hypothesis_setup/`. No authored brief or research approval was inserted into this
+database to demonstrate availability; save/reopen behavior is checked separately in a disposable PostgreSQL database.
+These checks establish hypothesis availability only; see the remaining deployment qualification limits below.
+
+The human decision workspace additionally requires Research-owned next-decision projection storage in the selected
+database. Explicitly install `PostgresResearchArtifactStore` with `ensure_schema=True`, verify the exact projection
+catalog, repeat installation and verification, then authenticate and read the decision basis and bounded history.
+Preserve existing records, relation identities, owners and grants. Follow the
+[Research owner setup](../src/trader_research/docs/artifacts_and_persistence.md#explicit-postgresql-storage-setup)
+and [Console availability checks](../src/trader_console_api/docs/usage.md#human-next-decision-record).
+
+HTTP 200 with an unavailable basis and empty history is valid when a producer run lacks canonical Research evidence.
+The workspace displays the missing-evidence reason and keeps **Record decision** disabled; installation must not
+invent a run, scientific review, approval or human decision. Full run-detail reads can still take substantially longer
+than bounded list or comparison reads. Whole-window chart navigation and the full scientific research journey require
+separate qualification.
