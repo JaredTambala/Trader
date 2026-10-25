@@ -14,7 +14,7 @@ request -> normalize and validate -> bounded service operation
 The result tells the caller what happened now. The artifact reference tells a later caller which durable record to
 re-read and verify.
 
-The five exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
+The exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
 
 ## Explore session returns in Jupyter
 
@@ -905,3 +905,26 @@ robustness, profitable alpha, real-data readiness or conditional-short research 
 
 
 The [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification) follows this public journey with actual PostgreSQL and isolated Python workers in human/JSON logging modes. It checks policy retention, complete durable publication and fresh-process inspection. Separate synthetic scale workloads compare runtime economics with the original implementation; their timing cannot substitute for the scientific hypothesis, robustness and acceptance work in an E1 study. The [indicative integrated results](../../trader/docs/testing.md#indicative-integrated-development-evidence) show about 40% lower full runtime for the synthetic admitted-Python workload, with exact compared economics. This is development evidence; full release qualification is deferred.
+
+## Explore a portfolio of pairs
+
+The [pairs notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb)
+uses the retained equity snapshot and declares six economically grouped candidate pairs. It records every monthly
+126-session fit, a fixed-lag Engle–Granger screen with within-month Bonferroni adjustment, hedge/AR constraints
+and a past-only validation segment. No rejected candidate is replaced using future outcomes.
+
+Entry at absolute z-score two freezes the hedge, mean and scale until convergence below0.5, a five-session limit
+or the declared structural-break threshold4. Missing common decision bars can delay an exit; the lifecycle audit
+retains elapsed exchange-session age. Equal-gross and inverse-spread-risk budgets consume the same signals.
+Overlapping legs net into security targets before common gross/name/sector limits. Target contributions explain
+allocation and are not realised pair P&L attribution.
+
+`notebooks/research/account_support.py` owns exact-price panels, account replay and result plotting for these
+repository studies. Statistical rules remain in notebook cells. It creates a fresh Postgres evidence schema per
+account and executes through core `BacktestRunner`; final positions liquidate at the last session's last-minute open
+with declared costs. Complete source bars are required, and a rejected order fails the account comparison.
+
+The study is conditional on a retrospective raw-price cohort and assumed borrowing. A cash result after no
+admissions is legitimate. The notebook does not certify corporate-action completeness, historical borrowing, or
+robustness to pair removal. `tests/cross_package/documentation/test_pairs_notebook.py` checks causal formation,
+entry-frozen hedges, overlapping-leg netting, delayed fills and paid terminal liquidation with controlled data.

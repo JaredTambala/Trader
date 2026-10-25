@@ -11,6 +11,8 @@ The research question, features, model and interpretation are visible in each no
 | [Factor residuals](factor_residual_research.ipynb) | Do stock moves unexplained by market and sector exposures predict correction? | Fitted residual forecasts and three constrained long/short accounts. |
 | [Sector allocation](allocation_research.ipynb) | Does covariance modelling reduce realised portfolio risk? | Four long-only sector-ETF account comparisons. |
 
+| [Pairs portfolio](pairs_research.ipynb) | Do declared same-sector price relationships converge? | Monthly formation screens, entry-frozen pair lifecycles and two funded shared-account comparisons. |
+
 ## Run a study
 
 From the repository root, install dependencies with `uv sync --group docs --group notebooks`, then open this directory
@@ -35,5 +37,5 @@ These notebooks are repository research examples and are not distributed in the 
 notebooks remain with their owning package documentation. Reusable production helpers belong in their owning Python
 package; experiment-specific calculations stay here until reuse warrants extraction.
 
-The five `tests/cross_package/documentation/test_*_notebook.py` research suites execute their respective calculations
+The `tests/cross_package/documentation/test_*_notebook.py` research suites execute their respective calculations
 and controlled account examples. `test_research_notebook_layout.py` checks directory discovery and notebook structure.
