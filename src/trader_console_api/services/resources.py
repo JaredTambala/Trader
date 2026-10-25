@@ -9,6 +9,7 @@ from typing import Any, Literal, cast
 from ..contracts import (
     BarPoint,
     BarsResponse,
+    ComparisonEvidence,
     DataEvidenceArtifact,
     DataEvidenceScope,
     ExperimentRunSummary,
@@ -345,6 +346,23 @@ class ResourceService:
         return RiskDecisionsResponse(
             items=tuple(RiskDecision.model_validate(row) for row in rows),
             page=_page(limit=limit, offset=offset, total=total),
+        )
+
+    async def comparison_evidence(self, *, run_id: str, section_limit: int) -> ComparisonEvidence | None:
+        """Normalize the bounded producer projections required for comparison review.
+
+        Missing research reviews receive the same explicit missing states as
+        full run detail. Producer metrics and curves pass through unchanged.
+        """
+        row = await self._repository.get_comparison_evidence(run_id=run_id, section_limit=section_limit)
+        if row is None:
+            return None
+        return ComparisonEvidence(
+            run=_run_summary(row["run"]),
+            comparison_summary=_record(row.get("comparison_summary")),
+            scope=_record(row.get("scope")),
+            comparison_curves=_records(row.get("comparison_curves", ())),
+            review_evidence=_review_evidence(row.get("review_evidence", ())),
         )
 
     async def run_detail(self, *, run_id: str, section_limit: int) -> RunDetail | None:

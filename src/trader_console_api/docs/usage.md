@@ -312,6 +312,7 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/experiments?limit=&offset=` | Discover experiment IDs by published backtest-run membership. |
 | `GET /api/experiments/{experiment_id}/runs?compatible_with_run_id=&limit=&offset=` | List runs and scope-fingerprint comparison eligibility. |
 | `GET /api/runs/{run_id}?section_limit=` | Return one run and bounded performance/evidence sections. |
+| `GET /api/runs/{run_id}/comparison-evidence?section_limit=` | Return comparison run identity, scope, producer summary/curves and review evidence. |
 | `GET /api/runs/{run_id}/risk-decisions?manager_id=&outcome=&cycle_id=&client_order_id=&limit=&offset=` | Return a bounded, filterable ordered manager-decision trace. |
 
 The dataset response includes a `discovery` object with `catalogue_completeness`
@@ -356,6 +357,13 @@ distinct producer states.
 The run detail response keeps sections separate (`performance`, `comparison_summary`, `exposure`, `scope`, `equity_curve`, `comparison_curves`, `trades`,
 `positions`, `assumptions`, `warnings`, `provenance`, `indicator_series`, `signal_markers`, `risk_composition`, `risk_summary`,
 `risk_decisions`, `review_evidence`, `signals`, `orders`, `fills`, and `evidence_coverage`).
+Producer reconstruction applies the selected run before its account timeline is built; comparison reads evaluate
+performance only for their selected cohort. Run detail maps comparison availability from its already loaded comparison
+summary, avoiding a second reconstruction for the run header. Indicator metadata is parsed once per retained event,
+and the producer's run/clock index supports bounded ordered event reads. Deploy these query improvements and their
+source index with an explicit producer read-contract reinstall; the API does not repair installed views. The normal
+ten-second per-statement budget still applies to every section. A section limit bounds returned rows, while summary
+metrics continue to use the full selected run. It does not provide whole-window chart navigation or fill pagination.
 `indicator_series` is the exact persisted observation stream for the run. Each point carries producer-declared `pane`,
 `scale_group`, `unit`, and `series_kind` fields: `price` series are eligible for the OHLC pane, while secondary panes
 use their declared scale group. `signal_markers.event_ts` comes from the recorded decision cycle, so markers bind to
@@ -370,6 +378,18 @@ dedicated risk-decision route accepts manager, outcome, cycle, and client-order 
 the review can inspect a long trace without loading it into one run-detail payload.
 `unavailable` means the run predates the risk evidence contract or did not publish it. The API does not infer a risk
 block from a broker rejection or an absent fill.
+
+The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`,
+`comparison_curves` and `review_evidence`. It queries those producer projections in one read-only transaction, with
+the same statement budget, normalization and unavailable-evidence semantics as full detail. `section_limit` defaults
+to 1,000 and accepts 1–5,000; it bounds curve and review rows without changing full-run summary calculations. Unknown
+runs return 404 and database failures return 503 with `Cache-Control: no-store`. The comparison workspace uses this
+resource instead of requesting full run detail and discarding unused indicator, trade and lifecycle streams.
+
+Listing and saved-view admission use the producer's current comparison membership rule: an experiment-member run
+with a non-null scope fingerprint has a comparison projection even when performance is unavailable. The canonical
+comparison view left-joins performance, so these availability checks do not reconstruct it. PostgreSQL regression
+checks keep the shortcut aligned with that rule, including foreign experiment and target-scope exclusions.
 
 ### Human next-decision record
 

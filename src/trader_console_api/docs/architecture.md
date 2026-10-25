@@ -82,6 +82,14 @@ The current compatibility repository enters through `repositories.ConsoleDatabas
 pooled connection, starts one transaction, applies `SET TRANSACTION READ ONLY`, sets a transaction-local statement
 timeout, performs the query, and releases the connection. Repositories never receive client-supplied SQL identifiers.
 
+Comparison rendering enters through `GET /api/runs/{run_id}/comparison-evidence`, with its own closed response contract.
+The resource router calls `ResourceService`, which maps run identity and review states from five producer projection
+reads in `ConsoleResourceRepository`. The repository reads only run/scope, comparison summary, curves and linked
+review evidence in the existing read-only transaction. It does not construct strategy metrics or fetch full-detail
+indicator, trade and lifecycle streams. The browser limits evidence loading to two requests at a time and verifies the
+returned experiment and scope against the saved view's current eligibility before rendering. Full run-detail
+orchestration remains separate and retains every evidence section.
+
 The Console duplicates the consumer-side catalog expectation intentionally. It does not import the producer migration
 module from `trader`; this keeps deployment and schema mutation outside API startup.
 

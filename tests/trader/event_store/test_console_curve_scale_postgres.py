@@ -177,3 +177,116 @@ def test_null_strategy_elements_preserve_ordinality_without_benchmark_only_rows(
         for i, point in enumerate(strategy or [])
     ]
     assert rows == expected
+
+
+@pytest.mark.parametrize(
+    ("strategy_values", "normalized", "drawdowns"),
+    [
+        ([None, 0, 100, 50], [None, None, None, None], [None, None, 0, 0.5]),
+        ([None, 100, 200, 50], [None, 1, 2, 0.5], [None, 0, 0, 0.75]),
+        ([None, None, None, None], [None, None, None, None], [None, None, None, None]),
+    ],
+)
+def test_scoped_snapshot_normalization_uses_independent_first_valid_points(
+    installed_console_read_contract: PostgresEventStore,
+    strategy_values: list[int | None],
+    normalized: list[float | None],
+    drawdowns: list[float | None],
+) -> None:
+    """Nulls and zero bases retain positional order and independent benchmark normalization."""
+    connection = installed_console_read_contract.connection()
+    start = datetime(2026, 8, 1, tzinfo=UTC)
+    result = {
+        "review_scope": {"scope_fingerprint": "scope:normalized"},
+        "equity_curve": [
+            {"ts": start.isoformat(), "equity": value} if value is not None else None
+            for value in strategy_values
+        ],
+        "benchmark_curve": [None, None, {"equity": 50}, {"equity": 25}],
+    }
+    connection.execute(
+        "INSERT INTO runs (run_id,run_type,started_at,status,config_snapshot,symbols) "
+        "VALUES ('normalized-snapshot','backtest',%s,'success',%s,%s)",
+        [start, Jsonb({}), []],
+    )
+    connection.execute(
+        "INSERT INTO metrics_snapshots (run_id,session_id,ts,payload) "
+        "VALUES ('normalized-snapshot','normalized-snapshot',%s,%s)",
+        [start, json.dumps(result)],
+    )
+    rows = connection.execute(
+        "SELECT point_index,ts,strategy_normalized,benchmark_normalized,"
+        "strategy_drawdown,benchmark_drawdown FROM console_read.backtest_comparison_curves "
+        "WHERE run_id='normalized-snapshot' ORDER BY point_index"
+    ).fetchall()
+    assert rows == [
+        (
+            index,
+            start if strategy_values[index] is not None else None,
+            normalized[index],
+            [None, None, 1, 0.5][index],
+            drawdowns[index],
+            [None, None, 0, 0.5][index],
+        )
+        for index in range(4)
+    ]
+
+
+def test_spilled_curve_reads_remain_proportional_to_written_buffers(
+    installed_console_read_contract: PostgresEventStore,
+) -> None:
+    """Disk-backed performance and normalization avoid rereading a first tuple per point."""
+    connection = installed_console_read_contract.connection()
+    count = 41004
+    start = datetime(2026, 8, 1, tzinfo=UTC)
+    end = start + timedelta(minutes=count - 1)
+    config = {
+        "backtest": {"asset_class": "stock", "timeframe": "1Min", "initial_cash": 10000},
+        "market_data": {"source": "fixture"},
+    }
+    connection.execute(
+        "INSERT INTO runs (run_id,run_type,started_at,finished_at,status,config_snapshot,"
+        "mode,symbols,timeframe,start_ts,end_ts) VALUES "
+        "('spilled-review','backtest',%s,%s,'success',%s,'backtest',ARRAY['SPILL'],'1Min',%s,%s)",
+        [start, end, Jsonb(config), start, end],
+    )
+    connection.execute(
+        "INSERT INTO metrics_snapshots (run_id,session_id,ts,payload) "
+        "VALUES ('spilled-review','spilled-review',%s,%s)",
+        [end, json.dumps({"review_scope": {"scope_fingerprint": "scope:spill"}})],
+    )
+    connection.execute(
+        "INSERT INTO stock_bar_events (symbol,timeframe,ts,open,high,low,close,volume,source) "
+        "SELECT 'SPILL','1Min',ts,100,100,100,100,1,'fixture' "
+        "FROM generate_series(%s::timestamptz,%s::timestamptz,interval '1 minute') ts",
+        [start, end],
+    )
+    queries = [
+        (
+            "SELECT strategy_start_equity,strategy_end_equity,total_runs "
+            "FROM console_read.backtest_performance WHERE run_id='spilled-review'",
+            (10000, 10000, count),
+        ),
+        (
+            "SELECT sum(strategy_normalized),count(*) FROM console_read.backtest_comparison_curves "
+            "WHERE run_id='spilled-review'",
+            (count, count),
+        ),
+    ]
+    connection.execute("SET work_mem = '64kB'")
+    connection.execute("SET statement_timeout = '10s'")
+    try:
+        for query, expected in queries:
+            assert connection.execute(query).fetchone() == expected
+            plan = connection.execute(
+                "EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) " + query
+            ).fetchone()[0][0]["Plan"]
+            written = plan.get("Temp Written Blocks", 0)
+            read = plan.get("Temp Read Blocks", 0)
+            assert written > 0, "The fixture must exercise a disk-backed curve"
+            assert read <= written * 8 + 32, (
+                f"Curve rereads spilled buffers disproportionately: read={read}, written={written}"
+            )
+    finally:
+        connection.execute("RESET work_mem")
+        connection.execute("RESET statement_timeout")

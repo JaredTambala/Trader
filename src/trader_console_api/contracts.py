@@ -1310,6 +1310,18 @@ class NextResearchDecisionsResponse(BaseModel):
     page: PageInfo
 
 
+class ComparisonEvidence(BaseModel):
+    """Published run identity, scope, comparison curves and research review evidence."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    run: ExperimentRunSummary
+    comparison_summary: ResourceRecord | None = None
+    scope: ResourceRecord | None = None
+    comparison_curves: tuple[ResourceRecord, ...] = ()
+    review_evidence: tuple[ReviewEvidence, ...] = ()
+
+
 class RunDetail(BaseModel):
     """Published evidence for one backtest run, grouped by projection."""
 

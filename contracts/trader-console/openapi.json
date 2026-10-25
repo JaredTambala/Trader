@@ -3304,6 +3304,56 @@
         "title": "ComparisonEvaluation",
         "type": "object"
       },
+      "ComparisonEvidence": {
+        "additionalProperties": false,
+        "description": "Published run identity, scope, comparison curves and research review evidence.",
+        "properties": {
+          "comparison_curves": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ResourceRecord"
+            },
+            "title": "Comparison Curves",
+            "type": "array"
+          },
+          "comparison_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_evidence": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewEvidence"
+            },
+            "title": "Review Evidence",
+            "type": "array"
+          },
+          "run": {
+            "$ref": "#/components/schemas/ExperimentRunSummary"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "title": "ComparisonEvidence",
+        "type": "object"
+      },
       "ComparisonRunEligibility": {
         "additionalProperties": false,
         "description": "Current eligibility of one selected ID; excluded IDs retain their reason.",
@@ -12219,6 +12269,81 @@
           }
         },
         "summary": "Run Detail",
+        "tags": [
+          "resources"
+        ]
+      }
+    },
+    "/api/runs/{run_id}/comparison-evidence": {
+      "get": {
+        "description": "Return the published sections required for one run's comparison review.",
+        "operationId": "comparison_evidence_api_runs__run_id__comparison_evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_limit",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Section Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonEvidence"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Comparison Evidence",
         "tags": [
           "resources"
         ]

@@ -160,6 +160,12 @@ labelled a risk block.
 The comparison workspace stores only the saved definition through the API. It resets stale evidence when the draft
 changes, requires a server preview before rendering, filters curves and metrics to eligible runs, and displays every
 selected exclusion reason. Empty and one-run states remain usable while compatible runs are unavailable or incomplete.
+Eligible runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity, scope,
+producer comparison metrics/curves and review evidence. This keeps the existing ten-second browser deadline while
+avoiding the unrelated indicator, trade and lifecycle sections used by full backtest review. The comparison client
+keeps at most two evidence requests in flight and rechecks run/experiment/scope identity before rendering. Full
+`/backtests` review retains all its bounded evidence sections; comparison curves still use the existing 1,000-point
+bound, so this does not provide whole-window navigation.
 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
 ```bash

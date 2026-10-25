@@ -2,7 +2,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ComparisonChart } from "./chart";
-import { loadEvidence, loadExperiments, loadRuns, loadView, loadViews, previewView, saveView, type Definition, type Evaluation, type Run, type RunDetail, type SavedView } from "./client";
+import { loadEvidence, loadExperiments, loadRuns, loadView, loadViews, previewView, saveView, type Definition, type Evaluation, type Run, type ComparisonEvidence, type SavedView } from "./client";
 import { evidenceMatches, exclusionLabel, formatMetric, METRICS, newDefinition, SERIES, type MetricKey, type SeriesKey } from "./model";
 import styles from "./workspace.module.css";
 import { ConsoleShell } from "../shell/console-shell";
@@ -22,7 +22,7 @@ export function ComparisonWorkspace() {
   const [saved, setSaved] = useState<SavedView | null>(null);
   const [definition, setDefinition] = useState<Definition>(newDefinition);
   const [evaluation, setEvaluation] = useState<Evaluation>({ state: "empty", eligible_run_ids: [], runs: [] });
-  const [details, setDetails] = useState<RunDetail[]>([]);
+  const [details, setDetails] = useState<ComparisonEvidence[]>([]);
   const [state, setState] = useState<PageState>("loading");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");

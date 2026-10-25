@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from ..contracts import (
     ApiError,
     BarsResponse,
+    ComparisonEvidence,
     ExperimentRunsResponse,
     ExperimentsResponse,
     MAX_MARKET_DATA_BARS_PER_PAGE,
@@ -218,6 +219,35 @@ async def risk_decisions(
             limit=limit,
             offset=offset,
         )
+    except ResourceDatabaseUnavailable:
+        return _unavailable()
+    if result is None:
+        return JSONResponse(
+            status_code=404,
+            content=ApiError(
+                code="run_not_found",
+                message=f"No published run was found for {run_id}",
+            ).model_dump(mode="json"),
+            headers={"Cache-Control": "no-store"},
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get(
+    "/runs/{run_id}/comparison-evidence",
+    response_model=ComparisonEvidence,
+    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+)
+async def comparison_evidence(
+    run_id: str,
+    response: Response,
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+    section_limit: Limit = 1000,
+) -> ComparisonEvidence | JSONResponse:
+    """Return the published sections required for one run's comparison review."""
+    try:
+        result = await service.comparison_evidence(run_id=run_id, section_limit=section_limit)
     except ResourceDatabaseUnavailable:
         return _unavailable()
     if result is None:

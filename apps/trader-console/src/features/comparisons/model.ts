@@ -1,4 +1,4 @@
-import type { Definition, Evaluation, RunDetail, RecordValue } from "./client";
+import type { Definition, Evaluation, ComparisonEvidence, RecordValue } from "./client";
 
 export type MetricKey = Definition["metric_keys"][number];
 export type SeriesKey = Definition["series_keys"][number];
@@ -30,7 +30,7 @@ export function formatMetric(row: RecordValue | null | undefined, key: MetricKey
 export const textValue = (value: unknown) => typeof value === "string" && value ? value : "Unavailable";
 
 /** A later detail response must still agree with the evaluated experiment/scope. */
-export function evidenceMatches(detail: RunDetail, experimentId: string, evaluation: Evaluation, runId: string) {
+export function evidenceMatches(detail: ComparisonEvidence, experimentId: string, evaluation: Evaluation, runId: string) {
   const admission = evaluation.runs.find((row) => row.run_id === runId);
   return admission?.eligible && admission.scope_fingerprint && detail.run.run_id === runId && detail.run.experiment_id === experimentId
     && detail.scope?.scope_fingerprint === admission.scope_fingerprint

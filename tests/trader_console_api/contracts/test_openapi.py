@@ -64,6 +64,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/experiments",
         "/api/experiments/{experiment_id}/runs",
         "/api/runs/{run_id}",
+        "/api/runs/{run_id}/comparison-evidence",
         "/api/runs/{run_id}/decision-basis",
         "/api/runs/{run_id}/next-decisions",
         "/api/runs/{run_id}/next-decisions/{decision_id}",
@@ -83,6 +84,9 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
     assert schema["paths"]["/api/context"]["get"]["operationId"] == "get_context"
     for path, code, model in [
         ("/api/context", "200", "ConsoleScope"),
+        ("/api/runs/{run_id}/comparison-evidence", "200", "ComparisonEvidence"),
+        ("/api/runs/{run_id}/comparison-evidence", "404", "ApiError"),
+        ("/api/runs/{run_id}/comparison-evidence", "503", "ApiError"),
         ("/health/live", "200", "LivenessResponse"),
         ("/health/ready", "200", "ReadinessResponse"),
         ("/health/ready", "503", "ReadinessResponse"),

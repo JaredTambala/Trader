@@ -351,6 +351,11 @@ TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
 
 Use the API's comparison-view endpoints from [the usage reference](usage.md#saved-comparison-views). The API stores
 the definition only and evaluates selected runs from current published evidence whenever it previews or loads a view.
+Open `/comparisons`, select the experiment and saved view, and inspect the eligibility reasons. For each eligible run,
+the screen reads `/api/runs/{run_id}/comparison-evidence?section_limit=1000`; its run identity, scope, summary, normalized
+curves and three review-evidence states are enough to render the comparison. The request does not load the full
+backtest's indicator or lifecycle streams. Compare the returned scope with the eligibility response before trusting a
+curve; changed membership or scope must remain excluded. Open `/backtests` for the run's full bounded evidence.
 
 ## 9. Shut down and clear local secrets
 

@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import type { RunDetail } from "./client";
+import type { ComparisonEvidence } from "./client";
 import { numberValue, SERIES, type SeriesKey } from "./model";
 import styles from "./workspace.module.css";
 
-export function buildComparisonChart(details: RunDetail[], keys: SeriesKey[], start = 0, end = 100): EChartsOption {
+export function buildComparisonChart(details: ComparisonEvidence[], keys: SeriesKey[], start = 0, end = 100): EChartsOption {
   const timestamps = [...new Set(details.flatMap((detail) => detail.comparison_curves.map((row) => typeof row.ts === "string" ? Date.parse(row.ts) : NaN)))].filter(Number.isFinite).sort((a, b) => a - b);
   const min = timestamps[0];
   const max = timestamps.at(-1);
@@ -33,7 +33,7 @@ export function buildComparisonChart(details: RunDetail[], keys: SeriesKey[], st
   };
 }
 
-export function ComparisonChart({ details, keys }: { details: RunDetail[]; keys: SeriesKey[] }) {
+export function ComparisonChart({ details, keys }: { details: ComparisonEvidence[]; keys: SeriesKey[] }) {
   const container = useRef<HTMLDivElement>(null);
   const [range, setRange] = useState([0, 100]);
   const [error, setError] = useState("");

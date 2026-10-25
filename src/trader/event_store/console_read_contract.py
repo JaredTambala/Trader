@@ -12,6 +12,8 @@ from dataclasses import dataclass
 import os
 from typing import Any, Final, Mapping, Sequence
 
+from .schema import CONSOLE_INDICATOR_INDEX_SQL
+
 try:
     import psycopg
     from psycopg import sql
@@ -697,7 +699,7 @@ LEFT JOIN quality AS report
 """,
     "indicator_series": """
 CREATE OR REPLACE VIEW console_read.indicator_series
-WITH (security_barrier=true, security_invoker=false) AS
+WITH (security_barrier=false, security_invoker=false) AS
 SELECT
     event.run_id,
     event.session_id,
@@ -719,18 +721,12 @@ SELECT
     scope.variant_fingerprint,
     scope.data_scope_id,
     scope.variant_parameters_fingerprint AS parameters_fingerprint
-FROM (
-    SELECT
-        source.run_id,
-        source.session_id,
-        source.cycle_id,
-        source.symbol,
-        source.indicator_name,
-        source.value,
-        source.bar_ts,
-        COALESCE(NULLIF(source.payload, ''), '{}')::jsonb AS document
-    FROM public.indicator_events AS source
-) AS event
+FROM public.indicator_events AS event
+CROSS JOIN LATERAL (
+    -- Parse once per event rather than once for every selected metadata field.
+    SELECT COALESCE(NULLIF(event.payload, ''), '{}')::jsonb AS document
+    OFFSET 0
+) AS parsed
 LEFT JOIN console_read.backtest_runs AS runs ON runs.run_id = event.run_id
 LEFT JOIN console_read.backtest_scope AS scope ON scope.run_id = event.run_id
 """,
@@ -1036,26 +1032,29 @@ WITH points AS (
     JOIN console_read.backtest_scope AS scope
       ON scope.run_id = curves.run_id
      AND scope.scope_fingerprint IS NOT NULL
+    WHERE curves.run_id = selected_run.run_id
+), strategy_starts AS (
+    SELECT DISTINCT ON (run_id) run_id, strategy_equity AS strategy_start
+    FROM points ORDER BY run_id, (strategy_equity IS NULL), point_index
+), benchmark_starts AS (
+    SELECT DISTINCT ON (run_id) run_id, benchmark_equity AS benchmark_start
+    FROM points ORDER BY run_id, (benchmark_equity IS NULL), point_index
 ), starts AS (
     SELECT
         points.*,
-        FIRST_VALUE(strategy_equity) OVER (
-            PARTITION BY run_id ORDER BY (strategy_equity IS NULL), point_index
-            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-        ) AS strategy_start,
-        FIRST_VALUE(benchmark_equity) OVER (
-            PARTITION BY run_id ORDER BY (benchmark_equity IS NULL), point_index
-            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-        ) AS benchmark_start,
+        strategy_starts.strategy_start,
+        benchmark_starts.benchmark_start,
         MAX(strategy_equity) OVER (
-            PARTITION BY run_id ORDER BY point_index
+            PARTITION BY points.run_id ORDER BY point_index
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS strategy_peak,
         MAX(benchmark_equity) OVER (
-            PARTITION BY run_id ORDER BY point_index
+            PARTITION BY points.run_id ORDER BY point_index
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS benchmark_peak
     FROM points
+    JOIN strategy_starts USING (run_id)
+    JOIN benchmark_starts USING (run_id)
 )
 SELECT
     experiment_run_id,
@@ -1098,7 +1097,11 @@ SELECT
     scope.observed_at
 FROM console_read.backtest_scope AS scope
 JOIN console_read.backtest_runs AS runs ON runs.run_id = scope.run_id
-LEFT JOIN console_read.backtest_performance AS performance ON performance.run_id = scope.run_id
+LEFT JOIN LATERAL (
+    SELECT evidence.* FROM console_read.backtest_performance AS evidence
+    WHERE evidence.run_id = scope.run_id
+    OFFSET 0
+) AS performance ON true
 WHERE scope.scope_fingerprint IS NOT NULL
 """,
     "backtest_trades": """
@@ -1218,8 +1221,8 @@ JOIN console_read.backtest_runs AS er ON er.run_id = snapshot.run_id
 }
 
 # The Console read model is reconstructed from normalized runtime evidence. A
-# metrics snapshot may still exist for other consumers, but it is not read by
-# these views. The CTEs deliberately keep source identity and run scoping in
+# metrics snapshot supplies declared metadata and explicit result fallbacks.
+# The CTEs deliberately keep source identity and run scoping in
 # every join so reused cycle IDs cannot cross-contaminate runs.
 _BACKTEST_DIRECT_RUN_META_CTE: Final[str] = """
 WITH run_meta AS (
@@ -1249,17 +1252,10 @@ WITH run_meta AS (
         COALESCE(br.start_ts, r.start_ts) AS start_ts,
         COALESCE(br.end_ts, r.end_ts) AS end_ts,
         br.error_message,
-        r.config_snapshot,
-        latest_snapshot.document AS metrics_document
+        r.config_snapshot
     FROM console_read.backtest_runs AS br
     LEFT JOIN public.runs AS r ON r.run_id = br.run_id
-    LEFT JOIN LATERAL (
-        SELECT NULLIF(metrics.payload, '')::jsonb AS document
-        FROM public.metrics_snapshots AS metrics
-        WHERE metrics.run_id = br.run_id
-        ORDER BY metrics.ts DESC NULLS LAST
-        LIMIT 1
-    ) AS latest_snapshot ON true
+    WHERE br.run_id IS NOT DISTINCT FROM selected_run.run_id
 ), config AS (
     SELECT
         meta.*,
@@ -1276,6 +1272,7 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
         run_id, client_order_id, cycle_id, symbol, side, qty, status, created_at
     FROM public.order_events
     WHERE client_order_id IS NOT NULL
+      AND run_id IS NOT DISTINCT FROM selected_run.run_id
     ORDER BY run_id, client_order_id,
         CASE status WHEN 'filled' THEN 0 WHEN 'submitted' THEN 1 WHEN 'validated' THEN 2 ELSE 3 END,
         created_at DESC NULLS LAST, order_event_id DESC
@@ -1297,6 +1294,7 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
       ON order_row.run_id = fill.run_id
      AND order_row.client_order_id = fill.client_order_id
     WHERE fill.fill_qty IS NOT NULL AND fill.fill_price IS NOT NULL
+      AND fill.run_id IS NOT DISTINCT FROM selected_run.run_id
 ), bars AS (
     SELECT
         meta.run_id, meta.asset_class, meta.timeframe,
@@ -1386,14 +1384,17 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS running_cash_delta
     FROM timeline
+), account_config AS MATERIALIZED (
+    SELECT run_id,
+        COALESCE(backtest_config->>'initial_cash', '0')::double precision AS initial_cash
+    FROM config
 ), marked AS (
     SELECT
         timeline.run_id, timeline.ts, timeline.symbol, timeline.close,
         timeline.running_qty AS qty,
-        COALESCE(meta.backtest_config->>'initial_cash', '0')::double precision
-            + timeline.running_cash_delta AS cash_balance
+        meta.initial_cash + timeline.running_cash_delta AS cash_balance
     FROM running_timeline AS timeline
-    JOIN config AS meta ON meta.run_id = timeline.run_id
+    JOIN account_config AS meta ON meta.run_id = timeline.run_id
     WHERE timeline.event_kind = 2
 ), curve_points AS (
     SELECT
@@ -1405,20 +1406,21 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
         MAX(marked.cash_balance) AS cash_balance
     FROM marked AS marked
     GROUP BY marked.run_id, marked.ts
+), curve_starts AS (
+    SELECT DISTINCT ON (run_id) run_id, strategy_equity AS start_equity
+    FROM curve_points ORDER BY run_id, ts
 ), equity_points AS (
     SELECT
         curve.*,
         ROW_NUMBER() OVER (PARTITION BY curve.run_id ORDER BY curve.ts) - 1 AS point_index,
-        FIRST_VALUE(curve.strategy_equity) OVER (
-            PARTITION BY curve.run_id ORDER BY curve.ts
-            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-        ) AS start_equity,
+        curve_starts.start_equity,
         LAG(curve.strategy_equity) OVER (PARTITION BY curve.run_id ORDER BY curve.ts) AS previous_equity,
         MAX(curve.strategy_equity) OVER (
             PARTITION BY curve.run_id ORDER BY curve.ts
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS running_peak
     FROM curve_points AS curve
+    JOIN curve_starts ON curve_starts.run_id = curve.run_id
 )
 """
 
@@ -2098,10 +2100,107 @@ WHERE artifact_type IN (
 """,
 }
 
+_BACKTEST_SNAPSHOT_FIELDS: Final[Mapping[str, tuple[str, ...]]] = {
+    "backtest_scope": ("review_scope", "variant"),
+    "backtest_trades": ("trades",),
+    "backtest_positions": ("positions",),
+    "backtest_equity_curve": ("equity_curve", "benchmark_curve"),
+    "backtest_performance": (
+        "strategy_performance", "benchmark_performance", "total_runs", "failed_runs",
+        "realized_pnl", "total_fees", "total_slippage", "tracking_error",
+        "information_ratio", "alpha", "beta", "warnings",
+    ),
+    "backtest_exposure": (
+        "strategy_performance", "net_notional", "gross_notional", "position_count",
+        "long_positions", "short_positions",
+    ),
+    "backtest_assumptions": ("assumptions",),
+    "backtest_evidence_coverage": (),
+    "backtest_warnings": ("warnings",),
+    "backtest_provenance": (),
+}
+
+
+def _backtest_metadata_cte(name: str) -> str:
+    """Project only the snapshot keys needed by this view before materialization."""
+    fields = _BACKTEST_SNAPSHOT_FIELDS[name]
+    if not fields:
+        return _BACKTEST_DIRECT_RUN_META_CTE + ", result_config AS (SELECT * FROM config)\n"
+    keys = ", ".join(f"'{field}'" for field in fields)
+    snapshot = """
+, result_config AS (
+    SELECT meta.*, latest_snapshot.document AS metrics_document
+    FROM config AS meta
+    LEFT JOIN LATERAL (
+        SELECT (
+            SELECT COALESCE(jsonb_object_agg(field, parsed.document->field), '{}'::jsonb)
+            FROM unnest(ARRAY[""" + keys + """]::text[]) AS fields(field)
+            WHERE parsed.document ? field
+        ) AS document
+        FROM (
+            SELECT metrics.payload
+            FROM public.metrics_snapshots AS metrics
+            WHERE metrics.run_id = meta.run_id
+            ORDER BY metrics.ts DESC NULLS LAST
+            LIMIT 1
+        ) AS latest
+        CROSS JOIN LATERAL (
+            SELECT NULLIF(latest.payload, '')::jsonb AS document
+            OFFSET 0
+        ) AS parsed
+        OFFSET 0
+    ) AS latest_snapshot ON true
+)
+"""
+    return _BACKTEST_DIRECT_RUN_META_CTE + snapshot
+
+
+def _run_scoped_backtest_view(name: str, definition: str) -> str:
+    """Keep reconstruction CTEs local to each selected run.
+
+    The outer run identity lets PostgreSQL push a consumer's run predicate
+    ahead of the lateral reconstruction. Internal materialization still avoids
+    repeated expansion of wide result documents, but cannot include other runs.
+    """
+    if name == "backtest_comparison_curves":
+        header, body = definition.split("\nWITH points AS (", 1)
+        body = "WITH points AS (" + body
+    elif _BACKTEST_DIRECT_RUN_META_CTE in definition:
+        evidence_cte = (
+            _BACKTEST_DIRECT_EVIDENCE_CTE
+            if _BACKTEST_DIRECT_EVIDENCE_CTE in definition
+            else _BACKTEST_DIRECT_RUN_META_CTE
+        )
+        header, body = definition.split(evidence_cte, 1)
+        body = body.replace("JOIN config ON", "JOIN result_config AS config ON")
+        body = body.replace("FROM config AS persisted", "FROM result_config AS persisted")
+        if name == "backtest_positions":
+            body = body.replace("LEFT JOIN result_config AS config ON", "LEFT JOIN config ON")
+        body = (
+            _backtest_metadata_cte(name)
+            + evidence_cte[len(_BACKTEST_DIRECT_RUN_META_CTE):]
+            + body
+        )
+    else:
+        return definition
+    columns = ", ".join(
+        "selected_run.run_id" if column == "run_id" else f"evidence.{column}"
+        for column in CONSOLE_READ_COLUMNS[name]
+    )
+    return (
+        header + f"\nSELECT {columns}\n"
+        "FROM (SELECT DISTINCT run_id FROM console_read.backtest_runs) AS selected_run\n"
+        "CROSS JOIN LATERAL (\n" + body + "\n) AS evidence\n"
+    )
+
+
 CONSOLE_READ_VIEW_SQL = {
     **CONSOLE_READ_VIEW_SQL,
+    "backtest_comparison_curves": _run_scoped_backtest_view(
+        "backtest_comparison_curves", CONSOLE_READ_VIEW_SQL["backtest_comparison_curves"]
+    ),
     **{
-        name: definition.replace("security_barrier=true", "security_barrier=false")
+        name: _run_scoped_backtest_view(name, definition).replace("security_barrier=true", "security_barrier=false")
         for name, definition in _CONSOLE_READ_DIRECT_VIEW_SQL.items()
     },
 }
@@ -2288,6 +2387,7 @@ def install_console_read_contract(connection: Any) -> None:
             int(existing_version[0]) if existing_version is not None else None,
             CONSOLE_READ_COLUMNS,
         )
+        connection.execute(CONSOLE_INDICATOR_INDEX_SQL)
         for view_name, source_table in CONSOLE_READ_SOURCES.items():
             columns = CONSOLE_READ_COLUMNS[view_name]
             custom_definition = CONSOLE_READ_VIEW_SQL.get(view_name)

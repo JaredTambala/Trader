@@ -65,6 +65,8 @@ ORDER BY max(created_at) DESC NULLS LAST, experiment_id
 LIMIT %s OFFSET %s
 """
 
+# The canonical comparison view admits scoped run membership and LEFT JOINs
+# optional performance; determining availability does not require reconstruction.
 _RUNS_SQL = """
 WITH target AS (
     SELECT scope.run_id AS target_run_id,
@@ -77,10 +79,9 @@ SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id,
        scope.data_scope_fingerprint, scope.saved_scope_id, scope.benchmark_id,
        scope.variant_fingerprint, scope.variant_strategy_id,
        scope.variant_strategy_version,
-       (comparison.run_id IS NOT NULL) AS comparison_projection_available,
+       (scope.scope_fingerprint IS NOT NULL) AS comparison_projection_available,
        CASE
            WHEN scope.scope_fingerprint IS NULL THEN false
-           WHEN comparison.run_id IS NULL THEN false
            WHEN %s::text IS NULL THEN true
            WHEN target.target_run_id IS NULL THEN false
            WHEN scope.scope_fingerprint = target.target_scope_fingerprint THEN true
@@ -88,7 +89,6 @@ SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id,
        END AS comparison_eligible,
        CASE
            WHEN scope.scope_fingerprint IS NULL THEN 'missing_scope_fingerprint'
-           WHEN comparison.run_id IS NULL THEN 'no_comparison_projection'
            WHEN %s::text IS NULL THEN NULL
            WHEN target.target_run_id IS NULL THEN 'target_run_not_found'
            WHEN target.target_run_id IS NOT NULL
@@ -102,7 +102,6 @@ SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id,
        count(*) OVER()::integer AS total_count
 FROM console_read.backtest_runs AS runs
 LEFT JOIN console_read.backtest_scope AS scope ON scope.run_id = runs.run_id
-LEFT JOIN console_read.backtest_comparison_runs AS comparison ON comparison.run_id = runs.run_id
 LEFT JOIN target ON true
 WHERE runs.experiment_id = %s
 ORDER BY runs.created_at DESC NULLS LAST, runs.run_id
@@ -328,26 +327,91 @@ class ConsoleResourceRepository:
         total = _total(rows)
         return _strip_total(rows), total
 
+    async def get_comparison_evidence(
+        self,
+        *,
+        run_id: str,
+        section_limit: int,
+    ) -> dict[str, Any] | None:
+        """Read only published comparison sections in one bounded read-only transaction.
+
+        Args:
+            run_id: Exact producer run identity.
+            section_limit: Maximum comparison-curve and research-review rows.
+
+        Returns:
+            Run, scope, summary, curve and review projections, or ``None`` when
+            the producer has no matching run. Missing sections remain explicit.
+        """
+        run_query = (
+            "SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id, "
+            "scope.data_scope_fingerprint, scope.saved_scope_id, scope.benchmark_id, "
+            "scope.variant_strategy_id, scope.variant_strategy_version "
+            "FROM console_read.backtest_runs AS runs "
+            "LEFT JOIN console_read.backtest_scope AS scope ON scope.run_id = runs.run_id "
+            "WHERE runs.run_id = %s"
+        )
+        section_queries: dict[str, tuple[str, list[Any]]] = {
+            "comparison_summary": (
+                "SELECT * FROM console_read.backtest_comparison_runs WHERE run_id = %s LIMIT 1",
+                [run_id],
+            ),
+            "scope": (
+                "SELECT * FROM console_read.backtest_scope WHERE run_id = %s LIMIT 1",
+                [run_id],
+            ),
+            "comparison_curves": (
+                "SELECT * FROM console_read.backtest_comparison_curves "
+                "WHERE run_id = %s ORDER BY point_index LIMIT %s",
+                [run_id, section_limit],
+            ),
+            "review_evidence": (
+                "SELECT * FROM console_read.research_review_evidence "
+                "WHERE run_id = %s ORDER BY artifact_type, artifact_id LIMIT %s",
+                [run_id, section_limit],
+            ),
+        }
+        async with self._database.transaction() as connection:
+            cursor = await connection.execute(run_query, [run_id])
+            runs = _row_dicts(cursor, await cursor.fetchall())
+            if not runs:
+                return None
+            sections: dict[str, list[dict[str, Any]]] = {}
+            for name, (query, parameters) in section_queries.items():
+                cursor = await connection.execute(query, parameters)
+                sections[name] = _row_dicts(cursor, await cursor.fetchall())
+        run = runs[0]
+        comparison_available = bool(sections["comparison_summary"])
+        scope_available = run["scope_fingerprint"] is not None
+        run["comparison_projection_available"] = comparison_available
+        run["comparison_eligible"] = scope_available and comparison_available
+        run["comparison_exclusion_reason"] = (
+            "missing_scope_fingerprint" if not scope_available
+            else "no_comparison_projection" if not comparison_available
+            else None
+        )
+        return {
+            "run": run,
+            "comparison_summary": sections["comparison_summary"][0] if comparison_available else None,
+            "scope": sections["scope"][0] if sections["scope"] else None,
+            "comparison_curves": sections["comparison_curves"],
+            "review_evidence": sections["review_evidence"],
+        }
+
     async def get_run_detail(
         self,
         *,
         run_id: str,
         section_limit: int,
     ) -> dict[str, Any] | None:
-        """Load one run and its bounded evidence sections in one transaction."""
+        """Load bounded sections in one transaction and reuse comparison summary evidence."""
         queries: dict[str, tuple[str, list[Any]]] = {
             "run": (
                 "SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id, "
                 "scope.data_scope_fingerprint, scope.saved_scope_id, scope.benchmark_id, "
-                "scope.variant_strategy_id, scope.variant_strategy_version, "
-                "(comparison.run_id IS NOT NULL) AS comparison_projection_available, "
-                "(scope.scope_fingerprint IS NOT NULL AND comparison.run_id IS NOT NULL) AS comparison_eligible, "
-                "CASE WHEN scope.scope_fingerprint IS NULL THEN "
-                "'missing_scope_fingerprint' WHEN comparison.run_id IS NULL THEN "
-                "'no_comparison_projection' ELSE NULL END AS comparison_exclusion_reason "
+                "scope.variant_strategy_id, scope.variant_strategy_version "
                 "FROM console_read.backtest_runs AS runs "
                 "LEFT JOIN console_read.backtest_scope AS scope ON scope.run_id = runs.run_id "
-                "LEFT JOIN console_read.backtest_comparison_runs AS comparison ON comparison.run_id = runs.run_id "
                 "WHERE runs.run_id = %s",
                 [run_id],
             ),
@@ -384,6 +448,16 @@ class ConsoleResourceRepository:
                 results[name] = _row_dicts(cursor, await cursor.fetchall())
         if not results["run"]:
             return None
+        run = results["run"][0]
+        comparison_available = bool(results["comparison_summary"])
+        scope_available = run["scope_fingerprint"] is not None
+        run["comparison_projection_available"] = comparison_available
+        run["comparison_eligible"] = scope_available and comparison_available
+        run["comparison_exclusion_reason"] = (
+            "missing_scope_fingerprint" if not scope_available
+            else "no_comparison_projection" if not comparison_available
+            else None
+        )
         single_sections = {
             "run",
             "performance",

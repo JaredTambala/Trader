@@ -161,6 +161,61 @@ invent additional strategy observations. This changes query execution cost witho
 contract version. Existing deployments receive the revised SQL by explicitly reinstalling the producer read contract;
 ordinary API startup does not migrate views.
 
+Run predicates enter reconstruction before its materialized CTEs. The producer's
+`_run_scoped_backtest_view` anchors each query on distinct run identities and evaluates the existing evidence SQL
+through `CROSS JOIN LATERAL`. Inside that evaluation, `run_meta`, orders and fills bind to the selected run; account
+calculation joins a materialized `account_config` containing only run identity and initial cash. Thus a bounded
+single-run read does not rebuild another account's bar timeline or carry its serialized result through each marked
+point. Before materialization, `_backtest_metadata_cte` retains only the snapshot keys used by the specific view:
+scope reads retain scope/variant metadata, performance retains its summary fields, and curve reads retain their arrays.
+Missing keys stay absent and explicit JSON nulls stay null; coverage and provenance do not read a metrics snapshot.
+Runtime `run_meta` and `config` remain separate from `result_config`, which decodes the latest snapshot only where
+declared metadata or a result fallback is consumed. Direct equity, exposure and trade branches can therefore use
+their retained runtime evidence without decoding unused result arrays. This avoids repeatedly spilling an unrelated
+large payload while reading a small summary.
+In [console_read_contract.py](../event_store/console_read_contract.py), `_run_scoped_backtest_view` builds that
+outer boundary without exposing the internal CTEs to consumers:
+
+<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
+```python
+    return (
+        header + f"\nSELECT {columns}\n"
+        "FROM (SELECT DISTINCT run_id FROM console_read.backtest_runs) AS selected_run\n"
+        "CROSS JOIN LATERAL (\n" + body + "\n) AS evidence\n"
+    )
+```
+
+The outer `run_id` column comes from `selected_run`, so a caller's predicate narrows that relation before entering
+the evidence body. Null run identities still retain failed-experiment warnings and provenance, and multiple experiment memberships
+retain their existing evidence multiplicity. Comparison summaries correlate performance through a lateral read as
+well, so selecting several run IDs does not first reconstruct every account. The source rows, accounting formulas,
+snapshot precedence, scope exclusions and published columns remain unchanged.
+
+Indicator projection similarly parses each event's payload once in a lateral `parsed` row. Its `OFFSET 0` prevents
+the planner from repeating the JSON conversion for each metadata field while sorting a bounded page. Labels, units,
+lineage and explicit unknown values still come from the same persisted event. Both optimizations use the existing
+installer and ten-second query budget; they add no cache, state table or automatic API startup migration.
+Core schema installation and explicit read-contract installation also ensure `indicator_events_run_clock_idx` on
+`(run_id, bar_ts)`. It lets an ordered page stop after its requested event clock buckets, using an incremental sort for
+series identity within each bucket. Building this source index is an explicit deployment operation on an existing
+database; read-contract rollback retains this core-owned index and all source rows.
+
+`indicator_series` uses `security_barrier=false` so the planner can use that ordering through its projection, consistent
+with the direct backtest views. It has no row or tenant exclusion predicate to protect: it exposes the same fixed typed
+columns for all retained indicator events. Its `security_invoker=false`, owner and grants are unchanged, and raw payload
+and configuration columns remain outside the contract. This setting does not grant client SQL or change the API's
+server-owned scope. Selected-account
+isolation, null-run metadata and indicator values are checked by
+`tests/trader/event_store/test_console_run_isolation_postgres.py` and
+`tests/trader/event_store/test_console_indicator_projection_postgres.py`, alongside the large-curve regression above.
+
+Initial equity is a narrow `DISTINCT ON (run_id)` row joined to the timeline. Comparison curves select independent
+first non-null strategy and benchmark values by point index, then join those scalars before computing running peaks.
+This preserves zero/null normalization and duplicate timestamp ordering while avoiding a `FIRST_VALUE` window that
+repeatedly fetches a spilled partition's first tuple. Sorting and full-run aggregation still occur; temporary reads grow
+with the evidence rather than rereading the start of the partition for every point. A low-memory PostgreSQL regression
+checks that behavior under actual spill without increasing the API's memory or time budgets.
+
 Contract version 6 adds `indicator_series` and `signal_markers` for backtest review. `indicator_series` is a typed,
 producer-owned projection of persisted indicator events: each point retains run/session/cycle lineage and declares its
 series identity, strategy/implementation lineage, parameter fingerprint, data-scope fingerprint, pane, scale group,

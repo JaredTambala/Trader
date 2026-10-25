@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Final
 
 
+CONSOLE_INDICATOR_INDEX_SQL: Final[str] = """
+CREATE INDEX IF NOT EXISTS indicator_events_run_clock_idx
+ON public.indicator_events(run_id, bar_ts)
+"""
+
 # Tables accepted by the generic append-only event insertion path.
 POSTGRES_EVENT_TABLES: Final[frozenset[str]] = frozenset(
     {
@@ -559,6 +564,7 @@ POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
             CREATE INDEX IF NOT EXISTS indicator_events_run_id_idx
             ON indicator_events(run_id)
             """,
+            CONSOLE_INDICATOR_INDEX_SQL,
             """
             CREATE INDEX IF NOT EXISTS indicator_events_session_id_idx
             ON indicator_events(session_id)

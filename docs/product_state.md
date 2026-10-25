@@ -125,7 +125,11 @@ proposal, approval and execution.
 
 A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
 That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
-navigation and the entire existing-data-to-decision browser journey require their own acceptance evidence. The target
+curve expansion is linear, and producer reconstruction now scopes its materialized account calculations to the
+selected run before reading bars. Comparison summaries retain that scope and indicator projection parses each event
+once. These query changes preserve full-run accounting and the existing statement budget; they do not add whole-window
+chart navigation or fill pagination. Large-result navigation and the entire existing-data-to-decision browser journey
+require their own acceptance evidence. The target
 manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
 JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
 when manual execution and review succeed. Notion owns the remaining atomic work and acceptance status.
