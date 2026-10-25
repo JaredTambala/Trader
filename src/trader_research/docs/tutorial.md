@@ -14,7 +14,7 @@ request -> normalize and validate -> bounded service operation
 The result tells the caller what happened now. The artifact reference tells a later caller which durable record to
 re-read and verify.
 
-The five exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
+The exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
 
 ## Explore session returns in Jupyter
 
@@ -905,3 +905,154 @@ robustness, profitable alpha, real-data readiness or conditional-short research 
 
 
 The [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification) follows this public journey with actual PostgreSQL and isolated Python workers in human/JSON logging modes. It checks policy retention, complete durable publication and fresh-process inspection. Separate synthetic scale workloads compare runtime economics with the original implementation; their timing cannot substitute for the scientific hypothesis, robustness and acceptance work in an E1 study. The [indicative integrated results](../../trader/docs/testing.md#indicative-integrated-development-evidence) show about 40% lower full runtime for the synthetic admitted-Python workload, with exact compared economics. This is development evidence; full release qualification is deferred.
+
+## Investigate relative-price correction
+
+The [pairs notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/pairs_research.ipynb)
+starts with six declared same-sector pairs and asks whether their relative-price departures predict correction.
+It presents relationship diagnostics, forward response measurements and funded trading accounts in that order.
+This is an exploratory revision on an already-inspected period; the notebook identifies that limitation before
+showing results. No displayed winner is a confirmed strategy.
+
+### Inspect the relationships
+
+Trader loads the retained snapshot. `price_panel` keeps one row per exchange session: completed 11:29 closes are
+available at the 11:30 decision, and 11:31 opens supply delayed execution references. Missing observations remain
+in place. The notebook plots each pair's price histories and monthly hedge estimates, including pairs without a
+complete formation window.
+
+`fit_pair` estimates log-price intercept and hedge from exactly 126 preceding sessions. Its audit separates
+unavailable windows from estimated fits and retains every failed rule. A **usable fit** has finite nondegenerate
+estimates and a positive hedge in [0.2, 5]. The **original screen** also requires the existing adjusted cointegration
+cutoff, stable daily AR estimate and validation checks. The two policies therefore compare the complete statistical
+admission rule. A change in their outcomes cannot be attributed solely to the cointegration p-value.
+
+### Measure correction without statistical admission
+
+`pair_observations` freezes the origin's fitted coefficients and measures spread changes after one, three and five
+exchange sessions. A later monthly refit cannot redefine either endpoint. Positive signed spread response means
+movement in the original mean-reverting direction; distance reduction measures whether the absolute departure
+actually shrank. Reporting both exposes overshoots.
+
+The same row retains a fixed-share delayed-open return when the hedge is usable. A unit of initial gross exposure
+has weights proportional to `(1, -hedge)`, with direction opposite the original z-score. Entry shares stay fixed to
+the horizon. The cost scenario charges both entry and exit notionals plus borrowing on initial short notional over
+elapsed calendar days. It is an event-response estimate; actual accounts below calculate daily resizing and realised
+borrow charges. Missing endpoints, unusable hedges and horizons beyond the period retain explicit exclusion rows.
+
+The notebook plots responses against fixed initial z-score bins and horizon. It reports counts for every pair,
+including unassessed groups. Descriptive 90% intervals use 300 ten-session calendar-block resamples, with common
+weights for all pairs on a date. Groups below 20 distinct dates have point estimates without intervals. These
+intervals condition on fitted models and do not account for selection across pairs, horizons or bins.
+
+### Compare costed trading policies
+
+Each admission rule drives equal-gross and equal-risk shared accounts. The entry and exit rules remain fixed:
+enter at `2 <= |z| < 4`; exit at `|z| < 0.5`, `|z| >= 4`, or five elapsed sessions. Daily sampling can miss an
+intraday crossing, and missing common decision bars can delay an exit. Entry coefficients remain frozen.
+Up to five pairs are admitted in declared candidate order. Overlapping legs net before common name and sector limits.
+
+Standalone usable-fit accounts show the same rule on each declared pair using pair-specific execution coverage.
+Their returns are not additive shared-account attribution: capital allocation, netting and eligible dates differ.
+All accounts retain actual fees, slippage, borrowing and terminal liquidation through `account_support.run_account`
+and core `BacktestRunner`. A rejected order or failed cycle fails the comparison. The existing
+[holdings-to-orders excerpt](#hold-forecasts-fixed-while-comparing-allocators) explains the shared account adapter.
+
+The JSON export keeps formation, exclusions, forward labels, interval summaries, both signal streams, pair-specific
+coverage and all account results. The response table is never supplied to the strategy; only causal target weights
+reach execution. The two pairs notebook test modules cover causal fits, frozen labels, independent share/cost
+arithmetic, missing sessions, summary counts and real long/short execution. Raw prices, retrospective membership,
+assumed borrowing and repeated inspection continue to limit the research conclusion.
+
+## Rank an equity cohort by momentum
+
+The [cross-sectional momentum notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/cross_sectional_momentum_research.ipynb)
+ranks the retained22-stock cohort using20-session price returns ending one session before each weekly decision.
+A60-session alternative is retained alongside it. The top third receives capped inverse-volatility weights;
+equal-weight and inverse-volatility full-cohort portfolios supply comparisons on the same eligible dates.
+Every account targets45% invested equity, allowing independent orders to be funded before sale proceeds arrive.
+
+Volatility uses at least50 observed one-session returns inside a fixed preceding60-session window. This disclosed
+coverage revision was made before account performance: the strict60 rule excluded every intended week. Missing
+prices invalidate adjacent returns and never extend the window. The notebook retains the failed strict run,
+per-week exclusions, ranks, forward weekly labels, sector target exposures and actual account results.
+
+Rank labels end at the next intended weekly delayed open; accounts retain holdings when that rebalance is skipped.
+The notebook now matches actual fills into FIFO purchase/sale lots. It allocates entry and exit fees and slippage
+proportionally for partial sales, groups net profit by stock, sector and exchange-session holding period, and requires
+the resulting profit to reconcile to final account equity. Stock contribution differences against equal weight sum
+to the excess account return. These are arithmetic contributions; they do not isolate a causal momentum effect.
+
+A separate diagnostic compares equal-weight selected and unselected forward returns on complete-cohort weeks.
+Its seeded 90% interval resamples four-week blocks of the intended calendar, retaining missing weeks and pairing both
+groups within every draw. This explains uncertainty in weekly selection outcomes alongside actual account performance.
+The data are raw-price and present-selected; total-return qualification, point-in-time membership and broader robustness
+remain necessary before generalising. The executed repository notebook contains the tables, charts and interpretation.
+`tests/cross_package/documentation/test_momentum_attribution_notebook.py` checks partial-lot accounting, reconciliation
+failures, session counting, complete-cohort exclusions and calendar-block resampling.
+`tests/cross_package/documentation/test_cross_sectional_momentum_notebook.py` verifies the skip interval, future-data
+independence, shared exclusions, capped targets and actual long-only execution with terminal liquidation.
+
+## Hold forecasts fixed while comparing allocators
+
+The [fixed-forecast allocation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/fixed_forecast_allocation_research.ipynb)
+reads the factor study's exported JSON. Set `TRADER_FACTOR_RESULT_PATH` to that file when using a different retained
+result. It checks scoring dates, records a content identity, and extracts only decision time, symbol, forecast and
+market beta. Future return labels never enter the allocation function.
+
+Each common date receives a Ledoit–Wolf covariance estimate from at least 60 jointly observed returns within the
+preceding 126 sessions. Risk aversion is calibrated once from development forecasts and variances. Three policies
+share sector neutrality, beta limits, gross and name caps: projection of forecast-proportional targets, mean–variance,
+and mean–variance with trade and borrowing costs. The cost-aware policy receives actual marked pretrade holdings
+from the account, so estimated turnover includes price drift and previously executed orders.
+
+The shared [`TargetPortfolio.evaluate`](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/account_support.py)
+calculates pretrade weights from actual shares and current prices:
+
+<!-- verified: source-excerpt ../../../notebooks/research/account_support.py -->
+```python
+        pretrade = held * marks / equity
+        weights = np.asarray(self.targets[context.as_of_ts], dtype=float)
+        if self.allocator is not None:
+            weights = self.allocator(context.as_of_ts, pretrade.copy())
+        if weights.shape != marks.shape or not np.isfinite(weights).all():
+            raise ValueError("Invalid target weights.")
+        delta = equity * weights / marks - held
+```
+
+The callback sees a copy of those weights and returns a target vector in the same symbol order. Dividing target
+notional by current marks produces desired shares; subtracting held shares produces candidate orders. This makes
+transaction-cost estimates depend on actual holdings. Trader then applies risk admission, delayed fills and costs.
+
+The notebook's `allocate_forecast` function returns weights and solver evidence. `account_support.run_account`
+passes those targets through the portable strategy contract and core backtester. Failed optimisation, constraint
+violations or rejected orders stop the comparison. The account chart includes fees, slippage, elapsed-time borrow
+charges and terminal liquidation. Its JSON retains the common input identity, risk inputs, allocation diagnostics,
+account evidence and an explicit exploratory conclusion.
+
+Forecast size determines exposure in the optimised policies. Compare turnover and gross exposure alongside return;
+a low-risk cash allocation does not establish forecasting skill. The dataset uses raw prices and an inspected period.
+`tests/cross_package/documentation/test_fixed_forecast_allocation_notebook.py` checks an analytic two-stock solution,
+the cost no-trade region, actual drifted holdings and independence from future labels and prices.
+
+## Assess predictive decay before modelling dynamic allocation
+
+The [signal-decay notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/signal_decay_research.ipynb)
+consumes the retained factor result and completed fixed-forecast allocation result. Set `TRADER_FACTOR_RESULT_PATH`
+and `TRADER_STATIC_ALLOCATION_RESULT` to those explicit JSON files. It verifies their shared source and forecast
+variant before loading prices through Trader.
+
+The first calculation estimates how today's score relates to the next consecutive session's score. A high AR
+coefficient describes signal persistence. The second calculation asks whether the original score predicts residual
+returns during the first, third and fifth future sessions. Those labels use exposures frozen at the original decision;
+they measure separate one-session returns, and every label must mature before the development cutoff.
+
+The notebook displays each predictive slope with a 90% five-session date-block bootstrap interval. Stocks on the same
+date receive the same resampling weight. The declared gate needs sufficient dates, positive lower bounds at horizons
+one and three, and a smaller third-session effect. It emits named rejection reasons when these conditions fail.
+The inference conditions on the original fitted states and cohort; it does not repeat upstream model selection.
+
+A no-go leaves dynamic allocation unstarted. A passing gate permits review of a three-decision controller and its
+five-decision alternative. `tests/cross_package/documentation/test_signal_decay_notebook.py` checks both outcomes,
+proves that signal persistence alone cannot pass, and verifies incremental labels and development-cutoff isolation.
+The notebook exports the estimates, input identities and decision so the reason for stopping can be inspected.
