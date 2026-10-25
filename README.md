@@ -33,6 +33,7 @@ mutation capabilities.
 
 - Core and backtesting: [`trader` tutorial](src/trader/docs/tutorial.md)
 - Maintained strategy composition: [`trader_standard` tutorial](src/trader_standard/docs/tutorial.md)
+- Research notebooks: [independent studies](notebooks/research/README.md)
 - Research evidence: [`trader_research` tutorial](src/trader_research/docs/tutorial.md)
 - MCP tool operation: [`trader_mcp` tutorial](src/trader_mcp/docs/tutorial.md)
 - Multi-agent architecture and use: [`trader_agents` tutorial](src/trader_agents/docs/tutorial.md)

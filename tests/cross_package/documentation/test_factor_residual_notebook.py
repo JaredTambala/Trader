@@ -26,7 +26,7 @@ from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSo
 from trader.market_data.queries.domain import BarRecord
 
 ROOT = Path(__file__).resolve().parents[3]
-NOTEBOOK = ROOT / "src/trader_research/docs/factor_residual_research.ipynb"
+NOTEBOOK = ROOT / "notebooks/research/factor_residual_research.ipynb"
 DEFINITIONS = {"imports", "price-functions", "state-functions", "calibration-functions", "allocation-functions", "strategy"}
 
 

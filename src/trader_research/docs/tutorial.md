@@ -14,15 +14,17 @@ request -> normalize and validate -> bounded service operation
 The result tells the caller what happened now. The artifact reference tells a later caller which durable record to
 re-read and verify.
 
+The five exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
+
 ## Explore session returns in Jupyter
 
-The [session-return research notebook](session_return_research.ipynb) asks whether an ETF's morning return helps
+The [session-return research notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) asks whether an ETF's morning return helps
 predict its closing half-hour. It begins with Trader's stored-data inventory and reads an explicitly selected retained
 minute dataset. You can inspect the raw bars, session boundaries, exclusions, fitted coefficients and each forecast's
 training dates before reviewing forecast errors and plots. The model and comparisons are ordinary notebook cells using scikit-learn's `LinearRegression`.
 
 From the repository root, run `uv sync --group docs --group notebooks`, then
-`uv run --group docs --group notebooks jupyter lab src/trader_research/docs/session_return_research.ipynb`.
+`uv run --group docs --group notebooks jupyter lab notebooks/research/session_return_research.ipynb`.
 Use the repository's Python kernel. Set `TRADER_RESEARCH_DSN` in the Jupyter process environment; the notebook keeps
 the database read-only. Choose a retained raw `snapshot_id` and `calendar_path` in the parameter cell
 (or set `TRADER_SNAPSHOT_ID` and `TRADER_CALENDAR_PATH` before launching), then restart and run the cells in order.
@@ -58,7 +60,7 @@ no synthetic execution mode. No strategy, runtime or broker contract changes are
 
 ## Explore multi-session continuation in Jupyter
 
-The [continuation research notebook](continuation_research.ipynb) tests a five-session same-clock price rule.
+The [continuation research notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/continuation_research.ipynb) tests a five-session same-clock price rule.
 At 11:30 New York it measures the completed price against five exchange sessions earlier. A lagged 60-session
 volatility estimate normalizes the score; the first policy uses its sign to choose a fixed long allocation or cash.
 The cells expose each feature, target quantity and comparison. SPY and QQQ run in separate accounts.
@@ -91,7 +93,7 @@ separate investigations.
 
 ## Explore conditional shock responses in Jupyter
 
-The [shock-response notebook](shock_response_research.ipynb) asks whether unusually large intraday moves continue
+The [shock-response notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/shock_response_research.ipynb) asks whether unusually large intraday moves continue
 or reverse, and whether high trading activity changes their subsequent returns. It reads the retained raw SPY/QQQ
 minute snapshot and calendar using the same environment and read-only readers as the session-return notebook.
 
@@ -118,7 +120,7 @@ embedded PNGs under a noninteractive plotting backend. Synthetic data exists onl
 
 ## Explore factor-residual reversal in Jupyter
 
-The [factor-residual notebook](factor_residual_research.ipynb) asks whether recent equity returns unexplained
+The [factor-residual notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/factor_residual_research.ipynb) asks whether recent equity returns unexplained
 by market and sector movements predict subsequent correction. It declares a fixed 22-equity cohort with SPY,
 XLK, XLF and XLV as factor references. Set `TRADER_FACTOR_SNAPSHOT_ID` to its retained raw-minute snapshot.
 The notebook displays coverage and rejects missing inputs or unreviewed large raw-price moves. A reviewed
@@ -157,7 +159,7 @@ cohort data.
 
 ## Compare long-only sector allocations in Jupyter
 
-The [allocation research notebook](allocation_research.ipynb) compares equal weights, capped inverse
+The [allocation research notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/allocation_research.ipynb) compares equal weights, capped inverse
 volatility, capped sample minimum variance and capped Ledoit–Wolf minimum variance over a declared cohort of
 eight to twelve sector ETFs. Set `TRADER_ALLOCATION_SNAPSHOT_ID` to a retained raw minute snapshot covering
 the whole cohort and `TRADER_CALENDAR_PATH` to its exchange calendar. The proposed eleven ETFs are explicit

@@ -25,7 +25,7 @@ import pytest
 from tests.cross_package.documentation.test_session_return_notebook import session_inputs  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[3]
-NOTEBOOK = ROOT / "src/trader_research/docs/shock_response_research.ipynb"
+NOTEBOOK = ROOT / "notebooks/research/shock_response_research.ipynb"
 
 
 def namespace():

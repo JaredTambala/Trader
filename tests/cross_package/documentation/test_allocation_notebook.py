@@ -25,7 +25,7 @@ from tests.cross_package.documentation.test_session_return_notebook import sessi
 from trader.market_data.queries.domain import BarRecord
 
 ROOT = Path(__file__).resolve().parents[3]
-NOTEBOOK = ROOT / "src/trader_research/docs/allocation_research.ipynb"
+NOTEBOOK = ROOT / "notebooks/research/allocation_research.ipynb"
 SYMBOLS = ["XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV"]
 
 

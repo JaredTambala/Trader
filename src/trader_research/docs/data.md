@@ -157,7 +157,7 @@ bounded integration evidence, not full-cohort/full-window study qualification or
 
 ## Persist action-aware return observations
 
-The [session-return notebook](session_return_research.ipynb) reads these retained series through
+The [session-return notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) reads these retained series through
 `load_equity_return_series` and loads their raw bars through `PostgresEquitySnapshotStore.load`. It uses their
 calendar and corporate-action evidence to calculate session observations, then exposes the regression and scoring
 in editable cells. Its inventory and setup are described in the [Jupyter tutorial](tutorial.md#explore-session-returns-in-jupyter).
@@ -282,7 +282,7 @@ The database functions are exported from `trader_research.infrastructure.postgre
 `trader_research.infrastructure.market_data`. They require explicit inputs and return core types without pandas
 or scikit-learn dependencies. A researcher can convert discovery records with `dataclasses.asdict` and construct
 a DataFrame, or pass the snapshot and calendar to core's session-grid functions. The
-[session-return notebook](session_return_research.ipynb) executes these calls and keeps its price-return definitions,
+[session-return notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) executes these calls and keeps its price-return definitions,
 training-window selection, scikit-learn `fit`/`predict` calls and scoring visible.
 
 Snapshot reading uses this implementation:

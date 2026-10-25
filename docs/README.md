@@ -29,6 +29,8 @@ diagrams, notebook tests execute tutorials from temporary copies, and the wheel 
 The pull-request guard also requires a changed owning page, README, notebook, diagram, or executable example when
 Python behavior under `src/` changes. This records the documentation decision at the same boundary as the code.
 
+Exploratory studies live in the repository’s [research notebook directory](https://github.com/JaredTambala/Trader/tree/main/notebooks/research). They are run from a checkout and are separate from the package tutorials shipped in the wheel.
+
 ## Package documentation
 
 - [`trader`](_packages/trader/README.md): core platform and runtime

@@ -40,11 +40,7 @@ REQUIRED_PACKAGE_DOCS = ("architecture.md", "tutorial.md", "usage.md")
 EXPECTED_NOTEBOOKS = {
     "trader": ("backtesting_tutorial.ipynb",),
     "trader_standard": ("strategy_composition_tutorial.ipynb",),
-    "trader_research": (
-        "research_evidence_tutorial.ipynb", "session_return_research.ipynb",
-        "continuation_research.ipynb", "shock_response_research.ipynb",
-        "factor_residual_research.ipynb", "allocation_research.ipynb",
-    ),
+    "trader_research": ("research_evidence_tutorial.ipynb",),
     "trader_mcp": (),
     "trader_agents": (),
     "trader_mlflow": ("mlflow_prediction_tutorial.ipynb",),

@@ -33,7 +33,7 @@ from trader_research.infrastructure.postgres import read_only_research_dsn
 
 
 ROOT = Path(__file__).resolve().parents[3]
-NOTEBOOK = ROOT / "src/trader_research/docs/session_return_research.ipynb"
+NOTEBOOK = ROOT / "notebooks/research/session_return_research.ipynb"
 
 
 def notebook_namespace():
