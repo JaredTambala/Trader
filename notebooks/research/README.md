@@ -11,7 +11,7 @@ The research question, features, model and interpretation are visible in each no
 | [Factor residuals](factor_residual_research.ipynb) | Do stock moves unexplained by market and sector exposures predict correction? | Fitted residual forecasts and three constrained long/short accounts. |
 | [Sector allocation](allocation_research.ipynb) | Does covariance modelling reduce realised portfolio risk? | Four long-only sector-ETF account comparisons. |
 | [Pairs portfolio](pairs_research.ipynb) | Do declared same-sector price relationships converge? | Relationship plots, frozen-fit 1/3/5-session responses, statistical-admission comparisons and individual/shared funded accounts. |
-| [Cross-sectional momentum](cross_sectional_momentum_research.ipynb) | Do lagged relative winners outperform peers? | Weekly top-third portfolios at 20/60-session lookbacks against two full-cohort baselines. |
+| [Cross-sectional momentum](cross_sectional_momentum_research.ipynb) | Do lagged relative winners outperform peers? | Weekly top-third portfolios, stock/sector/holding-period attribution and paired forward-return uncertainty against full-cohort baselines. |
 | [Fixed-forecast allocation](fixed_forecast_allocation_research.ipynb) | How do allocation and costs change the use of identical forecasts? | Three constrained accounts consuming an explicit retained factor-result file. |
 | [Predictive signal decay](signal_decay_research.ipynb) | Is predictive persistence strong enough to justify dynamic allocation? | Development-only horizon estimates and an explicit admission/no-go decision using retained factor and static-allocation results. |
 
@@ -31,9 +31,11 @@ semantics, output interpretation and the controlled execution checks for each st
 
 ## Source and results
 
-Commit source notebooks without outputs. Keep local executed copies and exported evidence under `artifacts/`;
-backtests retain account evidence in their printed PostgreSQL schemas. Local saved outputs may remain while exploring,
-but should be excluded from commits. Moving a notebook does not move or delete its existing result artifacts.
+The pairs and cross-sectional momentum notebooks retain reviewed executed tables and charts in the repository so readers
+can inspect the completed studies without rerunning them. Other notebooks normally commit source without local outputs.
+Keep exported evidence and additional executions under `artifacts/`; backtests retain account evidence in their printed
+PostgreSQL schemas. Review retained outputs for credentials before committing. Moving a notebook does not move or delete
+its existing result artifacts.
 
 These notebooks are repository research examples and are not distributed in the Python wheel. Package API tutorial
 notebooks remain with their owning package documentation. Reusable production helpers belong in their owning Python

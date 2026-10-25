@@ -978,8 +978,18 @@ prices invalidate adjacent returns and never extend the window. The notebook ret
 per-week exclusions, ranks, forward weekly labels, sector target exposures and actual account results.
 
 Rank labels end at the next intended weekly delayed open; accounts retain holdings when that rebalance is skipped.
-The distinction is explicit in the notebook. The data are raw-price and present-selected; total-return qualification,
-point-in-time membership, return attribution and robust uncertainty remain outside its initial conclusion.
+The notebook now matches actual fills into FIFO purchase/sale lots. It allocates entry and exit fees and slippage
+proportionally for partial sales, groups net profit by stock, sector and exchange-session holding period, and requires
+the resulting profit to reconcile to final account equity. Stock contribution differences against equal weight sum
+to the excess account return. These are arithmetic contributions; they do not isolate a causal momentum effect.
+
+A separate diagnostic compares equal-weight selected and unselected forward returns on complete-cohort weeks.
+Its seeded 90% interval resamples four-week blocks of the intended calendar, retaining missing weeks and pairing both
+groups within every draw. This explains uncertainty in weekly selection outcomes alongside actual account performance.
+The data are raw-price and present-selected; total-return qualification, point-in-time membership and broader robustness
+remain necessary before generalising. The executed repository notebook contains the tables, charts and interpretation.
+`tests/cross_package/documentation/test_momentum_attribution_notebook.py` checks partial-lot accounting, reconciliation
+failures, session counting, complete-cohort exclusions and calendar-block resampling.
 `tests/cross_package/documentation/test_cross_sectional_momentum_notebook.py` verifies the skip interval, future-data
 independence, shared exclusions, capped targets and actual long-only execution with terminal liquidation.
 
