@@ -27,6 +27,10 @@ changed material is linked, faithful, executable, and consistent with the implem
 
 ## Running the gate locally
 
+Install notebook dependencies with `uv sync --group docs --group notebooks`. The session-return notebook's
+dedicated suite injects clearly identified controlled inputs for offline execution; its PostgreSQL loader test uses
+the guarded test database. This keeps notebook execution checks independent of historical-data availability.
+
 Run the same checks before opening a pull request:
 
 ```bash
@@ -36,6 +40,7 @@ uv run pytest \
   tests/cross_package/documentation/test_package_documentation.py \
   tests/cross_package/documentation/test_source_excerpts.py \
   tests/cross_package/documentation/test_tutorial_notebooks.py \
+  tests/cross_package/documentation/test_session_return_notebook.py \
   tests/cross_package/documentation/test_agent_orchestration_docs.py \
   tests/cross_package/documentation/test_controlled_qualification_docs.py \
   tests/cross_package/documentation/test_research_capability_docs.py \

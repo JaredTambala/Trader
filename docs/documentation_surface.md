@@ -174,7 +174,7 @@ Inventory roots are `docs/`, `src/*/docs/`, `examples/`, and `plans/`, matching 
 | E1–E8 labels can be mistaken for shipped models. | `docs/product_state.md` states no programme-compliant E1–E8 experiment is qualified; tutorials repeat that examples are engineering evidence. | Every E1–E8 page must link to product state and state its limitation; package tutorial owners maintain wording. |
 | Plans and roadmap contain future-tense capabilities beside current docs. | `plans/*` is design-only and `docs/product_state.md` carries current status. | Navigation proposal separates Plans/History from user journeys; do not merge their claims into reference pages. |
 
-## Critical user-journey and E1–E8 demonstration map
+## Critical user-journey, E1–E8 examples, and E9 validation map
 
 | Journey / dependency | Tutorial or how-to entry | Explanation / reference owner | Executable evidence | Status and gap |
 |---|---|---|---|---|
@@ -194,6 +194,7 @@ Inventory roots are `docs/`, `src/*/docs/`, `examples/`, and `plans/`, matching 
 | E6 static allocation | src/trader_standard/docs/usage.md | docs/product_state.md; src/trader/docs/backtesting.md | examples/research_account_policy_journey.py | Fixed forecast comparison only. |
 | E7 scheduled ranks/statistics | src/trader_standard/docs/usage.md | src/trader_research/docs/methodology.md | examples/frozen_study.py | Planned scientific producer. |
 | E8 signal decay/dynamic allocation | src/trader_standard/docs/usage.md | docs/product_intent.md; docs/product_state.md | examples/frozen_study.py | Deferred until E6 and decay evidence. |
+| E9 protocol-driven validation | docs/workflows/research.md; src/trader_research/docs/tutorial.md | src/trader_research/docs/experiments.md; src/trader_research/docs/review.md | examples/frozen_study.py | Protocol/governance, baseline, optimisation, sealed holdout, and optimisation-specific audit exist; general WFO and broad robustness execution remain open. |
 | Recover/reconcile/diagnose | docs/workflows/research_operations.md; src/trader/docs/operations.md | src/trader/docs/runtime_hot_path_and_reconciliation.md; src/trader_agents/docs/checkpointing_and_recovery.md | examples/console_demo/README.md | Covered; no unified root recovery landing page. |
 
 ## Reviewed navigation proposal

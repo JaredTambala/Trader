@@ -60,31 +60,35 @@ Reopen in a fresh process. If completion or a required artifact is absent, treat
 before creating a new run identity. The retained receipt demonstrates reproducibility of the declared execution; it does
 not establish a scientific conclusion.
 
-## E1–E8 demonstration boundaries
+## E1–E8 examples and E9 validation boundary
 
-E1–E8 are linked demonstrations of platform capability, not the site's product categories or a set of shipped models.
-Each profile states the research question, what Trader supplies, what the researcher must implement, evidence to inspect,
-and the current qualification limit:
+E1–E8 are linked demonstrations of platform capability. E9 documents the reusable validation process that turns a
+supplied research idea into a controlled campaign around those examples. Each profile states the research question,
+what Trader supplies, what the researcher must implement, evidence to inspect, and the current qualification limit:
 
-- [E1 — equity session momentum](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles) uses
+- [E1 — equity session momentum](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation) uses
   session/action-aware labels and delayed execution; its synthetic example proves label construction only.
-- [E2 — single-asset continuation](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E2 — single-asset continuation](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   exercises completed-bar timing and matched risk/account evidence; no programme-compliant conclusion is qualified.
-- [E3 — conditional shock response](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E3 — conditional shock response](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   is descriptive event-window evidence unless a separate trading policy is authored.
-- [E4 — portfolio of pairs](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles) tests
+- [E4 — portfolio of pairs](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation) tests
   shared-account, overlapping-leg, borrow, and cost semantics; pair formation remains research work.
-- [E5 — factor-residual statistical arbitrage](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E5 — factor-residual statistical arbitrage](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   composes point-in-time data, supplied forecast replay, constrained execution, and independent review; estimator and
   scientific robustness are still open.
-- [E6 — portfolio allocation and estimation](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E6 — portfolio allocation and estimation](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   compares allocators under one frozen forecast identity; fitted covariance and acceptance remain open.
-- [E7 — cross-sectional momentum](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E7 — cross-sectional momentum](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   exercises synchronized universe/ranking scheduling; present-selected cohorts do not support market-wide claims.
-- [E8 — dynamic allocation with signal decay](_packages/trader_research/demonstration_journeys.md#e1e8-demonstration-profiles)
+- [E8 — dynamic allocation with signal decay](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
   is gated on completed E5/E6 forecast and decay evidence; the dynamic model is later research work.
+- [E9 — protocol-driven validation](_packages/trader_research/demonstration_journeys.md#e9--protocol-driven-validation)
+  compiles a declared strategy, data scope, fold policy, robustness budget, and holdout into linked validation runs;
+  baseline, optimisation, sealed holdout, and optimisation-specific audit exist today, while general WFO and broad
+  robustness execution remain open.
 
-Read the full [E1–E8 demonstration map](_packages/trader_research/demonstration_journeys.md) before interpreting a
+Read the full [E1–E8 and E9 validation map](_packages/trader_research/demonstration_journeys.md) before interpreting a
 result. A completed demonstration can claim that named inputs, code, policies, and evidence were accepted and replayed.
 It cannot claim that the strategy has alpha, that a model is calibrated, that costs or borrow are realistic, or that a
 backtest authorizes paper/live deployment.

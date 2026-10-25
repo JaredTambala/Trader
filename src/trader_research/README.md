@@ -98,6 +98,22 @@ admission or demonstrate trading efficacy. A missing, stale, restricted, or mism
    [knowledge](docs/knowledge.md), [methodology](docs/methodology.md), [coding](docs/coding.md),
    [experiments](docs/experiments.md), [review](docs/review.md), and [ML](docs/ml.md).
 6. Execute the [research evidence notebook](docs/research_evidence_tutorial.ipynb) for an offline example.
+7. Use the [session-return research notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) to inspect a hypothesis in Jupyter:
+   read retained data through Trader, derive session returns, fit past-only regressions and compare forecast errors.
+   Its [setup instructions](docs/tutorial.md#explore-session-returns-in-jupyter) describe the required data and environment.
+
+8. Use the [continuation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/continuation_research.ipynb) to inspect a five-session long/cash idea
+   through real Trader delayed-fill backtests and passive comparisons. See its explicit raw-price assumptions.
+
+9. Use the [shock-response notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/shock_response_research.ipynb) to inspect intraday events,
+   matched responses and date-based uncertainty without placing trades.
+10. Use the [factor-residual notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/factor_residual_research.ipynb) to follow fitted exposures,
+    residual forecasts and constrained conditional-short portfolios through Trader accounts.
+11. Use the [allocation notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/allocation_research.ipynb) to compare four sector-ETF allocation
+    methods using the same funded account and execution assumptions.
+
+Each notebook reads its own declared data and can run independently. The [tutorial](docs/tutorial.md) identifies
+its required snapshot, scientific assumptions, verification and saved outputs.
 
 For a cross-package workflow, read the repository [research workflow](../../docs/workflows/research.md) after the
 tutorial. It shows how the same deterministic services are reached through MCP and how evidence moves between Data,

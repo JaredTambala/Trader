@@ -157,6 +157,11 @@ bounded integration evidence, not full-cohort/full-window study qualification or
 
 ## Persist action-aware return observations
 
+The [session-return notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) reads these retained series through
+`load_equity_return_series` and loads their raw bars through `PostgresEquitySnapshotStore.load`. It uses their
+calendar and corporate-action evidence to calculate session observations, then exposes the regression and scoring
+in editable cells. Its inventory and setup are described in the [Jupyter tutorial](tutorial.md#explore-session-returns-in-jupyter).
+
 `create_equity_return_series` loads a retained raw snapshot, builds its complete session grid, applies explicit `CorporateActionEvidence`, and persists actual observations as `equity_return_series`. Its content-derived ID includes raw source/grid evidence, action source/version and knowledge mode. `load_equity_return_series` recomputes that identity after reread. The artifact retains the source grid and complete action evidence, so corrections create distinct series rather than rewriting an earlier interpretation.
 
 E1–E3 gain statistical inputs in which supported splits/dividends are not artificial shocks. E4–E8 gain action-aware multi-session return construction with raw execution prices preserved. This does not qualify the programme's actual action coverage or support merger/spin-off economics. Portfolio cash distributions use the separate core account-action policy; this producer only constructs statistical observations. The service is library-only and adds no agent permission.
@@ -262,3 +267,52 @@ new eligibility rules or qualify a fitted experiment.
 Executable verification: `tests/trader_research/data/test_research_data_diagnostics.py` checks empty/complete
 coverage, provider failure with no automatic retry, receipt reuse, retained stale exclusions and failed evidence
 storage. PostgreSQL loading recovery, session-grid and equity-quality tests remain the durable-evidence checks.
+
+
+## Read retained data in Python
+
+Human-authored notebooks can read existing data through three reusable infrastructure functions.
+`inspect_stored_bars(dsn, query)` accepts core's `BarSymbolDiscoveryQuery` and returns a tuple of
+`DiscoveredBarSymbol` records, including coverage when requested. `load_equity_snapshot(dsn, snapshot_id)`
+returns the exact `EquitySnapshot` after core verifies its retained row count and content identity.
+`load_exchange_calendar(path)` reads the JSON representation of `ExchangeCalendar`, retaining its source,
+extraction time, date coverage and session opening/closing timestamps.
+
+The database functions are exported from `trader_research.infrastructure.postgres`; the file reader is in
+`trader_research.infrastructure.market_data`. They require explicit inputs and return core types without pandas
+or scikit-learn dependencies. A researcher can convert discovery records with `dataclasses.asdict` and construct
+a DataFrame, or pass the snapshot and calendar to core's session-grid functions. The
+[session-return notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/session_return_research.ipynb) executes these calls and keeps its price-return definitions,
+training-window selection, scikit-learn `fit`/`predict` calls and scoring visible.
+
+Snapshot reading uses this implementation:
+
+<!-- verified: source-excerpt ../infrastructure/postgres/market_data_reader.py -->
+```python
+    if not snapshot_id.strip():
+        raise ValueError("Select a snapshot_id; no dataset is selected automatically.")
+    with psycopg.connect(read_only_research_dsn(dsn)) as connection:
+        return PostgresEquitySnapshotStore(connection).load(snapshot_id)
+```
+
+An empty ID fails before database access. `read_only_research_dsn` preserves the caller's schema options and
+appends read-only transaction policy and a 30-second statement timeout, with a five-second connection timeout.
+The connection context closes on success and failure. Neither function installs schemas or creates artifacts.
+The inventory adapter also rejects event writes. Missing tables, absent or corrupt snapshots, unreadable calendar
+files and invalid calendar fields propagate as errors; no dataset or calendar is silently substituted.
+
+The raw snapshot reader accepts retained equity timeframes and source adjustments generally. Study-specific
+requirements belong to the caller: the session-return notebook checks for raw minute bars before deriving returns.
+These functions do not certify action coverage, select a model or submit broker orders.
+
+A retained snapshot may intentionally contain only selected minute references. The factor and allocation
+notebooks use original 11:29–11:33 New York bars and each session's final minute. Their source metadata and load
+manifest describe this sampling. Missing provider minutes remain absent. Formation, decision, fill and valuation
+coverage are checked separately; the notebooks expose excluded decisions and never manufacture fill prices.
+These snapshots cannot supply full intraday indicators or continuous drawdown measurements. See the
+[notebook tutorials](tutorial.md) for their data-selection and account assumptions.
+
+Verification: `tests/trader_research/data/test_research_market_data_readers.py` checks connection policy,
+closure on both outcomes, scope forwarding and calendar round trips.
+`tests/cross_package/documentation/test_session_return_notebook.py` executes the actual notebook and includes
+a guarded PostgreSQL snapshot-loading test. The source excerpt is checked by the package documentation suite.

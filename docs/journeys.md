@@ -5,7 +5,8 @@ questions before sending the reader into a package tutorial: **what question am 
 where is state retained, and what would stop or invalidate the work?** Package pages remain the authority for request
 schemas and APIs; these journeys explain the hand-offs between them.
 
-E1–E8 are demonstration profiles, not shipped strategies or scientific conclusions. A completed engineering run proves
+E1–E8 are demonstration profiles, and E9 is the reusable validation process around them. These labels describe
+research examples and validation work. A completed engineering run proves
 that declared inputs, code, execution assumptions, and evidence were accepted and replayed. It does not prove alpha,
 calibration, realistic venue fills, historical cohort coverage, or paper/live readiness.
 
@@ -19,7 +20,8 @@ calibration, realistic venue fills, historical cohort coverage, or paper/live re
 | Inspect and challenge evidence | Which result is reproducible, and what assumptions could change it? | Reopened artifacts, matched comparisons, control/robustness findings, and an explicit review decision or blocker. | [Evidence journey](#4-inspect-evidence-and-challenge-the-result), [research review](_packages/trader_research/review.md) |
 | Recover or reopen | Did a worker, process, or broker response finish, and can I safely continue? | The same immutable identity is reopened; an unknown effect remains `ambiguous` or `reconciliation_required` until reconciled. | [Recovery journey](#5-recover-or-reopen-a-run), [operations runbook](_packages/trader/operations.md) |
 | Run paper/live | Is the scoped broker account known and stable enough to admit another cycle? | A complete account/order/history/mark baseline, then host-owned strategy execution; failures fail closed. | [Paper/live journey](#6-move-the-source-to-paper-or-live), [runtime atlas](_packages/trader/behavior_atlas.md) |
-| Reproduce E1–E8 | What must the researcher provide for the demonstration, and what does Trader retain? | An example-specific protocol and evidence chain with the unsupported scientific claim stated next to it. | [E1–E8 demonstrations](_packages/trader_research/demonstration_journeys.md) |
+| Reproduce E1–E8 | What must the researcher provide for the demonstration, and what does Trader retain? | An example-specific protocol and evidence chain with the unsupported scientific claim stated next to it. | [E1–E8 examples](_packages/trader_research/demonstration_journeys.md) |
+| Validate a research protocol (E9) | Can one declared strategy and research question produce a controlled baseline, WFO, robustness, holdout, and review campaign? | A parent protocol, linked child runs, trial lineage, protected holdout, and review artifacts, with any unavailable validation mode explicit. | [E9 protocol-driven validation](_packages/trader_research/demonstration_journeys.md#e9--protocol-driven-validation) |
 
 ## The shared path
 
@@ -187,17 +189,18 @@ An uncertain broker response stops further dispatch until reconciliation; a rese
 reconcile an account, or submit a live order. Follow [execution behavior](_packages/trader/behavior_atlas.md#scenario-1-one-live-or-paper-cycle),
 [operations](_packages/trader/operations.md), and [agent authority](_packages/trader_agents/roles_and_authority.md).
 
-## 7. Reproduce E1–E8 as bounded demonstrations
+## 7. Reproduce E1–E8 and validate them through E9
 
 **Starting question:** what part of this demonstration is a Trader capability, and what scientific work must the
 researcher still implement? **Expected result:** a named question, protocol, source/data lineage, retained run and
 review evidence, plus a limitation that prevents overclaiming.
 
-Start with the [E1–E8 demonstration journeys](_packages/trader_research/demonstration_journeys.md). Each profile
+Start with the [E1–E8 demonstration journeys and E9 validation profile](_packages/trader_research/demonstration_journeys.md). Each profile
 identifies its question, expected engineering result, Trader-supplied contracts, researcher-owned estimator or policy,
 evidence to inspect, and current limit. E1 session labels, E2 continuation, E3 descriptive shocks, E4 pairs, E5
 factor residuals, E6 allocation, E7 cross-sectional momentum, and E8 signal decay deliberately share the same
-author–admit–specify–execute–review path while differing in data and model ownership.
+author–admit–specify–execute–review path while differing in data and model ownership. E9 supplies the protocol that
+declares and links the validation campaign around a supplied example.
 
 Treat a demonstration as complete only when its declared inputs and evidence are retained and its review state is
 explicit. The profile matrix is a reproducibility map, not a claim that any of the eight scientific programmes is

@@ -95,6 +95,21 @@ A bad trader YAML must not prevent the MCP server from starting, listing tools, 
 
 The core trading runtime also supports a separate `.env` for values expanded by YAML configs, such as Postgres and Alpaca credentials. `.env` is also ignored by git and should not be confused with `local.env`.
 
+## Research notebooks in VS Code
+
+Research notebooks read their complete Postgres connection string from `TRADER_RESEARCH_DSN` in the kernel
+environment. For a local VS Code kernel, add that variable to the repository's ignored `.env` file. The Python
+extension loads the file selected by the workspace setting `python.envFile`, whose default is
+`${workspaceFolder}/.env`. Keep the connection string out of notebook cells and tracked settings.
+
+Open the Trader repository folder in VS Code and select its `.venv` Python kernel. After changing the environment
+file, restart the notebook kernel and run the cells from the beginning. A running kernel retains the environment
+it received at startup. A connection supplied when launching a separate Jupyter server belongs to that server's
+kernels; a VS Code local kernel needs its own configured environment.
+
+The [research tutorial](../src/trader_research/docs/tutorial.md#explore-session-returns-in-jupyter) describes the
+retained snapshot and calendar settings used after the database connection is available.
+
 ## Verification isolation
 
 Guarded Postgres verification uses the explicit `PG_TEST_*`, `PG_OPERATOR_*`, `PG_OPTUNA_TEST_*`, and

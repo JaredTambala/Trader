@@ -1,0 +1,39 @@
+# Research notebooks
+
+These independent studies use Trader to read retained market data and, where needed, execute funded backtests.
+The research question, features, model and interpretation are visible in each notebook. They can be run independently.
+
+| Notebook | Question | Execution |
+| --- | --- | --- |
+| [Session returns](session_return_research.ipynb) | Does the morning return help predict the closing half-hour? | Read-only observations, rolling regression and forecast comparisons. |
+| [Continuation](continuation_research.ipynb) | Does a five-session directional rule improve on passive exposure? | Separate long/cash account comparisons for SPY and QQQ. |
+| [Shock responses](shock_response_research.ipynb) | Do large hourly moves continue or reverse, conditional on volume? | Read-only event study with matched controls and uncertainty estimates. |
+| [Factor residuals](factor_residual_research.ipynb) | Do stock moves unexplained by market and sector exposures predict correction? | Fitted residual forecasts and three constrained long/short accounts. |
+| [Sector allocation](allocation_research.ipynb) | Does covariance modelling reduce realised portfolio risk? | Four long-only sector-ETF account comparisons. |
+
+## Run a study
+
+From the repository root, install dependencies with `uv sync --group docs --group notebooks`, then open this directory
+with `uv run --group docs --group notebooks jupyter lab notebooks/research`. Select the repository Python kernel,
+review the parameter cell and run cells in order. Repository-root discovery also supports starting a kernel from this
+directory. Each notebook requires its declared retained dataset and calendar; missing data is reported explicitly.
+
+For VS Code, follow [research notebook environment setup](../../docs/environment.md#research-notebooks-in-vs-code).
+The kernel needs `TRADER_RESEARCH_DSN`. Account notebooks also require permission to create their evidence schemas.
+Credentials belong in the ignored environment configuration, never in committed cells or outputs.
+
+The [research tutorial](../../src/trader_research/docs/tutorial.md) explains dataset identities, calculation and account
+semantics, output interpretation and the controlled execution checks for each study.
+
+## Source and results
+
+Commit source notebooks without outputs. Keep local executed copies and exported evidence under `artifacts/`;
+backtests retain account evidence in their printed PostgreSQL schemas. Local saved outputs may remain while exploring,
+but should be excluded from commits. Moving a notebook does not move or delete its existing result artifacts.
+
+These notebooks are repository research examples and are not distributed in the Python wheel. Package API tutorial
+notebooks remain with their owning package documentation. Reusable production helpers belong in their owning Python
+package; experiment-specific calculations stay here until reuse warrants extraction.
+
+The five `tests/cross_package/documentation/test_*_notebook.py` research suites execute their respective calculations
+and controlled account examples. `test_research_notebook_layout.py` checks directory discovery and notebook structure.

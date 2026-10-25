@@ -40,8 +40,10 @@ available within their own qualified boundaries.
 | E6 — Portfolio allocation and estimation | Supply the simple allocation baseline for E5, then compare allocators using the same frozen forecast stream, including cost-aware allocation. The long-only covariance-estimation study is a distinct comparison. |
 | E7 — Cross sectional momentum | Separate later portfolio hypothesis using the same cohort where appropriate; complete its own forecast and portfolio conclusion before combination. |
 | E8 — Dynamic allocation with signal decay | Gated later extension after a completed static E6 comparison and evidence about signal decay. |
+| E9 — Protocol-driven validation | Platform demonstration showing how one research protocol expands a supplied strategy into reproducible baseline, walk-forward, robustness, holdout, and review work. |
 
-Completing all eight experiments is not a first-release requirement. The first substantive portfolio outcome is E5
+Completing the eight substantive research examples is not a first-release requirement. E9 supplies the reusable
+validation process those examples can consume. The first substantive portfolio outcome is E5
 with simple allocation, followed by the fixed-forecast E6 comparison. A small E1 or E2 case first establishes that the
 complete research workflow is usable; E4 adds a conditional comparison without silently expanding the release gate.
 
