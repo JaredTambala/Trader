@@ -301,4 +301,17 @@ The normal authenticated API returns HTTP 200 with an empty hypothesis list for 
 The frontend's `/research` page and hard refresh show the genuine empty state with no browser errors. Evidence is
 retained under `artifacts/console_hypothesis_setup/`. No authored brief or research approval was inserted into this
 database to demonstrate availability; save/reopen behavior is checked separately in a disposable PostgreSQL database.
-Full-run detail and comparison review remain separate deployment limitations.
+These checks establish hypothesis availability only; see the remaining deployment qualification limits below.
+
+The human decision workspace additionally requires Research-owned next-decision projection storage in the selected
+database. Explicitly install `PostgresResearchArtifactStore` with `ensure_schema=True`, verify the exact projection
+catalog, repeat installation and verification, then authenticate and read the decision basis and bounded history.
+Preserve existing records, relation identities, owners and grants. Follow the
+[Research owner setup](../src/trader_research/docs/artifacts_and_persistence.md#explicit-postgresql-storage-setup)
+and [Console availability checks](../src/trader_console_api/docs/usage.md#human-next-decision-record).
+
+HTTP 200 with an unavailable basis and empty history is valid when a producer run lacks canonical Research evidence.
+The workspace displays the missing-evidence reason and keeps **Record decision** disabled; installation must not
+invent a run, scientific review, approval or human decision. Full run-detail reads can still take substantially longer
+than bounded list or comparison reads. Whole-window chart navigation and the full scientific research journey require
+separate qualification.

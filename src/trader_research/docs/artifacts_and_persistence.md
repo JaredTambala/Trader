@@ -13,6 +13,43 @@ adapter live under `infrastructure.postgres.knowledge` and are exposed to compos
 embedding indexes and vectors, ingestion reports, and method-card revisions. None of those tables or adapters belongs
 to the core `trader` event store.
 
+## Explicit PostgreSQL storage setup
+
+A human reviewing a run in Console needs both canonical Research artifacts and the query projections that expose
+retained decisions. The Research owner installs these together through
+[`PostgresResearchArtifactStore`](../infrastructure/postgres/artifact_store.py), using an explicitly selected database
+connection and `ensure_schema=True`, and closes the store afterward. Normal read compositions use
+`ensure_schema=False`; Console startup and request handling do not own Research installation.
+
+The constructor's schema branch is small, but consequential:
+
+<!-- verified: source-excerpt ../infrastructure/postgres/artifact_store.py -->
+```python
+        if ensure_schema:
+            self.ensure_schema()
+```
+
+`ensure_schema()` executes the declared `RESEARCH_ARTIFACT_SCHEMA_STATEMENTS` in order. These include canonical
+`research_artifacts`, `research_next_decisions` and the other context projections. The installation therefore provisions
+the Research store as a whole, rather than extracting one table's DDL into a Console migration. It creates missing
+relations without generating evidence rows. Existing supported relations retain their identity, ownership, grants and
+records; repeat installation is supported. Before operating on an existing database, retain the relation identities,
+owners and grants and exact canonical/projection row counts and hashes, then compare those after installation and
+reinstallation. Use the intended database identity explicitly rather than a historical test or demonstration database.
+
+The store uses autocommit for these statements, so a later schema failure can leave earlier statements installed.
+An incompatible legacy canonical schema fails closed with `ResearchArtifactStoreError`. Retain the error, inspect
+which relations were installed, and resolve the named owner/schema incompatibility before retrying. Do not drop an
+existing artifact table to make a production installation succeed. This setup operation grants no research, execution
+or deployment approval, and does not manufacture missing canonical evidence from core runtime rows.
+
+For Console's next-decision surface, check the exact column mapping in
+`trader_console_api.repositories.next_research_decisions_schema`, then authenticate and read the run's decision basis
+and bounded decision history. Repeat those checks after reinstalling. A readable empty history is valid; a run with
+no canonical Research artifact must retain its unavailable basis and disabled decision command. The guarded
+`tests/trader_console_api/repositories/test_postgres_blocked_decisions.py` separately proves immutable decision
+persistence and fresh-process reopen using disposable evidence, without writing a human decision into real data.
+
 ## Record anatomy and lifecycle
 
 An artifact record answers four questions before another context consumes it:

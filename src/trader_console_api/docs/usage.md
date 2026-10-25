@@ -393,6 +393,25 @@ checks keep the shortcut aligned with that rule, including foreign experiment an
 
 ### Human next-decision record
 
+Before opening this workspace, the Research owner must explicitly install canonical artifacts and their typed
+projections in the selected database. Construct
+`trader_research.infrastructure.postgres.PostgresResearchArtifactStore` with the selected database connection and
+`ensure_schema=True`, then close it. This supported owner installation includes `public.research_next_decisions`;
+Console has no next-decision installer and never repairs it at startup or during a request. See
+[Research storage setup](../../trader_research/docs/artifacts_and_persistence.md#explicit-postgresql-storage-setup)
+for installation scope, preservation checks and failure recovery.
+
+Verify the projection against `COLUMNS` and `CATALOG_SQL` in
+`trader_console_api.repositories.next_research_decisions_schema`, repeat the owner installation, and verify again.
+Authenticate the configured human and request both the decision basis and bounded next-decision list below.
+A missing or incompatible projection returns `next_decision_storage_unavailable`; HTTP 200 with an unavailable basis
+or empty history instead means storage is usable but the required canonical evidence or human decision is absent.
+For example, an existing producer run without a canonical Research `backtest_run` returns
+`Canonical run artifact is unavailable`, no evidence and no permitted outcomes. The browser shows that reason and
+keeps **Record decision** disabled. Installation must not invent a canonical run, review, approval or human decision.
+PostgreSQL persistence/reopen behavior is verified separately by
+`tests/trader_console_api/repositories/test_postgres_blocked_decisions.py` in a guarded disposable database.
+
 The review workspace first loads `GET /api/runs/{run_id}/decision-basis` with the authenticated human
 principal. This read resolves the canonical run, a uniquely linked workflow outcome and protocol, or genuine
 review artifacts explicitly linked to the run. It returns exact payload-pinned Data, implementation and available
