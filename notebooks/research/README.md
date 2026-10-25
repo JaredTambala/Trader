@@ -10,8 +10,8 @@ The research question, features, model and interpretation are visible in each no
 | [Shock responses](shock_response_research.ipynb) | Do large hourly moves continue or reverse, conditional on volume? | Read-only event study with matched controls and uncertainty estimates. |
 | [Factor residuals](factor_residual_research.ipynb) | Do stock moves unexplained by market and sector exposures predict correction? | Fitted residual forecasts and three constrained long/short accounts. |
 | [Sector allocation](allocation_research.ipynb) | Does covariance modelling reduce realised portfolio risk? | Four long-only sector-ETF account comparisons. |
-
 | [Pairs portfolio](pairs_research.ipynb) | Do declared same-sector price relationships converge? | Monthly formation screens, entry-frozen pair lifecycles and two funded shared-account comparisons. |
+| [Cross-sectional momentum](cross_sectional_momentum_research.ipynb) | Do lagged relative winners outperform peers? | Weekly top-third portfolios at 20/60-session lookbacks against two full-cohort baselines. |
 
 ## Run a study
 

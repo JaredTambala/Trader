@@ -928,3 +928,22 @@ The study is conditional on a retrospective raw-price cohort and assumed borrowi
 admissions is legitimate. The notebook does not certify corporate-action completeness, historical borrowing, or
 robustness to pair removal. `tests/cross_package/documentation/test_pairs_notebook.py` checks causal formation,
 entry-frozen hedges, overlapping-leg netting, delayed fills and paid terminal liquidation with controlled data.
+
+## Rank an equity cohort by momentum
+
+The [cross-sectional momentum notebook](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/cross_sectional_momentum_research.ipynb)
+ranks the retained22-stock cohort using20-session price returns ending one session before each weekly decision.
+A60-session alternative is retained alongside it. The top third receives capped inverse-volatility weights;
+equal-weight and inverse-volatility full-cohort portfolios supply comparisons on the same eligible dates.
+Every account targets45% invested equity, allowing independent orders to be funded before sale proceeds arrive.
+
+Volatility uses at least50 observed one-session returns inside a fixed preceding60-session window. This disclosed
+coverage revision was made before account performance: the strict60 rule excluded every intended week. Missing
+prices invalidate adjacent returns and never extend the window. The notebook retains the failed strict run,
+per-week exclusions, ranks, forward weekly labels, sector target exposures and actual account results.
+
+Rank labels end at the next intended weekly delayed open; accounts retain holdings when that rebalance is skipped.
+The distinction is explicit in the notebook. The data are raw-price and present-selected; total-return qualification,
+point-in-time membership, return attribution and robust uncertainty remain outside its initial conclusion.
+`tests/cross_package/documentation/test_cross_sectional_momentum_notebook.py` verifies the skip interval, future-data
+independence, shared exclusions, capped targets and actual long-only execution with terminal liquidation.
