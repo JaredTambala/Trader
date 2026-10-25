@@ -32,7 +32,7 @@ class BrokerAccountBinding(StrEnum):
 
 
 class TraderPrincipal(BaseModel):
-    """Authenticated Trader-platform identity supplied by a future gateway.
+    """Authenticated Trader-platform identity supplied by deployment composition.
 
     This is deliberately separate from brokerage-account identity and does not
     imply a Trader-owned user table.

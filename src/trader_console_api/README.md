@@ -12,7 +12,7 @@ The current application provides:
 - source-free, owner-authorized candidate reads with revalidated implementation and admission lineage;
 - explicit prospective protocol reads and human approve, deny or revision-request receipts, without execution;
 - immutable scope and process configuration;
-- injectable database-connection and request-principal composition points;
+- injectable database-connection and request-principal composition points, plus explicit loopback human HTTP Basic sign-in in the normal entrypoint;
 - read-only transactions for the currently implemented schema queries;
 - startup admission against database compatibility metadata and exact relation shape;
 - separate `/health/live` and `/health/ready` endpoints;
@@ -68,3 +68,7 @@ their local-development behavior. The separate frontend consumes the comparison,
 The [runtime diagnostic guide](docs/usage.md#runtime-request-and-worker-diagnostics) follows a Console request
 through its durable job and producer run. API and worker commands share human/JSON stderr settings; persisted
 progress remains authoritative, with no new browser log viewer.
+
+For the existing local database, configure [supported local human authentication](docs/usage.md#supported-local-human-authentication)
+and choose **Connection → Sign in**. The browser retains the exact configured human identity; missing credentials
+keep protected workflows closed. This single-user loopback composition does not secure a remote deployment.

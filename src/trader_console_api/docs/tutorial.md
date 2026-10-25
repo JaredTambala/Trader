@@ -5,6 +5,19 @@ and performs no schema migration. For the first Console screen, start with the d
 [demo walkthrough](../../../examples/console_demo/README.md), then the
 [frontend instructions](../../../apps/trader-console/README.md). The steps below cover independent API configuration.
 
+## Sign in against the existing local database
+
+Configure the [supported local human provider](usage.md#supported-local-human-authentication), then start the API
+and frontend with their exact configured loopback origins. Open **Connection**, choose **Sign in**, and enter your
+configured username suffix and generated private password. Confirm that Connection shows your exact `human:` or
+`operator:` principal and scope before opening Research. Refreshing or restarting the API with the same credential
+file retains the same owner identity. Closing all browser windows ends cached browser sign-in; rotating the private
+password and restarting the API revokes the old credential. Missing Data evidence still blocks research handoffs.
+
+This normal-entrypoint journey uses your configured local identity. The dedicated demo remains an isolated fixture.
+The real browser authentication challenge and protected read checks are in
+`apps/trader-console/tests/e2e/local-authentication.spec.ts`.
+
 ## Start a research question in Console
 
 With the authenticated local demo running, open **Research** at `/research`. Record a question, expected mechanism

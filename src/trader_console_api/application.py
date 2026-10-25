@@ -15,6 +15,7 @@ from trader_logging import RuntimeLogger, resolve_config
 from .diagnostics import console_logging, emit
 from .request_diagnostics import RequestDiagnostics
 
+from .authentication import LocalBasicAuthenticationProvider
 from .configuration import ConsoleApiSettings
 from .contracts import TraderPrincipal
 from .repositories import (
@@ -108,7 +109,7 @@ def create_app(
             secret-manager, managed-identity, or proxy-backed factory later.
         authentication_provider: Optional request-principal extension point.
             Current health and public configuration routes do not invoke it or
-            make authorization claims. Authenticated deployment is later work.
+            make authorization claims. Local settings compose a supported loopback provider.
         implementation_lineage_resolver: Optional research-owned resolver for
             rechecking exact implementation and validation evidence during
             Console preflight.
@@ -117,6 +118,12 @@ def create_app(
         A FastAPI application whose lifespan owns exactly one bounded pool.
     """
     configured_settings = settings or ConsoleApiSettings.from_environment()
+    if configured_settings.local_authentication is not None:
+        if authentication_provider is not None:
+            raise ValueError("Choose local authentication settings or an injected provider")
+        authentication_provider = LocalBasicAuthenticationProvider(
+            configured_settings.local_authentication, configured_settings.scope.scope_id
+        )
     logger = runtime_logger or RuntimeLogger("trader_console_api", resolve_config())
 
     @asynccontextmanager
@@ -256,6 +263,9 @@ def create_app(
     app.state.scope = configured_settings.scope
     app.state.context_service = ContextService(configured_settings.scope)
     app.state.authentication_provider = authentication_provider
+    from .routers.authentication import router as authentication_router
+
+    app.include_router(authentication_router)
     app.include_router(health_router)
     app.include_router(context_router)
     app.include_router(catalogue_router)
@@ -293,7 +303,14 @@ def main(arguments: list[str] | None = None) -> None:
 
     logger = RuntimeLogger("trader_console_api", resolve_config(level=parsed.log_level, format=parsed.log_format))
     try:
-        app = create_app(runtime_logger=logger)
+        settings = ConsoleApiSettings.from_environment()
+        if settings.local_authentication is not None:
+            from urllib.parse import urlsplit
+
+            origin = urlsplit(settings.local_authentication.api_origin)
+            if parsed.host != origin.hostname or parsed.port != origin.port:
+                raise ValueError("Local authentication API origin must match the loopback CLI binding")
+        app = create_app(settings=settings, runtime_logger=logger)
     except Exception:
         with console_logging(logger):
             emit("console.api.configuration_failed", "Console API configuration failed", level="ERROR")

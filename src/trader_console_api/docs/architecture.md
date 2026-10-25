@@ -268,15 +268,25 @@ manual run publishes a canonical one-step workflow and an honest blocked scienti
 services, retaining the real human provenance. The existing decision-basis adapter consumes this output for reject/refine
 with `not_assessed` science. Failed execution supplies no positive review. No client-selected source, deployment identity or synthetic scientific review enters this path.
 
-Local development supplies `TRADER_CONSOLE_DATABASE_URL`. The app factory accepts a pool factory so later deployment
-composition can resolve credentials through a secret manager, managed identity, database proxy, or another IAM
-mechanism without changing repositories. It also accepts an `AuthenticationProvider` for future Trader-principal
-resolution.
+Local development supplies `TRADER_CONSOLE_DATABASE_URL`. The app factory accepts a pool factory so deployment
+composition can resolve database credentials without changing repositories. Separately, its `AuthenticationProvider`
+resolves the Trader principal for the human and operator routes; public resource/context/health routes keep their
+local-development behavior.
 
-The scaffold stores but does not invoke the authentication provider: local resource routes currently expose configured
-evidence without a remote authorization policy. These routes are for local development. It creates
-no service principal, role, grant, credential, middleware policy, or application RBAC. Remote authentication and scope
-authorization become required when scoped evidence routes are exposed and a deployment threat model exists.
+The normal entrypoint and app factory compose `LocalBasicAuthenticationProvider` when complete local-auth settings
+are supplied. `LocalAuthenticationSettings` normalizes the exact human principal, secret, scope and loopback API/browser
+origins at startup. The scope must match the server scope, and the CLI also verifies its actual bind host/port.
+The provider verifies the exact Host, any browser Origin and fetch metadata before constant-time credential comparison.
+Forwarded headers never confer identity or scope. A successful request yields only `TraderPrincipal`; existing
+services remain responsible for human namespace, resource owner, scope and operation authority.
+
+Connection requests a non-prompting `/api/authentication` status. Its explicit sign-in navigation challenges with
+HTTP Basic at an `/api/` credential path and redirects to Connection after verification. Chromium retains the credential
+for subsequent same-origin API requests and reloads. The frontend proxy forwards those browser credentials and never
+inserts a server secret. The private credential generator creates a mode-0600 file exclusively; loading the same file
+preserves identity across API restarts. No user table, session database or model/broker authority is created.
+See the [usage reference](usage.md#supported-local-human-authentication) for setup, revocation, the browser-cache
+sign-out limitation and the boundaries that still prevent remote deployment claims.
 
 ## Health semantics
 

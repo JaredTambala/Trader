@@ -231,11 +231,11 @@ review and eligible comparison save/reopen are not qualified by this deployment 
 the linked local deployment work rather than the producer migration. The previous isolated API on port 29975 remains
 available for separate synthetic testing; the frontend now uses the real-data API.
 
-The normal API entrypoint supplies no human authentication provider. Public dataset/review reads can be configured
-as above after compatibility verification; hypothesis, candidate, protocol and operator workflows require an explicitly
-composed deployment `AuthenticationProvider`. Do not point the manual research test launcher or its fixed demo
-principal at the real database. A complete local human workflow remains blocked until that composition is provided.
-See the API [authentication boundary](../src/trader_console_api/docs/usage.md#human-hypothesis-and-candidate-evidence).
+The normal API entrypoint supports explicitly configured local human authentication. Configure the
+[local provider](../src/trader_console_api/docs/usage.md#supported-local-human-authentication) before using protected
+hypothesis, candidate, protocol or operator workflows; public dataset reads retain their local behavior.
+Do not point the manual research test launcher or its fixed demo principal at the real database. Authentication
+alone does not install the separate research bindings or qualify a complete human research journey.
 
 Producer read views and Console-owned persistence are separate installation steps. The supported comparison installer
 is `python -m trader_console_api.repositories.comparison_schema install`, using only the explicitly selected
@@ -279,3 +279,14 @@ CI builds the wheel and runs `tests/cross_package/documentation/support/verify_i
 environments for base and each extra, including a real empty replay without agent/PDF dependencies. Shipped docs are
 checked separately. Runtime servers, external brokers, model loading and database roles still need their own configured
 services; an import/install smoke is not those integration qualifications.
+
+The normal API now supports [explicit local human sign-in](../src/trader_console_api/docs/usage.md#supported-local-human-authentication).
+Generate `.env.console-auth` once for exact principal `human:jared`, scope `trader-local`, API origin
+`http://127.0.0.1:29976` and frontend origin `http://127.0.0.1:25059`; load it alongside the existing database/scope
+environment before launching the normal API. This file is private, mode `0600`, and ignored by Git. Open Connection
+and choose **Sign in**; username `jared` and its generated password resolve the exact configured human rather than a
+fixed demo identity. Keep the same file on restart. Protected routes still fail closed without valid credentials;
+remote/multiuser deployment remains outside this local composition. The actual Chromium native Basic challenge,
+authentication cache, exact identity status and reload were checked against these origins. The protected hypothesis
+list currently reaches its explicit `503 hypothesis_brief_storage_unavailable` boundary because those bindings are
+not installed; authentication now succeeds but that separate research-storage setup is still required.

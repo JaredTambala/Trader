@@ -166,6 +166,7 @@ def test_api_entrypoint_owns_framework_logging_configuration(monkeypatch):
     import uvicorn
     import trader_console_api.application as application
     captured = {}
+    monkeypatch.setattr(application.ConsoleApiSettings, 'from_environment', _settings)
     monkeypatch.setattr(application, 'create_app', lambda **kwargs: captured.update(kwargs) or object())
     monkeypatch.setattr(uvicorn, 'run', lambda *args, **kwargs: captured.update(kwargs))
     application.main(['--log-level', 'WARNING', '--log-format', 'json'])

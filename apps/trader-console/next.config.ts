@@ -11,6 +11,7 @@ const config: NextConfig = {
   async rewrites() {
     return [
       "/api/context",
+      "/api/authentication",
       "/api/hypothesis-briefs",
       "/api/hypothesis-briefs/:brief_id",
       "/api/strategy-candidates",

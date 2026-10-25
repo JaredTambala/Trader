@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadContext, loadLiveness, loadReadiness } from "./client";
+import { loadAuthentication, loadContext, loadLiveness, loadReadiness } from "./client";
 import styles from "./connection-panel.module.css";
 import { ConsoleShell } from "../shell/console-shell";
 
@@ -29,6 +29,7 @@ function useConnection() {
   const [context, setContext] = useState<Check<Result<typeof loadContext>>>(initial);
   const [live, setLive] = useState<Check<Result<typeof loadLiveness>>>(initial);
   const [ready, setReady] = useState<Check<Result<typeof loadReadiness>>>(initial);
+  const [authentication, setAuthentication] = useState<Check<Result<typeof loadAuthentication>>>(initial);
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
 
@@ -46,12 +47,12 @@ function useConnection() {
         if (active && generation.current === current) update(previous => ({ ...previous, pending: false, failed: true }));
       }
     }
-    void Promise.all([check(loadContext, setContext), check(loadLiveness, setLive), check(loadReadiness, setReady)])
+    void Promise.all([check(loadContext, setContext), check(loadLiveness, setLive), check(loadReadiness, setReady), check(loadAuthentication, setAuthentication)])
       .finally(() => clearTimeout(timer));
     return () => { active = false; controller.abort(); clearTimeout(timer); };
   }, [revision]);
 
-  return { context, live, ready, refresh: () => setRevision(value => value + 1) };
+  return { context, live, ready, authentication, refresh: () => setRevision(value => value + 1) };
 }
 
 function Badge({ state, children }: { state: "good" | "bad" | "waiting"; children: React.ReactNode }) {
@@ -59,7 +60,7 @@ function Badge({ state, children }: { state: "good" | "bad" | "waiting"; childre
 }
 
 export function ConnectionPanel() {
-  const { context, live, ready, refresh } = useConnection();
+  const { context, live, ready, authentication, refresh } = useConnection();
   const scope = context.value;
   const pending = context.pending || live.pending || ready.pending;
   const databaseFailed = ready.failed || ready.value?.status === "unavailable";
@@ -86,6 +87,12 @@ export function ConnectionPanel() {
         {ready.failed && <p className={styles.issueMessage}>Database status could not be checked. Check the API and retry.</p>}
         {live.failed && <p className={styles.issueMessage}>The API is unavailable or did not return a valid response. Check that it has started successfully.</p>}
         <p className={styles.disclaimer}>Connection checks do not verify broker connectivity, account identity or trading health.</p>
+      </section>
+      <section className={styles.panel} aria-label="Human sign-in">
+        <h2>Human sign-in</h2>
+        <p>{authentication.pending ? "Checking sign-in…" : authentication.failed ? "Sign-in status unavailable." : authentication.value?.authenticated ? `Signed in as ${authentication.value.principal_id} · ${authentication.value.scope_id}` : "Sign in to use protected research and review workflows."}</p>
+        {!authentication.value?.authenticated && <a className={styles.button} href="/api/authentication?sign_in=true">Sign in</a>}
+        <p className={styles.disclaimer}>Your browser remembers local sign-in. Close all browser windows to end the session. Use the configured local username and password.</p>
       </section>
       <p role="status" aria-live="polite" className={styles.summary}>{pending ? "Checking connections…" : failed ? "Some checks need attention. Retry when the connection is restored." : "Connection checks complete."}</p>
     </main>

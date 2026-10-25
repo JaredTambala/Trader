@@ -3,7 +3,7 @@
 ## Entry point
 
 `trader-console-api [--host HOST] [--port PORT]` launches Uvicorn with the `create_app` factory. It binds to
-`127.0.0.1:8001` by default. Binding remotely does not add authentication or authorization.
+`127.0.0.1:8001` by default. The supported local human authentication below requires an exact loopback binding. Remote authentication remains deployment-owned.
 
 ## Required environment
 
@@ -33,12 +33,59 @@ Pool and query bounds may be adjusted server-side with:
 `create_app(settings=None, *, pool_factory=create_connection_pool, authentication_provider=None)` returns the FastAPI
 application. Passing settings avoids process-environment access in tests and alternate composition roots. A custom pool
 factory owns later connection authentication; an injected `AuthenticationProvider` supplies Trader principals to the implemented human and operator
-routes. The normal CLI does not configure a provider; deployments must compose one explicitly before those routes
-can be used against real data. Fixed demo/test principals are confined to their isolated fixtures. The current health and public-context routes intentionally do not invoke it and are local-development
+routes. Supplying all `TRADER_CONSOLE_LOCAL_AUTH_*` settings composes the supported local provider in the normal CLI and factory; without them protected routes remain closed. Fixed demo/test principals are confined to their isolated fixtures. The current health and public-context routes intentionally do not invoke it and are local-development
 surfaces, not authenticated remote deployment.
 
 The composition root wires routers to application services and repositories. HTTP code does not execute SQL, and
 repository code does not construct HTTP responses.
+
+## Supported local human authentication
+
+For one trusted local operator, the normal entrypoint supports HTTP Basic authentication. Generate a private
+credential once, then load that same file before each API restart. Choose the real human identity explicitly;
+`human:jared` maps to browser username `jared`, and `operator:alice` maps to `alice`. The exact namespaced principal
+is retained by the existing human services. There is no fixed identity, test principal or automatically inserted
+frontend credential. The password is a generated 256-bit random secret, and the new file is mode `0600`; setup
+refuses to overwrite it. Keep it outside version control.
+
+<!-- verified: integration:console tests/trader_console_api/application/test_local_authentication.py -->
+```bash
+uv run python -c "from pathlib import Path; from trader_console_api.authentication import write_local_auth_environment; write_local_auth_environment(Path('.env.console-auth'), principal_id='human:jared', scope_id='trader-local', api_origin='http://127.0.0.1:29976', browser_origin='http://127.0.0.1:25059')"
+source .env.console-auth
+uv run trader-console-api --host 127.0.0.1 --port 29976
+```
+
+Supply the database and normal scope settings first. The credential scope must exactly equal
+`TRADER_CONSOLE_SCOPE_ID`. The CLI API host and port must equal the credential's API origin. Partial settings,
+agent/MCP principals, short passwords, remote origins and scope mismatches fail at startup.
+
+| Variable | Meaning |
+| --- | --- |
+| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private generated random password, at least 32 ASCII characters. |
+| `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
+| `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
+| `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
+
+Open **Connection → Sign in** on the configured frontend. The browser opens its native username/password dialog;
+enter the configured suffix and the password from the private file. A successful challenge returns to Connection,
+which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
+site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
+the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
+
+The existing protected research/review/operator routes authenticate each request and keep their owner and scope
+checks. Missing/malformed/wrong credentials return `401`; foreign Host or Origin, `Origin: null` and cross-site
+browser fetch metadata return `403`, even with valid cached credentials. Forwarded identity/host headers supply no
+authority. Nonbrowser clients may omit Origin and fetch metadata; they still need the credential and exact Host.
+Public data/context/health routes retain their existing local behavior, so this is a loopback single-user composition,
+not a remotely secured Console deployment or a multiuser account system.
+
+HTTP Basic credentials live in the browser's authentication cache. There is no reliable application logout button:
+close all browser windows and use a fresh browser session to end cached sign-in. Reusing the same private file across
+API restarts preserves the credential. To revoke it, deliberately replace the file and restart the API; the old
+password then fails. Neither a browser session nor this provider grants research approval or broker authority.
+The browser challenge/cache/reload proof is `apps/trader-console/tests/e2e/local-authentication.spec.ts`; run it only
+against an explicitly configured local deployment with the matching `CONSOLE_AUTH_*` credential environment.
 
 ## First-screen contract
 

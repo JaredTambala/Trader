@@ -63,6 +63,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/authentication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Authentication
+         * @description Check identity without prompting, or challenge and return to Connection.
+         *
+         *     The explicit sign-in navigation uses the browser's native HTTP Basic dialog.
+         *     Its /api/ credential scope covers later same-origin API fetches. Status checks
+         *     omit a challenge so merely opening Connection never opens a password dialog.
+         */
+        get: operations["get_authentication_api_authentication_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backtests/catalogue": {
         parameters: {
             query?: never;
@@ -1328,6 +1352,18 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /**
+         * AuthenticationStatus
+         * @description Public credential-check result with no password or connection information.
+         */
+        AuthenticationStatus: {
+            /** Authenticated */
+            authenticated: boolean;
+            /** Principal Id */
+            principal_id?: string | null;
+            /** Scope Id */
+            scope_id?: string | null;
         };
         /**
          * BacktestAssumptions
@@ -4746,6 +4782,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_authentication_api_authentication_get: {
+        parameters: {
+            query?: {
+                sign_in?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthenticationStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

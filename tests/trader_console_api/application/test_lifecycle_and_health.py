@@ -261,6 +261,7 @@ def test_openapi_exposes_no_client_database_or_scope_override() -> None:
             "/health/live",
             "/health/ready",
             "/api/context",
+            "/api/authentication",
             "/api/hypothesis-briefs",
             "/api/hypothesis-briefs/{brief_id}",
             "/api/strategy-candidates",

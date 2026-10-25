@@ -34,6 +34,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
     schema = json.loads(rendered)
     assert set(schema["paths"]) == {
         "/api/context",
+        "/api/authentication",
         "/api/hypothesis-briefs",
         "/api/hypothesis-briefs/{brief_id}",
         "/api/strategy-candidates",
@@ -92,9 +93,9 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
             "application/json"
         ]["schema"]
         assert response_schema == {"$ref": f"#/components/schemas/{model}"}
+    assert "principal_id" not in schema["components"]["schemas"]["ConsoleScope"]["properties"]
     for forbidden in (
         "database_url",
-        "principal_id",
         "unused.invalid",
         "schema-export",
     ):

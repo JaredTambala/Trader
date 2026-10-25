@@ -24,3 +24,9 @@ export async function loadReadiness(signal: AbortSignal) {
   if (response.status === 503 && error?.status === "unavailable") return error;
   throw new Error("Database status could not be checked.");
 }
+
+export async function loadAuthentication(signal: AbortSignal) {
+  const { data } = await client.GET("/api/authentication", { signal });
+  if (!data) throw new Error("Sign-in status is unavailable.");
+  return data;
+}

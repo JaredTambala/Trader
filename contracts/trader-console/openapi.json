@@ -1135,6 +1135,42 @@
         "title": "ApiError",
         "type": "object"
       },
+      "AuthenticationStatus": {
+        "description": "Public credential-check result with no password or connection information.",
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "principal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal Id"
+          },
+          "scope_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Id"
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "title": "AuthenticationStatus",
+        "type": "object"
+      },
       "BacktestAssumptions": {
         "additionalProperties": false,
         "description": "Bounded execution and missing-data assumptions for preflight.",
@@ -9441,6 +9477,50 @@
         "summary": "Get Agent Session Command",
         "tags": [
           "agent-sessions"
+        ]
+      }
+    },
+    "/api/authentication": {
+      "get": {
+        "description": "Check identity without prompting, or challenge and return to Connection.\n\nThe explicit sign-in navigation uses the browser's native HTTP Basic dialog.\nIts /api/ credential scope covers later same-origin API fetches. Status checks\nomit a challenge so merely opening Connection never opens a password dialog.",
+        "operationId": "get_authentication_api_authentication_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sign_in",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sign In",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Authentication",
+        "tags": [
+          "authentication"
         ]
       }
     },
