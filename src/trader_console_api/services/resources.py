@@ -29,6 +29,8 @@ from ..contracts import (
     RiskSummary,
     ReviewEvidence,
     RunDetail,
+    RunChartResponse,
+    RunTradesResponse,
     SignalMarker,
 )
 from ..repositories.resources import AssetClass, ConsoleResourceRepository
@@ -361,7 +363,7 @@ class ResourceService:
             run=_run_summary(row["run"]),
             comparison_summary=_record(row.get("comparison_summary")),
             scope=_record(row.get("scope")),
-            comparison_curves=_records(row.get("comparison_curves", ())),
+            chart=RunChartResponse.model_validate(row["chart"]),
             review_evidence=_review_evidence(row.get("review_evidence", ())),
         )
 
@@ -408,6 +410,28 @@ class ResourceService:
             signals=tuple(row.get("signals", ())),
             orders=tuple(row.get("orders", ())),
             fills=tuple(row.get("fills", ())),
+            section_coverage=row.get("section_coverage", {}),
+        )
+
+    async def run_chart(
+        self, *, run_id: str, start: datetime | None, end: datetime | None, max_points: int,
+    ) -> RunChartResponse | None:
+        """Return bounded source observations without changing accounting evidence."""
+        row = await self._repository.get_run_chart(
+            run_id=run_id, start=start, end=end, max_points=max_points,
+        )
+        return RunChartResponse.model_validate(row) if row is not None else None
+
+    async def run_trades(
+        self, *, run_id: str, limit: int, offset: int,
+    ) -> RunTradesResponse | None:
+        """Return exact producer fills and complete count, including empty pages."""
+        result = await self._repository.list_run_trades(run_id=run_id, limit=limit, offset=offset)
+        if result is None:
+            return None
+        rows, total = result
+        return RunTradesResponse(
+            run_id=run_id, items=_records(rows), page=_page(limit=limit, offset=offset, total=total),
         )
 
 

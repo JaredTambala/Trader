@@ -35,5 +35,7 @@ export function evidenceMatches(detail: ComparisonEvidence, experimentId: string
   return admission?.eligible && admission.scope_fingerprint && detail.run.run_id === runId && detail.run.experiment_id === experimentId
     && detail.scope?.scope_fingerprint === admission.scope_fingerprint
     && detail.comparison_summary?.scope_fingerprint === admission.scope_fingerprint
-    && detail.comparison_summary?.run_id === runId;
+    && detail.comparison_summary?.run_id === runId
+    && detail.chart.run_id === runId
+    && detail.chart.points.every((point) => point.run_id === runId);
 }

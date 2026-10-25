@@ -50,6 +50,8 @@ const config: NextConfig = {
       "/api/paper/commands/:command_id",
       "/api/runs/:run_id",
       "/api/runs/:run_id/comparison-evidence",
+      "/api/runs/:run_id/chart",
+      "/api/runs/:run_id/trades",
       "/api/runs/:run_id/risk-decisions",
       "/api/runs/:run_id/decision-basis",
       "/api/runs/:run_id/next-decisions",

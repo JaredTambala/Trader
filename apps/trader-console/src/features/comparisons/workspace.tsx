@@ -37,9 +37,17 @@ export function ComparisonWorkspace() {
   const draft = !saved || !sameDefinition(definition, saved.definition);
   const runPreview = async () => { if (!experimentId) return; const controller = new AbortController(); setBusy("Evaluating draft…"); setError(""); try { const result = await previewView(controller.signal, experimentId, definition); setEvaluation(result); setDetails([]); setMessage("Draft evaluated against current evidence."); } catch (reason) { setError(reason instanceof Error ? reason.message : "Draft could not be evaluated."); } finally { setBusy(""); } };
   const save = async () => { if (!experimentId) return; const controller = new AbortController(); setBusy(saved ? "Saving revision…" : "Saving view…"); setError(""); try { const result = await saveView(controller.signal, experimentId, definition, saved); setSaved(result.view); setDefinition(result.view.definition); setEvaluation(result.evaluation); setViews((current) => current.some((view) => view.view_id === result.view.view_id) ? current.map((view) => view.view_id === result.view.view_id ? result.view : view) : [result.view, ...current]); setViewId(result.view.view_id); setMessage("Saved comparison view."); } catch (reason) { setError(reason instanceof Error && (reason as { status?: number }).status === 409 ? "This view changed elsewhere. Reload it before saving." : reason instanceof Error ? reason.message : "View could not be saved."); } finally { setBusy(""); } };
-  const loadSelectedEvidence = async () => { const selected = evaluation.eligible_run_ids; if (selected.length < 2) { setDetails([]); return; } const controller = new AbortController(); setBusy("Loading comparison evidence…"); setError(""); try { const result = await loadEvidence(controller.signal, selected); setDetails(result.flatMap((item) => item.detail && evidenceMatches(item.detail, experimentId, evaluation, item.runId) ? [item.detail] : [])); } catch (reason) { setError(reason instanceof Error ? reason.message : "Comparison evidence could not be loaded."); } finally { setBusy(""); } };
-  useEffect(() => { if (evaluation.state === "ready") void loadSelectedEvidence(); else setDetails([]); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [evaluation]);
+  useEffect(() => {
+    const controller = new AbortController();
+    if (evaluation.state !== "ready" || evaluation.eligible_run_ids.length < 2) { setDetails([]); return () => controller.abort(); }
+    setBusy("Loading comparison evidence…"); setError(""); setDetails([]);
+    void loadEvidence(controller.signal, evaluation.eligible_run_ids).then((result) => {
+      if (controller.signal.aborted) return;
+      setDetails(result.flatMap((item) => item.detail && evidenceMatches(item.detail, experimentId, evaluation, item.runId) ? [item.detail] : []));
+      setBusy("");
+    }).catch((reason: unknown) => { if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : "Comparison evidence could not be loaded."); setBusy(""); } });
+    return () => controller.abort();
+  }, [evaluation, experimentId]);
   const renderError = state === "error" ? <div className={styles.error} role="alert"><span>{error}</span><button type="button" onClick={() => { setError(""); setRefresh((value) => value + 1); }}>Retry</button></div> : null;
   return <ConsoleShell><div className={styles.shell}>
     <main className={styles.main}>

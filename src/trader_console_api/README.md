@@ -57,6 +57,11 @@ operations read model, and Console-owned comparison-definition commands. Paper o
 authentication provider and require explicit human/operator principal namespaces; other public resource routes retain
 their local-development behavior. The separate frontend consumes the comparison, evidence, and paper operations APIs.
 
+The run-review paths expose a bounded whole-run chart, inclusive UTC range selection, exact fill pagination and
+explicit ancillary coverage. Original first/last values and extrema survive declared reduction; producer metrics and
+accounting stay authoritative. The same surface serves equity study child runs and crypto runs. See the
+[whole-run chart and fill contract](docs/usage.md#whole-run-charts-and-exact-fills).
+
 ## Documentation
 
 - [Run the dedicated demo](../../examples/console_demo/README.md)

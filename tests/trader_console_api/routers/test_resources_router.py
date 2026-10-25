@@ -156,7 +156,11 @@ class _ComparisonService(_Service):
             run={"experiment_run_id": "er-1", "experiment_id": "exp-1", "run_id": "run-1", "status": "success"},
             comparison_summary={"run_id": "run-1", "strategy_total_return": 0.123},
             scope={"run_id": "run-1", "scope_fingerprint": "scope:a"},
-            comparison_curves=({"run_id": "run-1", "point_index": 0, "strategy_normalized": 1.0},),
+            chart={"run_id": "run-1", "points": [], "coverage": {
+                "source_total": 0, "source_count": 0, "returned_count": 0, "max_points": 1000,
+                "full_start": None, "full_end": None, "range_start": None, "range_end": None,
+                "series_extrema": {},
+            }},
         )
 
 
@@ -169,7 +173,7 @@ def test_comparison_evidence_route_has_a_dedicated_bounded_shape(limit: int | No
 
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
-    assert set(response.json()) == {"run", "comparison_summary", "scope", "comparison_curves", "review_evidence"}
+    assert set(response.json()) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
     assert response.json()["comparison_summary"]["strategy_total_return"] == 0.123
     assert response.json()["scope"]["scope_fingerprint"] == "scope:a"
     assert service.comparison_calls == [{"run_id": "run-1", "section_limit": 1000 if limit is None else limit}]

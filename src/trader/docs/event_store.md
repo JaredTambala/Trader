@@ -211,6 +211,11 @@ isolation, null-run metadata and indicator values are checked by
 
 Initial equity is a narrow `DISTINCT ON (run_id)` row joined to the timeline. Comparison curves select independent
 first non-null strategy and benchmark values by point index, then join those scalars before computing running peaks.
+Each comparison reconstruction is already restricted to one selected run, so each starting value uses an ordered
+`LIMIT 1` rather than sorting the full curve by run identity for `DISTINCT ON`. PostgreSQL can use bounded top-N
+selection for these two scalar reads. Scope filtering and join multiplicity remain in the original point projection;
+null and zero starts preserve their existing normalization rules. This reduces read work without changing any
+published row or increasing the API/browser deadlines.
 This preserves zero/null normalization and duplicate timestamp ordering while avoiding a `FIRST_VALUE` window that
 repeatedly fetches a spilled partition's first tuple. Sorting and full-run aggregation still occur; temporary reads grow
 with the evidence rather than rereading the start of the partition for every point. A low-memory PostgreSQL regression
@@ -340,6 +345,35 @@ provenance rows retain source event identity, while equity, performance and expo
 fills, fees and bars at read time. `backtest_runs` retains the original experiment, strategy, environment, symbol,
 timeframe, replay-window, status, error, and artifact identifiers. Original run IDs are never inferred from timestamps;
 the standalone group label is only a UI selector context.
+
+`backtest_trades.trade_index` is the stable fill ordinal used by Console's exact trade pages. Direct runtime fills
+sort by fill timestamp, client-order identity, and retained `fill_event_id`; equal timestamps are separate fills.
+Rows with unknown event identity retain an explicit null identity and sort by their published cycle, symbol, side,
+quantity, prices, fees and slippage. Completely identical rows are interchangeable observations; this ordering does
+not invent an event identity. Snapshot fallback fills retain their original array ordinality. Consumers page by the
+published ordinal instead of deduplicating by timestamp or client order.
+
+The producer's ordering is explicit in [console_read_contract.py](../event_store/console_read_contract.py):
+
+<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
+```python
+    ROW_NUMBER() OVER (
+        PARTITION BY fill.run_id
+        ORDER BY fill.fill_ts NULLS LAST, fill.client_order_id NULLS LAST,
+            fill.fill_event_id NULLS LAST, fill.cycle_id NULLS LAST,
+            fill.symbol NULLS LAST, fill.side NULLS LAST,
+            fill.fill_qty NULLS LAST, fill.fill_price NULLS LAST,
+            fill.raw_fill_price NULLS LAST, fill.fee_amount NULLS LAST,
+            fill.slippage_amount NULLS LAST
+    ) - 1 AS trade_index,
+```
+
+The guarded PostgreSQL test `tests/trader/event_store/test_console_trade_order_postgres.py` reverses insertion order
+for equal-clock/order fills and verifies unchanged ordinals, including rows whose event identity is unavailable.
+This changes only deterministic ordering within ties; it changes no accounting number, fill value, view column or
+contract version. Existing deployments explicitly reinstall the current read contract before relying on this ordering;
+API startup never mutates the installed producer views. Completed runs have stable pages while their evidence stays
+unchanged. Independently refreshed pages of an active run can shift as new retained fills arrive.
 
 Optional metrics snapshots may still be written for other consumers, but they are not required for Console evidence.
 External database consumers may consume these views, and the relation names and fields remain independent of any

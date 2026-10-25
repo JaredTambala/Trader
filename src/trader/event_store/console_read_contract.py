@@ -1034,11 +1034,11 @@ WITH points AS (
      AND scope.scope_fingerprint IS NOT NULL
     WHERE curves.run_id = selected_run.run_id
 ), strategy_starts AS (
-    SELECT DISTINCT ON (run_id) run_id, strategy_equity AS strategy_start
-    FROM points ORDER BY run_id, (strategy_equity IS NULL), point_index
+    SELECT strategy_equity AS strategy_start
+    FROM points ORDER BY (strategy_equity IS NULL), point_index LIMIT 1
 ), benchmark_starts AS (
-    SELECT DISTINCT ON (run_id) run_id, benchmark_equity AS benchmark_start
-    FROM points ORDER BY run_id, (benchmark_equity IS NULL), point_index
+    SELECT benchmark_equity AS benchmark_start
+    FROM points ORDER BY (benchmark_equity IS NULL), point_index LIMIT 1
 ), starts AS (
     SELECT
         points.*,
@@ -1053,8 +1053,8 @@ WITH points AS (
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
         ) AS benchmark_peak
     FROM points
-    JOIN strategy_starts USING (run_id)
-    JOIN benchmark_starts USING (run_id)
+    CROSS JOIN strategy_starts
+    CROSS JOIN benchmark_starts
 )
 SELECT
     experiment_run_id,
@@ -1279,6 +1279,7 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
 ), fills AS (
     SELECT
         fill.run_id,
+        fill.fill_event_id,
         fill.client_order_id,
         COALESCE(fill.cycle_id, order_row.cycle_id) AS cycle_id,
         order_row.symbol AS symbol,
@@ -1593,7 +1594,15 @@ WITH (security_barrier=true, security_invoker=false) AS
 """ + _BACKTEST_DIRECT_EVIDENCE_CTE + """
 SELECT
     meta.experiment_run_id, meta.experiment_id, fill.run_id,
-    ROW_NUMBER() OVER (PARTITION BY fill.run_id ORDER BY fill.fill_ts, fill.client_order_id) - 1 AS trade_index,
+    ROW_NUMBER() OVER (
+        PARTITION BY fill.run_id
+        ORDER BY fill.fill_ts NULLS LAST, fill.client_order_id NULLS LAST,
+            fill.fill_event_id NULLS LAST, fill.cycle_id NULLS LAST,
+            fill.symbol NULLS LAST, fill.side NULLS LAST,
+            fill.fill_qty NULLS LAST, fill.fill_price NULLS LAST,
+            fill.raw_fill_price NULLS LAST, fill.fee_amount NULLS LAST,
+            fill.slippage_amount NULLS LAST
+    ) - 1 AS trade_index,
     fill.client_order_id, fill.cycle_id, fill.symbol, fill.side, fill.fill_ts,
     fill.fill_qty, fill.raw_fill_price, fill.fill_price, fill.fee_amount,
     fill.slippage_amount, ABS(fill.fill_qty * fill.fill_price) AS notional,

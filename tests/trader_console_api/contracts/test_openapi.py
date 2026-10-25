@@ -65,6 +65,8 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/experiments/{experiment_id}/runs",
         "/api/runs/{run_id}",
         "/api/runs/{run_id}/comparison-evidence",
+        "/api/runs/{run_id}/chart",
+        "/api/runs/{run_id}/trades",
         "/api/runs/{run_id}/decision-basis",
         "/api/runs/{run_id}/next-decisions",
         "/api/runs/{run_id}/next-decisions/{decision_id}",

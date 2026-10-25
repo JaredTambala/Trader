@@ -8,6 +8,7 @@ import json
 from typing import Any, Literal
 
 from .database import ConsoleDatabase
+from .run_review import read_run_chart
 
 AssetClass = Literal["stock", "crypto"]
 
@@ -337,10 +338,10 @@ class ConsoleResourceRepository:
 
         Args:
             run_id: Exact producer run identity.
-            section_limit: Maximum comparison-curve and research-review rows.
+            section_limit: Maximum retained research-review rows. Chart display uses 1000 points.
 
         Returns:
-            Run, scope, summary, curve and review projections, or ``None`` when
+            Run, scope, summary, full-domain chart and review projections, or ``None`` when
             the producer has no matching run. Missing sections remain explicit.
         """
         run_query = (
@@ -360,18 +361,13 @@ class ConsoleResourceRepository:
                 "SELECT * FROM console_read.backtest_scope WHERE run_id = %s LIMIT 1",
                 [run_id],
             ),
-            "comparison_curves": (
-                "SELECT * FROM console_read.backtest_comparison_curves "
-                "WHERE run_id = %s ORDER BY point_index LIMIT %s",
-                [run_id, section_limit],
-            ),
             "review_evidence": (
                 "SELECT * FROM console_read.research_review_evidence "
                 "WHERE run_id = %s ORDER BY artifact_type, artifact_id LIMIT %s",
                 [run_id, section_limit],
             ),
         }
-        async with self._database.transaction() as connection:
+        async with self._database.transaction(repeatable_read=True) as connection:
             cursor = await connection.execute(run_query, [run_id])
             runs = _row_dicts(cursor, await cursor.fetchall())
             if not runs:
@@ -380,6 +376,9 @@ class ConsoleResourceRepository:
             for name, (query, parameters) in section_queries.items():
                 cursor = await connection.execute(query, parameters)
                 sections[name] = _row_dicts(cursor, await cursor.fetchall())
+            chart = await read_run_chart(
+                connection, run_id=run_id, start=None, end=None, max_points=1000,
+            )
         run = runs[0]
         comparison_available = bool(sections["comparison_summary"])
         scope_available = run["scope_fingerprint"] is not None
@@ -394,7 +393,7 @@ class ConsoleResourceRepository:
             "run": run,
             "comparison_summary": sections["comparison_summary"][0] if comparison_available else None,
             "scope": sections["scope"][0] if sections["scope"] else None,
-            "comparison_curves": sections["comparison_curves"],
+            "chart": chart,
             "review_evidence": sections["review_evidence"],
         }
 
@@ -441,11 +440,23 @@ class ConsoleResourceRepository:
             "orders": ("SELECT * FROM console_read.order_lifecycle WHERE run_id = %s ORDER BY created_at LIMIT %s", [run_id, section_limit]),
             "fills": ("SELECT * FROM console_read.fill_lifecycle WHERE run_id = %s ORDER BY fill_ts LIMIT %s", [run_id, section_limit]),
         }
-        async with self._database.transaction() as connection:
+        async with self._database.transaction(repeatable_read=True) as connection:
             results: dict[str, list[dict[str, Any]]] = {}
+            coverage: dict[str, dict[str, Any]] = {}
             for name, (query, parameters) in queries.items():
+                bounded = len(parameters) == 2
+                if bounded:
+                    parameters = [run_id, section_limit + 1]
                 cursor = await connection.execute(query, parameters)
-                results[name] = _row_dicts(cursor, await cursor.fetchall())
+                rows = _row_dicts(cursor, await cursor.fetchall())
+                if bounded:
+                    has_more = len(rows) > section_limit
+                    coverage[name] = {
+                        "returned_count": min(len(rows), section_limit), "limit": section_limit,
+                        "has_more": has_more, "source_total": None if has_more else len(rows),
+                    }
+                    rows = rows[:section_limit]
+                results[name] = rows
         if not results["run"]:
             return None
         run = results["run"][0]
@@ -468,7 +479,48 @@ class ConsoleResourceRepository:
             "evidence_coverage",
             "risk_summary",
         }
-        return {
+        detail = {
             name: (rows[0] if rows else None) if name in single_sections else rows
             for name, rows in results.items()
         }
+        detail["section_coverage"] = coverage
+        return detail
+
+    async def get_run_chart(
+        self, *, run_id: str, start: datetime | None, end: datetime | None, max_points: int,
+    ) -> dict[str, Any] | None:
+        """Read a complete-domain reduction and metadata in one repeatable snapshot."""
+        async with self._database.transaction(repeatable_read=True) as connection:
+            cursor = await connection.execute(
+                "SELECT run_id FROM console_read.backtest_runs WHERE run_id = %s LIMIT 1", [run_id],
+            )
+            if not await cursor.fetchall():
+                return None
+            return await read_run_chart(
+                connection, run_id=run_id, start=start, end=end, max_points=max_points,
+            )
+
+    async def list_run_trades(
+        self, *, run_id: str, limit: int, offset: int,
+    ) -> tuple[list[dict[str, Any]], int] | None:
+        """Page exact producer fills by stable index with an independent exact count.
+
+        Each response uses one repeatable snapshot. Completed runs are immutable;
+        refreshing an active run can change page membership as new fills arrive.
+        """
+        async with self._database.transaction(repeatable_read=True) as connection:
+            cursor = await connection.execute(
+                "SELECT run_id FROM console_read.backtest_runs WHERE run_id = %s LIMIT 1", [run_id],
+            )
+            if not await cursor.fetchall():
+                return None
+            cursor = await connection.execute(
+                "SELECT count(*) FROM console_read.backtest_trades WHERE run_id = %s", [run_id],
+            )
+            total = int((await cursor.fetchall())[0][0])
+            cursor = await connection.execute(
+                "SELECT * FROM console_read.backtest_trades WHERE run_id = %s "
+                "ORDER BY trade_index, fill_ts NULLS LAST, client_order_id NULLS LAST, "
+                "cycle_id NULLS LAST, symbol NULLS LAST LIMIT %s OFFSET %s", [run_id, limit, offset],
+            )
+            return _row_dicts(cursor, await cursor.fetchall()), total

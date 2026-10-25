@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{run_id}/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Chart
+         * @description Reduce the entire run or an inclusive UTC range to bounded original points.
+         */
+        get: operations["run_chart_api_runs__run_id__chart_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/comparison-evidence": {
         parameters: {
             query?: never;
@@ -771,6 +791,26 @@ export interface paths {
          * @description Return a bounded, filterable manager decision trace for one run.
          */
         get: operations["risk_decisions_api_runs__run_id__risk_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run Trades
+         * @description Return exact fills with stable producer ordering and complete page totals.
+         */
+        get: operations["run_trades_api_runs__run_id__trades_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2308,11 +2348,7 @@ export interface components {
          * @description Published run identity, scope, comparison curves and research review evidence.
          */
         ComparisonEvidence: {
-            /**
-             * Comparison Curves
-             * @default []
-             */
-            comparison_curves: components["schemas"]["ResourceRecord"][];
+            chart: components["schemas"]["RunChartResponse"];
             comparison_summary?: components["schemas"]["ResourceRecord"] | null;
             /**
              * Review Evidence
@@ -4160,6 +4196,97 @@ export interface components {
             transformed_count: number;
         };
         /**
+         * RunChartBoundary
+         * @description An actual producer observation at an ordered domain boundary.
+         */
+        RunChartBoundary: {
+            /** Point Index */
+            point_index: number;
+            /** Ts */
+            ts: string | null;
+        };
+        /**
+         * RunChartCoverage
+         * @description Full-domain and selected-range coverage for deterministic chart reduction.
+         */
+        RunChartCoverage: {
+            full_end: components["schemas"]["RunChartBoundary"] | null;
+            full_start: components["schemas"]["RunChartBoundary"] | null;
+            /** Max Points */
+            max_points: number;
+            range_end: components["schemas"]["RunChartBoundary"] | null;
+            range_start: components["schemas"]["RunChartBoundary"] | null;
+            /**
+             * Reduction
+             * @default bucket_first_last_extrema
+             * @constant
+             */
+            reduction: "bucket_first_last_extrema";
+            /** Returned Count */
+            returned_count: number;
+            /** Series Extrema */
+            series_extrema: {
+                [key: string]: components["schemas"]["RunChartExtrema"];
+            };
+            /** Source Count */
+            source_count: number;
+            /** Source Total */
+            source_total: number;
+        };
+        /**
+         * RunChartExtrema
+         * @description Exact extrema of a displayed series over the requested source range.
+         */
+        RunChartExtrema: {
+            /** Max */
+            max: number | null;
+            /** Min */
+            min: number | null;
+        };
+        /**
+         * RunChartPoint
+         * @description An unmodified source observation selected for bounded chart display.
+         *
+         *     Segment counters increase at null values or missing timestamps before reduction.
+         *     A renderer must break a series when its counter changes, including when the
+         *     missing observations themselves are absent from the reduced response.
+         */
+        RunChartPoint: {
+            /** Benchmark Drawdown */
+            benchmark_drawdown: number | null;
+            /** Benchmark Equity */
+            benchmark_equity: number | null;
+            /** Benchmark Normalized */
+            benchmark_normalized: number | null;
+            /** Point Index */
+            point_index: number;
+            /** Run Id */
+            run_id: string;
+            /** Segments */
+            segments: {
+                [key: string]: number;
+            };
+            /** Strategy Drawdown */
+            strategy_drawdown: number | null;
+            /** Strategy Equity */
+            strategy_equity: number | null;
+            /** Strategy Normalized */
+            strategy_normalized: number | null;
+            /** Ts */
+            ts: string | null;
+        };
+        /**
+         * RunChartResponse
+         * @description Bounded synchronized equity, growth and drawdown observations for one run.
+         */
+        RunChartResponse: {
+            coverage: components["schemas"]["RunChartCoverage"];
+            /** Points */
+            points: components["schemas"]["RunChartPoint"][];
+            /** Run Id */
+            run_id: string;
+        };
+        /**
          * RunDetail
          * @description Published evidence for one backtest run, grouped by projection.
          */
@@ -4226,6 +4353,10 @@ export interface components {
             risk_summary?: components["schemas"]["RiskSummary"] | null;
             run: components["schemas"]["ExperimentRunSummary"];
             scope?: components["schemas"]["ResourceRecord"] | null;
+            /** Section Coverage */
+            section_coverage?: {
+                [key: string]: components["schemas"]["RunSectionCoverage"];
+            };
             /**
              * Signal Markers
              * @default []
@@ -4248,6 +4379,31 @@ export interface components {
              * @default []
              */
             warnings: components["schemas"]["ResourceRecord"][];
+        };
+        /**
+         * RunSectionCoverage
+         * @description Coverage of an ancillary prefix; unknown totals remain explicitly null.
+         */
+        RunSectionCoverage: {
+            /** Has More */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /** Returned Count */
+            returned_count: number;
+            /** Source Total */
+            source_total?: number | null;
+        };
+        /**
+         * RunTradesResponse
+         * @description An exact ordered fill page with its complete source count.
+         */
+        RunTradesResponse: {
+            /** Items */
+            items: components["schemas"]["ResourceRecord"][];
+            page: components["schemas"]["PageInfo"];
+            /** Run Id */
+            run_id: string;
         };
         /**
          * RuntimeEvidence
@@ -6670,6 +6826,59 @@ export interface operations {
             };
         };
     };
+    run_chart_api_runs__run_id__chart_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                max_points?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunChartResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     comparison_evidence_api_runs__run_id__comparison_evidence_get: {
         parameters: {
             query?: {
@@ -7006,6 +7215,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskDecisionsResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    run_trades_api_runs__run_id__trades_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunTradesResponse"];
                 };
             };
             /** @description Not Found */

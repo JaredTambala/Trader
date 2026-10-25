@@ -57,7 +57,7 @@ export async function loadExperimentRuns(signal: AbortSignal, experimentId: stri
 
 export async function loadRunDetail(signal: AbortSignal, runId: string) {
   const result = await client.GET("/api/runs/{run_id}", {
-    params: { path: { run_id: runId }, query: { section_limit: 1000 } },
+    params: { path: { run_id: runId }, query: { section_limit: 100 } },
     signal,
   });
   if (!result.response.ok || !result.data) throw errorFrom(result, "Backtest run");
@@ -128,5 +128,25 @@ export async function loadDecisionBasis(signal: AbortSignal, runId: string) {
     params: { path: { run_id: runId } }, signal,
   });
   if (!result.response.ok || !result.data) throw errorFrom(result, "Decision evidence");
+  return result.data;
+}
+
+export type RunChartResponse = components["schemas"]["RunChartResponse"];
+export type RunChartPoint = RunChartResponse["points"][number];
+export type ChartRange = { start?: string; end?: string };
+export async function loadRunChart(signal: AbortSignal, runId: string, range: ChartRange = {}) {
+  const result = await client.GET("/api/runs/{run_id}/chart", {
+    params: { path: { run_id: runId }, query: { max_points: 1000, ...range } }, signal,
+  });
+  if (!result.response.ok || !result.data) throw errorFrom(result, "Run chart");
+  if (result.data.run_id !== runId || result.data.points.some((point) => point.run_id !== runId)) throw new BacktestReviewRequestError("Chart identity differs from the selected run.");
+  return result.data;
+}
+export async function loadRunTrades(signal: AbortSignal, runId: string, offset = 0) {
+  const result = await client.GET("/api/runs/{run_id}/trades", {
+    params: { path: { run_id: runId }, query: { limit: 50, offset } }, signal,
+  });
+  if (!result.response.ok || !result.data) throw errorFrom(result, "Run trades");
+  if (result.data.run_id !== runId) throw new BacktestReviewRequestError("Trade identity differs from the selected run.");
   return result.data;
 }

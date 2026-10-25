@@ -30,7 +30,11 @@ class _Repository:
             },
             "comparison_summary": {"run_id": run_id, "strategy_total_return": 0.123},
             "scope": {"run_id": run_id, "scope_fingerprint": "scope:a"},
-            "comparison_curves": [{"run_id": run_id, "point_index": 0, "strategy_normalized": 1.0}],
+            "chart": {"run_id": run_id, "points": [], "coverage": {
+                "source_total": 0, "source_count": 0, "returned_count": 0, "max_points": 1000,
+                "full_start": None, "full_end": None, "range_start": None, "range_end": None,
+                "series_extrema": {},
+            }},
             "review_evidence": [{
                 "artifact_type": "robustness_report", "artifact_id": "robust-1", "artifact_status": "blocked",
                 "blockers": ["stress variants missing"], "origin_kind": "independent_review",
@@ -48,14 +52,14 @@ def test_comparison_service_preserves_producer_fields_and_missing_review_states(
     assert repository.calls == [("run-1", 17)]
     assert evidence is not None
     assert set(evidence.model_dump()) == {
-        "run", "comparison_summary", "scope", "comparison_curves", "review_evidence",
+        "run", "comparison_summary", "scope", "chart", "review_evidence",
     }
     assert evidence.run.symbols == ("AAPL",)
     assert evidence.comparison_summary is not None
     assert evidence.comparison_summary.model_dump()["strategy_total_return"] == 0.123
     assert evidence.scope is not None
     assert evidence.scope.model_dump()["scope_fingerprint"] == "scope:a"
-    assert evidence.comparison_curves[0].model_dump()["strategy_normalized"] == 1.0
+    assert evidence.chart.coverage.source_count == 0
     assert [(item.evidence_kind, item.status) for item in evidence.review_evidence] == [
         ("evaluation", "missing"), ("multiple_testing", "missing"), ("adversarial", "blocked"),
     ]

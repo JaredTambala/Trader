@@ -312,7 +312,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/experiments?limit=&offset=` | Discover experiment IDs by published backtest-run membership. |
 | `GET /api/experiments/{experiment_id}/runs?compatible_with_run_id=&limit=&offset=` | List runs and scope-fingerprint comparison eligibility. |
 | `GET /api/runs/{run_id}?section_limit=` | Return one run and bounded performance/evidence sections. |
-| `GET /api/runs/{run_id}/comparison-evidence?section_limit=` | Return comparison run identity, scope, producer summary/curves and review evidence. |
+| `GET /api/runs/{run_id}/chart?start=&end=&max_points=` | Return bounded full-domain or selected-range chart observations with exact coverage and extrema. |
+| `GET /api/runs/{run_id}/trades?limit=&offset=` | Return an exact fill page with complete source total, including offsets past the last fill. |
+| `GET /api/runs/{run_id}/comparison-evidence?section_limit=` | Return comparison run identity, scope, producer summary, reduced whole-run chart and review evidence. |
 | `GET /api/runs/{run_id}/risk-decisions?manager_id=&outcome=&cycle_id=&client_order_id=&limit=&offset=` | Return a bounded, filterable ordered manager-decision trace. |
 
 The dataset response includes a `discovery` object with `catalogue_completeness`
@@ -363,7 +365,11 @@ summary, avoiding a second reconstruction for the run header. Indicator metadata
 and the producer's run/clock index supports bounded ordered event reads. Deploy these query improvements and their
 source index with an explicit producer read-contract reinstall; the API does not repair installed views. The normal
 ten-second per-statement budget still applies to every section. A section limit bounds returned rows, while summary
-metrics continue to use the full selected run. It does not provide whole-window chart navigation or fill pagination.
+metrics continue to use the full selected run. Detail arrays remain supported bounded prefixes; they are not full-run
+chart or fill navigation. Each bounded array has a `section_coverage` entry: `returned_count`, `limit`, `has_more`,
+and nullable `source_total`. The repository reads at most one extra row: totals are exact when complete and explicitly
+unknown when truncated. This coverage describes the published projection, not whether the producer retained every
+possible kind of research evidence. The browser requests 100 ancillary rows and uses the dedicated chart/fill paths.
 `indicator_series` is the exact persisted observation stream for the run. Each point carries producer-declared `pane`,
 `scale_group`, `unit`, and `series_kind` fields: `price` series are eligible for the OHLC pane, while secondary panes
 use their declared scale group. `signal_markers.event_ts` comes from the recorded decision cycle, so markers bind to
@@ -379,12 +385,53 @@ the review can inspect a long trace without loading it into one run-detail paylo
 `unavailable` means the run predates the risk evidence contract or did not publish it. The API does not infer a risk
 block from a broker rejection or an absent fill.
 
-The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`,
-`comparison_curves` and `review_evidence`. It queries those producer projections in one read-only transaction, with
-the same statement budget, normalization and unavailable-evidence semantics as full detail. `section_limit` defaults
-to 1,000 and accepts 1–5,000; it bounds curve and review rows without changing full-run summary calculations. Unknown
-runs return 404 and database failures return 503 with `Cache-Control: no-store`. The comparison workspace uses this
-resource instead of requesting full run detail and discarding unused indicator, trade and lifecycle streams.
+### Whole-run charts and exact fills
+
+`GET /api/runs/{run_id}/chart` defaults to `max_points=1000`, accepting 100–5,000. Optional `start` and `end`
+are inclusive ISO timestamps with explicit UTC offsets; naive or reversed bounds return 422. The response contains
+`run_id`, `points` and `coverage`. A point retains the original `point_index`, precise `ts`, raw strategy/benchmark
+equity, normalized growth, drawdown and per-series `segments`. All six values come from producer views; neither
+selection nor zoom recalculates the account. Growth and drawdown retain their full-run bases before range selection.
+
+`coverage.source_total` counts the complete published equity domain; `source_count` counts original observations in
+the selected range; `returned_count` counts displayed observations. `full_start`/`full_end` and
+`range_start`/`range_end` carry actual source `point_index` and timestamp, with null boundaries for empty domains.
+`series_extrema` gives exact nullable `min` and `max` for each series in the selected range. Counts are exact even
+when no points match. A null timestamp remains part of the unfiltered source domain but cannot match a bounded time
+range. Missing comparison scope leaves normalized/drawdown values null; it does not erase raw equity.
+
+The declared reduction is `bucket_first_last_extrema`. Small ranges within the display budget retain every row.
+Larger ranges use at most `floor(max_points / 14)` consecutive buckets by source ordinal. Each bucket selects its
+first and last rows and one deterministic minimum/maximum row for each of the six series, then deduplicates by source
+index. At most 14 original rows per bucket cross the API boundary. Values are never averaged or rounded. This
+preserves actual first/last values and global extrema while allowing intermediate observations to be omitted; the
+chart is an overview rather than an export or proof of every local oscillation.
+
+Each series' segment counter increases at null values or missing timestamps in the full source stream before reduction. Renderers
+break a line when its counter changes, even if the null row was omitted. They use timestamp coordinates, retain
+same-timestamp observations by index, and distinguish a zero value from a null. Independent reduced runs do not
+acquire gaps merely because their selected timestamps differ. The browser keeps a full-run overview and makes a
+fresh bounded request when an inclusive UTC range or zoom window is applied; **Full run** reloads the domain.
+
+`GET /api/runs/{run_id}/trades` defaults to 50 rows, accepting 1–100, with a non-negative `offset`. `items` are exact
+published fill rows, ordered by producer `trade_index` and deterministic row fields. The producer assigns direct
+indices using fill timestamp, client order and stable source fill ID; snapshot arrays retain their ordinal. Equal
+fill timestamps therefore remain distinct. `page.total` is an independent exact count, including an empty page after
+the last fill; `has_more` is derived from that count. The table's **First**, **Previous**, **Next** and **Last** controls
+reach every fill while bounding the page height. Each response uses one repeatable-read, read-only snapshot for
+identity, counts and observations. Completed runs have stable pages; refreshing an active/partial run can change page
+membership when new evidence arrives, so pages are not a cross-request frozen export.
+
+The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`, `chart` and
+`review_evidence`. Its chart uses the same whole-domain reduction and a 1,000-point display budget. `section_limit`
+defaults to 1,000 and accepts 1–5,000 for retained review rows only. The workspace verifies eligibility and scope before
+rendering and uses the chart endpoint for range changes. This replaces the earlier prefix-curve consumer. It does not
+load full-detail indicator, trade or lifecycle streams. Unknown runs return 404; database failures return 503 with
+`Cache-Control: no-store`. All queries retain the normal statement budget and producer read-view boundary.
+
+Direct behavior is verified by `tests/trader_console_api/repositories/test_run_review_postgres.py`,
+`tests/trader/event_store/test_console_trade_order_postgres.py` and
+`tests/trader_console_api/routers/test_run_review_router.py`; the frontend owns range, gap and paging interaction tests.
 
 Listing and saved-view admission use the producer's current comparison membership rule: an experiment-member run
 with a non-null scope fingerprint has a comparison projection even when performance is unavailable. The canonical

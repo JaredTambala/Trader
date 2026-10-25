@@ -1,0 +1,8 @@
+.form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0; }
+.form label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.form input { min-width: 0; border: 1px solid var(--border); border-radius: 6px; padding: 8px; background: var(--raised); color: var(--text); color-scheme: dark; }
+.form button { padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: inherit; cursor: pointer; }
+.form button:disabled { opacity: .5; cursor: default; }
+.zoom { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 12px; align-items: end; }
+.form p { flex-basis: 100%; }
+@media (max-width: 600px) { .form label { flex: 1 1 100%; } }

@@ -57,7 +57,7 @@ class _Database:
         self.connection = connection
 
     @asynccontextmanager
-    async def transaction(self) -> Any:
+    async def transaction(self, *, repeatable_read: bool = False) -> Any:
         yield self.connection
 
 
@@ -69,6 +69,8 @@ class _DetailConnection(_Connection):
 
     async def execute(self, query: str, parameters: object | None = None) -> _Cursor:
         self.calls.append((query, parameters))
+        if "WITH equity_source AS MATERIALIZED" in query:
+            return _Cursor([], [([], 0, 0, None, None, None, None, {})])
         if "FROM console_read.backtest_runs" in query:
             return _Cursor(
                 ["experiment_run_id", "experiment_id", "run_id", "status", "scope_fingerprint"],
@@ -277,7 +279,10 @@ def test_run_detail_bounds_each_evidence_section_and_keeps_empty_sections() -> N
         parameters for query, parameters in section_calls if "LIMIT %s" in query
     ]
     assert bounded_sections
-    assert all(parameters[-1] == 2 for parameters in bounded_sections)
+    assert all(parameters[-1] == 3 for parameters in bounded_sections)
+    assert detail["section_coverage"]["equity_curve"] == {
+        "returned_count": 0, "limit": 2, "has_more": False, "source_total": 0,
+    }
     assert all("LIMIT" in query for query, _parameters in section_calls)
 
 
@@ -376,20 +381,21 @@ def test_comparison_evidence_reads_only_its_published_sections() -> None:
     evidence = asyncio.run(repository.get_comparison_evidence(run_id="run-1", section_limit=7))
 
     assert evidence is not None
-    assert set(evidence) == {"run", "comparison_summary", "scope", "comparison_curves", "review_evidence"}
+    assert set(evidence) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
     assert evidence["run"]["comparison_projection_available"] is True
     assert evidence["run"]["comparison_eligible"] is True
     assert evidence["comparison_summary"] == {"run_id": "run-1", "scope_fingerprint": "scope-a"}
     assert evidence["scope"] is None
-    assert evidence["comparison_curves"] == []
+    assert evidence["chart"]["points"] == []
     assert evidence["review_evidence"][0]["artifact_id"] == "robust-1"
-    assert len(connection.calls) == 5
+    assert len(connection.calls) == 6
+    assert connection.calls[-2] == ("SET LOCAL jit = off", None)
     assert [
         parameters for query, parameters in connection.calls if "LIMIT %s" in query
-    ] == [["run-1", 7], ["run-1", 7]]
+    ] == [["run-1", 7]]
     for query, _parameters in connection.calls:
         assert not any(relation in query for relation in (
-            "backtest_performance", "backtest_equity_curve", "backtest_exposure", "backtest_trades",
+            "backtest_performance", "backtest_exposure", "backtest_trades",
             "indicator_series", "risk_decisions", "order_lifecycle", "fill_lifecycle", "signal_lifecycle",
         ))
 
