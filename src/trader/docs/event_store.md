@@ -154,6 +154,12 @@ in positional lockstep; missing benchmark points stay null and benchmark-only tr
 runtime reconstruction retains precedence. The guarded PostgreSQL regression in
 `tests/trader/event_store/test_console_curve_scale_postgres.py` exercises both producers at 41,004 points under the
 normal ten-second statement budget, including absent/short/null benchmark evidence and scope exclusions.
+The positional expansion uses PostgreSQL `ROWS FROM ... WITH ORDINALITY`: a shorter benchmark contributes SQL-null
+padding, while a JSON-null strategy element retains its original index and unknown equity. Filtering SQL-null
+strategy padding removes only points beyond the strategy array. Neither timestamps nor benchmark values are used to
+invent additional strategy observations. This changes query execution cost without changing the view columns or
+contract version. Existing deployments receive the revised SQL by explicitly reinstalling the producer read contract;
+ordinary API startup does not migrate views.
 
 Contract version 6 adds `indicator_series` and `signal_markers` for backtest review. `indicator_series` is a typed,
 producer-owned projection of persisted indicator events: each point retains run/session/cycle lineage and declares its

@@ -1701,40 +1701,41 @@ WHERE NOT EXISTS (
 CREATE OR REPLACE VIEW console_read.backtest_equity_curve
 WITH (security_barrier=true, security_invoker=false) AS
 """ + _BACKTEST_DIRECT_EVIDENCE_CTE + """
+, curve_meta AS MATERIALIZED (
+    -- A per-point rescan must not carry the large metrics document.
+    SELECT experiment_run_id, experiment_id, run_id, finished_at, created_at
+    FROM run_meta
+)
 SELECT meta.experiment_run_id, meta.experiment_id, points.run_id, points.point_index,
        points.ts, points.strategy_equity, NULL::double precision AS benchmark_equity,
        COALESCE(meta.finished_at, meta.created_at) AS observed_at
 FROM equity_points AS points
-JOIN run_meta AS meta ON meta.run_id = points.run_id
+JOIN curve_meta AS meta ON meta.run_id = points.run_id
 UNION ALL
 SELECT
     meta.experiment_run_id, meta.experiment_id, meta.run_id,
-    strategy_points.ordinality - 1 AS point_index,
-    NULLIF(strategy_points.point->>'ts', '')::timestamptz AS ts,
-    NULLIF(strategy_points.point->>'equity', '')::double precision AS strategy_equity,
-    NULLIF(benchmark_points.point->>'equity', '')::double precision AS benchmark_equity,
+    points.ordinality - 1 AS point_index,
+    NULLIF(points.strategy_point->>'ts', '')::timestamptz AS ts,
+    NULLIF(points.strategy_point->>'equity', '')::double precision AS strategy_equity,
+    NULLIF(points.benchmark_point->>'equity', '')::double precision AS benchmark_equity,
     COALESCE(meta.finished_at, meta.created_at) AS observed_at
-FROM run_meta AS meta
+FROM curve_meta AS meta
 JOIN config ON config.run_id = meta.run_id
-CROSS JOIN LATERAL jsonb_array_elements(
+CROSS JOIN LATERAL ROWS FROM (jsonb_array_elements(
     CASE
         WHEN jsonb_typeof(config.metrics_document->'equity_curve') = 'array'
         THEN config.metrics_document->'equity_curve'
         ELSE '[]'::jsonb
     END
-) WITH ORDINALITY AS strategy_points(point, ordinality)
-LEFT JOIN LATERAL (
-    SELECT benchmark.point
-    FROM jsonb_array_elements(
+), jsonb_array_elements(
         CASE
             WHEN jsonb_typeof(config.metrics_document->'benchmark_curve') = 'array'
             THEN config.metrics_document->'benchmark_curve'
             ELSE '[]'::jsonb
         END
-    ) WITH ORDINALITY AS benchmark(point, ordinality)
-    WHERE benchmark.ordinality = strategy_points.ordinality
-) AS benchmark_points ON true
-WHERE NOT EXISTS (
+)) WITH ORDINALITY AS points(strategy_point, benchmark_point, ordinality)
+-- Zip once by position; discard only padding beyond the strategy curve.
+WHERE points.strategy_point IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM equity_points AS existing
     WHERE existing.run_id = meta.run_id
 )
