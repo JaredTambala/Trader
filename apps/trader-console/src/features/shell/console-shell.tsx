@@ -2,17 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import styles from "./console-shell.module.css";
+import { contextSearch, hasContext, parseWorkspaceContext } from "./workspace-context";
 
 const navigation = [
+  { stage: "data", href: "/data", label: "Data", hint: "Explore and qualify" },
+  { stage: "build", href: "/backtests/new", label: "Build", hint: "Configure a run" },
+  { stage: "run", href: "/backtests/new", label: "Run", hint: "Submit and monitor" },
+  { stage: "review", href: "/backtests", label: "Review", hint: "Inspect evidence" },
+  { stage: "compare", href: "/comparisons", label: "Compare", hint: "Compare runs" },
+] as const;
+
+const supportingNavigation = [
   { href: "/", label: "Connection", hint: "Environment status" },
-  { href: "/data", label: "Market data", hint: "OHLCV exploration" },
-  { href: "/experiments", label: "Experiments", hint: "Set up and revisit runs" },
   { href: "/research", label: "Formal research", hint: "Hypotheses and approvals" },
-  { href: "/backtests", label: "Backtest review", hint: "Inspect one run" },
-  { href: "/backtests/new", label: "New backtest", hint: "Define and execute" },
-  { href: "/comparisons", label: "Comparisons", hint: "Compare related runs" },
   { href: "/agents", label: "Agent sessions", hint: "Research control" },
   { href: "/paper", label: "Paper operations", hint: "Runtime evidence" },
 ] as const;
@@ -25,6 +29,17 @@ function isActive(pathname: string, href: string) {
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
+  const search = useSyncExternalStore(
+    (onChange) => {
+      window.addEventListener("popstate", onChange);
+      return () => window.removeEventListener("popstate", onChange);
+    },
+    () => window.location.search,
+    () => "",
+  );
+  const context = parseWorkspaceContext(search, pathname);
+  const stageHref = (href: string) => `${href}${contextSearch(context)}`;
+  const workflowPath = pathname === "/data" || pathname.startsWith("/data/") || pathname === "/experiments" || pathname.startsWith("/experiments/") || pathname.startsWith("/backtests") || pathname.startsWith("/comparisons");
 
   return (
     <div className={styles.shell}>
@@ -35,15 +50,31 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
         </Link>
         <nav className={styles.nav} aria-label="Primary">
           {navigation.map((item) => {
-            const active = isActive(pathname, item.href);
+            const active = workflowPath && context.stage === item.stage;
             return (
-              <Link className={`${styles.link} ${active ? styles.active : ""}`} href={item.href} aria-current={active ? "page" : undefined} key={item.href}>
+              <Link className={`${styles.link} ${active ? styles.active : ""}`} href={stageHref(item.href)} aria-current={active ? "page" : undefined} key={item.stage}>
                 <span className={styles.linkLabel}>{item.label}</span>
                 <span className={styles.hint}>{item.hint}</span>
               </Link>
             );
           })}
         </nav>
+        <div className={styles.supportingNav}>
+          <span className={styles.sectionLabel}>Supporting</span>
+          {supportingNavigation.map((item) => (
+            <Link className={`${styles.supportingLink} ${isActive(pathname, item.href) ? styles.active : ""}`} href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined} key={item.href}>
+              <span className={styles.linkLabel}>{item.label}</span>
+              <span className={styles.hint}>{item.hint}</span>
+            </Link>
+          ))}
+        </div>
+        <section className={styles.context} aria-label="Current work">
+          <span className={styles.sectionLabel}>Current work</span>
+          <span className={styles.contextItem}>{context.savedScopeId ? "Data scope selected" : "Choose data"}</span>
+          <span className={styles.contextItem}>{context.experimentId ? "Experiment selected" : "Choose experiment"}</span>
+          <span className={styles.contextItem}>{context.runId ? "Run available" : context.executionId ? "Run submitted" : "No run submitted"}</span>
+          {hasContext(context) && <Link className={styles.contextLink} href={`/data${contextSearch(context)}`}>Open current context</Link>}
+        </section>
         <span className={styles.readOnly}>LOCAL SCOPE</span>
       </aside>
       <div className={styles.content}>{children}</div>

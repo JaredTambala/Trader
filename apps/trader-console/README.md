@@ -38,7 +38,32 @@ scope override.
 
 The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
-screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
+screens the links become a horizontally scrollable navigation row without adding horizontal page overflow. Supporting
+work stays anchored to its parent journey: on `/data`, exploration remains the page task and qualification or saved-scope
+recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
+returning the user to the exploration context. This is the first journey-first modal slice; research and backtest
+authoring remain follow-on refactors.
+
+### Shared workspace context
+
+The Console keeps the current work in the URL so a refresh or a direct link can restore the same selection. The shared
+shell reads the existing `saved_scope_id`, `experiment_id`, `execution_id`, `run_id` and `view_id` parameters; it does
+not fetch their records or create a second copy of those API models. The parser is deliberately small:
+
+```typescript
+const context = parseWorkspaceContext(window.location.search, pathname);
+const reviewLink = `/backtests${contextSearch(context)}`;
+```
+
+`WorkspaceContext` records the selected identifiers and the active workflow stage. `contextSearch` emits only the
+known parameters, so unrelated query state is not copied into another pane. Existing route components remain responsible
+for loading and validating their records. The shell presents status such as “Data scope selected” and “Run submitted”
+in its context rail; detailed names, evidence and metrics remain in the active pane.
+
+The workflow links are Data → Build → Run → Review → Compare. Data, Build and Run currently share the existing
+authoring routes, while Review and Compare retain their existing review routes. Supporting routes such as Connection,
+Formal research, Agent sessions and Paper operations remain available under a separate navigation group until their
+journeys are qualified.
 
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
