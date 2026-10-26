@@ -630,7 +630,10 @@ qualification-owned scopes the normal saved-scope resolver invokes the same chec
 also loads and verifies the entire existing parent capture through the core store; coverage and strategy warmup come
 only from it. Within a single preflight call, a fresh `ContextVar` view retains the immutable capture already fully
 verified during saved-scope qualification and passes it to coverage. Coverage still matches source, symbols, timeframe
-and selection, but avoids a second full capture read/hash. The view is discarded in `finally`; a later preflight and
+and selection, but avoids a second full capture read/hash. It counts verified completion timestamps and retains a
+bounded deque of prior timestamps for warmup. The core runner constructs replay bar objects when execution begins;
+preflight does not construct them just to count observations. Interval-start and interval-end counts are checked
+against actual core replay in `tests/trader_console_api/services/test_equity_snapshot_replay.py`. The view is discarded in `finally`; a later preflight and
 the separate worker reread current retained data. This is request input reuse, not a cache of cross-request truth.
 Its prior bars may satisfy an allowlisted strategy's lookback, while only the selected trading window
 has the reported Data qualification. Missing history, source drift, corruption or an unavailable capture fail closed.

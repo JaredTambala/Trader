@@ -291,3 +291,31 @@ def test_retained_tail_requires_explicit_price_carry_policy(monkeypatch):
     result = _preflight(definition, PostgresEquitySnapshotReplayReader("dbname=fixture"))
     assert not result.valid
     assert "data_coverage_incomplete" in {issue.code for issue in result.issues}
+
+
+@pytest.mark.parametrize("convention", ["interval_start", "interval_end"])
+@pytest.mark.parametrize("lookback", [0, 2, 8])
+def test_counted_coverage_matches_core_completion_and_warmup(monkeypatch, convention, lookback):
+    """Coverage matches actual replay clocks without constructing duplicate replay objects."""
+    from trader.market_data.availability import bar_available_at
+
+    definition, selected = _inputs()
+    rows = tuple(replace(selected.bars[0], ts=selected.start + timedelta(minutes=i)) for i in range(-4, 65))
+    snapshot = replace(selected, source=replace(selected.source, timestamp_convention=convention),
+        start=selected.start - timedelta(minutes=4), end=selected.end + timedelta(minutes=4), bars=rows)
+    handoff = definition.data_scope.model_copy(update={"source_policy": definition.data_scope.source_policy.model_copy(
+        update={"equity_snapshot_id": snapshot.snapshot_id, "equity_source": snapshot.source.to_dict()})})
+    actual = snapshot.replay_bars(symbols=handoff.symbols, timeframe=handoff.timeframe,
+        start=handoff.start, end=handoff.end, lookback_bars=lookback)["AAPL"]
+    clocks = [bar_available_at(row) for row in actual]
+    _storage(monkeypatch, snapshot)
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Preflight must not materialize core replay bars")
+
+    monkeypatch.setattr(EquitySnapshot, "replay_bars", forbidden)
+    coverage = asyncio.run(PostgresEquitySnapshotReplayReader("dbname=fixture").coverage(handoff, lookback_bars=lookback))[0]
+    assert coverage.bar_count == len(actual)
+    assert coverage.first_ts == min(clocks)
+    assert coverage.last_ts == max(clocks)
+    assert coverage.warmup_satisfied == (sum(ts < handoff.start for ts in clocks) >= lookback)

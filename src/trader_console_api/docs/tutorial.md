@@ -656,7 +656,9 @@ normal-stack browser qualification is separate. The browser accepts neither Pyth
 ## Preflight a full-year retained equity scope
 
 A retained source declares the window it covers even when the exchange is closed at the selected endpoints.
-Preflight verifies that source and counts the actual replay observations, including retained warmup. This supports
+Preflight verifies that source and counts the actual replay observations, including retained warmup.
+It derives completion timestamps directly from verified source labels and retains only the requested prior timestamps;
+it does not construct the replay bar objects used by the execution engine. This supports
 leap years and multiple symbols without charging closed-market minutes against the cycle budget.
 
 <!-- verified: source-excerpt ../services/catalogue.py -->
