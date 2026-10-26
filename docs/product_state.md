@@ -125,6 +125,12 @@ uncertain submission retries its original identity. Worker publication uses core
 review and comparisons consume the same persisted accounting evidence. Human observations attach to exact execution
 identity and remain separate from scientific review decisions.
 
+The ordinary browser journey is verified with retained SPY data: qualification and saved-scope reopening, maintained
+strategy runs with a parameter variation, a registered Python strategy, an explicit same-settings rerun, saved
+comparison and observation, and reopening after API, worker and frontend restart. The identical-settings rerun
+retains identical metrics and fills. This verifies application behaviour for the selected data and assumptions;
+it supplies no evidence of strategy robustness. Retained-source verification can take tens of seconds.
+
 Formal research has a separate explicit entry: accepted hypothesis, candidate, prospective protocol, approval and
 execution. This Console path supports one single-symbol Data requirement and unfiltered replay. Broader hypotheses
 remain editable but cannot proceed through an unsupported candidate workflow. Ordinary named backtests require no
@@ -140,8 +146,8 @@ now use a dedicated bounded whole-domain chart with deterministic original-point
 source counts and extrema. Inclusive UTC window queries retain full-run normalization, null gaps and equal-clock rows.
 Exact fill pages expose complete totals and direct last-fill access; ancillary prefixes declare their coverage. The
 same surface is checked against a large equity study-child fixture and retained BTC producer/API/browser evidence.
-This qualifies complete-result navigation, while the entire existing-data-to-decision browser journey still requires
-its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
+This qualifies complete-result navigation. The ordinary experiment journey is qualified above; the separate
+formal research approval and scientific-decision workflow requires its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
 The target
 manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
 JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
