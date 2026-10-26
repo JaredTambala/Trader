@@ -96,6 +96,93 @@ composition/server storage, fingerprints are unique per scope, and revision writ
 rows. Each JSONB revision includes the complete strategy and risk lineage, so a later review can inspect the exact
 admitted source hash and validation blockers that governed submission.
 
+### Minimum named-experiment integration
+
+The next Console journey is an exact saved Data scope → a named experiment → configured strategy, risk and costs →
+execution → another deliberate run in that experiment → review/comparison. This section records the implementation
+delta; named experiments and their browser controls are not delivered by this mapping. An experiment groups a human's
+research question. Each definition/run retains its own immutable Data scope, so another run may deliberately change
+the symbols, source or window. Incompatible Data or benchmark bases must retain explicit limitations/exclusions;
+strategy parameter differences can remain valid comparisons under the existing eligibility rules.
+
+The working pieces already carry almost all execution inputs. `BacktestDefinition` in [contracts.py](../contracts.py)
+contains the exact Data handoff, admitted strategy/risk lineage and parameters, initial account state, benchmark,
+fees/slippage, fill policy and budgets. `BacktestExecutionSession.submit` in
+[backtest_executions.py](../repositories/backtest_executions.py) retains its chosen revision and fingerprint:
+
+<!-- verified: source-excerpt ../repositories/backtest_executions.py -->
+```python
+            "(scope_id, execution_id, definition_id, definition_revision, definition_fingerprint, "
+            "idempotency_key, status, attempt, processed_cycles, warning_summary) "
+```
+
+Those references freeze a command's configuration without copying results. Definitions are currently shared within
+the server Console scope, with `UNIQUE (scope_id, fingerprint)`; they have no individual owner or experiment field.
+Keep that existing definition identity. Reusing identical settings for a second run must not require another
+definition or weakening its uniqueness constraint.
+
+| Journey step | Existing caller and owner | Smallest missing connection |
+| --- | --- | --- |
+| Qualify/reopen Data | `features/market-data/qualification-panel.tsx`, `SavedDataScopeService`, authenticated qualification receipt | Reuse the actual `saved_scope_id` handoff; no new Data object or qualification pipeline. |
+| Create/select experiment | Resource `ExperimentSummary` and `ConsoleResourceRepository.list_experiments` currently group published runs only | Add Console-owned metadata in the existing router/service/repository pattern: generated identity, server scope, authenticated owner, name, optional question, creation idempotency and revision-checked metadata edits. Include empty named experiments in list/detail. Do not duplicate `public.experiments` configuration/results or require one experiment-wide Data scope. |
+| Configure/save | `features/backtest-authoring/backtest-authoring-workspace.tsx`, `PreflightService`, `BacktestDefinitionService` | Carry selected experiment through the page URL and command. Reopen a retained definition to edit its draft; append a preflighted revision when changed. Keep profile admission, costs, Data revalidation and fingerprinting. |
+| Submit/retry | `BacktestExecutionSubmit`, `BacktestExecutionService`, `BacktestExecutionSession.submit` | Add immutable experiment membership to the command/record and storage. Resolve the authenticated experiment owner and configured scope, validate saved-scope ownership and exact handoff, and retain the selected definition revision/fingerprint in the existing command transaction. |
+| Execute/publish | `BacktestWorker`, `BacktestDefinitionExecutor`, core `EventStore` | Carry the retained membership to the existing worker-owned `record_experiment_run_start`/`record_experiment_run_finish` methods. Reuse their producer `experiment_run_id`, experiment and canonical run keys; no second runner or result store. |
+| Reopen/review/compare | Resource run discovery/detail, `ComparisonViewService`, `features/backtest-review` and `features/comparisons` | Show the human name beside stable identity and preserve experiment/run links. Reuse existing charts, fills, metrics and eligibility. Authorize named experiment access before exposing its membership/evidence; keep historical standalone reads available. |
+
+Metadata and command admission are the first backend change. Worker publication and the resource/read connection are
+the subsequent integration change: the first change alone does not prove execution-to-review membership. The API
+continues to write only Console application state; the worker owns producer writes. Core already has
+`public.experiments` and `public.experiment_runs` plus `EventStore.upsert_experiment` and the start/finish methods in
+[base.py](../../trader/event_store/base.py). Its current
+[read projection](../../trader/event_store/console_read_contract.py) already reads published experiment membership and
+places only ungrouped runs in `standalone_backtests`. Reuse this publication path instead of changing accounting,
+rebuilding result views or relabelling historical standalone runs. Console metadata remains the authority for human
+ownership/name/question; any producer metadata publication uses the same stable ID.
+
+```mermaid
+flowchart LR
+    S[Saved Data scope] --> D[Immutable definition revision]
+    E[Owned named experiment] --> C[Durable execution command]
+    D --> C
+    C --> W[Existing leased worker and runner]
+    W --> P[Existing experiment-run publication]
+    P --> R[Existing run review and comparison]
+```
+
+Retry must resolve an existing scoped command key before looking up the latest definition: today the repository
+looks up the latest revision first and returns a collided key without comparing the requested definition. Extend that
+existing path to reject a changed experiment/definition under the same key and return the original pinned receipt for
+an exact retry, even after a newer definition revision exists. Owner checks precede replay. Deliberate **Run again**
+uses a fresh key with the existing definition (or an explicitly revised one), yielding another execution in the same
+experiment. The current worker identity function in [worker.py](../worker.py) already gives that distinction:
+
+<!-- verified: source-excerpt ../worker.py -->
+```python
+    return hashlib.sha256(
+        f"console-backtest:{execution_id}:{fingerprint}".encode()
+    ).hexdigest()
+```
+
+A retry preserves execution/run identity; a new command changes it. Retain existing lease fencing and
+`reconciliation_required` behavior after an ambiguous reserved run. The browser currently retains a retry key in
+`submissionKey` but disables further submission once an execution exists; add the explicit new-run action and retain
+experiment/definition links across reload. Do not turn an interrupted request or polling retry into that action.
+
+Historical reads continue to use the retained revision and recorded assumptions, including definitions that cannot
+be executed under today's admission rules. New execution revalidates current Data/source admission; it never rewrites
+old evidence or moves an existing run between experiments. Existing public standalone visibility is not ownership
+proof for a new named experiment, and the old scope-only definition routes do not establish human authorization.
+Apply the existing authenticated-principal dependency and service/repository owner checks to the new boundary.
+
+Focused verification should extend existing definition/execution persistence, router/service and worker suites:
+two named experiments survive restart; unauthorized/cross-scope reads and commands fail; metadata revision conflicts
+are explicit; exact retry after a newer definition still returns the old command; changed input under one key conflicts; a new
+key produces a second run in the same experiment; differing Data scopes stay independently pinned and excluded when
+incompatible. The final browser path must reopen both runs and a saved comparison using real published evidence.
+Install/reinstall checks must preserve existing producer rows and standalone review; generated OpenAPI/frontend
+contracts change with the HTTP fields. No additional execution framework is needed.
+
 ## Process and scope boundary
 
 One API process serves one `ConsoleScope` backed by one isolated PostgreSQL database and one bounded connection pool.

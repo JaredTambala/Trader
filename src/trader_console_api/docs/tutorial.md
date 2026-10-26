@@ -278,8 +278,8 @@ before any new submission rather than replaying the same command.
 
 ### Complete data-to-backtest journey
 
-The normal Console flow starts at `/data`: select the dataset and UTC window, inspect the manifest and quality
-evidence, enter those artifact references, and choose **Author backtest with this scope**. The authoring page loads the
+The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Qualify and save exact scope**,
+inspect the real manifest and quality evidence, and choose **Author backtest with this scope**. The authoring page loads the
 immutable saved scope and locks its symbols, provider policy, evidence references, and replay window. Run preflight,
 save the immutable definition, submit its execution command, and use **Open run review** after a published run is
 available.
