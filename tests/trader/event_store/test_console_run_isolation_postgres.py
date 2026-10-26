@@ -59,6 +59,12 @@ def isolated_review_runs(
                 json.dumps({
                     "review_scope": {"scope_fingerprint": "scope:selected"},
                     "equity_curve": [{"ts": start.isoformat(), "equity": 999999}],
+                    "realized_pnl": 12.5,
+                    "strategy_performance": {
+                        "trade_count": 7,
+                        "hit_rate": 0.75,
+                        "profit_factor": 2.0,
+                    },
                 }),
             ],
         )
@@ -93,11 +99,12 @@ def test_run_detail_reconstructs_only_the_requested_account(
     store, start = isolated_review_runs
     connection = store.connection()
     performance = connection.execute(
-        "SELECT strategy_start_equity,strategy_end_equity,total_fees,strategy_trade_count "
+        "SELECT strategy_start_equity,strategy_end_equity,total_fees,realized_pnl,"
+        "strategy_trade_count,strategy_hit_rate,strategy_profit_factor "
         "FROM console_read.backtest_performance WHERE run_id=%s",
         ["review_selected_a"],
     ).fetchone()
-    assert performance == (1000, 1001, 1, 1)
+    assert performance == (1000, 1001, 1, 12.5, 7, 0.75, 2.0)
     curves = connection.execute(
         "SELECT point_index,ts,strategy_equity FROM console_read.backtest_equity_curve "
         "WHERE run_id=%s ORDER BY point_index",

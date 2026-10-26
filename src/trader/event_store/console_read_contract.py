@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover - psycopg is a core dependency in produc
 
 CONSOLE_READ_SCHEMA: Final = "console_read"
 CONSOLE_READ_CONTRACT: Final = "trader_console"
-CONSOLE_READ_CONTRACT_VERSION: Final = 11
+CONSOLE_READ_CONTRACT_VERSION: Final = 12
 CONSOLE_READ_MINIMUM_CONSUMER_VERSION: Final = 1
 
 # These are the complete columns exposed by the current contract. Variable configuration,
@@ -2185,7 +2185,7 @@ def _backtest_metadata_cte(name: str) -> str:
     keys = ", ".join(f"'{field}'" for field in fields)
     snapshot = """
 , result_config AS (
-    SELECT meta.*, latest_snapshot.document AS metrics_document
+    SELECT meta.*, latest_snapshot.document AS snapshot_metrics_document
     FROM config AS meta
     LEFT JOIN LATERAL (
         SELECT (
@@ -2230,6 +2230,7 @@ def _run_scoped_backtest_view(name: str, definition: str) -> str:
         header, body = definition.split(evidence_cte, 1)
         body = body.replace("JOIN config ON", "JOIN result_config AS config ON")
         body = body.replace("FROM config AS persisted", "FROM result_config AS persisted")
+        body = body.replace("config.metrics_document", "config.snapshot_metrics_document")
         if name == "backtest_positions":
             body = body.replace("LEFT JOIN result_config AS config ON", "LEFT JOIN config ON")
         body = (

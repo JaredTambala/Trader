@@ -59,6 +59,11 @@ symbols using each symbol's first eligible replay price, then marks those holdin
 It is independent of strategy fills, pending orders and execution costs. A matched-cost or matched-delay comparison
 uses the dedicated matched-account workflow.
 
+The Console run-review projection reads these persisted metrics from the latest `metrics_snapshots` document. Its
+`realized_pnl` is the run-level sum of closed-quantity outcomes, while `strategy_trade_count` and `strategy_hit_rate`
+refer to closed trades. The per-fill `backtest_trades.realized_pnl` column remains null for fills that only open or add
+to a position, so a fill count must not be substituted for the closed-trade count in review screens.
+
 Export helpers:
 
 Call `serialize_backtest_result(result)` for a plain-data payload. Use `export_backtest_result_json`,
