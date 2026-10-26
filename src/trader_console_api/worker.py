@@ -13,6 +13,7 @@ from .diagnostics import WorkerProgress, console_logging, correlate, emit, job_e
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
+from contextlib import suppress
 from datetime import datetime
 import hashlib
 from typing import Generic, Literal, Protocol, TypeVar
@@ -312,21 +313,63 @@ class BacktestExecutionWorker:
         identities = {"job_id": command.execution_id, "attempt_id": str(command.attempt), "run_id": run_id}
         budget = WorkerProgress()
 
+        progress_state = (command.processed_cycles, command.total_cycles, command.last_decision_at)
+        progress_lock = asyncio.Lock()
+        lease_error: AmbiguousExecutionError | None = None
+
+        async def renew_progress(update: tuple[int, int | None, datetime | None] | None = None) -> None:
+            nonlocal progress_state
+            async with progress_lock:
+                if lease_error is not None:
+                    raise lease_error
+                if update is not None:
+                    progress_state = update
+                processed_cycles, total_cycles, last_decision_at = progress_state
+                async with self._repository.session(write=True) as session:
+                    renewed = await session.heartbeat(UUID(command.execution_id), worker_id=self._worker_id,
+                        attempt=command.attempt, processed_cycles=processed_cycles, total_cycles=total_cycles,
+                        last_decision_at=last_decision_at, lease_seconds=self._lease_seconds)
+                    if not renewed:
+                        emit("console.job.lease_lost", "Saved backtest lease renewal rejected", level="ERROR")
+                        raise AmbiguousExecutionError("The worker lost its lease while producer execution was active")
+                budget.renewed(processed=processed_cycles, total=total_cycles,
+                               historical_ts=last_decision_at.isoformat() if last_decision_at else None)
+
         async def progress(processed_cycles: int, total_cycles: int | None, last_decision_at: datetime | None) -> None:
-            async with self._repository.session(write=True) as session:
-                renewed = await session.heartbeat(UUID(command.execution_id), worker_id=self._worker_id,
-                    attempt=command.attempt, processed_cycles=processed_cycles, total_cycles=total_cycles,
-                    last_decision_at=last_decision_at, lease_seconds=self._lease_seconds)
-                if not renewed:
-                    emit("console.job.lease_lost", "Saved backtest lease renewal rejected", level="ERROR")
-                    raise AmbiguousExecutionError("The worker lost its lease while producer execution was active")
-            budget.renewed(processed=processed_cycles, total=total_cycles,
-                           historical_ts=last_decision_at.isoformat() if last_decision_at else None)
+            await renew_progress((processed_cycles, total_cycles, last_decision_at))
+
+        async def heartbeat() -> None:
+            nonlocal lease_error
+            while True:
+                await asyncio.sleep(self._lease_seconds / 3)
+                try:
+                    await renew_progress()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    emit("console.job.heartbeat_failed", "Saved backtest heartbeat failed", level="ERROR")
+                    lease_error = exc if isinstance(exc, AmbiguousExecutionError) else AmbiguousExecutionError(
+                        "The worker could not renew its saved backtest lease")
+                    return
 
         async def execute() -> ExecutionOutcome:
-            if experiment is not None:
-                return await self._executor.execute(definition, run_id=run_id, progress=progress, experiment=experiment)
-            return await self._executor.execute(definition, run_id=run_id, progress=progress)
+            heartbeat_task = asyncio.create_task(heartbeat())
+            try:
+                if experiment is not None:
+                    outcome = await self._executor.execute(definition, run_id=run_id, progress=progress, experiment=experiment)
+                else:
+                    outcome = await self._executor.execute(definition, run_id=run_id, progress=progress)
+                if lease_error is not None:
+                    raise lease_error
+                return outcome
+            except Exception as exc:
+                if lease_error is not None and exc is not lease_error:
+                    raise lease_error from exc
+                raise
+            finally:
+                heartbeat_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await heartbeat_task
 
         def failed(exc: Exception, ambiguous: bool) -> ExecutionOutcome:
             return ExecutionOutcome(status="reconciliation_required" if ambiguous else "failed",

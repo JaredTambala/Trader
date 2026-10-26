@@ -242,3 +242,53 @@ def test_named_publication_uncertainty_remains_reconciliation_required(monkeypat
     if failure == "interrupted":
         persistence.assert_not_called()
         assert store.record_experiment_run_finish.call_args.kwargs["status"] == "reconciliation_required"
+
+
+def test_real_adapter_keeps_worker_loop_free_during_source_and_replay_preparation(monkeypatch) -> None:
+    """Blocking source verification and runner preparation use threads while the saved worker renews its lease."""
+    import threading
+    import time
+    from trader_console_api.worker import BacktestExecutionWorker
+    from tests.trader_console_api.services.test_backtest_worker import _command, _Repository, _Session
+
+    definition = _definition()
+    source_policy = definition.data_scope.source_policy.model_copy(update={"equity_snapshot_id":"retained-capture"})
+    scope = definition.data_scope.model_copy(update={"source_policy":source_policy})
+    definition = definition.model_copy(update={"data_scope":scope})
+    thread_ids = []
+
+    def blocking_source(*args):
+        thread_ids.append(threading.get_ident())
+        time.sleep(0.75)
+        return object()
+
+    class PreparingRunner:
+        def __init__(self, **kwargs):
+            pass
+
+        def run(self, *, progress_callback, log_cycle_details=False, runtime_logger=None):
+            thread_ids.append(threading.get_ident())
+            time.sleep(0.75)
+            progress_callback(1, 1, None)
+            return SimpleNamespace(total_runs=1, failed_runs=0, warnings=())
+
+    class Session(_Session):
+        async def load_definition(self, definition_id, revision):
+            return definition
+
+    monkeypatch.setattr("trader_console_api.backtest_executor.load_qualified_equity_snapshot", blocking_source)
+    monkeypatch.setattr("trader.backtest.invocation.BacktestRunner", PreparingRunner)
+    session = Session(_command())
+    executor = BacktestDefinitionExecutor(
+        config=SimpleNamespace(event_store="noop", pg_dsn="postgresql://unused.invalid/test"),  # type: ignore[arg-type]
+        catalogue=maintained_catalogue(),
+    )
+
+    async def scenario():
+        loop_thread = threading.get_ident()
+        assert await BacktestExecutionWorker(_Repository(session), executor, worker_id="worker-a", lease_seconds=1).run_once()
+        assert len(thread_ids) == 2 and all(identity != loop_thread for identity in thread_ids)
+
+    asyncio.run(scenario())
+    assert session.calls.count("heartbeat") >= 4
+    assert "finish:completed" in session.calls

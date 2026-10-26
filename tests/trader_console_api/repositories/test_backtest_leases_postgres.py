@@ -112,3 +112,30 @@ def test_concurrent_claims_select_one_owner_and_reserved_expiry_is_terminal(comm
         assert retained.run_id == 'stable-run'
         assert await _writes(commands, execution_id, claimed[0].attempt) == (False, False, False)
     asyncio.run(scenario())
+
+
+def test_worker_renews_real_lease_before_first_producer_progress(commands):
+    """Actual PostgreSQL ownership survives preparation exceeding one lease and retains one terminal receipt."""
+    from trader_console_api.worker import BacktestExecutionWorker, ExecutionOutcome
+
+    class Repository:
+        @asynccontextmanager
+        async def session(self, *, write=False):
+            async with session(commands) as store:
+                yield store
+
+    class PreparingExecutor:
+        async def execute(self, definition, *, run_id, progress):
+            await asyncio.sleep(1.5)
+            await progress(1, 1, None)
+            return ExecutionOutcome("completed", 1, 1)
+
+    async def scenario():
+        identity = await _submit(commands)
+        worker = BacktestExecutionWorker(Repository(), PreparingExecutor(), worker_id="preparing-worker", lease_seconds=1)
+        assert await worker.run_once()
+        async with session(commands) as store:
+            retained = await store.get(identity)
+        assert retained.status == "completed" and retained.processed_cycles == 1
+        assert retained.attempt == 1 and retained.run_id is not None
+    asyncio.run(scenario())

@@ -533,8 +533,13 @@ latest definition revision into `console_app.backtest_executions`; status/list r
 explicit installer depends on definition storage, and no worker or producer event write is started by the API.
 
 `trader_console_api.worker.BacktestExecutionWorker` is the separately composed lifecycle seam. It claims queued or
-expired unstarted commands, reserves a deterministic run ID, renews leases through coarse progress callbacks, and
-records terminal or explicit reconciliation-required outcomes. The injected `BacktestExecutor` owns core imports,
+expired unstarted commands, reserves a deterministic run ID, and independently renews its lease every third of the
+configured lease duration while the executor runs. This covers retained-source verification, replay preparation,
+producer execution and result publication before or between coarse progress callbacks. Timer and callback writes share
+a lock and the latest actual counts, so a heartbeat cannot invent cycles or overwrite newer progress. Both use the
+existing worker/attempt/unexpired-lease fence. The timer is stopped and awaited before the terminal write; loss or
+unavailability of heartbeat authority prevents a successful executor result from becoming completed. The worker records
+terminal or explicit reconciliation-required outcomes. The injected `BacktestExecutor` owns core imports,
 catalogue resolution and internal-broker enforcement; the API process does not construct that adapter.
 Lease-renewal and terminal-write rejection cannot be reported as success. Once the producer may have written events,
 runner or result-persistence failure becomes reconciliation-required rather than an invented clean failure; an expired

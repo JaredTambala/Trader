@@ -797,8 +797,12 @@ same scope returns the existing command. A separately started worker claims it, 
 invokes the canonical `BacktestRunner`, and records a terminal or reconciliation-required outcome.
 
 The repository also provides `BacktestExecutionWorker`, which claims one command with a bounded lease, reserves a
-deterministic run ID, accepts progress heartbeats, and records `completed`, `partial`, `failed`, or
-`reconciliation_required` outcomes through an injected executor port. The worker does not substitute a fake executor:
+deterministic run ID, accepts progress callbacks, and independently renews its lease every third of the configured
+lease duration while the executor runs. Source verification and replay preparation can therefore exceed one lease
+without requiring an early replay cycle. Independent renewals repeat the latest actual measured counts (initially zero
+with unknown total); timer and callback writes are serialized. Heartbeat loss prevents a successful executor result
+from becoming completed. The timer stops before the terminal receipt write. The worker records `completed`, `partial`,
+`failed`, or `reconciliation_required` outcomes through an injected executor port. The worker does not substitute a fake executor:
 the deployment composition must provide the adapter that resolves the exact catalogue versions and invokes the
 internal-broker `BacktestRunner`. The maintained adapter writes a canonical producer configuration snapshot
 (`strategy`, `market_data`, `logging.persist`, and `backtest`) and, for a PostgreSQL worker, persists the typed
@@ -821,6 +825,12 @@ installed explicitly; it does not run DDL at startup. `TRADER_CONSOLE_WORKER_ID`
 `reconciliation_required`; an unreserved command is requeued until its bounded retry count is exhausted.
 The worker also requires a successful lease renewal and terminal receipt write. If either loses ownership, it exits
 without claiming success; a fresh worker inspection reconciles an expired reserved run instead of replaying it.
+To recover an expired reserved command, start the normal worker so its existing claim pass marks that command
+`reconciliation_required`. Inspect the retained command and producer run evidence before deliberately submitting a
+new execution key or using the experiment's explicit rerun action. Keep the original reservation and evidence; exact
+retry returns the same command, and neither lease reset nor automatic replay is supported. A fresh command receives
+its own deterministic run identity.
+
 A producer run or durable-result failure after execution starts likewise requires reconciliation, because persisted
 events may already exist. A failure before producer execution can be recorded as `failed`, while a producer result
 with failed cycles remains `partial` and retains its warnings.
