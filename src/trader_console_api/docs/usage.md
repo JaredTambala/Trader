@@ -650,8 +650,11 @@ only commands in that owned experiment; ordinary list/get hide other owners' nam
 retain standalone history without leaking named identities or counts. A queued membership receipt alone is not
 published run evidence: the worker revalidates current implementation admission, publishes membership before starting
 the producer, persists its existing completion-checked metrics, and then publishes the actual terminal result.
-A publication failure or interrupted producer becomes `reconciliation_required`; it never authorizes a duplicate run.
-An expired lease with a reserved run retains the same reconciliation rule. Pre-execution source/admission drift fails
+An interrupted producer or failure before a durable result becomes `reconciliation_required`; it never authorizes a duplicate run.
+When canonical completion evidence and the exact deterministic `run_id` are later verified, the existing command repository
+supports one fenced reconciliation update to `completed` without a lease or producer replay. The verifier must inspect the
+configured event store first; run identity, scope, status and one-way command transition are checked in the update. An
+expired lease with a reserved run retains the same rule. Pre-execution source/admission drift fails
 before the core runner starts. Producer start/finish metadata does not create Research approval or scientific artifacts.
 
 Named producer evidence uses the same owner and configured scope checks as metadata. Authenticated resource requests

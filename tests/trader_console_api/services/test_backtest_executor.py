@@ -235,8 +235,13 @@ def test_named_publication_uncertainty_remains_reconciliation_required(monkeypat
     executor = BacktestDefinitionExecutor(SimpleNamespace(event_store="postgres"), maintained_catalogue())
     async def progress(*args):
         pass
-    with pytest.raises(AmbiguousExecutionError):
-        asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
+    if failure == "terminal":
+        outcome = asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
+        assert outcome.status == "completed"
+        assert any("terminal publication" in warning for warning in outcome.warnings)
+    else:
+        with pytest.raises(AmbiguousExecutionError):
+            asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
     if failure == "membership":
         producer.assert_not_called()
     if failure == "interrupted":

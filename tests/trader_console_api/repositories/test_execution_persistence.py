@@ -13,6 +13,7 @@ import asyncio
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from uuid import uuid4
+import pytest
 
 from psycopg.types.json import Jsonb
 
@@ -142,3 +143,31 @@ def test_terminal_warning_summary_is_bound_as_json_array() -> None:
     parameters = connection.calls[0][1]
     assert isinstance(parameters[4], Jsonb)
     assert parameters[4].obj == ["price_carry_forward_enabled"]
+
+
+def test_reconcile_completed_requires_exact_verified_run_identity() -> None:
+    """An externally verified canonical run may close only its matching ambiguous command without replay."""
+    definition_id = uuid4()
+    execution_id = uuid4()
+    connection = _Connection(definition_id, _command_row(definition_id, execution_id))
+    session = BacktestExecutionSession(connection, "scope-a")
+
+    assert asyncio.run(session.reconcile_completed(execution_id, verified_run_id="run-a",
+        processed_cycles=407581, total_cycles=407581, warning_summary=[]))
+    query, parameters = connection.calls[-1]
+    assert "status='reconciliation_required'" in query
+    assert parameters[-1] == "run-a"
+    assert "run-a" not in query
+
+
+def test_reconcile_completed_rejects_invalid_progress() -> None:
+    """Recovery rejects fabricated negative completion measurements before SQL."""
+    definition_id = uuid4()
+    execution_id = uuid4()
+    connection = _Connection(definition_id, _command_row(definition_id, execution_id))
+    session = BacktestExecutionSession(connection, "scope-a")
+
+    with pytest.raises(ValueError, match="non-negative"):
+        asyncio.run(session.reconcile_completed(execution_id, verified_run_id="run-a",
+            processed_cycles=-1, total_cycles=1, warning_summary=[]))
+    assert connection.calls == []

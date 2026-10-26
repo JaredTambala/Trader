@@ -541,6 +541,12 @@ existing worker/attempt/unexpired-lease fence. The timer is stopped and awaited 
 unavailability of heartbeat authority prevents a successful executor result from becoming completed. The worker records
 terminal or explicit reconciliation-required outcomes. The injected `BacktestExecutor` owns core imports,
 catalogue resolution and internal-broker enforcement; the API process does not construct that adapter.
+After the executor persists the canonical metrics snapshot and completion evidence, an experiment-membership terminal
+publication is ancillary. If that separate metadata upsert fails, the worker returns `completed` with an explicit warning
+rather than replaying the producer; the durable run result and ownership fence are authoritative, while the membership
+projection remains a visible repair item. If the worker terminal receipt itself was lost after the canonical run committed,
+a separate evidence verifier may call the repository one-way reconciliation update with the exact run identity and
+measured completion counts; SQL checks ambiguous status, scope and deterministic identity and never starts the producer again.
 Lease-renewal and terminal-write rejection cannot be reported as success. Once the producer may have written events,
 runner or result-persistence failure becomes reconciliation-required rather than an invented clean failure; an expired
 reserved run is never replayed by the next worker process.
