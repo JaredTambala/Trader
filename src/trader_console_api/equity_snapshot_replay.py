@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from contextlib import contextmanager
+from contextvars import ContextVar
+from collections.abc import Iterator
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
@@ -18,6 +21,31 @@ from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSo
 
 from .contracts import BacktestCoverageCheck
 from .data_scope_contracts import BacktestDataScopeHandoff
+
+
+_verified_request_snapshots: ContextVar[dict[str, EquitySnapshot] | None] = ContextVar("console_verified_request_snapshots", default=None)
+
+
+@contextmanager
+def request_snapshot_verification() -> Iterator[None]:
+    """Reuse verified immutable inputs only within one preflight invocation.
+
+    A fresh context is created for each call and discarded even on failure.
+    Qualification still rereads and hashes the source on every request; coverage
+    consumes that same verified capture rather than loading it a second time.
+    """
+    token = _verified_request_snapshots.set({})
+    try:
+        yield
+    finally:
+        _verified_request_snapshots.reset(token)
+
+
+def remember_verified_snapshot(snapshot: EquitySnapshot) -> None:
+    """Retain a fully verified capture only when a preflight request owns a context."""
+    current = _verified_request_snapshots.get()
+    if current is not None:
+        current[snapshot.snapshot_id] = snapshot
 
 
 def load_qualified_equity_snapshot(dsn: str, handoff: BacktestDataScopeHandoff) -> EquitySnapshot:
@@ -47,6 +75,11 @@ def load_qualified_equity_snapshot(dsn: str, handoff: BacktestDataScopeHandoff) 
         raise ValueError("Frozen equity provider differs from the retained source identity")
     if not dsn.strip():
         raise ValueError("Frozen equity replay requires a configured database connection")
+    current = _verified_request_snapshots.get()
+    snapshot = current.get(policy.equity_snapshot_id) if current is not None else None
+    if snapshot is not None:
+        _validate_snapshot_selection(snapshot, handoff, expected_source)
+        return snapshot
     options = conninfo_to_dict(dsn).get("options", "")
     read_dsn = make_conninfo(
         dsn, connect_timeout=5,

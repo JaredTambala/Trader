@@ -5781,6 +5781,83 @@
         "title": "HypothesisScopeContract",
         "type": "object"
       },
+      "ImplementationAdmissionRequest": {
+        "additionalProperties": false,
+        "description": "Explicitly validate exactly the installed version the human inspected.",
+        "properties": {
+          "catalogue_version": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Catalogue Version",
+            "type": "string"
+          },
+          "expected_implementation_version_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Expected Implementation Version Id",
+            "type": "string"
+          },
+          "expected_source_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expected Source Hash",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "catalogue_version",
+          "expected_implementation_version_id",
+          "expected_source_hash"
+        ],
+        "title": "ImplementationAdmissionRequest",
+        "type": "object"
+      },
+      "ImplementationAdmissionResponse": {
+        "additionalProperties": false,
+        "description": "Immutable owner-bound command receipt, with revalidated actual findings.",
+        "properties": {
+          "admission_id": {
+            "format": "uuid",
+            "title": "Admission Id",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MaintainedImplementationProfile"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "admitted",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admission_id",
+          "profile",
+          "requested_by",
+          "status"
+        ],
+        "title": "ImplementationAdmissionResponse",
+        "type": "object"
+      },
       "ImplementationLineage": {
         "additionalProperties": false,
         "description": "Exact admitted implementation and specification lineage for authoring.",
@@ -5840,10 +5917,17 @@
             "type": "string"
           },
           "specification_id": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Specification Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specification Id"
           },
           "validation_report": {
             "$ref": "#/components/schemas/ImplementationValidationReport"
@@ -5857,7 +5941,6 @@
           "implementation_version",
           "source_hash",
           "implementation_validation_id",
-          "specification_id",
           "decision",
           "validation_report"
         ],
@@ -6159,6 +6242,118 @@
           }
         },
         "title": "LivenessResponse",
+        "type": "object"
+      },
+      "MaintainedImplementationProfile": {
+        "additionalProperties": false,
+        "description": "Current installed identity and actual retained admission findings.\n\nA lineage is present only after canonical passed admission. The complete\nvalidator report contains its real fixture results, blockers and warnings;\nsource bodies and installed filesystem locations never leave the server.",
+        "properties": {
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "catalogue_version": {
+            "title": "Catalogue Version",
+            "type": "string"
+          },
+          "implementation_kind": {
+            "enum": [
+              "strategy",
+              "risk_manager"
+            ],
+            "title": "Implementation Kind",
+            "type": "string"
+          },
+          "implementation_version": {
+            "title": "Implementation Version",
+            "type": "string"
+          },
+          "implementation_version_id": {
+            "title": "Implementation Version Id",
+            "type": "string"
+          },
+          "lineage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImplementationLineage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_id": {
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "source_hash": {
+            "title": "Source Hash",
+            "type": "string"
+          },
+          "source_manifest_sha256": {
+            "title": "Source Manifest Sha256",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unadmitted",
+              "admitted",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "validation_report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Report"
+          }
+        },
+        "required": [
+          "profile_id",
+          "implementation_kind",
+          "catalogue_version",
+          "name",
+          "implementation_version_id",
+          "implementation_version",
+          "source_hash",
+          "source_manifest_sha256",
+          "status"
+        ],
+        "title": "MaintainedImplementationProfile",
+        "type": "object"
+      },
+      "MaintainedImplementationsResponse": {
+        "additionalProperties": false,
+        "description": "Finite server-maintained choices; discovery has no registration effects.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MaintainedImplementationProfile"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MaintainedImplementationsResponse",
         "type": "object"
       },
       "MarketDataDiscovery": {
@@ -10994,6 +11189,300 @@
         "summary": "Get Backtest Execution",
         "tags": [
           "backtests"
+        ]
+      }
+    },
+    "/api/backtests/implementation-admissions/{admission_id}": {
+      "get": {
+        "description": "Reopen owner-bound evidence and reject current source or canonical-report drift.",
+        "operationId": "get_implementation_admission_api_backtests_implementation_admissions__admission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "admission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Admission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImplementationAdmissionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Implementation Admission",
+        "tags": [
+          "implementation-admission"
+        ]
+      }
+    },
+    "/api/backtests/maintained-implementations": {
+      "get": {
+        "description": "Discover exact installed choices and actual findings without creating evidence.",
+        "operationId": "maintained_implementations_api_backtests_maintained_implementations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintainedImplementationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Maintained Implementations",
+        "tags": [
+          "implementation-admission"
+        ]
+      }
+    },
+    "/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions": {
+      "post": {
+        "description": "Actually register and validate only the inspected server-maintained source version.",
+        "operationId": "admit_maintained_implementation_api_backtests_maintained_implementations__kind___profile_id__admissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "strategy",
+                "risk_manager"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImplementationAdmissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImplementationAdmissionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Admit Maintained Implementation",
+        "tags": [
+          "implementation-admission"
         ]
       }
     },

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from inspect import isawaitable
+from collections.abc import Awaitable
 from datetime import datetime, timedelta, timezone
 import math
 from typing import Literal, Mapping, Protocol, cast
@@ -48,7 +50,7 @@ class ImplementationLineageResolver(Protocol):
         *,
         profile_id: str,
         expected_kind: Literal["strategy", "risk_manager"],
-    ) -> ImplementationLineage:
+    ) -> ImplementationLineage | Awaitable[ImplementationLineage]:
         """Return the canonical lineage or raise when the admission has drifted."""
 
 
@@ -119,7 +121,12 @@ class PreflightService:
         return cls(repository, maintained_catalogue(), saved_scope_lookup, lineage_resolver, snapshot_replay_reader)
 
     async def preflight(self, request: BacktestPreflightRequest) -> BacktestPreflightResponse:
-        """Return normalized definition, coverage, and field-level issues."""
+        """Return normalized definition, coverage and issues from one verified input view."""
+        from ..equity_snapshot_replay import request_snapshot_verification
+        with request_snapshot_verification():
+            return await self._preflight(request)
+
+    async def _preflight(self, request: BacktestPreflightRequest) -> BacktestPreflightResponse:
         issues: list[PreflightIssue] = []
         normalized_symbols: tuple[str, ...] | None = None
         asset_class: AssetClass | None = None
@@ -191,7 +198,7 @@ class PreflightService:
             except CatalogueValidationError as exc:
                 issues.append(_error("risk_parameters", "invalid_risk_parameters", str(exc)))
 
-        strategy_lineage = _resolve_lineage(
+        strategy_lineage = await _resolve_lineage(
             request.strategy_implementation_lineage,
             profile_id=strategy.profile_id if strategy is not None else request.strategy_profile_id,
             expected_kind="strategy",
@@ -199,7 +206,7 @@ class PreflightService:
             resolver=self._lineage_resolver,
             issues=issues,
         )
-        risk_lineage = _resolve_lineage(
+        risk_lineage = await _resolve_lineage(
             request.risk_implementation_lineage,
             profile_id=risk.profile_id if risk is not None else request.risk_profile_id,
             expected_kind="risk_manager",
@@ -447,7 +454,7 @@ def _warning(path: str, code: str, message: str) -> PreflightIssue:
     return PreflightIssue(severity="warning", code=code, path=path, message=message)
 
 
-def _resolve_lineage(
+async def _resolve_lineage(
     lineage: ImplementationLineage | None,
     *,
     profile_id: str,
@@ -477,6 +484,8 @@ def _resolve_lineage(
     if resolver is not None:
         try:
             resolved = resolver.resolve(lineage, profile_id=profile_id, expected_kind=expected_kind)
+            if isawaitable(resolved):
+                resolved = await resolved
         except Exception as exc:  # adapter failures become actionable preflight evidence
             issues.append(_error(path, "implementation_lineage_unavailable", str(exc)))
         else:

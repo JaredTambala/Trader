@@ -161,6 +161,8 @@ class DataQualificationSession:
         payloads = await cursor.fetchall()
         bars, snapshot = await asyncio.to_thread(_verified_capture, metadata, source, payloads, count, request)
         self._bound(bars)
+        from ..equity_snapshot_replay import remember_verified_snapshot
+        remember_verified_snapshot(snapshot)
         return bars, snapshot, calendar
 
     async def persist_artifacts(self, store: InMemoryResearchArtifactStore) -> None:

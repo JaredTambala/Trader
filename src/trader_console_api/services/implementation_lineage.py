@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from trader_research.experiments.implementations import load_passed_implementation
+from trader_research.experiments.implementations import load_passed_implementation, maintained_implementation
 from trader_research.foundation.artifacts import ResearchArtifactStore
 
 from ..contracts import ImplementationLineage, ImplementationValidationReport
@@ -30,6 +30,12 @@ class ResearchArtifactLineageResolver:
             lineage.implementation_validation_id,
             expected_kind=expected_kind,
         )
+        for kind, identity in (("implementation_version", implementation.implementation_version_id),
+                               ("implementation_validation_report", lineage.implementation_validation_id)):
+            record = self._store.load_artifact_record(kind, identity)
+            if (record.domain_owner != "Experiments" or record.status != record.payload.get("status")
+                    or record.source_hash != implementation.source_hash):
+                raise ValueError("Implementation admission record provenance differs from canonical evidence")
         if implementation.implementation_version_id != lineage.implementation_version_id:
             raise ValueError("implementation version ID drifted from research admission")
         if implementation.implementation_kind != lineage.implementation_kind:
@@ -58,4 +64,47 @@ class ResearchArtifactLineageResolver:
         return lineage.model_copy(update={"validation_report": canonical_report})
 
 
-__all__ = ["ResearchArtifactLineageResolver"]
+class MaintainedResearchArtifactLineageResolver(ResearchArtifactLineageResolver):
+    """Require the actual current server-owned profile as well as canonical admission.
+
+    Normal maintained definition preflight and execution use this stricter
+    boundary. Generic researcher revisions retain their separate canonical
+    resolver for custom Research specification consumers.
+    """
+
+    def resolve(self, lineage: ImplementationLineage, *, profile_id: str,
+                expected_kind: Literal["strategy", "risk_manager"]) -> ImplementationLineage:
+        """Reject a passed report that names another implementation of this profile."""
+        resolved = super().resolve(lineage, profile_id=profile_id, expected_kind=expected_kind)
+        implementation, _ = load_passed_implementation(self._store, lineage.implementation_validation_id,
+                                                       expected_kind=expected_kind)
+        expected = maintained_implementation(expected_kind, profile_id)
+        if implementation.to_dict() != expected.to_dict():
+            raise ValueError("Implementation admission differs from current server-owned maintained profile")
+        return resolved
+
+
+__all__ = ["ResearchArtifactLineageResolver", "MaintainedResearchArtifactLineageResolver", "PooledResearchArtifactLineageResolver"]
+
+
+class PooledResearchArtifactLineageResolver:
+    """Resolve canonical evidence through the normal asynchronous Console pool.
+
+    SQL runs inside a bounded read-only repeatable snapshot. Current installed
+    source checks run off the event loop; no pool, source execution or network
+    client is created by the canonical synchronous resolver.
+    """
+
+    def __init__(self, database) -> None:
+        self._database = database
+
+    async def resolve(self, lineage: ImplementationLineage, *, profile_id: str,
+                      expected_kind: Literal["strategy", "risk_manager"]) -> ImplementationLineage:
+        """Re-read the exact version/report and verify current maintained source."""
+        import asyncio
+        from ..repositories.implementation_admissions import load_implementation_snapshot
+        async with self._database.transaction(repeatable_read=True) as connection:
+            snapshot = await load_implementation_snapshot(connection, (lineage.implementation_version_id,),
+                                                          lineage.implementation_validation_id)
+        resolver = MaintainedResearchArtifactLineageResolver(snapshot)
+        return await asyncio.to_thread(resolver.resolve, lineage, profile_id=profile_id, expected_kind=expected_kind)

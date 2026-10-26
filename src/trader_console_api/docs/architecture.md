@@ -10,7 +10,9 @@ The current slice also exposes side-effect-free backtest definition discovery an
 
 The health, compatibility, and evidence-read slices import FastAPI, Pydantic, Psycopg, and Psycopg Pool directly and
 do not construct `PostgresEventStore`, run producer migrations, create a broker, execute a strategy, or reach research,
-MCP, Agent, or MLflow behavior. The paper-command adapter is the deliberate exception: it imports only the typed core
+MCP, Agent, or MLflow behavior. Explicit command slices have their own allowed service boundaries. Maintained
+admission invokes bounded Research validation fixtures only after a human command; it does not execute a backtest.
+The paper-command adapter imports only the typed core
 operator-control boundary so the running service can consume an already-authorized receipt; it never constructs a
 broker or bypasses the runtime.
 
@@ -40,10 +42,51 @@ Catalogue and preflight extend the same direction: `routers.catalogue` resolves 
 coverage. The composition root injects `SavedDataScopeService` as the server-owned handoff lookup. A mismatch, stale
 or unavailable saved scope blocks preflight before coverage is queried; no aggregate coverage result replaces the
 selected manifest/quality evidence. The same service validates the typed implementation-lineage projection (version
-ID, source digest, validation report, specification identity and authoring decision). A deployment can inject an
-`ImplementationLineageResolver` adapter that re-reads research-owned admission evidence; registration and admission
-never move into the Console package. No arbitrary implementation import, definition write, queue command, or worker
-starts from this path.
+ID, source digest, validation report, optional separately authored specification identity and authoring decision).
+The normal composition injects `PooledResearchArtifactLineageResolver`: bounded asynchronous read-only SQL captures
+exact reports/versions, then the maintained resolver checks canonical admission and current installed source away
+from the event loop. The generic Research resolver remains available for separately supported custom specification
+consumers. Preflight never registers source or starts a worker.
+
+
+### Explicit maintained implementation admission
+
+A user needs a genuine admitted version before a maintained definition can be saved. `routers.implementation_admissions`
+translates authenticated human requests; `services.implementation_admissions` selects the finite server-owned
+Bollinger/risk definition and calls Research registration/validation; `repositories.implementation_admissions` owns
+one transaction containing canonical artifacts, typed Research projections and the owner/scope idempotency receipt.
+Receipt storage has an explicit installer; HTTP startup and discovery perform no DDL or registration. A changed retry
+request conflicts, and rollback removes both evidence and receipt when any write fails.
+
+The service's `_admit` in [implementation_admissions.py](../services/implementation_admissions.py) delegates report
+production to the canonical validator:
+
+<!-- verified: source-excerpt ../services/implementation_admissions.py -->
+```python
+    result = validate(implementation_version_id=implementation.implementation_version_id, artifact_store=contextual)
+    if "implementation_validation_report" not in result.data:
+        raise ValueError(str(result.errors))
+    return store
+```
+
+Here `contextual` binds the authenticated human as requester and actor, and `implementation` comes entirely from
+Research's maintained definition. A blocked validator report remains actual inspectable blocked evidence; it never
+becomes a manufactured pass. Successful admission provides the exact source-free lineage for authoring and candidate
+comparison, with no invented specification and no experiment approval. The strategy's current generic validator checks
+construction and deterministic no-data output, so trading behavior still requires an actual replay.
+
+Research's `maintained` boundary hashes installed Python files in `trader_standard` and `trader` into a stable source
+manifest and incorporates it, the adapter source, schema, version and profile into canonical implementation identity.
+This deliberately conservative boundary invalidates admission after any core or maintained Python change, including
+an indirectly imported dependency. Source paths and bodies stay server-side. Canonical passed-admission reads and
+runtime constructors recheck that complete current identity; normal preflight and workers additionally require the
+selected exact maintained profile. A stable import name cannot hide changed installed code. Discovery, receipt reopen,
+candidate creation and worker execution therefore reject stale or substituted source instead of silently readmitting.
+
+The normal standalone worker performs both canonical reads in a bounded read-only connection off the event loop,
+then constructs the catalogue strategy/risk only after equality with retained lineage. Missing evidence or any changed
+public report summary prevents producer execution. The normal queue loop remains alive while idle; `--once` exits on
+an empty queue. Worker execution still owns its fresh independent replay verification.
 
 Immutable definitions use the same explicit boundary through `routers.backtest_definitions` →
 `services.backtest_definitions` → `repositories.backtest_definitions`. The service requires a successful preflight
@@ -417,7 +460,11 @@ The immutable receipt is the committed completion evidence after a restart.
 Reopening compares the retained manifest/report to canonical records and recomputes source content identity. For
 qualification-owned scopes the normal saved-scope resolver invokes the same check before preflight. Frozen replay
 also loads and verifies the entire existing parent capture through the core store; coverage and strategy warmup come
-only from it. Its prior bars may satisfy an allowlisted strategy's lookback, while only the selected trading window
+only from it. Within a single preflight call, a fresh `ContextVar` view retains the immutable capture already fully
+verified during saved-scope qualification and passes it to coverage. Coverage still matches source, symbols, timeframe
+and selection, but avoids a second full capture read/hash. The view is discarded in `finally`; a later preflight and
+the separate worker reread current retained data. This is request input reuse, not a cache of cross-request truth.
+Its prior bars may satisfy an allowlisted strategy's lookback, while only the selected trading window
 has the reported Data qualification. Missing history, source drift, corruption or an unavailable capture fail closed.
 The worker passes the verified object as `ResolvedBacktest.data_snapshot`; mutable ingestion cannot substitute prices.
 

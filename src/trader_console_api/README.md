@@ -18,6 +18,7 @@ The current application provides:
 - separate `/health/live` and `/health/ready` endpoints;
 - `/api/context` for the first screen's configured environment/account, with an offline OpenAPI export; and
 - general data resources for OHLCV datasets/bars, experiment/run discovery, and bounded backtest evidence detail; and
+- an authenticated explicit maintained implementation admission command with real canonical Research reports, exact installed-source pins and owner-bound idempotent receipts; and
 - an allowlisted strategy/risk catalogue plus side-effect-free backtest preflight with normalized definitions,
   coverage, warmup, budget, and warning evidence; and
 - explicit Console-owned immutable definition storage with bounded list/get/revision routes (installed separately); and

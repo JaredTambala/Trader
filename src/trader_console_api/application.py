@@ -164,9 +164,15 @@ def create_app(
         data_scope_comparison_service = DataScopeComparisonService(
             DataScopeComparisonRepository(database, configured_settings.scope.scope_id)
         )
+        from .services.implementation_lineage import PooledResearchArtifactLineageResolver
+        from .services.implementation_admissions import ImplementationAdmissionService
+        from .repositories.implementation_admissions import ImplementationAdmissionRepository
+        app.state.implementation_admission_service = ImplementationAdmissionService(
+            ImplementationAdmissionRepository(database, configured_settings.scope.scope_id),
+        )
         preflight_service = PreflightService.default(
             resource_repository,
-            lineage_resolver=implementation_lineage_resolver,
+            lineage_resolver=implementation_lineage_resolver or PooledResearchArtifactLineageResolver(database),
             saved_scope_lookup=saved_data_scope_service,
             snapshot_replay_reader=PostgresEquitySnapshotReplayReader(configured_settings.database_url.get_secret_value()),
         )
@@ -279,6 +285,8 @@ def create_app(
     app.state.authentication_provider = authentication_provider
     from .routers.authentication import router as authentication_router
 
+    from .routers.implementation_admissions import router as implementation_admissions_router
+    app.include_router(implementation_admissions_router)
     app.include_router(authentication_router)
     app.include_router(health_router)
     app.include_router(context_router)

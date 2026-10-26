@@ -113,7 +113,10 @@ Canonical ownership and deployment details are in the
 
 ## Human research entry boundary
 
-The manual Console campaign starts with prepared Data qualification and admitted implementation artifacts. It proves
+The original manual Console campaign starts with prepared Data qualification and admitted implementation artifacts.
+The normal authenticated Console now supports explicit admission of maintained Bollinger and selected risk versions,
+using actual canonical validation reports and current installed-source pins. Strategy admission is a no-data smoke
+check; actual replay and independent scientific review remain separate evidence boundaries. It proves
 the bounded question, candidate, approval, execution and decision chain after those prerequisites exist; it does not
 prove an independent user can start with stored market data and reach a decision. The data screen currently consumes
 manifest/quality references produced elsewhere. Maintained backtest authoring currently asks for implementation-lineage

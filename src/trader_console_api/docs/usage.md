@@ -575,22 +575,51 @@ is an explicit, versioned allowlist; callers cannot provide import paths or arbi
 typed parameters, bounds, supported asset classes/timeframes, lookback requirements, and (for risk) manager IDs and
 reason codes.
 
-Researchers can produce canonical admission references from an IDE/notebook using the research-owned
-[`submit_python_revision` service](../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
-`ResearchArtifactLineageResolver` consumes its passed reports without executing source. This resolver handoff
-does not remove the existing form's catalogue allowlist or add browser source editing; custom execution uses
-the research specification path. The seam is verified by `tests/cross_package/workflows/test_python_revision_lineage.py`.
+Maintained implementations have a separate explicit human admission command. After **Connection → Sign in**, read
+`GET /api/backtests/maintained-implementations` to inspect the finite installed choices: Bollinger re-entry,
+maximum orders per run, and maximum position value per symbol. Discovery returns the current catalogue version,
+content-addressed implementation version, adapter source SHA-256, complete source-manifest SHA-256, and actual retained
+validation findings. It creates no artifacts. An unadmitted choice has no executable lineage.
 
-Every authoring draft also carries `strategy_implementation_lineage` and `risk_implementation_lineage`. Each lineage
-must identify the selected catalogue profile, exact research implementation version, source SHA-256, validation-report
-ID and payload, specification ID, and whether the selection was exact reuse, adaptation, or new authorship. Preflight
-checks that nested IDs, kinds, and hashes agree and rejects missing or blocked evidence. A deployment may compose a
-research-owned resolver for another source-hash/admission check; that resolver remains outside the Console package's
-allowlist. The normalized immutable definition retains both lineages for review and execution. An import path,
-serialized callable, or arbitrary class is rejected by the extra-forbid contracts and is never passed to a worker.
+For the selected `kind` (`strategy` or `risk_manager`) and `profile_id`, submit
+`POST /api/backtests/maintained-implementations/{kind}/{profile_id}/admissions` with `idempotency_key`,
+`catalogue_version`, `expected_implementation_version_id`, and `expected_source_hash` copied from discovery. The server
+selects source and factories, invokes the canonical Research registration and kind-specific validation services, then
+atomically retains their actual artifacts, projections and owner/scope receipt. Unknown fields, source code, imports
+and actor overrides are rejected. The command has a 30-second application budget and returns `201`; an exact repeat
+returns `200` and the same admission with `idempotent_replay=true`. Reusing the key with another request or submitting
+an installed version that changed returns `409`. Missing explicit receipt storage returns `503`; run the module
+`trader_console_api.repositories.implementation_admissions_schema` with action `install` under the explicit
+`TRADER_CONSOLE_DATABASE_URL`, as with the other Console schema installers. Startup never installs it implicitly.
+
+The receipt contains the complete actual `validation_report` and a source-free `lineage` only after passed admission.
+Current strategy validation is a deterministic no-data smoke fixture (zero orders is expected); risk validation retains
+its real bounded decision count. These findings prove interface/admission behavior, not the trading hypothesis or
+scientific fitness. Chosen parameter values are validated separately during normal preflight and candidate creation.
+Reopen `GET /api/backtests/implementation-admissions/{admission_id}` to revalidate the exact owner's receipt. Another
+owner/scope receives `404`; altered canonical reports or installed maintained source cause `409` and require deliberate
+inspection/readmission rather than automatic repair. No experiment approval is created by implementation admission.
+
+Every authoring draft carries `strategy_implementation_lineage` and `risk_implementation_lineage`, populated from the
+returned genuine admissions. They name the profile, exact implementation version, source SHA-256, validation-report
+ID and summary, and authoring decision. `specification_id` is optional: implementation admission alone does not create
+a strategy/risk specification; existing separately authored specification references remain inspectable. The normal
+application composes a pooled read-only canonical resolver which checks both reports and the entire current maintained
+source identity, rather than trusting a browser's passed summary. The separate worker repeats those checks before
+constructing either executable. Missing or drifted evidence blocks preflight/execution. Saved definitions retain their
+original exact lineage and must be deliberately revised when installed code changes.
+
+Researchers can still produce canonical custom admissions through
+[`submit_python_revision`](../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+The generic `ResearchArtifactLineageResolver` resolves those passed reports for custom Research consumers; the normal
+maintained definition flow uses `MaintainedResearchArtifactLineageResolver` and its finite catalogue. The custom seam
+is verified by `tests/cross_package/workflows/test_python_revision_lineage.py`.
 
 | Endpoint | Purpose |
 | --- | --- |
+| `GET /api/backtests/maintained-implementations` | Inspect current finite installed source identities and actual admission findings. |
+| `POST /api/backtests/maintained-implementations/{kind}/{profile_id}/admissions` | Explicit human exact-version canonical validation and atomic receipt. |
+| `GET /api/backtests/implementation-admissions/{admission_id}` | Reopen owner/scope admission and reject source/report drift. |
 | `GET /api/backtests/catalogue` | Return the current strategy/risk profile catalogue and its version. |
 | `POST /api/backtests/preflight` | Validate the exact saved data-scope handoff, profile versions, admitted implementation/admission lineage, parameters, coverage/warmup and resource budgets, then return a definition fingerprint. |
 
@@ -934,3 +963,9 @@ metrics publisher verifies `BacktestCompletion` and commits its snapshot. Public
 `reconciliation_required` behavior. The core logs expose queued/committed group sequences and lag; no new browser
 progress widget or read-view schema is introduced. See the core
 [publication contract](../../trader/docs/backtesting.md#deferred-evidence-and-successful-results).
+
+
+The normal `trader-console-worker` remains available when its queue is empty, sleeping for the configured bounded
+poll interval. `--once` processes at most one available command and exits on an empty queue. Worker admission rereads
+both canonical strategy/risk reports and current maintained source before any producer starts; a valid browser summary
+cannot substitute for missing database evidence.

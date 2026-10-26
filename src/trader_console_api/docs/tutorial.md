@@ -208,6 +208,18 @@ preferred source.
 
 ## 6. Preflight and persist a definition
 
+Sign in through **Connection**, open the qualified saved scope and choose **Author backtest with this scope**. Select
+**Bollinger Band re-entry** and a maintained risk control, inspect their parameter defaults, then use **Validate and
+admit** for each exact installed choice. Review the actual validation findings and source/version identities. A passed
+admission fills the exact lineage automatically; an unadmitted/blocked choice keeps execution unavailable. The current
+strategy smoke report has no market data and emits zero orders; replay remains the evidence for actual signals,
+risk decisions and fills. Admission does not approve an experiment.
+
+The same maintained chooser is available during candidate construction. Admit the desired server-owned choice, select
+its exact admitted version, and retain the candidate's separate hypothesis, Data, portfolio/capability requirements and
+chosen parameters. Comparison and candidate validation remain explicit later steps. If source changed, refresh the
+choice and deliberately admit its new version; old definitions/receipts continue to name their old evidence.
+
 Discover the maintained profiles, submit a typed draft to preflight, then persist it only after the response is valid:
 
 <!-- verified: integration:console tests/trader_console_api/services/test_definition_service.py -->
@@ -445,13 +457,13 @@ attempt. Recording a decision does not approve deployment or execute the success
 
 `tests/cross_package/workflows/test_console_backtest_qualification.py` exercises the existing `/backtests/new` journey
 through actual PostgreSQL, API, a separate worker and production Chromium. The browser authors a maintained Bollinger
-definition with the currently required typed lineage inputs, rejects invalid parameters, submits and observes its
-queued state. The retained matrix distinguishes no-trade, risk block, internal broker rejection, transformed orders,
-ordered early risk rejection and explicit partial/failed adapter outcomes. The latter produce no invented run summary.
+definition using actual canonical maintained admission from the HTTP command, rejects invalid parameters, submits and
+observes its queued state. The retained matrix distinguishes no-trade, risk block, internal broker rejection and
+explicit partial/failed adapter outcomes. The latter produce no invented run summary.
 API restart, fresh browsers and an empty worker restart preserve the exact identities and SQL reconciliation.
 
-Risk transformation and early-block scenarios use declared real core-pipeline fixtures; they are not additional
-selectable catalogue profiles. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
+Risk transformation and ordered early rejection remain direct core-pipeline checks in
+`tests/trader/cycle/test_risk.py`; they are not production catalogue substitutions in this campaign. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
 external Alpaca behavior. Existing full-window/cycle-identity release prerequisites remain required for that separate
 real-data claim. This matrix complements the manual Research journey rather than asserting model or scientific maturity.
 
