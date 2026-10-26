@@ -515,6 +515,14 @@ reach every fill while bounding the page height. Each response uses one repeatab
 identity, counts and observations. Completed runs have stable pages; refreshing an active/partial run can change page
 membership when new evidence arrives, so pages are not a cross-request frozen export.
 
+The performance summary keeps fill counts and closed-trade statistics separate. A fill is one execution event; a
+closed trade is a position reduction or closure. `strategy_trade_count`, hit rate, profit factor, expectancy and
+realized P&L describe the closed-trade population when the producer published accounting metrics. An opening or
+position-adding fill has a null per-fill `realized_pnl`; a closing quantity carries its realized result. Total return
+comes from marked account equity and therefore includes open-position P&L and execution costs. The benchmark curve
+is a frictionless equal-weight buy-and-hold account marked on the same timestamps, independent of strategy fills and
+pending orders. A matched execution/cost comparison requires the matched-account workflow.
+
 The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`, `chart` and
 `review_evidence`. Its chart uses the same whole-domain reduction and a 1,000-point display budget. `section_limit`
 defaults to 1,000 and accepts 1–5,000 for retained review rows only. The workspace verifies eligibility and scope before

@@ -98,7 +98,10 @@ def test_declared_delay_changes_real_price_without_early_account_mutation(tmp_pa
         assert (reference.timestamp, reference.price, reference.reason) == (expected.ts, expected.open, None)
         assert result.review_scope.execution_policy == policy.to_dict()
         assert Portfolio.from_event_store(store).cash_balance == 1000 - expected.open
-        assert result.benchmark_curve == ()
+        assert result.benchmark_curve
+        assert result.benchmark_performance.start_equity == pytest.approx(result.benchmark_curve[0].equity)
+        assert result.benchmark_performance.end_equity == pytest.approx(result.benchmark_curve[-1].equity)
+        assert result.benchmark_performance.total_return is not None
     finally:
         store.close()
 

@@ -401,8 +401,11 @@ A recorded fill can supply a valuation mark before its interval closes, without 
 `RecordedOpenIndex.select` is the shared public selector for offline executable labels. It returns the exact target,
 raw price or exclusion reason under the same policy used by the broker. The policy is included in
 `review_scope.execution_policy` and comparison identity; persist the result normally to retain it with fill evidence.
-The aggregate result exposes rejected/cancelled execution reasons as warnings. The ordinary immediate frictionless
-benchmark is omitted for these runs; use `run_matched_accounts` for actual charged counterfactuals.
+The aggregate result exposes rejected/cancelled execution reasons as warnings. The ordinary benchmark remains
+available for these runs. It is a frictionless, equal-weight buy-and-hold portfolio initialized from the first
+eligible price for each configured symbol and marked on the same replay timestamps. It does not consume strategy
+fills, pending orders, fees or slippage. This provides a stable passive comparison; use `run_matched_accounts` when
+the comparison must share the recorded-open or financing policy.
 
 At normal replay end or `max_runs` truncation, pending intents are cancelled with `replay_boundary`. Corporate actions
 cancel pre-action pending share intents with `corporate_action_discontinuity`; automatic split adjustment of pending
