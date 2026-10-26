@@ -148,6 +148,19 @@ For E1–E3 this preserves the exact minute observations used to construct clock
 
 E1 gains explicit minute boundaries and normal-session classification. E2 and E4–E8 gain exact 11:30 completed-reference observability. E3 gains session-aligned full-hour observations with partial/missing bins clearly distinguishable. Cross-session total returns, eligibility policy, runtime availability enforcement and delayed fills remain separate producers.
 
+### Non-minute retained captures
+
+The Console qualification path also accepts a source-retained capture whose
+timeframe is `1Hour` (or another non-minute provider interval). The exact
+source window is validated for symbol membership, timeframe, provider, UTC
+timestamps, and duplicate observations. The resulting report uses
+`coverage_basis="retained_source_window"` and leaves regular-session
+eligibility explicit; it does not map provider hour labels onto the minute
+exchange-session grid. A strategy that needs warmup bars must retain them in
+the capture before the requested replay window. For example, a 2024 hourly
+study with a 20-bar Bollinger lookback retains December 2023 bars, then
+qualifies the 2024 selection against that capture.
+
 Bounded provider verification retained four SPY/QQQ SIP sessions (2023-03-10, 2023-03-13, 2023-07-03 and
 2023-07-05) in an isolated test database. The producer emitted 50 complete bins, including eight explicitly partial
 final bins, and no missing bins; all eight symbol/session 11:30 references were observed. The calendar retains

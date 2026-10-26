@@ -362,7 +362,11 @@ accessible: status projects their actual completed evidence without inserting a 
 
 `completed` means the command committed; its `result.status` carries Data readiness. `result` is the existing receipt
 with `manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`.
-Complete coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed or
+Complete coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Minute equity
+captures use the retained exchange calendar for regular-session coverage. Non-minute captures such as Alpaca `1Hour`
+bars are assessed against the exact retained source window and are marked with `coverage_basis="retained_source_window"`;
+the qualification does not infer a minute session grid or claim regular-session eligibility. Retain strategy warmup
+bars before the requested replay start. Later changed or
 missing canonical/input content produces `stale` when explicitly revalidated. The saved-scope vocabulary uses `active`
 for qualified evidence and `stale` for both incomplete findings and later drift. Worker `failed` instead means that
 computation or retention could not complete; its actionable error is not a fabricated Data result. Raw corporate-action

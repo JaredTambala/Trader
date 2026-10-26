@@ -134,9 +134,10 @@ def create_data_research_snapshot(
             snapshot_store.save(retained_snapshot)
             manifest["corporate_actions_status"] = "unqualified"
             manifest["corporate_action_policy"] = retained_snapshot.source.corporate_action_policy
-            if equity_calendar is not None:
-                manifest["calendar"] = equity_calendar.to_dict()
-                manifest["calendar_id"] = equity_calendar.calendar_id
+            if equity_calendar is not None or str(inventory_request.timeframe) != "1Min":
+                if equity_calendar is not None:
+                    manifest["calendar"] = equity_calendar.to_dict()
+                    manifest["calendar_id"] = equity_calendar.calendar_id
                 from .equity_coverage import summarize_equity_session_coverage
                 selected_rows = tuple(row for row in retained_snapshot.bars if row.symbol in inventory_request.symbols
                                       and inventory_request.start <= row.ts <= inventory_request.end)

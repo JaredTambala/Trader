@@ -162,8 +162,30 @@ class DataQualificationSession:
         identities = tuple(pair for pair in source.security_ids if pair[0] in request.symbols)
         if {symbol for symbol, _ in identities} != set(request.symbols):
             raise ValueError("Selected symbols are outside the frozen cohort")
-        if self.calendar is None:
+        if self.calendar is None and (request.timeframe == "1Min" or request.equity_policy is not None):
             raise DataQualificationStorageUnavailable("Configure a retained exchange calendar for frozen equity qualification")
+        if self.calendar is None:
+            rows = []
+            last_ordinal = -1
+            while True:
+                remaining = MAX_SOURCE_CAPTURE_ROWS + 1 - len(rows)
+                cursor = await self.connection.execute(
+                    "SELECT ordinal,payload FROM equity_snapshot_bars WHERE snapshot_id=%s AND ordinal>%s "
+                    "ORDER BY ordinal LIMIT %s", [request.equity_snapshot_id, last_ordinal, remaining])
+                batch = await cursor.fetchall()
+                if not batch:
+                    break
+                for ordinal, payload in batch:
+                    last_ordinal = int(ordinal)
+                    if payload.get("symbol") in request.symbols:
+                        payload = dict(payload)
+                        payload["ts"] = datetime.fromisoformat(payload["ts"])
+                        rows.append(BarRecord(**payload))
+                if len(batch) < remaining:
+                    break
+            selected = tuple(row for row in rows if request.start <= row.ts <= request.end)
+            self._bound(selected)
+            return selected, EquitySnapshot(source, metadata["timeframe"], datetime.fromisoformat(metadata["start"]), datetime.fromisoformat(metadata["end"]), tuple(rows)), None
         start_date = request.start.astimezone(NEW_YORK).date()
         end_date = request.end.astimezone(NEW_YORK).date()
         if start_date < self.calendar.start_date or end_date > self.calendar.end_date:

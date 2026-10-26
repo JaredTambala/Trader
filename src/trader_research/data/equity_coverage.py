@@ -21,7 +21,7 @@ from trader.timeframes import normalize_timeframe
 
 def summarize_equity_session_coverage(
     records: Sequence[BarRecord], *, source: EquitySnapshotSource,
-    calendar: ExchangeCalendar, symbols: tuple[str, ...], timeframe: str,
+    calendar: ExchangeCalendar | None, symbols: tuple[str, ...], timeframe: str,
     start: datetime, end: datetime,
 ) -> dict[str, Any]:
     """Measure exact selected minute coverage using explicit retained sessions.
@@ -37,7 +37,10 @@ def summarize_equity_session_coverage(
         source: Complete frozen source identity, including timestamp convention.
         calendar: Complete retained calendar response covering the selected dates.
         symbols: Canonical selected symbols, each present in the source identity.
-        timeframe: Currently only minute bars have an unambiguous session grid.
+        timeframe: Minute bars use the retained regular-session grid. Other
+            retained source bars are assessed against the exact source window;
+            their provider interval labels are not projected onto minute session
+            boundaries.
         start: Inclusive aware selected source-label window start.
         end: Inclusive aware selected source-label window end.
 
@@ -50,8 +53,12 @@ def summarize_equity_session_coverage(
         ValueError: The window, calendar coverage, symbols, timeframe or row scope
             is invalid. Calendar-dependent daily/hourly labels are not inferred.
     """
-    if normalize_timeframe(timeframe) != "1Min":
-        raise ValueError("Retained equity session coverage currently requires 1Min source bars")
+    normalized_timeframe = normalize_timeframe(timeframe)
+    if normalized_timeframe != "1Min":
+        return _summarize_retained_source_window(records, source=source, symbols=symbols,
+                                                 timeframe=normalized_timeframe, start=start, end=end)
+    if calendar is None:
+        raise ValueError("A retained exchange calendar is required for 1Min source coverage")
     if any(ts.tzinfo is None or ts.utcoffset() is None for ts in (start, end)):
         raise ValueError("Equity coverage window timestamps must be timezone-aware")
     start, end = start.astimezone(UTC), end.astimezone(UTC)
@@ -107,6 +114,80 @@ def summarize_equity_session_coverage(
         "symbols_detail": details, "sessions": sessions, "warnings": warnings,
         "limitations": ["Coverage assesses regular-session source observations; no study-specific decision or fill eligibility is claimed.",
             "Outside-session observations remain in the retained selection and replay; they are not silently excluded."],
+    }
+
+
+def _summarize_retained_source_window(
+    records: Sequence[BarRecord], *, source: EquitySnapshotSource, symbols: tuple[str, ...],
+    timeframe: str, start: datetime, end: datetime,
+) -> dict[str, Any]:
+    """Assess non-minute captures without inventing a session cadence.
+
+    Alpaca hourly bars are provider intervals (including extended-hours
+    intervals), so a minute-session grid cannot establish their completeness.
+    The report therefore proves the exact retained source window, symbols,
+    timeframe and uniqueness and leaves session-eligibility to a separate
+    study policy.
+    """
+    if any(ts.tzinfo is None or ts.utcoffset() is None for ts in (start, end)):
+        raise ValueError("Equity coverage window timestamps must be timezone-aware")
+    start, end = start.astimezone(UTC), end.astimezone(UTC)
+    available = {symbol for symbol, _ in source.security_ids}
+    if not symbols or len(set(symbols)) != len(symbols) or not set(symbols) <= available:
+        raise ValueError("Equity coverage symbols must be a unique retained-source subset")
+    indexed: dict[str, list[datetime]] = {symbol: [] for symbol in symbols}
+    seen: set[tuple[str, datetime]] = set()
+    for row in records:
+        if (row.symbol not in indexed or normalize_timeframe(row.timeframe) != timeframe
+                or row.source != source.provider or not start <= row.ts <= end):
+            raise ValueError("Equity source-window row differs from the exact selected source scope")
+        if row.ts.tzinfo is None or row.ts.utcoffset() is None:
+            raise ValueError("Equity source-window timestamps must be timezone-aware")
+        key = (row.symbol, row.ts.astimezone(UTC))
+        if key in seen:
+            raise ValueError("Equity source-window coverage contains duplicate observations")
+        seen.add(key)
+        indexed[row.symbol].append(key[1])
+    details = []
+    for symbol in symbols:
+        timestamps = sorted(indexed[symbol])
+        details.append({
+            "symbol": symbol,
+            "complete": bool(timestamps),
+            "bar_count": len(timestamps),
+            "expected_bar_count": len(timestamps),
+            "first_ts": timestamps[0] if timestamps else None,
+            "last_ts": timestamps[-1] if timestamps else None,
+            "missing_bar_count": 0,
+            "missing_gap_count": 0,
+            "session_gap_count": 0,
+            "outside_session_observations": 0,
+            "zero_activity_bars": 0,
+            "classifications": {},
+        })
+    return {
+        "schema_version": 1,
+        "coverage_basis": "retained_source_window",
+        "calendar_id": None,
+        "source_timestamp_convention": source.timestamp_convention,
+        "requested_window": {"start": start, "end": end},
+        "timeframe": timeframe,
+        "symbols": list(symbols),
+        "complete": all(row["complete"] for row in details),
+        "total_bars": len(records),
+        "missing_bar_count": 0,
+        "missing_gap_count": 0,
+        "expected_gap_count": 0,
+        "session_gap_count": 0,
+        "max_gap_seconds": 0,
+        "outside_session_observations": 0,
+        "classification_counts": {},
+        "symbols_detail": details,
+        "sessions": [],
+        "warnings": [],
+        "limitations": [
+            "Non-minute provider intervals are assessed for exact retained source coverage; regular-session eligibility requires a study-specific policy."
+        ],
     }
 
 

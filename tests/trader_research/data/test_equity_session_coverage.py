@@ -196,18 +196,28 @@ def test_canonical_data_evidence_uses_session_coverage_and_keeps_raw_continuous_
     assert result.warnings == ()
 
 
-@pytest.mark.parametrize("bad_scope", ["calendar", "timeframe", "row_source", "row_window"])
+@pytest.mark.parametrize("bad_scope", ["calendar", "row_source", "row_window"])
 def test_uncovered_calendar_or_ambiguous_source_scope_fails_closed(bad_scope):
-    """Missing calendar evidence and unsupported cadence cannot be inferred from observed rows."""
+    """Missing calendar evidence and malformed source rows cannot be inferred."""
     rows, fields = _inputs()
     if bad_scope == "calendar":
         fields["calendar"] = replace(fields["calendar"], end_date=date(2023, 3, 10),
             sessions=fields["calendar"].sessions[:1])
-    elif bad_scope == "timeframe":
-        fields["timeframe"] = "1Hour"
     elif bad_scope == "row_source":
         rows = (replace(rows[0], source="different"), *rows[1:])
     else:
         rows = (replace(rows[0], ts=fields["start"] - MINUTE), *rows[1:])
     with pytest.raises(ValueError):
         summarize_equity_session_coverage(rows, **fields)
+
+
+def test_non_minute_capture_reports_exact_source_window_without_session_inference():
+    """Hourly bars prove retained source coverage while leaving session eligibility explicit."""
+    rows, fields = _inputs()
+    hourly = tuple(replace(row, timeframe="1Hour") for row in rows)
+    fields["timeframe"] = "1Hour"
+    fields["calendar"] = None
+    report = summarize_equity_session_coverage(hourly, **fields)
+    assert report["coverage_basis"] == "retained_source_window"
+    assert report["complete"] is True
+    assert report["warnings"] == []
