@@ -7,7 +7,7 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
-from ..contracts import LivenessResponse, ReadinessResponse
+from ..contracts import LivenessResponse, ReadinessResponse, WorkflowCheck
 from ..services import HealthService
 
 
@@ -51,3 +51,10 @@ async def readiness(
         )
     response.headers["Cache-Control"] = "no-store"
     return payload
+
+
+@router.get("/workflows", response_model=tuple[WorkflowCheck, ...])
+async def workflows(response: Response, service: HealthServiceDependency) -> tuple[WorkflowCheck, ...]:
+    """Read capability prerequisites without granting execution or broker authority."""
+    response.headers["Cache-Control"] = "no-store"
+    return await service.workflows()

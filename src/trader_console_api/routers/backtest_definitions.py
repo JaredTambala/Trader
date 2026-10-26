@@ -116,10 +116,11 @@ async def get_backtest_definition(
     definition_id: Annotated[UUID, Path()],
     response: Response,
     service: Annotated[BacktestDefinitionService, Depends(get_definition_service)],
+    revision: Annotated[int | None, Query(ge=1)] = None,
 ) -> BacktestDefinitionRevision | JSONResponse:
-    """Return the latest immutable revision for one definition identity."""
+    """Return the latest or an explicitly pinned immutable definition revision."""
     try:
-        result = await service.get(definition_id)
+        result = await service.get(definition_id, revision=revision)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

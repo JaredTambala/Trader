@@ -93,6 +93,8 @@ export function MarketDataWorkspace() {
   const [barsOffset, setBarsOffset] = useState(0);
   const [barsRevision, setBarsRevision] = useState(0);
   const [savedScopes, setSavedScopes] = useState<SavedDataScope[]>([]);
+  const [savedScopeOffset, setSavedScopeOffset] = useState(0);
+  const [savedScopePage, setSavedScopePage] = useState<{ has_more: boolean; offset: number; limit: number; total: number } | null>(null);
   const [savedScopeState, setSavedScopeState] = useState<RequestState>("loading");
   const [savedScopeError, setSavedScopeError] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<MarketDataEvidenceResponse | null>(null);
@@ -144,9 +146,11 @@ export function MarketDataWorkspace() {
       setSavedScopeState("loading");
       setSavedScopeError(null);
       try {
-        const response = await loadSavedDataScopes(source.signal);
-        setSavedScopes(response.items);
+        const response = await loadSavedDataScopes(source.signal, savedScopeOffset);
+        setSavedScopes((previous) => savedScopeOffset === 0 ? response.items : [...previous, ...response.items.filter((item) => !previous.some((existing) => existing.saved_scope_id === item.saved_scope_id))]);
+        setSavedScopePage(response.page);
         setComparisonScopeIds((previous) => {
+          if (savedScopeOffset > 0) return previous;
           const available = new Set(response.items.map((item) => item.saved_scope_id));
           const retained = previous.filter((id) => available.has(id));
           return retained.length > 0 ? retained : response.items.slice(0, 2).map((item) => item.saved_scope_id);
@@ -160,7 +164,7 @@ export function MarketDataWorkspace() {
     }
     void requestSavedScopes();
     return () => source.abort();
-  }, []);
+  }, [savedScopeOffset]);
 
   const selectedDataset = useMemo(
     () => datasets.find((dataset) => datasetKey(dataset) === selectedKey) ?? null,
@@ -330,6 +334,7 @@ export function MarketDataWorkspace() {
 
         <section className={styles.controls} aria-labelledby="controls-heading">
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUERY</p><h2 id="controls-heading">Choose a data slice</h2></div><span className={styles.utc}>All times UTC</span></div>
+          <p className={styles.status}>Browse stored data here, then qualify and save a named selection below. Chart pages and zoom do not change a saved scope.</p>
           {datasetState === "loading" && <p role="status">Discovering available datasets…</p>}
           {datasetState === "error" && <div className={styles.errorBox} role="alert"><p>{datasetError}</p><button className={styles.secondaryButton} type="button" onClick={() => setDatasetRequest({ offset: 0, append: false, nonce: Date.now() })}>Retry datasets</button></div>}
           {datasetState === "ready" && datasets.length === 0 && <p className={styles.empty}>No market datasets are available in this database.</p>}
@@ -382,6 +387,7 @@ export function MarketDataWorkspace() {
           onSaved={retainSavedScope}
         />}
         {savedScopeState === "error" && <p role="alert" className={styles.fieldError}>{savedScopeError}</p>}
+        {savedScopePage?.has_more && <button className={styles.secondaryButton} type="button" disabled={savedScopeState === "loading"} onClick={() => setSavedScopeOffset(savedScopePage.offset + savedScopePage.limit)}>Load more saved scopes</button>}
 
         <section className={styles.controls} aria-labelledby="comparison-heading">
           <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>ALTERNATIVES</p><h2 id="comparison-heading">Compare saved data scopes</h2></div><span className={styles.utc}>No preferred source</span></div>

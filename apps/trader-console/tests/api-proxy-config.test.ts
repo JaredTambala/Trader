@@ -15,6 +15,8 @@ it("forwards only declared resources to the configured origin with a finite sour
   if (!Array.isArray(rewrites)) throw new Error("Expected the explicit rewrite list");
   expect(rewrites).toContainEqual({ source: "/api/market-data/qualifications/:qualification_id", destination: "http://127.0.0.1:39999/api/market-data/qualifications/:qualification_id" });
   expect(rewrites).toContainEqual({ source: "/api/data-scopes/:saved_scope_id", destination: "http://127.0.0.1:39999/api/data-scopes/:saved_scope_id" });
+  expect(rewrites).toContainEqual({ source: "/api/named-experiments", destination: "http://127.0.0.1:39999/api/named-experiments" });
+  expect(rewrites).toContainEqual({ source: "/api/named-experiments/:experiment_id", destination: "http://127.0.0.1:39999/api/named-experiments/:experiment_id" });
   expect(rewrites.every((route) => route.destination === `http://127.0.0.1:39999${route.source}`)).toBe(true);
   expect(rewrites.some((route) => route.source.includes(":path*"))).toBe(false);
 });

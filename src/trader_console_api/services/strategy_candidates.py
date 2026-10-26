@@ -24,6 +24,7 @@ from ..repositories.strategy_candidates import (
     StrategyCandidateRepository,
 )
 from .candidate_authoring import CandidateAuthoringService
+from .registered_strategies import registered_lineage
 
 __all__ = [
     "StrategyCandidateAuthorityError", "StrategyCandidateIncompatible", "StrategyCandidateNotFound",
@@ -104,7 +105,7 @@ class StrategyCandidateService:
                 if not item["direct_reuse_eligible"] or not item["validation_ref"]:
                     raise ValueError("No independent passed admission is available")
                 _, validation_id = parse_research_artifact_uri(item["validation_ref"])
-                implementation, _ = load_passed_implementation(snapshot, validation_id, expected_kind=kind)
+                implementation, validation = load_passed_implementation(snapshot, validation_id, expected_kind=kind)
                 source = snapshot.load_artifact_record("implementation_version", identity)
                 report = snapshot.load_artifact_record("implementation_validation_report", validation_id)
                 if any(record.domain_owner != "Experiments" or record.status != record.payload.get("status")
@@ -120,6 +121,9 @@ class StrategyCandidateService:
                     ), parameter_schema=dict(implementation.parameter_schema), capabilities=implementation.capabilities,
                     runtime_contract=str(implementation.entrypoint["runtime_contract"]),
                     portfolio_mode=item["metadata"].get("portfolio_mode"),
+                    lineage=registered_lineage(implementation, validation) if kind == "strategy" and implementation.runtime_requirements["execution_profile"] == "linux_bwrap" else None,
+                    execution_profile=implementation.runtime_requirements["execution_profile"],
+                    resource_bounds=dict(implementation.resource_bounds),
                 ))
             except (ValueError, KeyError, TypeError, ResearchArtifactStoreError, StrategyCandidateIncompatible) as exc:
                 items.append(CandidateImplementationOption(

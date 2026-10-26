@@ -23,6 +23,7 @@ from ..contracts import (
     RunTradesResponse,
 )
 from ..services import ResourceDatabaseUnavailable, ResourceService
+from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
 
 router = APIRouter(prefix="/api", tags=["resources"])
 Limit = Annotated[int, Query(ge=1, le=5000)]
@@ -30,17 +31,27 @@ BarsLimit = Annotated[int, Query(ge=1, le=MAX_MARKET_DATA_BARS_PER_PAGE)]
 Offset = Annotated[int, Query(ge=0)]
 
 
-def get_resource_service(request: Request) -> ResourceService:
-    """Resolve the application-owned resource service."""
-    return cast(ResourceService, request.app.state.resource_service)
+async def resource_owner(request: Request) -> str | None:
+    """Authenticate supplied credentials while retaining public historical standalone reads."""
+    if not request.headers.get("authorization") or getattr(request.app.state, "authentication_provider", None) is None:
+        return None
+    from .paper_operator_commands import require_operator_principal
+    principal = await require_operator_principal(request)
+    return principal.principal_id if principal.principal_id.startswith(("human:", "operator:")) else None
 
 
-def _unavailable() -> JSONResponse:
+def get_resource_service(request: Request, owner: Annotated[str | None, Depends(resource_owner)]) -> ResourceService:
+    """Resolve request-owned evidence without changing the shared application service."""
+    service = cast(ResourceService, request.app.state.resource_service)
+    return service.for_owner(owner) if owner is not None else service
+
+
+def _unavailable(message: str = "Console database is unavailable") -> JSONResponse:
     return JSONResponse(
         status_code=503,
         content=ApiError(
             code="database_unavailable",
-            message="Console database is unavailable",
+            message=message,
         ).model_dump(mode="json"),
         headers={"Cache-Control": "no-store"},
     )
@@ -49,7 +60,7 @@ def _unavailable() -> JSONResponse:
 @router.get(
     "/market-data/datasets",
     response_model=MarketDatasetsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def market_datasets(
     response: Response,
@@ -60,8 +71,8 @@ async def market_datasets(
     """List available symbol/timeframe/source market-data slices."""
     try:
         result = await service.market_datasets(limit=limit, offset=offset)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -69,7 +80,7 @@ async def market_datasets(
 @router.get(
     "/market-data/evidence",
     response_model=MarketDataEvidenceResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def market_data_evidence(
     response: Response,
@@ -104,8 +115,8 @@ async def market_data_evidence(
             provider=provider,
             source_policy=source_policy,
         )
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -113,7 +124,7 @@ async def market_data_evidence(
 @router.get(
     "/market-data/bars",
     response_model=BarsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def market_data_bars(
     response: Response,
@@ -141,8 +152,8 @@ async def market_data_bars(
             limit=limit,
             offset=offset,
         )
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -150,7 +161,7 @@ async def market_data_bars(
 @router.get(
     "/experiments",
     response_model=ExperimentsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def experiments(
     response: Response,
@@ -161,8 +172,8 @@ async def experiments(
     """Discover experiment groups from published backtest runs."""
     try:
         result = await service.experiments(limit=limit, offset=offset)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -170,7 +181,7 @@ async def experiments(
 @router.get(
     "/experiments/{experiment_id}/runs",
     response_model=ExperimentRunsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def experiment_runs(
     experiment_id: str,
@@ -188,8 +199,8 @@ async def experiment_runs(
             limit=limit,
             offset=offset,
         )
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     response.headers["Cache-Control"] = "no-store"
     return result
 
@@ -197,7 +208,7 @@ async def experiment_runs(
 @router.get(
     "/runs/{run_id}/risk-decisions",
     response_model=RiskDecisionsResponse,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def risk_decisions(
     run_id: str,
@@ -221,8 +232,8 @@ async def risk_decisions(
             limit=limit,
             offset=offset,
         )
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     if result is None:
         return JSONResponse(
             status_code=404,
@@ -239,7 +250,7 @@ async def risk_decisions(
 @router.get(
     "/runs/{run_id}/comparison-evidence",
     response_model=ComparisonEvidence,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def comparison_evidence(
     run_id: str,
@@ -250,8 +261,8 @@ async def comparison_evidence(
     """Return the published sections required for one run's comparison review."""
     try:
         result = await service.comparison_evidence(run_id=run_id, section_limit=section_limit)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     if result is None:
         return JSONResponse(
             status_code=404,
@@ -268,7 +279,7 @@ async def comparison_evidence(
 @router.get(
     "/runs/{run_id}/chart",
     response_model=RunChartResponse,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def run_chart(
     run_id: str,
@@ -288,8 +299,8 @@ async def run_chart(
         raise HTTPException(status_code=422, detail="Chart start must not exceed end")
     try:
         result = await service.run_chart(run_id=run_id, start=start, end=end, max_points=max_points)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     if result is None:
         return _run_not_found(run_id)
     response.headers["Cache-Control"] = "no-store"
@@ -299,7 +310,7 @@ async def run_chart(
 @router.get(
     "/runs/{run_id}/trades",
     response_model=RunTradesResponse,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def run_trades(
     run_id: str,
@@ -311,8 +322,8 @@ async def run_trades(
     """Return exact fills with stable producer ordering and complete page totals."""
     try:
         result = await service.run_trades(run_id=run_id, limit=limit, offset=offset)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     if result is None:
         return _run_not_found(run_id)
     response.headers["Cache-Control"] = "no-store"
@@ -332,7 +343,7 @@ def _run_not_found(run_id: str) -> JSONResponse:
 @router.get(
     "/runs/{run_id}",
     response_model=RunDetail,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def run_detail(
     run_id: str,
@@ -343,8 +354,8 @@ async def run_detail(
     """Return a backtest run and its published evidence sections."""
     try:
         result = await service.run_detail(run_id=run_id, section_limit=section_limit)
-    except ResourceDatabaseUnavailable:
-        return _unavailable()
+    except (ResourceDatabaseUnavailable, NamedExperimentStorageUnavailable) as exc:
+        return _unavailable(str(exc) if isinstance(exc, NamedExperimentStorageUnavailable) else "Console database is unavailable")
     if result is None:
         return JSONResponse(
             status_code=404,

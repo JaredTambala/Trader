@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from ..contracts import (
     ApiError,
+    TraderPrincipal,
     BacktestExecutionRecord,
     BacktestExecutionsResponse,
     BacktestExecutionSubmit,
@@ -20,6 +21,19 @@ from ..services.backtest_executions import (
     BacktestExecutionStorageUnavailable,
     ExecutionDatabaseUnavailable,
 )
+
+from ..repositories.backtest_executions import BacktestExecutionConflict
+from ..repositories.named_experiments import NamedExperimentNotFound
+from ..repositories.saved_data_scopes_schema import SavedDataScopeStorageUnavailable
+from ..services.named_experiments import NamedExperimentAuthorityError
+from .paper_operator_commands import require_operator_principal
+
+
+async def execution_principal(request: Request) -> TraderPrincipal | None:
+    """Authenticate when configured; historical standalone use remains available locally."""
+    if getattr(request.app.state, "authentication_provider", None) is None:
+        return None
+    return await require_operator_principal(request)
 
 
 router = APIRouter(prefix="/api/backtests", tags=["backtests"])
@@ -43,6 +57,14 @@ def _error(status_code: int, code: str, message: str) -> JSONResponse:
 
 def _failure(exc: Exception) -> JSONResponse:
     """Map durable command failures to HTTP status and error code."""
+    if isinstance(exc, NamedExperimentAuthorityError):
+        return _error(403, "named_experiment_owner_required", str(exc))
+    if isinstance(exc, NamedExperimentNotFound):
+        return _error(404, "named_experiment_not_found", str(exc))
+    if isinstance(exc, BacktestExecutionConflict):
+        return _error(409, "backtest_execution_conflict", str(exc))
+    if isinstance(exc, SavedDataScopeStorageUnavailable):
+        return _error(503, "saved_data_scope_storage_unavailable", str(exc))
     if isinstance(exc, BacktestExecutionNotFound):
         return _error(404, "backtest_execution_not_found", str(exc))
     if isinstance(exc, BacktestExecutionStorageUnavailable):
@@ -55,17 +77,19 @@ def _failure(exc: Exception) -> JSONResponse:
 @router.get(
     "/executions",
     response_model=BacktestExecutionsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def list_backtest_executions(
     response: Response,
     service: Annotated[BacktestExecutionService, Depends(get_execution_service)],
+    principal: Annotated[TraderPrincipal | None, Depends(execution_principal)],
     limit: Limit = 20,
     offset: Offset = 0,
+    experiment_id: UUID | None = None,
 ) -> BacktestExecutionsResponse | JSONResponse:
     """List durable commands in the configured scope."""
     try:
-        result = await service.list(limit=limit, offset=offset)
+        result = await service.list(limit=limit, offset=offset, principal=principal, experiment_id=experiment_id)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
@@ -76,16 +100,17 @@ async def list_backtest_executions(
     "/executions",
     response_model=BacktestExecutionRecord,
     status_code=202,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 409, 503)},
 )
 async def submit_backtest_execution(
     request: BacktestExecutionSubmit,
     response: Response,
     service: Annotated[BacktestExecutionService, Depends(get_execution_service)],
+    principal: Annotated[TraderPrincipal | None, Depends(execution_principal)],
 ) -> BacktestExecutionRecord | JSONResponse:
     """Submit one idempotent queued command for an immutable definition."""
     try:
-        result = await service.submit(request)
+        result = await service.submit(request, principal)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
@@ -95,16 +120,17 @@ async def submit_backtest_execution(
 @router.get(
     "/executions/{execution_id}",
     response_model=BacktestExecutionRecord,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 409, 503)},
 )
 async def get_backtest_execution(
     execution_id: Annotated[UUID, Path()],
     response: Response,
     service: Annotated[BacktestExecutionService, Depends(get_execution_service)],
+    principal: Annotated[TraderPrincipal | None, Depends(execution_principal)],
 ) -> BacktestExecutionRecord | JSONResponse:
     """Return durable status for one execution command."""
     try:
-        result = await service.get(execution_id)
+        result = await service.get(execution_id, principal)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

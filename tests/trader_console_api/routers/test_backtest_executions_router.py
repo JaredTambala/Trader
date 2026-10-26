@@ -48,17 +48,17 @@ class _Service:
         self.record = record
         self.calls: list[str] = []
 
-    async def submit(self, request):
+    async def submit(self, request, principal=None):
         """Return one durable command."""
         self.calls.append("submit")
         return self.record
 
-    async def get(self, execution_id):
+    async def get(self, execution_id, principal=None):
         """Return one command status."""
         self.calls.append("get")
         return self.record
 
-    async def list(self, *, limit, offset):
+    async def list(self, *, limit, offset, **kwargs):
         """Return one bounded page."""
         self.calls.append("list")
         return BacktestExecutionsResponse(
@@ -96,7 +96,7 @@ def test_submit_status_and_list_are_observable_and_uncached() -> None:
 def test_unknown_execution_maps_to_stable_404() -> None:
     """Missing command status remains a typed API error."""
     class _Missing(_Service):
-        async def get(self, execution_id):
+        async def get(self, execution_id, principal=None):
             raise BacktestExecutionNotFound("Backtest execution not found")
 
     response = _client(_Missing(_record())).get(f"/api/backtests/executions/{uuid4()}")

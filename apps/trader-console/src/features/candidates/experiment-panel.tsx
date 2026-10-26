@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkflowGate } from "../connection/workflow-gate";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadProtocolReview, type ProtocolReview } from "../protocol-review/client";
 import { CandidateRequestError, executeCandidate, loadCandidateExecution, proposeExperiment, type Candidate, type Comparison, type Execution, type ExecutionRequest, type ProposalRequest } from "./client";
@@ -73,15 +75,17 @@ export function ExperimentPanel({ candidate, comparison }: { candidate: Candidat
     <p className={styles.muted}>One exploratory backtest using this candidate’s exact parameters and Data. This does not test generalization, reserve a holdout, or establish statistical significance.</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {busy && <p role="status">Checking experiment evidence…</p>}
+    <WorkflowGate required={["proposals", "protocol_reviews", "research_commands"]}>
     {!proposalId && <form onSubmit={propose}><fieldset disabled={busy || Boolean(pendingProposal)}><div className={styles.grid}>
       {([['initial_cash', 'Initial cash (USD)', '0.01'], ['commission_per_order', 'Commission per order (USD)', '0'], ['slippage_bps', 'Slippage (basis points)', '0'], ['max_bars', 'Maximum bars', '1'], ['deterministic_seed', 'Deterministic seed', '0']] as const).map(([key, label, minimum]) => <label key={key} className={styles.field}>{label}<input required type="number" min={minimum} max={key === "max_bars" ? 1000000 : key === "deterministic_seed" ? 2147483647 : undefined} step={key === "max_bars" || key === "deterministic_seed" ? 1 : "any"} value={assumptions[key]} onChange={(event) => setAssumptions({ ...assumptions, [key]: event.target.value })} /></label>)}
     </div><label><input type="checkbox" checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} /> I intend one exploratory backtest, with no confirmatory claim.</label><div className={styles.actions}><button className={styles.primary} disabled={!acknowledged || !comparison.eligible}>Create prospective proposal</button></div></fieldset></form>}
     {pendingProposal && !busy && <button type="button" onClick={() => void propose()}>Retry exact proposal</button>}
     {proposalId && <><p className={styles.identity}>Proposal: {proposalId}</p><p>Human decision: <strong>{review?.decision?.decision ?? "Awaiting approval"}</strong></p><div className={styles.actions}>
       <a className={styles.link} href={`/research/protocols/${encodeURIComponent(proposalId)}?candidate_id=${encodeURIComponent(candidate.candidate_id)}`}>Review and decide on this proposal</a>
-      <button type="button" disabled={busy} onClick={() => void refresh()}>Refresh approval and execution</button>
       {!execution && <button type="button" className={styles.primary} disabled={busy || !comparison.eligible || candidate.blockers.length > 0 || review?.decision?.decision !== "approve"} onClick={() => void execute()}>{pendingExecution ? "Retry exact submission" : "Run this approved candidate"}</button>}
     </div></>}
+    </WorkflowGate>
+    {proposalId && <button type="button" disabled={busy} onClick={() => void refresh()}>Refresh approval and execution</button>}
     {execution && <div aria-label="Candidate execution receipt"><h3>Execution: {execution.status}</h3><p className={styles.identity}>Job: {execution.job_id}<br />Request: {execution.request_ref}<br />Digest: {execution.request_digest}</p><p>Attempt {execution.attempt} · Requested by {execution.requested_by}</p>
       {execution.status === "queued" && <p>A separately configured Research worker must claim this job. Refresh to inspect progress.</p>}
       {execution.status === "running" && <p>The worker is executing the pinned request. Refresh to inspect progress.</p>}

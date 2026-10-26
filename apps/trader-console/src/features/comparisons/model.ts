@@ -16,7 +16,7 @@ const REASONS: Record<string, string> = {
   no_comparison_projection: "Comparison evidence unavailable",
   target_run_not_found: "Reference run is unavailable",
   target_missing_scope_fingerprint: "Reference scope fingerprint unavailable",
-  scope_mismatch: "Scope differs from the reference run",
+  scope_mismatch: "Scope differs from the reference run (data/history, window, benchmark or accounting basis)",
   run_not_in_experiment: "Run is no longer in this experiment",
 };
 export const exclusionLabel = (reason?: string | null) => reason ? REASONS[reason] ?? reason : "Eligible";
@@ -25,7 +25,11 @@ export const numberValue = (row: RecordValue | null | undefined, key: string) =>
 export function formatMetric(row: RecordValue | null | undefined, key: MetricKey) {
   const value = numberValue(row, key);
   if (value === null) return "Unavailable";
-  return key.includes("return") || key.includes("drawdown") ? `${(value * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%` : value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+  if (key.includes("return") || key.includes("drawdown")) {
+    const percent = value * 100;
+    return `${(Object.is(percent, -0) ? 0 : percent).toLocaleString("en-US", percent !== 0 && Math.abs(percent) < 0.01 ? { maximumSignificantDigits: 4 } : { maximumFractionDigits: 2 })}%`;
+  }
+  return value.toLocaleString("en-US", { maximumFractionDigits: 3 });
 }
 export const textValue = (value: unknown) => typeof value === "string" && value ? value : "Unavailable";
 

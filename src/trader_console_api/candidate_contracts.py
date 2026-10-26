@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .contracts import NextDecisionArtifactReference, PageInfo
+from .contracts import ImplementationLineage, NextDecisionArtifactReference, PageInfo
 from .data_scope_contracts import BacktestDataScopeHandoff
 from .hypothesis_brief_contracts import HypothesisBriefHandoffContract
 
@@ -75,6 +75,9 @@ class CandidateImplementationOption(BaseModel):
     status: Literal["admitted", "unavailable"]
     selection: CandidateImplementationSelection | None = None
     parameter_schema: dict[str, Any] = Field(default_factory=dict)
+    lineage: ImplementationLineage | None = None
+    execution_profile: str | None = None
+    resource_bounds: dict[str, Any] = Field(default_factory=dict)
     capabilities: tuple[str, ...] = ()
     runtime_contract: str | None = None
     portfolio_mode: str | None = None

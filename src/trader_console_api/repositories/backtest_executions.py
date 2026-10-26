@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from psycopg.types.json import Jsonb
 
 from ..contracts import BacktestDefinition, BacktestExecutionRecord
+from ..named_experiment_contracts import NamedExperiment
 from .backtest_executions_schema import (
     CATALOG_SQL,
     COLUMNS,
@@ -23,6 +24,10 @@ from .resources import _row_dicts
 
 class BacktestExecutionNotFound(RuntimeError):
     """The requested execution command is absent from the configured scope."""
+
+
+class BacktestExecutionConflict(RuntimeError):
+    """A scoped key changed its definition, revision, experiment or source intent."""
 
 
 class BacktestExecutionDefinitionNotFound(RuntimeError):
@@ -58,52 +63,98 @@ class BacktestExecutionSession:
                 "Install Console backtest execution storage explicitly"
             )
 
+    async def authorize_experiment(self, experiment_id: UUID, owner: str | None) -> None:
+        """Hide absent, foreign-owner and cross-scope named experiments."""
+        from .named_experiments import NamedExperimentNotFound, NamedExperimentSession
+        from .named_experiments_schema import NamedExperimentStorageUnavailable
+        if owner is None:
+            raise NamedExperimentNotFound("Named experiment not found")
+        session = NamedExperimentSession(self._connection, self._scope_id, owner)
+        try:
+            await session.require_storage()
+        except NamedExperimentStorageUnavailable as exc:
+            raise BacktestExecutionStorageUnavailable(str(exc)) from exc
+        if await session.get(experiment_id) is None:
+            raise NamedExperimentNotFound("Named experiment not found")
+
     async def submit(
         self,
         definition_id: UUID,
         *,
         idempotency_key: str,
+        experiment_id: UUID | None = None,
+        owner: str | None = None,
+        definition_revision: int | None = None,
+        source_execution_id: UUID | None = None,
     ) -> BacktestExecutionRecord:
-        """Create one queued command or return the existing idempotent command."""
+        """Replay exact intent before resolving latest revision; fresh keys deliberately rerun."""
+        if experiment_id is not None:
+            await self.authorize_experiment(experiment_id, owner)
+        existing = await self._by_key(idempotency_key)
+        if existing is not None:
+            if existing.experiment_id is not None:
+                await self.authorize_experiment(existing.experiment_id, owner)
+            return self._replay(existing, definition_id, experiment_id, definition_revision, source_execution_id)
+        if source_execution_id is not None:
+            source = await self.get(source_execution_id)
+            if source is None or source.experiment_id is None or experiment_id is None:
+                raise BacktestExecutionNotFound("An owner-authorized named source execution is required")
+            await self.authorize_experiment(source.experiment_id, owner)
         cursor = await self._connection.execute(
-            "SELECT definition_id, revision, fingerprint "
+            "SELECT definition_id, revision, fingerprint, definition "
             "FROM console_app.backtest_definitions "
-            "WHERE scope_id = %s AND definition_id = %s "
+            "WHERE scope_id = %s AND definition_id = %s AND (%s::integer IS NULL OR revision = %s) "
             "ORDER BY revision DESC LIMIT 1",
-            [self._scope_id, definition_id],
+            [self._scope_id, definition_id, definition_revision, definition_revision],
         )
         definition_rows = await cursor.fetchall()
         if not definition_rows:
             raise BacktestExecutionDefinitionNotFound("Backtest definition not found")
-        _definition_uuid, revision, fingerprint = definition_rows[0]
+        _definition_uuid, revision, fingerprint, payload = definition_rows[0]
+        if experiment_id is not None:
+            from .saved_data_scopes import SavedDataScopeSession
+            saved_session = SavedDataScopeSession(self._connection, self._scope_id)
+            await saved_session.require_storage()
+            saved_scope_id = BacktestDefinition.model_validate(payload).data_scope.saved_scope_id
+            saved_scope = await saved_session.get(saved_scope_id)
+            if saved_scope is None or saved_scope.created_by != owner:
+                raise BacktestExecutionDefinitionNotFound("An owner-authorized saved data scope is required")
         cursor = await self._connection.execute(
             "INSERT INTO console_app.backtest_executions "
             "(scope_id, execution_id, definition_id, definition_revision, definition_fingerprint, "
-            "idempotency_key, status, attempt, processed_cycles, warning_summary) "
-            "VALUES (%s, %s, %s, %s, %s, %s, 'queued', 0, 0, %s) "
+            "idempotency_key, experiment_id, source_execution_id, status, attempt, processed_cycles, warning_summary) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'queued', 0, 0, %s) "
             "ON CONFLICT (scope_id, idempotency_key) DO NOTHING RETURNING *",
-            [
-                self._scope_id,
-                uuid4(),
-                definition_id,
-                revision,
-                fingerprint,
-                idempotency_key,
-                Jsonb([]),
-            ],
+            [self._scope_id, uuid4(), definition_id, revision, fingerprint,
+             idempotency_key, experiment_id, source_execution_id, Jsonb([])],
         )
         rows = await cursor.fetchall()
         if rows:
             return _stored(cursor, rows)[0]
-        cursor = await self._connection.execute(
-            "SELECT * FROM console_app.backtest_executions "
-            "WHERE scope_id = %s AND idempotency_key = %s",
-            [self._scope_id, idempotency_key],
-        )
-        existing = _stored(cursor, await cursor.fetchall())
-        if not existing:
+        existing = await self._by_key(idempotency_key)
+        if existing is None:
             raise BacktestExecutionNotFound("Execution command was not available after submit")
-        return existing[0]
+        if existing.experiment_id is not None:
+            await self.authorize_experiment(existing.experiment_id, owner)
+        return self._replay(existing, definition_id, experiment_id, definition_revision, source_execution_id)
+
+    async def _by_key(self, key: str) -> BacktestExecutionRecord | None:
+        cursor = await self._connection.execute(
+            "SELECT * FROM console_app.backtest_executions WHERE scope_id = %s AND idempotency_key = %s",
+            [self._scope_id, key],
+        )
+        rows = _stored(cursor, await cursor.fetchall())
+        return rows[0] if rows else None
+
+    @staticmethod
+    def _replay(existing: BacktestExecutionRecord, definition_id: UUID,
+                experiment_id: UUID | None, definition_revision: int | None,
+                source_execution_id: UUID | None) -> BacktestExecutionRecord:
+        if (existing.definition_id != str(definition_id) or existing.experiment_id != experiment_id
+                or existing.source_execution_id != source_execution_id
+                or definition_revision is not None and existing.definition_revision != definition_revision):
+            raise BacktestExecutionConflict("Execution key is already bound to a different definition, revision, experiment or source")
+        return existing
 
     async def claim_next(
         self,
@@ -148,6 +199,18 @@ class BacktestExecutionSession:
         )
         rows = _stored(cursor, await cursor.fetchall())
         return rows[0] if rows else None
+
+    async def load_experiment(self, experiment_id: UUID) -> NamedExperiment:
+        """Load worker publication metadata using the command's retained scope membership."""
+        from .named_experiments import _stored
+        cursor = await self._connection.execute(
+            "SELECT * FROM console_app.named_experiments WHERE scope_id = %s AND experiment_id = %s",
+            [self._scope_id, experiment_id],
+        )
+        rows = _stored(cursor, await cursor.fetchall())
+        if not rows:
+            raise BacktestExecutionNotFound("Retained named experiment is unavailable")
+        return rows[0]
 
     async def load_definition(
         self,
@@ -247,17 +310,21 @@ class BacktestExecutionSession:
         rows = _stored(cursor, await cursor.fetchall())
         return rows[0] if rows else None
 
-    async def list(self, limit: int, offset: int) -> tuple[list[BacktestExecutionRecord], int]:
+    async def list(self, limit: int, offset: int, *, owner: str | None = None, experiment_id: UUID | None = None) -> tuple[list[BacktestExecutionRecord], int]:
         """Return bounded command history for the configured scope."""
+        predicate = (
+            "scope_id = %s AND (experiment_id IS NULL OR experiment_id IN "
+            "(SELECT experiment_id FROM console_app.named_experiments WHERE scope_id = %s AND owner = %s)) "
+            "AND (%s::uuid IS NULL OR experiment_id = %s)"
+        )
+        parameters = [self._scope_id, self._scope_id, owner, experiment_id, experiment_id]
         cursor = await self._connection.execute(
-            "SELECT count(*) FROM console_app.backtest_executions WHERE scope_id = %s",
-            [self._scope_id],
+            "SELECT count(*) FROM console_app.backtest_executions WHERE " + predicate, parameters,
         )
         total = int((await cursor.fetchone())[0])
         cursor = await self._connection.execute(
-            "SELECT * FROM console_app.backtest_executions "
-            "WHERE scope_id = %s ORDER BY created_at DESC, execution_id LIMIT %s OFFSET %s",
-            [self._scope_id, limit, offset],
+            "SELECT * FROM console_app.backtest_executions WHERE " + predicate +
+            " ORDER BY created_at DESC, execution_id LIMIT %s OFFSET %s", [*parameters, limit, offset],
         )
         return _stored(cursor, await cursor.fetchall()), total
 

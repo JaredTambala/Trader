@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
+
+from trader_standard.catalogue import ProfileDefinition
 
 from trader_research.experiments.implementations import load_passed_implementation, maintained_implementation
 from trader_research.foundation.artifacts import ResearchArtifactStore
@@ -106,5 +108,29 @@ class PooledResearchArtifactLineageResolver:
         async with self._database.transaction(repeatable_read=True) as connection:
             snapshot = await load_implementation_snapshot(connection, (lineage.implementation_version_id,),
                                                           lineage.implementation_validation_id)
-        resolver = MaintainedResearchArtifactLineageResolver(snapshot)
-        return await asyncio.to_thread(resolver.resolve, lineage, profile_id=profile_id, expected_kind=expected_kind)
+        return await asyncio.to_thread(resolve_console_lineage, snapshot, lineage, profile_id=profile_id, expected_kind=expected_kind)
+
+    async def resolve_registered_profile(self, lineage: ImplementationLineage, *, parameters: dict[str, Any],
+                                         symbols: tuple[str, ...], asset_class: str,
+                                         timeframe: str) -> tuple[ProfileDefinition, dict[str, Any]]:
+        """Inspect selected managed declarations without invoking a producer decision."""
+        import asyncio
+        from ..repositories.implementation_admissions import load_implementation_snapshot
+        from .registered_strategies import resolve_registered_profile
+        async with self._database.transaction(repeatable_read=True) as connection:
+            snapshot = await load_implementation_snapshot(connection, (lineage.implementation_version_id,),
+                                                          lineage.implementation_validation_id)
+        return await asyncio.to_thread(resolve_registered_profile, snapshot, lineage, parameters=parameters,
+                                       symbols=symbols, asset_class=asset_class, timeframe=timeframe)
+
+
+def resolve_console_lineage(store: ResearchArtifactStore, lineage: ImplementationLineage, *, profile_id: str,
+                            expected_kind: Literal["strategy", "risk_manager"]) -> ImplementationLineage:
+    """Dispatch exact registered versions or existing maintained profiles through their real admission."""
+    if profile_id.startswith("registered:"):
+        if expected_kind != "strategy" or lineage.profile_id != profile_id:
+            raise ValueError("Only exact registered strategy selections are supported")
+        from .registered_strategies import load_registered_strategy
+        load_registered_strategy(store, lineage)
+        return lineage
+    return MaintainedResearchArtifactLineageResolver(store).resolve(lineage, profile_id=profile_id, expected_kind=expected_kind)

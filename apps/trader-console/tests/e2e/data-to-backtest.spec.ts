@@ -331,7 +331,7 @@ test("qualifies the data selection, exact handoff, execution, and review journey
   await page.getByLabel("Quality artifact reference").fill(qualityId);
   await page.getByRole("button", { name: "Save exact scope" }).click();
   await expect(page.getByText(`Saved exact scope ${scopeId}.`, { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Author backtest with this scope" }).click();
+  await page.getByRole("link", { name: "Use in experiment" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/backtests/new\\?saved_scope_id=${scopeId}`));
   await expect(page.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();

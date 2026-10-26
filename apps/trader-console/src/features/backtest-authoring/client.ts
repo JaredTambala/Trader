@@ -63,10 +63,16 @@ export async function createDefinition(signal: AbortSignal, body: PreflightReque
   return result.data;
 }
 
-export async function submitExecution(signal: AbortSignal, definitionId: string, idempotencyKey: string): Promise<ExecutionRecord> {
+export async function loadDefinition(signal: AbortSignal, definitionId: string, revision?: number): Promise<DefinitionRevision> {
+  const result = await client.GET("/api/backtests/definitions/{definition_id}", { signal, params: { path: { definition_id: definitionId }, query: { revision } } });
+  if (!result.response.ok || !result.data) throw requestError(result, "Saved backtest definition");
+  return result.data;
+}
+
+export async function submitExecution(signal: AbortSignal, definitionId: string, idempotencyKey: string, experimentId?: string, definitionRevision?: number, sourceExecutionId?: string): Promise<ExecutionRecord> {
   const result = await client.POST("/api/backtests/executions", {
     signal,
-    body: { definition_id: definitionId, idempotency_key: idempotencyKey },
+    body: { definition_id: definitionId, idempotency_key: idempotencyKey, ...(experimentId ? { experiment_id: experimentId } : {}), ...(definitionRevision ? { definition_revision: definitionRevision } : {}), ...(sourceExecutionId ? { source_execution_id: sourceExecutionId } : {}) },
   });
   if (!result.response.ok || !result.data) throw requestError(result, "Backtest execution");
   return result.data;

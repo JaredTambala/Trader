@@ -164,12 +164,36 @@ class PreflightService:
         except CatalogueValidationError as exc:
             issues.append(_error("start", "invalid_timestamp", str(exc)))
 
-        try:
-            strategy = self._catalogue.get(
-                "strategy", request.strategy_profile_id, request.strategy_catalogue_version
-            )
-        except CatalogueValidationError as exc:
-            issues.append(_error("strategy_profile_id", "unsupported_strategy_profile", str(exc)))
+        registered = request.strategy_profile_id.startswith("registered:")
+        if registered:
+            from .registered_strategies import REGISTERED_CATALOGUE_VERSION
+            try:
+                if request.strategy_catalogue_version != REGISTERED_CATALOGUE_VERSION:
+                    raise ValueError("Registered strategy selection version is unsupported")
+                if request.strategy_implementation_lineage is None:
+                    raise ValueError("Select an exact admitted registered strategy")
+                if request.strategy_implementation_lineage.profile_id != request.strategy_profile_id:
+                    raise ValueError("Registered strategy key differs from the selected canonical lineage")
+                if not normalized_symbols or asset_class is None or timeframe is None:
+                    raise ValueError("Valid symbols, asset class and timeframe are required")
+                resolve_profile = getattr(self._lineage_resolver, "resolve_registered_profile", None)
+                if resolve_profile is None:
+                    raise ValueError("Registered strategy admission resolver is unavailable")
+                strategy, strategy_parameters = await resolve_profile(
+                    request.strategy_implementation_lineage, parameters=request.strategy_parameters,
+                    symbols=normalized_symbols, asset_class=asset_class, timeframe=timeframe,
+                )
+                issues.append(_warning("strategy_profile_id", "registered_strategy_declarations",
+                    f"{strategy.description}; required lookback {strategy.lookback_bars} bars."))
+            except Exception as exc:
+                issues.append(_error("strategy_profile_id", "registered_strategy_unavailable", str(exc)))
+        else:
+            try:
+                strategy = self._catalogue.get(
+                    "strategy", request.strategy_profile_id, request.strategy_catalogue_version
+                )
+            except CatalogueValidationError as exc:
+                issues.append(_error("strategy_profile_id", "unsupported_strategy_profile", str(exc)))
         try:
             risk = self._catalogue.get(
                 "risk", request.risk_profile_id, request.risk_catalogue_version
@@ -177,7 +201,7 @@ class PreflightService:
         except CatalogueValidationError as exc:
             issues.append(_error("risk_profile_id", "unsupported_risk_profile", str(exc)))
 
-        if strategy is not None:
+        if strategy is not None and not registered:
             try:
                 strategy_parameters = self._catalogue.normalize_parameters(
                     "strategy",

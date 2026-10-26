@@ -1,5 +1,8 @@
 "use client";
 
+import { WorkflowGate } from "../connection/workflow-gate";
+import Link from "next/link";
+
 import { ConsoleShell } from "../shell/console-shell";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -152,9 +155,11 @@ export function HypothesisWorkspace() {
 
   return <ConsoleShell><main className={styles.main}>
     <header className={styles.header}>
-      <p className={styles.eyebrow}>RESEARCH / QUESTION FIRST</p>
-      <h1>What would change your mind?</h1>
-      <p className={styles.muted}>Record the question, its mechanism and what would disprove it before reviewing a result. Acceptance preserves your research intent; experiment approval is a separate decision.</p>
+      <p className={styles.eyebrow}>FORMAL RESEARCH / HYPOTHESIS</p>
+      <h1>Formal research hypotheses</h1>
+      <p className={styles.muted}>Record a hypothesis, accept its exact revision, then prepare a protocol for explicit approval before execution. For a direct backtest, open Experiments, select data and configure a run.</p>
+      <Link href="/experiments">Open experiments</Link>
+      <p className={styles.muted}>The Console protocol workflow supports one data requirement containing one symbol. Broader hypotheses can be saved and revised here; their candidate execution is unavailable in this workflow.</p>
     </header>
     <section className={styles.panel} aria-label="Saved hypotheses">
       <h2>Your hypotheses</h2>
@@ -190,7 +195,7 @@ export function HypothesisWorkspace() {
         <a className={styles.link} href={`/research?brief_id=${encodeURIComponent(record.hypothesis_brief.brief_id)}&revision=${record.hypothesis_brief.revision}`}>Link to this revision</a>
       </div>
     </section>}
-    <form onSubmit={submit}>
+    <WorkflowGate required={["hypotheses"]}><form onSubmit={submit}>
       <fieldset disabled={busy || pending !== null || historical}>
         <section className={styles.panel}>
           <h2>Question and falsifier</h2>
@@ -233,11 +238,13 @@ export function HypothesisWorkspace() {
           {dirty && <p className={styles.muted}>Save your changes before accepting the hypothesis.</p>}
         </section>
       </fieldset>
-    </form>
+    </form></WorkflowGate>
     {record?.hypothesis_brief.status === "accepted" && !dirty && !pending && <section className={styles.panel}>
       <h2>Choose what to test</h2>
       <p className={styles.muted}>Use this exact accepted revision to select Data and independently admitted strategy and risk implementations.</p>
-      <a className={styles.link} href={`/research/candidates/new?brief_id=${encodeURIComponent(record.hypothesis_brief.brief_id)}&revision=${record.hypothesis_brief.revision}`}>Create candidate from this revision</a>
+      {record.hypothesis_brief.data_requirements.length === 1 && record.hypothesis_brief.data_requirements[0]?.symbols.length === 1
+        ? <a className={styles.link} href={`/research/candidates/new?brief_id=${encodeURIComponent(record.hypothesis_brief.brief_id)}&revision=${record.hypothesis_brief.revision}`}>Create candidate from this revision</a>
+        : <p role="status">Candidate execution requires one data requirement with one symbol. Save a revised hypothesis to use this protocol workflow.</p>}
     </section>}
   </main></ConsoleShell>;
 }

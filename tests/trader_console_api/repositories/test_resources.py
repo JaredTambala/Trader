@@ -19,6 +19,14 @@ import pytest
 from trader_console_api.repositories.resources import ConsoleResourceRepository
 
 
+@pytest.fixture(autouse=True)
+def historical_read_visibility(monkeypatch):
+    """Keep SQL-shape tests on historical data; guarded PostgreSQL tests prove named authorization."""
+    async def visibility(*args, **kwargs):
+        return "TRUE", []
+    monkeypatch.setattr("trader_console_api.repositories.named_experiments.experiment_visibility", visibility)
+
+
 class _Cursor:
     def __init__(self, names: list[str], rows: list[tuple[Any, ...]]) -> None:
         self.description = [SimpleNamespace(name=name) for name in names]
@@ -250,7 +258,7 @@ def test_run_discovery_returns_comparison_eligibility_as_a_run_property() -> Non
         )
     )
 
-    query, parameters = connection.calls[0]
+    query, parameters = connection.calls[-1]
     assert "console_read.backtest_scope" in query
     assert "console_read.backtest_comparison_runs" not in query
     assert parameters == ["run-0", "run-0", "run-0", "exp-1", 10, 0]
@@ -381,7 +389,8 @@ def test_comparison_evidence_reads_only_its_published_sections() -> None:
     evidence = asyncio.run(repository.get_comparison_evidence(run_id="run-1", section_limit=7))
 
     assert evidence is not None
-    assert set(evidence) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert set(evidence) == {"configuration", "run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert evidence["configuration"] is None
     assert evidence["run"]["comparison_projection_available"] is True
     assert evidence["run"]["comparison_eligible"] is True
     assert evidence["comparison_summary"] == {"run_id": "run-1", "scope_fingerprint": "scope-a"}

@@ -16,7 +16,7 @@ vi.mock("../src/features/implementations/client", async (original) => ({ ...awai
 afterEach(() => window.history.replaceState(null, "", "/"));
 it("carries exact maintained admissions into candidate comparison without inventing requirements", async () => {
   window.history.replaceState(null, "", "/research/candidates/new?brief_id=brief-1&revision=1");
-  vi.mocked(getBrief).mockResolvedValue({ hypothesis_brief: { status: "accepted", question: "Does this signal recur?", data_requirements: [{}] }, downstream_handoff: { brief_id: "brief-1" } } as never);
+  vi.mocked(getBrief).mockResolvedValue({ hypothesis_brief: { status: "accepted", question: "Does this signal recur?", data_requirements: [{ symbols: ["SPY"] }] }, downstream_handoff: { brief_id: "brief-1" } } as never);
   vi.mocked(loadSavedDataScopes).mockResolvedValue({ items: [{ saved_scope_id: "scope-1", name: "Exact SPY", symbols: ["SPY"], timeframe: "1Min", evidence_status: "active", source_policy: { provider: "alpaca" } }], page: { has_more: false } } as never);
   vi.mocked(loadMaintainedImplementations).mockResolvedValue({ items: maintainedProfiles } as never);
   const options = maintainedProfiles.map((profile) => ({ ...profile, status: "admitted", parameter_schema: { properties: profile.implementation_kind === "strategy" ? { period: { type: "integer", default: 20 } } : { limit: { type: "integer", default: 10 } } }, capabilities: ["backtest_only"], portfolio_mode: "per_symbol_independent", selection: { implementation_version_id: profile.implementation_version_id, implementation_validation_id: `${profile.profile_id}-validation`, source_hash: profile.source_hash, implementation_payload_sha256: "d".repeat(64), validation_payload_sha256: "e".repeat(64), parameters: {} } }));
@@ -42,3 +42,16 @@ it("carries exact maintained admissions into candidate comparison without invent
   fireEvent.click(screen.getByRole("button", { name: "Compare exact selections" }));
   await waitFor(() => expect(compareCandidate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ strategy: expect.objectContaining({ ...options[0]!.selection, parameters: { period: 20 } }), risk_managers: [expect.objectContaining({ ...options[1]!.selection, parameters: { limit: 10 } })], requirements: { portfolio_mode: "per_symbol_independent", required_capabilities: ["backtest_only"] } })));
 });
+
+it("blocks unsupported hypothesis scope before requesting implementation choices", async () => {
+  window.history.replaceState(null, "", "/research/candidates/new?brief_id=brief-1&revision=1");
+  vi.mocked(getBrief).mockResolvedValue({ hypothesis_brief: { status: "accepted", data_requirements: [{ symbols: ["SPY", "QQQ"] }] } } as never);
+  vi.mocked(loadImplementations).mockClear();
+  render(<CandidateWorkspace />);
+  await screen.findByText(/This protocol workflow requires one data requirement with one symbol/);
+  expect(loadImplementations).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "Compare exact selections" })).not.toBeInTheDocument();
+});
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));

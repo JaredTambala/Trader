@@ -10,7 +10,7 @@ volume pane, shows a bounded source-row sample, and resolves exact manifest/qual
 warnings and provenance. It qualifies an exact existing stored window or a selected frozen equity cohort through
 the authenticated human API command, which produces Data-owned manifest/quality evidence and saves its exact scope.
 The user does not enter artifact references or data-lineage JSON. Reopening preserves the recorded UTC window and provider policy and displays active, stale, or
-unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Author backtest with this scope”
+unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Use in experiment”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
 evidence remains an actionable blocker. `/backtests` selects an experiment and run, then renders run
@@ -36,11 +36,11 @@ admission ID and are queued through the API with an audit receipt; the workspace
 accepted, completed, failed, or marked reconciliation ambiguous. The browser never supplies a database, broker, or
 scope override.
 
-The connection, market-data, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
+The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
 screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
 
-`/research` records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
+`/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
 in place. The owner can reopen the latest or an exact revision, and interrupted saves retain the same payload and
@@ -56,7 +56,11 @@ This screen never executes the experiment or grants broker authority.
 is retained before candidate creation. `/research/candidates/{candidate_id}` shows pinned lineage and authors one
 exploratory proposal with explicit costs and budget, links to human approval, and submits the exact approved candidate
 to a separately running Research worker. The URL retains proposal/job identity; queued and failed jobs remain explicit,
-and the canonical run link appears only when produced. This path supports exact reuse, one single-symbol Data requirement and
+and the canonical run link appears only when produced. The hypothesis screen explains the one-requirement, one-symbol execution limit before authoring. It retains broader
+hypotheses for editing but omits their candidate handoff. Direct candidate URLs recheck that limit before loading
+implementation choices; multi-symbol saved scopes are disabled. Ordinary runs start at **Experiments**, where
+hypothesis acceptance and protocol approval are not prerequisites. Existing governed execution still requires its
+exact approved protocol. This path supports exact reuse, one single-symbol Data requirement and
 unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
 `tests/cross_package/workflows/test_console_manual_research_journey.py`.
 
@@ -140,7 +144,7 @@ guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separat
 
 Sign in through Connection before using qualification or frozen snapshot discovery. On `/data`, the chart remains a
 paged browsing view: its currently loaded 50,000 bars are not the qualification selection. To qualify ordinary stored
-data, choose the dataset, apply the full UTC window above the chart, name the scope, and choose **Qualify and save exact
+data, choose the dataset, apply the full UTC window above the chart, review the suggested symbol/timeframe/window name or enter your own, and choose **Qualify and save exact
 scope**. The command uses that exact symbol, timeframe, source and window, including rows outside the visible page.
 An ordinary equity ingestion table cannot establish frozen feed, adjustment, calendar or corporate-action identity;
 the resulting blocker must remain visible.
@@ -167,17 +171,26 @@ calendar coverage. Generic fixed-interval gaps for other data can include non-tr
 sample eligibility and decision-time readiness still require the explicit optional policy. Full producer reports and artifact identity remain optional
 inspection details. No warning is converted into a frontend pass or fabricated approval.
 
+Stored dataset qualification selects one symbol. Frozen equity qualification supports an explicit cohort of 1–20 symbols
+from one capture; mixed sources and timeframes cannot be combined into one scope. **Search saved scopes** filters the
+loaded scopes by name, symbol, timeframe, provider/source, UTC window or evidence status. Each option displays those
+facts before reopening; **Load more saved scopes** extends discovery when the first hundred do not include the scope.
+Search does not change the retained selection or qualify new data.
+
 The API saves its real evidence references with the exact scope. **Reopen this qualification** uses
-`/data?qualification_id=…`; **Reopen saved scope** resolves its recorded qualification identity, then requests current
-server revalidation. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
+`/data?qualification_id=…`; **Reopen saved scope** uses a listed scope's recorded qualification identity to request
+current server revalidation directly, avoiding a second verification through the saved-scope endpoint. The returned
+qualification must contain the requested saved-scope identity before any handoff is shown. An unknown saved-scope URL
+first resolves its scope, then its qualification; each request is bounded to sixty seconds within a two-minute reopen
+budget. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
 adopting the initial dataset cannot restart a long retained-source verification. Failed reopening has its own retry
 action for the same retained receipt; it does not submit a new qualification. Saved scopes predating qualification
-retain an explicit missing-receipt limitation. The receipt's
+retain an explicit missing-receipt limitation and an exact `/data?saved_scope_id=…` URL. The receipt's
 retained symbols/window remain the authoring selection even if a different chart page is visible. Changes to the form,
 dataset, range or cohort invalidate the displayed handoff. A failed submission can be retried with the unchanged
 payload and request identity; late responses to an abandoned selection cannot restore the old receipt.
 
-**Author backtest with this scope** appears only for active evidence and a qualified receipt. It passes the actual
+**Use in experiment** appears only for active evidence and a qualified receipt. It passes the actual
 saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation admission
 and preflight remain separate requirements; qualification does not supply those prerequisites. Blocked/stale receipts remain inspectable and cannot expose a usable authoring link. Corporate-action
 completeness, total returns and historical universe membership retain the API's stated limitations.
@@ -187,10 +200,90 @@ and `tests/market-data-client.test.ts`. They verify presentation, exact selectio
 reopening; mocked producer responses do not qualify actual market data. Real API/PostgreSQL/browser evidence is required
 before claiming the full journey is delivered.
 
+## Create an experiment and resume run setup
+
+`/experiments` lists the signed-in human's named experiments, including those with no runs, and creates a name with
+an optional question. No research brief is required. `/experiments/{experiment_id}` reopens the workspace and lists
+queued, running and terminal execution commands through the existing filtered command API. The name/question comes
+from Console metadata; progress, failure and actual run identity come from the durable command. **Execution details**
+reopens polling; **Review execution** carries experiment/execution identity and an actual producer run ID when one
+exists. A failed command without a published run keeps its explicit failure state rather than acquiring a fabricated
+result. Refresh and bounded previous/next controls keep reads explicit.
+
+From Market data, **Use in experiment** preserves its exact `saved_scope_id` in `/backtests/new`. Select an experiment
+by name or expand **Create a new experiment** above the existing authoring form. Creation errors preserve input and
+reuse the same request key for an unchanged retry. A workspace's **Configure or resume a run** opens that experiment's
+setup; when no scope is selected, authoring lists retained Data scopes by name with links to select one. The existing
+strategy/risk admission, typed parameters, capital/positions, costs and preflight sections are reused. Submission
+requires a selected experiment and retains scope, experiment and execution identifiers in the URL.
+
+Unsubmitted settings are stored only in this browser, separately for authenticated human, configured server scope
+and experiment. The key in [draft-storage.ts](src/features/backtest-authoring/draft-storage.ts) makes that boundary explicit:
+
+<!-- verified: source-excerpt src/features/backtest-authoring/draft-storage.ts -->
+```typescript
+  return `trader-console:run-draft:v1:${JSON.stringify([principal, scope, experimentId || "standalone", experimentId ? null : savedScopeId])}`;
+```
+
+The stored setup is ordinary configuration, never credentials or execution authority. Reopening fetches the exact saved
+Data scope and current catalogue again. Authoring gives each metadata read a fresh fifteen-second budget and retained-source scope verification its own fresh
+sixty-five-second budget, so earlier discovery cannot expire a later verification. Matching profile versions retain parameters and admitted source references;
+fresh server preflight still checks their current validity. Missing/changed scope or catalogue versions explain why
+settings were reset. Malformed/old storage is reset explicitly; unavailable browser storage leaves the current form
+usable with a clear resume limitation. Choosing another experiment with an existing setup loads that setup before
+writing it, so selection cannot overwrite unfinished work in the other workspace.
+
+No preflight-passed, saved-ready or submit-ready flag is trusted from browser storage. A retained definition identity
+is fetched from the server and reused only after fresh preflight returns the same fingerprint; unchanged setups do
+not create duplicate definitions. An interrupted submit stores only its original definition/key intent, reopens the
+server definition and offers **Retry existing submission**. Editing and experiment changes stay disabled until its
+receipt is recovered. A confirmed submission clears that pending intent; **Configure another run in this experiment**
+opens a fresh setup while preserving the previous command's membership and results.
+
+```mermaid
+flowchart LR
+    D[Exact saved Data scope] --> S[Named experiment run setup]
+    S --> B[Browser draft by human and scope]
+    B --> P[Fresh catalogue, Data and preflight checks]
+    P --> F[Existing immutable definition]
+    F --> C[Existing execution command with experiment membership]
+    C --> W[Experiment progress and review links]
+```
+
+`tests/experiment-workspace.test.tsx`, `tests/backtest-authoring-workspace.test.tsx` and `tests/console-shell.test.tsx`
+check named creation/retry, scoped status links, retained exact handoff, draft identity separation, malformed storage,
+server-definition reuse, pending-command reload and keyboard-addressable navigation. These component/API doubles do
+not claim a real producer or browser journey; the coordinating integration check supplies that evidence.
+
+### Run again and create a variation
+
+Every experiment execution offers **Run again** and **Create variation**. These open the source's exact saved
+definition revision in the existing editable form and retain the same experiment by default. The source is resolved
+through its authenticated command, and the setup shows differences in strategy/risk parameters, Data, admitted source,
+costs, assumptions and capital. A different saved Data scope can be selected explicitly without widening the source.
+Fresh preflight is required. The same configuration reuses its existing immutable definition; a changed configuration
+uses the normal save path. **Queue backtest** is the only action that creates another command, with a fresh key, exact
+revision and durable `source_execution_id`; source definitions and results are never edited.
+
+The copy action is consumed once in the URL, so refreshing an edited variation resumes its changes. Any pending
+submission takes priority over a newly opened copy link and keeps the original key/source/revision until recovery.
+The workspace's **Compare runs** link carries its exact experiment. Component tests cover source copying, parameter
+differences, unchanged-definition reuse, explicit queueing and preservation of an uncertain request; real PostgreSQL
+tests separately verify immutable source records, explicit revision pins and source ownership rejection.
+
 ## Select and validate maintained implementations
 
-On `/backtests/new`, choose the Bollinger strategy and a maintained maximum-orders or per-symbol position-value risk
-profile. The parameter editors use the published catalogue defaults and bounds. Each **Validate and admit** action
+On `/backtests/new`, Bollinger and maximum-orders are selected initially when published. No-op profiles remain
+visible but disabled because they have no maintained admission. Choose another maintained risk profile when needed.
+The parameter editors use the published catalogue defaults, descriptions and bounds; browser validity prevents
+fractional integers and out-of-range values from reaching preflight. Each profile displays its supported asset classes,
+timeframes and ordered risk-manager composition. A saved scope mismatch immediately explains how to choose a
+compatible profile or qualify another scope in Market data. The catalogue order is fixed; the form does not create
+custom risk chains. Capital, typed starting positions and benchmark have their own section. Position symbols come
+from the saved scope, quantity can be signed, and average starting price is optional. Costs expose the existing fixed
+per-order fee, proportional fee, minimum combined fee and slippage; these remain the existing execution assumptions.
+Server preflight still owns exact symbol compatibility, coverage and period-dependent warmup. A warmup failure
+explains how to qualify sufficient history or reduce the period and rerun preflight, without widening the saved scope. Each **Validate and admit** action
 runs the canonical implementation checks against the exact server-owned version and source displayed in its panel.
 The panel shows the real validator/fixture result, blockers and warnings; optional inspection reveals the full report
 and immutable references. Admission is implementation evidence and does not approve an experiment.
@@ -213,6 +306,28 @@ The frontend tests in `tests/maintained-implementation-panel.test.tsx` and
 `tests/backtest-authoring-workspace.test.tsx` cover result presentation, exact lineage handoff, drift, same-command retry
 and stale responses. These component doubles do not qualify actual canonical admission or replay; delivery also
 requires the real authenticated API/PostgreSQL/browser journey.
+
+## Review results and retain observations
+
+`/backtests` places scoped performance, exposure, costs, warnings, whole-range charts and exact fills before the
+risk trace and governed scientific evidence. Tiny nonzero returns retain precision; unavailable producer metrics
+explain the missing basis rather than displaying a fabricated zero. Existing full-range chart controls, exact fill
+paging, configuration and provenance remain reachable.
+
+**Observations and next actions** saves ordinary human prose for the authenticated named experiment owner. The API
+resolves exact experiment/execution/run membership; no artifact entry or independent research assessment is needed.
+Experiment execution links carry `experiment_id` and `execution_id`, optionally the actual `run_id`. A failed execution
+without a producer result still opens its command outcome and notes; **No producer run recorded** never becomes a
+success claim. A direct published run link resolves its owner-bound command through the observations API. Historical
+standalone reads do not grant note ownership.
+
+Notes reopen from additive persisted storage. Interrupted saves retain the same payload and key for **Retry same
+observation**. **Refresh observation context** preserves unsaved prose while explicitly adopting a changed actual
+run identity. Switching execution clears the previous form. Note paging returns twenty records at a time. These are
+human observations, separate from governed scientific decisions; missing independent assessment remains missing.
+The existing [API installer and contract](../../src/trader_console_api/docs/usage.md#ordinary-human-run-observations)
+describe storage setup and owner/scope checks. Component checks are `tests/run-observations-panel.test.tsx` and
+`tests/backtest-review-workspace.test.tsx`; the API's guarded PostgreSQL check verifies real persistence and authority.
 
 ## Contracts and checks
 
@@ -256,8 +371,23 @@ labelled a risk block.
 The comparison workspace stores only the saved definition through the API. It resets stale evidence when the draft
 changes, requires a server preview before rendering, filters curves and metrics to eligible runs, and displays every
 selected exclusion reason. Empty and one-run states remain usable while compatible runs are unavailable or incomplete.
-Eligible runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity, scope,
-producer comparison metrics, a typed full-run chart and review evidence. This keeps the existing ten-second browser deadline while
+Selected in-experiment runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity,
+scope, producer comparison metrics, a typed full-run chart, review evidence and an optional exact executed definition
+revision. The configuration table shows actual changed strategy/risk parameters, source pins, data window/provider,
+capital, benchmark, cost assumptions and resource bounds, including settings on excluded runs. Only eligible runs
+enter result charts and metrics. Historical runs without an owner-authorized Console command/revision binding retain
+an explicit unavailable configuration; no source identity or fingerprint is invented.
+
+Experiment links pass `/comparisons?experiment_id=…`; choosing or saving a view retains its `view_id` in the URL.
+The selected named experiment reuses its authenticated metadata lookup for the display name; an unavailable optional
+name lookup does not block historical run selection or replace the recorded experiment identity. Reload
+and restart reopen that exact selection through the existing saved-view API, rather than choosing the first experiment.
+Parameter changes are not blanket exclusions: same-period Bollinger multiplier variations compare when canonical
+scopes match. A period change may load different lookback history and change the scope fingerprint. Changed window,
+source, benchmark or accounting basis stays excluded when the canonical scopes differ. The screen explains this
+limitation rather than rewriting scope fingerprints. Actual worker/reopen evidence is
+`tests/trader_console_api/repositories/test_experiment_variations_postgres.py`; frontend selection/difference behavior
+is covered by `tests/comparison-workspace.test.tsx`. This keeps the existing ten-second browser deadline while
 avoiding the unrelated indicator, trade and lifecycle sections used by full backtest review. The comparison client
 keeps at most two evidence requests in flight and rechecks run/experiment/scope identity before rendering. Comparison ranges request the same chart endpoint for each admitted run with at most two requests in flight. Each
 run and series retains its own timestamp/segment array, so no timestamp union drops duplicates or creates gaps between
@@ -314,3 +444,17 @@ selection and timestamp-only latency control have been removed; request validati
 zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
+
+## Workflow availability before commands
+
+Connection displays `/health/workflows` storage checks and observed execution leases. Data qualification, formal
+research and run setup check their own prerequisites before enabling commands; an unavailable optional protocol
+store does not prevent ordinary experiment execution. A failed check disables the affected controls and offers
+**Refresh availability**. Browsing controls and retained results remain separate.
+
+A current execution lease proves worker activity. An idle worker has no lease, so its status is **unknown** until
+work is observed. **Queue backtest** submits durable work; a separately started worker consumes it. These checks
+provide actionable status and do not replace API validation. `tests/workflow-gate.test.tsx` exercises missing
+storage, failed checks, recovery and the distinction between an unobserved worker and an unavailable queue.
+
+Experiment variation setup wraps retained source identifiers within narrow screens; keyboard links retain the exact source run.

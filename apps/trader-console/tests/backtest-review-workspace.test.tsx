@@ -1,11 +1,17 @@
+import { renderToString } from "react-dom/server";
+/** Run-review component contract with mocked API collaborators: producer presentation, whole-domain
+ * chart/fill navigation and truthful note context. Does not prove persistence or execution.
+ */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChartCoverage, RunLineChart } from "../src/features/backtest-review/run-evidence-panels";
 import { chartFixture } from "./support/chart-fixture";
 import { BacktestReviewWorkspace } from "../src/features/backtest-review/backtest-review-workspace";
-import { loadRunChart, loadRunTrades, loadDecisionBasis, createNextResearchDecision, loadExperimentRuns, loadExperiments, loadNextResearchDecisions, loadRiskDecisions, loadRunDetail, type RunDetail } from "../src/features/backtest-review/client";
+import { loadRunObservations, loadRunChart, loadRunTrades, loadDecisionBasis, createNextResearchDecision, loadExperimentRuns, loadExperiments, loadNextResearchDecisions, loadRiskDecisions, loadRunDetail, type RunDetail } from "../src/features/backtest-review/client";
 
 vi.mock("../src/features/backtest-review/client", () => ({
+  loadRunObservations: vi.fn().mockRejectedValue(new Error("No owner-authorized named execution is available for observations")),
+  createRunObservation: vi.fn(),
   loadRunChart: vi.fn(),
   loadRunTrades: vi.fn(),
   loadDecisionBasis: vi.fn(),
@@ -199,4 +205,62 @@ it("shows original first and last equity values separately from exact source ext
   expect(screen.getByText("Source-order buckets retain first/last and each series extrema; original values, no averaging.")).toBeVisible();
   fireEvent.click(screen.getByText("Exact source extrema for this window"));
   expect(screen.getByText("0 → 999")).toBeVisible();
+});
+
+it("puts chart and fills ahead of detailed risk and governed evidence", async () => {
+  render(<BacktestReviewWorkspace />);
+  const chart = await screen.findByRole("img", { name: "Strategy and benchmark equity chart" });
+  const trades = screen.getByText("Executed trades");
+  const risk = screen.getByRole("heading", { name: "Composition and decisions" });
+  const governed = screen.getByRole("heading", { name: "Claims and limitations" });
+  expect(chart.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(trades.compareDocumentPosition(governed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("keeps tiny signed returns readable and explains unavailable producer metrics", async () => {
+  vi.mocked(loadRunDetail).mockResolvedValue({ ...detail, scope: { ...detail.scope, benchmark_id: "none" }, performance: { ...detail.performance, strategy_total_return: -0.00000012, benchmark_total_return: null, strategy_sharpe: null, strategy_hit_rate: null } });
+  render(<BacktestReviewWorkspace />);
+  expect(await screen.findByText("-0.000012%")).toBeVisible();
+  expect(screen.queryByText("-0%")).not.toBeInTheDocument();
+  expect(screen.getByText("No benchmark was selected.")).toBeVisible();
+  expect(screen.getByText(/Sharpe requires sufficient return observations/)).toBeVisible();
+  expect(screen.getByText(/Hit rate needs assessed trade outcomes/)).toBeVisible();
+});
+
+
+it("keeps a failed execution without a run selected instead of adopting another published run", async () => {
+  window.history.replaceState(null, "", "/backtests?experiment_id=exp-bollinger&execution_id=failed-command");
+  vi.mocked(loadRunObservations).mockResolvedValue({ execution: { execution_id: "failed-command", experiment_id: "exp-bollinger", status: "failed", run_id: null, warning_summary: [], terminal_error_message: "Preflight rejected stale data" }, items: [], page: { limit: 20, offset: 0, total: 0, has_more: false } } as never);
+  try {
+    render(<BacktestReviewWorkspace />);
+    expect(await screen.findByText("Outcome: failed")).toBeVisible();
+    expect(screen.getByText("No producer run recorded")).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Human observation" })).toBeVisible();
+    await screen.findByRole("combobox", { name: "Backtest run" });
+    expect(loadRunDetail).not.toHaveBeenCalled();
+    expect(screen.queryByText("Scoped result summary")).not.toBeInTheDocument();
+  } finally { window.history.replaceState(null, "", "/backtests"); }
+});
+
+it("keeps the full-range chart reachable when the performance summary is unavailable", async () => {
+  vi.mocked(loadRunDetail).mockResolvedValue({ ...detail, performance: null });
+  render(<BacktestReviewWorkspace />);
+  expect(await screen.findByText(/Performance summary unavailable/)).toBeVisible();
+  expect(await screen.findByRole("img", { name: "Strategy and benchmark equity chart" })).toBeVisible();
+  expect(screen.getByText("Executed trades")).toBeVisible();
+});
+
+
+it("keeps initial query-link markup identical on the server and browser before mount", () => {
+  const browserWindow = window;
+  window.history.replaceState(null, "", "/backtests?experiment_id=exp-bollinger&execution_id=failed-command&run_id=run-1");
+  try {
+    vi.stubGlobal("window", undefined);
+    const serverMarkup = renderToString(<BacktestReviewWorkspace />);
+    vi.stubGlobal("window", browserWindow);
+    expect(renderToString(<BacktestReviewWorkspace />)).toBe(serverMarkup);
+  } finally {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/backtests");
+  }
 });

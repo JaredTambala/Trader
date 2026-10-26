@@ -10,9 +10,10 @@ class EntryIdea(Strategy):
     strategy_id = "researcher-entry-idea"
     required_lookback = 1
 
-    def __init__(self):
+    def __init__(self, qty=4):
         """Keep trial-local state so repeated runs can detect accidental reuse."""
         self.decisions = 0
+        self.qty = qty
 
     def evaluate(self, context):
         """Propose four shares at the first eligible decision only."""
@@ -21,10 +22,10 @@ class EntryIdea(Strategy):
         if self.decisions != 1 or context.windows[symbol][0].close >= threshold:
             return StrategyOutput()
         return StrategyOutput(orders=(
-            {"symbol": symbol, "side": "buy", "qty": 4, "order_type": "market"},
+            {"symbol": symbol, "side": "buy", "qty": self.qty, "order_type": "market"},
         ))
 
 
-def build_strategy():
+def build_strategy(qty=4):
     """Construct fresh state for one trial."""
-    return EntryIdea()
+    return EntryIdea(qty=qty)

@@ -573,6 +573,84 @@ each load. Excluded selections remain visible with a reason such as `missing_sco
 An absent run is `404 {"code":"run_not_found","message":"..."}`; a database loss is
 `503 {"code":"database_unavailable","message":"Console database is unavailable"}`.
 
+## Named experiments and command membership
+
+The authenticated `/api/named-experiments` resource stores human research intent independently of published runs.
+It supports empty experiments, so a name and optional question can survive a restart before any backtest exists.
+Existing `/api/experiments` remains the producer-derived discovery resource. The separate existing worker now
+publishes the command's retained experiment membership and actual result into the existing review projections.
+Browser selection/run-again controls are documented separately as they become available.
+
+| Request | Input | Outcome |
+| --- | --- | --- |
+| `POST /api/named-experiments` | `name`, optional `question`, `idempotency_key` | Generated `experiment_id`, server `scope_id`, authenticated `owner`, revision 1 and timestamps. Exact creation retry returns that identity, including later edits; changed creation input under the same owner/key returns 409. |
+| `GET /api/named-experiments?limit=20&offset=0` | Bounded page | Only the authenticated owner's experiments, including empty ones. |
+| `GET /api/named-experiments/{experiment_id}` | Generated identity | Current metadata; another owner or server scope receives 404. |
+| `PUT /api/named-experiments/{experiment_id}` | `name`, optional `question`, `expected_revision` | Replace editable metadata and increment revision. Concurrent/stale revision returns 409; reopen before retrying. |
+
+Names/questions are trimmed; an empty optional question becomes absent. Clients cannot supply owner, server scope,
+generated identity, revision on create, or timestamps. Missing authentication returns 401; nonhuman principals fail
+403. Storage is explicitly installed, never created by requests. Run the named experiment installer module's `install`
+action (`trader_console_api.repositories.named_experiments_schema`) using `TRADER_CONSOLE_DATABASE_URL`; the existing
+`trader_console_api.repositories.backtest_executions_schema` installer also installs metadata and upgrades command
+storage with nullable membership and a scoped foreign key. Both installers' `status` action checks exact column shape.
+Reinstall preserves existing commands/results/source bars. No historical owner or membership is inferred.
+
+To admit a run into a named experiment, add its `experiment_id` to the existing
+`POST /api/backtests/executions` payload beside `definition_id` and `idempotency_key`. The authenticated owner must own
+both the selected experiment and the exact saved Data scope retained by that definition. Each run retains its own
+Data pins, so one experiment can contain different windows or symbols. The service retains the selected latest
+immutable definition revision/fingerprint and experiment membership in the durable command. It does not duplicate
+configuration or producer results. Without `experiment_id`, existing standalone submission remains supported.
+
+An exact retry resolves its existing scoped key before the latest definition: even after a later definition revision,
+it returns the original receipt. Changing definition or experiment under that key returns 409. Use a fresh key for a
+deliberate rerun with the same saved definition. `GET /api/backtests/executions?experiment_id={experiment_id}` returns
+only commands in that owned experiment; ordinary list/get hide other owners' named commands. Anonymous local reads
+retain standalone history without leaking named identities or counts. A queued membership receipt alone is not
+published run evidence: the worker revalidates current implementation admission, publishes membership before starting
+the producer, persists its existing completion-checked metrics, and then publishes the actual terminal result.
+A publication failure or interrupted producer becomes `reconciliation_required`; it never authorizes a duplicate run.
+An expired lease with a reserved run retains the same reconciliation rule. Pre-execution source/admission drift fails
+before the core runner starts. Producer start/finish metadata does not create Research approval or scientific artifacts.
+
+Named producer evidence uses the same owner and configured scope checks as metadata. Authenticated resource requests
+must supply the deployment's normal Authorization credential. Anonymous and foreign-owner/scope requests omit named
+experiments from discovery aggregates and counts, receive no membership rows, and receive 404 for direct detail,
+whole-run chart, exact trades, risk trace, comparison evidence and saved comparison access. Historical standalone
+producer groups remain readable. The explicit metadata installation is required for all experiment/run reads; missing
+ownership storage returns 503 with an installation explanation, including when producer rows outlive that storage.
+
+The guarded executable verification is
+`tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py`: actual admitted maintained
+Bollinger/risk runs in two experiments and a deliberate same-definition rerun match direct `BacktestRunner` orders,
+fills, positions, full equity curves and metrics. It also checks fresh API reopening, absent metadata, foreign access,
+canonical source drift and reserved-lease loss. Focused executor tests cover partial and uncertain publication outcomes.
+
+### Run again or create a variation
+
+Each execution card in `/experiments/{experiment_id}` offers **Run again** and **Create variation**. Both open the
+existing authoring form with the same experiment and exact source configuration. Neither action submits a command.
+The form displays the source execution/run and differences in strategy/risk parameters, admitted source, Data scope,
+capital, costs, assumptions, benchmark and resource limits. Selecting another saved Data scope retains those settings
+as a draft and re-fetches the exact new scope; ordinary preflight still decides whether that combination is valid.
+
+`GET /api/backtests/definitions/{definition_id}?revision=N` reopens the source's exact immutable revision. Omitting
+`revision` preserves the existing latest-revision read. New `POST /api/backtests/executions` requests can carry
+`definition_revision` to freeze the chosen revision and `source_execution_id` to retain the source command link.
+The source must be a named execution in the configured scope whose experiment belongs to the authenticated owner;
+missing, foreign-owner and standalone sources fail 404. Selecting a different owned target experiment is deliberate;
+the default remains the source experiment. No existing command or producer result is moved.
+
+An explicit same-settings queue action uses a fresh key and the existing definition revision after fresh preflight.
+A parameter change saves a new immutable definition through the existing service. The resulting command records the
+source link without mutating the source's definition/evidence hashes. Retrying an interrupted command preserves its
+key, revision, source and experiment; a changed explicit pin or source under that key returns 409. The browser disables
+editing while that receipt is uncertain and reopens its existing server definition for retry. Opening another copy
+link cannot overwrite an unresolved submission. Refreshing a variation restores its edited setup rather than copying
+the source again. The explicit execution installer adds nullable source membership and a scoped self foreign key;
+existing records retain a null source, and startup performs no migration.
+
 ## Backtest definition and preflight
 
 The Console exposes the maintained strategy and risk choices before a definition is persisted or queued. The catalogue
@@ -802,6 +880,27 @@ Save rejects run IDs that are not members of the experiment. Empty and one-run d
 whose revision is stale returns HTTP 409. Missing application storage returns HTTP 503 with
 `comparison_storage_unavailable`; no request performs schema installation.
 
+### Exact configuration in comparison evidence
+
+The existing `/api/runs/{run_id}/comparison-evidence` response includes optional `configuration`, reusing the complete
+`BacktestDefinitionRevision` contract. It is the original revision and fingerprint pinned by the executed command,
+not the latest editable choice. The read resolves exact scope/run/experiment membership and authenticated named
+owner before joining immutable definition ID, revision and fingerprint in the same read-only snapshot. Missing
+Console binding or historical provenance returns null; ordinary historical producer reads do not grant access to
+another owner's stored configuration. No new endpoint, table, stored verdict or analytics pipeline is introduced.
+
+The frontend compares explicit settings and declared strategy/risk parameter keys, including those from excluded
+runs, while charts/metrics still require the canonical eligibility verdict. `/comparisons?experiment_id=…&view_id=…`
+reopens the existing saved selection. Changed parameters do not themselves exclude a run. The canonical scope covers
+retained replay and lookback bars, source identity, benchmark and accounting assumptions: a multiplier variation with
+the same basis compares, while a period change can alter history and legitimately change that basis. A differing
+scope remains `scope_mismatch`; unavailable historical fingerprints remain unavailable.
+
+`tests/trader_console_api/repositories/test_experiment_variations_postgres.py` verifies actual maintained-worker
+parameter variations, cost-basis exclusion, original-revision retention after a later edit, saved-view reopen and
+foreign-owner denial in a guarded database. This proves reuse of the existing scientific basis, not profitability,
+independent confirmation or interchangeable replay windows.
+
 ## Dedicated local demo
 
 The [demo walkthrough](../../../examples/console_demo/README.md) runs PostgreSQL on loopback port 55432 and the API
@@ -974,3 +1073,81 @@ The normal `trader-console-worker` remains available when its queue is empty, sl
 poll interval. `--once` processes at most one available command and exits on an empty queue. Worker admission rereads
 both canonical strategy/risk reports and current maintained source before any producer starts; a valid browser summary
 cannot substitute for missing database evidence.
+
+## Ordinary human run observations
+
+Ordinary notes are separate from governed `/next-decisions` scientific commands. Sign in as the named experiment
+owner. The API derives owner and configured scope and resolves the durable command's actual experiment and run;
+no agent artifact, independent assessment or successful producer publication is required to retain a failure note.
+Historical standalone reads do not grant ownership for creating new notes.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/runs/{run_id}/observations?limit=20&offset=0` | Resolve the owner-authorized named execution and return its current command plus a page of notes. |
+| `POST /api/runs/{run_id}/observations` | Append human prose to that exact command/run. |
+| `GET /api/named-experiments/{experiment_id}/executions/{execution_id}/observations` | Reopen observations even when no producer run was created. |
+| `POST /api/named-experiments/{experiment_id}/executions/{execution_id}/observations` | Append a failure or ordinary observation after validating exact membership. |
+
+The request has `observation` (1–5,000 characters), optional `next_action` (at most 2,000 characters), required
+`expected_run_id` (the displayed actual run ID or explicit null), and `idempotency_key`. Leading/trailing prose
+whitespace is trimmed. Reusing an unchanged key/payload returns the original immutable record; changed text or a
+changed command run identity returns 409. Refresh the observation context before saving against a newly assigned
+run. The server locks the execution row through the write, so worker publication cannot switch run identity between
+validation and storage. Notes retain the actual nullable run identity at write; a later run assignment does not
+rewrite an earlier failure note. No request field can set actor, execution outcome or scientific assessment.
+
+Reads return `execution`, `items` and `page`; notes are newest first, with limits 1–100 (default 20). A 404 hides
+foreign owner/scope/membership or unowned historical runs, 401/403 rejects absent/nonhuman authority, and 503 reports
+missing/incompatible storage or database unavailability. All responses are no-store.
+
+Explicitly install additive observation storage after named experiment and backtest execution storage. It references
+those existing identities and writes only `console_app.run_observations`; it never initializes producer or Research
+storage. The normal API does not install tables at request time.
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_run_observations_postgres.py -->
+```bash
+uv run python -m trader_console_api.repositories.run_observations_schema install
+uv run python -m trader_console_api.repositories.run_observations_schema status
+```
+
+The guarded PostgreSQL HTTP test above checks failed/no-producer reopen, exact retry, changed-run conflicts, note
+pagination, owner/scope/experiment isolation and rejection of supplied actor fields. The frontend's component tests
+prove presentation and retry handling separately; neither is a scientific approval or a live-broker qualification.
+
+## Workflow availability
+
+`GET /health/workflows` reports installed storage prerequisites separately from `/health/live` and `/health/ready`.
+It reads the existing installer column contracts in read-only transactions, including qualification, saved scopes,
+implementation admission, named experiments, configurations, execution commands, observations and optional formal
+research/agent/paper storage. An unavailable entry names its explicit installer. No health request installs storage.
+An available storage entry still requires each command's normal authentication, evidence and configuration checks.
+
+Worker activity comes from scoped backtest execution leases: a current running lease is observed activity; expired
+leases and queued counts are reported as evidence. With no current lease, worker status is **unknown**. The command
+ledger cannot distinguish an idle worker from a stopped process. Queueing remains available when queue storage is
+installed; start `trader-console-worker` to consume commands. Optional research and paper storage availability does
+not prove their workers or broker connections are running.
+
+The Connection page displays these checks. Command controls check only their prerequisites: a missing protocol
+ledger does not disable ordinary backtests. Missing or failed checks disable affected controls with a refresh action;
+data browsing and published evidence remain outside those command controls. Checks are advisory observations;
+the server revalidates every command even when the screen most recently reported available.
+
+## Registered Python strategy selection
+
+`GET /api/strategy-candidates/implementations?kind=strategy&limit=20&offset=0` also serves ordinary authoring.
+Admitted managed options include server-derived `lineage`, `execution_profile` and `resource_bounds` alongside
+their existing parameter schema/selection. Unavailable admission retains blockers. Source, module names, runtime
+profiles and resource overrides are never accepted from the browser; trusted-local options are disabled.
+
+In **New backtest → Registered Python strategy**, select an exact version and edit its scalar fields. The picker
+retains canonical defaults/lineage and shows source/version/admission and pinned limits through bounded discovery
+pages. **Run preflight** initializes the real factory in isolation, reads its scope/lookback, closes it and applies
+the normal Data, warmup and resource checks. Definitions use `registered:{implementation_version_id}` and the fixed
+`registered-python-1` adapter version. Fabricated keys or mismatched source/version/report fail canonical resolution.
+
+Save and submit into the selected named experiment normally. The same worker, accounting and authorized review
+publish these runs. Risk remains the maintained admitted path; ordinary registered prediction bindings are not yet
+composed. Missing Linux/Bubblewrap, changed pinned environment and invalid output retain existing failure authority.
+See the [registration tutorial](tutorial.md#register-a-repository-python-strategy-for-console). Admission and mechanics
+evidence do not establish profitability or independent scientific review.

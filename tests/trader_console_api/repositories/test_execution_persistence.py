@@ -60,8 +60,10 @@ class _Connection:
     async def execute(self, query: str, parameters: object | None = None) -> _Cursor:
         """Record parameterized SQL and return deterministic results."""
         self.calls.append((query, parameters))
+        if "idempotency_key = %s" in query:
+            return _Cursor([])
         if "FROM console_app.backtest_definitions" in query:
-            return _Cursor([(self.definition_id, 1, "a" * 64)])
+            return _Cursor([(self.definition_id, 1, "a" * 64, {})])
         names = tuple(self.command_row)
         values = tuple(self.command_row.values())
         return _Cursor([values], names)
@@ -78,7 +80,7 @@ def test_submit_snapshots_latest_definition_and_returns_command() -> None:
 
     assert result.status == "queued"
     assert result.definition_id == str(definition_id)
-    insert_query, insert_params = connection.calls[1]
+    insert_query, insert_params = connection.calls[2]
     assert "ON CONFLICT (scope_id, idempotency_key) DO NOTHING" in insert_query
     assert insert_params[0] == "scope-a"
     assert "submit-1" not in insert_query

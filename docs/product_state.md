@@ -113,18 +113,29 @@ Canonical ownership and deployment details are in the
 
 ## Human research entry boundary
 
-The original manual Console campaign starts with prepared Data qualification and admitted implementation artifacts.
-The normal authenticated Console now supports explicit admission of maintained Bollinger and selected risk versions,
-using actual canonical validation reports and current installed-source pins. Strategy admission is a no-data smoke
-check; actual replay and independent scientific review remain separate evidence boundaries. It proves
-the bounded question, candidate, approval, execution and decision chain after those prerequisites exist; it does not
-prove an independent user can start with stored market data and reach a decision. The data screen currently consumes
-manifest/quality references produced elsewhere. Maintained backtest authoring currently asks for implementation-lineage
-JSON, while candidate discovery consumes already-admitted implementations. These are user-entry gaps, despite the
-underlying services and consumer contracts being implemented.
-The candidate proposal form supports fixed commission and slippage, but not the notional fee rate used in the real
-BTC experiment. Reproducing that experiment through this path also requires carrying the same cost model through
-proposal, approval and execution.
+The authenticated Console supports selecting existing stored data or a frozen equity cohort, qualifying the exact
+selection and saving a named scope. The retained symbols, UTC window, source policy and Data evidence are handed to
+run setup without entering lineage JSON. Maintained strategy/risk admission creates real canonical validation reports
+and current installed-source pins; it is a no-data implementation check, separate from replay performance.
+
+Named experiments group durable run commands while each command pins its own immutable configuration and data scope.
+The experiment workspace retains queued, running and terminal attempts, including failures with no producer result.
+Run setup preserves a browser draft scoped to the authenticated person, server scope and experiment. Reloading an
+uncertain submission retries its original identity. Worker publication uses core experiment/run records, so run
+review and comparisons consume the same persisted accounting evidence. Human observations attach to exact execution
+identity and remain separate from scientific review decisions.
+
+The ordinary browser journey is verified with retained SPY data: qualification and saved-scope reopening, maintained
+strategy runs with a parameter variation, a registered Python strategy, an explicit same-settings rerun, saved
+comparison and observation, and reopening after API, worker and frontend restart. The identical-settings rerun
+retains identical metrics and fills. This verifies application behaviour for the selected data and assumptions;
+it supplies no evidence of strategy robustness. Retained-source verification can take tens of seconds.
+
+Formal research has a separate explicit entry: accepted hypothesis, candidate, prospective protocol, approval and
+execution. This Console path supports one single-symbol Data requirement and unfiltered replay. Broader hypotheses
+remain editable but cannot proceed through an unsupported candidate workflow. Ordinary named backtests require no
+hypothesis or protocol approval. The formal proposal cost controls currently expose fixed commission and slippage;
+ordinary backtest configuration additionally exposes the supported notional and minimum fee settings.
 
 A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
 That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
@@ -135,8 +146,8 @@ now use a dedicated bounded whole-domain chart with deterministic original-point
 source counts and extrema. Inclusive UTC window queries retain full-run normalization, null gaps and equal-clock rows.
 Exact fill pages expose complete totals and direct last-fill access; ancillary prefixes declare their coverage. The
 same surface is checked against a large equity study-child fixture and retained BTC producer/API/browser evidence.
-This qualifies complete-result navigation, while the entire existing-data-to-decision browser journey still requires
-its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
+This qualifies complete-result navigation. The ordinary experiment journey is qualified above; the separate
+formal research approval and scientific-decision workflow requires its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
 The target
 manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
 JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even

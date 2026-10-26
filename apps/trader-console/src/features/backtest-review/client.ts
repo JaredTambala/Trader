@@ -150,3 +150,32 @@ export async function loadRunTrades(signal: AbortSignal, runId: string, offset =
   if (result.data.run_id !== runId) throw new BacktestReviewRequestError("Trade identity differs from the selected run.");
   return result.data;
 }
+
+export type ObservationTarget = { runId: string } | { experimentId: string; executionId: string; runId?: string };
+export type RunObservationCreate = components["schemas"]["RunObservationCreate"];
+export type RunObservationsResponse = components["schemas"]["RunObservationsResponse"];
+
+export async function loadRunObservations(signal: AbortSignal, target: ObservationTarget, offset = 0) {
+  const result = "executionId" in target
+    ? await client.GET("/api/named-experiments/{experiment_id}/executions/{execution_id}/observations", {
+      params: { path: { experiment_id: target.experimentId, execution_id: target.executionId }, query: { limit: 20, offset } }, signal,
+    })
+    : await client.GET("/api/runs/{run_id}/observations", {
+      params: { path: { run_id: target.runId }, query: { limit: 20, offset } }, signal,
+    });
+  if (!result.response.ok || !result.data) throw errorFrom(result, "Human observations");
+  const command = result.data.execution;
+  if (("executionId" in target && (command.execution_id !== target.executionId || command.experiment_id !== target.experimentId))
+      || (target.runId !== undefined && command.run_id !== target.runId)) throw new BacktestReviewRequestError("Observation command identity differs from the selected execution/run. Reopen the exact execution.");
+  return result.data;
+}
+
+export async function createRunObservation(signal: AbortSignal, target: ObservationTarget, body: RunObservationCreate) {
+  const result = "executionId" in target
+    ? await client.POST("/api/named-experiments/{experiment_id}/executions/{execution_id}/observations", {
+      params: { path: { experiment_id: target.experimentId, execution_id: target.executionId } }, body, signal,
+    })
+    : await client.POST("/api/runs/{run_id}/observations", { params: { path: { run_id: target.runId } }, body, signal });
+  if (!result.response.ok || !result.data) throw errorFrom(result, "Human observation");
+  return result.data;
+}

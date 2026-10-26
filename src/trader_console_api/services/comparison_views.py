@@ -69,6 +69,10 @@ class ComparisonViewService:
         """Use the scope-bound repository supplied by application composition."""
         self._repository = repository
 
+    def for_owner(self, owner: str | None) -> "ComparisonViewService":
+        """Bind comparison admission to the request's human identity."""
+        return ComparisonViewService(self._repository.for_owner(owner))
+
     async def preview(self, experiment_id: str, definition: ComparisonViewDefinition) -> ComparisonEvaluation:
         """Evaluate a draft with read-only SQL, even before storage is installed."""
         async with self._repository.session(experiment_id) as session:

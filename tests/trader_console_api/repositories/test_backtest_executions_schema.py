@@ -41,6 +41,9 @@ class _Connection:
     def execute(self, statement: str) -> _Cursor:
         """Record statement and return configured catalog data."""
         self.statements.append(statement)
+        if "table_name = 'named_experiments'" in statement:
+            from trader_console_api.repositories.named_experiments_schema import COLUMNS as NAMED_COLUMNS
+            return _Cursor(list(NAMED_COLUMNS.items()))
         return _Cursor(self.rows)
 
 
@@ -48,10 +51,9 @@ def test_install_is_explicit_and_catalog_checked() -> None:
     """Installer creates only execution storage and leaves commit ownership outside."""
     connection = _Connection(list(COLUMNS.items()))
     install_backtest_execution_schema(connection)  # type: ignore[arg-type]
-    assert connection.statements[:2] == [
-        "CREATE SCHEMA IF NOT EXISTS console_app",
-        INSTALL_SQL,
-    ]
+    assert connection.statements[0] == "CREATE SCHEMA IF NOT EXISTS console_app"
+    assert INSTALL_SQL in connection.statements
+    assert any("ADD COLUMN IF NOT EXISTS experiment_id" in sql for sql in connection.statements)
     assert connection.statements[-1] == CATALOG_SQL
 
 
