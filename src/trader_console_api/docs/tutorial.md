@@ -546,3 +546,16 @@ scientific/protocol decisions retain their existing explicit assessment and auth
 [ordinary observation storage](usage.md#ordinary-human-run-observations) before using this workflow. The PostgreSQL
 HTTP check there verifies persistence and isolation; `tests/run-observations-panel.test.tsx` and
 `tests/backtest-review-workspace.test.tsx` in the frontend verify presentation with API doubles.
+
+### Choosing formal research deliberately
+
+Start at **Experiments** to configure and execute a backtest and retain observations. **Formal research** opens the
+hypothesis → candidate → proposal → explicit approval workflow. Its Console candidate path supports one data
+requirement containing one symbol and unfiltered replay. Broader hypotheses remain editable, but the screen explains
+that their candidate execution is unavailable before asking for implementation selections. Opening a candidate URL
+rechecks the scope. A saved ordinary run or observation grants no protocol approval.
+
+The UI checks are exercised by `tests/hypothesis-workspace.test.tsx`,
+`tests/candidate-maintained-selection.test.tsx` and `tests/candidate-experiment.test.tsx` in the Console app.
+The API retains the same approval enforcement, checked by
+`tests/trader_console_api/services/test_protocol_reviews.py`.

@@ -59,6 +59,9 @@ describe("Human hypothesis authoring", () => {
     expect(saveBrief).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ question: proposed.question, falsifier: proposed.falsifier, revision: 1, status: "proposed" }));
     fireEvent.click(screen.getByRole("button", { name: "Accept saved hypothesis" }));
     await screen.findByText(/Hypothesis accepted/);
+    expect(screen.queryByRole("link", { name: "Create candidate from this revision" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Candidate execution requires one data requirement/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open experiments" })).toHaveAttribute("href", "/experiments");
     expect(vi.mocked(saveBrief).mock.calls[1]![1]).toMatchObject({ revision: 2, status: "accepted", supersedes_id: "brief-revision-1" });
     expect(screen.getByRole("link", { name: "Link to this revision" })).toHaveAttribute("href", expect.stringContaining("revision=2"));
   });

@@ -40,7 +40,7 @@ The connection, market-data, experiment, backtest-review, backtest-authoring and
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
 screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
 
-`/research` records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
+`/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
 in place. The owner can reopen the latest or an exact revision, and interrupted saves retain the same payload and
@@ -56,7 +56,11 @@ This screen never executes the experiment or grants broker authority.
 is retained before candidate creation. `/research/candidates/{candidate_id}` shows pinned lineage and authors one
 exploratory proposal with explicit costs and budget, links to human approval, and submits the exact approved candidate
 to a separately running Research worker. The URL retains proposal/job identity; queued and failed jobs remain explicit,
-and the canonical run link appears only when produced. This path supports exact reuse, one single-symbol Data requirement and
+and the canonical run link appears only when produced. The hypothesis screen explains the one-requirement, one-symbol execution limit before authoring. It retains broader
+hypotheses for editing but omits their candidate handoff. Direct candidate URLs recheck that limit before loading
+implementation choices; multi-symbol saved scopes are disabled. Ordinary runs start at **Experiments**, where
+hypothesis acceptance and protocol approval are not prerequisites. Existing governed execution still requires its
+exact approved protocol. This path supports exact reuse, one single-symbol Data requirement and
 unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
 `tests/cross_package/workflows/test_console_manual_research_journey.py`.
 

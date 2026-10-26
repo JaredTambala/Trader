@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { ConsoleShell } from "../shell/console-shell";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -69,8 +71,10 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
           const query = new URLSearchParams(window.location.search);
           const briefId = query.get("brief_id"); const revision = Number(query.get("revision"));
           if (!briefId || !Number.isInteger(revision) || revision < 1) throw new Error("Open an accepted hypothesis revision and choose Create candidate.");
-          const [intent, data, strategyPage, riskPage] = await Promise.all([getBrief(signal, briefId, revision), loadSavedDataScopes(signal), loadImplementations(signal, "strategy"), loadImplementations(signal, "risk_manager")]);
+          const intent = await getBrief(signal, briefId, revision);
           if (intent.hypothesis_brief.status !== "accepted") throw new Error("Explicitly accept the hypothesis before selecting a candidate.");
+          if (intent.hypothesis_brief.data_requirements.length !== 1 || intent.hypothesis_brief.data_requirements[0]?.symbols.length !== 1) throw new Error("This protocol workflow requires one data requirement with one symbol. Revise the hypothesis before creating a candidate.");
+          const [data, strategyPage, riskPage] = await Promise.all([loadSavedDataScopes(signal), loadImplementations(signal, "strategy"), loadImplementations(signal, "risk_manager")]);
           if (!controller.signal.aborted) { setBrief(intent); setScopes(data.items); setStrategies(strategyPage.items); setRisks(riskPage.items); setMore({ scopes: data.page.has_more, strategy: strategyPage.page.has_more, risk_manager: riskPage.page.has_more }); }
         }
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load candidate evidence."); }
@@ -117,7 +121,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
     catch (failure) { if (!controller.signal.aborted) { if (failure instanceof CandidateRequestError && failure.status < 500) setPending(null); setError(failure instanceof Error ? failure.message : "Creation was interrupted. Retry the same request."); } }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
-  return <ConsoleShell><main className={styles.main}><header className={styles.header}><span className={styles.eyebrow}>RESEARCH / CANDIDATE</span><h1>{candidate ? "Review candidate" : "Choose what to test"}</h1><p className={styles.muted}>Bind accepted intent and exact Data to independently admitted strategy and risk implementations.</p><a href="/research">Hypotheses</a></header>
+  return <ConsoleShell><main className={styles.main}><header className={styles.header}><span className={styles.eyebrow}>FORMAL RESEARCH / CANDIDATE</span><h1>{candidate ? "Review candidate" : "Choose what to test"}</h1><p className={styles.muted}>Select data and validated implementations for an accepted hypothesis. A separate protocol approval is required before this workflow can execute.</p><a href="/research">Hypotheses</a> · <Link href="/experiments">Open experiments for a direct backtest</Link></header>
     {busy && <p role="status">Loading or validating exact evidence…</p>}
     {error && <div role="alert" className={styles.error}>{error}{!pending && <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Reload evidence</button>}</div>}
     {candidate ? <CandidateEvidence candidate={candidate} /> : brief && <>
@@ -128,7 +132,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
       </div></section>
       <form onSubmit={compare}><fieldset disabled={busy || Boolean(pending)} onChange={() => setComparison(null)}>
         <section className={styles.panel}><h2>Exact Data scope</h2><p className={styles.muted}>This experiment path supports one symbol in one Data requirement. Save matching producer evidence in <a href="/data">Market data</a> first.</p>
-          <label className={styles.field}>Saved Data scope<select required value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">Choose saved evidence</option>{scopes.map((scope) => <option key={scope.saved_scope_id} value={scope.saved_scope_id} disabled={scope.evidence_status !== "active"}>{scope.name} · {scope.symbols.join(", ")} · {scope.timeframe} · {scope.evidence_status}</option>)}</select></label>
+          <label className={styles.field}>Saved Data scope<select required value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">Choose saved evidence</option>{scopes.map((scope) => <option key={scope.saved_scope_id} value={scope.saved_scope_id} disabled={scope.evidence_status !== "active" || scope.symbols.length !== 1}>{scope.name} · {scope.symbols.join(", ")} · {scope.timeframe} · {scope.evidence_status}</option>)}</select></label>
           {scopeId && scopes.filter((scope) => scope.saved_scope_id === scopeId).map((scope) => <p key={scopeId} className={styles.identity}>{scope.start} → {scope.end}<br />Provider: {scope.source_policy.provider} · source: {scope.source_policy.source ?? "Unspecified"}<br />Manifest: {scope.manifest_artifact_id} · quality: {scope.quality_artifact_id}</p>)}
           {more.scopes && <button type="button" onClick={() => void loadMore("scopes")}>More saved scopes</button>}
         </section>
