@@ -161,7 +161,7 @@ export async function loadFrozenSnapshots(signal: AbortSignal, offset = 0): Prom
   return requireResponse(result, "Frozen equity snapshots");
 }
 
-export async function qualifyData(signal: AbortSignal, body: DataQualificationRequest): Promise<DataQualificationResponse> {
+export async function qualifyData(signal: AbortSignal, body: DataQualificationRequest): Promise<DataQualificationJob> {
   const result = await client.POST("/api/market-data/qualifications", { body, signal });
   return requireResponse(result, "Data qualification");
 }
@@ -169,4 +169,19 @@ export async function qualifyData(signal: AbortSignal, body: DataQualificationRe
 export async function loadQualification(signal: AbortSignal, qualificationId: string): Promise<DataQualificationResponse> {
   const result = await client.GET("/api/market-data/qualifications/{qualification_id}", { params: { path: { qualification_id: qualificationId } }, signal });
   return requireResponse(result, "Retained data qualification");
+}
+
+export type DataQualificationJob = components["schemas"]["DataQualificationJob"];
+export async function loadQualificationStatus(signal: AbortSignal, qualificationId: string): Promise<DataQualificationJob> {
+  const result = await client.GET("/api/market-data/qualifications/{qualification_id}/status", { params: { path: { qualification_id: qualificationId } }, signal });
+  return requireResponse(result, "Data qualification status");
+}
+export async function loadQualificationJobs(signal: AbortSignal, offset = 0) {
+  const result = await client.GET("/api/market-data/qualifications", { params: { query: { limit: 20, offset } }, signal });
+  return requireResponse(result, "Data qualification history");
+}
+export async function qualificationRecoveryKey(signal: AbortSignal): Promise<string | null> {
+  const result = await client.GET("/api/authentication", { signal });
+  const auth = await requireResponse(result, "Qualification identity");
+  return auth.authenticated && auth.principal_id && auth.scope_id ? `trader-console:qualification-pending:v1:${JSON.stringify([auth.principal_id, auth.scope_id])}` : null;
 }

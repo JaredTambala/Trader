@@ -3,10 +3,11 @@
 import { WorkflowGate } from "../connection/workflow-gate";
 
 import { useEffect, useRef, useState } from "react";
-import { loadFrozenSnapshots, loadQualification, loadSavedDataScope, qualifyData, type DataQualificationRequest, type DataQualificationResponse, type FrozenEquitySnapshot, type FrozenEquitySnapshotsResponse, type MarketDataset, type SavedDataScope } from "./client";
+import { loadFrozenSnapshots, loadQualificationStatus, loadQualificationJobs, qualificationRecoveryKey, loadQualification, loadSavedDataScope, qualifyData, type DataQualificationJob, type DataQualificationRequest, type DataQualificationResponse, type FrozenEquitySnapshot, type FrozenEquitySnapshotsResponse, type MarketDataset, type SavedDataScope } from "./client";
+import { qualificationSources, possibleSymbolSessions } from "./qualification-selection";
 import styles from "./market-data-workspace.module.css";
 
-type Props = { dataset: MarketDataset | null; provider: string; start: string; end: string; savedScopes: SavedDataScope[]; onSaved: (scope: SavedDataScope) => void };
+type Props = { dataset: MarketDataset | null; datasets?: MarketDataset[]; discoveryComplete?: boolean; provider: string; start: string; end: string; savedScopes: SavedDataScope[]; onSaved: (scope: SavedDataScope) => void };
 type JsonRecord = Record<string, unknown>;
 const record = (value: unknown): JsonRecord => value !== null && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
 const records = (value: unknown): JsonRecord[] => Array.isArray(value) ? value.map(record) : [];
@@ -20,6 +21,16 @@ const suggestedName = (symbols: string[], timeframe: string, start: string, end:
   return `${cohort} · ${timeframe} · ${start.slice(0, 10)} to ${end.slice(0, 10)}`;
 };
 const message = (error: unknown) => error instanceof Error ? error.message : "Qualification request failed. Retry the same selection.";
+
+function validPending(value: unknown): value is DataQualificationRequest {
+  const body = record(value);
+  return ["name", "timeframe", "provider", "idempotency_key", "start", "end"].every((key) => typeof body[key] === "string") && ["stock", "crypto"].includes(String(body.asset_class)) && Array.isArray(body.symbols) && body.symbols.length > 0 && body.symbols.length <= 20 && body.symbols.every((item) => typeof item === "string") && (body.source == null || typeof body.source === "string") && (body.equity_snapshot_id == null || typeof body.equity_snapshot_id === "string") && (body.equity_policy == null || validPendingPolicy(body.equity_policy)) && typeof body.accept_extended_hours === "boolean";
+}
+
+function validPendingPolicy(value: unknown): boolean {
+  const policy = record(value);
+  return typeof policy.decision_clock === "string" && ["history_minutes", "maximum_age_seconds"].every((key) => typeof policy[key] === "number" && Number.isFinite(policy[key])) && ["normal_sessions_only", "require_positive_volume"].every((key) => typeof policy[key] === "boolean");
+}
 
 function SourceSummary({ source, calendar, actions }: { source: JsonRecord; calendar?: string | null; actions?: string | null }) {
   const facts: [string, unknown][] = [
@@ -80,19 +91,21 @@ function QualitySummary({ receipt }: { receipt: DataQualificationResponse }) {
   </>;
 }
 
-export function DataQualificationPanel({ dataset, provider, start, end, savedScopes, onSaved }: Props) {
+export function DataQualificationPanel({ dataset, datasets, discoveryComplete = true, provider, start, end, savedScopes, onSaved }: Props) {
   const [scopeSearch, setScopeSearch] = useState("");
-  const [mode, setMode] = useState<"stored" | "snapshot">("stored");
+  const [assetClass, setAssetClass] = useState<"stock" | "crypto">(dataset?.asset_class ?? "stock");
+  const [timeframe, setTimeframe] = useState(dataset?.timeframe ?? "1Min");
   const [snapshots, setSnapshots] = useState<FrozenEquitySnapshot[]>([]);
   const [snapshotPage, setSnapshotPage] = useState<FrozenEquitySnapshotsResponse | null>(null);
   const [snapshotRequest, setSnapshotRequest] = useState({ offset: 0, attempt: 0 });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [snapshotId, setSnapshotId] = useState("");
-  const [symbols, setSymbols] = useState<string[]>([]);
-  const [windowStart, setWindowStart] = useState("");
-  const [windowEnd, setWindowEnd] = useState("");
+  const [symbols, setSymbols] = useState<string[]>(dataset ? [dataset.symbol] : []);
+  const [windowStart, setWindowStart] = useState(inputDate(start));
+  const [windowEnd, setWindowEnd] = useState(inputDate(end));
   const [customName, setCustomName] = useState<string | null>(null);
+  const [acceptExtendedHours, setAcceptExtendedHours] = useState(false);
   const [usePolicy, setUsePolicy] = useState(false);
   const [decisionClock, setDecisionClock] = useState("11:30");
   const [history, setHistory] = useState(60);
@@ -102,6 +115,14 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
   const [receipt, setReceipt] = useState<DataQualificationResponse | null>(null);
   const [showReports, setShowReports] = useState(false);
   const [legacyScope, setLegacyScope] = useState<SavedDataScope | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [job, setJob] = useState<DataQualificationJob | null>(null);
+  const [jobs, setJobs] = useState<DataQualificationJob[]>([]);
+  const [jobsTotal, setJobsTotal] = useState(0);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [recoverable, setRecoverable] = useState(false);
+  const recoveryKey = useRef<string | null>(null);
+  const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [busy, setBusy] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<{ id: string; qualificationId: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,10 +131,19 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
   const pending = useRef<DataQualificationRequest | null>(null);
   const onSavedRef = useRef(onSaved);
   useEffect(() => { onSavedRef.current = onSaved; }, [onSaved]);
-  const snapshot = snapshots.find((item) => item.snapshot_id === snapshotId);
-  const name = customName ?? (mode === "snapshot"
-    ? suggestedName(symbols, snapshot?.timeframe ?? "", windowStart, windowEnd)
-    : suggestedName(dataset ? [dataset.symbol] : [], dataset?.timeframe ?? "", start, end));
+  const availableDatasets = datasets ?? (dataset ? [dataset] : []);
+  const availableSymbols = [...new Set([...availableDatasets.filter((item) => item.asset_class === assetClass).map((item) => item.symbol), ...(assetClass === "stock" ? snapshots.flatMap((item) => item.symbols) : [])])].sort();
+  const timeframes = [...new Set([...availableDatasets.filter((item) => item.asset_class === assetClass).map((item) => item.timeframe), ...(assetClass === "stock" ? snapshots.map((item) => item.timeframe) : [])])];
+  const sources = qualificationSources(snapshots, availableDatasets, symbols, assetClass, timeframe);
+  const discoveryReady = (sources.some((item) => item.snapshot) || discoveryComplete) && (assetClass === "crypto" || (!snapshotLoading && !snapshotError && (!snapshotPage || snapshots.length >= snapshotPage.total)));
+  const from = utcDate(windowStart); const to = utcDate(windowEnd);
+  const available = sources.filter((item) => from && to && Date.parse(from) >= Date.parse(item.start) && Date.parse(to) <= Date.parse(item.end));
+  const compatible = available.some((item) => item.snapshot) ? available.filter((item) => item.snapshot) : available;
+  const selectedSource = sources.find((item) => item.key === snapshotId) ?? (discoveryReady && compatible.length === 1 ? compatible[0] : undefined);
+  const snapshot = selectedSource?.snapshot;
+  const studySessions = possibleSymbolSessions(from, to, symbols.length);
+  const selectionProblem = !symbols.length || symbols.length > 20 ? "Select 1–20 symbols." : !from || !to || from >= to ? "Choose an increasing UTC window." : !discoveryReady ? "Finish source discovery before resolving the exact selection." : !sources.length ? "No single retained source supports these symbols and timeframe. Mixed sources and timeframes cannot be combined." : !compatible.length ? "Requested dates are unavailable in a single retained source. Review available dates below; the selection will not be shortened." : !selectedSource ? "Multiple compatible retained captures exist. Choose the source explicitly." : Date.parse(from) < Date.parse(selectedSource.start) || Date.parse(to) > Date.parse(selectedSource.end) ? "Requested dates exceed the chosen source availability." : (!selectedSource.provider && !provider) ? "The retained source has no known provider. Choose a source with declared identity." : null;
+  const name = customName ?? suggestedName(symbols, timeframe, windowStart, windowEnd);
 
   const invalidate = () => {
     const url = new URL(window.location.href);
@@ -123,6 +153,10 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     operation.current?.abort();
     operation.current = null;
     pending.current = null;
+    if (recoveryKey.current) { try { localStorage.removeItem(recoveryKey.current); } catch { /* Browser persistence can be disabled. */ } }
+    if (pollTimer.current) clearTimeout(pollTimer.current);
+    setRecoverable(false);
+    setJob(null); setActiveJobId(null);
     setReopenTarget(null);
     setReceipt(null);
     setShowReports(false);
@@ -150,6 +184,8 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
 
   const acceptReceipt = (response: DataQualificationResponse) => {
     setReceipt(response);
+    setRecoverable(false);
+    if (recoveryKey.current) { try { localStorage.removeItem(recoveryKey.current); } catch { /* Browser persistence can be disabled. */ } }
     setLegacyScope(null);
     onSavedRef.current(response.saved_scope);
     setNotice(`${response.idempotent_replay ? "Recovered retained" : "Saved exact"} qualification · ${response.status}.`);
@@ -159,9 +195,36 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     window.history.replaceState(null, "", url);
   };
 
+  const followJob = async (id: string, controller: AbortController, initial?: DataQualificationJob) => {
+    try {
+      const response = initial ?? await loadQualificationStatus(AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), id);
+      if (controller.signal.aborted || operation.current !== controller) return;
+      if (response.qualification_id !== id) throw new Error("Qualification status identity does not match the requested command.");
+      setJob(response);
+      setJobs((previous) => previous.map((item) => item.qualification_id === id ? response : item));
+      if (response.status === "completed") {
+        if (!response.result || response.result.qualification_id !== id) throw new Error("Completed qualification has no matching retained receipt.");
+        acceptReceipt(response.result); setBusy(false); return;
+      }
+      if (response.status === "failed") { setError(response.error?.message ?? "Qualification failed. Inspect the retained command before starting a new selection."); setBusy(false); return; }
+      pollTimer.current = setTimeout(() => { void followJob(id, controller); }, 2_000);
+    } catch (failure: unknown) {
+      if (!controller.signal.aborted && operation.current === controller) { setError(`${message(failure)} The retained command continues independently. Resume status to recover it.`); setBusy(false); }
+    }
+  };
+
+  const resumeJob = (id: string) => {
+    operation.current?.abort(); if (pollTimer.current) clearTimeout(pollTimer.current);
+    const controller = new AbortController(); operation.current = controller;
+    setActiveJobId(id); setJob(null); setReceipt(null); setLegacyScope(null); setError(null); setBusy(true); setReopenTarget(null);
+    const url = new URL(window.location.href); url.searchParams.delete("saved_scope_id"); url.searchParams.set("qualification_id", id); window.history.replaceState(null, "", url);
+    void followJob(id, controller);
+  };
+
   const reopen = async (id: string, qualificationId = false) => {
     if (!id) return;
     setReopenTarget({ id, qualificationId });
+    setJob(null); setActiveJobId(null); if (pollTimer.current) clearTimeout(pollTimer.current);
     pending.current = null;
     operation.current?.abort();
     const controller = new AbortController();
@@ -180,7 +243,11 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
       if (saved && saved.saved_scope_id !== id) throw new Error("Reopened scope identity does not match the selected saved scope. Retry the retained selection.");
       const receiptId = qualificationId ? id : listed?.qualification_id ?? saved?.qualification_id;
       if (receiptId) {
-        const response = await loadQualification(requestSignal(), receiptId);
+        const status = await loadQualificationStatus(requestSignal(), receiptId);
+        if (status.qualification_id !== receiptId) throw new Error("Qualification status identity does not match the selected saved scope.");
+        if (status.status !== "completed") { resumeJob(receiptId); return; }
+        const response = status.result;
+        if (!response) throw new Error("Completed qualification has no retained receipt.");
         if (response.qualification_id !== receiptId || (!qualificationId && response.saved_scope.saved_scope_id !== id)) throw new Error("Reopened qualification does not match the selected saved scope. Retry the retained selection.");
         if (!controller.signal.aborted) acceptReceipt(response);
       } else if (saved && !controller.signal.aborted) {
@@ -199,48 +266,73 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
       if (operation.current === controller) setBusy(false);
     }
   };
+  const revalidate = async (id: string) => {
+    operation.current?.abort(); const controller = new AbortController(); operation.current = controller;
+    setBusy(true); setError(null); setNotice("Revalidating the retained source explicitly; this may take longer than status retrieval.");
+    try {
+      const result = await loadQualification(AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]), id);
+      if (result.qualification_id !== id) throw new Error("Revalidation returned another qualification identity.");
+      if (!controller.signal.aborted) acceptReceipt(result);
+    } catch (failure: unknown) { if (!controller.signal.aborted) setError(message(failure)); }
+    finally { if (operation.current === controller) setBusy(false); }
+  };
+
+  const resumeRef = useRef(resumeJob);
   const reopenRef = useRef(reopen);
   useEffect(() => {
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
+    void qualificationRecoveryKey(signal).then((key) => {
+      if (controller.signal.aborted) return;
+      recoveryKey.current = key;
+      if (!key || new URLSearchParams(window.location.search).has("qualification_id") || new URLSearchParams(window.location.search).has("saved_scope_id")) return;
+      try {
+        const raw = localStorage.getItem(key);
+        const body: unknown = raw ? JSON.parse(raw) : null;
+        if (validPending(body)) { pending.current = body; setRecoverable(true); setNotice("An interrupted submission is available. Recover the unchanged request before starting another selection."); }
+        else if (raw) { localStorage.removeItem(key); setNotice("The stored submission is malformed or incompatible. Configure the selection again before qualification."); }
+      } catch { setNotice("Browser recovery storage is unavailable. Retained commands remain in qualification history."); }
+    }).catch(() => { /* Authentication failure is surfaced by the command boundary. */ });
+    void loadQualificationJobs(signal).then((response) => { if (!controller.signal.aborted) { setJobs(response.items); setJobsTotal(response.total); } }).catch((failure: unknown) => { if (!controller.signal.aborted) setHistoryError(message(failure)); });
     const query = new URLSearchParams(window.location.search);
-    const id = query.get("qualification_id") ?? query.get("saved_scope_id");
-    if (id) void reopenRef.current(id, query.has("qualification_id"));
-    return () => operation.current?.abort();
+    const id = query.get("qualification_id");
+    if (id) resumeRef.current(id);
+    else if (query.get("saved_scope_id")) void reopenRef.current(query.get("saved_scope_id")!);
+    return () => { controller.abort(); operation.current?.abort(); if (pollTimer.current) clearTimeout(pollTimer.current); };
   }, []);
 
   const submit = async () => {
     setReopenTarget(null);
-    const selectedSymbols = mode === "snapshot" ? symbols : dataset ? [dataset.symbol] : [];
-    const from = mode === "snapshot" ? utcDate(windowStart) : start;
-    const to = mode === "snapshot" ? utcDate(windowEnd) : end;
-    const selectedProvider = mode === "snapshot" ? snapshot?.source.provider : provider;
-    if (!selectedSymbols.length || selectedSymbols.length > 20 || !from || !to || from >= to || typeof selectedProvider !== "string" || !selectedProvider || !name.trim()) {
-      setError("Select 1–20 symbols, a named scope, a known provider and an increasing UTC window before qualification.");
-      return;
-    }
-    if (mode === "snapshot" && !snapshot) { setError("Choose an available frozen snapshot."); return; }
+    if (!pending.current && (selectionProblem || !selectedSource || !name.trim())) { setError(selectionProblem ?? "Name this exact scope before qualification."); return; }
     const body: DataQualificationRequest = pending.current ?? {
-      name: name.trim(), asset_class: mode === "snapshot" ? "stock" : dataset!.asset_class,
-      symbols: selectedSymbols, timeframe: mode === "snapshot" ? snapshot!.timeframe : dataset!.timeframe,
-      start: from, end: to, provider: selectedProvider,
-      source: mode === "snapshot" ? selectedProvider : dataset?.source ?? null,
-      equity_snapshot_id: mode === "snapshot" ? snapshotId : null,
-      equity_policy: mode === "snapshot" && usePolicy ? { decision_clock: decisionClock, history_minutes: history, maximum_age_seconds: maximumAge, normal_sessions_only: normalSessions, require_positive_volume: positiveVolume } : null,
+      name: name.trim(), asset_class: assetClass, symbols, timeframe,
+      start: from, end: to, provider: selectedSource!.provider || provider,
+      source: selectedSource!.source, equity_snapshot_id: snapshot?.snapshot_id ?? null,
+      accept_extended_hours: acceptExtendedHours,
+      equity_policy: snapshot && usePolicy ? { decision_clock: decisionClock, history_minutes: history, maximum_age_seconds: maximumAge, normal_sessions_only: normalSessions, require_positive_volume: positiveVolume } : null,
       idempotency_key: crypto.randomUUID(),
     };
     pending.current = body;
+    if (recoveryKey.current) { try { localStorage.setItem(recoveryKey.current, JSON.stringify(body)); } catch { setNotice("Browser recovery storage is unavailable. Keep this page open until the command identity is returned."); } }
     const controller = new AbortController();
     operation.current?.abort();
     operation.current = controller;
     setBusy(true); setError(null); setNotice(null); setReceipt(null); setLegacyScope(null);
-    const timeout = window.setTimeout(() => controller.abort(), 120_000);
+    const timeout = window.setTimeout(() => controller.abort(), 10_000);
+    let accepted = false;
     try {
       const response = await qualifyData(controller.signal, body);
-      if (!controller.signal.aborted) acceptReceipt(response);
+      if (!controller.signal.aborted) {
+        accepted = true; setActiveJobId(response.qualification_id);
+        const url = new URL(window.location.href); url.searchParams.delete("saved_scope_id"); url.searchParams.set("qualification_id", response.qualification_id); window.history.replaceState(null, "", url);
+        setNotice("Qualification accepted. This retained command continues after navigation or refresh.");
+        await followJob(response.qualification_id, controller, response);
+      }
     } catch (failure: unknown) {
       if (operation.current === controller) setError(controller.signal.aborted ? "Qualification timed out. The server may have retained the result. Retry the unchanged selection with the same request identity." : `${message(failure)} Retry uses the same request identity.`);
     } finally {
       window.clearTimeout(timeout);
-      if (operation.current === controller) setBusy(false);
+      if (operation.current === controller && !accepted) setBusy(false);
     }
   };
   const saved = receipt?.saved_scope ?? legacyScope;
@@ -252,38 +344,35 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUALIFY AND RETAIN</p><h2 id="qualification-heading">Qualify an exact data scope</h2></div><span className={styles.utc}>Uses existing data only</span></div>
     <p className={styles.status}>Qualification creates real Data evidence and saves its exact scope. The chart’s visible page does not limit the selected window. Qualification does not approve a strategy or prove trading fitness.</p>
     <div className={styles.rangeRow}>
-      <label className={styles.field}><span>Data to qualify</span><select aria-label="Data to qualify" value={mode} onChange={(event) => { invalidate(); setMode(event.target.value as "stored" | "snapshot"); }}><option value="stored">Selected stored dataset</option><option value="snapshot">Frozen equity snapshot</option></select></label>
+      <label className={styles.field}><span>Asset class</span><select value={assetClass} onChange={(event) => { invalidate(); setAssetClass(event.target.value as "stock" | "crypto"); setAcceptExtendedHours(false); setUsePolicy(false); setSymbols([]); setSnapshotId(""); }}><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></label>
+      <label className={styles.field}><span>Qualification timeframe</span><select value={timeframe} onChange={(event) => { invalidate(); setTimeframe(event.target.value); setSnapshotId(""); }}>{[...new Set([timeframe, ...timeframes])].map((item) => <option key={item}>{item}</option>)}</select></label>
       <label className={styles.field}><span>Saved scope name</span><input value={name} maxLength={120} onChange={(event) => { invalidate(); setCustomName(event.target.value); }} /></label>
     </div>
-    {mode === "stored" && <p>{dataset ? `${dataset.symbol} · ${dataset.timeframe} · ${provider || "Provider unavailable"} / ${dataset.source ?? "Unspecified source"} · ${start} → ${end}` : "Choose a stored dataset above."} Select and apply the full UTC window above before qualification. Stored dataset selection supports one symbol; use a frozen equity snapshot for an exact cohort of 1–20 symbols. Mixed sources and mixed timeframes cannot be combined into one scope.</p>}
-    {mode === "snapshot" && <>
-      {snapshotLoading && <p role="status">Discovering frozen snapshot metadata…</p>}
-      {snapshotError && <p role="alert">{snapshotError} <button type="button" onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: 0, attempt: Date.now() }); }}>Retry snapshot discovery</button></p>}
-      <label className={styles.field}><span>Frozen snapshot</span><select aria-label="Frozen snapshot" value={snapshotId} onChange={(event) => {
-        invalidate(); setSnapshotId(event.target.value);
-        const next = snapshots.find((item) => item.snapshot_id === event.target.value);
-        setSymbols(next && next.symbols.length <= 20 ? [...next.symbols] : []);
-        setWindowStart(next ? inputDate(next.start) : ""); setWindowEnd(next ? inputDate(next.end) : "");
-      }}><option value="">Choose a frozen snapshot</option>{snapshots.map((item) => <option key={item.snapshot_id} value={item.snapshot_id}>{item.symbols.join(", ")} · {display(item.source.feed)} · {item.row_count} observations · {item.snapshot_id}</option>)}</select></label>
-      {snapshotPage && <p>{snapshots.length} of {snapshotPage.total} captures discovered. Calendar {snapshotPage.calendar_status}: {snapshotPage.calendar_id ?? "not configured"}.</p>}
-      {snapshotPage && snapshotPage.offset + snapshotPage.items.length < snapshotPage.total && <button className={styles.secondaryButton} type="button" disabled={snapshotLoading} onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: snapshotPage.offset + snapshotPage.items.length, attempt: 0 }); }}>Load more snapshots</button>}
-      {!snapshotLoading && !snapshotError && snapshots.length === 0 && <p>No frozen equity snapshots are available. Stored dataset qualification remains available.</p>}
-      {snapshot && <>
-        <SourceSummary source={record(snapshot.source)} calendar={snapshotPage?.calendar_id} />
-        <fieldset className={styles.scopeChoices}><legend>Exact cohort ({symbols.length} selected; maximum 20)</legend>{snapshot.symbols.map((symbol) => <label className={styles.scopeChoice} key={symbol}><input type="checkbox" checked={symbols.includes(symbol)} onChange={() => { invalidate(); setSymbols((previous) => previous.includes(symbol) ? previous.filter((item) => item !== symbol) : [...previous, symbol]); }} />{symbol}</label>)}</fieldset>
-        <div className={styles.rangeRow}><label className={styles.field}><span>Qualification from UTC</span><input type="datetime-local" step="0.001" value={windowStart} onChange={(event) => { invalidate(); setWindowStart(event.target.value); }} /></label><label className={styles.field}><span>Qualification to UTC</span><input type="datetime-local" step="0.001" value={windowEnd} onChange={(event) => { invalidate(); setWindowEnd(event.target.value); }} /></label></div>
-        <label className={styles.scopeChoice}><input type="checkbox" checked={usePolicy} onChange={(event) => { invalidate(); setUsePolicy(event.target.checked); }} />Add explicit equity session and decision-window eligibility checks</label>
-        {usePolicy && <div className={styles.rangeRow}>
-          <label className={styles.field}><span>Decision time (America/New_York)</span><input type="time" value={decisionClock} onChange={(event) => { invalidate(); setDecisionClock(event.target.value); }} /></label>
-          <label className={styles.field}><span>Trailing history (minutes)</span><input type="number" min="1" max="390" value={history} onChange={(event) => { invalidate(); setHistory(Number(event.target.value)); }} /></label>
-          <label className={styles.field}><span>Maximum observation age (seconds)</span><input type="number" min="0" max="86400" value={maximumAge} onChange={(event) => { invalidate(); setMaximumAge(Number(event.target.value)); }} /></label>
-          <label><input type="checkbox" checked={normalSessions} onChange={(event) => { invalidate(); setNormalSessions(event.target.checked); }} />Require normal sessions</label>
-          <label><input type="checkbox" checked={positiveVolume} onChange={(event) => { invalidate(); setPositiveVolume(event.target.checked); }} />Require positive volume</label>
-        </div>}
-      </>}
+    <fieldset className={styles.scopeChoices}><legend>Symbols ({symbols.length} selected; maximum 20)</legend>{availableSymbols.map((symbol) => <label className={styles.scopeChoice} key={symbol}><input type="checkbox" checked={symbols.includes(symbol)} onChange={() => { invalidate(); setSnapshotId(""); setSymbols((previous) => previous.includes(symbol) ? previous.filter((item) => item !== symbol) : [...previous, symbol]); }} />{symbol}</label>)}</fieldset>
+    <div className={styles.rangeRow}><label className={styles.field}><span>Qualification from UTC</span><input type="datetime-local" step="0.001" value={windowStart} onChange={(event) => { invalidate(); setSnapshotId(""); setWindowStart(event.target.value); }} /></label><label className={styles.field}><span>Qualification to UTC</span><input type="datetime-local" step="0.001" value={windowEnd} onChange={(event) => { invalidate(); setSnapshotId(""); setWindowEnd(event.target.value); }} /></label></div>
+    {snapshotLoading && <p role="status">Discovering retained source metadata…</p>}
+    {snapshotError && <p role="alert">{snapshotError} <button type="button" onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: 0, attempt: Date.now() }); }}>Retry source discovery</button></p>}
+    {snapshotPage && snapshots.length < snapshotPage.total && <button className={styles.secondaryButton} type="button" disabled={snapshotLoading} onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: snapshotPage.offset + snapshotPage.items.length, attempt: 0 }); }}>Load more source captures</button>}
+    {sources.length > 0 && <label className={styles.field}><span>Retained source and available dates</span><select value={selectedSource?.key ?? ""} onChange={(event) => { invalidate(); setSnapshotId(event.target.value); }}><option value="">{compatible.length > 1 ? "Choose among compatible sources" : "Choose a retained source"}</option>{sources.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>}
+    {selectedSource && <p role="status">{snapshotId ? "Explicit source selection" : "Unique compatible source selected automatically"}. Available UTC dates: {selectedSource.start} → {selectedSource.end}. Captures remain separate; qualification retains all selected observations.</p>}
+    {selectionProblem && <p role="status" className={styles.fieldError}>{selectionProblem}</p>}
+    {snapshot && <>
+      <SourceSummary source={record(snapshot.source)} calendar={snapshotPage?.calendar_id} />
+      <label className={styles.scopeChoice}><input type="checkbox" checked={acceptExtendedHours} onChange={(event) => { invalidate(); setAcceptExtendedHours(event.target.checked); }} />Include retained extended-hours observations</label>
+      <p className={styles.status}>This acknowledgement retains every selected bar, including extended hours. It does not filter observations or waive missing regular-session data, duplicates or other quality findings.</p>
+      <label className={styles.scopeChoice}><input type="checkbox" checked={usePolicy} onChange={(event) => { invalidate(); setUsePolicy(event.target.checked); }} />Add explicit equity session and decision-window eligibility checks</label>
+      <p className={styles.status}>Regular-session coverage uses the retained exchange calendar. Extended-hours observations remain in the exact scope and are reported separately. Continuous-cadence diagnostics include closures. Optional study eligibility is limited to 32 symbol sessions; the current weekday estimate is {studySessions} before exchange holidays.</p>
+      {usePolicy && studySessions > 32 && <p role="status" className={styles.fieldError}>The weekday estimate exceeds 32 symbol sessions. The server checks the exact retained-calendar bound and may reject this optional study request. Shorten the study window or turn off optional eligibility to qualify full-scope regular-session coverage.</p>}
+      {usePolicy && <div className={styles.rangeRow}>
+        <label className={styles.field}><span>Decision time (America/New_York)</span><input type="time" value={decisionClock} onChange={(event) => { invalidate(); setDecisionClock(event.target.value); }} /></label>
+        <label className={styles.field}><span>Trailing history (minutes)</span><input type="number" min="1" max="390" value={history} onChange={(event) => { invalidate(); setHistory(Number(event.target.value)); }} /></label>
+        <label className={styles.field}><span>Maximum observation age (seconds)</span><input type="number" min="0" max="86400" value={maximumAge} onChange={(event) => { invalidate(); setMaximumAge(Number(event.target.value)); }} /></label>
+        <label><input type="checkbox" checked={normalSessions} onChange={(event) => { invalidate(); setNormalSessions(event.target.checked); }} />Require normal sessions</label>
+        <label><input type="checkbox" checked={positiveVolume} onChange={(event) => { invalidate(); setPositiveVolume(event.target.checked); }} />Require positive volume</label>
+      </div>}
     </>}
-    <WorkflowGate required={["data_qualification", "saved_scopes"]}><div className={styles.presetRow}>
-      <button className={styles.secondaryButton} type="button" disabled={busy || (mode === "stored" ? !dataset : !snapshot)} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : error && !reopenTarget ? "Retry qualification" : "Qualify and save exact scope"}</button>
+    <WorkflowGate required={["data_qualification", "data_qualification_jobs", "saved_scopes"]}><div className={styles.presetRow}>
+      <button className={styles.secondaryButton} type="button" disabled={busy || (!recoverable && Boolean(selectionProblem))} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : recoverable ? "Recover interrupted submission" : error && !reopenTarget && !job ? "Retry qualification" : "Qualify and save exact scope"}</button>
     </div>
     </WorkflowGate>
     <h3>Find and reopen a saved scope</h3>
@@ -292,9 +381,12 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     {savedScopes.length > 0 && matchingScopes.length === 0 && <p role="status">No loaded saved scopes match this search.</p>}
     <div className={styles.presetRow}>
       <label className={`${styles.field} ${styles.scopePicker}`}><span>Reopen saved scope</span><select aria-label="Reopen saved scope" value={saved?.saved_scope_id ?? ""} disabled={busy} onChange={(event) => void reopen(event.target.value)}><option value="">Choose a saved scope</option>{visibleScopes.map((item) => <option value={item.saved_scope_id} key={item.saved_scope_id}>{scopeDescription(item)}</option>)}</select></label>
-      {receipt && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void reopen(receipt.qualification_id, true)}>Reopen and revalidate qualification</button>}
+      {receipt && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void revalidate(receipt.qualification_id)}>Revalidate retained source now</button>}
     </div>
-    {busy && <p role="status">Verifying retained source capture and producing or revalidating exact evidence. Keep this selection unchanged to recover the same request if interrupted.</p>}
+    {job && <article className={styles.qualificationReceipt} aria-label="Qualification command"><h3>Qualification {job.status}</h3><p>Phase: {job.phase.replaceAll("_", " ")} · attempt {job.attempt}</p><p>Created {job.created_at} · started {job.started_at ?? "Not started"} · heartbeat {job.heartbeat_at ?? "Not reported"} · finished {job.finished_at ?? "Not finished"}</p><p>{job.processed_items == null || job.total_items == null ? "Item progress is unavailable; no percentage is inferred." : `${job.processed_items} / ${job.total_items} items`}</p><p className={styles.provenance}>Command {job.qualification_id}</p><a href={`/data?qualification_id=${encodeURIComponent(job.qualification_id)}`}>Reopen command status</a>{!busy && job.status !== "completed" && <button type="button" className={styles.secondaryButton} onClick={() => resumeJob(job.qualification_id)}>Resume qualification status</button>}{job.error && <p>{job.error.code}: {job.error.message}</p>}</article>}
+    {busy && <p role="status">Following the retained qualification command. Source checks run independently; this page can be refreshed or reopened using its command URL.</p>}
+    <details><summary>Qualification history ({jobsTotal})</summary><button type="button" className={styles.secondaryButton} onClick={() => { void loadQualificationJobs(AbortSignal.timeout(10_000)).then((response) => { setJobs(response.items); setJobsTotal(response.total); setHistoryError(null); }).catch((failure: unknown) => setHistoryError(message(failure))); }}>Refresh qualification history</button>{historyError && <p role="alert">{historyError}</p>}{jobs.map((item) => <p key={item.qualification_id}><button type="button" className={styles.secondaryButton} onClick={() => resumeJob(item.qualification_id)}>{item.created_at} · {item.status} · {item.qualification_id}</button></p>)}{jobs.length < jobsTotal && <button type="button" className={styles.secondaryButton} onClick={() => { void loadQualificationJobs(AbortSignal.timeout(10_000), jobs.length).then((response) => { setJobs((previous) => [...previous, ...response.items]); setJobsTotal(response.total); setHistoryError(null); }).catch((failure: unknown) => setHistoryError(message(failure))); }}>Load more qualification commands</button>}</details>
+    {error && activeJobId && !job && !busy && <button type="button" className={styles.secondaryButton} onClick={() => resumeJob(activeJobId)}>Resume qualification status</button>}
     {error && <p role="alert" className={styles.fieldError}>{error}</p>}
     {error && reopenTarget && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void reopen(reopenTarget.id, reopenTarget.qualificationId)}>Retry reopening retained scope</button>}
     {notice && <p role="status">{notice}</p>}
@@ -302,8 +394,10 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
       <h3>{saved.name} · {receipt?.status ?? saved.evidence_status}</h3>
       <p><strong>Exact retained scope:</strong> {saved.symbols.join(", ")} · {saved.asset_class} · {saved.timeframe} · {saved.start} → {saved.end}</p>
       <p>{saved.evidence_reason}</p>
+      <p>Retained extended-hours acknowledgement: {saved.source_policy.accept_extended_hours ? "Included explicitly; all selected observations retained" : "Not requested"}.</p>
       <p><strong>Retained source:</strong> {saved.source_policy.provider} / {saved.source_policy.source ?? "Unspecified source"}; fallback {saved.source_policy.allow_fallback ? "allowed" : "disabled"}.</p>
       <p className={styles.provenance}>Saved scope {saved.saved_scope_id} · fingerprint {saved.fingerprint}</p>
+      <p className={styles.status}>This is the retained result; status retrieval does not rescan source content. Explicit revalidation and authoring checks retain their own source-integrity requirements.</p>
       <p className={styles.status}>The retained scope above is the handoff selection. The chart remains a separate paged browsing view.</p>
       <SourceSummary source={{ provider: saved.source_policy.provider, ...source }} calendar={saved.source_policy.calendar_id} actions={saved.source_policy.corporate_actions_status} />
       {receipt && <>

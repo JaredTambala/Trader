@@ -32,6 +32,7 @@ const config: NextConfig = {
       "/api/market-data/snapshots",
       "/api/market-data/qualifications",
       "/api/market-data/qualifications/:qualification_id",
+      "/api/market-data/qualifications/:qualification_id/status",
       "/api/data-scopes",
       "/api/data-scopes/:saved_scope_id",
       "/api/data-scopes/:saved_scope_id/revalidate",

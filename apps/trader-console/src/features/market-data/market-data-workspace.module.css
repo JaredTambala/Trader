@@ -20,7 +20,7 @@
 .sectionHeading h2 { font-size: 21px; }
 .utc, .resultCount { color: var(--muted); font-size: 12px; }
 .field { display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 12px; min-width: 0; }
-.field select, .field input { min-height: 42px; padding: 0 12px; color: var(--text); background: var(--background); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.field select, .field input { min-width: 0; max-width: 100%; min-height: 42px; padding: 0 12px; color: var(--text); background: var(--background); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
 .field select:focus, .field input:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 .datasetMeta { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 12px; padding: 13px 0 3px; }
 .datasetMeta strong { color: var(--text); }
@@ -36,7 +36,7 @@
 .evidenceWarnings strong { color: var(--danger); }
 .evidenceWarnings ul { margin: 8px 0 0; padding-left: 20px; }
 .provenance { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-.scopeChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 18px 0; padding: 0; border: 0; }
+.scopeChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px; margin: 18px 0; padding: 0; border: 0; }
 .scopeChoice { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); color: var(--text); cursor: pointer; }
 .scopeChoice span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .scopeChoice small { color: var(--muted); }
