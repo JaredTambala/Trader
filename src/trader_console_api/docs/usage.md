@@ -57,12 +57,13 @@ uv run trader-console-api --host 127.0.0.1 --port 29976
 
 Supply the database and normal scope settings first. The credential scope must exactly equal
 `TRADER_CONSOLE_SCOPE_ID`. The CLI API host and port must equal the credential's API origin. Partial settings,
-agent/MCP principals, short passwords, remote origins and scope mismatches fail at startup.
+agent/MCP principals, empty passwords, non-printable or non-ASCII password characters, whitespace,
+remote origins and scope mismatches fail at startup.
 
 | Variable | Meaning |
 | --- | --- |
 | `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
-| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private generated random password, at least 32 ASCII characters. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private local password: nonempty printable ASCII without spaces. Setup generates a random value by default. |
 | `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
 | `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
 | `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
@@ -72,6 +73,10 @@ enter the configured suffix and the password from the private file. A successful
 which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
 site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
 the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
+
+To choose a local password, edit `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` in the private environment file and restart
+the API with that file loaded. The configured principal suffix remains the username. Sign in again if the browser
+has cached the previous credential.
 
 The existing protected research/review/operator routes authenticate each request and keep their owner and scope
 checks. Missing/malformed/wrong credentials return `401`; foreign Host or Origin, `Origin: null` and cross-site

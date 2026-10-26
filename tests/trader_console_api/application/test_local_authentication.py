@@ -159,7 +159,9 @@ def test_authenticated_human_route_preserves_owner_and_scope_and_denies_other_us
         {"TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID": "mcp:research"},
         {"TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID": "human:jar ed"},
         {"TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID": "human:jar\ted"},
-        {"TRADER_CONSOLE_LOCAL_AUTH_PASSWORD": "short"},
+        {"TRADER_CONSOLE_LOCAL_AUTH_PASSWORD": "has space"},
+        {"TRADER_CONSOLE_LOCAL_AUTH_PASSWORD": "control\x7f"},
+        {"TRADER_CONSOLE_LOCAL_AUTH_PASSWORD": "nonascii\u00e9"},
         {"TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN": "http://0.0.0.0:8001"},
         {"TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN": "https://remote.example:443"},
     ],
@@ -167,7 +169,7 @@ def test_authenticated_human_route_preserves_owner_and_scope_and_denies_other_us
 def test_invalid_local_authentication_configuration_is_rejected(
     overrides: dict[str, str],
 ) -> None:
-    """Local auth cannot create agent identities, weak passwords or remote bindings."""
+    """Local auth rejects agent identities, invalid password characters and remote bindings."""
     with pytest.raises(ValidationError):
         settings(**overrides)
 
@@ -251,7 +253,17 @@ def test_generated_credentials_are_private_persistent_and_not_printed(
 
 def test_invalid_password_is_hidden_in_validation_errors() -> None:
     """Configuration failures can be reported without displaying submitted credentials."""
-    marker = "private-password-marker"
+    marker = "private password marker"
     with pytest.raises(ValidationError) as failure:
         settings(TRADER_CONSOLE_LOCAL_AUTH_PASSWORD=marker)
     assert marker not in str(failure.value)
+
+
+def test_explicit_short_local_password_authenticates_exact_human() -> None:
+    """A chosen short password authenticates only the configured user and exact password."""
+    http = client(TRADER_CONSOLE_LOCAL_AUTH_PASSWORD="admin")
+    response = http.get("/api/authentication", auth=("jared", "admin"))
+    assert response.status_code == 200
+    assert response.json()["principal_id"] == "human:jared"
+    assert http.get("/api/hypothesis-briefs", auth=("jared", "wrong")).status_code == 401
+    assert http.get("/api/hypothesis-briefs", auth=("other", "admin")).status_code == 401

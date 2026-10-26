@@ -22,7 +22,7 @@ class LocalAuthenticationSettings(BaseModel):
 
     Attributes:
         principal_id: Exact human:/operator: identity retained by existing services.
-        password: Deployment-generated random secret; never public configuration.
+        password: Operator-configured local secret; never public configuration.
         scope_id: Scope for which this credential may authenticate.
         api_origin: Exact loopback API origin, including port.
         browser_origin: Exact loopback frontend origin, including port.
@@ -61,15 +61,14 @@ class LocalAuthenticationSettings(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password(cls, value: SecretStr) -> SecretStr:
-        """Require a long deployment secret instead of a short reusable password."""
+        """Accept an explicitly chosen nonempty printable ASCII local password."""
         secret = value.get_secret_value()
         if (
-            len(secret) < 32
-            or not secret.isascii()
-            or any(char.isspace() for char in secret)
+            not secret
+            or any(not 33 <= ord(char) <= 126 for char in secret)
         ):
             raise ValueError(
-                "Local password must be a random ASCII secret of at least 32 characters"
+                "Local password must contain nonempty printable ASCII characters without spaces"
             )
         return value
 
