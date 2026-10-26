@@ -183,15 +183,22 @@ uv run python -m trader_console_api.repositories.saved_data_scopes_schema instal
 uv run python -m trader_console_api.repositories.data_qualifications_schema install
 ```
 
-Sign in through **Connection**, then open **Market data**. Select a stored symbol and UTC window. For equities,
-choose **Frozen equity snapshot** under **Data to qualify**: its provider, feed, adjustment, security mapping and action policy
-come from retained metadata. Ordinary ingestion rows cannot establish those source facts. The chart remains a bounded
-preview; qualification reads the complete selected stored scope on the server.
+Sign in through **Connection**, then open **Market data**. In **Qualify an exact data scope**, select the asset class,
+symbols, timeframe and UTC window. The form resolves a compatible retained source and displays its available dates.
+If several sources fit, select one explicitly. For equities, provider, feed, adjustment, security mapping and action
+policy come from the retained capture. Ordinary ingestion rows cannot establish those source facts. The browsing
+chart remains independent of this selection.
 
-Choose **Qualify and save exact scope**. The authenticated command computes real Data inventory and quality evidence, saves
-both canonical artifacts, then saves their exact scope and a durable owner-bound receipt in the same transaction.
-The browser supplies neither actor nor artifact references. A missing bar or zero-activity warning remains visible;
-it is never filled, downloaded or changed by this action. A failed command rolls back the entire write set.
+For a full-year scope, choose SPY and QQQ, 1Min, 2024-01-01T00:00Z through 2025-01-01T00:00Z. A compatible retained
+capture must cover that declared window. Select **Include retained extended-hours observations** if you intend to
+use those observations as well as regular-session data. The scope preserves every selected bar and reports the
+coverage of each session; it never silently removes extended hours. Dates beyond the retained source remain unavailable.
+
+Choose **Qualify and save exact scope**. Submission returns a durable command identity immediately. A separately
+running `trader-data-qualification-worker` verifies the source and computes the Data evidence. The page shows its
+phase and resumes after refresh or navigation. A completed command contains the actual qualification result;
+completion alone does not imply usable data. Final artifacts, saved scope, receipt and command completion commit
+atomically. The browser supplies neither actor nor artifact references, and no provider data is downloaded.
 
 Generic frozen-minute qualification checks the selected window against the retained exchange calendar. Closures do
 not become missing intraday observations. Continuous timestamp-cadence findings remain inspectable separately.
@@ -199,21 +206,23 @@ Optional session/decision eligibility checks require an explicit policy; the res
 history, freshness, normal-session and activity requirements. They do not silently impose an 11:30 research question
 on every data selection. Raw bars do not qualify corporate-action completeness or total returns.
 
-The receipt returns `qualification_id`, actual `manifest` and `quality`, the automatically created `saved_scope`, and
-its exact typed `handoff`. `GET /api/market-data/qualifications/{qualification_id}` reopens the same owner/scope receipt
-and checks the canonical artifacts and current source content. Saved scopes retain `qualification_id`, so reopening
-one and resolving it during backtest preflight perform the same content check. Changed observations or source/calendar
-identity produce an explicit stale result rather than silently refreshing the scope.
+The completed command contains `qualification_id`, actual `manifest` and `quality`, the automatically created
+`saved_scope`, and its exact `handoff`. Cheap status retrieval reopens these retained findings without repeating the
+source scan. **Revalidate retained source now** invokes `GET /api/market-data/qualifications/{qualification_id}` to
+check canonical artifacts and current source content. Backtest preflight also revalidates the scope. Changed source
+observations or calendar identity produce an explicit stale result; the retained selection is never silently replaced.
 
 Choose **Use in experiment** only for active evidence. The handoff keeps the complete selected window,
 independent of chart pagination. Frozen execution uses the pinned parent capture; its retained prior bars can satisfy
 strategy warmup without changing the selected trading window. Qualification assesses the selected trading window; preceding warmup bars retain their source identity. Selected source-label timestamps remain distinct from strategy availability: an interval-start minute becomes usable one minute later, and the trading-window bounds determine which decision cycles run. Strategy admission, prospective approval and scientific acceptance
 remain their own requirements.
 
-Commands are synchronous and bounded to 20 symbols, three years, 250,000 selected observations and a 1,000,000-row
-source capture. Explicit equity eligibility is additionally limited to 32 symbol/session assessments. A busy command
-or deadline failure is actionable: retry the same idempotency key, or choose a smaller source capture/window. Exact
-retries reopen the original identity instead of producing a new artifact pair.
+Commands support up to 20 symbols and three years within a retained source capture of at most 1,000,000 rows.
+Source reads use batches of at most 10,000 payloads; the validated immutable capture still occupies memory proportional
+to its size. Frozen selections retain every matching row. Ordinary mutable-ingestion selections retain their 250,000-row
+bound. Optional study eligibility is separately limited to 32 symbol/session assessments and is disclosed before
+submission. Exact retries recover the same command identity. Worker loss before the final commit permits a fenced
+retry; no partial artifact/scope write set is retained.
 
 ## 5. Compare saved source or window alternatives
 
