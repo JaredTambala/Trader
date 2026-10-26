@@ -79,6 +79,25 @@ The component renders nothing when there is no identity to inspect. It does not 
 identifier, and it does not change the route query. This keeps audit identity available without making UUIDs the primary
 content of the workflow.
 
+The same rule is applied inside the four working panes. **Data** presents a scope name, symbols, timeframe and evidence
+state; manifest, quality, qualification and saved-scope identities are inside the inspector. **Build** presents the
+selected scope, preflight readiness, catalogue choices and resource bounds; definition fingerprints and implementation
+lineage are available on demand. **Review** presents run status, evidence availability and human-readable outcomes;
+execution, run, definition and research-evidence references are inspectable without being repeated in headings or status
+lines. **Compare** labels columns and chart series with the selected strategy and exposes the exact run, view and
+configuration identities through the same disclosure. This is a presentation change only: API paths, persisted
+identities, URL context and server-side eligibility remain unchanged.
+
+For example, a review evidence block keeps its product-facing summary separate from its audit identity:
+
+```tsx
+<div><dt>Source run</dt><dd>Available in the identity inspector</dd></div>
+<IdentityInspector entries={[{ label: "Source run", value: evidence.source_run_ref.artifact_id }]} />
+```
+
+The inspector is deliberately the single escape hatch for exact values. It supports copying an identifier when a
+contributor needs to follow an API request or report a persisted record, while the normal journey stays readable.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted

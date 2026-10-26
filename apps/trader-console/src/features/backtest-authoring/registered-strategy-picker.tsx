@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadRegisteredStrategies, registeredStrategyPatch, type RegisteredStrategyOption, type RegisteredStrategyPatch } from "./registered-strategies-client";
 import styles from "./backtest-authoring-workspace.module.css";
+import { IdentityInspector } from "../shell/identity-inspector";
 
 type Parameter = { type?: string; default?: unknown; enum?: unknown[]; minimum?: number; maximum?: number; description?: string };
 
@@ -54,7 +55,8 @@ export function RegisteredStrategyPicker({ profileId, parameters, onChange }: {
     {profileId.startsWith("registered:") && !selected && <p role="status">The saved exact registered selection is retained. Find its version in these pages to edit parameters; preflight rechecks its current admission before saving.</p>}
     {selected?.lineage && <>
       <p>Version {selected.lineage.implementation_version} · admission {selected.lineage.validation_report.status}. Lookback and per-symbol or whole-universe scope are verified by the isolated factory during preflight.</p>
-      <p className={styles.datasetMeta}>Source {selected.lineage.source_hash} · validation {selected.lineage.implementation_validation_id}</p>
+      <p className={styles.datasetMeta}>Source and validation evidence recorded</p>
+      <IdentityInspector entries={[{ label: "Implementation version", value: selected.implementation_version_id }, { label: "Source hash", value: selected.lineage.source_hash }, { label: "Validation", value: selected.lineage.implementation_validation_id }]} />
       {selected.lineage.validation_report.warnings.map((warning) => <p key={warning}>{warning}</p>)}
       <div className={styles.parameterGrid}>{Object.entries(properties).map(([name, spec]) => {
         const value = parameters[name] ?? spec.default ?? "";

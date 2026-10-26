@@ -25,7 +25,7 @@ export function buildComparisonChart(details: ComparisonEvidence[], keys: Series
     dataZoom: [{ type: "inside", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end }, { type: "slider", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end, height: 22, bottom: 5 }],
     series: details.flatMap((detail, runIndex) => {
       return keys.map((key) => ({
-        name: `${detail.run.run_id} · ${SERIES[key]}`, type: "line" as const,
+        name: `${detail.run.strategy_name ?? "Selected strategy"} · ${SERIES[key]}`, type: "line" as const,
         xAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"), yAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"),
         data: seriesData(detail.chart.points.filter((point) => point.run_id === detail.run.run_id), key),
         connectNulls: false, showSymbol: true, symbolSize: 4,
@@ -74,7 +74,7 @@ export function ComparisonChart({ details, keys }: { details: ComparisonEvidence
   return <>
     <RangeControls domain={[Math.min(...details.map((detail) => Date.parse(detail.chart.coverage.full_start?.ts ?? ""))), Math.max(...details.map((detail) => Date.parse(detail.chart.coverage.full_end?.ts ?? "")))]} busy={busy} onChange={(next) => { setError(""); setBusy(true); setWindowDetails([]); setRange([0, 100]); setRequestRange(next); }} />
     {busy && <p role="status">Loading comparison chart window…</p>}
-    {displayedDetails.map((detail) => <div key={detail.run.run_id}><strong>{detail.run.run_id}</strong><ChartCoverage chart={detail.chart} /></div>)}
+    {displayedDetails.map((detail) => <div key={detail.run.run_id}><strong>{detail.run.strategy_name ?? "Selected strategy"}</strong><ChartCoverage chart={detail.chart} /></div>)}
     {error && <p role="alert">{error}</p>}
     {!hasValues && <p>No observations are available for the selected series.</p>}
     <div ref={container} className={styles.chart} role="img" aria-label="Comparison performance curves on a shared UTC timeline" />

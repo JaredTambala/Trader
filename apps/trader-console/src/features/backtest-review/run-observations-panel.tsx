@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRunObservation, loadRunObservations, type ObservationTarget, type RunObservationCreate, type RunObservationsResponse } from "./client";
 import styles from "./backtest-review-workspace.module.css";
+import { IdentityInspector } from "../shell/identity-inspector";
 
 /** Ordinary human notes reuse the exact command identity and never act as scientific approval. */
 export function RunObservationsPanel({ target }: { target: ObservationTarget }) {
@@ -64,7 +65,7 @@ function ObservationPanel({ target }: { target: ObservationTarget }) {
     {loading && <p role="status">Loading human observations…</p>}
     {loadError && <div className={styles.errorBox} role="alert"><p>{loadError}</p><p>Sign in as the named experiment owner. Historical standalone runs do not establish ownership for new observations.</p><button className={styles.secondaryButton} type="button" onClick={() => { setLoading(true); setRevision((value) => value + 1); }}>Retry observations</button></div>}
     {command && <>
-      <p className={styles.contextLine}><span>Execution {command.execution_id}</span><span>Experiment {command.experiment_id}</span><span>Outcome: {command.status.replaceAll("_", " ")}</span><span>{command.run_id ? `Run ${command.run_id}` : "No producer run recorded"}</span></p>
+      <div className={styles.contextLine}><span>Execution selected</span><span>Experiment selected</span><span>Outcome: {command.status.replaceAll("_", " ")}</span><span>{command.run_id ? "Published run recorded" : "No producer run recorded"}</span><IdentityInspector entries={[{ label: "Execution", value: command.execution_id ?? "" }, { label: "Experiment", value: command.experiment_id ?? "" }, { label: "Run", value: command.run_id ?? "" }, { label: "Definition", value: command.definition_id ?? "" }]} /></div>
       {command.status !== "completed" && <p className={styles.scopeNotice}>This execution is {command.status.replaceAll("_", " ")}. A note does not change its outcome or establish successful publication.</p>}
       {command.terminal_error_message && <p className={styles.errorBox}>{command.terminal_error_message}</p>}
       <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
@@ -75,7 +76,7 @@ function ObservationPanel({ target }: { target: ObservationTarget }) {
       {saveError && <div className={styles.errorBox} role="alert"><p>{saveError}</p><p>Retry keeps the same request. If run identity changed, refresh the execution before writing a new observation.</p><button className={styles.secondaryButton} type="button" onClick={() => { pending.current = null; setSaveError(""); setLoading(true); setRevision((value) => value + 1); }}>Refresh observation context</button></div>}
       {saved && <p role="status">Observation saved.</p>}
       {!loading && response.items.length === 0 && <p>No human observations have been recorded for this execution.</p>}
-      {response.items.map((note) => <article key={note.observation_id} className={styles.scopeNotice}><p>{note.observation}</p>{note.next_action && <p>Next action: {note.next_action}</p>}<p>{note.owner} · {note.created_at} · {note.run_id ? `Run ${note.run_id}` : "No run recorded when written"}</p></article>)}
+      {response.items.map((note) => <article key={note.observation_id} className={styles.scopeNotice}><p>{note.observation}</p>{note.next_action && <p>Next action: {note.next_action}</p>}<p>{note.owner} · {note.created_at} · {note.run_id ? "Run recorded" : "No run recorded when written"}</p><IdentityInspector entries={[{ label: "Observation", value: note.observation_id }, { label: "Execution", value: note.execution_id ?? "" }, { label: "Run", value: note.run_id ?? "" }]} /></article>)}
       <div className={styles.contextLine}><span>{response.page.total} observations</span><button className={styles.secondaryButton} disabled={loading || offset === 0} type="button" onClick={() => { setLoading(true); setOffset(Math.max(0, offset - 20)); }}>Previous observations</button><button className={styles.secondaryButton} disabled={loading || !response.page.has_more} type="button" onClick={() => { setLoading(true); setOffset(offset + 20); }}>Next observations</button></div>
     </>}
   </section>;

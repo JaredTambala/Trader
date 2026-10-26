@@ -117,7 +117,7 @@ describe("single-backtest review workflow", () => {
     expect(await screen.findByText("partial")).toBeVisible();
     expect(screen.getByText("negative")).toBeVisible();
     expect(screen.getByText("stale")).toBeVisible();
-    expect(screen.getByText("parameter_optimization_evaluation_report:eval-1:r2")).toBeVisible();
+    expect(screen.getAllByText("parameter_optimization_evaluation_report:eval-1:r2").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/does not establish deployment readiness, profitability, or paper-trading admission/)).toBeVisible();
   });
 

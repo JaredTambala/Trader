@@ -103,7 +103,7 @@ describe("backtest authoring workflow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
     expect(await screen.findByText("Preflight passed. The definition is ready to save.")).toBeVisible();
     expect(vi.mocked(preflight).mock.calls[0]![1]).toEqual(expect.objectContaining({ strategy_implementation_lineage: admittedProfile(maintainedProfiles[0]!).lineage, risk_implementation_lineage: admittedProfile(maintainedProfiles[1]!).lineage }));
-    expect(screen.getByText("a".repeat(64))).toBeVisible();
+    expect(screen.getAllByText("a".repeat(64)).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("heading", { name: "Normalized definition" })).toBeVisible();
     expect(screen.getByText("Risk composition")).toBeVisible();
 
