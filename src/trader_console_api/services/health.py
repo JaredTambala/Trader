@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..contracts import LivenessResponse, ReadinessResponse
+from ..contracts import LivenessResponse, ReadinessResponse, WorkflowCheck
+from ..repositories.workflow_readiness import WorkflowReadinessRepository
 from ..repositories import (
     ConsoleDatabaseUnavailable,
     SchemaCompatibility,
@@ -37,8 +38,10 @@ class HealthService:
         *,
         scope_id: str,
         compatibility_repository: CompatibilityRepository,
+        workflow_repository: WorkflowReadinessRepository | None = None,
     ) -> None:
         """Bind health orchestration to one scope and compatibility repository."""
+        self._workflow_repository = workflow_repository
         self._scope_id = scope_id
         self._compatibility_repository = compatibility_repository
 
@@ -68,6 +71,16 @@ class HealthService:
             scope_id=self._scope_id,
             contract_version=inspection.installed_version,
         )
+
+    async def workflows(self) -> tuple[WorkflowCheck, ...]:
+        """Report capability prerequisites independently of core database readiness."""
+        if self._workflow_repository is None:
+            return ()
+        try:
+            return await self._workflow_repository.inspect()
+        except ConsoleDatabaseUnavailable:
+            return (WorkflowCheck(key="database", label="Workflow checks", status="unavailable",
+                                  detail="Database checks failed. Restore the connection and retry."),)
 
     async def require_startup_readiness(self) -> SchemaCompatibility:
         """Return startup evidence or raise when the database is incompatible."""

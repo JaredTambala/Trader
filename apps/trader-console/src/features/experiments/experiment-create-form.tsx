@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { WorkflowGate } from "../connection/workflow-gate";
 import { createExperiment, type ExperimentCreate, type NamedExperiment } from "./client";
 import styles from "../backtest-authoring/backtest-authoring-workspace.module.css";
 
@@ -10,7 +11,7 @@ export function ExperimentCreateForm({ onCreated }: { onCreated: (experiment: Na
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef<ExperimentCreate | null>(null);
-  return <form onSubmit={(event) => {
+  return <WorkflowGate required={["experiments"]}><form onSubmit={(event) => {
     event.preventDefault();
     if (!name.trim() || busy) return;
     const values = { name: name.trim(), question: question.trim() || null };
@@ -26,5 +27,5 @@ export function ExperimentCreateForm({ onCreated }: { onCreated: (experiment: Na
     <p className={styles.muted}>A short name is enough to begin. No research brief or approval is required for this local backtest workflow.</p>
     {error && <p className={styles.issueError} role="alert">{error}</p>}
     <div className={styles.actions}><button className={styles.button} disabled={busy || !name.trim()} type="submit">{busy ? "Creating experiment…" : "Create experiment"}</button></div>
-  </form>;
+  </form></WorkflowGate>;
 }

@@ -92,6 +92,7 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/agent-sessions/{session_id}/commands/{command_id}",
         "/health/live",
         "/health/ready",
+        "/health/workflows",
     }
     assert schema["paths"]["/api/context"]["get"]["operationId"] == "get_context"
     for path, code, model in [

@@ -46,7 +46,7 @@ class _Session:
         """Record explicit storage checking."""
         self.required = True
 
-    async def submit(self, definition_id, *, idempotency_key, experiment_id=None, owner=None):
+    async def submit(self, definition_id, *, idempotency_key, experiment_id=None, owner=None, definition_revision=None, source_execution_id=None):
         """Return one durable queued record."""
         return self.record
 

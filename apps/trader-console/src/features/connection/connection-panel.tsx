@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { loadAuthentication, loadContext, loadLiveness, loadReadiness } from "./client";
+import { WorkflowStatus } from "./workflow-gate";
 import styles from "./connection-panel.module.css";
 import { ConsoleShell } from "../shell/console-shell";
 
@@ -88,6 +89,7 @@ export function ConnectionPanel() {
         {live.failed && <p className={styles.issueMessage}>The API is unavailable or did not return a valid response. Check that it has started successfully.</p>}
         <p className={styles.disclaimer}>Connection checks do not verify broker connectivity, account identity or trading health.</p>
       </section>
+      <WorkflowStatus />
       <section className={styles.panel} aria-label="Human sign-in">
         <h2>Human sign-in</h2>
         <p>{authentication.pending ? "Checking sign-in…" : authentication.failed ? "Sign-in status unavailable." : authentication.value?.authenticated ? `Signed in as ${authentication.value.principal_id} · ${authentication.value.scope_id}` : "Sign in to use protected research and review workflows."}</p>

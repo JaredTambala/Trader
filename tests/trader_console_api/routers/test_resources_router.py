@@ -173,7 +173,7 @@ def test_comparison_evidence_route_has_a_dedicated_bounded_shape(limit: int | No
 
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
-    assert set(response.json()) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert set(response.json()) == {"configuration", "run", "comparison_summary", "scope", "chart", "review_evidence"}
     assert response.json()["comparison_summary"]["strategy_total_return"] == 0.123
     assert response.json()["scope"]["scope_fingerprint"] == "scope:a"
     assert service.comparison_calls == [{"run_id": "run-1", "section_limit": 1000 if limit is None else limit}]

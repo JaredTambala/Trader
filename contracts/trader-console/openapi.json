@@ -1906,6 +1906,18 @@
             "title": "Scope Id",
             "type": "string"
           },
+          "source_execution_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Execution Id"
+          },
           "started_at": {
             "anyOf": [
               {
@@ -2008,6 +2020,18 @@
             "title": "Definition Id",
             "type": "string"
           },
+          "definition_revision": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Definition Revision"
+          },
           "experiment_id": {
             "anyOf": [
               {
@@ -2025,6 +2049,18 @@
             "minLength": 1,
             "title": "Idempotency Key",
             "type": "string"
+          },
+          "source_execution_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Execution Id"
           }
         },
         "required": [
@@ -3077,6 +3113,17 @@
             "title": "Capabilities",
             "type": "array"
           },
+          "execution_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Profile"
+          },
           "implementation_kind": {
             "enum": [
               "strategy",
@@ -3090,6 +3137,16 @@
             "minLength": 1,
             "title": "Implementation Version Id",
             "type": "string"
+          },
+          "lineage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImplementationLineage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "title": "Name",
@@ -3110,6 +3167,11 @@
               }
             ],
             "title": "Portfolio Mode"
+          },
+          "resource_bounds": {
+            "additionalProperties": true,
+            "title": "Resource Bounds",
+            "type": "object"
           },
           "runtime_contract": {
             "anyOf": [
@@ -3454,6 +3516,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ResourceRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "configuration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestDefinitionRevision"
               },
               {
                 "type": "null"
@@ -10598,6 +10670,41 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WorkflowCheck": {
+        "additionalProperties": false,
+        "description": "An observed storage prerequisite or worker activity, with an operator remedy.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "status",
+          "detail"
+        ],
+        "title": "WorkflowCheck",
+        "type": "object"
       }
     }
   },
@@ -11193,7 +11300,7 @@
     },
     "/api/backtests/definitions/{definition_id}": {
       "get": {
-        "description": "Return the latest immutable revision for one definition identity.",
+        "description": "Return the latest or an explicitly pinned immutable definition revision.",
         "operationId": "get_backtest_definition_api_backtests_definitions__definition_id__get",
         "parameters": [
           {
@@ -11204,6 +11311,23 @@
               "format": "uuid",
               "title": "Definition Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
             }
           }
         ],
@@ -17239,6 +17363,32 @@
           }
         },
         "summary": "Readiness",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/workflows": {
+      "get": {
+        "description": "Read capability prerequisites without granting execution or broker authority.",
+        "operationId": "workflows_health_workflows_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowCheck"
+                  },
+                  "title": "Response Workflows Health Workflows Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Workflows",
         "tags": [
           "health"
         ]

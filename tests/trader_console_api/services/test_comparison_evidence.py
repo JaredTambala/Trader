@@ -52,7 +52,7 @@ def test_comparison_service_preserves_producer_fields_and_missing_review_states(
     assert repository.calls == [("run-1", 17)]
     assert evidence is not None
     assert set(evidence.model_dump()) == {
-        "run", "comparison_summary", "scope", "chart", "review_evidence",
+        "configuration", "run", "comparison_summary", "scope", "chart", "review_evidence",
     }
     assert evidence.run.symbols == ("AAPL",)
     assert evidence.comparison_summary is not None

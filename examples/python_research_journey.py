@@ -71,6 +71,8 @@ def submit_revision(store, kind, value, expected, previous=None):
         version=str(value), implementation_kind=kind,
         bundle=PythonSourceBundle({"idea": source, "rules": rule}, "idea", capture_python_environment(), {"research": 7}),
         factory_name="build_strategy" if strategy else "build_risk_manager",
+        parameter_schema={"type": "object", "properties": {"qty": {"type": "number", "minimum": 0.01, "maximum": 1000, "default": 4}},
+                          "required": ["qty"]} if strategy else None,
         behavior_cases=[BehaviorCase("first decision", context, expected, () if strategy else (ORDER,))],
         previous_implementation_ref=previous, artifact_store=store)
 

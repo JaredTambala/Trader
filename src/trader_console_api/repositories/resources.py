@@ -349,6 +349,37 @@ class ConsoleResourceRepository:
         total = _total(rows)
         return _strip_total(rows), total
 
+    async def _comparison_configuration(self, connection: Any, run_id: str, experiment_id: str) -> dict[str, Any] | None:
+        """Read the exact executed definition revision only for its authenticated named owner.
+
+        Historical runs without a retained Console command/revision binding remain
+        unavailable; no producer fingerprint or configuration is reconstructed.
+        """
+        if not self._owner or not self._scope_id:
+            return None
+        cursor = await connection.execute(
+            "SELECT to_regclass('console_app.backtest_executions'), "
+            "to_regclass('console_app.backtest_definitions'), to_regclass('console_app.named_experiments')"
+        )
+        relations = await cursor.fetchone()
+        if not relations or not all(relations):
+            return None
+        cursor = await connection.execute(
+            "SELECT definitions.* FROM console_app.backtest_executions AS commands "
+            "JOIN console_app.named_experiments AS experiments "
+            "ON experiments.scope_id = commands.scope_id AND experiments.experiment_id = commands.experiment_id "
+            "JOIN console_app.backtest_definitions AS definitions "
+            "ON definitions.scope_id = commands.scope_id AND definitions.definition_id = commands.definition_id "
+            "AND definitions.revision = commands.definition_revision "
+            "AND definitions.fingerprint = commands.definition_fingerprint "
+            "WHERE commands.scope_id = %s AND experiments.owner = %s AND commands.run_id = %s "
+            "AND commands.experiment_id::text = %s",
+            [self._scope_id, self._owner, run_id, experiment_id],
+        )
+        from .backtest_definitions import _stored as stored_definitions
+        rows = await cursor.fetchall()
+        return stored_definitions(cursor, rows)[0].model_dump(mode="json") if len(rows) == 1 else None
+
     async def get_comparison_evidence(
         self,
         *,
@@ -394,6 +425,7 @@ class ConsoleResourceRepository:
             runs = _row_dicts(cursor, await cursor.fetchall())
             if not runs:
                 return None
+            configuration = await self._comparison_configuration(connection, run_id, runs[0]["experiment_id"])
             sections: dict[str, list[dict[str, Any]]] = {}
             for name, (query, parameters) in section_queries.items():
                 cursor = await connection.execute(query, parameters)
@@ -412,6 +444,7 @@ class ConsoleResourceRepository:
             else None
         )
         return {
+            "configuration": configuration,
             "run": run,
             "comparison_summary": sections["comparison_summary"][0] if comparison_available else None,
             "scope": sections["scope"][0] if sections["scope"] else None,

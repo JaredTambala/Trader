@@ -260,6 +260,7 @@ def test_openapi_exposes_no_client_database_or_scope_override() -> None:
         assert set(schema["paths"]) == {
             "/health/live",
             "/health/ready",
+            "/health/workflows",
             "/api/context",
             "/api/authentication",
             "/api/hypothesis-briefs",

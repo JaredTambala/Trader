@@ -25,9 +25,10 @@ export function draftStorageKey(principal: string, scope: string, experimentId: 
   return `trader-console:run-draft:v1:${JSON.stringify([principal, scope, experimentId || "standalone", experimentId ? null : savedScopeId])}`;
 }
 
-export type PendingSubmission = { definitionId: string; key: string };
+export type PendingSubmission = { definitionId: string; key: string; revision?: number };
+export type DraftReferences = { pendingSubmission?: PendingSubmission | null; definitionId?: string; definitionRevision?: number; sourceExecutionId?: string };
 
-export function readDraft(key: string): { draft: Draft | null; notice: string; pendingSubmission?: PendingSubmission; definitionId?: string } {
+export function readDraft(key: string): DraftReferences & { draft: Draft | null; notice: string } {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return { draft: null, notice: "" };
@@ -37,16 +38,16 @@ export function readDraft(key: string): { draft: Draft | null; notice: string; p
       return { draft: null, notice: "The saved setup was incompatible or malformed and has been reset. Configure it again before preflight." };
     }
     const pending = stored.pendingSubmission;
-    const pendingSubmission = record(pending) && typeof pending.definitionId === "string" && typeof pending.key === "string" ? { definitionId: pending.definitionId, key: pending.key } : undefined;
-    return { draft: stored.draft, pendingSubmission, definitionId: typeof stored.definitionId === "string" ? stored.definitionId : undefined, notice: "Restored your unsubmitted setup. Run fresh preflight before saving or submitting." };
+    const pendingSubmission = record(pending) && typeof pending.definitionId === "string" && typeof pending.key === "string" ? { definitionId: pending.definitionId, key: pending.key, revision: typeof pending.revision === "number" && Number.isInteger(pending.revision) && pending.revision > 0 ? pending.revision : undefined } : undefined;
+    return { draft: stored.draft, pendingSubmission, definitionId: typeof stored.definitionId === "string" ? stored.definitionId : undefined, definitionRevision: typeof stored.definitionRevision === "number" && Number.isInteger(stored.definitionRevision) && stored.definitionRevision > 0 ? stored.definitionRevision : undefined, sourceExecutionId: typeof stored.sourceExecutionId === "string" ? stored.sourceExecutionId : undefined, notice: "Restored your unsubmitted setup. Run fresh preflight before saving or submitting." };
   } catch {
     return { draft: null, notice: "Browser draft storage is unavailable or unreadable. Configure this setup again; it cannot be resumed here." };
   }
 }
 
-export function writeDraft(key: string, draft: Draft, pendingSubmission: PendingSubmission | null = null, definitionId?: string) {
+export function writeDraft(key: string, draft: Draft, references: DraftReferences = {}) {
   try {
-    localStorage.setItem(key, JSON.stringify({ version: 1, draft, pendingSubmission, definitionId }));
+    localStorage.setItem(key, JSON.stringify({ version: 1, draft, ...references }));
     return true;
   } catch { return false; }
 }

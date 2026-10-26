@@ -203,3 +203,16 @@ producer can stay close to the research idea while the maintained adapter handle
 `TargetContext.windows` and immutable `account` values only. `StrategyHost` supplies pending-order state, persists
 the resulting `rebalance_plans` evidence, and then invokes risk and the selected broker. No producer can write SQL,
 submit an order, or read bars beyond the bounded context.
+
+## Select an admitted repository strategy in Console
+
+Custom strategy code can remain researcher-owned Python. The
+[Console registration tutorial](../../trader_console_api/docs/tutorial.md#register-a-repository-python-strategy-for-console)
+registers the existing editable tutorial strategy/helper through public representative admission. Its `qty` parameter
+configures a fresh instance; source/helper/environment and managed resource limits stay pinned by canonical identity.
+
+Use **Registered Python strategy** in named-experiment authoring to select exact version/admission and scalar
+parameters. Preflight initializes the real isolated factory to read scope/lookback, closes it, and checks Data/warmup
+and budgets. The existing worker creates a fresh managed instance for replay; output validation, risk and accounting
+retain authority. Source edits require new registration; saved definitions preserve original pins. This path requires
+admitted `linux_bwrap`; trusted-local wrappers cannot be relabelled into isolated browser selection.

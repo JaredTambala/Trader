@@ -52,3 +52,6 @@ it("blocks unsupported hypothesis scope before requesting implementation choices
   expect(loadImplementations).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Compare exact selections" })).not.toBeInTheDocument();
 });
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));

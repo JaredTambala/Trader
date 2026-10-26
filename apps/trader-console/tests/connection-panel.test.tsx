@@ -119,3 +119,5 @@ describe("first-screen workflow", () => {
     expect(screen.getByText(/Database status could not be checked/)).toBeVisible();
   });
 });
+
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowStatus: () => <div>Workflow checks</div> }));

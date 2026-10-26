@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkflowGate } from "../connection/workflow-gate";
 import Link from "next/link";
 
 import { ConsoleShell } from "../shell/console-shell";
@@ -194,7 +195,7 @@ export function HypothesisWorkspace() {
         <a className={styles.link} href={`/research?brief_id=${encodeURIComponent(record.hypothesis_brief.brief_id)}&revision=${record.hypothesis_brief.revision}`}>Link to this revision</a>
       </div>
     </section>}
-    <form onSubmit={submit}>
+    <WorkflowGate required={["hypotheses"]}><form onSubmit={submit}>
       <fieldset disabled={busy || pending !== null || historical}>
         <section className={styles.panel}>
           <h2>Question and falsifier</h2>
@@ -237,7 +238,7 @@ export function HypothesisWorkspace() {
           {dirty && <p className={styles.muted}>Save your changes before accepting the hypothesis.</p>}
         </section>
       </fieldset>
-    </form>
+    </form></WorkflowGate>
     {record?.hypothesis_brief.status === "accepted" && !dirty && !pending && <section className={styles.panel}>
       <h2>Choose what to test</h2>
       <p className={styles.muted}>Use this exact accepted revision to select Data and independently admitted strategy and risk implementations.</p>

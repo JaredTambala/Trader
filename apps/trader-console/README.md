@@ -178,8 +178,11 @@ facts before reopening; **Load more saved scopes** extends discovery when the fi
 Search does not change the retained selection or qualify new data.
 
 The API saves its real evidence references with the exact scope. **Reopen this qualification** uses
-`/data?qualification_id=…`; **Reopen saved scope** resolves its recorded qualification identity, then requests current
-server revalidation. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
+`/data?qualification_id=…`; **Reopen saved scope** uses a listed scope's recorded qualification identity to request
+current server revalidation directly, avoiding a second verification through the saved-scope endpoint. The returned
+qualification must contain the requested saved-scope identity before any handoff is shown. An unknown saved-scope URL
+first resolves its scope, then its qualification; each request is bounded to sixty seconds within a two-minute reopen
+budget. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
 adopting the initial dataset cannot restart a long retained-source verification. Failed reopening has its own retry
 action for the same retained receipt; it does not submit a new qualification. Saved scopes predating qualification
 retain an explicit missing-receipt limitation and an exact `/data?saved_scope_id=…` URL. The receipt's
@@ -223,7 +226,8 @@ and experiment. The key in [draft-storage.ts](src/features/backtest-authoring/dr
 ```
 
 The stored setup is ordinary configuration, never credentials or execution authority. Reopening fetches the exact saved
-Data scope and current catalogue again. Matching profile versions retain parameters and admitted source references;
+Data scope and current catalogue again. Authoring gives each metadata read a fresh fifteen-second budget and retained-source scope verification its own fresh
+sixty-five-second budget, so earlier discovery cannot expire a later verification. Matching profile versions retain parameters and admitted source references;
 fresh server preflight still checks their current validity. Missing/changed scope or catalogue versions explain why
 settings were reset. Malformed/old storage is reset explicitly; unavailable browser storage leaves the current form
 usable with a clear resume limitation. Choosing another experiment with an existing setup loads that setup before
@@ -250,6 +254,22 @@ flowchart LR
 check named creation/retry, scoped status links, retained exact handoff, draft identity separation, malformed storage,
 server-definition reuse, pending-command reload and keyboard-addressable navigation. These component/API doubles do
 not claim a real producer or browser journey; the coordinating integration check supplies that evidence.
+
+### Run again and create a variation
+
+Every experiment execution offers **Run again** and **Create variation**. These open the source's exact saved
+definition revision in the existing editable form and retain the same experiment by default. The source is resolved
+through its authenticated command, and the setup shows differences in strategy/risk parameters, Data, admitted source,
+costs, assumptions and capital. A different saved Data scope can be selected explicitly without widening the source.
+Fresh preflight is required. The same configuration reuses its existing immutable definition; a changed configuration
+uses the normal save path. **Queue backtest** is the only action that creates another command, with a fresh key, exact
+revision and durable `source_execution_id`; source definitions and results are never edited.
+
+The copy action is consumed once in the URL, so refreshing an edited variation resumes its changes. Any pending
+submission takes priority over a newly opened copy link and keeps the original key/source/revision until recovery.
+The workspace's **Compare runs** link carries its exact experiment. Component tests cover source copying, parameter
+differences, unchanged-definition reuse, explicit queueing and preservation of an uncertain request; real PostgreSQL
+tests separately verify immutable source records, explicit revision pins and source ownership rejection.
 
 ## Select and validate maintained implementations
 
@@ -351,8 +371,21 @@ labelled a risk block.
 The comparison workspace stores only the saved definition through the API. It resets stale evidence when the draft
 changes, requires a server preview before rendering, filters curves and metrics to eligible runs, and displays every
 selected exclusion reason. Empty and one-run states remain usable while compatible runs are unavailable or incomplete.
-Eligible runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity, scope,
-producer comparison metrics, a typed full-run chart and review evidence. This keeps the existing ten-second browser deadline while
+Selected in-experiment runs load `/api/runs/{run_id}/comparison-evidence`, whose closed response contains run identity,
+scope, producer comparison metrics, a typed full-run chart, review evidence and an optional exact executed definition
+revision. The configuration table shows actual changed strategy/risk parameters, source pins, data window/provider,
+capital, benchmark, cost assumptions and resource bounds, including settings on excluded runs. Only eligible runs
+enter result charts and metrics. Historical runs without an owner-authorized Console command/revision binding retain
+an explicit unavailable configuration; no source identity or fingerprint is invented.
+
+Experiment links pass `/comparisons?experiment_id=…`; choosing or saving a view retains its `view_id` in the URL. Reload
+and restart reopen that exact selection through the existing saved-view API, rather than choosing the first experiment.
+Parameter changes are not blanket exclusions: same-period Bollinger multiplier variations compare when canonical
+scopes match. A period change may load different lookback history and change the scope fingerprint. Changed window,
+source, benchmark or accounting basis stays excluded when the canonical scopes differ. The screen explains this
+limitation rather than rewriting scope fingerprints. Actual worker/reopen evidence is
+`tests/trader_console_api/repositories/test_experiment_variations_postgres.py`; frontend selection/difference behavior
+is covered by `tests/comparison-workspace.test.tsx`. This keeps the existing ten-second browser deadline while
 avoiding the unrelated indicator, trade and lifecycle sections used by full backtest review. The comparison client
 keeps at most two evidence requests in flight and rechecks run/experiment/scope identity before rendering. Comparison ranges request the same chart endpoint for each admitted run with at most two requests in flight. Each
 run and series retains its own timestamp/segment array, so no timestamp union drops duplicates or creates gaps between
@@ -409,3 +442,15 @@ selection and timestamp-only latency control have been removed; request validati
 zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
+
+## Workflow availability before commands
+
+Connection displays `/health/workflows` storage checks and observed execution leases. Data qualification, formal
+research and run setup check their own prerequisites before enabling commands; an unavailable optional protocol
+store does not prevent ordinary experiment execution. A failed check disables the affected controls and offers
+**Refresh availability**. Browsing controls and retained results remain separate.
+
+A current execution lease proves worker activity. An idle worker has no lease, so its status is **unknown** until
+work is observed. **Queue backtest** submits durable work; a separately started worker consumes it. These checks
+provide actionable status and do not replace API validation. `tests/workflow-gate.test.tsx` exercises missing
+storage, failed checks, recovery and the distinction between an unobserved worker and an unavailable queue.

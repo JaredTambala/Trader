@@ -21,6 +21,7 @@ The current application provides:
 - an authenticated explicit maintained implementation admission command with real canonical Research reports, exact installed-source pins and owner-bound idempotent receipts; and
 - an allowlisted strategy/risk catalogue plus side-effect-free backtest preflight with normalized definitions,
   coverage, warmup, budget, and warning evidence; and
+- source-free selection of exact admitted registered Python strategies through existing managed isolation; and
 - explicit Console-owned immutable definition storage with bounded list/get/revision routes (installed separately); and
 - authenticated named experiment metadata with optimistic edits, immutable command membership and existing-worker producer publication; and
 - durable execution command records with idempotent submit and bounded status/list reads; and

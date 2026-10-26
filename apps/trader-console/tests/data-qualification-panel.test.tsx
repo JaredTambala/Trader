@@ -207,3 +207,40 @@ it("updates suggested names after discovery and selection changes while preservi
   await user.selectOptions(screen.getByLabelText("Frozen snapshot"), largeSnapshot.snapshot_id);
   expect(name).toHaveValue("My exact cohort");
 });
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));
+
+
+it("reopens a listed qualification in one validated request without reloading its saved scope", async () => {
+  const user = userEvent.setup();
+  render(<DataQualificationPanel {...props} savedScopes={[saved]} />);
+  await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
+  expect(await screen.findByRole("link", { name: "Use in experiment" })).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
+  expect(loadQualification).toHaveBeenCalledTimes(1);
+  expect(loadQualification).toHaveBeenCalledWith(expect.anything(), saved.qualification_id);
+  expect(loadSavedDataScope).not.toHaveBeenCalled();
+  expect(props.onSaved).toHaveBeenCalledWith(saved);
+});
+
+it("rejects a listed qualification that returns another saved scope identity", async () => {
+  vi.mocked(loadQualification).mockResolvedValue({ ...receipt, saved_scope: { ...saved, saved_scope_id: "33333333-3333-4333-8333-333333333333" } });
+  const user = userEvent.setup();
+  render(<DataQualificationPanel {...props} savedScopes={[saved]} />);
+  await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
+  expect(await screen.findByRole("alert")).toHaveTextContent("does not match the selected saved scope");
+  expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("article", { name: "Retained qualification" })).not.toBeInTheDocument();
+  expect(props.onSaved).not.toHaveBeenCalled();
+  expect(loadSavedDataScope).not.toHaveBeenCalled();
+});
+
+it("keeps an unknown saved-scope URL bounded across its two required lookups", async () => {
+  const timeout = vi.spyOn(window, "setTimeout");
+  window.history.replaceState(null, "", `/data?saved_scope_id=${saved.saved_scope_id}`);
+  render(<DataQualificationPanel {...props} />);
+  await screen.findByRole("link", { name: "Use in experiment" });
+  expect(loadSavedDataScope).toHaveBeenCalledWith(expect.anything(), saved.saved_scope_id);
+  expect(loadQualification).toHaveBeenCalledWith(expect.anything(), saved.qualification_id);
+  expect(timeout).toHaveBeenCalledWith(expect.any(Function), 120_000);
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkflowGate } from "../connection/workflow-gate";
 import Link from "next/link";
 
 import { ConsoleShell } from "../shell/console-shell";
@@ -124,7 +125,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
   return <ConsoleShell><main className={styles.main}><header className={styles.header}><span className={styles.eyebrow}>FORMAL RESEARCH / CANDIDATE</span><h1>{candidate ? "Review candidate" : "Choose what to test"}</h1><p className={styles.muted}>Select data and validated implementations for an accepted hypothesis. A separate protocol approval is required before this workflow can execute.</p><a href="/research">Hypotheses</a> · <Link href="/experiments">Open experiments for a direct backtest</Link></header>
     {busy && <p role="status">Loading or validating exact evidence…</p>}
     {error && <div role="alert" className={styles.error}>{error}{!pending && <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Reload evidence</button>}</div>}
-    {candidate ? <CandidateEvidence candidate={candidate} /> : brief && <>
+    {candidate ? <CandidateEvidence candidate={candidate} /> : brief && <WorkflowGate required={["hypotheses", "candidates", "strategy_admission", "proposals", "protocol_reviews", "research_commands"]}>
       <section className={styles.panel}><h2>Accepted intent</h2><p>{brief.hypothesis_brief.question}</p><p>Falsifier: {brief.hypothesis_brief.falsifier}</p><a href={`/research?brief_id=${encodeURIComponent(brief.hypothesis_brief.brief_id)}&revision=${brief.hypothesis_brief.revision}`}>Review accepted revision {brief.hypothesis_brief.revision}</a></section>
       <section className={styles.panel}><h2>Validate maintained implementations</h2><p className={styles.muted}>Choose and validate maintained source to make its exact admitted version available below. Accepted intent and separate protocol approval retain their existing requirements.</p><div className={styles.grid}>
         <MaintainedImplementationPanel kind="strategy" disabled={busy || Boolean(pending)} onLineage={() => { setComparison(null); setStrategy(emptyChoice()); }} onAdmitted={(profile) => void adoptAdmission(profile)} />
@@ -142,7 +143,7 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
         </section><button className={styles.primary} disabled={brief.hypothesis_brief.data_requirements.length !== 1}>Compare exact selections</button>
       </fieldset></form>
       {comparison && <><ComparisonEvidence comparison={comparison} /><section className={styles.panel}><label className={styles.field}>What decision should the experiment inform?<textarea required disabled={busy || Boolean(pending)} value={nextDecision} onChange={(event) => setNextDecision(event.target.value)} /></label><button type="button" className={styles.primary} disabled={busy || !comparison.eligible || (!pending && !nextDecision.trim())} onClick={() => void create()}>{pending ? "Retry same candidate creation" : "Create reviewed candidate"}</button></section></>}
-    </>}
+    </WorkflowGate>}
     {candidate && comparison && <ExperimentPanel candidate={candidate} comparison={comparison} />}
   </main></ConsoleShell>;
 }

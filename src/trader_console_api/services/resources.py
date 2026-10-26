@@ -364,6 +364,7 @@ class ResourceService:
         if row is None:
             return None
         return ComparisonEvidence(
+            configuration=row.get("configuration"),
             run=_run_summary(row["run"]),
             comparison_summary=_record(row.get("comparison_summary")),
             scope=_record(row.get("scope")),

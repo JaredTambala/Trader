@@ -209,3 +209,6 @@ it("extends saved-scope discovery through the existing offset query", async () =
   await waitFor(() => expect(loadSavedDataScopes).toHaveBeenLastCalledWith(expect.anything(), 100));
   await waitFor(() => expect(screen.queryByRole("button", { name: "Load more saved scopes" })).not.toBeInTheDocument());
 });
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));

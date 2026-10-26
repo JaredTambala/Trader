@@ -75,3 +75,6 @@ describe("Human candidate experiment authority", () => {
     expect(screen.getByRole("button", { name: "Run this approved candidate" })).toBeDisabled();
   });
 });
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));

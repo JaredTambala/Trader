@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
@@ -30,6 +30,9 @@ from .contracts import BacktestDefinition
 from .named_experiment_contracts import NamedExperiment
 from .equity_snapshot_replay import load_qualified_equity_snapshot
 from .worker import AmbiguousExecutionError, ExecutionOutcome, ProgressSink
+
+if TYPE_CHECKING:
+    from trader_research.experiments.implementations import ImplementationVersion
 
 
 @dataclass(frozen=True)
@@ -54,89 +57,102 @@ class BacktestDefinitionExecutor:
     ) -> ExecutionOutcome:
         """Execute the frozen definition in a worker thread with durable progress."""
         _require_allowlisted_lineage(definition)
-        await asyncio.to_thread(_revalidate_implementation_admission, self.config, definition)
+        registered_implementation = await asyncio.to_thread(_revalidate_implementation_admission, self.config, definition)
         data_snapshot = None
         if definition.data_scope.source_policy.equity_snapshot_id is not None:
             _require_exact_replay_scope(definition)
             data_snapshot = await asyncio.to_thread(
                 load_qualified_equity_snapshot, _database_dsn(self.config), definition.data_scope,
             )
-        strategy = self.catalogue.build_strategy(
-            definition.strategy_profile_id,
-            version=definition.strategy_catalogue_version,
-            parameters=definition.strategy_parameters,
-            symbols=definition.symbols,
-            asset_class=definition.asset_class,
-            timeframe=definition.timeframe,
-        )
-        risk_manager = self.catalogue.build_risk_manager(
-            definition.risk_profile_id,
-            version=definition.risk_catalogue_version,
-            parameters=definition.risk_parameters,
-        )
-        assumptions = build_backtest_assumptions(_assumption_mapping(definition))
-        positions = tuple(
-            Position(position.symbol, position.qty, position.avg_price)
-            for position in definition.initial_positions
-        )
-        emit_progress = thread_progress_sink(progress)
-
-        request = ResolvedBacktest(
-            spec=BacktestSpec(
-                start=definition.start,
-                end=definition.end,
+        if registered_implementation is not None:
+            from trader_research.experiments.implementations import instantiate_strategy
+            strategy = await asyncio.to_thread(
+                instantiate_strategy, registered_implementation, symbols=list(definition.symbols),
+                asset_class=definition.asset_class, timeframe=definition.timeframe,
+                parameters=definition.strategy_parameters,
+            )
+        else:
+            strategy = self.catalogue.build_strategy(
+                definition.strategy_profile_id,
+                version=definition.strategy_catalogue_version,
+                parameters=definition.strategy_parameters,
+                symbols=definition.symbols,
+                asset_class=definition.asset_class,
                 timeframe=definition.timeframe,
-                max_runs=definition.resource_limits.max_cycles,
-            ),
-            strategy=cast(Strategy, strategy),
-            risk_manager=risk_manager,
-            symbols=definition.symbols,
-            asset_class="stocks" if definition.asset_class == "stock" else definition.asset_class,
-            initial_positions=positions,
-            initial_cash=definition.initial_cash,
-            assumptions=assumptions,
-            run_id=run_id,
-            config_snapshot=_canonical_config_snapshot(definition, self.config),
-            data_snapshot=data_snapshot,
-        )
-        if experiment is not None:
-            try:
-                await asyncio.to_thread(_publish_experiment_start, self.config, experiment, definition, run_id)
-            except Exception as exc:
-                raise AmbiguousExecutionError("Experiment membership publication could not be reconciled") from exc
+            )
         try:
-            with data_logging(current_logger()):
-                result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress, runtime_logger=current_logger())
-        except Exception as exc:
-            ambiguous = isinstance(exc, BacktestExecutionInterrupted)
+            risk_manager = self.catalogue.build_risk_manager(
+                definition.risk_profile_id,
+                version=definition.risk_catalogue_version,
+                parameters=definition.risk_parameters,
+            )
+            assumptions = build_backtest_assumptions(_assumption_mapping(definition))
+            positions = tuple(
+                Position(position.symbol, position.qty, position.avg_price)
+                for position in definition.initial_positions
+            )
+            emit_progress = thread_progress_sink(progress)
+
+            request = ResolvedBacktest(
+                spec=BacktestSpec(
+                    start=definition.start,
+                    end=definition.end,
+                    timeframe=definition.timeframe,
+                    max_runs=definition.resource_limits.max_cycles,
+                ),
+                strategy=cast(Strategy, strategy),
+                risk_manager=risk_manager,
+                symbols=definition.symbols,
+                asset_class="stocks" if definition.asset_class == "stock" else definition.asset_class,
+                initial_positions=positions,
+                initial_cash=definition.initial_cash,
+                assumptions=assumptions,
+                run_id=run_id,
+                config_snapshot=_canonical_config_snapshot(definition, self.config),
+                data_snapshot=data_snapshot,
+            )
             if experiment is not None:
                 try:
+                    await asyncio.to_thread(_publish_experiment_start, self.config, experiment, definition, run_id)
+                except Exception as exc:
+                    raise AmbiguousExecutionError("Experiment membership publication could not be reconciled") from exc
+            try:
+                with data_logging(current_logger()):
+                    result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress, runtime_logger=current_logger())
+            except Exception as exc:
+                ambiguous = isinstance(exc, BacktestExecutionInterrupted)
+                if experiment is not None:
+                    try:
+                        await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
+                                                status="reconciliation_required" if ambiguous else "failed",
+                                                error_message=str(exc))
+                    except Exception as publication_exc:
+                        raise AmbiguousExecutionError("Producer failure publication could not be reconciled") from publication_exc
+                if ambiguous:
+                    raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
+                raise
+            try:
+                await asyncio.to_thread(_persist_result_for_durable_store, self.config, run_id=run_id, result=result)
+                if experiment is not None:
                     await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
-                                            status="reconciliation_required" if ambiguous else "failed",
-                                            error_message=str(exc))
-                except Exception as publication_exc:
-                    raise AmbiguousExecutionError("Producer failure publication could not be reconciled") from publication_exc
-            if ambiguous:
-                raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
-            raise
-        try:
-            await asyncio.to_thread(_persist_result_for_durable_store, self.config, run_id=run_id, result=result)
-            if experiment is not None:
-                await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
-                                        status="partial" if result.failed_runs else "completed", result=result)
-        except Exception as exc:
-            raise AmbiguousExecutionError(
-                "The producer run or its durable result could not be reconciled"
-            ) from exc
-        status: Literal["partial", "completed"] = (
-            "partial" if result.failed_runs else "completed"
-        )
-        return ExecutionOutcome(
-            status=status,
-            processed_cycles=result.total_runs,
-            total_cycles=result.total_runs,
-            warnings=result.warnings,
-        )
+                                            status="partial" if result.failed_runs else "completed", result=result)
+            except Exception as exc:
+                raise AmbiguousExecutionError(
+                    "The producer run or its durable result could not be reconciled"
+                ) from exc
+            status: Literal["partial", "completed"] = (
+                "partial" if result.failed_runs else "completed"
+            )
+            return ExecutionOutcome(
+                status=status,
+                processed_cycles=result.total_runs,
+                total_cycles=result.total_runs,
+                warnings=result.warnings,
+            )
+        finally:
+            if registered_implementation is not None:
+                from trader_research.experiments.implementations import close_runtime_instance
+                await asyncio.to_thread(close_runtime_instance, strategy)
 
 
 def _publish_experiment_start(config: Config, experiment: NamedExperiment, definition: BacktestDefinition, run_id: str) -> None:
@@ -200,7 +216,7 @@ def _database_dsn(config: Config) -> str:
     )
 
 
-def _revalidate_implementation_admission(config: Config, definition: BacktestDefinition) -> None:
+def _revalidate_implementation_admission(config: Config, definition: BacktestDefinition) -> ImplementationVersion | None:
     """Re-read current Research admission before building executable profiles.
 
     This runs off the event loop, opens only bounded read-only connections and
@@ -208,7 +224,7 @@ def _revalidate_implementation_admission(config: Config, definition: BacktestDef
     before the producer starts.
     """
     from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
-    from .services.implementation_lineage import MaintainedResearchArtifactLineageResolver
+    from .services.implementation_lineage import resolve_console_lineage
 
     dsn = _database_dsn(config)
     options = conninfo_to_dict(dsn).get("options", "")
@@ -218,13 +234,12 @@ def _revalidate_implementation_admission(config: Config, definition: BacktestDef
     )
     store = PostgresResearchArtifactStore(dsn=read_dsn, ensure_schema=False)
     try:
-        resolver = MaintainedResearchArtifactLineageResolver(store)
-        strategy_lineage = resolver.resolve(
+        strategy_lineage = resolve_console_lineage(store,
             definition.strategy_implementation_lineage,
             profile_id=definition.strategy_profile_id,
             expected_kind="strategy",
         )
-        risk_lineage = resolver.resolve(
+        risk_lineage = resolve_console_lineage(store,
             definition.risk_implementation_lineage,
             profile_id=definition.risk_profile_id,
             expected_kind="risk_manager",
@@ -233,6 +248,15 @@ def _revalidate_implementation_admission(config: Config, definition: BacktestDef
             raise ValueError("Strategy implementation lineage differs from current canonical admission")
         if risk_lineage != definition.risk_implementation_lineage:
             raise ValueError("Risk implementation lineage differs from current canonical admission")
+        if definition.strategy_profile_id.startswith("registered:"):
+            from .services.registered_strategies import REGISTERED_CATALOGUE_VERSION, load_registered_strategy, registered_parameters
+            if definition.strategy_catalogue_version != REGISTERED_CATALOGUE_VERSION:
+                raise ValueError("Registered strategy selection version is unsupported")
+            implementation = load_registered_strategy(store, strategy_lineage)
+            if registered_parameters(implementation, definition.strategy_parameters) != definition.strategy_parameters:
+                raise ValueError("Registered strategy parameters differ from the frozen normalized definition")
+            return implementation
+        return None
     finally:
         store.close()
 

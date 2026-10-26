@@ -389,7 +389,8 @@ def test_comparison_evidence_reads_only_its_published_sections() -> None:
     evidence = asyncio.run(repository.get_comparison_evidence(run_id="run-1", section_limit=7))
 
     assert evidence is not None
-    assert set(evidence) == {"run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert set(evidence) == {"configuration", "run", "comparison_summary", "scope", "chart", "review_evidence"}
+    assert evidence["configuration"] is None
     assert evidence["run"]["comparison_projection_available"] is True
     assert evidence["run"]["comparison_eligible"] is True
     assert evidence["comparison_summary"] == {"run_id": "run-1", "scope_fingerprint": "scope-a"}

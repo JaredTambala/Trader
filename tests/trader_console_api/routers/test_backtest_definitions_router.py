@@ -44,7 +44,7 @@ class _Service:
         self.calls.append("create_revision")
         return self.revision.model_copy(update={"revision": 2, "definition_id": str(definition_id)})
 
-    async def get(self, definition_id):
+    async def get(self, definition_id, *, revision=None):
         """Return the latest revision."""
         self.calls.append("get")
         return self.revision

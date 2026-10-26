@@ -7,6 +7,7 @@ import { ExperimentWorkspace } from "../src/features/experiments/experiment-work
 import { ExperimentPicker } from "../src/features/experiments/experiment-picker";
 import { createExperiment, loadExperiment, loadExperimentExecutions, loadExperiments } from "../src/features/experiments/client";
 
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("../src/features/experiments/client", () => ({ createExperiment: vi.fn(), loadExperiment: vi.fn(), loadExperimentExecutions: vi.fn(), loadExperiments: vi.fn() }));
 const experiment = { experiment_id: "experiment-1", scope_id: "local", owner: "human:jared", name: "Opening range", question: null, revision: 1, idempotency_key: "new", created_at: "2026-10-26T00:00:00Z", updated_at: "2026-10-26T00:00:00Z" };
 const page = { limit: 20, offset: 0, total: 0, has_more: false };
@@ -55,6 +56,8 @@ describe("named experiment workspace", () => {
     expect(screen.getByRole("heading", { name: "failed" })).toBeVisible();
     expect(screen.getByText("Exact scope unavailable")).toBeVisible();
     expect(loadExperimentExecutions).toHaveBeenCalledWith(expect.anything(), "experiment-1", 0);
+    expect(screen.getAllByRole("link", { name: "Create variation" })[1]).toHaveAttribute("href", "/backtests/new?experiment_id=experiment-1&source_execution_id=complete&copy=variation");
+    expect(screen.getByRole("link", { name: "Compare runs" })).toHaveAttribute("href", "/comparisons?experiment_id=experiment-1");
     const reviewLinks = screen.getAllByRole("link", { name: "Review execution" });
     expect(reviewLinks[1]).toHaveAttribute("href", "/backtests?experiment_id=experiment-1&execution_id=complete&run_id=producer-run");
     expect(reviewLinks[2]).toHaveAttribute("href", "/backtests?experiment_id=experiment-1&execution_id=failure");

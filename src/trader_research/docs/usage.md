@@ -449,3 +449,13 @@ and scope fingerprint, run configuration and embedded specification provenance a
 Follow the [funded versus credit tutorial](tutorial.md#choose-and-observe-account-admission-policy) to execute real
 managed strategy/risk code and reopen the chosen policy in a fresh process. Core-only composition remains illustrated
 by `examples/funded_admission.py`.
+
+## Console selection of admitted Python strategies
+
+Ordinary named Console runs reuse passed managed Python versions through existing source-free implementation
+discovery. The [Console registration tutorial](../../trader_console_api/docs/tutorial.md#register-a-repository-python-strategy-for-console)
+uses the editable repository example and the public representative admission path. Console pins version/report/source
+and scalar parameters, initializes the real managed factory to inspect scope/lookback, and uses the same host/core
+runner for execution. Browser source/import authority, trusted-local fallback and prediction-binding composition
+are excluded from this ordinary path. Governed Research specifications and independent scientific evidence retain
+their separate authority. Register a new exact version after source/helper/environment changes.

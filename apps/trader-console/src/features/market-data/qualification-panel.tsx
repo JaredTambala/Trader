@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkflowGate } from "../connection/workflow-gate";
+
 import { useEffect, useRef, useState } from "react";
 import { loadFrozenSnapshots, loadQualification, loadSavedDataScope, qualifyData, type DataQualificationRequest, type DataQualificationResponse, type FrozenEquitySnapshot, type FrozenEquitySnapshotsResponse, type MarketDataset, type SavedDataScope } from "./client";
 import styles from "./market-data-workspace.module.css";
@@ -170,12 +172,16 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     setBusy(true);
     setError(null);
     setNotice(null);
-    const timeout = window.setTimeout(() => controller.abort(), 60_000);
+    const timeout = window.setTimeout(() => controller.abort(), 120_000);
+    const requestSignal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(60_000)]);
     try {
-      const saved = qualificationId ? null : await loadSavedDataScope(controller.signal, id);
-      const receiptId = qualificationId ? id : saved?.qualification_id;
+      const listed = qualificationId ? null : savedScopes.find((scope) => scope.saved_scope_id === id);
+      const saved = qualificationId || listed?.qualification_id ? null : await loadSavedDataScope(requestSignal(), id);
+      if (saved && saved.saved_scope_id !== id) throw new Error("Reopened scope identity does not match the selected saved scope. Retry the retained selection.");
+      const receiptId = qualificationId ? id : listed?.qualification_id ?? saved?.qualification_id;
       if (receiptId) {
-        const response = await loadQualification(controller.signal, receiptId);
+        const response = await loadQualification(requestSignal(), receiptId);
+        if (response.qualification_id !== receiptId || (!qualificationId && response.saved_scope.saved_scope_id !== id)) throw new Error("Reopened qualification does not match the selected saved scope. Retry the retained selection.");
         if (!controller.signal.aborted) acceptReceipt(response);
       } else if (saved && !controller.signal.aborted) {
         setLegacyScope(saved);
@@ -276,9 +282,10 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
         </div>}
       </>}
     </>}
-    <div className={styles.presetRow}>
+    <WorkflowGate required={["data_qualification", "saved_scopes"]}><div className={styles.presetRow}>
       <button className={styles.secondaryButton} type="button" disabled={busy || (mode === "stored" ? !dataset : !snapshot)} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : error && !reopenTarget ? "Retry qualification" : "Qualify and save exact scope"}</button>
     </div>
+    </WorkflowGate>
     <h3>Find and reopen a saved scope</h3>
     <p className={styles.status}>Search the loaded scopes by name, symbol, timeframe, source, UTC window or evidence status. Reopening restores the exact retained selection below; the chart continues to show the browsing dataset above.</p>
     <label className={styles.field}><span>Search saved scopes</span><input type="search" value={scopeSearch} onChange={(event) => setScopeSearch(event.target.value)} /></label>

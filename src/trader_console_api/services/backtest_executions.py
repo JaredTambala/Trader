@@ -41,6 +41,8 @@ class BacktestExecutionService:
                     request.definition_id,
                     idempotency_key=request.idempotency_key,
                     experiment_id=request.experiment_id,
+                    definition_revision=request.definition_revision,
+                    source_execution_id=request.source_execution_id,
                     owner=experiment_owner(principal) if principal is not None or request.experiment_id is not None else None,
                 )
             except BacktestExecutionDefinitionNotFound as exc:

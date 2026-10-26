@@ -111,3 +111,6 @@ describe("Human hypothesis authoring", () => {
     await waitFor(() => expect(screen.getByText(/No saved hypotheses yet/)).toBeVisible());
   });
 });
+
+// Availability is independently exercised by workflow-gate.test.tsx.
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));

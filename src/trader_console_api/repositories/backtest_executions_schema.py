@@ -11,6 +11,7 @@ import psycopg
 COLUMNS = {
     "scope_id": "text",
     "experiment_id": "uuid",
+    "source_execution_id": "uuid",
     "execution_id": "uuid",
     "definition_id": "uuid",
     "definition_revision": "int4",
@@ -87,6 +88,19 @@ def install_backtest_execution_schema(connection: psycopg.Connection) -> None:
                     ADD CONSTRAINT backtest_execution_named_experiment_fk
                     FOREIGN KEY (scope_id, experiment_id)
                     REFERENCES console_app.named_experiments (scope_id, experiment_id);
+            END IF;
+        END $$
+    """)
+    connection.execute("ALTER TABLE console_app.backtest_executions ADD COLUMN IF NOT EXISTS source_execution_id uuid")
+    connection.execute("""
+        DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint
+                WHERE conrelid = 'console_app.backtest_executions'::regclass
+                AND conname = 'backtest_execution_source_fk') THEN
+                ALTER TABLE console_app.backtest_executions
+                    ADD CONSTRAINT backtest_execution_source_fk
+                    FOREIGN KEY (scope_id, source_execution_id)
+                    REFERENCES console_app.backtest_executions (scope_id, execution_id);
             END IF;
         END $$
     """)

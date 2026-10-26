@@ -140,9 +140,11 @@ def create_app(
         pool = pool_factory(configured_settings)
         database = ConsoleDatabase(pool, configured_settings)
         compatibility_repository = SchemaCompatibilityRepository(database)
+        from .repositories.workflow_readiness import WorkflowReadinessRepository
         health_service = HealthService(
             scope_id=configured_settings.scope.scope_id,
             compatibility_repository=compatibility_repository,
+            workflow_repository=WorkflowReadinessRepository(database, configured_settings.scope.scope_id),
         )
         resource_repository = ConsoleResourceRepository(database, configured_settings.scope.scope_id)
         resource_service = ResourceService(resource_repository)

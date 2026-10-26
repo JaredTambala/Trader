@@ -88,7 +88,7 @@ class _Session:
             updated_at=now,
         )
 
-    async def get(self, definition_id):
+    async def get(self, definition_id, *, revision=None):
         """Return no row for the list-only service tests."""
         return None
 

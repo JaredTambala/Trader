@@ -27,7 +27,7 @@ class BacktestExecutionNotFound(RuntimeError):
 
 
 class BacktestExecutionConflict(RuntimeError):
-    """A scoped idempotency key was reused for a different definition or experiment."""
+    """A scoped key changed its definition, revision, experiment or source intent."""
 
 
 class BacktestExecutionDefinitionNotFound(RuntimeError):
@@ -84,6 +84,8 @@ class BacktestExecutionSession:
         idempotency_key: str,
         experiment_id: UUID | None = None,
         owner: str | None = None,
+        definition_revision: int | None = None,
+        source_execution_id: UUID | None = None,
     ) -> BacktestExecutionRecord:
         """Replay exact intent before resolving latest revision; fresh keys deliberately rerun."""
         if experiment_id is not None:
@@ -92,13 +94,18 @@ class BacktestExecutionSession:
         if existing is not None:
             if existing.experiment_id is not None:
                 await self.authorize_experiment(existing.experiment_id, owner)
-            return self._replay(existing, definition_id, experiment_id)
+            return self._replay(existing, definition_id, experiment_id, definition_revision, source_execution_id)
+        if source_execution_id is not None:
+            source = await self.get(source_execution_id)
+            if source is None or source.experiment_id is None or experiment_id is None:
+                raise BacktestExecutionNotFound("An owner-authorized named source execution is required")
+            await self.authorize_experiment(source.experiment_id, owner)
         cursor = await self._connection.execute(
             "SELECT definition_id, revision, fingerprint, definition "
             "FROM console_app.backtest_definitions "
-            "WHERE scope_id = %s AND definition_id = %s "
+            "WHERE scope_id = %s AND definition_id = %s AND (%s::integer IS NULL OR revision = %s) "
             "ORDER BY revision DESC LIMIT 1",
-            [self._scope_id, definition_id],
+            [self._scope_id, definition_id, definition_revision, definition_revision],
         )
         definition_rows = await cursor.fetchall()
         if not definition_rows:
@@ -115,11 +122,11 @@ class BacktestExecutionSession:
         cursor = await self._connection.execute(
             "INSERT INTO console_app.backtest_executions "
             "(scope_id, execution_id, definition_id, definition_revision, definition_fingerprint, "
-            "idempotency_key, experiment_id, status, attempt, processed_cycles, warning_summary) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, 'queued', 0, 0, %s) "
+            "idempotency_key, experiment_id, source_execution_id, status, attempt, processed_cycles, warning_summary) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'queued', 0, 0, %s) "
             "ON CONFLICT (scope_id, idempotency_key) DO NOTHING RETURNING *",
             [self._scope_id, uuid4(), definition_id, revision, fingerprint,
-             idempotency_key, experiment_id, Jsonb([])],
+             idempotency_key, experiment_id, source_execution_id, Jsonb([])],
         )
         rows = await cursor.fetchall()
         if rows:
@@ -129,7 +136,7 @@ class BacktestExecutionSession:
             raise BacktestExecutionNotFound("Execution command was not available after submit")
         if existing.experiment_id is not None:
             await self.authorize_experiment(existing.experiment_id, owner)
-        return self._replay(existing, definition_id, experiment_id)
+        return self._replay(existing, definition_id, experiment_id, definition_revision, source_execution_id)
 
     async def _by_key(self, key: str) -> BacktestExecutionRecord | None:
         cursor = await self._connection.execute(
@@ -141,9 +148,12 @@ class BacktestExecutionSession:
 
     @staticmethod
     def _replay(existing: BacktestExecutionRecord, definition_id: UUID,
-                experiment_id: UUID | None) -> BacktestExecutionRecord:
-        if existing.definition_id != str(definition_id) or existing.experiment_id != experiment_id:
-            raise BacktestExecutionConflict("Execution key is already bound to a different definition or experiment")
+                experiment_id: UUID | None, definition_revision: int | None,
+                source_execution_id: UUID | None) -> BacktestExecutionRecord:
+        if (existing.definition_id != str(definition_id) or existing.experiment_id != experiment_id
+                or existing.source_execution_id != source_execution_id
+                or definition_revision is not None and existing.definition_revision != definition_revision):
+            raise BacktestExecutionConflict("Execution key is already bound to a different definition, revision, experiment or source")
         return existing
 
     async def claim_next(

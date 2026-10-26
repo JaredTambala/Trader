@@ -627,6 +627,30 @@ Bollinger/risk runs in two experiments and a deliberate same-definition rerun ma
 fills, positions, full equity curves and metrics. It also checks fresh API reopening, absent metadata, foreign access,
 canonical source drift and reserved-lease loss. Focused executor tests cover partial and uncertain publication outcomes.
 
+### Run again or create a variation
+
+Each execution card in `/experiments/{experiment_id}` offers **Run again** and **Create variation**. Both open the
+existing authoring form with the same experiment and exact source configuration. Neither action submits a command.
+The form displays the source execution/run and differences in strategy/risk parameters, admitted source, Data scope,
+capital, costs, assumptions, benchmark and resource limits. Selecting another saved Data scope retains those settings
+as a draft and re-fetches the exact new scope; ordinary preflight still decides whether that combination is valid.
+
+`GET /api/backtests/definitions/{definition_id}?revision=N` reopens the source's exact immutable revision. Omitting
+`revision` preserves the existing latest-revision read. New `POST /api/backtests/executions` requests can carry
+`definition_revision` to freeze the chosen revision and `source_execution_id` to retain the source command link.
+The source must be a named execution in the configured scope whose experiment belongs to the authenticated owner;
+missing, foreign-owner and standalone sources fail 404. Selecting a different owned target experiment is deliberate;
+the default remains the source experiment. No existing command or producer result is moved.
+
+An explicit same-settings queue action uses a fresh key and the existing definition revision after fresh preflight.
+A parameter change saves a new immutable definition through the existing service. The resulting command records the
+source link without mutating the source's definition/evidence hashes. Retrying an interrupted command preserves its
+key, revision, source and experiment; a changed explicit pin or source under that key returns 409. The browser disables
+editing while that receipt is uncertain and reopens its existing server definition for retry. Opening another copy
+link cannot overwrite an unresolved submission. Refreshing a variation restores its edited setup rather than copying
+the source again. The explicit execution installer adds nullable source membership and a scoped self foreign key;
+existing records retain a null source, and startup performs no migration.
+
 ## Backtest definition and preflight
 
 The Console exposes the maintained strategy and risk choices before a definition is persisted or queued. The catalogue
@@ -856,6 +880,27 @@ Save rejects run IDs that are not members of the experiment. Empty and one-run d
 whose revision is stale returns HTTP 409. Missing application storage returns HTTP 503 with
 `comparison_storage_unavailable`; no request performs schema installation.
 
+### Exact configuration in comparison evidence
+
+The existing `/api/runs/{run_id}/comparison-evidence` response includes optional `configuration`, reusing the complete
+`BacktestDefinitionRevision` contract. It is the original revision and fingerprint pinned by the executed command,
+not the latest editable choice. The read resolves exact scope/run/experiment membership and authenticated named
+owner before joining immutable definition ID, revision and fingerprint in the same read-only snapshot. Missing
+Console binding or historical provenance returns null; ordinary historical producer reads do not grant access to
+another owner's stored configuration. No new endpoint, table, stored verdict or analytics pipeline is introduced.
+
+The frontend compares explicit settings and declared strategy/risk parameter keys, including those from excluded
+runs, while charts/metrics still require the canonical eligibility verdict. `/comparisons?experiment_id=…&view_id=…`
+reopens the existing saved selection. Changed parameters do not themselves exclude a run. The canonical scope covers
+retained replay and lookback bars, source identity, benchmark and accounting assumptions: a multiplier variation with
+the same basis compares, while a period change can alter history and legitimately change that basis. A differing
+scope remains `scope_mismatch`; unavailable historical fingerprints remain unavailable.
+
+`tests/trader_console_api/repositories/test_experiment_variations_postgres.py` verifies actual maintained-worker
+parameter variations, cost-basis exclusion, original-revision retention after a later edit, saved-view reopen and
+foreign-owner denial in a guarded database. This proves reuse of the existing scientific basis, not profitability,
+independent confirmation or interchangeable replay windows.
+
 ## Dedicated local demo
 
 The [demo walkthrough](../../../examples/console_demo/README.md) runs PostgreSQL on loopback port 55432 and the API
@@ -1068,3 +1113,41 @@ uv run python -m trader_console_api.repositories.run_observations_schema status
 The guarded PostgreSQL HTTP test above checks failed/no-producer reopen, exact retry, changed-run conflicts, note
 pagination, owner/scope/experiment isolation and rejection of supplied actor fields. The frontend's component tests
 prove presentation and retry handling separately; neither is a scientific approval or a live-broker qualification.
+
+## Workflow availability
+
+`GET /health/workflows` reports installed storage prerequisites separately from `/health/live` and `/health/ready`.
+It reads the existing installer column contracts in read-only transactions, including qualification, saved scopes,
+implementation admission, named experiments, configurations, execution commands, observations and optional formal
+research/agent/paper storage. An unavailable entry names its explicit installer. No health request installs storage.
+An available storage entry still requires each command's normal authentication, evidence and configuration checks.
+
+Worker activity comes from scoped backtest execution leases: a current running lease is observed activity; expired
+leases and queued counts are reported as evidence. With no current lease, worker status is **unknown**. The command
+ledger cannot distinguish an idle worker from a stopped process. Queueing remains available when queue storage is
+installed; start `trader-console-worker` to consume commands. Optional research and paper storage availability does
+not prove their workers or broker connections are running.
+
+The Connection page displays these checks. Command controls check only their prerequisites: a missing protocol
+ledger does not disable ordinary backtests. Missing or failed checks disable affected controls with a refresh action;
+data browsing and published evidence remain outside those command controls. Checks are advisory observations;
+the server revalidates every command even when the screen most recently reported available.
+
+## Registered Python strategy selection
+
+`GET /api/strategy-candidates/implementations?kind=strategy&limit=20&offset=0` also serves ordinary authoring.
+Admitted managed options include server-derived `lineage`, `execution_profile` and `resource_bounds` alongside
+their existing parameter schema/selection. Unavailable admission retains blockers. Source, module names, runtime
+profiles and resource overrides are never accepted from the browser; trusted-local options are disabled.
+
+In **New backtest → Registered Python strategy**, select an exact version and edit its scalar fields. The picker
+retains canonical defaults/lineage and shows source/version/admission and pinned limits through bounded discovery
+pages. **Run preflight** initializes the real factory in isolation, reads its scope/lookback, closes it and applies
+the normal Data, warmup and resource checks. Definitions use `registered:{implementation_version_id}` and the fixed
+`registered-python-1` adapter version. Fabricated keys or mismatched source/version/report fail canonical resolution.
+
+Save and submit into the selected named experiment normally. The same worker, accounting and authorized review
+publish these runs. Risk remains the maintained admitted path; ordinary registered prediction bindings are not yet
+composed. Missing Linux/Bubblewrap, changed pinned environment and invalid output retain existing failure authority.
+See the [registration tutorial](tutorial.md#register-a-repository-python-strategy-for-console). Admission and mechanics
+evidence do not establish profitability or independent scientific review.

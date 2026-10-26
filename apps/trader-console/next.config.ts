@@ -70,6 +70,7 @@ const config: NextConfig = {
       "/api/runs/:run_id/next-decisions/:decision_id",
       "/health/live",
       "/health/ready",
+      "/health/workflows",
     ].map((path) => ({
       source: path,
       destination: `${origin.origin}${path}`,

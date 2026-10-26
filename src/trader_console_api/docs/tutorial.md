@@ -559,3 +559,58 @@ The UI checks are exercised by `tests/hypothesis-workspace.test.tsx`,
 `tests/candidate-maintained-selection.test.tsx` and `tests/candidate-experiment.test.tsx` in the Console app.
 The API retains the same approval enforcement, checked by
 `tests/trader_console_api/services/test_protocol_reviews.py`.
+
+
+## Repeat or vary an experiment run
+
+Open an execution in its named experiment workspace. Choose **Run again** to start from the same settings, or
+**Create variation** to edit them. The setup reopens the source's exact definition revision and saved Data scope;
+the source link remains visible. Change a strategy or risk parameter, costs or another setting, and review the
+**Changes from source** section. To deliberately use another window or set of symbols, expand **Choose another saved
+Data scope** and select its retained scope. Its current qualification is fetched again and compatibility remains a
+fresh preflight requirement.
+
+Run preflight, retain the matching immutable definition, then explicitly choose **Queue backtest**. Same settings
+reuse the source definition revision; changed settings use the existing definition save path. Both create an additional
+command with a new request key in the selected experiment and a durable source execution link. The original command,
+definition and results remain unchanged. Queued status means durable admission, not proof that a worker has started.
+
+A reload before submission resumes edited settings without re-copying the source or reusing a readiness flag. A lost
+submission response instead exposes **Retry existing submission**, using the original key and server definition;
+editing stays paused until that receipt is recovered. Return to the experiment workspace to inspect both commands,
+open each actual run's review, and choose **Compare runs** for the exact experiment. No significance or strategy
+approval follows from a completed replay or a parameter difference.
+
+## Register a repository Python strategy for Console
+
+Author `Strategy.evaluate` against its closed `StrategyContext` in your editor or notebook. Use the existing
+[representative Python admission workflow](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest)
+with immutable helper bundles and `linux_bwrap`. The checked example reuses `examples/python_research/strategy.py`
+and its helper: its first eligible decision proposes a configurable quantity once.
+
+Supply `TRADER_CONSOLE_DATABASE_URL` for the intended existing Research artifact database, with canonical schema
+already installed, then register and validate the repository example:
+
+<!-- verified: integration:postgres tests/trader_console_api/repositories/test_registered_strategy_execution_postgres.py -->
+```bash
+uv run python -m examples.register_console_strategy
+```
+
+The default helper threshold is 105. To register a source revision with a different entry threshold, append
+`--threshold 1000`; the finite argument is retained in the helper bundle and canonical version identity. Its known
+100-price admission case derives the corresponding explicit order oracle. For a selected real window, compare its
+prices with the chosen threshold: zero orders above the cutoff are truthful, rather than execution failure.
+The guarded test uses `--threshold 1000` and verifies an actual configured fill.
+
+The command calls the existing `submit_python_revision` with a real representative order oracle and prints exact
+version, validation, source hash and actual status. It submits no backtest or broker order. Failed cases/isolation
+stop with canonical errors. The registered bundle pins the current installed environment and Trader Python source;
+finish code changes before registration. Editing source/helpers or that environment requires a new exact admission.
+An old saved selection never follows an editable file silently.
+
+Sign in, choose a saved Data scope and named experiment, then select **Tutorial entry** under **Registered Python
+strategy** in New backtest. Set `qty`; its default is four and the guarded journey verifies two. Admit maintained risk
+normally, run preflight, inspect the actual scope/lookback, coverage and budgets, then save and submit. Follow the
+actual run to inspect fills, equity and metrics. Reopening the definition after restart retains its exact version
+and quantity. The named executable check above covers CLI registration, API selection and real managed execution;
+normal-stack browser qualification is separate. The browser accepts neither Python source nor server import paths.

@@ -72,11 +72,11 @@ class BacktestDefinitionService:
                 fingerprint=result.definition_fingerprint or "",
             )
 
-    async def get(self, definition_id: UUID) -> BacktestDefinitionRevision:
+    async def get(self, definition_id: UUID, *, revision: int | None = None) -> BacktestDefinitionRevision:
         """Return the latest revision for one definition identity."""
         async with self._repository.session() as session:
             await session.require_storage()
-            result = await session.get(definition_id)
+            result = await session.get(definition_id, revision=revision)
         if result is None:
             raise BacktestDefinitionNotFound("Backtest definition not found")
         return result

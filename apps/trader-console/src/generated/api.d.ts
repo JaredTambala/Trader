@@ -140,7 +140,7 @@ export interface paths {
         };
         /**
          * Get Backtest Definition
-         * @description Return the latest immutable revision for one definition identity.
+         * @description Return the latest or an explicitly pinned immutable definition revision.
          */
         get: operations["get_backtest_definition_api_backtests_definitions__definition_id__get"];
         put?: never;
@@ -1235,6 +1235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/health/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workflows
+         * @description Read capability prerequisites without granting execution or broker authority.
+         */
+        get: operations["workflows_health_workflows_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1978,6 +1998,8 @@ export interface components {
             run_id?: string | null;
             /** Scope Id */
             scope_id: string;
+            /** Source Execution Id */
+            source_execution_id?: string | null;
             /** Started At */
             started_at?: string | null;
             /**
@@ -2009,10 +2031,14 @@ export interface components {
              * Format: uuid
              */
             definition_id: string;
+            /** Definition Revision */
+            definition_revision?: number | null;
             /** Experiment Id */
             experiment_id?: string | null;
             /** Idempotency Key */
             idempotency_key: string;
+            /** Source Execution Id */
+            source_execution_id?: string | null;
         };
         /**
          * BacktestExecutionsResponse
@@ -2450,6 +2476,8 @@ export interface components {
              * @default []
              */
             capabilities: string[];
+            /** Execution Profile */
+            execution_profile?: string | null;
             /**
              * Implementation Kind
              * @enum {string}
@@ -2457,6 +2485,7 @@ export interface components {
             implementation_kind: "strategy" | "risk_manager";
             /** Implementation Version Id */
             implementation_version_id: string;
+            lineage?: components["schemas"]["ImplementationLineage"] | null;
             /** Name */
             name: string;
             /** Parameter Schema */
@@ -2465,6 +2494,10 @@ export interface components {
             };
             /** Portfolio Mode */
             portfolio_mode?: string | null;
+            /** Resource Bounds */
+            resource_bounds?: {
+                [key: string]: unknown;
+            };
             /** Runtime Contract */
             runtime_contract?: string | null;
             selection?: components["schemas"]["CandidateImplementationSelection"] | null;
@@ -2619,6 +2652,7 @@ export interface components {
         ComparisonEvidence: {
             chart: components["schemas"]["RunChartResponse"];
             comparison_summary?: components["schemas"]["ResourceRecord"] | null;
+            configuration?: components["schemas"]["BacktestDefinitionRevision"] | null;
             /**
              * Review Evidence
              * @default []
@@ -5360,6 +5394,23 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * WorkflowCheck
+         * @description An observed storage prerequisite or worker activity, with an operator remedy.
+         */
+        WorkflowCheck: {
+            /** Detail */
+            detail: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable" | "unknown";
+        };
     };
     responses: never;
     parameters: never;
@@ -5799,7 +5850,9 @@ export interface operations {
     };
     get_backtest_definition_api_backtests_definitions__definition_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                revision?: number | null;
+            };
             header?: never;
             path: {
                 definition_id: string;
@@ -10066,6 +10119,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReadinessResponse"];
+                };
+            };
+        };
+    };
+    workflows_health_workflows_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowCheck"][];
                 };
             };
         };

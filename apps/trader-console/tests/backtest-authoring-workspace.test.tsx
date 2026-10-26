@@ -2,7 +2,7 @@
  * Guarantees typed requests, readiness invalidation, compatibility guidance and command states.
  * Does not qualify real market data, implementation admission, persistence or worker execution.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BacktestAuthoringWorkspace } from "../src/features/backtest-authoring/backtest-authoring-workspace";
 import { createDefinition, loadCatalogue, loadDefinition, loadExecution, loadSavedDataScope, preflight, submitExecution } from "../src/features/backtest-authoring/client";
@@ -11,6 +11,8 @@ import { loadAuthentication } from "../src/features/connection/client";
 import { loadExperiments, loadExperiment } from "../src/features/experiments/client";
 import { loadSavedDataScopes } from "../src/features/market-data/client";
 import { draftStorageKey } from "../src/features/backtest-authoring/draft-storage";
+vi.mock("../src/features/backtest-authoring/registered-strategy-picker", () => ({ RegisteredStrategyPicker: () => null }));
+vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("../src/features/connection/client", async (importOriginal) => ({ ...await importOriginal<object>(), loadAuthentication: vi.fn() }));
 vi.mock("../src/features/experiments/client", () => ({ loadExperiments: vi.fn(), loadExperiment: vi.fn(), createExperiment: vi.fn() }));
 vi.mock("../src/features/market-data/client", () => ({ loadSavedDataScopes: vi.fn() }));
@@ -109,7 +111,7 @@ describe("backtest authoring workflow", () => {
     await waitFor(() => expect(createDefinition).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "Saved revision 1" })).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Submit execution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
     expect(await screen.findByRole("heading", { name: "Completed" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Open run review" })).toHaveAttribute("href", "/backtests?run_id=run-1");
     expect(loadExecution).toHaveBeenCalledWith(expect.anything(), "execution-1");
@@ -251,7 +253,7 @@ describe("named experiment setup and browser resume", () => {
     expect(screen.getByRole("spinbutton", { name: "period" })).toHaveValue(37);
     expect(screen.getByRole("spinbutton", { name: "Fee basis points" })).toHaveValue(4);
     expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Submit execution" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Queue backtest" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
     await waitFor(() => expect(preflight).toHaveBeenCalled());
     expect(vi.mocked(preflight).mock.calls.at(-1)![1]).toEqual(expect.objectContaining({ strategy_parameters: { period: 37 }, strategy_implementation_lineage: admittedProfile(maintainedProfiles[0]!).lineage, data_scope: expect.objectContaining({ saved_scope_id: "scope-1", fingerprint: savedScope.fingerprint }) }));
@@ -306,8 +308,8 @@ describe("named experiment setup and browser resume", () => {
     await screen.findByText("Preflight passed. The definition is ready to save.");
     fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
     await screen.findByRole("button", { name: "Saved revision 1" });
-    fireEvent.click(screen.getByRole("button", { name: "Submit execution" }));
-    await waitFor(() => expect(submitExecution).toHaveBeenCalledWith(expect.anything(), "definition-1", expect.any(String), "experiment-1"));
+    fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
+    await waitFor(() => expect(submitExecution).toHaveBeenCalledWith(expect.anything(), "definition-1", expect.any(String), "experiment-1", 1, undefined));
     expect(new URLSearchParams(window.location.search).get("experiment_id")).toBe("experiment-1");
     expect(new URLSearchParams(window.location.search).get("saved_scope_id")).toBe("scope-1");
   });
@@ -322,17 +324,102 @@ describe("named experiment setup and browser resume", () => {
     await screen.findByText("Preflight passed. The definition is ready to save.");
     fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
     await screen.findByRole("button", { name: "Saved revision 1" });
-    fireEvent.click(screen.getByRole("button", { name: "Submit execution" }));
+    fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
     await screen.findByText("Response interrupted");
     const key = vi.mocked(submitExecution).mock.calls.at(-1)![2];
     first.unmount();
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1&source_execution_id=unrelated-source&copy=variation");
     render(<BacktestAuthoringWorkspace />);
     await screen.findByText(/An earlier submission has no confirmed response/);
-    expect(loadDefinition).toHaveBeenCalledWith(expect.anything(), "definition-1");
+    expect(loadDefinition).toHaveBeenCalledWith(expect.anything(), "definition-1", 1);
     expect(screen.getByRole("combobox", { name: "Selected experiment" })).toBeDisabled();
     expect(screen.getByRole("spinbutton", { name: "period" })).toBeDisabled();
     expect(createDefinition).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Retry existing submission" }));
     await waitFor(() => expect(vi.mocked(submitExecution).mock.calls.at(-1)![2]).toBe(key));
   });
+});
+
+describe("source-linked repeated runs", () => {
+  function sourceConfiguration() {
+    const scope = { saved_scope_id: savedScope.saved_scope_id, fingerprint: savedScope.fingerprint, asset_class: savedScope.asset_class, symbols: savedScope.symbols, universe: savedScope.universe, timeframe: savedScope.timeframe, interval: savedScope.interval, start: savedScope.start, end: savedScope.end, source_policy: savedScope.source_policy, manifest_artifact_id: savedScope.manifest_artifact_id, quality_artifact_id: savedScope.quality_artifact_id, evidence_status: savedScope.evidence_status, evidence_reason: savedScope.evidence_reason };
+    return { ...definition, definition: { ...preflightResponse.normalized_definition, data_scope: scope, strategy_implementation_lineage: admittedProfile(maintainedProfiles[0]!).lineage, risk_implementation_lineage: admittedProfile(maintainedProfiles[1]!).lineage } };
+  }
+
+  it("copies an exact source into a variation, exposes parameter changes and submits immutable lineage", async () => {
+    const source = sourceConfiguration();
+    window.history.replaceState(null, "", "/backtests/new?experiment_id=experiment-1&source_execution_id=source-A&copy=variation");
+    vi.mocked(loadDefinition).mockResolvedValue(source as never);
+    vi.mocked(loadExecution).mockImplementation(async (_signal, id) => (id === "source-A" ? { ...completed, execution_id: "source-A", experiment_id: "experiment-1" } : completed) as never);
+    vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, definition_fingerprint: "b".repeat(64) } as never);
+    vi.mocked(createDefinition).mockResolvedValue({ ...definition, definition_id: "definition-B", fingerprint: "b".repeat(64) } as never);
+    render(<BacktestAuthoringWorkspace />);
+    expect(await screen.findByText(/Copied the source settings/)).toBeVisible();
+    expect(loadDefinition).toHaveBeenCalledWith(expect.anything(), "definition-1", 1);
+    expect(submitExecution).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "period" }), { target: { value: "37" } });
+    expect(screen.getByText((_content, element) => element?.tagName === "DD" && Boolean(element.textContent?.includes('This setup: {"period":37}')))).toBeVisible();
+    expect(source.definition.strategy_parameters).toEqual({ period: 20 });
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await screen.findByText("Preflight passed. The definition is ready to save.");
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
+    await waitFor(() => expect(submitExecution).toHaveBeenCalledWith(expect.anything(), "definition-B", expect.any(String), "experiment-1", 1, "source-A"));
+    expect(source.definition.strategy_parameters).toEqual({ period: 20 });
+  });
+
+  it("reuses the source definition after fresh preflight and creates a command only on explicit queue", async () => {
+    const source = sourceConfiguration();
+    window.history.replaceState(null, "", "/backtests/new?experiment_id=experiment-1&source_execution_id=source-A&copy=again");
+    vi.mocked(loadDefinition).mockResolvedValue(source as never);
+    vi.mocked(loadExecution).mockImplementation(async (_signal, id) => (id === "source-A" ? { ...completed, execution_id: "source-A", experiment_id: "experiment-1" } : completed) as never);
+    render(<BacktestAuthoringWorkspace />);
+    await screen.findByText(/Copied the source settings/);
+    expect(screen.getByText(/No configuration changes/)).toBeVisible();
+    expect(submitExecution).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await screen.findByText("Preflight passed. The definition is ready to save.");
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    expect(createDefinition).not.toHaveBeenCalled();
+    expect(submitExecution).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
+    await waitFor(() => expect(submitExecution).toHaveBeenCalledWith(expect.anything(), "definition-1", expect.any(String), "experiment-1", 1, "source-A"));
+    expect(vi.mocked(submitExecution).mock.calls.at(-1)![2]).not.toBe(completed.idempotency_key);
+  });
+});
+
+
+it("gives retained source verification a fresh 65-second budget after metadata discovery", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((milliseconds) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), milliseconds);
+    return controller.signal;
+  });
+  vi.mocked(loadCatalogue).mockImplementationOnce(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 12_000));
+    return catalogue as never;
+  });
+  let verificationSignal: AbortSignal | undefined;
+  vi.mocked(loadSavedDataScope).mockImplementationOnce((signal) => {
+    verificationSignal = signal;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(savedScope as never), 39_000);
+      signal.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+    });
+  });
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+  const view = render(<BacktestAuthoringWorkspace />);
+  try {
+    await act(async () => { await vi.advanceTimersByTimeAsync(12_000); });
+    expect(verificationSignal).toBeDefined();
+    expect(verificationSignal?.aborted).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(39_000); });
+    expect(verificationSignal?.aborted).toBe(false);
+    expect(screen.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
+    expect(screen.getByText("Fixture scope")).toBeVisible();
+    expect(screen.queryByText("Authoring unavailable")).not.toBeInTheDocument();
+  } finally { view.unmount(); vi.useRealTimers(); }
 });
