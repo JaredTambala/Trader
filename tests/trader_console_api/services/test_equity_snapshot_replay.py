@@ -247,3 +247,47 @@ def test_incomplete_source_identity_rejected_before_database_read(monkeypatch):
     _storage(monkeypatch, snapshot)
     with pytest.raises(ValueError, match="complete source identity"):
         load_qualified_equity_snapshot("dbname=fixture", handoff)
+
+
+def test_sparse_year_budget_counts_verified_rows_not_closed_hours(monkeypatch):
+    """A long retained window fits an explicit small budget when few bars exist."""
+    definition, snapshot = _inputs()
+    end = definition.start + timedelta(days=366)
+    snapshot = replace(snapshot, end=end)
+    policy = definition.data_scope.source_policy.model_copy(update={"equity_snapshot_id": snapshot.snapshot_id})
+    handoff = definition.data_scope.model_copy(update={"end": end, "source_policy": policy})
+    definition = definition.model_copy(update={
+        "end": end, "data_scope": handoff,
+        "resource_limits": definition.resource_limits.model_copy(update={"max_cycles": 3, "max_bars": 3}),
+        "assumptions": definition.assumptions.model_copy(update={"allow_price_carry_forward": True}),
+    })
+    _storage(monkeypatch, snapshot)
+    result = _preflight(definition, PostgresEquitySnapshotReplayReader("dbname=fixture"))
+    assert result.valid
+    assert result.normalized_definition.end == end
+    assert result.coverage[0].bar_count == 3
+    assert "retained_window_ends_after_last_bar" in {issue.code for issue in result.issues}
+    smaller = definition.model_copy(update={
+        "resource_limits": definition.resource_limits.model_copy(update={"max_cycles": 2, "max_bars": 2}),
+    })
+    denied = _preflight(smaller, PostgresEquitySnapshotReplayReader("dbname=fixture"))
+    assert not denied.valid
+    assert {"cycle_budget_exceeded", "bar_budget_exceeded"} <= {issue.code for issue in denied.issues}
+
+
+def test_retained_tail_requires_explicit_price_carry_policy(monkeypatch):
+    """A verified source window cannot bypass a request forbidding prior-price marks."""
+    definition, snapshot = _inputs()
+    snapshot = replace(snapshot, end=snapshot.end + timedelta(minutes=5))
+    handoff = definition.data_scope.model_copy(update={
+        "end": snapshot.end,
+        "source_policy": definition.data_scope.source_policy.model_copy(update={"equity_snapshot_id": snapshot.snapshot_id}),
+    })
+    definition = definition.model_copy(update={
+        "end": snapshot.end, "data_scope": handoff,
+        "assumptions": definition.assumptions.model_copy(update={"allow_price_carry_forward": False}),
+    })
+    _storage(monkeypatch, snapshot)
+    result = _preflight(definition, PostgresEquitySnapshotReplayReader("dbname=fixture"))
+    assert not result.valid
+    assert "data_coverage_incomplete" in {issue.code for issue in result.issues}

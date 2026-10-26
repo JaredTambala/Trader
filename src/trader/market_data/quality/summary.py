@@ -109,7 +109,7 @@ def summarize_bar_quality_from_timestamps(
             query=normalized,
             interval_seconds=interval_seconds,
             expected_bar_count=expected_bar_count,
-            observations=tuple((observations_by_symbol or {}).get(symbol, ())),
+            observations=(observations_by_symbol or {}).get(symbol, ()),
             context=context,
         )
         symbol_summaries.append(summary)
@@ -150,7 +150,7 @@ def _summarize_symbol(
     query: BarQuery,
     interval_seconds: int | None,
     expected_bar_count: int | None,
-    observations: tuple[BarObservation, ...] = (),
+    observations: Iterable[BarObservation] = (),
     context: CompletenessContext | None = None,
 ) -> SymbolQualitySummary:
     """Build the quality summary for one symbol."""

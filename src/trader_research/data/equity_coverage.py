@@ -7,7 +7,7 @@ Strict source/price validation belongs to the retained snapshot constructor.
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -72,16 +72,21 @@ def summarize_equity_session_coverage(
         if selected:
             grids.append((session, selected))
     expected = {ts for _, labels in grids for ts in labels}
-    indexed: dict[str, dict[datetime, list[BarRecord]]] = {symbol: defaultdict(list) for symbol in symbols}
+    indexed: dict[str, Counter[datetime]] = {symbol: Counter() for symbol in symbols}
+    zero_activity: dict[str, Counter[datetime]] = {symbol: Counter() for symbol in symbols}
     for row in records:
         if (row.symbol not in indexed or normalize_timeframe(row.timeframe) != "1Min"
                 or row.ts.tzinfo is None or row.ts.utcoffset() is None
                 or not start <= row.ts <= end or row.source != source.provider):
             raise ValueError("Equity session coverage row differs from the exact selected source scope")
-        indexed[row.symbol][row.ts.astimezone(UTC)].append(row)
+        timestamp = row.ts.astimezone(UTC)
+        indexed[row.symbol][timestamp] += 1
+        if _zero_activity(row):
+            zero_activity[row.symbol][timestamp] += 1
     details, sessions, warnings = [], [], []
     for symbol in symbols:
-        summary, findings, symbol_warnings = _symbol_coverage(symbol, indexed[symbol], grids, expected)
+        summary, findings, symbol_warnings = _symbol_coverage(
+            symbol, indexed[symbol], zero_activity[symbol], grids, expected)
         details.append(summary)
         sessions.extend(findings)
         warnings.extend(symbol_warnings)
@@ -106,7 +111,7 @@ def summarize_equity_session_coverage(
 
 
 def _symbol_coverage(
-    symbol: str, indexed: Mapping[datetime, Sequence[BarRecord]],
+    symbol: str, indexed: Mapping[datetime, int], zero_activity_counts: Mapping[datetime, int],
     grids: Sequence[tuple[ExchangeSession, tuple[datetime, ...]]], expected: set[datetime],
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[str]]:
     findings = []
@@ -114,8 +119,8 @@ def _symbol_coverage(
     for session, labels in grids:
         missing = tuple(ts for ts in labels if ts not in indexed)
         run_lengths = _missing_runs(labels, set(missing))
-        duplicates = sum(max(len(indexed.get(ts, ())) - 1, 0) for ts in labels)
-        zero_activity = sum(_zero_activity(row) for ts in labels for row in indexed.get(ts, ()))
+        duplicates = sum(max(indexed.get(ts, 0) - 1, 0) for ts in labels)
+        zero_activity = sum(zero_activity_counts.get(ts, 0) for ts in labels)
         counts = {"missing": len(missing), "duplicate": duplicates, "zero_activity": zero_activity}
         findings.append({"symbol": symbol, "session_date": session.session_date.isoformat(),
             "normal_session": session.is_normal, "expected_minutes": len(labels),
@@ -126,9 +131,9 @@ def _symbol_coverage(
         missing_count += len(missing)
         missing_gaps += len(run_lengths)
         max_gap_seconds = max(max_gap_seconds, max(run_lengths, default=0) * 60)
-    duplicates = sum(max(len(rows) - 1, 0) for rows in indexed.values())
-    outside = sum(len(rows) for ts, rows in indexed.items() if ts not in expected)
-    zero_activity = sum(_zero_activity(row) for rows in indexed.values() for row in rows)
+    duplicates = sum(max(count - 1, 0) for count in indexed.values())
+    outside = sum(count for ts, count in indexed.items() if ts not in expected)
+    zero_activity = sum(zero_activity_counts.values())
     closure_gaps = sum(right[1][0] - left[1][-1] > MINUTE for left, right in zip(grids, grids[1:]))
     warnings = []
     if not expected:
@@ -143,7 +148,7 @@ def _symbol_coverage(
         ("exchange_closure", closure_gaps), ("unclassified_gap", missing_gaps),
         ("provider_zero_activity", zero_activity), ("outside_regular_session", outside),
     ) if count}
-    return ({"symbol": symbol, "bar_count": sum(len(rows) for rows in indexed.values()),
+    return ({"symbol": symbol, "bar_count": sum(indexed.values()),
         "expected_bar_count": len(expected), "first_ts": min(indexed, default=None),
         "last_ts": max(indexed, default=None), "missing_gap_count": missing_gaps,
         "missing_bar_count": missing_count, "expected_gap_count": closure_gaps,

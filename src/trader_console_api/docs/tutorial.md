@@ -642,3 +642,46 @@ normally, run preflight, inspect the actual scope/lookback, coverage and budgets
 actual run to inspect fills, equity and metrics. Reopening the definition after restart retains its exact version
 and quantity. The named executable check above covers CLI registration, API selection and real managed execution;
 normal-stack browser qualification is separate. The browser accepts neither Python source nor server import paths.
+
+
+## Preflight a full-year retained equity scope
+
+A retained source declares the window it covers even when the exchange is closed at the selected endpoints.
+Preflight verifies that source and counts the actual replay observations, including retained warmup. This supports
+leap years and multiple symbols without charging closed-market minutes against the cycle budget.
+
+<!-- verified: source-excerpt ../services/catalogue.py -->
+```python
+                estimated_bars = sum(check.bar_count for check in coverage)
+                estimated_cycles = estimated_bars
+```
+
+The count is a conservative cycle bound because warmup bars and simultaneous universe observations may not each
+cause a strategy evaluation. Both the configured bar and cycle limits remain enforced. A limit below the verified
+count produces an actionable preflight error. Ordinary mutable ingestion retains its existing time-based budget.
+
+A selected end after the last observation requires the explicit latest-prior price policy. When enabled, preflight
+reports the last observation timestamp and retains the full requested window. When disabled, incomplete endpoint
+coverage blocks the request. No extra bar is invented, and missing history still fails the strategy warmup check.
+These contracts are exercised by `tests/trader_console_api/services/test_equity_snapshot_replay.py`.
+
+
+### Retain extended-hours observations deliberately
+
+The scope form offers **Include retained extended-hours observations**. This choice preserves every selected bar.
+The calendar report still identifies which observations fall outside regular sessions. A scope can proceed under
+this choice only when those outside-session observations are its sole generic calendar finding: every expected
+regular-session minute must be present, with no duplicate or zero-activity observations. Unknown warnings and
+explicit study eligibility requirements still block admission.
+
+<!-- verified: source-excerpt ../services/qualification_findings.py -->
+```python
+    if not request.accept_extended_hours or not request.equity_snapshot_id or request.equity_policy is not None:
+        return False
+```
+
+The acknowledgement is retained in the saved source policy and therefore in the scope fingerprint. The canonical
+quality report, its `complete` field and warnings remain unchanged. Scope admission means the exact retained input
+is usable under the chosen policy; it does not establish statistical suitability, corporate-action completeness
+or strategy quality. `tests/trader_console_api/services/test_qualification_findings.py` verifies the narrow acceptance
+rule and that unrelated findings remain blocking.

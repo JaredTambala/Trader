@@ -310,7 +310,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/market-data/bars?asset_class=&symbol=&timeframe=&source=&start=&end=&limit=&offset=` | Return ordered OHLCV bars; `start` and `end` are ISO timestamps. |
 | `GET /api/market-data/evidence?asset_class=&symbols=&timeframe=&interval=&bar_type=&provider=&source_policy=&start=&end=` | Resolve Data-owned manifest and quality evidence for one exact scope with explicit qualification state. |
 | `GET /api/market-data/snapshots?limit=&offset=` | Authenticated metadata-only discovery of frozen equity captures and retained-calendar availability. |
-| `POST /api/market-data/qualifications` | Authenticated bounded qualification of existing data, canonical Data artifacts and automatic exact scope retention. |
+| `POST /api/market-data/qualifications` | Authenticated durable admission of an exact existing-data qualification command. |
+| `GET /api/market-data/qualifications` | Bounded owner/scope command history for recovery after navigation. |
+| `GET /api/market-data/qualifications/{qualification_id}/status` | Cheap persisted progress and retained completion; no source revalidation. |
 | `GET /api/market-data/qualifications/{qualification_id}` | Reopen an owner-bound receipt and detect canonical/source-content drift. |
 | `POST /api/data-scopes` | Save one exact scope and matching manifest/quality references with an idempotency key. |
 | `GET /api/data-scopes?limit=&offset=` | List saved exact scopes in the configured Console scope. |
@@ -344,26 +346,64 @@ Optional `equity_policy` requests study-specific eligibility with explicit `deci
 `history_minutes`, `maximum_age_seconds`, `normal_sessions_only` and `require_positive_volume`. Omit it for generic
 stored-window coverage. The returned `policy` is null when no such decision-window claim was requested.
 
-A successful retention returns HTTP 201 with `qualification_id`, authenticated `owner`, `scope_id`, `status`,
-`manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`. Complete
-coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed/missing
-canonical or input content produces `stale`. The saved-scope vocabulary uses `active` for qualified evidence and
-`stale` for both initially incomplete findings and later drift; the receipt distinguishes those outcomes explicitly.
-Raw corporate-action status remains `unqualified`, and generic coverage never claims scientific suitability.
+Admission returns HTTP 202 with a `DataQualificationJob`: `qualification_id`, authenticated `owner`, `scope_id`,
+`status` (`queued`, `running`, `completed`, `failed`), named `phase`, attempt count, timestamps, optional item counts,
+`error`, `result`, and `idempotent_replay`. The server retains normalized request intent before responding. A repeated
+owner/scope/key returns that same command with `idempotent_replay=true`; a changed selection or policy under the key
+is HTTP 409. Admission performs no provider request, source hashing or Data assessment. A separately started
+`trader-data-qualification-worker` claims the command. Browser navigation or HTTP-process exit cannot cancel it.
+
+Poll `GET /api/market-data/qualifications/{qualification_id}/status` for committed progress. `phase` describes the
+current stage; item counts remain null where the producer has no honest measured count. Status reads do not fetch
+source bars or claim freshly revalidated evidence. `GET /api/market-data/qualifications?limit=20&offset=0` lists this
+human's admitted commands newest first, with `items`, `total`, `limit` and `offset`. Every public read requires the exact
+owner and Console scope; foreign commands return HTTP 404. Retained receipts created before durable admission remain
+accessible: status projects their actual completed evidence without inserting a fictional command or attempt history.
+
+`completed` means the command committed; its `result.status` carries Data readiness. `result` is the existing receipt
+with `manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`.
+Complete coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed or
+missing canonical/input content produces `stale` when explicitly revalidated. The saved-scope vocabulary uses `active`
+for qualified evidence and `stale` for both incomplete findings and later drift. Worker `failed` instead means that
+computation or retention could not complete; its actionable error is not a fabricated Data result. Raw corporate-action
+status remains `unqualified`, and generic coverage never claims scientific suitability.
 
 Frozen minute completeness follows retained exchange sessions, including holidays, DST and early closes. The
 continuous cadence report remains nested evidence; overnight closures cannot manufacture a coverage gap. Every
 actually selected observation remains pinned by content identity. Bars outside regular sessions retain explicit
 coverage limitations. The optional study assessment reports actual exclusions and does not silently relax them.
 
-The command uses the standard bounded pool, one repeatable-read write transaction, at most 20 symbols/three years,
-250,000 selected rows and a 1,000,000-row source capture. Optional equity policy limits output to 32 symbol/session
-assessments. Materialization and hashing run outside the HTTP event loop. One process admits one qualification or
-revalidation at a time, with a 60-second operation budget; the ordinary statement timeout still applies. No provider
-retry, hidden background job or automatic experiment approval occurs. A concurrent command is HTTP 409; a deadline or
-unavailable store is HTTP 503. Retry the same key after a network/timeout failure: an existing committed receipt is
-reopened with HTTP 200 and `idempotent_replay=true`; a changed request under that key is HTTP 409. Failed writes roll
-back both Data artifacts, scope and receipt. A missing optional snapshot table yields explicit storage unavailability.
+The command uses the standard bounded pool, at most 20 symbols/three years, and a 1,000,000-row source capture.
+Mutable ingestion selections retain their 250,000-row bound. Optional equity policy limits output to 32 symbol/session
+assessments. The worker reads source evidence under a repeatable-read snapshot; materialization, hashing and canonical
+Data computation run outside the event loop. Its independent heartbeat keeps the lease alive during computation.
+An expired pre-completion attempt can be claimed again, up to the configured attempt limit, using the same admitted
+qualification identity. No artifact or saved scope exists until final publication.
+
+The final short transaction locks and verifies current worker/attempt ownership, then commits canonical Data artifacts,
+the saved scope, immutable receipt and completed job result together. A late obsolete worker cannot publish. A crash
+before commit rolls all four back; a crash after commit leaves the completed receipt for exact recovery. Finalization
+stops independent heartbeat updates before taking that write snapshot. Failed commands require a deliberately new key
+for a fresh attempt; replaying their original key returns the retained failure. No hidden provider retry or automatic
+experiment approval occurs.
+
+Install the existing qualification schema explicitly before starting the API or worker; its installer now includes
+the command table and preserves existing completion receipts. Both processes need the same Console database URL,
+Console scope, and retained calendar path. The worker does not need a backtest YAML configuration. `TRADER_CONSOLE_POOL_MAX_SIZE` must be at least 2
+(default 4), because the source snapshot and independent heartbeat use separate connections; the worker rejects a
+single-connection pool before opening it.
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_data_qualification_jobs_postgres.py -->
+```bash
+uv run python -m trader_console_api.repositories.data_qualifications_schema install
+uv run trader-data-qualification-worker
+```
+
+`--once` claims at most one command. `TRADER_CONSOLE_QUALIFICATION_WORKER_ID` defaults to
+`local-qualification-worker`; `TRADER_CONSOLE_QUALIFICATION_LEASE_SECONDS` defaults to 60,
+`TRADER_CONSOLE_QUALIFICATION_MAX_ATTEMPTS` to 3, and `TRADER_CONSOLE_QUALIFICATION_POLL_SECONDS` to 2.
+Command storage readiness is reported separately as `data_qualification_jobs`; storage availability does not prove an
+idle worker is running. A command remaining queued calls for starting this worker.
 
 `GET /api/market-data/qualifications/{qualification_id}` requires the same authenticated human and Console scope.
 It verifies artifact payloads/status and selected source content rather than relying only on a producer view's stored

@@ -18,6 +18,7 @@ from tests.support.duckdb_store import DuckDBEventStore
 from trader.event_store import NoOpEventStore
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_research.data import DataInventoryRequest, get_data_inventory
+from trader.market_data.queries.stored import BarQuery, fetch_all_bars
 
 
 SAMPLE_CSV = Path("examples/data/demo_stock_1min.csv")
@@ -133,6 +134,22 @@ def test_data_inventory_validation_failures(
     assert envelope.ok is False
     assert envelope.errors[0]["code"] == code
     assert message in str(envelope.errors[0]["message"])
+
+
+def test_record_inventory_matches_store_manifest_and_digest_for_unsorted_rows(tmp_path):
+    """Incremental counts preserve source/range evidence and exact order-independent content identity."""
+    store = DuckDBEventStore(str(tmp_path / "inventory-parity.duckdb"))
+    load_sample_market_data_csv(store, SAMPLE_CSV)
+    request = _request(symbols=("DEMO", "MISSING"))
+    query = BarQuery(symbols=request.symbols, asset_class=request.asset_class, timeframe=request.timeframe,
+        start=request.start, end=request.end)
+    records = tuple(reversed(fetch_all_bars(store, query)))
+    expected = get_data_inventory(store, request).to_dict()
+    actual = get_data_inventory(None, request, records=records).to_dict()
+    expected_identity = expected["data"]["dataset_manifest"]["replay_data_identity"]
+    actual_identity = actual["data"]["dataset_manifest"]["replay_data_identity"]
+    expected_identity["inspected_at"] = actual_identity["inspected_at"]
+    assert actual == expected
 
 
 def test_data_inventory_requires_queryable_connection() -> None:

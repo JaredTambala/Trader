@@ -295,6 +295,7 @@ def test_openapi_exposes_no_client_database_or_scope_override() -> None:
             "/api/market-data/snapshots",
             "/api/market-data/qualifications",
             "/api/market-data/qualifications/{qualification_id}",
+            "/api/market-data/qualifications/{qualification_id}/status",
             "/api/data-scopes",
             "/api/data-scopes/{saved_scope_id}",
             "/api/data-scopes/{saved_scope_id}/revalidate",

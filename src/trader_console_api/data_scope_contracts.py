@@ -30,6 +30,7 @@ class DataScopeSourcePolicy(BaseModel):
     equity_source: dict[str, JsonValue] | None = None
     calendar_id: str | None = Field(default=None, max_length=200)
     corporate_actions_status: Literal["unqualified", "retained"] | None = None
+    accept_extended_hours: bool = False
 
 
 class BacktestDataScopeHandoff(BaseModel):

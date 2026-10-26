@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 from trader.market_data.queries.stored import BarQuery
 from trader.market_data.quality.summary import summarize_bar_quality_from_timestamps
+from trader.market_data.quality.gaps import BarObservation
 
 
 def test_summarize_bar_quality_from_timestamps_reports_missing_gaps_and_symbols() -> (
@@ -78,3 +79,19 @@ def test_summarize_bar_quality_from_timestamps_dedupes_and_builds_stable_report_
     assert first["complete"] is True
     assert first_warnings == ()
     assert second_warnings == ()
+
+
+def test_single_pass_activity_iterators_preserve_complete_quality_findings():
+    """Lazy activity inputs retain exact gaps, zero-activity counts and warning order."""
+    start = datetime(2026, 1, 1, 12, tzinfo=timezone.utc)
+    query = BarQuery(symbols=("AAPL", "MSFT"), asset_class="stocks", timeframe="1Min",
+        start=start, end=start + timedelta(minutes=3))
+    timestamps = {"AAPL": (start, start + timedelta(minutes=2)), "MSFT": (start,)}
+    activity = {"AAPL": (BarObservation(start, volume=0),
+        BarObservation(start + timedelta(minutes=2), volume=100, trade_count=0)),
+        "MSFT": (BarObservation(start, volume=100, trade_count=1),)}
+    expected = summarize_bar_quality_from_timestamps(query, timestamps, observations_by_symbol=activity)
+    actual = summarize_bar_quality_from_timestamps(query, timestamps,
+        observations_by_symbol={symbol: iter(rows) for symbol, rows in activity.items()})
+    assert actual == expected
+    assert actual[0]["classification_counts"]["provider_zero_activity"] == 2

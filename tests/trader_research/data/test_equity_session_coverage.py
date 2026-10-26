@@ -127,6 +127,33 @@ def test_zero_trade_count_is_preserved_as_provider_zero_activity():
     assert not report["complete"]
 
 
+def test_incremental_activity_counts_keep_exact_session_findings_for_unsorted_input():
+    """Counting observations retains duplicate activity, missing samples and outside rows exactly."""
+    rows, fields = _inputs()
+    outside = replace(rows[0], ts=rows[0].ts - MINUTE)
+    selected = (rows[4], outside, rows[0], replace(rows[2], volume=0), replace(rows[2], trade_count=0))
+    fields.update(start=outside.ts, end=rows[4].ts)
+    report = summarize_equity_session_coverage(selected, **fields)
+    assert report == summarize_equity_session_coverage(tuple(reversed(selected)), **fields)
+    assert report["sessions"] == [{
+        "symbol": "AAPL", "session_date": "2023-03-10", "normal_session": True,
+        "expected_minutes": 5, "observed_minutes": 3, "missing_bar_count": 2,
+        "counts": {"missing": 2, "duplicate": 1, "zero_activity": 2},
+        "exclusions": ["missing", "duplicate", "zero_activity"],
+        "missing_timestamp_samples": [rows[1].ts.isoformat(), rows[3].ts.isoformat()],
+    }]
+    assert report["total_bars"] == 5
+    assert report["missing_gap_count"] == 2
+    assert report["max_gap_seconds"] == 60
+    assert report["classification_counts"] == {
+        "unclassified_gap": 2, "provider_zero_activity": 2, "outside_regular_session": 1}
+    assert report["warnings"] == [
+        "AAPL: 2 missing in-session minute bars.", "AAPL: 1 duplicate source observations.",
+        "AAPL: 1 observations outside retained regular sessions; these remain replay inputs.",
+        "AAPL: 2 provider zero-activity bars.",
+    ]
+
+
 def test_selection_containing_only_declared_closure_is_not_positive_coverage():
     """A calendar closure with no observations cannot create a reusable positive dataset."""
     _, fields = _inputs(early_close=True)

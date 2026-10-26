@@ -31,6 +31,8 @@ def install_data_qualification_schema(connection: psycopg.Connection) -> None:
     """Install receipt storage explicitly; preserve existing receipts and source bars."""
     connection.execute("CREATE SCHEMA IF NOT EXISTS console_app")
     connection.execute(INSTALL_SQL)
+    from .data_qualification_jobs_schema import install_data_qualification_jobs_schema
+    install_data_qualification_jobs_schema(connection)
     if dict(connection.execute(CATALOG_SQL).fetchall()) != COLUMNS:
         raise DataQualificationStorageUnavailable("Qualification storage has incompatible columns")
 
@@ -50,6 +52,10 @@ def main(arguments: list[str] | None = None) -> None:
             install_data_qualification_schema(connection)
         elif dict(connection.execute(CATALOG_SQL).fetchall()) != COLUMNS:
             raise DataQualificationStorageUnavailable("Install qualification storage explicitly")
+        else:
+            from .data_qualification_jobs_schema import CATALOG_SQL as JOB_CATALOG_SQL, COLUMNS as JOB_COLUMNS
+            if dict(connection.execute(JOB_CATALOG_SQL).fetchall()) != JOB_COLUMNS:
+                raise DataQualificationStorageUnavailable("Install qualification command storage explicitly")
     print("Console data qualification storage is available.")
 
 

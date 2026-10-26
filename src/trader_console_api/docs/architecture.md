@@ -590,18 +590,40 @@ public Research Data services and persist their canonical artifacts; it neither 
 from a provider. Authentication supplies the exact human namespace, and every receipt query binds that owner plus
 the server-configured Console scope.
 
-The repository reads existing rows or verifies a source-aware frozen parent capture under a repeatable evidence
-snapshot. It bounds selected observations and full capture size before hashing; CPU work runs outside the event loop.
-The service passes the same exact fetched records to public inventory/quality services. Data owns the content digest,
-calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console never
-inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping, calendar
-identity and explicit unqualified action policy survive into the saved scope fingerprint.
+The router's POST admits normalized request intent through `DataQualificationJobRepository` and returns a durable
+qualification identity immediately. `console_app.data_qualification_jobs` holds only bounded public progress, the exact
+request and eventual result; it is operational state, not a research artifact. Scope/owner/idempotency uniquely bind
+intent. Exact retries return its current state, while changed intent conflicts. The bounded list and status routes read
+persisted state without hashing captures. Historical immutable receipts still reopen through the supported receipt read;
+status projects their actual completion without manufacturing a command record.
 
-One transaction retains the canonical Data records/projections, immutable saved scope and
-`console_app.data_qualifications` receipt. The parent snapshot and ingestion rows remain untouched. An error anywhere
-rolls back every new artifact and scope. An exact owner/idempotency retry reuses the receipt; changed input conflicts.
-The API returns a busy conflict rather than queueing unbounded work, and timeout means retry/reopen with the same key.
-The immutable receipt is the committed completion evidence after a restart.
+The separately composed `DataQualificationWorker` claims only this scope's qualification commands with
+`FOR UPDATE SKIP LOCKED`, an attempt counter and a bounded lease. Its supported `trader-data-qualification-worker`
+entrypoint loads the same server-owned calendar configuration as the API. It does not share a queue with backtest or
+ResearchJob execution. Their existing lease/worker patterns are reused within the qualification owner; no generic queue
+or orchestration framework is introduced. The worker independently renews its lease while source reads and Data
+computation proceed. Process loss leaves an expired attempt eligible for bounded reclaim using the same qualification
+identity. Exhaustion produces an explicit retained failure.
+
+The repository reads existing rows or verifies a source-aware frozen parent capture under a repeatable evidence
+snapshot. It bounds complete source capture size before hashing; materialization and CPU work run outside the event
+loop. The service passes the same exact fetched records to public inventory/quality services. Data owns the content
+digest, calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console
+never inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping,
+calendar identity and explicit unqualified action policy survive into the saved scope fingerprint.
+
+Computation finishes its read snapshot before publication. In a fresh short write transaction,
+`DataQualificationJobSession.fence` locks and checks the exact running worker/attempt and unexpired lease. One transaction
+then retains canonical Data records/projections, the immutable saved scope, `console_app.data_qualifications` receipt and
+completed command result. The parent snapshot and ingestion rows remain untouched. An error rolls back every new
+artifact, scope and receipt. Completion is atomic with job status, so a replacement worker never duplicates a committed
+scope. An expired obsolete attempt cannot retain its output. Independent heartbeat updates stop before the final
+repeatable-read write snapshot to avoid racing that transaction's own ownership row.
+
+A job's `completed` status is separate from its receipt's `qualified`, `blocked` or `stale` assessment. Failed execution
+retains an actionable error and no invented Data result. Browser navigation does not affect execution; the early
+qualification ID and cheap status/list surface permit recovery after both browser and API restarts. The service's
+60-second synchronous operation guard remains on explicit receipt revalidation, not durable submission or computation.
 
 Reopening compares the retained manifest/report to canonical records and recomputes source content identity. For
 qualification-owned scopes the normal saved-scope resolver invokes the same check before preflight. Frozen replay

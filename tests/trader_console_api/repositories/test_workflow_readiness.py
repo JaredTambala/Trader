@@ -2,6 +2,7 @@
 
 Subject: existing schema shapes and execution lease observations.
 Level: repository unit tests; SQL is recorded, PostgreSQL is not running.
+Collaborators: Recording database double with exact installer column contracts.
 Guarantees: optional storage does not imply execution readiness; idle workers remain unknown.
 Non-goals: actual schema installation, broker reachability or worker process monitoring.
 """
@@ -19,7 +20,7 @@ class Database:
     def __init__(self, *, missing=(), leases=(0, 0, 0)):
         self.missing, self.leases, self.queries = missing, leases, []
         self.modules = [getattr(module, name) for name in (
-            "definitions", "executions", "qualifications", "hypotheses", "admissions", "experiments",
+            "definitions", "executions", "qualifications", "qualification_jobs", "hypotheses", "admissions", "experiments",
             "reviews", "observations", "scopes", "candidates", "proposals", "research_commands", "paper",
         )]
 

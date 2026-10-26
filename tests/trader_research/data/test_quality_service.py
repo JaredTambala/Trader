@@ -18,6 +18,7 @@ from tests.support.duckdb_store import DuckDBEventStore
 from trader.event_store import NoOpEventStore
 from trader.market_data.ingestion.sample import load_sample_market_data_csv
 from trader_research.data import DataQualityRequest, data_summarize_quality
+from trader.market_data.queries.stored import BarQuery, fetch_all_bars
 
 
 SAMPLE_CSV = Path("examples/data/demo_stock_1min.csv")
@@ -183,6 +184,23 @@ def test_data_quality_validation_failures(
     assert envelope.ok is False
     assert envelope.errors[0]["code"] == code
     assert message in str(envelope.errors[0]["message"])
+
+
+def test_supplied_record_quality_matches_store_findings_with_gaps_and_zero_activity(tmp_path):
+    """Lazy record activity retains the full stored-query report, including missing symbols."""
+    store = DuckDBEventStore(str(tmp_path / "quality-parity.duckdb"))
+    load_sample_market_data_csv(store, SAMPLE_CSV)
+    store.connection().execute("UPDATE stock_bar_events SET volume=0 WHERE ts=%s",
+        [datetime(2026, 1, 20, 12, 2, tzinfo=timezone.utc)])
+    store.connection().execute("DELETE FROM stock_bar_events WHERE ts=%s",
+        [datetime(2026, 1, 20, 12, 5, tzinfo=timezone.utc)])
+    request = _request(symbols=("DEMO", "MISSING"))
+    query = BarQuery(symbols=request.symbols, asset_class=request.asset_class, timeframe=request.timeframe,
+        start=request.start, end=request.end)
+    records = tuple(reversed(fetch_all_bars(store, query)))
+    expected = data_summarize_quality(store, request)
+    actual = data_summarize_quality(None, request, records=records)
+    assert actual.to_dict() == expected.to_dict()
 
 
 def test_data_quality_requires_queryable_connection() -> None:

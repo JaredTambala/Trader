@@ -29,6 +29,7 @@ from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader_console_api.configuration import ConsoleApiSettings
 from trader_console_api.contracts import TraderPrincipal
 from trader_console_api.data_qualification_contracts import DataQualificationRequest
+from trader_console_api.data_qualification_worker import DataQualificationWorker
 from trader_console_api.repositories.data_qualifications import DataQualificationRepository
 from trader_console_api.repositories.data_qualifications_schema import install_data_qualification_schema
 from trader_console_api.repositories.database import ConsoleDatabase
@@ -109,6 +110,7 @@ def qualification_database(postgres_settings):
             yield dsn, scope, request.model_dump(mode="json")
         finally:
             with psycopg.connect(dsn) as connection:
+                connection.execute("DELETE FROM console_app.data_qualification_jobs WHERE scope_id=%s", [scope])
                 connection.execute("DELETE FROM console_app.data_qualifications WHERE scope_id=%s", [scope])
                 connection.execute("DELETE FROM console_app.saved_data_scopes WHERE scope_id=%s", [scope])
             admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
@@ -123,21 +125,33 @@ def _counts(dsn, scope):
             ("SELECT count(*) FROM equity_snapshot_bars", [])))
 
 
+def complete_qualification(client, request):
+    """Run the real separate-worker seam after HTTP admission, returning its retained result."""
+    response = client.post("/api/market-data/qualifications", json=request)
+    assert response.status_code == 202, response.text
+    worker = DataQualificationWorker(client.app.state.data_qualification_service, worker_id="test-worker")
+    client.portal.call(worker.run_once)
+    status = client.get("/api/market-data/qualifications/" + response.json()["qualification_id"] + "/status")
+    assert status.status_code == 200, status.text
+    return status.json()
+
+
 def test_real_data_production_retry_fresh_process_reopen_and_owner_scope_denial(qualification_database):
     """Actual source bars produce artifacts once, reopen after process exit, and remain owner/scope bound."""
     dsn, scope, request = qualification_database
     before = _counts(dsn, scope)
     with TestClient(qualification_app(dsn, scope)) as client:
-        response = client.post("/api/market-data/qualifications", json=request)
-        assert response.status_code == 201, response.text
-        result = response.json()
+        job = complete_qualification(client, request)
+        assert job["status"] == "completed", job
+        result = job["result"]
         assert result["status"] == "qualified", result
         assert result["saved_scope"]["created_by"] == "human:jared"
         assert result["saved_scope"]["qualification_id"] == result["qualification_id"]
         assert result["manifest"]["replay_data_identity"]["row_count"] == 3
         repeated = client.post("/api/market-data/qualifications", json=request)
-        assert repeated.status_code == 200, repeated.text
-        assert repeated.json() == {**result, "idempotent_replay": True}
+        assert repeated.status_code == 202, repeated.text
+        assert repeated.json()["result"] == result
+        assert repeated.json()["idempotent_replay"] is True
         assert client.post("/api/market-data/qualifications", json={**request, "name": "changed"}).status_code == 409
     assert _counts(dsn, scope) == (before[0]+2, 1, 1, before[3])
     script = '''import os,json
@@ -164,7 +178,7 @@ def test_source_or_canonical_content_damage_reopens_stale(qualification_database
     dsn, scope, request = qualification_database
     request = {**request, "equity_policy": policy}
     with TestClient(qualification_app(dsn, scope)) as client:
-        result = client.post("/api/market-data/qualifications", json=request).json()
+        result = complete_qualification(client, request)["result"]
         with psycopg.connect(dsn) as connection:
             if damage == "source":
                 connection.execute("UPDATE equity_snapshot_bars SET payload=jsonb_set(payload,'{close}','101') WHERE ordinal=0")
@@ -183,8 +197,8 @@ def test_final_receipt_failure_rolls_back_both_data_artifacts_and_saved_scope(qu
     dsn, scope, request = qualification_database
     before = _counts(dsn, scope)
     with TestClient(qualification_app(dsn, scope, fail_retention=True)) as client:
-        response = client.post("/api/market-data/qualifications", json=request)
-        assert response.status_code == 422 and "Injected receipt" in response.text
+        job = complete_qualification(client, request)
+        assert job["status"] == "failed" and "Injected receipt" in job["error"]["message"]
     assert _counts(dsn, scope) == before
 
 
@@ -194,9 +208,7 @@ def test_optional_policy_keeps_actual_exclusions_and_snapshot_page_has_no_bars(q
     with TestClient(qualification_app(dsn, scope)) as client:
         discovery = client.get("/api/market-data/snapshots?limit=1").json()
         assert len(discovery["items"]) == 1 and "bars" not in discovery["items"][0]
-        response = client.post("/api/market-data/qualifications", json={**request, "equity_policy": {}})
-        assert response.status_code == 201, response.text
-        result = response.json()
+        result = complete_qualification(client, {**request, "equity_policy": {}})["result"]
         assert result["status"] == "blocked" and result["policy"]["history_minutes"] == 60
         assert result["equity_quality"]["assessment"]["sessions"][0]["counts"]["missing"] > 0
         assert not result["quality"]["complete"]
@@ -212,7 +224,29 @@ def test_invalid_authority_source_and_row_budget_cannot_create_evidence(qualific
     elif change == "actor":
         request = {**request, "actor": "human:someone-else"}
     else:
-        monkeypatch.setattr("trader_console_api.repositories.data_qualifications.MAX_QUALIFICATION_ROWS", 2)
+        monkeypatch.setattr("trader_console_api.repositories.data_qualifications.MAX_SOURCE_CAPTURE_ROWS", 2)
     with TestClient(qualification_app(dsn, scope)) as client:
-        assert client.post("/api/market-data/qualifications", json=request).status_code == 422
+        if change == "actor":
+            assert client.post("/api/market-data/qualifications", json=request).status_code == 422
+        else:
+            job = complete_qualification(client, request)
+            assert job["status"] == "failed" and job["result"] is None
     assert _counts(dsn, scope) == before
+
+
+def test_frozen_qualification_reads_every_page_above_ingestion_selection_budget(qualification_database, monkeypatch):
+    """A verified frozen selection crosses page and ingestion bounds without losing observations."""
+    dsn, scope, request = qualification_database
+    before = _counts(dsn, scope)
+    monkeypatch.setattr("trader_console_api.repositories.data_qualifications.MAX_QUALIFICATION_ROWS", 2)
+    monkeypatch.setattr("trader_console_api.repositories.data_qualifications.SOURCE_CAPTURE_BATCH_ROWS", 2)
+    with TestClient(qualification_app(dsn, scope)) as client:
+        job = complete_qualification(client, request)
+        assert job["status"] == "completed", job
+        result = job["result"]
+        assert result["status"] == "qualified"
+        assert result["manifest"]["replay_data_identity"]["row_count"] == 3
+        assert result["quality"]["total_bars"] == 3
+        assert result["manifest"]["equity_snapshot_id"] == request["equity_snapshot_id"]
+    after = _counts(dsn, scope)
+    assert after == (before[0] + 2, 1, 1, before[3])
