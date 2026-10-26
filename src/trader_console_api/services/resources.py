@@ -191,6 +191,10 @@ class ResourceService:
         """Bind public resource operations to their persistence adapter."""
         self._repository = repository
 
+    def for_owner(self, owner: str | None) -> "ResourceService":
+        """Resolve this request through an immutable owner-bound repository."""
+        return ResourceService(self._repository.for_owner(owner))
+
     async def market_datasets(self, *, limit: int, offset: int) -> MarketDatasetsResponse:
         rows, total = await self._repository.list_market_datasets(limit=limit, offset=offset)
         return MarketDatasetsResponse(

@@ -94,7 +94,7 @@ def test_membership_availability_matches_canonical_comparisons_without_performan
     assert canonical == {"availability-normal", "availability-no-performance", "availability-other-scope"}
     for target in (None, "availability-normal", "availability-no-scope", "availability-unknown"):
         cursor = connection.execute(
-            _RUNS_SQL,
+            _RUNS_SQL.format(visibility="TRUE"),
             [target, target, target, "availability-experiment", 20, 0],
         )
         rows = _row_dicts(cursor, cursor.fetchall())

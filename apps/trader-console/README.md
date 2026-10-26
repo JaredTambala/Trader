@@ -36,7 +36,7 @@ admission ID and are queued through the API with an audit receipt; the workspace
 accepted, completed, failed, or marked reconciliation ambiguous. The browser never supplies a database, broker, or
 scope override.
 
-The connection, market-data, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
+The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
 screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
 
@@ -193,6 +193,60 @@ and `tests/market-data-client.test.ts`. They verify presentation, exact selectio
 reopening; mocked producer responses do not qualify actual market data. Real API/PostgreSQL/browser evidence is required
 before claiming the full journey is delivered.
 
+## Create an experiment and resume run setup
+
+`/experiments` lists the signed-in human's named experiments, including those with no runs, and creates a name with
+an optional question. No research brief is required. `/experiments/{experiment_id}` reopens the workspace and lists
+queued, running and terminal execution commands through the existing filtered command API. The name/question comes
+from Console metadata; progress, failure and actual run identity come from the durable command. **Execution details**
+reopens polling; **Review execution** carries experiment/execution identity and an actual producer run ID when one
+exists. A failed command without a published run keeps its explicit failure state rather than acquiring a fabricated
+result. Refresh and bounded previous/next controls keep reads explicit.
+
+From Market data, **Use in experiment** preserves its exact `saved_scope_id` in `/backtests/new`. Select an experiment
+by name or expand **Create a new experiment** above the existing authoring form. Creation errors preserve input and
+reuse the same request key for an unchanged retry. A workspace's **Configure or resume a run** opens that experiment's
+setup; when no scope is selected, authoring lists retained Data scopes by name with links to select one. The existing
+strategy/risk admission, typed parameters, capital/positions, costs and preflight sections are reused. Submission
+requires a selected experiment and retains scope, experiment and execution identifiers in the URL.
+
+Unsubmitted settings are stored only in this browser, separately for authenticated human, configured server scope
+and experiment. The key in [draft-storage.ts](src/features/backtest-authoring/draft-storage.ts) makes that boundary explicit:
+
+<!-- verified: source-excerpt src/features/backtest-authoring/draft-storage.ts -->
+```typescript
+  return `trader-console:run-draft:v1:${JSON.stringify([principal, scope, experimentId || "standalone", experimentId ? null : savedScopeId])}`;
+```
+
+The stored setup is ordinary configuration, never credentials or execution authority. Reopening fetches the exact saved
+Data scope and current catalogue again. Matching profile versions retain parameters and admitted source references;
+fresh server preflight still checks their current validity. Missing/changed scope or catalogue versions explain why
+settings were reset. Malformed/old storage is reset explicitly; unavailable browser storage leaves the current form
+usable with a clear resume limitation. Choosing another experiment with an existing setup loads that setup before
+writing it, so selection cannot overwrite unfinished work in the other workspace.
+
+No preflight-passed, saved-ready or submit-ready flag is trusted from browser storage. A retained definition identity
+is fetched from the server and reused only after fresh preflight returns the same fingerprint; unchanged setups do
+not create duplicate definitions. An interrupted submit stores only its original definition/key intent, reopens the
+server definition and offers **Retry existing submission**. Editing and experiment changes stay disabled until its
+receipt is recovered. A confirmed submission clears that pending intent; **Configure another run in this experiment**
+opens a fresh setup while preserving the previous command's membership and results.
+
+```mermaid
+flowchart LR
+    D[Exact saved Data scope] --> S[Named experiment run setup]
+    S --> B[Browser draft by human and scope]
+    B --> P[Fresh catalogue, Data and preflight checks]
+    P --> F[Existing immutable definition]
+    F --> C[Existing execution command with experiment membership]
+    C --> W[Experiment progress and review links]
+```
+
+`tests/experiment-workspace.test.tsx`, `tests/backtest-authoring-workspace.test.tsx` and `tests/console-shell.test.tsx`
+check named creation/retry, scoped status links, retained exact handoff, draft identity separation, malformed storage,
+server-definition reuse, pending-command reload and keyboard-addressable navigation. These component/API doubles do
+not claim a real producer or browser journey; the coordinating integration check supplies that evidence.
+
 ## Select and validate maintained implementations
 
 On `/backtests/new`, Bollinger and maximum-orders are selected initially when published. No-op profiles remain
@@ -228,6 +282,28 @@ The frontend tests in `tests/maintained-implementation-panel.test.tsx` and
 `tests/backtest-authoring-workspace.test.tsx` cover result presentation, exact lineage handoff, drift, same-command retry
 and stale responses. These component doubles do not qualify actual canonical admission or replay; delivery also
 requires the real authenticated API/PostgreSQL/browser journey.
+
+## Review results and retain observations
+
+`/backtests` places scoped performance, exposure, costs, warnings, whole-range charts and exact fills before the
+risk trace and governed scientific evidence. Tiny nonzero returns retain precision; unavailable producer metrics
+explain the missing basis rather than displaying a fabricated zero. Existing full-range chart controls, exact fill
+paging, configuration and provenance remain reachable.
+
+**Observations and next actions** saves ordinary human prose for the authenticated named experiment owner. The API
+resolves exact experiment/execution/run membership; no artifact entry or independent research assessment is needed.
+Experiment execution links carry `experiment_id` and `execution_id`, optionally the actual `run_id`. A failed execution
+without a producer result still opens its command outcome and notes; **No producer run recorded** never becomes a
+success claim. A direct published run link resolves its owner-bound command through the observations API. Historical
+standalone reads do not grant note ownership.
+
+Notes reopen from additive persisted storage. Interrupted saves retain the same payload and key for **Retry same
+observation**. **Refresh observation context** preserves unsaved prose while explicitly adopting a changed actual
+run identity. Switching execution clears the previous form. Note paging returns twenty records at a time. These are
+human observations, separate from governed scientific decisions; missing independent assessment remains missing.
+The existing [API installer and contract](../../src/trader_console_api/docs/usage.md#ordinary-human-run-observations)
+describe storage setup and owner/scope checks. Component checks are `tests/run-observations-panel.test.tsx` and
+`tests/backtest-review-workspace.test.tsx`; the API's guarded PostgreSQL check verifies real persistence and authority.
 
 ## Contracts and checks
 

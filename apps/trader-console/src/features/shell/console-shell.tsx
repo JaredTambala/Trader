@@ -8,6 +8,7 @@ import styles from "./console-shell.module.css";
 const navigation = [
   { href: "/", label: "Connection", hint: "Environment status" },
   { href: "/data", label: "Market data", hint: "OHLCV exploration" },
+  { href: "/experiments", label: "Experiments", hint: "Set up and revisit runs" },
   { href: "/research", label: "Research", hint: "Questions and hypotheses" },
   { href: "/backtests", label: "Backtest review", hint: "Inspect one run" },
   { href: "/backtests/new", label: "New backtest", hint: "Define and execute" },

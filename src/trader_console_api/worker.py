@@ -26,6 +26,7 @@ from trader_research.governance import (
 )
 
 from .contracts import BacktestDefinition
+from .named_experiment_contracts import NamedExperiment
 from .repositories.backtest_executions import BacktestExecutionRepository
 
 
@@ -54,6 +55,7 @@ class BacktestExecutor(Protocol):
         *,
         run_id: str,
         progress: ProgressSink,
+        experiment: NamedExperiment | None = None,
     ) -> ExecutionOutcome:
         """Execute one frozen definition through the internal backtest broker."""
         ...
@@ -286,6 +288,7 @@ class BacktestExecutionWorker:
             if command is None:
                 return _BacktestPreparation(False)
             definition = await session.load_definition(UUID(command.definition_id), command.definition_revision)
+            experiment = await session.load_experiment(command.experiment_id) if command.experiment_id is not None else None
             run_id = deterministic_execution_run_id(command.execution_id, command.definition_fingerprint)
             if definition is None:
                 finished = await session.finish(UUID(command.execution_id), worker_id=self._worker_id,
@@ -321,6 +324,8 @@ class BacktestExecutionWorker:
                            historical_ts=last_decision_at.isoformat() if last_decision_at else None)
 
         async def execute() -> ExecutionOutcome:
+            if experiment is not None:
+                return await self._executor.execute(definition, run_id=run_id, progress=progress, experiment=experiment)
             return await self._executor.execute(definition, run_id=run_id, progress=progress)
 
         def failed(exc: Exception, ambiguous: bool) -> ExecutionOutcome:

@@ -5,7 +5,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BacktestAuthoringWorkspace } from "../src/features/backtest-authoring/backtest-authoring-workspace";
-import { createDefinition, loadCatalogue, loadExecution, loadSavedDataScope, preflight, submitExecution } from "../src/features/backtest-authoring/client";
+import { createDefinition, loadCatalogue, loadDefinition, loadExecution, loadSavedDataScope, preflight, submitExecution } from "../src/features/backtest-authoring/client";
+
+import { loadAuthentication } from "../src/features/connection/client";
+import { loadExperiments, loadExperiment } from "../src/features/experiments/client";
+import { loadSavedDataScopes } from "../src/features/market-data/client";
+import { draftStorageKey } from "../src/features/backtest-authoring/draft-storage";
+vi.mock("../src/features/connection/client", async (importOriginal) => ({ ...await importOriginal<object>(), loadAuthentication: vi.fn() }));
+vi.mock("../src/features/experiments/client", () => ({ loadExperiments: vi.fn(), loadExperiment: vi.fn(), createExperiment: vi.fn() }));
+vi.mock("../src/features/market-data/client", () => ({ loadSavedDataScopes: vi.fn() }));
 
 import { admitImplementation, loadMaintainedImplementations } from "../src/features/implementations/client";
 import { admittedProfile, maintainedProfiles } from "./support/maintained-implementations";
@@ -19,6 +27,7 @@ async function validateImplementations() {
 vi.mock("../src/features/backtest-authoring/client", () => ({
   createDefinition: vi.fn(),
   loadCatalogue: vi.fn(),
+  loadDefinition: vi.fn(),
   loadSavedDataScope: vi.fn(),
   loadExecution: vi.fn(),
   preflight: vi.fn(),
@@ -54,12 +63,19 @@ const queued = { execution_id: "execution-1", scope_id: "console-local", definit
 const completed = { ...queued, status: "completed", run_id: "run-1", processed_cycles: 31, heartbeat_at: "2026-06-21T00:01:00Z", finished_at: "2026-06-21T00:02:00Z" };
 
 beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(loadAuthentication).mockResolvedValue({ authenticated: true, principal_id: "human:jared", scope_id: "console-local" });
+  const experiment = { experiment_id: "experiment-1", scope_id: "console-local", owner: "human:jared", name: "Mean reversion", question: null, revision: 1, idempotency_key: "create", created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
+  vi.mocked(loadExperiments).mockResolvedValue({ items: [experiment], page: { limit: 20, offset: 0, total: 1, has_more: false } });
+  vi.mocked(loadExperiment).mockResolvedValue(experiment);
+  vi.mocked(loadSavedDataScopes).mockResolvedValue({ items: [savedScope], page: { limit: 20, offset: 0, total: 1, has_more: false } } as never);
   vi.mocked(loadMaintainedImplementations).mockResolvedValue({ items: maintainedProfiles } as never);
   vi.mocked(admitImplementation).mockImplementation(async (_signal, kind) => ({ status: "admitted", profile: admittedProfile(maintainedProfiles.find((profile) => profile.implementation_kind === kind)) }) as never);
   vi.mocked(loadCatalogue).mockResolvedValue(catalogue as never);
   vi.mocked(loadSavedDataScope).mockResolvedValue(savedScope as never);
   vi.mocked(preflight).mockResolvedValue(preflightResponse as never);
   vi.mocked(createDefinition).mockResolvedValue(definition as never);
+  vi.mocked(loadDefinition).mockResolvedValue(definition as never);
   vi.mocked(submitExecution).mockResolvedValue(queued as never);
   vi.mocked(loadExecution).mockResolvedValue(completed as never);
 });
@@ -70,7 +86,7 @@ afterEach(() => {
 
 describe("backtest authoring workflow", () => {
   it("preflights, saves, submits and observes terminal execution state", async () => {
-    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
     render(<BacktestAuthoringWorkspace />);
     expect(await screen.findByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
     expect(screen.getByRole("combobox", { name: "Strategy profile" })).toBeVisible();
@@ -100,7 +116,7 @@ describe("backtest authoring workflow", () => {
   });
 
   it("keeps invalid preflight explicit and does not enable persistence", async () => {
-    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
     vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, definition_fingerprint: null, issues: [{ severity: "error", code: "invalid_window", path: "end", message: "end must be after start" }], coverage: [] } as never);
     render(<BacktestAuthoringWorkspace />);
     await screen.findByRole("heading", { name: "Define and run a local backtest" });
@@ -135,7 +151,7 @@ describe("backtest authoring workflow", () => {
 
 // A changed draft cannot inherit a late preflight result for an earlier parameter selection.
 it("discards preflight when parameters change before the response arrives", async () => {
-  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   let resolve!: (value: never) => void;
   vi.mocked(preflight).mockImplementation(() => new Promise((done) => { resolve = done; }));
   render(<BacktestAuthoringWorkspace />);
@@ -159,7 +175,7 @@ it("starts with maintained executable profiles when no-op entries appear first",
 });
 
 it("explains incompatible saved asset and timeframe before admission or preflight", async () => {
-  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   vi.mocked(loadSavedDataScope).mockResolvedValue({ ...savedScope, asset_class: "stock", symbols: ["AAPL"], timeframe: "1Day" } as never);
   render(<BacktestAuthoringWorkspace />);
   expect(await screen.findByText(/Bollinger Band re-entry does not support stock/)).toBeVisible();
@@ -170,7 +186,7 @@ it("explains incompatible saved asset and timeframe before admission or prefligh
 });
 
 it("retains fractional integer edits so native catalogue constraints block preflight", async () => {
-  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   render(<BacktestAuthoringWorkspace />);
   await validateImplementations();
   const period = screen.getByRole("spinbutton", { name: "period" });
@@ -186,7 +202,7 @@ it("retains fractional integer edits so native catalogue constraints block prefl
 });
 
 it("carries typed positions and all fee assumptions and invalidates preflight on edits", async () => {
-  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   render(<BacktestAuthoringWorkspace />);
   await validateImplementations();
   fireEvent.click(screen.getByRole("button", { name: "Add initial position" }));
@@ -206,7 +222,7 @@ it("carries typed positions and all fee assumptions and invalidates preflight on
 });
 
 it("pairs producer warmup failure with a corrective action without changing the scope", async () => {
-  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, issues: [{ severity: "error", code: "warmup_unavailable", path: "coverage.BTC/USD", message: "At least 21 warmup bars are required" }] } as never);
   render(<BacktestAuthoringWorkspace />);
   await validateImplementations();
@@ -214,4 +230,109 @@ it("pairs producer warmup failure with a corrective action without changing the 
   expect(await screen.findByText(/Return to Market data and qualify a scope with sufficient retained history/)).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Symbols" })).toHaveValue("BTC/USD");
   expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
+});
+
+
+describe("named experiment setup and browser resume", () => {
+  it("retains typed settings and exact admission inputs across reload but requires fresh preflight", async () => {
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+    const first = render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "period" }), { target: { value: "37" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Fee basis points" }), { target: { value: "4" } });
+    await validateImplementations();
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await screen.findByText("Preflight passed. The definition is ready to save.");
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    first.unmount();
+    render(<BacktestAuthoringWorkspace />);
+    expect(await screen.findByText(/Restored your unsubmitted setup/)).toBeVisible();
+    expect(screen.getByRole("spinbutton", { name: "period" })).toHaveValue(37);
+    expect(screen.getByRole("spinbutton", { name: "Fee basis points" })).toHaveValue(4);
+    expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Submit execution" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await waitFor(() => expect(preflight).toHaveBeenCalled());
+    expect(vi.mocked(preflight).mock.calls.at(-1)![1]).toEqual(expect.objectContaining({ strategy_parameters: { period: 37 }, strategy_implementation_lineage: admittedProfile(maintainedProfiles[0]!).lineage, data_scope: expect.objectContaining({ saved_scope_id: "scope-1", fingerprint: savedScope.fingerprint }) }));
+    expect(loadSavedDataScope).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    expect(createDefinition).toHaveBeenCalledTimes(1);
+  });
+
+  it("separates stored setup by authenticated human and resets malformed setup explicitly", async () => {
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+    const first = render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Initial cash" }), { target: { value: "12345" } });
+    first.unmount();
+    vi.mocked(loadAuthentication).mockResolvedValue({ authenticated: true, principal_id: "human:other", scope_id: "console-local" });
+    const other = render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    expect(screen.getByRole("spinbutton", { name: "Initial cash" })).toHaveValue(100000);
+    other.unmount();
+    localStorage.setItem(draftStorageKey("human:other", "console-local", "experiment-1", "scope-1"), JSON.stringify({ version: 1, draft: { invalid: true } }));
+    render(<BacktestAuthoringWorkspace />);
+    expect(await screen.findByText(/incompatible or malformed and has been reset/)).toBeVisible();
+    expect(screen.getByRole("spinbutton", { name: "Initial cash" })).toHaveValue(100000);
+  });
+
+  it("loads another experiment's saved setup before writing that workspace", async () => {
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+    const listed = await loadExperiments(new AbortController().signal);
+    vi.mocked(loadExperiments).mockResolvedValue({ ...listed, items: [...listed.items, { ...listed.items[0]!, experiment_id: "experiment-2", name: "Other question" }] });
+    render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Initial cash" }), { target: { value: "11111" } });
+    const firstKey = draftStorageKey("human:jared", "console-local", "experiment-1", "scope-1");
+    const targetKey = draftStorageKey("human:jared", "console-local", "experiment-2", "scope-1");
+    const stored = JSON.parse(localStorage.getItem(firstKey)!);
+    localStorage.setItem(targetKey, JSON.stringify({ ...stored, draft: { ...stored.draft, initial_cash: 22222 } }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Selected experiment" })).not.toBeDisabled());
+    fireEvent.change(screen.getByRole("combobox", { name: "Selected experiment" }), { target: { value: "experiment-2" } });
+    expect(await screen.findByText(/Restored your unsubmitted setup/)).toBeVisible();
+    expect(screen.getByRole("spinbutton", { name: "Initial cash" })).toHaveValue(22222);
+    expect(JSON.parse(localStorage.getItem(firstKey)!).draft.initial_cash).toBe(11111);
+    expect(JSON.parse(localStorage.getItem(targetKey)!).draft.initial_cash).toBe(22222);
+  });
+
+  it("submits selected membership and preserves scope and experiment links", async () => {
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+    render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    await validateImplementations();
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await screen.findByText("Preflight passed. The definition is ready to save.");
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Submit execution" }));
+    await waitFor(() => expect(submitExecution).toHaveBeenCalledWith(expect.anything(), "definition-1", expect.any(String), "experiment-1"));
+    expect(new URLSearchParams(window.location.search).get("experiment_id")).toBe("experiment-1");
+    expect(new URLSearchParams(window.location.search).get("saved_scope_id")).toBe("scope-1");
+  });
+
+  it("retains the interrupted command key when setup resumes and is validated again", async () => {
+    window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
+    vi.mocked(submitExecution).mockRejectedValueOnce(new Error("Response interrupted"));
+    const first = render(<BacktestAuthoringWorkspace />);
+    await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    await validateImplementations();
+    fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+    await screen.findByText("Preflight passed. The definition is ready to save.");
+    fireEvent.click(screen.getByRole("button", { name: "Save immutable definition" }));
+    await screen.findByRole("button", { name: "Saved revision 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Submit execution" }));
+    await screen.findByText("Response interrupted");
+    const key = vi.mocked(submitExecution).mock.calls.at(-1)![2];
+    first.unmount();
+    render(<BacktestAuthoringWorkspace />);
+    await screen.findByText(/An earlier submission has no confirmed response/);
+    expect(loadDefinition).toHaveBeenCalledWith(expect.anything(), "definition-1");
+    expect(screen.getByRole("combobox", { name: "Selected experiment" })).toBeDisabled();
+    expect(screen.getByRole("spinbutton", { name: "period" })).toBeDisabled();
+    expect(createDefinition).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Retry existing submission" }));
+    await waitFor(() => expect(vi.mocked(submitExecution).mock.calls.at(-1)![2]).toBe(key));
+  });
 });

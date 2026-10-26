@@ -276,6 +276,8 @@ def test_openapi_exposes_no_client_database_or_scope_override() -> None:
             "/api/protocol-proposals/{proposal_id}/decisions",
             "/api/named-experiments",
             "/api/named-experiments/{experiment_id}",
+            "/api/named-experiments/{experiment_id}/executions/{execution_id}/observations",
+            "/api/runs/{run_id}/observations",
             "/api/backtests/implementation-admissions/{admission_id}",
             "/api/backtests/maintained-implementations",
             "/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions",

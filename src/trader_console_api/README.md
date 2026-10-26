@@ -22,7 +22,7 @@ The current application provides:
 - an allowlisted strategy/risk catalogue plus side-effect-free backtest preflight with normalized definitions,
   coverage, warmup, budget, and warning evidence; and
 - explicit Console-owned immutable definition storage with bounded list/get/revision routes (installed separately); and
-- authenticated named experiment metadata with optimistic edits and immutable command membership (worker publication and browser integration remain pending); and
+- authenticated named experiment metadata with optimistic edits, immutable command membership and existing-worker producer publication; and
 - durable execution command records with idempotent submit and bounded status/list reads; and
 - an injected worker seam with lease claims, deterministic run IDs, heartbeats, terminal outcomes and explicit ambiguity
   reconciliation, composed with the canonical BacktestRunner in the separate worker process; and
@@ -56,8 +56,7 @@ services orchestrate application outcomes, and repositories own persistence and 
 
 The current slice exposes public configuration, health, database compatibility, local resource queries, the paper
 operations read model, and Console-owned comparison-definition commands. Paper operator routes invoke the injected
-authentication provider and require explicit human/operator principal namespaces; other public resource routes retain
-their local-development behavior. The separate frontend consumes the comparison, evidence, and paper operations APIs.
+authentication provider and require explicit human/operator principal namespaces; resource routes retain historical local-development reads while requiring exact owner/scope authority for named experiment evidence. The separate frontend consumes the comparison, evidence, and paper operations APIs.
 
 The [stored-data qualification journey](docs/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope) turns an
 authenticated selection into real Data artifacts and an automatically saved exact scope. Frozen equity qualification

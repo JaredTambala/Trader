@@ -133,10 +133,15 @@ class ComparisonViewSession:
 class ComparisonViewRepository:
     """Keep application writes separate from the existing evidence query adapters."""
 
-    def __init__(self, database: ConsoleDatabase, scope_id: str) -> None:
+    def __init__(self, database: ConsoleDatabase, scope_id: str, owner: str | None = None) -> None:
         """Bind every definition operation to the configured process scope."""
         self._database = database
         self._scope_id = scope_id
+        self._owner = owner
+
+    def for_owner(self, owner: str | None) -> "ComparisonViewRepository":
+        """Bind the authenticated owner to all comparison read and write admission."""
+        return ComparisonViewRepository(self._database, self._scope_id, owner)
 
     @asynccontextmanager
     async def session(self, experiment_id: str, *, write: bool = False) -> AsyncIterator[ComparisonViewSession]:
@@ -144,6 +149,16 @@ class ComparisonViewRepository:
         transaction = self._database.command_transaction if write else self._database.transaction
         try:
             async with transaction() as connection:
+                from .named_experiments import NamedExperimentNotFound, experiment_visibility
+                visibility, parameters = await experiment_visibility(
+                    connection, scope_id=self._scope_id, owner=self._owner, expression="runs.experiment_id",
+                )
+                cursor = await connection.execute(
+                    f"SELECT 1 FROM (VALUES (%s::text)) AS runs(experiment_id) WHERE {visibility}",
+                    [experiment_id, *parameters],
+                )
+                if not await cursor.fetchone():
+                    raise NamedExperimentNotFound("Experiment not found")
                 yield ComparisonViewSession(connection, self._scope_id, experiment_id)
         except ConsoleDatabaseUnavailable as exc:
             if isinstance(exc.__cause__, psycopg.errors.SerializationFailure):

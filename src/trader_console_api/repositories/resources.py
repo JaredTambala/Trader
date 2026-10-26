@@ -60,7 +60,8 @@ SELECT experiment_id, count(*)::integer AS run_count,
        max(created_at) AS latest_created_at,
        array_agg(DISTINCT status ORDER BY status) AS statuses,
        count(*) OVER()::integer AS total_count
-FROM console_read.backtest_runs
+FROM console_read.backtest_runs AS runs
+WHERE {visibility}
 GROUP BY experiment_id
 ORDER BY max(created_at) DESC NULLS LAST, experiment_id
 LIMIT %s OFFSET %s
@@ -104,7 +105,7 @@ SELECT runs.*, scope.scope_fingerprint, scope.data_scope_id,
 FROM console_read.backtest_runs AS runs
 LEFT JOIN console_read.backtest_scope AS scope ON scope.run_id = runs.run_id
 LEFT JOIN target ON true
-WHERE runs.experiment_id = %s
+WHERE runs.experiment_id = %s AND ({visibility})
 ORDER BY runs.created_at DESC NULLS LAST, runs.run_id
 LIMIT %s OFFSET %s
 """
@@ -133,11 +134,30 @@ def _strip_total(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 class ConsoleResourceRepository:
-    """Query only stable, producer-owned ``console_read`` projections."""
+    """Query producer-owned projections through Console metadata ownership admission."""
 
-    def __init__(self, database: ConsoleDatabase) -> None:
+    def __init__(self, database: ConsoleDatabase, scope_id: str = "", owner: str | None = None) -> None:
         """Bind resource queries to the API's transaction policy."""
         self._database = database
+        self._scope_id = scope_id
+        self._owner = owner
+
+    def for_owner(self, owner: str | None) -> "ConsoleResourceRepository":
+        """Bind request identity without mutating the shared application repository."""
+        return ConsoleResourceRepository(self._database, self._scope_id, owner)
+
+    async def _visibility(self, connection: Any) -> tuple[str, list[Any]]:
+        from .named_experiments import experiment_visibility
+        return await experiment_visibility(connection, scope_id=self._scope_id, owner=self._owner,
+                                           expression="runs.experiment_id")
+
+    async def _can_read_run(self, connection: Any, run_id: str) -> bool:
+        visibility, parameters = await self._visibility(connection)
+        cursor = await connection.execute(
+            f"SELECT run_id FROM console_read.backtest_runs AS runs WHERE runs.run_id = %s AND ({visibility}) LIMIT 1",
+            [run_id, *parameters],
+        )
+        return bool(await cursor.fetchall())
 
     async def list_market_datasets(self, *, limit: int, offset: int) -> tuple[list[dict[str, Any]], int]:
         """List available symbol/timeframe/source slices."""
@@ -256,7 +276,8 @@ class ConsoleResourceRepository:
     async def list_experiments(self, *, limit: int, offset: int) -> tuple[list[dict[str, Any]], int]:
         """Discover experiment groups from published backtest-run membership."""
         async with self._database.transaction() as connection:
-            cursor = await connection.execute(_EXPERIMENTS_SQL, [limit, offset])
+            visibility, parameters = await self._visibility(connection)
+            cursor = await connection.execute(_EXPERIMENTS_SQL.format(visibility=visibility), [*parameters, limit, offset])
             rows = _row_dicts(cursor, await cursor.fetchall())
         total = _total(rows)
         return _strip_total(rows), total
@@ -279,7 +300,11 @@ class ConsoleResourceRepository:
             offset,
         ]
         async with self._database.transaction() as connection:
-            cursor = await connection.execute(_RUNS_SQL, parameters)
+            visibility, visibility_parameters = await self._visibility(connection)
+            if compatible_with_run_id is not None and not await self._can_read_run(connection, compatible_with_run_id):
+                parameters[0] = None
+            parameters[4:4] = visibility_parameters
+            cursor = await connection.execute(_RUNS_SQL.format(visibility=visibility), parameters)
             rows = _row_dicts(cursor, await cursor.fetchall())
         total = _total(rows)
         return _strip_total(rows), total
@@ -317,11 +342,7 @@ class ConsoleResourceRepository:
         )
         parameters.extend([limit, offset])
         async with self._database.transaction() as connection:
-            cursor = await connection.execute(
-                "SELECT run_id FROM console_read.backtest_runs WHERE run_id = %s LIMIT 1",
-                [run_id],
-            )
-            if not await cursor.fetchall():
+            if not await self._can_read_run(connection, run_id):
                 return None
             cursor = await connection.execute(query, parameters)
             rows = _row_dicts(cursor, await cursor.fetchall())
@@ -368,7 +389,8 @@ class ConsoleResourceRepository:
             ),
         }
         async with self._database.transaction(repeatable_read=True) as connection:
-            cursor = await connection.execute(run_query, [run_id])
+            visibility, parameters = await self._visibility(connection)
+            cursor = await connection.execute(run_query + f" AND ({visibility})", [run_id, *parameters])
             runs = _row_dicts(cursor, await cursor.fetchall())
             if not runs:
                 return None
@@ -441,14 +463,19 @@ class ConsoleResourceRepository:
             "fills": ("SELECT * FROM console_read.fill_lifecycle WHERE run_id = %s ORDER BY fill_ts LIMIT %s", [run_id, section_limit]),
         }
         async with self._database.transaction(repeatable_read=True) as connection:
+            visibility, visibility_parameters = await self._visibility(connection)
+            run_query, parameters = queries["run"]
+            queries["run"] = (run_query + f" AND ({visibility})", [*parameters, *visibility_parameters])
             results: dict[str, list[dict[str, Any]]] = {}
             coverage: dict[str, dict[str, Any]] = {}
             for name, (query, parameters) in queries.items():
-                bounded = len(parameters) == 2
+                bounded = name != "run" and len(parameters) == 2
                 if bounded:
                     parameters = [run_id, section_limit + 1]
                 cursor = await connection.execute(query, parameters)
                 rows = _row_dicts(cursor, await cursor.fetchall())
+                if name == "run" and not rows:
+                    return None
                 if bounded:
                     has_more = len(rows) > section_limit
                     coverage[name] = {
@@ -491,10 +518,7 @@ class ConsoleResourceRepository:
     ) -> dict[str, Any] | None:
         """Read a complete-domain reduction and metadata in one repeatable snapshot."""
         async with self._database.transaction(repeatable_read=True) as connection:
-            cursor = await connection.execute(
-                "SELECT run_id FROM console_read.backtest_runs WHERE run_id = %s LIMIT 1", [run_id],
-            )
-            if not await cursor.fetchall():
+            if not await self._can_read_run(connection, run_id):
                 return None
             return await read_run_chart(
                 connection, run_id=run_id, start=start, end=end, max_points=max_points,
@@ -509,10 +533,7 @@ class ConsoleResourceRepository:
         refreshing an active run can change page membership as new fills arrive.
         """
         async with self._database.transaction(repeatable_read=True) as connection:
-            cursor = await connection.execute(
-                "SELECT run_id FROM console_read.backtest_runs WHERE run_id = %s LIMIT 1", [run_id],
-            )
-            if not await cursor.fetchall():
+            if not await self._can_read_run(connection, run_id):
                 return None
             cursor = await connection.execute(
                 "SELECT count(*) FROM console_read.backtest_trades WHERE run_id = %s", [run_id],

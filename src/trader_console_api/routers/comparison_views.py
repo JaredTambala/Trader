@@ -16,6 +16,9 @@ from ..comparison_contracts import (
     ComparisonViewsResponse,
 )
 from ..contracts import ApiError
+from ..repositories.named_experiments import NamedExperimentNotFound
+from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
+from .resources import resource_owner
 from ..services.comparison_views import (
     ComparisonDatabaseUnavailable,
     ComparisonNotFound,
@@ -30,9 +33,10 @@ Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 
 
-def get_comparison_view_service(request: Request) -> ComparisonViewService:
+def get_comparison_view_service(request: Request, owner: Annotated[str | None, Depends(resource_owner)]) -> ComparisonViewService:
     """Resolve the scope-bound comparison service composed by the app."""
-    return cast(ComparisonViewService, request.app.state.comparison_view_service)
+    service = cast(ComparisonViewService, request.app.state.comparison_view_service)
+    return service.for_owner(owner) if owner is not None else service
 
 
 def _error(status_code: int, code: str, message: str) -> JSONResponse:
@@ -46,13 +50,13 @@ def _error(status_code: int, code: str, message: str) -> JSONResponse:
 
 def _failure(exc: Exception) -> JSONResponse:
     """Map service failures to their transport contract."""
-    if isinstance(exc, ComparisonNotFound):
+    if isinstance(exc, (ComparisonNotFound, NamedExperimentNotFound)):
         return _error(404, "comparison_view_not_found", str(exc))
     if isinstance(exc, InvalidComparisonSelection):
         return _error(422, "invalid_comparison_selection", str(exc))
     if isinstance(exc, ComparisonRevisionConflict):
         return _error(409, "comparison_view_revision_conflict", str(exc))
-    if isinstance(exc, ComparisonStorageUnavailable):
+    if isinstance(exc, (ComparisonStorageUnavailable, NamedExperimentStorageUnavailable)):
         return _error(503, "comparison_storage_unavailable", str(exc))
     if isinstance(exc, ComparisonDatabaseUnavailable):
         return _error(503, "database_unavailable", "Console database is unavailable")
@@ -62,7 +66,7 @@ def _failure(exc: Exception) -> JSONResponse:
 @router.post(
     "/experiments/{experiment_id}/comparison-views/preview",
     response_model=ComparisonEvaluation,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def preview_comparison_view(
     experiment_id: Annotated[str, Path(min_length=1, max_length=256)],
@@ -82,7 +86,7 @@ async def preview_comparison_view(
 @router.get(
     "/experiments/{experiment_id}/comparison-views",
     response_model=ComparisonViewsResponse,
-    responses={503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 503)},
 )
 async def list_comparison_views(
     experiment_id: Annotated[str, Path(min_length=1, max_length=256)],
@@ -104,7 +108,7 @@ async def list_comparison_views(
     "/experiments/{experiment_id}/comparison-views",
     response_model=ComparisonViewDetail,
     status_code=201,
-    responses={404: {"model": ApiError}, 422: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 422, 503)},
 )
 async def create_comparison_view(
     experiment_id: Annotated[str, Path(min_length=1, max_length=256)],
@@ -124,7 +128,7 @@ async def create_comparison_view(
 @router.get(
     "/experiments/{experiment_id}/comparison-views/{view_id}",
     response_model=ComparisonViewDetail,
-    responses={404: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 503)},
 )
 async def get_comparison_view(
     experiment_id: Annotated[str, Path(min_length=1, max_length=256)],
@@ -144,7 +148,7 @@ async def get_comparison_view(
 @router.put(
     "/experiments/{experiment_id}/comparison-views/{view_id}",
     response_model=ComparisonViewDetail,
-    responses={404: {"model": ApiError}, 409: {"model": ApiError}, 422: {"model": ApiError}, 503: {"model": ApiError}},
+    responses={status: {"model": ApiError} for status in (401, 403, 404, 409, 422, 503)},
 )
 async def replace_comparison_view(
     experiment_id: Annotated[str, Path(min_length=1, max_length=256)],

@@ -506,7 +506,43 @@ saved Data scope must belong to the signed-in human. Reuse the same command key 
 fresh key to deliberately run the saved definition again. Another definition may pin a different Data window in the
 same experiment; comparison still depends on the existing evidence compatibility rules.
 
-The current delivered boundary is durable metadata and execution-command membership. Browser controls and worker
-publication into the experiment review workspace remain pending, so these HTTP receipts do not yet establish the
-complete named-experiment execution/review journey. See the [named experiment reference](usage.md#named-experiments-and-command-membership)
-for routes, authorization, explicit installation and retry behavior.
+Start the configured existing Console worker and reopen the command receipt. It retains the exact definition revision,
+Data scope and selected experiment after restart. On completion, follow its actual `run_id` to `/api/runs/{run_id}`;
+`/api/experiments/{experiment_id}/runs` now discovers that producer membership. Use the existing whole-run chart,
+exact fills, metrics and comparison endpoints. The same saved definition submitted under a new key creates a distinct
+run in that experiment. A changed Data window still needs an explicit immutable definition and honest comparison
+eligibility; the experiment name does not establish comparable evidence.
+
+Failure and uncertain execution remain visible on the command receipt. A construction failure can publish a failed
+membership with no fills; a source/admission rejection can stop before any producer starts. An interrupted producer,
+uncertain result publication or expired reserved lease requires reconciliation before any retry decision. Ordinary
+named backtests retain missing independent Research approval/evaluation evidence rather than creating those artifacts.
+
+The executable PostgreSQL journey is
+`tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py`. Browser delivery is qualified
+separately. See the [named experiment reference](usage.md#named-experiments-and-command-membership) for routes,
+authorization, explicit installation and retry behavior.
+
+## Retain an ordinary run observation
+
+After opening a named experiment execution, choose its review link. Successful and partial producer results keep
+performance, charts and exact fills ahead of detailed risk and scientific evidence. Small nonzero percentage returns
+retain visible precision. Unavailable metrics show an explanation; the screen never converts missing values to zero.
+Review the exact configuration and published warnings alongside the results.
+
+In **Observations and next actions**, enter what you observed and an optional next action, then choose **Save
+observation**. This records human prose for the signed-in owner, exact experiment, execution and actual run identity.
+The panel can reopen a failed execution with no producer result: its failure and **No producer run recorded** remain
+visible, and a failure note does not make that execution successful. Existing notes reopen from persisted storage,
+including notes originally written before any run was assigned.
+
+An interrupted save offers **Retry same observation** with the same payload/key. A changed run identity requires
+**Refresh observation context**; unsaved prose remains available, and the next deliberate save uses the refreshed
+identity. Switch executions to start a separate note context. Historical standalone producer reads do not establish
+ownership; use the execution in your named experiment and sign in as its owner.
+
+These observations do not depend on missing agent artifacts and do not supply them. **Claims and limitations** and
+scientific/protocol decisions retain their existing explicit assessment and authority requirements. Install the
+[ordinary observation storage](usage.md#ordinary-human-run-observations) before using this workflow. The PostgreSQL
+HTTP check there verifies persistence and isolation; `tests/run-observations-panel.test.tsx` and
+`tests/backtest-review-workspace.test.tsx` in the frontend verify presentation with API doubles.

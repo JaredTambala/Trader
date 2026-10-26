@@ -20,6 +20,7 @@ describe("Console sidebar navigation", () => {
     expect(screen.getByRole("link", { name: /Market data/ })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: /Connection/ })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: /Comparisons/ })).toHaveAttribute("href", "/comparisons");
+    expect(screen.getByRole("link", { name: /Experiments/ })).toHaveAttribute("href", "/experiments");
   });
 
   it("marks authoring separately from published run review", () => {

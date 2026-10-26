@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from psycopg.types.json import Jsonb
 
 from ..contracts import BacktestDefinition, BacktestExecutionRecord
+from ..named_experiment_contracts import NamedExperiment
 from .backtest_executions_schema import (
     CATALOG_SQL,
     COLUMNS,
@@ -188,6 +189,18 @@ class BacktestExecutionSession:
         )
         rows = _stored(cursor, await cursor.fetchall())
         return rows[0] if rows else None
+
+    async def load_experiment(self, experiment_id: UUID) -> NamedExperiment:
+        """Load worker publication metadata using the command's retained scope membership."""
+        from .named_experiments import _stored
+        cursor = await self._connection.execute(
+            "SELECT * FROM console_app.named_experiments WHERE scope_id = %s AND experiment_id = %s",
+            [self._scope_id, experiment_id],
+        )
+        rows = _stored(cursor, await cursor.fetchall())
+        if not rows:
+            raise BacktestExecutionNotFound("Retained named experiment is unavailable")
+        return rows[0]
 
     async def load_definition(
         self,

@@ -176,3 +176,69 @@ def test_adapter_marks_result_persistence_failure_for_reconciliation(monkeypatch
 
     with pytest.raises(AmbiguousExecutionError, match="could not be reconciled"):
         asyncio.run(executor.execute(_definition(), run_id="run-pg", progress=progress))
+
+
+def _experiment():
+    """Build retained metadata from an already admitted worker command."""
+    from trader_console_api.named_experiment_contracts import NamedExperiment
+    return NamedExperiment(experiment_id="00000000-0000-0000-0000-000000000002", scope_id="test",
+        owner="human:jared", name="Named replay", question="Bounded exploratory run", revision=1,
+        idempotency_key="create", created_at=datetime(2026, 1, 1, tzinfo=UTC), updated_at=datetime(2026, 1, 1, tzinfo=UTC))
+
+
+@pytest.mark.parametrize("failed_runs,status", [(0, "completed"), (1, "partial")])
+def test_named_adapter_publishes_membership_before_execution_and_actual_terminal_status(monkeypatch, failed_runs, status):
+    """Named publication uses existing EventStore methods around the same actual result persistence."""
+    from unittest.mock import Mock
+    sequence = []
+    store = Mock()
+    store.record_experiment_run_start.side_effect = lambda **kwargs: sequence.append("membership")
+    store.record_experiment_run_finish.side_effect = lambda **kwargs: sequence.append("terminal")
+    result = SimpleNamespace(total_runs=2, failed_runs=failed_runs, warnings=("Actual warning",))
+    def execute(*args, **kwargs):
+        sequence.append("producer")
+        return result
+    def persist(*args, **kwargs):
+        sequence.append("metrics")
+    monkeypatch.setattr("trader_console_api.backtest_executor.build_event_store", lambda config: store)
+    monkeypatch.setattr("trader_console_api.backtest_executor.execute_resolved_backtest", execute)
+    monkeypatch.setattr("trader_console_api.backtest_executor.persist_backtest_result", persist)
+    executor = BacktestDefinitionExecutor(SimpleNamespace(event_store="postgres"), maintained_catalogue())
+    async def progress(*args):
+        pass
+    outcome = asyncio.run(executor.execute(_definition(), run_id="named-run", progress=progress, experiment=_experiment()))
+    assert outcome.status == status
+    assert sequence == ["membership", "producer", "metrics", "terminal"]
+    assert store.record_experiment_run_start.call_args.kwargs["experiment_run_id"] == "named-run"
+    finish = store.record_experiment_run_finish.call_args.kwargs
+    assert finish["status"] == status and finish["result_summary"]["failed_runs"] == failed_runs
+    assert store.close.call_count == 2
+
+
+@pytest.mark.parametrize("failure", ["membership", "metrics", "terminal", "interrupted"])
+def test_named_publication_uncertainty_remains_reconciliation_required(monkeypatch, failure):
+    """No uncertain publication or interrupted execution becomes a completed or safe-to-repeat command."""
+    from unittest.mock import Mock
+    from trader.backtest.invocation import BacktestExecutionInterrupted
+    store = Mock()
+    producer = Mock(return_value=SimpleNamespace(total_runs=2, failed_runs=0, warnings=()))
+    if failure == "membership":
+        store.record_experiment_run_start.side_effect = OSError("membership unavailable")
+    if failure == "terminal":
+        store.record_experiment_run_finish.side_effect = OSError("terminal unavailable")
+    if failure == "interrupted":
+        producer.side_effect = BacktestExecutionInterrupted("producer interrupted")
+    monkeypatch.setattr("trader_console_api.backtest_executor.build_event_store", lambda config: store)
+    monkeypatch.setattr("trader_console_api.backtest_executor.execute_resolved_backtest", producer)
+    persistence = Mock(side_effect=OSError("metrics unavailable") if failure == "metrics" else None)
+    monkeypatch.setattr("trader_console_api.backtest_executor.persist_backtest_result", persistence)
+    executor = BacktestDefinitionExecutor(SimpleNamespace(event_store="postgres"), maintained_catalogue())
+    async def progress(*args):
+        pass
+    with pytest.raises(AmbiguousExecutionError):
+        asyncio.run(executor.execute(_definition(), run_id="uncertain", progress=progress, experiment=_experiment()))
+    if failure == "membership":
+        producer.assert_not_called()
+    if failure == "interrupted":
+        persistence.assert_not_called()
+        assert store.record_experiment_run_finish.call_args.kwargs["status"] == "reconciliation_required"

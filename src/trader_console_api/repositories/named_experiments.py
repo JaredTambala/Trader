@@ -127,3 +127,22 @@ class NamedExperimentRepository:
         transaction = self._database.command_transaction if write else self._database.transaction
         async with transaction() as connection:
             yield NamedExperimentSession(connection, self._scope_id, owner)
+
+
+async def experiment_visibility(connection: Any, *, scope_id: str, owner: str | None,
+                                expression: str) -> tuple[str, list[Any]]:
+    """Build the shared producer-read filter from authoritative named ownership.
+
+    ``expression`` is a repository-owned SQL column expression, never request text.
+    Missing metadata fails closed: producer rows can outlive their ownership storage.
+    The explicit execution installer installs this prerequisite without reassigning history.
+    """
+    cursor = await connection.execute("SELECT to_regclass('console_app.named_experiments')")
+    if (await cursor.fetchone())[0] is None:
+        raise NamedExperimentStorageUnavailable("Install Console named experiment storage before reading run evidence")
+    return (
+        f"NOT EXISTS (SELECT 1 FROM console_app.named_experiments AS protected "
+        f"WHERE protected.experiment_id::text = {expression} "
+        "AND (protected.scope_id IS DISTINCT FROM %s OR protected.owner IS DISTINCT FROM %s))",
+        [scope_id, owner],
+    )

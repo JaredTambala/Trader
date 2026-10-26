@@ -144,7 +144,7 @@ def create_app(
             scope_id=configured_settings.scope.scope_id,
             compatibility_repository=compatibility_repository,
         )
-        resource_repository = ConsoleResourceRepository(database)
+        resource_repository = ConsoleResourceRepository(database, configured_settings.scope.scope_id)
         resource_service = ResourceService(resource_repository)
         catalogue_service = CatalogueService.default()
         from .repositories.saved_data_scopes import SavedDataScopeRepository
@@ -184,6 +184,11 @@ def create_app(
         from .services.named_experiments import NamedExperimentService
         app.state.named_experiment_service = NamedExperimentService(
             NamedExperimentRepository(database, configured_settings.scope.scope_id)
+        )
+        from .repositories.run_observations import RunObservationRepository
+        from .services.run_observations import RunObservationService
+        app.state.run_observation_service = RunObservationService(
+            RunObservationRepository(database, configured_settings.scope.scope_id)
         )
         backtest_execution_service = BacktestExecutionService(
             BacktestExecutionRepository(database, configured_settings.scope.scope_id)
@@ -299,6 +304,8 @@ def create_app(
     app.include_router(backtest_definition_router)
     from .routers.named_experiments import router as named_experiment_router
     app.include_router(named_experiment_router)
+    from .routers.run_observations import router as run_observation_router
+    app.include_router(run_observation_router)
     app.include_router(backtest_execution_router)
     app.include_router(resource_router)
     app.include_router(saved_data_scope_router)

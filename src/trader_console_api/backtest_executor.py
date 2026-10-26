@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Literal, cast
 
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
@@ -17,6 +18,7 @@ from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumpt
 from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.persistence import persist_backtest_result
 from trader.config import Config
+from trader.event_store import build_event_store
 from trader.market_data.diagnostics import data_logging
 from trader.portfolio import Position
 from trader.strategies import StrategyHost as Strategy
@@ -25,6 +27,7 @@ from trader_standard.catalogue import Catalogue, maintained_catalogue
 from .execution_progress import thread_progress_sink
 from .diagnostics import current_logger
 from .contracts import BacktestDefinition
+from .named_experiment_contracts import NamedExperiment
 from .equity_snapshot_replay import load_qualified_equity_snapshot
 from .worker import AmbiguousExecutionError, ExecutionOutcome, ProgressSink
 
@@ -47,6 +50,7 @@ class BacktestDefinitionExecutor:
         *,
         run_id: str,
         progress: ProgressSink,
+        experiment: NamedExperiment | None = None,
     ) -> ExecutionOutcome:
         """Execute the frozen definition in a worker thread with durable progress."""
         _require_allowlisted_lineage(definition)
@@ -95,13 +99,31 @@ class BacktestDefinitionExecutor:
             config_snapshot=_canonical_config_snapshot(definition, self.config),
             data_snapshot=data_snapshot,
         )
+        if experiment is not None:
+            try:
+                await asyncio.to_thread(_publish_experiment_start, self.config, experiment, definition, run_id)
+            except Exception as exc:
+                raise AmbiguousExecutionError("Experiment membership publication could not be reconciled") from exc
         try:
             with data_logging(current_logger()):
                 result = await asyncio.to_thread(execute_resolved_backtest, request, config=self.config, progress_callback=emit_progress, runtime_logger=current_logger())
-        except BacktestExecutionInterrupted as exc:
-            raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
+        except Exception as exc:
+            ambiguous = isinstance(exc, BacktestExecutionInterrupted)
+            if experiment is not None:
+                try:
+                    await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
+                                            status="reconciliation_required" if ambiguous else "failed",
+                                            error_message=str(exc))
+                except Exception as publication_exc:
+                    raise AmbiguousExecutionError("Producer failure publication could not be reconciled") from publication_exc
+            if ambiguous:
+                raise AmbiguousExecutionError("The producer run could not be reconciled") from exc
+            raise
         try:
-            _persist_result_for_durable_store(self.config, run_id=run_id, result=result)
+            await asyncio.to_thread(_persist_result_for_durable_store, self.config, run_id=run_id, result=result)
+            if experiment is not None:
+                await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
+                                        status="partial" if result.failed_runs else "completed", result=result)
         except Exception as exc:
             raise AmbiguousExecutionError(
                 "The producer run or its durable result could not be reconciled"
@@ -115,6 +137,47 @@ class BacktestDefinitionExecutor:
             total_cycles=result.total_runs,
             warnings=result.warnings,
         )
+
+
+def _publish_experiment_start(config: Config, experiment: NamedExperiment, definition: BacktestDefinition, run_id: str) -> None:
+    """Publish retained membership before producer execution can expose a standalone run."""
+    store = build_event_store(config)
+    try:
+        store.upsert_experiment(experiment_id=str(experiment.experiment_id), name=experiment.name,
+                                description=experiment.question,
+                                created_at=experiment.created_at, updated_at=experiment.updated_at,
+                                metadata={"publisher": "trader_console_api", "scope_id": experiment.scope_id})
+        store.record_experiment_run_start(
+            experiment_run_id=run_id, experiment_id=str(experiment.experiment_id), run_id=run_id,
+            created_at=datetime.now(UTC), strategy_id=definition.strategy_profile_id,
+            strategy_name=definition.display_name or definition.strategy_profile_id,
+            strategy_version=definition.strategy_catalogue_version, symbols=definition.symbols,
+            asset_class=definition.asset_class, timeframe=definition.timeframe,
+            start_ts=definition.start, end_ts=definition.end,
+            parameters=definition.strategy_parameters, assumptions=definition.assumptions.model_dump(mode="json"),
+            provenance={"console_scope_id": experiment.scope_id,
+                        "saved_scope_id": str(definition.data_scope.saved_scope_id)},
+        )
+        store.flush()
+    finally:
+        store.close()
+
+
+def _publish_experiment_finish(config: Config, experiment: NamedExperiment, run_id: str, *,
+                               status: str, result: BacktestResult | None = None,
+                               error_message: str | None = None) -> None:
+    """Publish actual terminal producer evidence without inventing Research artifacts."""
+    store = build_event_store(config)
+    try:
+        store.record_experiment_run_finish(
+            experiment_run_id=run_id, experiment_id=str(experiment.experiment_id), run_id=run_id,
+            status=status, finished_at=datetime.now(UTC), error_message=error_message,
+            result_summary={"run_id": run_id, "total_runs": result.total_runs,
+                            "failed_runs": result.failed_runs, "warnings": list(result.warnings)} if result else None,
+        )
+        store.flush()
+    finally:
+        store.close()
 
 
 def _require_exact_replay_scope(definition: BacktestDefinition) -> None:

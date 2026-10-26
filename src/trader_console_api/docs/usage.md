@@ -577,8 +577,9 @@ An absent run is `404 {"code":"run_not_found","message":"..."}`; a database loss
 
 The authenticated `/api/named-experiments` resource stores human research intent independently of published runs.
 It supports empty experiments, so a name and optional question can survive a restart before any backtest exists.
-Existing `/api/experiments` remains the producer-derived discovery resource. The browser selection/run-again flow
-and worker publication connection are pending; the following HTTP boundary provides metadata and command admission.
+Existing `/api/experiments` remains the producer-derived discovery resource. The separate existing worker now
+publishes the command's retained experiment membership and actual result into the existing review projections.
+Browser selection/run-again controls are documented separately as they become available.
 
 | Request | Input | Outcome |
 | --- | --- | --- |
@@ -606,8 +607,25 @@ An exact retry resolves its existing scoped key before the latest definition: ev
 it returns the original receipt. Changing definition or experiment under that key returns 409. Use a fresh key for a
 deliberate rerun with the same saved definition. `GET /api/backtests/executions?experiment_id={experiment_id}` returns
 only commands in that owned experiment; ordinary list/get hide other owners' named commands. Anonymous local reads
-retain standalone history without leaking named identities or counts. Publication into producer run discovery and
-review still requires the worker integration; a queued membership receipt alone is not published run evidence.
+retain standalone history without leaking named identities or counts. A queued membership receipt alone is not
+published run evidence: the worker revalidates current implementation admission, publishes membership before starting
+the producer, persists its existing completion-checked metrics, and then publishes the actual terminal result.
+A publication failure or interrupted producer becomes `reconciliation_required`; it never authorizes a duplicate run.
+An expired lease with a reserved run retains the same reconciliation rule. Pre-execution source/admission drift fails
+before the core runner starts. Producer start/finish metadata does not create Research approval or scientific artifacts.
+
+Named producer evidence uses the same owner and configured scope checks as metadata. Authenticated resource requests
+must supply the deployment's normal Authorization credential. Anonymous and foreign-owner/scope requests omit named
+experiments from discovery aggregates and counts, receive no membership rows, and receive 404 for direct detail,
+whole-run chart, exact trades, risk trace, comparison evidence and saved comparison access. Historical standalone
+producer groups remain readable. The explicit metadata installation is required for all experiment/run reads; missing
+ownership storage returns 503 with an installation explanation, including when producer rows outlive that storage.
+
+The guarded executable verification is
+`tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py`: actual admitted maintained
+Bollinger/risk runs in two experiments and a deliberate same-definition rerun match direct `BacktestRunner` orders,
+fills, positions, full equity curves and metrics. It also checks fresh API reopening, absent metadata, foreign access,
+canonical source drift and reserved-lease loss. Focused executor tests cover partial and uncertain publication outcomes.
 
 ## Backtest definition and preflight
 
@@ -1010,3 +1028,43 @@ The normal `trader-console-worker` remains available when its queue is empty, sl
 poll interval. `--once` processes at most one available command and exits on an empty queue. Worker admission rereads
 both canonical strategy/risk reports and current maintained source before any producer starts; a valid browser summary
 cannot substitute for missing database evidence.
+
+## Ordinary human run observations
+
+Ordinary notes are separate from governed `/next-decisions` scientific commands. Sign in as the named experiment
+owner. The API derives owner and configured scope and resolves the durable command's actual experiment and run;
+no agent artifact, independent assessment or successful producer publication is required to retain a failure note.
+Historical standalone reads do not grant ownership for creating new notes.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/runs/{run_id}/observations?limit=20&offset=0` | Resolve the owner-authorized named execution and return its current command plus a page of notes. |
+| `POST /api/runs/{run_id}/observations` | Append human prose to that exact command/run. |
+| `GET /api/named-experiments/{experiment_id}/executions/{execution_id}/observations` | Reopen observations even when no producer run was created. |
+| `POST /api/named-experiments/{experiment_id}/executions/{execution_id}/observations` | Append a failure or ordinary observation after validating exact membership. |
+
+The request has `observation` (1–5,000 characters), optional `next_action` (at most 2,000 characters), required
+`expected_run_id` (the displayed actual run ID or explicit null), and `idempotency_key`. Leading/trailing prose
+whitespace is trimmed. Reusing an unchanged key/payload returns the original immutable record; changed text or a
+changed command run identity returns 409. Refresh the observation context before saving against a newly assigned
+run. The server locks the execution row through the write, so worker publication cannot switch run identity between
+validation and storage. Notes retain the actual nullable run identity at write; a later run assignment does not
+rewrite an earlier failure note. No request field can set actor, execution outcome or scientific assessment.
+
+Reads return `execution`, `items` and `page`; notes are newest first, with limits 1–100 (default 20). A 404 hides
+foreign owner/scope/membership or unowned historical runs, 401/403 rejects absent/nonhuman authority, and 503 reports
+missing/incompatible storage or database unavailability. All responses are no-store.
+
+Explicitly install additive observation storage after named experiment and backtest execution storage. It references
+those existing identities and writes only `console_app.run_observations`; it never initializes producer or Research
+storage. The normal API does not install tables at request time.
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_run_observations_postgres.py -->
+```bash
+uv run python -m trader_console_api.repositories.run_observations_schema install
+uv run python -m trader_console_api.repositories.run_observations_schema status
+```
+
+The guarded PostgreSQL HTTP test above checks failed/no-producer reopen, exact retry, changed-run conflicts, note
+pagination, owner/scope/experiment isolation and rejection of supplied actor fields. The frontend's component tests
+prove presentation and retry handling separately; neither is a scientific approval or a live-broker qualification.

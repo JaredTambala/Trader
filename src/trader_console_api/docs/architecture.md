@@ -127,8 +127,8 @@ definition or weakening its uniqueness constraint.
 | Create/select experiment | Resource `ExperimentSummary` and `ConsoleResourceRepository.list_experiments` currently group published runs only | Console-owned metadata now follows the existing router/service/repository pattern: generated identity, server scope, authenticated owner, name, optional question, creation idempotency and revision-checked metadata edits. Owner-filtered list/detail include empty named experiments. This does not duplicate `public.experiments` configuration/results or require one experiment-wide Data scope. |
 | Configure/save | `features/backtest-authoring/backtest-authoring-workspace.tsx`, `PreflightService`, `BacktestDefinitionService` | Carry selected experiment through the page URL and command. Reopen a retained definition to edit its draft; append a preflighted revision when changed. Keep profile admission, costs, Data revalidation and fingerprinting. |
 | Submit/retry | `BacktestExecutionSubmit`, `BacktestExecutionService`, `BacktestExecutionSession.submit` | Immutable experiment membership is stored on the existing command/record. Admission resolves the authenticated experiment owner and configured scope, validates saved-scope ownership and exact handoff, and retains the selected definition revision/fingerprint in the existing command transaction. |
-| Execute/publish | `BacktestWorker`, `BacktestDefinitionExecutor`, core `EventStore` | Pending: carry the retained membership to the existing worker-owned `record_experiment_run_start`/`record_experiment_run_finish` methods. Reuse their producer `experiment_run_id`, experiment and canonical run keys; no second runner or result store. |
-| Reopen/review/compare | Resource run discovery/detail, `ComparisonViewService`, `features/backtest-review` and `features/comparisons` | Pending: show the human name beside stable identity and preserve experiment/run links. Reuse existing charts, fills, metrics and eligibility. Authorize named experiment access before exposing its membership/evidence; keep historical standalone reads available. |
+| Execute/publish | `BacktestExecutionWorker`, `BacktestDefinitionExecutor`, core `EventStore` | The worker loads retained membership from its claimed command; the executor uses the existing start/finish methods around the same core runner and completion-checked metrics persistence. The canonical `run_id` also identifies producer experiment membership. |
+| Reopen/review/compare | Resource run discovery/detail, `ComparisonViewService`, `features/backtest-review` and `features/comparisons` | Request-bound repositories apply the shared metadata owner/scope predicate before aggregates, direct evidence and comparison access. Existing charts, fills, metrics and eligibility remain authoritative; historical standalone reads remain available after explicit metadata installation. Browser naming/navigation is a separate integration. |
 
 The writable `/api/named-experiments` boundary follows the existing router → service → repository direction.
 `NamedExperimentService` obtains `owner` from the authenticated human principal; requests cannot set scope, owner,
@@ -153,15 +153,38 @@ commands plus existing standalone history. An optional `experiment_id` filter ch
 existing command list. These commands expose durable membership before a producer run exists; producer-based
 `/api/experiments` continues to describe published evidence only.
 
-Metadata and command admission are the first backend change. Worker publication and the resource/read connection are
-the subsequent integration change: the first change alone does not prove execution-to-review membership. The API
-continues to write only Console application state; the worker owns producer writes. Core already has
+The existing saved-definition worker now carries the admitted membership through publication and authorized reads.
+The API continues to write only Console application state; the worker owns producer writes. Core already has
 `public.experiments` and `public.experiment_runs` plus `EventStore.upsert_experiment` and the start/finish methods in
 [base.py](../../trader/event_store/base.py). Its current
 [read projection](../../trader/event_store/console_read_contract.py) already reads published experiment membership and
 places only ungrouped runs in `standalone_backtests`. Reuse this publication path instead of changing accounting,
 rebuilding result views or relabelling historical standalone runs. Console metadata remains the authority for human
 ownership/name/question; any producer metadata publication uses the same stable ID.
+
+The worker loads the selected named metadata in its existing claim transaction. After current admission and replay
+checks, the executor publishes membership **before** invoking core execution, preventing an active named run from
+appearing in the historical standalone group. The exact existing `run_id` identifies the experiment-run row too.
+On success, existing completion-checked metrics persist before the existing experiment finish method records the
+actual completed/partial result. Construction failures publish failed membership; interrupted execution and uncertain
+publication preserve reconciliation authority. Command leases, reservation, heartbeats and terminal writes retain
+their existing authority and diagnostics. No approval, Research `backtest_run`, evaluation, account calculation or
+second result store is introduced. Console metadata remains the authority for later name/question edits; producer
+metadata is a publication-time copy under the same stable identity.
+
+At the HTTP boundary, supplied deployment credentials resolve an optional human owner. Resource/comparison service
+instances bind that owner through small repository copies instead of mutating the shared service. The shared
+`experiment_visibility` predicate in [named_experiments.py](../repositories/named_experiments.py) denies a protected
+identity unless **both** stored scope and owner match. Discovery applies it before counting/pagination; direct run
+sections check the same run membership before loading details, charts, trades, risk or comparison evidence. Saved
+comparison sessions apply it before any read or write, including saved definitions. A foreign comparison reference
+is treated as missing rather than exposing its scope. Missing ownership metadata fails closed with 503 because
+producer evidence may outlive application storage; explicit installation restores supported historical reads.
+
+The guarded [publication integration test](../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py)
+executes actual maintained profiles, compares economic outputs to direct core execution and verifies owner/scope,
+restart, metadata-loss, source-drift and lease-loss behavior. The focused executor tests prove partial results and
+publication uncertainty without changing core accounting.
 
 ```mermaid
 flowchart LR
@@ -899,3 +922,33 @@ to the producer, and the existing progress bridge carries it back to the owning 
 throttle diagnostic INFO only; failure/terminal events and authoritative progress writes are not throttled. A
 cancelled awaiting task does not establish that its thread stopped, so diagnostics preserve that ambiguity rather
 than manufacturing a durable cancellation outcome.
+
+## Ordinary observation persistence
+
+Human observations use the existing execution membership boundary rather than the governed scientific decision
+pipeline. [`run_observations.py`](../repositories/run_observations.py) resolves one command by exact configured scope
+and execution ID (or by its actual producer run ID), then reuses `BacktestExecutionSession.authorize_experiment` to
+require the authenticated named owner. Historical producer-only groups confer no note-write authority.
+
+```mermaid
+flowchart LR
+    A[Authenticated human observation] --> B[Resolve exact named command]
+    B --> C[Validate owner and experiment in same transaction]
+    C --> D[Lock command and compare displayed run identity]
+    D --> E[Append or replay ordinary observation]
+    E --> F[Reopen notes with actual command outcome]
+```
+
+The router accepts prose, an idempotency key and the displayed nullable run identity. The service derives the owner
+through the existing `experiment_owner` boundary; the repository owns the single transaction. A write takes a shared
+row lock before resolving command state and rejects stale `expected_run_id`. It stores only prose, optional next
+action, authenticated owner and exact command/experiment/run identity, plus note identity, time and retry fingerprint.
+Configuration, results, approval and scientific status are not duplicated. An exact retry returns the existing note;
+changed text conflicts. Reads are bounded and read-only. Failures roll back; missing/incompatible additive storage
+returns explicit unavailable state rather than creating tables.
+
+`console_app.run_observations` references the existing named experiment and execution keys. An explicit installer
+owns its additive schema. Observations are append-only, so failure notes written before any run exists retain null
+run identity after later command progress. Neither storing nor reopening prose changes execution outcome, produces
+an independent assessment, or grants scientific/broker authority. Existing governed decision routes retain their
+own canonical evidence requirements.
