@@ -9,7 +9,7 @@
 .subtitle, .muted { color: var(--muted); line-height: 1.5; }
 .subtitle { max-width: 720px; margin: 12px 0 0; }
 .muted { font-size: 13px; }
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: clamp(18px, 3vw, 28px); margin-bottom: 18px; }
+.panel { overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: clamp(18px, 3vw, 28px); margin-bottom: 18px; }
 .sectionHeading { align-items: flex-start; margin-bottom: 22px; }
 .datasetMeta { display: grid; gap: 6px; margin-bottom: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .statusBadge { color: var(--muted); font: 11px ui-monospace, monospace; overflow-wrap: anywhere; max-width: 50%; }

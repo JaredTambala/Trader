@@ -456,3 +456,5 @@ A current execution lease proves worker activity. An idle worker has no lease, s
 work is observed. **Queue backtest** submits durable work; a separately started worker consumes it. These checks
 provide actionable status and do not replace API validation. `tests/workflow-gate.test.tsx` exercises missing
 storage, failed checks, recovery and the distinction between an unobserved worker and an unavailable queue.
+
+Experiment variation setup wraps retained source identifiers within narrow screens; keyboard links retain the exact source run.
