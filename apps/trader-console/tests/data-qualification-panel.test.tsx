@@ -1,7 +1,7 @@
 /** Component contracts for exact selection, retained producer evidence, and request recovery.
  * HTTP/storage behavior belongs to API and browser integration checks; no data-fitness claim is made by these fixtures.
  */
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { DataQualificationPanel } from "../src/features/market-data/qualification-panel";
@@ -322,4 +322,37 @@ it("keeps failed worker outcome distinct from a blocked data receipt", async () 
   expect(await screen.findByRole("heading", { name: "Qualification failed" })).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent("Retained source changed");
   expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
+});
+
+it("restores the exact completed equity selection on a receipt URL while the chart browses crypto", async () => {
+  const result: DataQualificationResponse = { ...receipt, saved_scope: { ...saved, name: "SPY and QQQ full 2024", symbols: ["QQQ", "SPY"], start: researchProps.start, end: researchProps.end, source_policy: { ...saved.source_policy, equity_snapshot_id: researchCapture.snapshot_id, accept_extended_hours: true } }, policy: { decision_clock: "10:30", history_minutes: 45, maximum_age_seconds: 120, normal_sessions_only: false, require_positive_volume: false } };
+  vi.mocked(loadQualificationStatus).mockResolvedValue(completed(result));
+  vi.mocked(loadFrozenSnapshots).mockResolvedValue({ items: [researchCapture], total: 1, offset: 0, limit: 20, calendar_status: "available", calendar_id: "exchange-v1" });
+  window.history.replaceState(null, "", `/data?qualification_id=${result.qualification_id}`);
+  const cryptoDataset = { ...props.dataset, asset_class: "crypto" as const, symbol: "AAVE/USD" };
+  render(<DataQualificationPanel {...props} dataset={cryptoDataset} />);
+  await screen.findByRole("link", { name: "Use in experiment" });
+  expect(screen.getByLabelText("Asset class")).toHaveValue("stock");
+  expect(screen.getByLabelText("QQQ")).toBeChecked();
+  expect(screen.getByLabelText("SPY")).toBeChecked();
+  expect(screen.getByLabelText("Qualification timeframe")).toHaveValue("1Min");
+  expect(screen.getByLabelText("Qualification from UTC")).toHaveValue("2024-01-01T00:00");
+  expect(screen.getByLabelText("Qualification to UTC")).toHaveValue("2025-01-01T00:00");
+  expect(screen.getByLabelText("Saved scope name")).toHaveValue(result.saved_scope.name);
+  expect(screen.getByLabelText("Retained source and available dates")).toHaveValue(`capture:${researchCapture.snapshot_id}`);
+  expect(screen.getByLabelText("Include retained extended-hours observations")).toBeChecked();
+  expect(screen.getByLabelText("Add explicit equity session and decision-window eligibility checks")).toBeChecked();
+  expect(screen.getByLabelText("Decision time (America/New_York)")).toHaveValue("10:30");
+  expect(screen.getByLabelText("Trailing history (minutes)")).toHaveValue(45);
+  expect(screen.getByLabelText("Maximum observation age (seconds)")).toHaveValue(120);
+  expect(screen.getByLabelText("Require normal sessions")).not.toBeChecked();
+  expect(screen.getByLabelText("Require positive volume")).not.toBeChecked();
+  const to = screen.getByLabelText("Qualification to UTC");
+  // Native date input changes are exercised in the coordinator's actual browser as well.
+  fireEvent.change(to, { target: { value: "2026-01-01T00:00" } });
+  expect(await screen.findByText(/Requested dates are unavailable in a single retained source/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Qualify and save exact scope" })).toBeDisabled();
+  expect(loadQualification).not.toHaveBeenCalled();
+  expect(qualifyData).not.toHaveBeenCalled();
 });

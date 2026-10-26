@@ -182,7 +182,25 @@ export function DataQualificationPanel({ dataset, datasets, discoveryComplete = 
     return () => { controller.abort(); window.clearTimeout(timeout); };
   }, [snapshotRequest]);
 
+  const restoreSelection = (scope: SavedDataScope, policy: DataQualificationResponse["policy"] = null) => {
+    setAssetClass(scope.asset_class);
+    setSymbols([...scope.symbols]);
+    setTimeframe(scope.timeframe);
+    setWindowStart(inputDate(scope.start));
+    setWindowEnd(inputDate(scope.end));
+    setCustomName(scope.name);
+    setSnapshotId(scope.source_policy.equity_snapshot_id ? `capture:${scope.source_policy.equity_snapshot_id}` : `dataset:${scope.asset_class}:${scope.symbols[0]}:${scope.timeframe}:${scope.source_policy.source ?? ""}`);
+    setAcceptExtendedHours(scope.source_policy.accept_extended_hours);
+    setUsePolicy(Boolean(policy));
+    setDecisionClock(policy?.decision_clock ?? "11:30");
+    setHistory(policy?.history_minutes ?? 60);
+    setMaximumAge(policy?.maximum_age_seconds ?? 60);
+    setNormalSessions(policy?.normal_sessions_only ?? true);
+    setPositiveVolume(policy?.require_positive_volume ?? true);
+  };
+
   const acceptReceipt = (response: DataQualificationResponse) => {
+    restoreSelection(response.saved_scope, response.policy);
     setReceipt(response);
     setRecoverable(false);
     if (recoveryKey.current) { try { localStorage.removeItem(recoveryKey.current); } catch { /* Browser persistence can be disabled. */ } }
@@ -251,6 +269,7 @@ export function DataQualificationPanel({ dataset, datasets, discoveryComplete = 
         if (response.qualification_id !== receiptId || (!qualificationId && response.saved_scope.saved_scope_id !== id)) throw new Error("Reopened qualification does not match the selected saved scope. Retry the retained selection.");
         if (!controller.signal.aborted) acceptReceipt(response);
       } else if (saved && !controller.signal.aborted) {
+        restoreSelection(saved);
         setLegacyScope(saved);
         const url = new URL(window.location.href);
         url.searchParams.delete("qualification_id");

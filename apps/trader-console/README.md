@@ -201,7 +201,10 @@ before the response preserves the complete original payload/key for retry; after
 submission** resends that exact request. Browser storage failure leaves server history available.
 
 On completion, the retained job result supplies the real evidence references and saved scope. Reopening a listed saved
-scope checks its recorded qualification and returned scope identity through the cheap status endpoint. A status read
+scope checks its recorded qualification and returned scope identity through the cheap status endpoint. The completed
+receipt restores the editable asset class, symbols, timeframe, exact UTC window, name, source, extended-hours
+acknowledgement and optional eligibility policy. The chart keeps its independent browsing selection. Editing restored
+dates checks availability for that retained cohort and removes the previous handoff until qualification succeeds. A status read
 does not rescan or freshly validate source content. **Revalidate retained source now** explicitly requests that heavier
 operation; authoring/preflight retains its independent source-integrity checks. Unknown saved-scope URLs resolve the
 saved scope first; historical scopes without a qualification keep their explicit missing-receipt limitation.
