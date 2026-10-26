@@ -7,8 +7,9 @@ OpenAPI artifact and run as separate processes.
 The root screen is a dark, responsive connection view. `/data` discovers the published datasets, selects a
 symbol/timeframe/source slice, applies a UTC range, renders producer OHLC values as a candlestick chart with a linked
 volume pane, shows a bounded source-row sample, and resolves exact manifest/quality evidence with coverage, findings,
-warnings and provenance. It also saves or reopens an exact scope with its manifest and quality
-artifact references. Reopening preserves the recorded UTC window and provider policy and displays active, stale, or
+warnings and provenance. It qualifies an exact existing stored window or a selected frozen equity cohort through
+the authenticated human API command, which produces Data-owned manifest/quality evidence and saves its exact scope.
+The user does not enter artifact references or data-lineage JSON. Reopening preserves the recorded UTC window and provider policy and displays active, stale, or
 unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Author backtest with this scope”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
@@ -100,20 +101,27 @@ The frontend is an independent npm package with its own lockfile/build/process; 
 artifact, not application code or a runtime process. The Python package build does not include this frontend.
 
 `TRADER_CONSOLE_API_ORIGIN` is a **server-only** HTTP(S) origin, default `http://127.0.0.1:8001` (see `.env.example`).
-Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
+Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/market-data/snapshots`, `/api/market-data/qualifications` and its receipt route, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
 its saved-scope/revalidation routes, the experiment/run review, next-decision,
 and comparison-view resources, hypothesis, candidate/comparison/proposal/execution and protocol-decision resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
 the production app, after changing it. No browser-supplied upstream, wildcard proxy, extra gateway or CORS policy exists.
+The rewrite transport has a global seventy-second forwarding ceiling, allowing the API’s sixty-second retained-source
+verification workflow to return through Next. This transport ceiling does not extend ordinary browser read deadlines
+or API/SQL budgets. A production rebuild/restart is required when changing it. Independent backtest preflight still
+requires its own successful evidence; this transport setting does not qualify that downstream workflow.
 This unauthenticated setup is for local development, not remote exposure.
 
 The root route renders `features/connection`; `/data` renders `features/market-data`; `/backtests` renders
 `features/backtest-review`; `/comparisons` renders `features/comparisons`. CSS Modules and global CSS
 variables provide the visual shell. Both features use `openapi-fetch` with generated types from the API's checked
-schema; no response models are copied into the frontend. Console requests use independent ten-second deadlines,
+schema; no response models are copied into the frontend. Ordinary Console reads use independent ten-second deadlines,
 abort stale work on unmount, and expose API errors without inventing values. Bars are loaded in bounded 50,000-row
 windows: the chart's inside/slider data zoom works across the loaded window, while explicit previous/next controls
 make the remaining dataset visible without pretending a large result is complete. Empty ranges, unavailable datasets,
-and unavailable bars are explicit states. There is no polling or shared state framework.
+and unavailable bars are explicit states. Data qualification uses a bounded two-minute submission deadline and
+receipt reopening uses sixty seconds because the API verifies retained source content. Timeout and network failures
+keep the same command payload and idempotency key for deliberate retry. Selection changes abort pending work and
+clear the displayed receipt and authoring link. There is no polling or shared state framework.
 
 `/agents/{session_id}` renders the API's redacted public session projection: identity and runtime pins, agenda,
 budgets, specialist and blocker progress, recovery checkpoint, and terminal evidence lineage. Each specialist branch
@@ -127,6 +135,84 @@ A paper account with no display label shows **Not specified**, never a fabricate
 Database errors retain configured context. If refreshing context fails, retained context is marked as last known.
 A fresh page without API access shows unavailable context and unknown environment. Known schema issues have readable
 guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separately from a network/proxy failure.
+
+## Qualify and reopen existing data
+
+Sign in through Connection before using qualification or frozen snapshot discovery. On `/data`, the chart remains a
+paged browsing view: its currently loaded 50,000 bars are not the qualification selection. To qualify ordinary stored
+data, choose the dataset, apply the full UTC window above the chart, name the scope, and choose **Qualify and save exact
+scope**. The command uses that exact symbol, timeframe, source and window, including rows outside the visible page.
+An ordinary equity ingestion table cannot establish frozen feed, adjustment, calendar or corporate-action identity;
+the resulting blocker must remain visible.
+
+For source-aware equity evidence, choose **Frozen equity snapshot**. Discovery loads twenty captures at a time; **Load
+more snapshots** extends the capture catalogue without changing the selected cohort. Each option describes actual
+retained metadata rather than transferring its bars to the browser. Select the exact symbols (at most twenty) and UTC
+window. A capture containing more than twenty symbols starts with no selected cohort so the user must choose it
+explicitly. Provider, feed, adjustment, security identities, mapping dates and the configured calendar are displayed;
+missing evidence is labelled **Not assessed**.
+
+Generic stored coverage is the default assessment. **Add explicit equity session and decision-window eligibility
+checks** separately requests a declared New York decision minute, trailing history, maximum observation age, normal
+session requirement and positive-volume policy. The visible initial values are 11:30, sixty minutes and sixty seconds;
+none is sent unless those optional checks are selected. The receipt repeats the assessed policy. Whole-session sample
+eligibility and decision-time data readiness remain separate evidence, and neither authorizes trading.
+
+The returned receipt shows the producer status, exact symbols/window, per-symbol observations/expected/missing/gap and
+zero-activity counts, actual session defect totals and exclusion reasons when assessed, source/calendar/action facts,
+and all returned warnings and limitations. Source-aware equity coverage uses the retained regular-session calendar: expected observations exclude exchange
+closures, while actual missing/duplicate/zero-activity intervals remain findings. Session tables page fifty rows at a
+time. The original fixed-interval report remains under optional **Continuous-cadence diagnostics** and cannot replace
+calendar coverage. Generic fixed-interval gaps for other data can include non-trading periods. Whole-session research
+sample eligibility and decision-time readiness still require the explicit optional policy. Full producer reports and artifact identity remain optional
+inspection details. No warning is converted into a frontend pass or fabricated approval.
+
+The API saves its real evidence references with the exact scope. **Reopen this qualification** uses
+`/data?qualification_id=…`; **Reopen saved scope** resolves its recorded qualification identity, then requests current
+server revalidation. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
+adopting the initial dataset cannot restart a long retained-source verification. Failed reopening has its own retry
+action for the same retained receipt; it does not submit a new qualification. Saved scopes predating qualification
+retain an explicit missing-receipt limitation. The receipt's
+retained symbols/window remain the authoring selection even if a different chart page is visible. Changes to the form,
+dataset, range or cohort invalidate the displayed handoff. A failed submission can be retried with the unchanged
+payload and request identity; late responses to an abandoned selection cannot restore the old receipt.
+
+**Author backtest with this scope** appears only for active evidence and a qualified receipt. It passes the actual
+saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation admission
+and preflight remain separate requirements; qualification does not supply those prerequisites. Blocked/stale receipts remain inspectable and cannot expose a usable authoring link. Corporate-action
+completeness, total returns and historical universe membership retain the API's stated limitations.
+
+Focused component/client checks are `tests/data-qualification-panel.test.tsx`, `tests/market-data-workspace.test.tsx`
+and `tests/market-data-client.test.ts`. They verify presentation, exact selection, same-request retry, invalidation and
+reopening; mocked producer responses do not qualify actual market data. Real API/PostgreSQL/browser evidence is required
+before claiming the full journey is delivered.
+
+## Select and validate maintained implementations
+
+On `/backtests/new`, choose the Bollinger strategy and a maintained maximum-orders or per-symbol position-value risk
+profile. The parameter editors use the published catalogue defaults and bounds. Each **Validate and admit** action
+runs the canonical implementation checks against the exact server-owned version and source displayed in its panel.
+The panel shows the real validator/fixture result, blockers and warnings; optional inspection reveals the full report
+and immutable references. Admission is implementation evidence and does not approve an experiment.
+
+The normal path has no lineage JSON field. A successful explicit action copies the returned typed lineage directly
+into the preflight request and saved immutable definition. Changing a profile, reloading its source choices or starting
+another validation clears that evidence and invalidates preflight/save readiness. Parameter changes also invalidate
+preflight/save, while preserving the independent exact implementation identity. A failed or blocked action cannot
+supply usable lineage. Source/version conflicts require reloading current choices and validating again. Interrupted
+commands retain the same payload and idempotency key for deliberate retry; leaving the panel aborts pending work and
+late responses cannot restore abandoned evidence. Discovery uses a ten-second deadline and validation uses thirty
+seconds. The three explicit admission routes are forwarded through the existing same-origin API proxy.
+
+The candidate screen offers the same maintained selection and validation before its existing admitted-version
+choices. After success it reopens candidate discovery and selects that exact admitted version automatically, retaining
+its real report hashes. Hypothesis requirements, Data compatibility, comparison and separate protocol approval keep
+their existing gates. Unavailable candidate discovery remains an actionable error rather than an inferred admission.
+
+The frontend tests in `tests/maintained-implementation-panel.test.tsx` and
+`tests/backtest-authoring-workspace.test.tsx` cover result presentation, exact lineage handoff, drift, same-command retry
+and stale responses. These component doubles do not qualify actual canonical admission or replay; delivery also
+requires the real authenticated API/PostgreSQL/browser journey.
 
 ## Contracts and checks
 

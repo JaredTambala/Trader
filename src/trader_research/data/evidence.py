@@ -11,12 +11,16 @@ from __future__ import annotations
 from .diagnostics import observed
 from trader.market_data.diagnostics import emit
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 from trader.event_store import EventStore
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.equity.snapshots import EquitySnapshot
+from trader.market_data.queries.domain import BarRecord
+from trader.market_data.equity.sessions import ExchangeCalendar
+from trader.market_data.equity.quality import EquityQualityPolicy
 
 from trader_research.foundation import (
     ApplicationResult,
@@ -58,7 +62,7 @@ def validate_replay_data_identity(*args: Any, **kwargs: Any) -> ReplayDataIdenti
 @observed("research.data.snapshot")
 def create_data_research_snapshot(
     *,
-    event_store: EventStore,
+    event_store: EventStore | None,
     inventory_request: DataInventoryRequest,
     quality_request: DataQualityRequest,
     requested_by: str,
@@ -66,6 +70,10 @@ def create_data_research_snapshot(
     artifact_store: ResearchArtifactStore | None,
     retained_snapshot: EquitySnapshot | None = None,
     snapshot_store: PostgresEquitySnapshotStore | None = None,
+    records: Sequence[BarRecord] | None = None,
+    equity_calendar: ExchangeCalendar | None = None,
+    equity_policy: EquityQualityPolicy | None = None,
+    require_equity_source: bool = False,
 ) -> ApplicationResult:
     """Persist one exact inventory and quality pair as canonical Data evidence.
 
@@ -79,6 +87,14 @@ def create_data_research_snapshot(
     Its source-aware identity is pinned into the manifest after retention in the
     explicitly supplied snapshot_store. Retention does not promote quality status.
 
+    ``records`` supplies already-fetched exact observations to both services;
+    the caller owns transaction isolation and resource bounds. An optional
+    exchange calendar is retained with frozen source identity. ``equity_policy``
+    requests real session/decision eligibility findings and makes exclusions
+    incomplete; omitting it makes no study-specific eligibility claim.
+    ``require_equity_source`` fails quality closed for equity ingestion rows
+    lacking an explicit frozen source, without fabricating missing feed facts.
+
     Returns:
         A successful result containing both payloads and canonical references,
         or a structured failure for unavailable storage, mismatched evidence, or
@@ -90,10 +106,10 @@ def create_data_research_snapshot(
             code="research_artifact_store_required",
             message="A ResearchArtifactStore is required.",
         )
-    inventory = get_data_inventory(event_store, inventory_request)
+    inventory = get_data_inventory(event_store, inventory_request, records=records)
     if not inventory.ok:
         return _upstream_error(inventory)
-    quality = data_summarize_quality(event_store, quality_request)
+    quality = data_summarize_quality(event_store, quality_request, records=records)
     if not quality.ok:
         return _upstream_error(quality)
     manifest = dict(inventory.data["dataset_manifest"])
@@ -107,11 +123,58 @@ def create_data_research_snapshot(
             raise ValueError("actor is required")
         _validate_matching_requests(inventory_request, quality_request)
         _validate_matching_snapshot(manifest, report)
+        if require_equity_source and manifest.get("asset_class") == "stocks" and retained_snapshot is None:
+            report["complete"] = False
+            report["warnings"] = [*report.get("warnings", ()),
+                                  "Equity source/feed/adjustment/calendar identity is unavailable; select a frozen capture."]
         if retained_snapshot is not None:
             if snapshot_store is None:
                 raise ValueError("Retained equity inputs require a snapshot repository")
             manifest = bind_retained_equity_snapshot(manifest, retained_snapshot)
             snapshot_store.save(retained_snapshot)
+            manifest["corporate_actions_status"] = "unqualified"
+            manifest["corporate_action_policy"] = retained_snapshot.source.corporate_action_policy
+            if equity_calendar is not None:
+                manifest["calendar"] = equity_calendar.to_dict()
+                manifest["calendar_id"] = equity_calendar.calendar_id
+                from .equity_coverage import summarize_equity_session_coverage
+                selected_rows = tuple(row for row in retained_snapshot.bars if row.symbol in inventory_request.symbols
+                                      and inventory_request.start <= row.ts <= inventory_request.end)
+                coverage = summarize_equity_session_coverage(
+                    selected_rows, source=retained_snapshot.source, calendar=equity_calendar,
+                    symbols=inventory_request.symbols, timeframe=inventory_request.timeframe,
+                    start=inventory_request.start, end=inventory_request.end,
+                )
+                report["continuous_quality_report"] = dict(report)
+                report["equity_session_coverage"] = coverage
+                for field in ("complete", "warnings", "total_bars", "missing_bar_count", "missing_gap_count",
+                              "expected_gap_count", "session_gap_count", "max_gap_seconds", "classification_counts",
+                              "symbols_detail", "coverage_basis"):
+                    report[field] = coverage[field]
+                manifest["continuous_inventory_warnings"] = list(inventory.warnings)
+                manifest["coverage_basis"] = coverage["coverage_basis"]
+                manifest["complete"] = report["complete"]
+            if equity_policy is not None:
+                if equity_calendar is None:
+                    raise ValueError("Equity eligibility requires an explicit exchange calendar")
+                from .equity_quality import create_equity_observation_quality
+                selected_rows = tuple(row for row in retained_snapshot.bars if row.symbol in inventory_request.symbols
+                                      and inventory_request.start <= row.ts <= inventory_request.end)
+                selected_source = replace(retained_snapshot.source, security_ids=tuple(
+                    pair for pair in retained_snapshot.source.security_ids if pair[0] in inventory_request.symbols))
+                eligibility = create_equity_observation_quality(
+                    rows=selected_rows, source=selected_source,
+                    calendar=equity_calendar, policy=equity_policy, artifact_store=artifact_store,
+                )
+                report["equity_observation_quality"] = eligibility["report"]
+                report["equity_observation_quality_ref"] = eligibility["artifact_reference"]
+                sessions = eligibility["report"]["assessment"]["sessions"]
+                excluded = sum(not row["research_sample_eligible"] or not row["decision"]["new_trade_data_eligible"]
+                               for row in sessions)
+                if excluded:
+                    report["complete"] = False
+                    report["warnings"] = [*report.get("warnings", ()),
+                                          f"Explicit equity policy excludes {excluded} symbol/session windows."]
         dataset_id = str(manifest["dataset_id"])
         manifest_id = stable_research_id(
             "dataset_manifest_snapshot",
@@ -156,6 +219,8 @@ def create_data_research_snapshot(
             producer_tool=DATA_CREATE_RESEARCH_SNAPSHOT,
             payload=manifest_payload,
             status="captured",
+            requested_by=requested_by,
+            actor=actor,
             metadata={
                 "symbols": list(manifest.get("symbols") or ()),
                 "timeframe": manifest.get("timeframe"),
@@ -168,6 +233,8 @@ def create_data_research_snapshot(
             producer_tool=DATA_CREATE_RESEARCH_SNAPSHOT,
             payload=quality_payload,
             status="captured",
+            requested_by=requested_by,
+            actor=actor,
             metadata={
                 "dataset_id": dataset_id,
                 "dataset_manifest_artifact_id": manifest_id,
@@ -192,7 +259,8 @@ def create_data_research_snapshot(
             "dataset_manifest": manifest_record.reference().to_dict(),
             "data_quality_report": quality_record.reference().to_dict(),
         },
-        warnings=(*inventory.warnings, *quality.warnings),
+        warnings=tuple(report.get("warnings", ())) if retained_snapshot is not None and equity_calendar is not None
+                 else (*inventory.warnings, *quality.warnings),
     )
 
 
@@ -228,12 +296,13 @@ def bind_retained_equity_snapshot(
         symbols=symbols, timeframe=str(manifest["timeframe"]),
         bar_type=str(semantics.get("bar_type") or "trade_bar"),
     )
+    snapshot_id = snapshot.snapshot_id
     dataset_id = stable_research_id("retained_equity_dataset", {
-        "snapshot_id": snapshot.snapshot_id, "symbols": symbols,
+        "snapshot_id": snapshot_id, "symbols": symbols,
         "timeframe": manifest["timeframe"], "start": start.isoformat(), "end": end.isoformat(),
     })
     return {**manifest, "dataset_id": dataset_id,
-            "equity_snapshot_id": snapshot.snapshot_id,
+            "equity_snapshot_id": snapshot_id,
             "equity_snapshot_source": snapshot.source.to_dict()}
 
 

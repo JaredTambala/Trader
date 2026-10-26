@@ -18,6 +18,7 @@ The current application provides:
 - separate `/health/live` and `/health/ready` endpoints;
 - `/api/context` for the first screen's configured environment/account, with an offline OpenAPI export; and
 - general data resources for OHLCV datasets/bars, experiment/run discovery, and bounded backtest evidence detail; and
+- an authenticated explicit maintained implementation admission command with real canonical Research reports, exact installed-source pins and owner-bound idempotent receipts; and
 - an allowlisted strategy/risk catalogue plus side-effect-free backtest preflight with normalized definitions,
   coverage, warmup, budget, and warning evidence; and
 - explicit Console-owned immutable definition storage with bounded list/get/revision routes (installed separately); and
@@ -56,6 +57,11 @@ The current slice exposes public configuration, health, database compatibility, 
 operations read model, and Console-owned comparison-definition commands. Paper operator routes invoke the injected
 authentication provider and require explicit human/operator principal namespaces; other public resource routes retain
 their local-development behavior. The separate frontend consumes the comparison, evidence, and paper operations APIs.
+
+The [stored-data qualification journey](docs/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope) turns an
+authenticated selection into real Data artifacts and an automatically saved exact scope. Frozen equity qualification
+preserves source/calendar/action identity, and preflight/execution use the pinned immutable capture. Generic coverage
+and optional study eligibility remain separate; raw action completeness is explicit.
 
 The run-review paths expose a bounded whole-run chart, inclusive UTC range selection, exact fill pagination and
 explicit ancillary coverage. Original first/last values and extrema survive declared reduction; producer metrics and

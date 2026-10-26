@@ -340,6 +340,8 @@ def load_passed_implementation(
     implementation = ImplementationVersion.from_dict(
         load_artifact_ref(artifact_store, IMPLEMENTATION_VERSION, implementation_id)
     )
+    from .maintained import verify_maintained_implementation
+    verify_maintained_implementation(implementation)
     if implementation.implementation_kind != expected_kind:
         raise ValueError(f"implementation kind must be {expected_kind}")
     if implementation.source_hash != str(report.get("source_hash") or ""):

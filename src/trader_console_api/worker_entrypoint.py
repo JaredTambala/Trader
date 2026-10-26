@@ -55,9 +55,10 @@ async def _run(*, once: bool, worker_id: str, lease_seconds: int, poll_seconds: 
     try:
         while True:
             claimed = await worker.run_once()
-            if once or not claimed:
+            if once:
                 return
-            await asyncio.sleep(poll_seconds)
+            if not claimed:
+                await asyncio.sleep(poll_seconds)
     finally:
         await pool.close(timeout=settings.pool_close_timeout_seconds)
 

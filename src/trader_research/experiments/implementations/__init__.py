@@ -5,6 +5,7 @@ objective admission. Registration records supplied source; validation performs
 the safety, interface, and bounded fixture checks required before execution.
 """
 
+from .maintained import MAINTAINED_PROFILES, maintained_implementation, verify_maintained_implementation
 from .authoring import BehaviorCase, submit_python_revision
 from .bundles import PythonSourceBundle, capture_python_environment
 from .function_adapter import FunctionStrategyAdapter, strategy_from_function
@@ -42,6 +43,7 @@ from .templates import (
 )
 
 __all__ = [
+    "MAINTAINED_PROFILES", "maintained_implementation", "verify_maintained_implementation",
     "BehaviorCase", "submit_python_revision",
     "PythonSourceBundle", "capture_python_environment",
     "FunctionStrategyAdapter", "strategy_from_function",

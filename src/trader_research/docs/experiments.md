@@ -415,3 +415,34 @@ Python passed Ruff. This is functional and evidence qualification, not a perform
 
 
 Release evidence for these execution contracts is described in [integrated research release qualification](../../trader/docs/testing.md#integrated-research-release-qualification). E1–E8 independent known answers remain distinct from actual admitted Python journey checks and synthetic performance workloads. Approved additions to admission, risk identity and durability evidence are authenticated explicitly; changed financial outcomes must never be labelled parity. [Indicative integrated results](../../trader/docs/testing.md#indicative-integrated-development-evidence) now establish faster completed order-heavy and admitted-Python workloads with exact compared economics. Full release qualification is deferred; this does not complete scientific E1–E8 acceptance.
+
+
+## Exact maintained implementation admission
+
+The public `experiments.implementations` facade exposes `MAINTAINED_PROFILES`, `maintained_implementation` and
+`verify_maintained_implementation`. This finite boundary supplies Bollinger re-entry and the maintained maximum-orders
+and per-symbol-position controls as ordinary canonical registration inputs. It does not admit source merely because
+its import is maintained. The Console's explicit human command invokes the existing registration and kind-specific
+validation services and retains their actual report; custom researcher admission continues through its own source
+and environment contracts.
+
+`maintained_implementation(kind, profile_id)` builds the adapter source, factory, maintained catalogue parameter schema
+and version. Its metadata includes a deterministic SHA-256 manifest of all installed `trader_standard` and `trader`
+Python sources. These declarations all enter the content-addressed version ID. Hashing the complete packages is
+conservative: an unrelated core Python change also requires deliberate readmission, while documentation-only changes
+do not. The manifest prevents a stable imported factory name from concealing changed implementation dependencies.
+No caller supplies an import path or arbitrary factory at this boundary.
+
+Canonical admission reads call `verify_maintained_implementation`, as do strategy/risk runtime construction. A registered
+maintained version must match the entire current definition; altered source, schema, version, manifest or omitted
+metadata blocks reuse. Actual blocked validation reports remain blocked evidence and cannot create executable lineage.
+The default strategy fixture proves construction and deterministic no-data host output (zero orders), and the risk
+fixture records its real decision count. These are engineering admission checks, not strategy efficacy, experiment
+approval or scientific confirmation. Parameters selected for a later specification still pass normal schema and
+specification validation.
+
+The Console owns its HTTP authentication, idempotency receipt and transactional SQL adaptation. Research remains the
+semantic owner of implementation version identity and validation, so candidate, specification and other canonical
+passed-admission consumers enforce the same installed-source drift rule. The focused actual-admission/source-drift
+checks are `tests/trader_console_api/services/test_implementation_lineage.py`; the guarded command/persistence checks
+are `tests/trader_console_api/repositories/test_implementation_admissions_postgres.py`.

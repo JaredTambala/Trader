@@ -3,6 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BacktestAuthoringWorkspace } from "../src/features/backtest-authoring/backtest-authoring-workspace";
 import { createDefinition, loadCatalogue, loadExecution, loadSavedDataScope, preflight, submitExecution } from "../src/features/backtest-authoring/client";
 
+import { admitImplementation, loadMaintainedImplementations } from "../src/features/implementations/client";
+import { admittedProfile, maintainedProfiles } from "./support/maintained-implementations";
+vi.mock("../src/features/implementations/client", async (importOriginal) => ({ ...await importOriginal<object>(), loadMaintainedImplementations: vi.fn(), admitImplementation: vi.fn() }));
+async function validateImplementations() {
+  fireEvent.click(await screen.findByRole("button", { name: "Validate and admit strategy" }));
+  await screen.findByText("Strategy admitted");
+  fireEvent.click(await screen.findByRole("button", { name: "Validate and admit risk manager" }));
+  await screen.findByText("Risk manager admitted");
+}
 vi.mock("../src/features/backtest-authoring/client", () => ({
   createDefinition: vi.fn(),
   loadCatalogue: vi.fn(),
@@ -41,6 +50,8 @@ const queued = { execution_id: "execution-1", scope_id: "console-local", definit
 const completed = { ...queued, status: "completed", run_id: "run-1", processed_cycles: 31, heartbeat_at: "2026-06-21T00:01:00Z", finished_at: "2026-06-21T00:02:00Z" };
 
 beforeEach(() => {
+  vi.mocked(loadMaintainedImplementations).mockResolvedValue({ items: maintainedProfiles } as never);
+  vi.mocked(admitImplementation).mockImplementation(async (_signal, kind) => ({ status: "admitted", profile: admittedProfile(maintainedProfiles.find((profile) => profile.implementation_kind === kind)) }) as never);
   vi.mocked(loadCatalogue).mockResolvedValue(catalogue as never);
   vi.mocked(loadSavedDataScope).mockResolvedValue(savedScope as never);
   vi.mocked(preflight).mockResolvedValue(preflightResponse as never);
@@ -63,9 +74,13 @@ describe("backtest authoring workflow", () => {
     expect(screen.queryByRole("combobox", { name: "Fill model" })).not.toBeInTheDocument();
     expect(screen.queryByRole("spinbutton", { name: "Latency milliseconds" })).not.toBeInTheDocument();
     expect(screen.getByRole("spinbutton", { name: "period" })).toHaveValue(20);
+    expect(screen.queryByRole("textbox", { name: "Strategy implementation lineage JSON" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run preflight" })).toBeDisabled();
 
+    await validateImplementations();
     fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
     expect(await screen.findByText("Preflight passed. The definition is ready to save.")).toBeVisible();
+    expect(vi.mocked(preflight).mock.calls[0]![1]).toEqual(expect.objectContaining({ strategy_implementation_lineage: admittedProfile(maintainedProfiles[0]!).lineage, risk_implementation_lineage: admittedProfile(maintainedProfiles[1]!).lineage }));
     expect(screen.getByText("a".repeat(64))).toBeVisible();
     expect(screen.getByRole("heading", { name: "Normalized definition" })).toBeVisible();
     expect(screen.getByText("Risk composition")).toBeVisible();
@@ -85,6 +100,7 @@ describe("backtest authoring workflow", () => {
     vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, definition_fingerprint: null, issues: [{ severity: "error", code: "invalid_window", path: "end", message: "end must be after start" }], coverage: [] } as never);
     render(<BacktestAuthoringWorkspace />);
     await screen.findByRole("heading", { name: "Define and run a local backtest" });
+    await validateImplementations();
     fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
     expect(await screen.findByText("Error: end")).toBeVisible();
     expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
@@ -111,4 +127,19 @@ describe("backtest authoring workflow", () => {
     expect(screen.getByRole("button", { name: "Resume polling" })).toBeVisible();
     expect(screen.getByText("Polling is paused. Refresh manually or resume polling.")).toBeVisible();
   });
+});
+
+// A changed draft cannot inherit a late preflight result for an earlier parameter selection.
+it("discards preflight when parameters change before the response arrives", async () => {
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  let resolve!: (value: never) => void;
+  vi.mocked(preflight).mockImplementation(() => new Promise((done) => { resolve = done; }));
+  render(<BacktestAuthoringWorkspace />);
+  await validateImplementations();
+  fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "period" }), { target: { value: "25" } });
+  resolve(preflightResponse as never);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Run preflight" })).toBeEnabled());
+  expect(screen.queryByText("Preflight passed. The definition is ready to save.")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
 });

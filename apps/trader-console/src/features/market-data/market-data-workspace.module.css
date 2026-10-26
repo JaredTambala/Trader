@@ -87,3 +87,10 @@
   .pagination button { flex: 1; }
   .footer { width: 90vw; }
 }
+.qualificationFacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; font-size: 12px; }
+.qualificationFacts div { min-width: 0; }
+.qualificationFacts dt { color: var(--muted); margin-bottom: 5px; }
+.qualificationFacts dd { margin: 0; overflow-wrap: anywhere; }
+.qualificationReceipt { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 18px; overflow-wrap: anywhere; }
+.qualificationReceipt details { margin: 18px 0; }
+.qualificationReceipt summary { cursor: pointer; color: var(--accent); }

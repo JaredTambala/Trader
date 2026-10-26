@@ -399,3 +399,9 @@ representative provider/store fakes, stock and crypto partial results, failure r
 notification failures and the standalone JSON quality command. Existing normalization, query and quality suites
 continue to own the underlying data contracts. The logs explain operational outcomes; retained snapshots and
 quality reports remain the evidence for research acceptance.
+
+An `EquitySnapshot` caches its content-derived `snapshot_id` after first access because its normalized source,
+security tuple and bar records are immutable. Repeated validation of the same in-memory object reuses that digest;
+a fresh PostgreSQL load or corrected snapshot constructs a new instance and recomputes the complete retained identity.
+`tests/trader/market_data/test_snapshots.py` verifies per-instance caching and correction identity, while the
+PostgreSQL snapshot tests continue to detect altered retained rows.

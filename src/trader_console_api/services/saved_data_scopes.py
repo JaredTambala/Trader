@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from uuid import UUID
+from typing import Protocol
 
 from ..data_scope_contracts import (
     DataScopeEvidenceStatus,
@@ -25,6 +26,14 @@ from ..repositories.saved_data_scopes_schema import SavedDataScopeStorageUnavail
 SavedDataScopeDatabaseUnavailable = ConsoleDatabaseUnavailable
 
 
+class QualificationScopeValidator(Protocol):
+    """Recheck a qualification-owned scope against canonical artifacts and current inputs."""
+
+    async def revalidate_saved_scope(self, scope: SavedDataScope) -> SavedDataScope:
+        """Return current qualification state without changing immutable selection identity."""
+        ...
+
+
 def _fingerprint(request: SavedDataScopeCreate) -> str:
     """Hash exact scope and evidence identity, excluding mutable state and actor metadata."""
     payload = request.model_dump(
@@ -38,9 +47,11 @@ def _fingerprint(request: SavedDataScopeCreate) -> str:
 class SavedDataScopeService:
     """Persist and revalidate immutable Data evidence handoffs."""
 
-    def __init__(self, repository: SavedDataScopeRepository) -> None:
+    def __init__(self, repository: SavedDataScopeRepository, *,
+                 qualification_validator: QualificationScopeValidator | None = None) -> None:
         """Bind the configured Console scope repository."""
         self._repository = repository
+        self._qualification_validator = qualification_validator
 
     async def create(self, request: SavedDataScopeCreate) -> SavedDataScope:
         """Create or replay one exact saved scope without changing its identity."""
@@ -55,6 +66,13 @@ class SavedDataScopeService:
             result = await session.get(saved_scope_id)
         if result is None:
             raise SavedDataScopeNotFound("Saved data scope not found")
+        if result.qualification_id is not None:
+            if self._qualification_validator is None:
+                raise SavedDataScopeStorageUnavailable("Qualification revalidation is unavailable")
+            try:
+                return await self._qualification_validator.revalidate_saved_scope(result)
+            except (ValueError, TimeoutError) as exc:
+                raise SavedDataScopeStorageUnavailable("Qualification revalidation is blocked; reopen its receipt and retry") from exc
         return result
 
     async def list(self, *, limit: int, offset: int) -> SavedDataScopesResponse:
@@ -79,10 +97,15 @@ class SavedDataScopeService:
             current = await session.get(saved_scope_id)
             if current is None:
                 raise SavedDataScopeNotFound("Saved data scope not found")
-            try:
-                evidence = await session.current_evidence(current)
-            except ConsoleDatabaseUnavailable:
+            if current.qualification_id is not None:
                 evidence = None
+            else:
+                try:
+                    evidence = await session.current_evidence(current)
+                except ConsoleDatabaseUnavailable:
+                    evidence = None
+        if current.qualification_id is not None:
+            return await self.get(saved_scope_id)
         status: DataScopeEvidenceStatus
         reason: str | None
         if evidence is None:

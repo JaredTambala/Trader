@@ -113,7 +113,10 @@ Canonical ownership and deployment details are in the
 
 ## Human research entry boundary
 
-The manual Console campaign starts with prepared Data qualification and admitted implementation artifacts. It proves
+The original manual Console campaign starts with prepared Data qualification and admitted implementation artifacts.
+The normal authenticated Console now supports explicit admission of maintained Bollinger and selected risk versions,
+using actual canonical validation reports and current installed-source pins. Strategy admission is a no-data smoke
+check; actual replay and independent scientific review remain separate evidence boundaries. It proves
 the bounded question, candidate, approval, execution and decision chain after those prerequisites exist; it does not
 prove an independent user can start with stored market data and reach a decision. The data screen currently consumes
 manifest/quality references produced elsewhere. Maintained backtest authoring currently asks for implementation-lineage
@@ -214,6 +217,16 @@ Both workflows consume generated API types and producer-owned projections. EChar
 a Trader-core abstraction. Paper operator commands now have an explicit authenticated Console boundary; other
 operational command families and general remote authentication policy remain outside this slice. This is not a trading
 qualification claim.
+
+The human data-selection path now has an authenticated existing-data qualification command. It calls canonical Data
+services, retains actual manifest/quality artifacts and an exact saved scope atomically, and reopens that evidence with
+content/source drift checks before authoring. Frozen equity minute coverage follows the retained exchange calendar;
+continuous cadence diagnostics and optional explicitly requested study eligibility remain visible separately. The
+backtest handoff pins the immutable parent capture, preserving feed/adjustment/calendar/action identity and retained
+warmup instead of substituting mutable ingestion prices. The owning [Console tutorial](_packages/trader_console_api/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope)
+explains this journey and its row/time/resource limits. Ordinary provider-only equity ingestion cannot establish full
+source identity. Extended-hours observations remain selected inputs with explicit regular-session qualification
+blockers; corporate-action completeness, programme study suitability and strategy admission remain separate.
 
 The Console backtest read contract now includes standalone `BacktestRunner` runs alongside experiment-linked runs.
 Standalone runs are grouped under `standalone_backtests`, and the review page assembles their persisted indicator,

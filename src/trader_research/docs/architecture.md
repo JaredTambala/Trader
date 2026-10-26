@@ -693,3 +693,22 @@ with strict reconstruction by `WindowDecoder`. It receives a complete `StrategyO
 fresh detached snapshots. This bounded protocol state belongs to one worker attempt and cannot survive a trial reset.
 No worker receives a database/broker handle. The transport changes neither causal input selection, ordinary custom
 Python strategy authoring nor core authority. See [current integration evidence](../../trader/docs/testing.md#managed-window-transport-integration).
+
+## Caller-owned stored-data qualification transactions
+
+A human application command may supply exact already-fetched `BarRecord` values to the public Data services rather
+than sharing its asynchronous database connection with synchronous domain code. Data rejects scope drift and computes
+canonical inventory, content identity and quality using the same core rules. Frozen source/calendar assessment and
+optional explicit research eligibility remain Data-owned; the outer application owns authentication, resource/time
+bounds and its receipt. The Console stages these genuine records and atomically writes canonical artifacts and
+projections with its saved scope/receipt. No provider load, broker dependency or automatic approval enters this path.
+See [the Data contract](data.md#qualify-an-already-fetched-exact-selection) for the full source-to-result sequence.
+
+
+Maintained implementation admission is also Research-owned. The `implementations.maintained` boundary builds only
+server-allowlisted catalogue definitions and pins the full installed core/maintained Python source manifest into the
+canonical implementation version. Console translates an explicit authenticated command into existing registration
+and validation calls and atomically persists their real artifacts with its own receipt. Canonical passed-admission
+readers and runtime constructors reject installed-source drift before execution; they do not silently regenerate a
+report. Custom Python revisions retain their separate canonical source/bundle admission path. See
+[exact maintained admission](experiments.md#exact-maintained-implementation-admission) for inputs, limits and failures.

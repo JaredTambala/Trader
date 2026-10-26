@@ -524,7 +524,7 @@ class ImplementationLineage(BaseModel):
         pattern=r"^[0-9a-f]{64}$",
     )
     implementation_validation_id: str = Field(min_length=1, max_length=200)
-    specification_id: str = Field(min_length=1, max_length=200)
+    specification_id: str | None = Field(default=None, min_length=1, max_length=200)
     decision: Literal["exact_reuse", "adaptation", "new_authorship"]
     validation_report: ImplementationValidationReport
 

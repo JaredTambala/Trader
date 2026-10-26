@@ -8,9 +8,6 @@ import sys
 from unittest.mock import patch
 
 from trader.broker import InternalPaperBroker
-from trader.risk import RiskManager, RiskPipeline
-from trader_standard.catalogue import maintained_catalogue
-from trader_standard.risk import MaxOrdersPerRunRiskManager, NoOpRiskManager
 from trader_console_api import create_app
 from trader_console_api.backtest_executor import BacktestDefinitionExecutor
 from trader_console_api.configuration import ConsoleApiSettings
@@ -42,32 +39,6 @@ class Authentication:
         return TraderPrincipal(principal_id="human:backtest-qualification")
 
 
-class HalveQuantity(RiskManager):
-    """Declared core-pipeline fixture for producer transformation evidence, not a selectable profile."""
-
-    def validate(self, orders, context):
-        """Approve orders with half the proposed quantity."""
-        return [{**order, "qty": float(order["qty"]) / 2} for order in orders]
-
-
-class PipelineCatalogue:
-    """Keep maintained strategy resolution while injecting explicit core risk fixtures."""
-
-    def __init__(self, case):
-        """Select only the named deterministic qualification seam."""
-        self.case = case
-
-    def build_strategy(self, *args, **kwargs):
-        """Build the actual maintained strategy without replacement."""
-        return maintained_catalogue().build_strategy(*args, **kwargs)
-
-    def build_risk_manager(self, *args, **kwargs):
-        """Exercise actual ordered risk tracing with a transformation or early block."""
-        if self.case == "transformed":
-            return RiskPipeline([HalveQuantity(), NoOpRiskManager()])
-        return RiskPipeline([MaxOrdersPerRunRiskManager(limit=0), NoOpRiskManager()])
-
-
 class KnownOutcome:
     """Declared adapter failure seam; no producer execution or synthetic run is claimed."""
 
@@ -84,13 +55,13 @@ class KnownOutcome:
 
 async def worker(case):
     """Run the actual leased Console worker with a maintained producer or named fixture seam."""
+    if case not in {"maintained", "no_trade", "risk_block", "broker_reject", "partial", "failed"}:
+        raise ValueError(f"Unsupported maintained qualification case: {case}")
     postgres, api = settings()
     config = replace(build_backtest_config(postgres.connect_kwargs()), strategy_timeframe="1Min",
                      market_data_asset_class="crypto", market_data_source="fixture", broker_type="internal")
     executor = BacktestDefinitionExecutor.from_config(config)
-    if case in {"transformed", "early_block"}:
-        executor = BacktestDefinitionExecutor(config, PipelineCatalogue(case))
-    elif case in {"partial", "failed"}:
+    if case in {"partial", "failed"}:
         executor = KnownOutcome(case)
     pool = create_connection_pool(api)
     await pool.open(wait=True)

@@ -1345,7 +1345,122 @@
         "title": "BacktestCoverageCheck",
         "type": "object"
       },
-      "BacktestDataScopeHandoff": {
+      "BacktestDataScopeHandoff-Input": {
+        "additionalProperties": false,
+        "description": "Exact saved Data evidence handed into backtest authoring.\n\nThe handoff repeats the immutable scope identity and evidence references so\na preflight can detect a stale client or a changed selection.  The server\nresolves ``saved_scope_id`` and never widens the selection to a new\ncatalogue or aggregate coverage query.",
+        "properties": {
+          "asset_class": {
+            "enum": [
+              "stock",
+              "crypto"
+            ],
+            "title": "Asset Class",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "evidence_reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Reason"
+          },
+          "evidence_status": {
+            "$ref": "#/components/schemas/DataScopeEvidenceStatus"
+          },
+          "fingerprint": {
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "interval": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Interval",
+            "type": "string"
+          },
+          "manifest_artifact_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Manifest Artifact Id",
+            "type": "string"
+          },
+          "quality_artifact_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Quality Artifact Id",
+            "type": "string"
+          },
+          "saved_scope_id": {
+            "format": "uuid",
+            "title": "Saved Scope Id",
+            "type": "string"
+          },
+          "source_policy": {
+            "$ref": "#/components/schemas/DataScopeSourcePolicy"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Timeframe",
+            "type": "string"
+          },
+          "universe": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Universe"
+          }
+        },
+        "required": [
+          "saved_scope_id",
+          "fingerprint",
+          "asset_class",
+          "symbols",
+          "timeframe",
+          "interval",
+          "start",
+          "end",
+          "source_policy",
+          "manifest_artifact_id",
+          "quality_artifact_id",
+          "evidence_status"
+        ],
+        "title": "BacktestDataScopeHandoff",
+        "type": "object"
+      },
+      "BacktestDataScopeHandoff-Output": {
         "additionalProperties": false,
         "description": "Exact saved Data evidence handed into backtest authoring.\n\nThe handoff repeats the immutable scope identity and evidence references so\na preflight can detect a stale client or a changed selection.  The server\nresolves ``saved_scope_id`` and never widens the selection to a new\ncatalogue or aggregate coverage query.",
         "properties": {
@@ -1485,7 +1600,7 @@
             "type": "string"
           },
           "data_scope": {
-            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Output"
           },
           "display_name": {
             "maxLength": 120,
@@ -1938,7 +2053,7 @@
             "type": "string"
           },
           "data_scope": {
-            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Input"
           },
           "display_name": {
             "default": "Untitled backtest",
@@ -2505,7 +2620,7 @@
             "$ref": "#/components/schemas/HypothesisBriefHandoffContract"
           },
           "data_scope": {
-            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Input"
           },
           "requirements": {
             "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
@@ -2551,7 +2666,7 @@
             "$ref": "#/components/schemas/HypothesisBriefHandoffContract"
           },
           "data_scope": {
-            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Output"
           },
           "requirements": {
             "$ref": "#/components/schemas/CandidateCompatibilityRequirements"
@@ -3807,6 +3922,220 @@
         "title": "DataEvidenceScope",
         "type": "object"
       },
+      "DataQualificationRequest": {
+        "additionalProperties": false,
+        "description": "Exact existing-data selection; actor, source facts and evidence are server-owned.",
+        "properties": {
+          "asset_class": {
+            "enum": [
+              "stock",
+              "crypto"
+            ],
+            "title": "Asset Class",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "equity_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityQualificationPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equity_snapshot_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Snapshot Id"
+          },
+          "idempotency_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "asset_class",
+          "symbols",
+          "timeframe",
+          "start",
+          "end",
+          "provider",
+          "idempotency_key"
+        ],
+        "title": "DataQualificationRequest",
+        "type": "object"
+      },
+      "DataQualificationResponse": {
+        "additionalProperties": false,
+        "description": "Persisted canonical Data evidence, exact saved scope and explicit readiness.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "equity_quality": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Quality"
+          },
+          "handoff": {
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Output"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "limitations": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "manifest": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Manifest",
+            "type": "object"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EquityQualificationPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "qualification_id": {
+            "format": "uuid",
+            "title": "Qualification Id",
+            "type": "string"
+          },
+          "quality": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Quality",
+            "type": "object"
+          },
+          "saved_scope": {
+            "$ref": "#/components/schemas/SavedDataScope"
+          },
+          "scope_id": {
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "qualified",
+              "blocked",
+              "stale"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "qualification_id",
+          "scope_id",
+          "owner",
+          "status",
+          "saved_scope",
+          "handoff",
+          "manifest",
+          "quality",
+          "created_at"
+        ],
+        "title": "DataQualificationResponse",
+        "type": "object"
+      },
       "DataScopeComparisonAlternative": {
         "additionalProperties": false,
         "description": "One selected scope with its independent evidence and pair exclusions.",
@@ -4045,6 +4374,59 @@
             "title": "Allow Fallback",
             "type": "boolean"
           },
+          "calendar_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "corporate_actions_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unqualified",
+                  "retained"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporate Actions Status"
+          },
+          "equity_snapshot_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Snapshot Id"
+          },
+          "equity_source": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equity Source"
+          },
           "provider": {
             "maxLength": 100,
             "minLength": 1,
@@ -4189,6 +4571,44 @@
           "implementation_refs"
         ],
         "title": "DecisionEvidenceBasis",
+        "type": "object"
+      },
+      "EquityQualificationPolicy": {
+        "additionalProperties": false,
+        "description": "Optional study-specific session and decision-window eligibility requirements.",
+        "properties": {
+          "decision_clock": {
+            "default": "11:30:00",
+            "format": "time",
+            "title": "Decision Clock",
+            "type": "string"
+          },
+          "history_minutes": {
+            "default": 60,
+            "maximum": 390.0,
+            "minimum": 1.0,
+            "title": "History Minutes",
+            "type": "integer"
+          },
+          "maximum_age_seconds": {
+            "default": 60,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Maximum Age Seconds",
+            "type": "integer"
+          },
+          "normal_sessions_only": {
+            "default": true,
+            "title": "Normal Sessions Only",
+            "type": "boolean"
+          },
+          "require_positive_volume": {
+            "default": true,
+            "title": "Require Positive Volume",
+            "type": "boolean"
+          }
+        },
+        "title": "EquityQualificationPolicy",
         "type": "object"
       },
       "ExperimentRunSummary": {
@@ -4552,6 +4972,112 @@
         "title": "ExperimentsResponse",
         "type": "object"
       },
+      "FrozenEquitySnapshot": {
+        "additionalProperties": false,
+        "description": "Capture metadata for selection without transferring its bars to the browser.",
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "snapshot_id": {
+            "title": "Snapshot Id",
+            "type": "string"
+          },
+          "source": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Source",
+            "type": "object"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Symbols",
+            "type": "array"
+          },
+          "timeframe": {
+            "title": "Timeframe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "row_count",
+          "timeframe",
+          "start",
+          "end",
+          "symbols",
+          "source"
+        ],
+        "title": "FrozenEquitySnapshot",
+        "type": "object"
+      },
+      "FrozenEquitySnapshotsResponse": {
+        "additionalProperties": false,
+        "description": "Bounded metadata page and server calendar availability.",
+        "properties": {
+          "calendar_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Id"
+          },
+          "calendar_status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Calendar Status",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FrozenEquitySnapshot"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "calendar_status"
+        ],
+        "title": "FrozenEquitySnapshotsResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4595,7 +5121,7 @@
             "type": "string"
           },
           "data_scope": {
-            "$ref": "#/components/schemas/BacktestDataScopeHandoff"
+            "$ref": "#/components/schemas/BacktestDataScopeHandoff-Input"
           },
           "deterministic_seed": {
             "maximum": 2147483647.0,
@@ -5255,6 +5781,83 @@
         "title": "HypothesisScopeContract",
         "type": "object"
       },
+      "ImplementationAdmissionRequest": {
+        "additionalProperties": false,
+        "description": "Explicitly validate exactly the installed version the human inspected.",
+        "properties": {
+          "catalogue_version": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Catalogue Version",
+            "type": "string"
+          },
+          "expected_implementation_version_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Expected Implementation Version Id",
+            "type": "string"
+          },
+          "expected_source_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Expected Source Hash",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "title": "Idempotency Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "catalogue_version",
+          "expected_implementation_version_id",
+          "expected_source_hash"
+        ],
+        "title": "ImplementationAdmissionRequest",
+        "type": "object"
+      },
+      "ImplementationAdmissionResponse": {
+        "additionalProperties": false,
+        "description": "Immutable owner-bound command receipt, with revalidated actual findings.",
+        "properties": {
+          "admission_id": {
+            "format": "uuid",
+            "title": "Admission Id",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MaintainedImplementationProfile"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "admitted",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admission_id",
+          "profile",
+          "requested_by",
+          "status"
+        ],
+        "title": "ImplementationAdmissionResponse",
+        "type": "object"
+      },
       "ImplementationLineage": {
         "additionalProperties": false,
         "description": "Exact admitted implementation and specification lineage for authoring.",
@@ -5314,10 +5917,17 @@
             "type": "string"
           },
           "specification_id": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Specification Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specification Id"
           },
           "validation_report": {
             "$ref": "#/components/schemas/ImplementationValidationReport"
@@ -5331,7 +5941,6 @@
           "implementation_version",
           "source_hash",
           "implementation_validation_id",
-          "specification_id",
           "decision",
           "validation_report"
         ],
@@ -5633,6 +6242,118 @@
           }
         },
         "title": "LivenessResponse",
+        "type": "object"
+      },
+      "MaintainedImplementationProfile": {
+        "additionalProperties": false,
+        "description": "Current installed identity and actual retained admission findings.\n\nA lineage is present only after canonical passed admission. The complete\nvalidator report contains its real fixture results, blockers and warnings;\nsource bodies and installed filesystem locations never leave the server.",
+        "properties": {
+          "blockers": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "catalogue_version": {
+            "title": "Catalogue Version",
+            "type": "string"
+          },
+          "implementation_kind": {
+            "enum": [
+              "strategy",
+              "risk_manager"
+            ],
+            "title": "Implementation Kind",
+            "type": "string"
+          },
+          "implementation_version": {
+            "title": "Implementation Version",
+            "type": "string"
+          },
+          "implementation_version_id": {
+            "title": "Implementation Version Id",
+            "type": "string"
+          },
+          "lineage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImplementationLineage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "profile_id": {
+            "title": "Profile Id",
+            "type": "string"
+          },
+          "source_hash": {
+            "title": "Source Hash",
+            "type": "string"
+          },
+          "source_manifest_sha256": {
+            "title": "Source Manifest Sha256",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unadmitted",
+              "admitted",
+              "blocked"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "validation_report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Report"
+          }
+        },
+        "required": [
+          "profile_id",
+          "implementation_kind",
+          "catalogue_version",
+          "name",
+          "implementation_version_id",
+          "implementation_version",
+          "source_hash",
+          "source_manifest_sha256",
+          "status"
+        ],
+        "title": "MaintainedImplementationProfile",
+        "type": "object"
+      },
+      "MaintainedImplementationsResponse": {
+        "additionalProperties": false,
+        "description": "Finite server-maintained choices; discovery has no registration effects.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MaintainedImplementationProfile"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MaintainedImplementationsResponse",
         "type": "object"
       },
       "MarketDataDiscovery": {
@@ -8980,6 +9701,18 @@
             "title": "Name",
             "type": "string"
           },
+          "qualification_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualification Id"
+          },
           "quality_artifact_id": {
             "title": "Quality Artifact Id",
             "type": "string"
@@ -9125,6 +9858,18 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "qualification_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualification Id"
           },
           "quality_artifact_id": {
             "maxLength": 200,
@@ -10444,6 +11189,300 @@
         "summary": "Get Backtest Execution",
         "tags": [
           "backtests"
+        ]
+      }
+    },
+    "/api/backtests/implementation-admissions/{admission_id}": {
+      "get": {
+        "description": "Reopen owner-bound evidence and reject current source or canonical-report drift.",
+        "operationId": "get_implementation_admission_api_backtests_implementation_admissions__admission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "admission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Admission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImplementationAdmissionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Implementation Admission",
+        "tags": [
+          "implementation-admission"
+        ]
+      }
+    },
+    "/api/backtests/maintained-implementations": {
+      "get": {
+        "description": "Discover exact installed choices and actual findings without creating evidence.",
+        "operationId": "maintained_implementations_api_backtests_maintained_implementations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintainedImplementationsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Maintained Implementations",
+        "tags": [
+          "implementation-admission"
+        ]
+      }
+    },
+    "/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions": {
+      "post": {
+        "description": "Actually register and validate only the inspected server-maintained source version.",
+        "operationId": "admit_maintained_implementation_api_backtests_maintained_implementations__kind___profile_id__admissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "strategy",
+                "risk_manager"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImplementationAdmissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImplementationAdmissionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Admit Maintained Implementation",
+        "tags": [
+          "implementation-admission"
         ]
       }
     },
@@ -12098,6 +13137,299 @@
         "summary": "Market Data Evidence",
         "tags": [
           "resources"
+        ]
+      }
+    },
+    "/api/market-data/qualifications": {
+      "post": {
+        "description": "Qualify an explicit stored selection and automatically retain its exact saved scope.",
+        "operationId": "qualify_existing_data_api_market_data_qualifications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataQualificationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualificationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Qualify Existing Data",
+        "tags": [
+          "data-qualification"
+        ]
+      }
+    },
+    "/api/market-data/qualifications/{qualification_id}": {
+      "get": {
+        "description": "Reopen actual owner-bound evidence and report content or source drift explicitly.",
+        "operationId": "get_data_qualification_api_market_data_qualifications__qualification_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "qualification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Qualification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualificationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Data Qualification",
+        "tags": [
+          "data-qualification"
+        ]
+      }
+    },
+    "/api/market-data/snapshots": {
+      "get": {
+        "description": "Return source-aware capture metadata without transferring selected bars.",
+        "operationId": "list_frozen_equity_snapshots_api_market_data_snapshots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FrozenEquitySnapshotsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Frozen Equity Snapshots",
+        "tags": [
+          "data-qualification"
         ]
       }
     },

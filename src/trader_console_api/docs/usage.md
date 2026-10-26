@@ -57,12 +57,13 @@ uv run trader-console-api --host 127.0.0.1 --port 29976
 
 Supply the database and normal scope settings first. The credential scope must exactly equal
 `TRADER_CONSOLE_SCOPE_ID`. The CLI API host and port must equal the credential's API origin. Partial settings,
-agent/MCP principals, short passwords, remote origins and scope mismatches fail at startup.
+agent/MCP principals, empty passwords, non-printable or non-ASCII password characters, whitespace,
+remote origins and scope mismatches fail at startup.
 
 | Variable | Meaning |
 | --- | --- |
 | `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
-| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private generated random password, at least 32 ASCII characters. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private local password: nonempty printable ASCII without spaces. Setup generates a random value by default. |
 | `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
 | `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
 | `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
@@ -72,6 +73,10 @@ enter the configured suffix and the password from the private file. A successful
 which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
 site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
 the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
+
+To choose a local password, edit `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` in the private environment file and restart
+the API with that file loaded. The configured principal suffix remains the username. Sign in again if the browser
+has cached the previous credential.
 
 The existing protected research/review/operator routes authenticate each request and keep their owner and scope
 checks. Missing/malformed/wrong credentials return `401`; foreign Host or Origin, `Origin: null` and cross-site
@@ -304,6 +309,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/market-data/datasets?limit=&offset=` | Discover available stock/crypto symbol, timeframe and source slices. The response also carries `discovery` capability evidence. |
 | `GET /api/market-data/bars?asset_class=&symbol=&timeframe=&source=&start=&end=&limit=&offset=` | Return ordered OHLCV bars; `start` and `end` are ISO timestamps. |
 | `GET /api/market-data/evidence?asset_class=&symbols=&timeframe=&interval=&bar_type=&provider=&source_policy=&start=&end=` | Resolve Data-owned manifest and quality evidence for one exact scope with explicit qualification state. |
+| `GET /api/market-data/snapshots?limit=&offset=` | Authenticated metadata-only discovery of frozen equity captures and retained-calendar availability. |
+| `POST /api/market-data/qualifications` | Authenticated bounded qualification of existing data, canonical Data artifacts and automatic exact scope retention. |
+| `GET /api/market-data/qualifications/{qualification_id}` | Reopen an owner-bound receipt and detect canonical/source-content drift. |
 | `POST /api/data-scopes` | Save one exact scope and matching manifest/quality references with an idempotency key. |
 | `GET /api/data-scopes?limit=&offset=` | List saved exact scopes in the configured Console scope. |
 | `GET /api/data-scopes/{saved_scope_id}` | Reopen an exact scope without widening or refreshing it. |
@@ -322,6 +330,51 @@ The dataset response includes a `discovery` object with `catalogue_completeness`
 `load_capability` (`load_capable`, `discover_only`, or `unavailable`). Existing `console_read` rows prove stored
 coverage only, so the default response is `partial` and `discover_only` until Data evidence supplies provider
 catalogue and loading receipts. The Console never treats a visible symbol as proof of a complete provider universe.
+
+### Qualify an existing stored selection
+
+`POST /api/market-data/qualifications` accepts `name`, `asset_class`, normalized `symbols`, `timeframe`, aware inclusive
+UTC `start`/`end`, `provider`, optional bar `source`, optional `equity_snapshot_id`, and `idempotency_key`.
+The frozen ID is selected through `/snapshots`; it is not a manually entered research artifact reference. Equity
+source/feed/adjustment, extraction/security-mapping observations and corporate-action policy are validated from that
+capture. `TRADER_CONSOLE_EQUITY_CALENDAR_PATH` configures retained calendar evidence at startup. No request field
+accepts credentials, actor, filesystem path, arbitrary SQL, provider-loading intent or positive quality assertions.
+
+Optional `equity_policy` requests study-specific eligibility with explicit `decision_clock` (New York local minute),
+`history_minutes`, `maximum_age_seconds`, `normal_sessions_only` and `require_positive_volume`. Omit it for generic
+stored-window coverage. The returned `policy` is null when no such decision-window claim was requested.
+
+A successful retention returns HTTP 201 with `qualification_id`, authenticated `owner`, `scope_id`, `status`,
+`manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`. Complete
+coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed/missing
+canonical or input content produces `stale`. The saved-scope vocabulary uses `active` for qualified evidence and
+`stale` for both initially incomplete findings and later drift; the receipt distinguishes those outcomes explicitly.
+Raw corporate-action status remains `unqualified`, and generic coverage never claims scientific suitability.
+
+Frozen minute completeness follows retained exchange sessions, including holidays, DST and early closes. The
+continuous cadence report remains nested evidence; overnight closures cannot manufacture a coverage gap. Every
+actually selected observation remains pinned by content identity. Bars outside regular sessions retain explicit
+coverage limitations. The optional study assessment reports actual exclusions and does not silently relax them.
+
+The command uses the standard bounded pool, one repeatable-read write transaction, at most 20 symbols/three years,
+250,000 selected rows and a 1,000,000-row source capture. Optional equity policy limits output to 32 symbol/session
+assessments. Materialization and hashing run outside the HTTP event loop. One process admits one qualification or
+revalidation at a time, with a 60-second operation budget; the ordinary statement timeout still applies. No provider
+retry, hidden background job or automatic experiment approval occurs. A concurrent command is HTTP 409; a deadline or
+unavailable store is HTTP 503. Retry the same key after a network/timeout failure: an existing committed receipt is
+reopened with HTTP 200 and `idempotent_replay=true`; a changed request under that key is HTTP 409. Failed writes roll
+back both Data artifacts, scope and receipt. A missing optional snapshot table yields explicit storage unavailability.
+
+`GET /api/market-data/qualifications/{qualification_id}` requires the same authenticated human and Console scope.
+It verifies artifact payloads/status and selected source content rather than relying only on a producer view's stored
+quality flags. `SavedDataScopeService.get` invokes this revalidation for qualification-owned scopes, so preflight
+cannot bypass drift detection by omitting a separate receipt read. Frozen preflight and execution additionally verify
+the complete retained parent digest and source, use only retained coverage/warmup, and never fall back to mutable bars.
+The selected trading window is qualified; preceding warmup remains separately retained source history.
+
+The installer and complete positive/negative HTTP/PostgreSQL contracts are verified by
+`tests/trader_console_api/repositories/test_data_qualifications_postgres.py`. Core replay isolation is verified by
+`tests/trader_console_api/services/test_equity_snapshot_replay_postgres.py`; the tutorial explains the normal journey.
 
 ### Saved exact data scopes
 
@@ -527,22 +580,51 @@ is an explicit, versioned allowlist; callers cannot provide import paths or arbi
 typed parameters, bounds, supported asset classes/timeframes, lookback requirements, and (for risk) manager IDs and
 reason codes.
 
-Researchers can produce canonical admission references from an IDE/notebook using the research-owned
-[`submit_python_revision` service](../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
-`ResearchArtifactLineageResolver` consumes its passed reports without executing source. This resolver handoff
-does not remove the existing form's catalogue allowlist or add browser source editing; custom execution uses
-the research specification path. The seam is verified by `tests/cross_package/workflows/test_python_revision_lineage.py`.
+Maintained implementations have a separate explicit human admission command. After **Connection → Sign in**, read
+`GET /api/backtests/maintained-implementations` to inspect the finite installed choices: Bollinger re-entry,
+maximum orders per run, and maximum position value per symbol. Discovery returns the current catalogue version,
+content-addressed implementation version, adapter source SHA-256, complete source-manifest SHA-256, and actual retained
+validation findings. It creates no artifacts. An unadmitted choice has no executable lineage.
 
-Every authoring draft also carries `strategy_implementation_lineage` and `risk_implementation_lineage`. Each lineage
-must identify the selected catalogue profile, exact research implementation version, source SHA-256, validation-report
-ID and payload, specification ID, and whether the selection was exact reuse, adaptation, or new authorship. Preflight
-checks that nested IDs, kinds, and hashes agree and rejects missing or blocked evidence. A deployment may compose a
-research-owned resolver for another source-hash/admission check; that resolver remains outside the Console package's
-allowlist. The normalized immutable definition retains both lineages for review and execution. An import path,
-serialized callable, or arbitrary class is rejected by the extra-forbid contracts and is never passed to a worker.
+For the selected `kind` (`strategy` or `risk_manager`) and `profile_id`, submit
+`POST /api/backtests/maintained-implementations/{kind}/{profile_id}/admissions` with `idempotency_key`,
+`catalogue_version`, `expected_implementation_version_id`, and `expected_source_hash` copied from discovery. The server
+selects source and factories, invokes the canonical Research registration and kind-specific validation services, then
+atomically retains their actual artifacts, projections and owner/scope receipt. Unknown fields, source code, imports
+and actor overrides are rejected. The command has a 30-second application budget and returns `201`; an exact repeat
+returns `200` and the same admission with `idempotent_replay=true`. Reusing the key with another request or submitting
+an installed version that changed returns `409`. Missing explicit receipt storage returns `503`; run the module
+`trader_console_api.repositories.implementation_admissions_schema` with action `install` under the explicit
+`TRADER_CONSOLE_DATABASE_URL`, as with the other Console schema installers. Startup never installs it implicitly.
+
+The receipt contains the complete actual `validation_report` and a source-free `lineage` only after passed admission.
+Current strategy validation is a deterministic no-data smoke fixture (zero orders is expected); risk validation retains
+its real bounded decision count. These findings prove interface/admission behavior, not the trading hypothesis or
+scientific fitness. Chosen parameter values are validated separately during normal preflight and candidate creation.
+Reopen `GET /api/backtests/implementation-admissions/{admission_id}` to revalidate the exact owner's receipt. Another
+owner/scope receives `404`; altered canonical reports or installed maintained source cause `409` and require deliberate
+inspection/readmission rather than automatic repair. No experiment approval is created by implementation admission.
+
+Every authoring draft carries `strategy_implementation_lineage` and `risk_implementation_lineage`, populated from the
+returned genuine admissions. They name the profile, exact implementation version, source SHA-256, validation-report
+ID and summary, and authoring decision. `specification_id` is optional: implementation admission alone does not create
+a strategy/risk specification; existing separately authored specification references remain inspectable. The normal
+application composes a pooled read-only canonical resolver which checks both reports and the entire current maintained
+source identity, rather than trusting a browser's passed summary. The separate worker repeats those checks before
+constructing either executable. Missing or drifted evidence blocks preflight/execution. Saved definitions retain their
+original exact lineage and must be deliberately revised when installed code changes.
+
+Researchers can still produce canonical custom admissions through
+[`submit_python_revision`](../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs).
+The generic `ResearchArtifactLineageResolver` resolves those passed reports for custom Research consumers; the normal
+maintained definition flow uses `MaintainedResearchArtifactLineageResolver` and its finite catalogue. The custom seam
+is verified by `tests/cross_package/workflows/test_python_revision_lineage.py`.
 
 | Endpoint | Purpose |
 | --- | --- |
+| `GET /api/backtests/maintained-implementations` | Inspect current finite installed source identities and actual admission findings. |
+| `POST /api/backtests/maintained-implementations/{kind}/{profile_id}/admissions` | Explicit human exact-version canonical validation and atomic receipt. |
+| `GET /api/backtests/implementation-admissions/{admission_id}` | Reopen owner/scope admission and reject source/report drift. |
 | `GET /api/backtests/catalogue` | Return the current strategy/risk profile catalogue and its version. |
 | `POST /api/backtests/preflight` | Validate the exact saved data-scope handoff, profile versions, admitted implementation/admission lineage, parameters, coverage/warmup and resource budgets, then return a definition fingerprint. |
 
@@ -886,3 +968,9 @@ metrics publisher verifies `BacktestCompletion` and commits its snapshot. Public
 `reconciliation_required` behavior. The core logs expose queued/committed group sequences and lag; no new browser
 progress widget or read-view schema is introduced. See the core
 [publication contract](../../trader/docs/backtesting.md#deferred-evidence-and-successful-results).
+
+
+The normal `trader-console-worker` remains available when its queue is empty, sleeping for the configured bounded
+poll interval. `--once` processes at most one available command and exits on an empty queue. Worker admission rereads
+both canonical strategy/risk reports and current maintained source before any producer starts; a valid browser summary
+cannot substitute for missing database evidence.

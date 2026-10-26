@@ -207,6 +207,8 @@ def _import_blockers(module_name: str, allowed_roots: frozenset[str]) -> list[st
 def load_implementation(implementation: ImplementationVersion) -> object:
     """Load explicitly trusted local code; managed imports must stay in their worker."""
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    from .maintained import verify_maintained_implementation
+    verify_maintained_implementation(implementation)
     if implementation.runtime_requirements["execution_profile"] != "trusted_local":
         raise ValueError("Managed implementation cannot be loaded on the host; use its strategy/risk factory")
     return _load_implementation_source(implementation)
@@ -221,6 +223,8 @@ def _load_implementation_source(implementation: ImplementationVersion) -> object
     Callers still own resolution of the persisted passed-admission report.
     """
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    from .maintained import verify_maintained_implementation
+    verify_maintained_implementation(implementation)
     bundle_payload = implementation.runtime_requirements.get("python_bundle")
     if bundle_payload is not None:
         blockers = source_safety_blockers(implementation)
@@ -269,6 +273,8 @@ def instantiate_strategy(
             declared requirements, or the factory returns the wrong type.
     """
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    from .maintained import verify_maintained_implementation
+    verify_maintained_implementation(implementation)
     if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
         from .isolation.adapters import start_strategy
         if prediction_bindings:
@@ -322,6 +328,8 @@ def instantiate_risk_manager(
         ValueError: If the entrypoint is missing or returns the wrong type.
     """
     implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    from .maintained import verify_maintained_implementation
+    verify_maintained_implementation(implementation)
     if implementation.runtime_requirements["execution_profile"] == "linux_bwrap":
         from .isolation.adapters import ManagedRiskManager
         from .isolation.process import ManagedProcess

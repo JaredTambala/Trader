@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from inspect import isawaitable
+from collections.abc import Awaitable
 from datetime import datetime, timedelta, timezone
 import math
 from typing import Literal, Mapping, Protocol, cast
@@ -48,7 +50,7 @@ class ImplementationLineageResolver(Protocol):
         *,
         profile_id: str,
         expected_kind: Literal["strategy", "risk_manager"],
-    ) -> ImplementationLineage:
+    ) -> ImplementationLineage | Awaitable[ImplementationLineage]:
         """Return the canonical lineage or raise when the admission has drifted."""
 
 
@@ -57,6 +59,15 @@ class SavedScopeLookup(Protocol):
 
     async def get(self, saved_scope_id: UUID) -> SavedDataScope:
         """Resolve one saved scope in the server-owned Console scope."""
+
+
+class SnapshotReplayReader(Protocol):
+    """Verify exact retained inputs and expose their completed replay coverage."""
+
+    async def coverage(
+        self, handoff: BacktestDataScopeHandoff, *, lookback_bars: int,
+    ) -> tuple[BacktestCoverageCheck, ...]:
+        """Return retained coverage or raise when the snapshot cannot be verified."""
 
 
 class CatalogueService:
@@ -89,12 +100,14 @@ class PreflightService:
         catalogue: Catalogue,
         saved_scope_lookup: SavedScopeLookup | None = None,
         lineage_resolver: ImplementationLineageResolver | None = None,
+        snapshot_replay_reader: SnapshotReplayReader | None = None,
     ) -> None:
         """Bind read-only coverage access and an immutable catalogue snapshot."""
         self._repository = repository
         self._catalogue = catalogue
         self._lineage_resolver = lineage_resolver
         self._saved_scope_lookup = saved_scope_lookup
+        self._snapshot_replay_reader = snapshot_replay_reader
 
     @classmethod
     def default(
@@ -102,12 +115,18 @@ class PreflightService:
         repository: ConsoleResourceRepository,
         saved_scope_lookup: SavedScopeLookup | None = None,
         lineage_resolver: ImplementationLineageResolver | None = None,
+        snapshot_replay_reader: SnapshotReplayReader | None = None,
     ) -> "PreflightService":
         """Bind the current maintained catalogue to a resource repository."""
-        return cls(repository, maintained_catalogue(), saved_scope_lookup, lineage_resolver)
+        return cls(repository, maintained_catalogue(), saved_scope_lookup, lineage_resolver, snapshot_replay_reader)
 
     async def preflight(self, request: BacktestPreflightRequest) -> BacktestPreflightResponse:
-        """Return normalized definition, coverage, and field-level issues."""
+        """Return normalized definition, coverage and issues from one verified input view."""
+        from ..equity_snapshot_replay import request_snapshot_verification
+        with request_snapshot_verification():
+            return await self._preflight(request)
+
+    async def _preflight(self, request: BacktestPreflightRequest) -> BacktestPreflightResponse:
         issues: list[PreflightIssue] = []
         normalized_symbols: tuple[str, ...] | None = None
         asset_class: AssetClass | None = None
@@ -179,7 +198,7 @@ class PreflightService:
             except CatalogueValidationError as exc:
                 issues.append(_error("risk_parameters", "invalid_risk_parameters", str(exc)))
 
-        strategy_lineage = _resolve_lineage(
+        strategy_lineage = await _resolve_lineage(
             request.strategy_implementation_lineage,
             profile_id=strategy.profile_id if strategy is not None else request.strategy_profile_id,
             expected_kind="strategy",
@@ -187,7 +206,7 @@ class PreflightService:
             resolver=self._lineage_resolver,
             issues=issues,
         )
-        risk_lineage = _resolve_lineage(
+        risk_lineage = await _resolve_lineage(
             request.risk_implementation_lineage,
             profile_id=risk.profile_id if risk is not None else request.risk_profile_id,
             expected_kind="risk_manager",
@@ -270,11 +289,15 @@ class PreflightService:
             estimated_bars = estimated_cycles + lookback_bars * len(normalized_symbols)
             if estimated_bars > request.resource_limits.max_bars:
                 issues.append(_error("resource_limits.max_bars", "bar_budget_exceeded", f"Estimated bars {estimated_bars} exceed the configured limit"))
-            coverage_rows = await self._repository.backtest_coverage(
-                asset_class=asset_class,
-                symbols=normalized_symbols,
-                timeframe=timeframe,
-            )
+            if request.data_scope.source_policy.equity_snapshot_id is not None:
+                coverage.extend(await self._snapshot_coverage(request.data_scope, lookback_bars, issues))
+                coverage_rows = []
+            else:
+                coverage_rows = await self._repository.backtest_coverage(
+                    asset_class=asset_class,
+                    symbols=normalized_symbols,
+                    timeframe=timeframe,
+                )
             required_start = start - _timeframe_delta(timeframe) * lookback_bars
             for row in coverage_rows:
                 first_ts = _as_utc(row.get("first_ts"))
@@ -298,13 +321,14 @@ class PreflightService:
                         warmup_satisfied=warmup_satisfied,
                     )
                 )
-                if not available:
-                    issues.append(_error(f"coverage.{row['symbol']}", "data_coverage_missing", "No bars cover the requested replay window"))
+            for check in coverage:
+                if not check.available:
+                    issues.append(_error(f"coverage.{check.symbol}", "data_coverage_missing", "No bars cover the requested replay window"))
                 else:
-                    if last_ts is not None and last_ts < end:
-                        issues.append(_error(f"coverage.{row['symbol']}", "data_coverage_incomplete", "Bars do not reach the requested end"))
-                    if not warmup_satisfied:
-                        issues.append(_error(f"coverage.{row['symbol']}", "warmup_unavailable", f"At least {lookback_bars} warmup bars are required"))
+                    if check.last_ts is not None and check.last_ts < end:
+                        issues.append(_error(f"coverage.{check.symbol}", "data_coverage_incomplete", "Bars do not reach the requested end"))
+                    if not check.warmup_satisfied:
+                        issues.append(_error(f"coverage.{check.symbol}", "warmup_unavailable", f"At least {lookback_bars} warmup bars are required"))
 
             if not coverage:
                 issues.append(_error("coverage", "data_coverage_missing", "No coverage rows were returned"))
@@ -322,6 +346,19 @@ class PreflightService:
             coverage=tuple(coverage),
             issues=tuple(issues),
         )
+
+    async def _snapshot_coverage(
+        self, handoff: BacktestDataScopeHandoff, lookback_bars: int,
+        issues: list[PreflightIssue],
+    ) -> tuple[BacktestCoverageCheck, ...]:
+        if self._snapshot_replay_reader is None:
+            issues.append(_error("data_scope", "equity_snapshot_unavailable", "No retained equity replay reader is configured"))
+            return ()
+        try:
+            return await self._snapshot_replay_reader.coverage(handoff, lookback_bars=lookback_bars)
+        except Exception as exc:
+            issues.append(_error("data_scope", "equity_snapshot_unavailable", str(exc)))
+            return ()
 
     async def _qualify_data_scope(
         self,
@@ -417,7 +454,7 @@ def _warning(path: str, code: str, message: str) -> PreflightIssue:
     return PreflightIssue(severity="warning", code=code, path=path, message=message)
 
 
-def _resolve_lineage(
+async def _resolve_lineage(
     lineage: ImplementationLineage | None,
     *,
     profile_id: str,
@@ -447,6 +484,8 @@ def _resolve_lineage(
     if resolver is not None:
         try:
             resolved = resolver.resolve(lineage, profile_id=profile_id, expected_kind=expected_kind)
+            if isawaitable(resolved):
+                resolved = await resolved
         except Exception as exc:  # adapter failures become actionable preflight evidence
             issues.append(_error(path, "implementation_lineage_unavailable", str(exc)))
         else:
