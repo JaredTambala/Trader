@@ -10,7 +10,7 @@ and performs no schema migration. For the first Console screen, start with the d
 Configure the [supported local human provider](usage.md#supported-local-human-authentication), then start the API
 and frontend with their exact configured loopback origins. Open **Connection**, choose **Sign in**, and enter your
 configured username suffix and generated private password. Confirm that Connection shows your exact `human:` or
-`operator:` principal and scope before opening Research. Refreshing or restarting the API with the same credential
+`operator:` principal and scope before opening Experiments. Refreshing or restarting the API with the same credential
 file retains the same owner identity. Closing all browser windows ends cached browser sign-in; rotating the private
 password and restarting the API revokes the old credential. Missing Data evidence still blocks research handoffs.
 
@@ -18,9 +18,37 @@ This normal-entrypoint journey uses your configured local identity. The dedicate
 The real browser authentication challenge and protected read checks are in
 `apps/trader-console/tests/e2e/local-authentication.spec.ts`.
 
-## Start a research question in Console
+## Use the Console for an ordinary experiment
 
-With the authenticated local demo running, open **Research** at `/research`. Record a question, expected mechanism
+The main workflow keeps a question or aim and its runs together. Each run retains its own data, strategy, risk and
+cost settings; the experiment name does not fix those settings for later runs.
+
+1. Open **Market data**, choose an existing dataset or frozen equity snapshot and the exact symbols and UTC window.
+   **Qualify and save exact scope** retains its source and quality evidence. Review the findings, then choose
+   **Use in experiment**. The saved-scope list reopens the same selection later.
+2. Select or create a named experiment. Configure a maintained strategy or a registered Python version, risk controls,
+   capital, starting positions and costs. Validate maintained source with the displayed admission buttons.
+3. Choose **Run preflight**, review warnings, and **Save immutable definition**. **Queue backtest** creates a durable
+   command; the separate Console worker executes it. Progress and failures remain visible in the experiment workspace.
+4. Open **Review execution** for results, whole-run charts and exact fills. Save an **Observation** and optional next
+   action against that execution. These notes require no independent scientific assessment.
+5. Choose **Create variation** from the experiment, change a setting, inspect **Changes from source**, and validate
+   again. **Run again** starts from the same settings. Both require an explicit new submission and preserve the source run.
+6. Choose **Compare runs**, select a reference and compatible runs, inspect the exact configuration differences and
+   save the comparison view. Reopen the experiment, review links and saved view after restarting the application.
+
+Connection lists storage prerequisites and observed worker activity. Unavailable optional formal-research or agent
+storage does not block ordinary experiments. Source verification may take tens of seconds for a large retained
+capture; the screen shows progress while it checks the exact source. A successful backtest reports the result under
+its configured assumptions. Statistical robustness and independent review require their own evidence.
+
+The [repeat-run guide](#repeat-or-vary-an-experiment-run), [Python strategy registration](#register-a-repository-python-strategy-for-console)
+and [observation guide](#retain-an-ordinary-run-observation) explain those steps in detail. The formal workflow below
+adds hypothesis acceptance and explicit protocol approval when that is the workflow you choose.
+
+## Optional formal research: record a hypothesis
+
+For an explicitly governed study, open **Formal research** at `/research`. Record a question, expected mechanism
 and falsifier, then state the intended universe, UTC window and explicit Data requirements. Preserve strategy/risk
 intent, assumptions, expected evidence and the action you would take for supporting, falsified and inconclusive
 results. Saving creates a proposed immutable revision. Review it before choosing **Accept saved hypothesis**;
@@ -33,7 +61,7 @@ identity rather than creating another revision. Missing falsifiers and contradic
 The full browser/API/PostgreSQL/restart check is
 `tests/cross_package/workflows/test_console_hypothesis_journey.py`.
 
-## Turn the accepted question into an exploratory experiment
+## Optional formal research: approve and execute a protocol
 
 Choose **Create candidate from this revision**. Select one active saved Data scope matching the accepted requirement,
 then exact admitted strategy and ordered risk versions. Declare required portfolio mode/capabilities and enter the
@@ -177,7 +205,7 @@ and checks the canonical artifacts and current source content. Saved scopes reta
 one and resolving it during backtest preflight perform the same content check. Changed observations or source/calendar
 identity produce an explicit stale result rather than silently refreshing the scope.
 
-Choose **Author backtest with this scope** only for active evidence. The handoff keeps the complete selected window,
+Choose **Use in experiment** only for active evidence. The handoff keeps the complete selected window,
 independent of chart pagination. Frozen execution uses the pinned parent capture; its retained prior bars can satisfy
 strategy warmup without changing the selected trading window. Qualification assesses the selected trading window; preceding warmup bars retain their source identity. Selected source-label timestamps remain distinct from strategy availability: an interval-start minute becomes usable one minute later, and the trading-window bounds determine which decision cycles run. Strategy admission, prospective approval and scientific acceptance
 remain their own requirements.
@@ -208,7 +236,7 @@ preferred source.
 
 ## 6. Preflight and persist a definition
 
-Sign in through **Connection**, open the qualified saved scope and choose **Author backtest with this scope**. Select
+Sign in through **Connection**, open the qualified saved scope and choose **Use in experiment**. Select
 **Bollinger Band re-entry** and a maintained risk control, inspect their parameter defaults, then use **Validate and
 admit** for each exact installed choice. Review the actual validation findings and source/version identities. A passed
 admission fills the exact lineage automatically; an unadmitted/blocked choice keeps execution unavailable. The current
@@ -279,7 +307,7 @@ before any new submission rather than replaying the same command.
 ### Complete data-to-backtest journey
 
 The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Qualify and save exact scope**,
-inspect the real manifest and quality evidence, and choose **Author backtest with this scope**. The authoring page loads the
+inspect the real manifest and quality evidence, and choose **Use in experiment**. The authoring page loads the
 immutable saved scope and locks its symbols, provider policy, evidence references, and replay window. Run preflight,
 save the immutable definition, submit its execution command, and use **Open run review** after a published run is
 available.
@@ -494,7 +522,7 @@ The executable request and worker diagnostic tests named there verify this seque
 
 ## Retain a named experiment through the API
 
-The HTTP API can now retain empty named experiments before any producer run exists. Sign in using the configured
+The HTTP API retains empty named experiments before any producer run exists. Sign in using the configured
 human identity, then create `/api/named-experiments` with a short name, optional question and a fresh creation
 idempotency key. Retain the returned `experiment_id`; reopening its detail after reconnecting returns the current
 metadata. To change the name/question, submit the displayed revision as `expected_revision` to the resource's `PUT`

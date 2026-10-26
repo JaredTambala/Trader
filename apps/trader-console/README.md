@@ -378,7 +378,9 @@ capital, benchmark, cost assumptions and resource bounds, including settings on 
 enter result charts and metrics. Historical runs without an owner-authorized Console command/revision binding retain
 an explicit unavailable configuration; no source identity or fingerprint is invented.
 
-Experiment links pass `/comparisons?experiment_id=…`; choosing or saving a view retains its `view_id` in the URL. Reload
+Experiment links pass `/comparisons?experiment_id=…`; choosing or saving a view retains its `view_id` in the URL.
+The selected named experiment reuses its authenticated metadata lookup for the display name; an unavailable optional
+name lookup does not block historical run selection or replace the recorded experiment identity. Reload
 and restart reopen that exact selection through the existing saved-view API, rather than choosing the first experiment.
 Parameter changes are not blanket exclusions: same-period Bollinger multiplier variations compare when canonical
 scopes match. A period change may load different lookback history and change the scope fingerprint. Changed window,

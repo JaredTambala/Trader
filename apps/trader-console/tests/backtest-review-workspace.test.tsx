@@ -1,3 +1,4 @@
+import { renderToString } from "react-dom/server";
 /** Run-review component contract with mocked API collaborators: producer presentation, whole-domain
  * chart/fill navigation and truthful note context. Does not prove persistence or execution.
  */
@@ -247,4 +248,19 @@ it("keeps the full-range chart reachable when the performance summary is unavail
   expect(await screen.findByText(/Performance summary unavailable/)).toBeVisible();
   expect(await screen.findByRole("img", { name: "Strategy and benchmark equity chart" })).toBeVisible();
   expect(screen.getByText("Executed trades")).toBeVisible();
+});
+
+
+it("keeps initial query-link markup identical on the server and browser before mount", () => {
+  const browserWindow = window;
+  window.history.replaceState(null, "", "/backtests?experiment_id=exp-bollinger&execution_id=failed-command&run_id=run-1");
+  try {
+    vi.stubGlobal("window", undefined);
+    const serverMarkup = renderToString(<BacktestReviewWorkspace />);
+    vi.stubGlobal("window", browserWindow);
+    expect(renderToString(<BacktestReviewWorkspace />)).toBe(serverMarkup);
+  } finally {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/backtests");
+  }
 });

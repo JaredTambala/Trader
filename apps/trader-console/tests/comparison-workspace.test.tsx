@@ -1,14 +1,17 @@
+import { renderToString } from "react-dom/server";
 /** Component contract with bounded API doubles: experiment/view URL reuse, canonical eligibility
  * and exact configuration differences. Actual worker, ownership and saved persistence are verified
  * by the guarded experiment-variations PostgreSQL test, not by these doubles.
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { loadExperiment as loadNamedExperiment } from "../src/features/experiments/client";
 import { ComparisonWorkspace } from "../src/features/comparisons/workspace";
 import { ConfigurationDifferences } from "../src/features/comparisons/configuration-differences";
 import { loadEvidence, loadExperiments, loadRuns, loadView, loadViews, previewView, saveView, type ComparisonEvidence, type Definition } from "../src/features/comparisons/client";
 import { newDefinition } from "../src/features/comparisons/model";
 
+vi.mock("../src/features/experiments/client", () => ({ loadExperiment: vi.fn() }));
 vi.mock("../src/features/comparisons/client", () => ({ loadEvidence: vi.fn(), loadExperiments: vi.fn(), loadRuns: vi.fn(), loadView: vi.fn(), loadViews: vi.fn(), previewView: vi.fn(), saveView: vi.fn() }));
 vi.mock("../src/features/comparisons/chart", () => ({ ComparisonChart: () => <div role="img" aria-label="Comparison curves" /> }));
 const page = { limit: 50, offset: 0, total: 2, has_more: false };
@@ -82,4 +85,41 @@ it("keeps historical missing exact configuration explicit without inventing sett
   expect(screen.getAllByText(/Historical provenance is not inferred/)).toHaveLength(2);
   expect(screen.getByText(/At least two exact retained configurations/)).toBeVisible();
   expect(screen.queryByRole("table", { name: "Changed settings" })).not.toBeInTheDocument();
+});
+
+
+it("keeps initial query-link markup identical on the server and browser before mount", () => {
+  const browserWindow = window;
+  window.history.replaceState(null, "", "/comparisons?experiment_id=experiment-b&view_id=view-1");
+  try {
+    vi.stubGlobal("window", undefined);
+    const serverMarkup = renderToString(<ComparisonWorkspace />);
+    vi.stubGlobal("window", browserWindow);
+    expect(renderToString(<ComparisonWorkspace />)).toBe(serverMarkup);
+  } finally {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "", "/comparisons");
+  }
+});
+
+
+it("retains the selected named experiment's name without depending on aggregate metadata", async () => {
+  const experimentId = "b2bc3a28-4078-4d66-a738-b85cfcec070e";
+  window.history.replaceState(null, "", `/comparisons?experiment_id=${experimentId}`);
+  vi.mocked(loadNamedExperiment).mockResolvedValue({ experiment_id: experimentId, name: "SPY multiplier study" } as never);
+  render(<ComparisonWorkspace />);
+  expect(await screen.findByText("Experiment: SPY multiplier study")).toBeVisible();
+  expect(screen.getByRole("option", { name: "SPY multiplier study · requested experiment" })).toHaveProperty("selected", true);
+  expect(loadRuns).toHaveBeenCalledWith(expect.anything(), experimentId);
+});
+
+it("keeps run selection usable when optional named metadata cannot be read", async () => {
+  const experimentId = "b2bc3a28-4078-4d66-a738-b85cfcec070e";
+  window.history.replaceState(null, "", `/comparisons?experiment_id=${experimentId}`);
+  vi.mocked(loadNamedExperiment).mockRejectedValue(new Error("Optional named metadata unavailable"));
+  render(<ComparisonWorkspace />);
+  await screen.findByRole("checkbox", { name: /run-a/ });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Preview eligibility" })).toBeEnabled());
+  expect(screen.getByRole("combobox", { name: "Experiment" })).toHaveValue(experimentId);
+  expect(screen.queryByText("Optional named metadata unavailable")).not.toBeInTheDocument();
 });

@@ -255,16 +255,25 @@ function DataTable({ caption, rows, columns, renderCell }: { caption: string; ro
 }
 
 export function BacktestReviewWorkspace() {
-  const [reviewLink] = useState(readReviewLink);
+  const [reviewLink, setReviewLink] = useState<ReviewLink>({});
   const [experiments, setExperiments] = useState<Awaited<ReturnType<typeof loadExperiments>>["items"]>([]);
-  const [experimentId, setExperimentId] = useState(reviewLink.experimentId ?? "");
+  const [experimentId, setExperimentId] = useState("");
   const [runs, setRuns] = useState<Awaited<ReturnType<typeof loadExperimentRuns>>["items"]>([]);
-  const [runId, setRunId] = useState(reviewLink.runId ?? "");
+  const [runId, setRunId] = useState("");
   const [detail, setDetail] = useState<RunDetail | null>(null);
   const [state, setState] = useState<RequestState>("loading");
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [section, setSection] = useState<Section>("trades");
+
+  /* eslint-disable react-hooks/set-state-in-effect -- Browser query identity must be adopted after hydration. */
+  useEffect(() => {
+    const link = readReviewLink();
+    setReviewLink(link);
+    setExperimentId(link.experimentId ?? "");
+    setRunId(link.runId ?? "");
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     const controller = new AbortController();
