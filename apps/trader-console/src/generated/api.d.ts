@@ -215,6 +215,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/backtests/implementation-admissions/{admission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Implementation Admission
+         * @description Reopen owner-bound evidence and reject current source or canonical-report drift.
+         */
+        get: operations["get_implementation_admission_api_backtests_implementation_admissions__admission_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backtests/maintained-implementations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maintained Implementations
+         * @description Discover exact installed choices and actual findings without creating evidence.
+         */
+        get: operations["maintained_implementations_api_backtests_maintained_implementations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admit Maintained Implementation
+         * @description Actually register and validate only the inspected server-maintained source version.
+         */
+        post: operations["admit_maintained_implementation_api_backtests_maintained_implementations__kind___profile_id__admissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/backtests/preflight": {
         parameters: {
             query?: never;
@@ -3372,6 +3432,44 @@ export interface components {
             universe: string;
         };
         /**
+         * ImplementationAdmissionRequest
+         * @description Explicitly validate exactly the installed version the human inspected.
+         */
+        ImplementationAdmissionRequest: {
+            /** Catalogue Version */
+            catalogue_version: string;
+            /** Expected Implementation Version Id */
+            expected_implementation_version_id: string;
+            /** Expected Source Hash */
+            expected_source_hash: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /**
+         * ImplementationAdmissionResponse
+         * @description Immutable owner-bound command receipt, with revalidated actual findings.
+         */
+        ImplementationAdmissionResponse: {
+            /**
+             * Admission Id
+             * Format: uuid
+             */
+            admission_id: string;
+            /**
+             * Idempotent Replay
+             * @default false
+             */
+            idempotent_replay: boolean;
+            profile: components["schemas"]["MaintainedImplementationProfile"];
+            /** Requested By */
+            requested_by: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "admitted" | "blocked";
+        };
+        /**
          * ImplementationLineage
          * @description Exact admitted implementation and specification lineage for authoring.
          */
@@ -3399,7 +3497,7 @@ export interface components {
             /** Source Hash */
             source_hash: string;
             /** Specification Id */
-            specification_id: string;
+            specification_id?: string | null;
             validation_report: components["schemas"]["ImplementationValidationReport"];
         };
         /**
@@ -3515,6 +3613,58 @@ export interface components {
              * @constant
              */
             status: "alive";
+        };
+        /**
+         * MaintainedImplementationProfile
+         * @description Current installed identity and actual retained admission findings.
+         *
+         *     A lineage is present only after canonical passed admission. The complete
+         *     validator report contains its real fixture results, blockers and warnings;
+         *     source bodies and installed filesystem locations never leave the server.
+         */
+        MaintainedImplementationProfile: {
+            /**
+             * Blockers
+             * @default []
+             */
+            blockers: string[];
+            /** Catalogue Version */
+            catalogue_version: string;
+            /**
+             * Implementation Kind
+             * @enum {string}
+             */
+            implementation_kind: "strategy" | "risk_manager";
+            /** Implementation Version */
+            implementation_version: string;
+            /** Implementation Version Id */
+            implementation_version_id: string;
+            lineage?: components["schemas"]["ImplementationLineage"] | null;
+            /** Name */
+            name: string;
+            /** Profile Id */
+            profile_id: string;
+            /** Source Hash */
+            source_hash: string;
+            /** Source Manifest Sha256 */
+            source_manifest_sha256: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unadmitted" | "admitted" | "blocked";
+            /** Validation Report */
+            validation_report?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * MaintainedImplementationsResponse
+         * @description Finite server-maintained choices; discovery has no registration effects.
+         */
+        MaintainedImplementationsResponse: {
+            /** Items */
+            items: components["schemas"]["MaintainedImplementationProfile"][];
         };
         /**
          * MarketDataDiscovery
@@ -5658,6 +5808,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_implementation_admission_api_backtests_implementation_admissions__admission_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                admission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImplementationAdmissionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    maintained_implementations_api_backtests_maintained_implementations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintainedImplementationsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    admit_maintained_implementation_api_backtests_maintained_implementations__kind___profile_id__admissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "strategy" | "risk_manager";
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImplementationAdmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImplementationAdmissionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             /** @description Service Unavailable */

@@ -7,6 +7,9 @@ import { getBrief, type BriefResponse } from "../hypotheses/client";
 import { loadSavedDataScopes, type SavedDataScope } from "../market-data/client";
 import { CandidateRequestError, compareCandidate, createCandidate, loadCandidate, loadComparison, loadImplementations, type Candidate, type CandidateCreate, type Comparison, type ComparisonRequest, type ImplementationOption } from "./client";
 import { emptyChoice, ImplementationChoice, requirements, selection, type Choice } from "./implementation-choice";
+import { MaintainedImplementationPanel } from "../implementations/maintained-implementation-panel";
+import type { MaintainedImplementation } from "../implementations/client";
+import { selectedChoice } from "./implementation-choice";
 import { ExperimentPanel } from "./experiment-panel";
 import styles from "./candidate-workspace.module.css";
 
@@ -83,6 +86,19 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
     } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not load more choices."); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
+  async function adoptAdmission(profile: MaintainedImplementation) {
+    const { controller, signal } = begin(); setComparison(null); setPending(null);
+    try {
+      const page = await loadImplementations(signal, profile.implementation_kind);
+      if (controller.signal.aborted) return;
+      const option = page.items.find((item) => item.implementation_version_id === profile.implementation_version_id);
+      if (!option || option.status !== "admitted") throw new Error("The admitted version is unavailable in candidate discovery. Reload evidence and validate again.");
+      if (profile.implementation_kind === "strategy") { setStrategies(page.items); setStrategy({ ...selectedChoice(option), portfolioMode: strategy.portfolioMode, capabilities: strategy.capabilities }); }
+      else { setRisks(page.items); setRiskChoices([{ ...selectedChoice(option), portfolioMode: riskChoices[0]?.portfolioMode ?? "", capabilities: riskChoices[0]?.capabilities ?? "" }, ...riskChoices.slice(1)]); }
+      setMore((current) => ({ ...current, [profile.implementation_kind]: page.page.has_more }));
+    } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not reopen admitted implementation."); }
+    finally { if (!controller.signal.aborted) setBusy(false); }
+  }
   async function compare(event: FormEvent) {
     event.preventDefault(); const { controller, signal } = begin(); setComparison(null);
     try {
@@ -106,6 +122,10 @@ export function CandidateWorkspace({ candidateId }: { candidateId?: string }) {
     {error && <div role="alert" className={styles.error}>{error}{!pending && <button type="button" disabled={busy} onClick={() => setReload((value) => value + 1)}>Reload evidence</button>}</div>}
     {candidate ? <CandidateEvidence candidate={candidate} /> : brief && <>
       <section className={styles.panel}><h2>Accepted intent</h2><p>{brief.hypothesis_brief.question}</p><p>Falsifier: {brief.hypothesis_brief.falsifier}</p><a href={`/research?brief_id=${encodeURIComponent(brief.hypothesis_brief.brief_id)}&revision=${brief.hypothesis_brief.revision}`}>Review accepted revision {brief.hypothesis_brief.revision}</a></section>
+      <section className={styles.panel}><h2>Validate maintained implementations</h2><p className={styles.muted}>Choose and validate maintained source to make its exact admitted version available below. Accepted intent and separate protocol approval retain their existing requirements.</p><div className={styles.grid}>
+        <MaintainedImplementationPanel kind="strategy" disabled={busy || Boolean(pending)} onLineage={() => { setComparison(null); setStrategy(emptyChoice()); }} onAdmitted={(profile) => void adoptAdmission(profile)} />
+        <MaintainedImplementationPanel kind="risk_manager" disabled={busy || Boolean(pending)} onLineage={() => { setComparison(null); setRiskChoices([emptyChoice()]); }} onAdmitted={(profile) => void adoptAdmission(profile)} />
+      </div></section>
       <form onSubmit={compare}><fieldset disabled={busy || Boolean(pending)} onChange={() => setComparison(null)}>
         <section className={styles.panel}><h2>Exact Data scope</h2><p className={styles.muted}>This experiment path supports one symbol in one Data requirement. Save matching producer evidence in <a href="/data">Market data</a> first.</p>
           <label className={styles.field}>Saved Data scope<select required value={scopeId} onChange={(event) => setScopeId(event.target.value)}><option value="">Choose saved evidence</option>{scopes.map((scope) => <option key={scope.saved_scope_id} value={scope.saved_scope_id} disabled={scope.evidence_status !== "active"}>{scope.name} · {scope.symbols.join(", ")} · {scope.timeframe} · {scope.evidence_status}</option>)}</select></label>

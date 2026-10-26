@@ -178,15 +178,41 @@ dataset, range or cohort invalidate the displayed handoff. A failed submission c
 payload and request identity; late responses to an abandoned selection cannot restore the old receipt.
 
 **Author backtest with this scope** appears only for active evidence and a qualified receipt. It passes the actual
-saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation lineage
-and preflight remain separate requirements in the existing authoring form; qualification does not supply those
-prerequisites. Blocked/stale receipts remain inspectable and cannot expose a usable authoring link. Corporate-action
+saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation admission
+and preflight remain separate requirements; qualification does not supply those prerequisites. Blocked/stale receipts remain inspectable and cannot expose a usable authoring link. Corporate-action
 completeness, total returns and historical universe membership retain the API's stated limitations.
 
 Focused component/client checks are `tests/data-qualification-panel.test.tsx`, `tests/market-data-workspace.test.tsx`
 and `tests/market-data-client.test.ts`. They verify presentation, exact selection, same-request retry, invalidation and
 reopening; mocked producer responses do not qualify actual market data. Real API/PostgreSQL/browser evidence is required
 before claiming the full journey is delivered.
+
+## Select and validate maintained implementations
+
+On `/backtests/new`, choose the Bollinger strategy and a maintained maximum-orders or per-symbol position-value risk
+profile. The parameter editors use the published catalogue defaults and bounds. Each **Validate and admit** action
+runs the canonical implementation checks against the exact server-owned version and source displayed in its panel.
+The panel shows the real validator/fixture result, blockers and warnings; optional inspection reveals the full report
+and immutable references. Admission is implementation evidence and does not approve an experiment.
+
+The normal path has no lineage JSON field. A successful explicit action copies the returned typed lineage directly
+into the preflight request and saved immutable definition. Changing a profile, reloading its source choices or starting
+another validation clears that evidence and invalidates preflight/save readiness. Parameter changes also invalidate
+preflight/save, while preserving the independent exact implementation identity. A failed or blocked action cannot
+supply usable lineage. Source/version conflicts require reloading current choices and validating again. Interrupted
+commands retain the same payload and idempotency key for deliberate retry; leaving the panel aborts pending work and
+late responses cannot restore abandoned evidence. Discovery uses a ten-second deadline and validation uses thirty
+seconds. The three explicit admission routes are forwarded through the existing same-origin API proxy.
+
+The candidate screen offers the same maintained selection and validation before its existing admitted-version
+choices. After success it reopens candidate discovery and selects that exact admitted version automatically, retaining
+its real report hashes. Hypothesis requirements, Data compatibility, comparison and separate protocol approval keep
+their existing gates. Unavailable candidate discovery remains an actionable error rather than an inferred admission.
+
+The frontend tests in `tests/maintained-implementation-panel.test.tsx` and
+`tests/backtest-authoring-workspace.test.tsx` cover result presentation, exact lineage handoff, drift, same-command retry
+and stale responses. These component doubles do not qualify actual canonical admission or replay; delivery also
+requires the real authenticated API/PostgreSQL/browser journey.
 
 ## Contracts and checks
 

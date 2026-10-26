@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { components } from "../../generated/api";
 import { ConsoleShell } from "../shell/console-shell";
 import {
@@ -19,6 +19,7 @@ import {
   type SavedDataScope,
 } from "./client";
 import styles from "./backtest-authoring-workspace.module.css";
+import { MaintainedImplementationPanel } from "../implementations/maintained-implementation-panel";
 
 type PageState = "loading" | "ready" | "error";
 type Assumptions = components["schemas"]["BacktestAssumptions"];
@@ -30,11 +31,11 @@ type Draft = {
   strategy_profile_id: string;
   strategy_catalogue_version: string;
   strategy_parameters: Record<string, unknown>;
-  strategy_implementation_lineage_json: string;
+  strategy_implementation_lineage: PreflightRequest["strategy_implementation_lineage"];
   risk_profile_id: string;
   risk_catalogue_version: string;
   risk_parameters: Record<string, unknown>;
-  risk_implementation_lineage_json: string;
+  risk_implementation_lineage: PreflightRequest["risk_implementation_lineage"];
   asset_class: "stock" | "crypto";
   symbols: string;
   timeframe: string;
@@ -62,12 +63,12 @@ function initialDraft(catalogue: Catalogue, dataScope: SavedDataScope | null): D
     strategy_profile_id: strategy?.profile_id ?? "",
     strategy_catalogue_version: strategy?.version ?? catalogue.catalogue_version,
     strategy_parameters: strategy ? parameterDefaults(strategy) : {},
-    strategy_implementation_lineage_json: "",
+    strategy_implementation_lineage: null,
     risk_profile_id: risk?.profile_id ?? "",
     risk_catalogue_version: risk?.version ?? catalogue.catalogue_version,
     risk_parameters: risk ? parameterDefaults(risk) : {},
 
-    risk_implementation_lineage_json: "",
+    risk_implementation_lineage: null,
     asset_class: dataScope?.asset_class ?? "crypto",
     symbols: dataScope?.symbols.join(", ") ?? "",
     timeframe: dataScope?.timeframe ?? "1Min",
@@ -112,26 +113,16 @@ function buildRequest(draft: Draft): PreflightRequest {
     throw new Error("Initial positions must be valid JSON.");
   }
   if (!Array.isArray(initialPositions)) throw new Error("Initial positions must be a JSON array.");
-  const parseLineage = (value: string, label: string): PreflightRequest["strategy_implementation_lineage"] => {
-    if (!value.trim()) return null;
-    try {
-      const lineage = JSON.parse(value) as unknown;
-      if (!lineage || typeof lineage !== "object" || Array.isArray(lineage)) throw new Error("must be a JSON object");
-      return lineage as PreflightRequest["strategy_implementation_lineage"];
-    } catch (reason) {
-      throw new Error(`${label} lineage must be valid JSON: ${reason instanceof Error ? reason.message : "invalid object"}`);
-    }
-  };
   return {
     display_name: draft.display_name,
     strategy_profile_id: draft.strategy_profile_id,
     strategy_catalogue_version: draft.strategy_catalogue_version,
     strategy_parameters: draft.strategy_parameters,
-    strategy_implementation_lineage: parseLineage(draft.strategy_implementation_lineage_json, "Strategy"),
+    strategy_implementation_lineage: draft.strategy_implementation_lineage,
     risk_profile_id: draft.risk_profile_id,
     risk_catalogue_version: draft.risk_catalogue_version,
     risk_parameters: draft.risk_parameters,
-    risk_implementation_lineage: parseLineage(draft.risk_implementation_lineage_json, "Risk"),
+    risk_implementation_lineage: draft.risk_implementation_lineage,
     asset_class: draft.asset_class,
     symbols: draft.symbols.split(",").map((symbol) => symbol.trim()).filter(Boolean),
     timeframe: draft.timeframe,
@@ -222,6 +213,8 @@ function ExecutionStatus({ execution, polling, onRefresh, onStop, onResume }: { 
 }
 
 export function BacktestAuthoringWorkspace() {
+  const draftRevision = useRef(0);
+  const submissionKey = useRef<{ definitionId: string; key: string } | null>(null);
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [catalogueAttempt, setCatalogueAttempt] = useState(0);
@@ -270,23 +263,25 @@ export function BacktestAuthoringWorkspace() {
     return () => { controller.abort(); if (timer !== undefined) window.clearTimeout(timer); };
   }, [executionId, polling]);
 
-  const updateDraft = (update: Partial<Draft>) => { setDraft((current) => current ? { ...current, ...update } : current); setPreflightResult(null); setDefinition(null); setMessage(""); };
+  const updateDraft = (update: Partial<Draft>) => { draftRevision.current += 1; setDraft((current) => current ? { ...current, ...update } : current); setPreflightResult(null); setDefinition(null); setMessage(""); };
   const changeProfile = (kind: "strategy" | "risk", profileId: string) => {
     const profile = (kind === "strategy" ? catalogue?.strategy_profiles : catalogue?.risk_profiles)?.find((item) => item.profile_id === profileId);
     if (!profile) return;
-    updateDraft(kind === "strategy" ? { strategy_profile_id: profile.profile_id, strategy_catalogue_version: profile.version, strategy_parameters: parameterDefaults(profile) } : { risk_profile_id: profile.profile_id, risk_catalogue_version: profile.version, risk_parameters: parameterDefaults(profile) });
+    updateDraft(kind === "strategy" ? { strategy_profile_id: profile.profile_id, strategy_catalogue_version: profile.version, strategy_parameters: parameterDefaults(profile), strategy_implementation_lineage: null } : { risk_profile_id: profile.profile_id, risk_catalogue_version: profile.version, risk_parameters: parameterDefaults(profile), risk_implementation_lineage: null });
   };
   const runPreflight = async () => {
     if (!draft) return;
-    setBusy("Running preflight…"); setError(""); setMessage("");
-    try { const response = await preflight(new AbortController().signal, buildRequest(draft)); setPreflightResult(response); setMessage(response.valid ? "Preflight passed. Save the immutable definition to submit it." : "Preflight found issues. Fix them before saving."); }
+    const revision = draftRevision.current;
+    setBusy("Running preflight…"); setError(""); setMessage(""); setPreflightResult(null); setDefinition(null);
+    try { const response = await preflight(AbortSignal.timeout(65_000), buildRequest(draft)); if (revision !== draftRevision.current) return; setPreflightResult(response); setMessage(response.valid ? "Preflight passed. Save the immutable definition to submit it." : "Preflight found issues. Fix them before saving."); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Preflight could not be completed."); }
     finally { setBusy(""); }
   };
   const save = async () => {
     if (!draft || !preflightResult?.valid) return;
+    const revision = draftRevision.current;
     setBusy("Saving immutable definition…"); setError("");
-    try { const response = await createDefinition(new AbortController().signal, buildRequest(draft)); setDefinition(response); setMessage(`Saved revision ${response.revision} with fingerprint ${response.fingerprint}.`); }
+    try { const response = await createDefinition(AbortSignal.timeout(65_000), buildRequest(draft)); if (revision !== draftRevision.current) return; setDefinition(response); setMessage(`Saved revision ${response.revision} with fingerprint ${response.fingerprint}.`); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Definition could not be saved."); }
     finally { setBusy(""); }
   };
@@ -294,7 +289,8 @@ export function BacktestAuthoringWorkspace() {
     if (!definition) return;
     setBusy("Submitting execution…"); setError("");
     try {
-      const idempotencyKey = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+      if (submissionKey.current?.definitionId !== definition.definition_id) submissionKey.current = { definitionId: definition.definition_id, key: crypto.randomUUID() };
+      const idempotencyKey = submissionKey.current.key;
       const response = await submitExecution(new AbortController().signal, definition.definition_id, idempotencyKey);
       setExecution(response); setExecutionId(response.execution_id); setPolling(true); setMessage(`Execution ${response.execution_id} queued.`);
       if (typeof window !== "undefined") window.history.replaceState(null, "", `/backtests/new?execution_id=${encodeURIComponent(response.execution_id)}`);
@@ -323,12 +319,15 @@ export function BacktestAuthoringWorkspace() {
     <section className={styles.panel} aria-labelledby="profiles-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>ALLOWLISTED PROFILES</p><h2 id="profiles-heading">Strategy and risk composition</h2></div></div>
       <div className={styles.profileGrid}><fieldset><legend>Strategy</legend><select aria-label="Strategy profile" value={draft.strategy_profile_id} onChange={(event) => changeProfile("strategy", event.target.value)}>{catalogue.strategy_profiles.map((profile) => <option value={profile.profile_id} key={profile.profile_id}>{profile.name} · {profile.version}</option>)}</select><ProfileSummary profile={strategy} /><ParameterEditor profile={strategy} values={draft.strategy_parameters} onChange={(name, value) => updateDraft({ strategy_parameters: { ...draft.strategy_parameters, [name]: value } })} /></fieldset><fieldset><legend>Risk manager</legend><select aria-label="Risk profile" value={draft.risk_profile_id} onChange={(event) => changeProfile("risk", event.target.value)}>{catalogue.risk_profiles.map((profile) => <option value={profile.profile_id} key={profile.profile_id}>{profile.name} · {profile.version}</option>)}</select><ProfileSummary profile={risk} /><ParameterEditor profile={risk} values={draft.risk_parameters} onChange={(name, value) => updateDraft({ risk_parameters: { ...draft.risk_parameters, [name]: value } })} /></fieldset></div>
     </section>
-    <section className={styles.panel} aria-labelledby="lineage-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>ADMISSION EVIDENCE</p><h2 id="lineage-heading">Implementation lineage</h2></div></div><p className={styles.muted}>Paste the exact admitted implementation and validation report returned by Research. The Console stores these references with the immutable definition and rejects blocked or drifted evidence; imports and callables are never accepted.</p><div className={styles.profileGrid}><label>Strategy lineage (JSON)<textarea aria-label="Strategy implementation lineage JSON" rows={8} value={draft.strategy_implementation_lineage_json} onChange={(event) => updateDraft({ strategy_implementation_lineage_json: event.target.value })} placeholder='{"profile_id":"...","implementation_version_id":"...","validation_report":{...}}' /><small>Must match the selected strategy profile and a passed validation report.</small></label><label>Risk lineage (JSON)<textarea aria-label="Risk implementation lineage JSON" rows={8} value={draft.risk_implementation_lineage_json} onChange={(event) => updateDraft({ risk_implementation_lineage_json: event.target.value })} placeholder='{"profile_id":"...","implementation_version_id":"...","validation_report":{...}}' /><small>Must match the selected risk profile and a passed validation report.</small></label></div></section>
+    <section className={styles.panel} aria-labelledby="lineage-heading"><h2 id="lineage-heading">Validate maintained implementations</h2><p className={styles.muted}>Validate the exact maintained source before preflight. Admission retains real implementation checks; it does not approve an experiment.</p><div className={styles.profileGrid}>
+      <MaintainedImplementationPanel key={`strategy-${draft.strategy_profile_id}`} kind="strategy" profileId={draft.strategy_profile_id} onLineage={(lineage) => updateDraft({ strategy_implementation_lineage: lineage })} />
+      <MaintainedImplementationPanel key={`risk-${draft.risk_profile_id}`} kind="risk_manager" profileId={draft.risk_profile_id} onLineage={(lineage) => updateDraft({ risk_implementation_lineage: lineage })} />
+    </div></section>
     <section className={styles.panel} aria-labelledby="assumptions-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>EXECUTION BOUNDS</p><h2 id="assumptions-heading">Assumptions and resource limits</h2></div></div>
       <div className={styles.formGrid}><p>Execution price: completed-bar close, with no execution delay.</p><label>Fee (bps)<input aria-label="Fee basis points" type="number" min="0" step="any" value={draft.assumptions.fee_bps} onChange={(event) => updateDraft({ assumptions: { ...draft.assumptions, fee_bps: Number(event.target.value) } })} /></label><label>Slippage (bps)<input aria-label="Slippage basis points" type="number" min="0" step="any" value={draft.assumptions.slippage_bps} onChange={(event) => updateDraft({ assumptions: { ...draft.assumptions, slippage_bps: Number(event.target.value) } })} /></label><label>Max cycles<input aria-label="Maximum cycles" type="number" min="1" value={draft.resource_limits.max_cycles} onChange={(event) => updateDraft({ resource_limits: { ...draft.resource_limits, max_cycles: Number(event.target.value) } })} /></label><label>Max bars<input aria-label="Maximum bars" type="number" min="1" value={draft.resource_limits.max_bars} onChange={(event) => updateDraft({ resource_limits: { ...draft.resource_limits, max_bars: Number(event.target.value) } })} /></label><label>Timeout (seconds)<input aria-label="Timeout seconds" type="number" min="1" value={draft.resource_limits.timeout_seconds} onChange={(event) => updateDraft({ resource_limits: { ...draft.resource_limits, timeout_seconds: Number(event.target.value) } })} /></label></div><label className={styles.checkbox}><input type="checkbox" checked={draft.assumptions.allow_latest_prior_bar} onChange={(event) => updateDraft({ assumptions: { ...draft.assumptions, allow_latest_prior_bar: event.target.checked } })} /> Allow latest prior bar</label><label className={styles.checkbox}><input type="checkbox" checked={draft.assumptions.allow_price_carry_forward} onChange={(event) => updateDraft({ assumptions: { ...draft.assumptions, allow_price_carry_forward: event.target.checked } })} /> Allow price carry-forward</label>
     </section>
 
-    <section className={styles.panel} aria-labelledby="preflight-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>VALIDATE</p><h2 id="preflight-heading">Preflight and immutable save</h2></div><span className={styles.statusBadge}>{preflightResult?.definition_fingerprint ?? "No fingerprint yet"}</span></div><p className={styles.muted}>Preflight preserves the selected scope, provider policy, manifest and quality evidence, then checks catalogue versions, exact implementation lineage, coverage, warmup and bounded resources before any definition or command write.</p><div className={styles.actions}><button className={styles.secondaryButton} type="button" onClick={() => void runPreflight()} disabled={Boolean(busy) || !draft.data_scope}>{busy === "Running preflight…" ? busy : "Run preflight"}</button><button className={styles.button} type="button" onClick={() => void save()} disabled={Boolean(busy) || !preflightResult?.valid}>{definition ? `Saved revision ${definition.revision}` : "Save immutable definition"}</button><button className={styles.button} type="button" onClick={() => void submit()} disabled={Boolean(busy) || !definition || Boolean(execution)}>{busy === "Submitting execution…" ? busy : execution ? "Execution submitted" : "Submit execution"}</button></div>{preflightResult && <div className={styles.preflightResult}><IssueList response={preflightResult}/>{preflightResult.normalized_definition && <div className={styles.normalized}><h3>Normalized definition</h3><dl className={styles.normalizedGrid}><div><dt>Symbols</dt><dd>{preflightResult.normalized_definition.symbols.join(", ")}</dd></div><div><dt>Replay window</dt><dd>{formatTimestamp(preflightResult.normalized_definition.start)} → {formatTimestamp(preflightResult.normalized_definition.end)}</dd></div><div><dt>Strategy composition</dt><dd>{preflightResult.normalized_definition.strategy_profile_id} · {preflightResult.normalized_definition.strategy_catalogue_version}</dd></div><div><dt>Strategy lineage</dt><dd>{preflightResult.normalized_definition.strategy_implementation_lineage?.implementation_version_id ?? "Not recorded"} · {preflightResult.normalized_definition.strategy_implementation_lineage?.source_hash ?? "Not recorded"}</dd></div><div><dt>Strategy parameters</dt><dd>{formatJson(preflightResult.normalized_definition.strategy_parameters)}</dd></div><div><dt>Risk composition</dt><dd>{preflightResult.normalized_definition.risk_profile_id} · {preflightResult.normalized_definition.risk_catalogue_version}</dd></div><div><dt>Risk lineage</dt><dd>{preflightResult.normalized_definition.risk_implementation_lineage?.implementation_version_id ?? "Not recorded"} · {preflightResult.normalized_definition.risk_implementation_lineage?.source_hash ?? "Not recorded"}</dd></div><div><dt>Risk parameters</dt><dd>{formatJson(preflightResult.normalized_definition.risk_parameters)}</dd></div></dl></div>}{preflightResult.coverage.length > 0 && <div className={styles.coverage}><h3>Coverage</h3>{preflightResult.coverage.map((item) => <div className={styles.coverageRow} key={`${item.symbol}-${item.timeframe}`}><span>{item.symbol} · {item.timeframe}</span><span>{item.available && item.warmup_satisfied ? "Ready" : "Insufficient"}</span><small>{item.bar_count.toLocaleString()} bars · required from {formatTimestamp(item.required_start)} to {formatTimestamp(item.requested_end)}</small></div>)}</div>}</div>}{message && <p className={styles.success} role="status">{message}</p>}</section>
+    <section className={styles.panel} aria-labelledby="preflight-heading"><div className={styles.sectionHeading}><div><p className={styles.eyebrow}>VALIDATE</p><h2 id="preflight-heading">Preflight and immutable save</h2></div><span className={styles.statusBadge}>{preflightResult?.definition_fingerprint ?? "No fingerprint yet"}</span></div><p className={styles.muted}>Preflight preserves the selected scope, provider policy, manifest and quality evidence, then checks catalogue versions, exact implementation lineage, coverage, warmup and bounded resources before any definition or command write.</p><div className={styles.actions}><button className={styles.secondaryButton} type="button" onClick={() => void runPreflight()} disabled={Boolean(busy) || !draft.data_scope || !draft.strategy_implementation_lineage || !draft.risk_implementation_lineage}>{busy === "Running preflight…" ? busy : "Run preflight"}</button><button className={styles.button} type="button" onClick={() => void save()} disabled={Boolean(busy) || !preflightResult?.valid}>{definition ? `Saved revision ${definition.revision}` : "Save immutable definition"}</button><button className={styles.button} type="button" onClick={() => void submit()} disabled={Boolean(busy) || !definition || Boolean(execution)}>{busy === "Submitting execution…" ? busy : execution ? "Execution submitted" : "Submit execution"}</button></div>{preflightResult && <div className={styles.preflightResult}><IssueList response={preflightResult}/>{preflightResult.normalized_definition && <div className={styles.normalized}><h3>Normalized definition</h3><dl className={styles.normalizedGrid}><div><dt>Symbols</dt><dd>{preflightResult.normalized_definition.symbols.join(", ")}</dd></div><div><dt>Replay window</dt><dd>{formatTimestamp(preflightResult.normalized_definition.start)} → {formatTimestamp(preflightResult.normalized_definition.end)}</dd></div><div><dt>Strategy composition</dt><dd>{preflightResult.normalized_definition.strategy_profile_id} · {preflightResult.normalized_definition.strategy_catalogue_version}</dd></div><div><dt>Strategy lineage</dt><dd>{preflightResult.normalized_definition.strategy_implementation_lineage?.implementation_version_id ?? "Not recorded"} · {preflightResult.normalized_definition.strategy_implementation_lineage?.source_hash ?? "Not recorded"}</dd></div><div><dt>Strategy parameters</dt><dd>{formatJson(preflightResult.normalized_definition.strategy_parameters)}</dd></div><div><dt>Risk composition</dt><dd>{preflightResult.normalized_definition.risk_profile_id} · {preflightResult.normalized_definition.risk_catalogue_version}</dd></div><div><dt>Risk lineage</dt><dd>{preflightResult.normalized_definition.risk_implementation_lineage?.implementation_version_id ?? "Not recorded"} · {preflightResult.normalized_definition.risk_implementation_lineage?.source_hash ?? "Not recorded"}</dd></div><div><dt>Risk parameters</dt><dd>{formatJson(preflightResult.normalized_definition.risk_parameters)}</dd></div></dl></div>}{preflightResult.coverage.length > 0 && <div className={styles.coverage}><h3>Coverage</h3>{preflightResult.coverage.map((item) => <div className={styles.coverageRow} key={`${item.symbol}-${item.timeframe}`}><span>{item.symbol} · {item.timeframe}</span><span>{item.available && item.warmup_satisfied ? "Ready" : "Insufficient"}</span><small>{item.bar_count.toLocaleString()} bars · required from {formatTimestamp(item.required_start)} to {formatTimestamp(item.requested_end)}</small></div>)}</div>}</div>}{message && <p className={styles.success} role="status">{message}</p>}</section>
 
     {execution && <ExecutionStatus execution={execution} polling={polling} onRefresh={() => void refreshExecution()} onStop={() => setPolling(false)} onResume={() => setPolling(true)} />}
   </main><footer className={styles.footer}><span>Console / local backtest scope</span><span>Durable command state</span></footer></div></ConsoleShell>;
