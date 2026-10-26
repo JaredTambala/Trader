@@ -94,3 +94,6 @@
 .qualificationReceipt { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 18px; overflow-wrap: anywhere; }
 .qualificationReceipt details { margin: 18px 0; }
 .qualificationReceipt summary { cursor: pointer; color: var(--accent); }
+
+.scopePicker { width: 100%; }
+.scopePicker select { width: 100%; min-width: 0; }

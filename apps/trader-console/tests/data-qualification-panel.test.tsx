@@ -40,7 +40,7 @@ it("qualifies the full stored selection without artifact entry and hands off the
   await user.click(screen.getByRole("button", { name: "Qualify and save exact scope" }));
   await screen.findByRole("article", { name: "Retained qualification" });
   expect(qualifyData).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ symbols: ["AAPL"], start: saved.start, end: saved.end, equity_policy: null, equity_snapshot_id: null }));
-  expect(screen.getByRole("link", { name: "Author backtest with this scope" })).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
+  expect(screen.getByRole("link", { name: "Use in experiment" })).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
   expect(screen.getByText("Corporate action context not qualified.")).toBeVisible();
   expect(screen.getByRole("table")).toHaveTextContent("Observed bars");
   expect(window.location.search).toBe(`?qualification_id=${receipt.qualification_id}`);
@@ -78,14 +78,14 @@ it("keeps real exclusion reasons visible and disables blocked handoff", async ()
   expect(await screen.findByText(/1 symbol sessions assessed · 1 excluded/)).toBeVisible();
   expect(within(screen.getByLabelText("Session exclusion reasons")).getByText("zero volume: 1 symbol sessions")).toBeVisible();
   expect(screen.getByText(/Backtest handoff blocked/)).toBeVisible();
-  expect(screen.queryByRole("link", { name: "Author backtest with this scope" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
 });
 
 it("invalidates a retained receipt and request identity when the selection changes", async () => {
   const user = userEvent.setup();
   render(<DataQualificationPanel {...props} />);
   await user.click(screen.getByRole("button", { name: "Qualify and save exact scope" }));
-  await screen.findByRole("link", { name: "Author backtest with this scope" });
+  await screen.findByRole("link", { name: "Use in experiment" });
   await user.type(screen.getByLabelText("Saved scope name"), " revised");
   expect(screen.queryByRole("article", { name: "Retained qualification" })).not.toBeInTheDocument();
   expect(window.location.search).toBe("");
@@ -109,7 +109,7 @@ it("reopens a saved-scope selection through its retained qualification and shows
   await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
   expect(await screen.findByText("Content changed.")).toBeVisible();
   expect(loadQualification).toHaveBeenCalledWith(expect.anything(), receipt.qualification_id);
-  expect(screen.queryByRole("link", { name: "Author backtest with this scope" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
 });
 
 it("ignores a late result from an abandoned cohort while preserving the new selection", async () => {
@@ -159,4 +159,51 @@ it("retries a failed retained reopen with its original identity without submitti
   await screen.findByRole("article", { name: "Retained qualification" });
   expect(vi.mocked(loadQualification).mock.calls.map((call) => call[1])).toEqual([receipt.qualification_id, receipt.qualification_id]);
   expect(qualifyData).not.toHaveBeenCalled();
+});
+
+
+it("finds exact scopes by symbols/source/window without changing the retained handoff", async () => {
+  const other = { ...saved, saved_scope_id: "33333333-3333-4333-8333-333333333333", name: "Other window", symbols: ["MSFT"], source_policy: { ...saved.source_policy, source: "secondary" } };
+  const user = userEvent.setup();
+  render(<DataQualificationPanel {...props} savedScopes={[saved, other]} />);
+  expect(screen.getByLabelText("Saved scope name")).toHaveValue("AAPL · 1Min · 2026-09-10 to 2026-09-10");
+  const search = screen.getByLabelText("Search saved scopes");
+  await user.type(search, "secondary");
+  const chooser = screen.getByLabelText("Reopen saved scope");
+  expect(within(chooser).getByRole("option", { name: /MSFT.*secondary.*2026-09-10T13:30:00Z/ })).toBeVisible();
+  expect(within(chooser).queryByRole("option", { name: /Exact AAPL slice/ })).not.toBeInTheDocument();
+  await user.clear(search);
+  await user.selectOptions(chooser, saved.saved_scope_id);
+  const link = await screen.findByRole("link", { name: "Use in experiment" });
+  await user.type(search, "no matching scope");
+  expect(screen.getByText("No loaded saved scopes match this search.")).toBeVisible();
+  expect(link).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
+  expect(screen.getByLabelText("Reopen saved scope")).toHaveValue(saved.saved_scope_id);
+  expect(qualifyData).not.toHaveBeenCalled();
+});
+
+
+it("updates suggested names after discovery and selection changes while preserving an explicit name", async () => {
+  const largeSnapshot = { ...snapshot, symbols: Array.from({ length: 21 }, (_, index) => `SYM${index}`) };
+  vi.mocked(loadFrozenSnapshots).mockResolvedValue({ items: [largeSnapshot], total: 1, offset: 0, limit: 20, calendar_status: "available", calendar_id: "exchange-v1" });
+  const user = userEvent.setup();
+  const view = render(<DataQualificationPanel {...props} dataset={null} start="" end="" />);
+  const name = screen.getByLabelText("Saved scope name");
+  expect(name).toHaveValue("Research data scope");
+  view.rerender(<DataQualificationPanel {...props} />);
+  expect(name).toHaveValue("AAPL · 1Min · 2026-09-10 to 2026-09-10");
+  view.rerender(<DataQualificationPanel {...props} dataset={{ ...props.dataset, symbol: "MSFT" }} end="2026-09-11T20:00:00Z" />);
+  expect(name).toHaveValue("MSFT · 1Min · 2026-09-10 to 2026-09-11");
+  await user.selectOptions(screen.getByLabelText("Data to qualify"), "snapshot");
+  await user.selectOptions(await screen.findByLabelText("Frozen snapshot"), largeSnapshot.snapshot_id);
+  expect(name).toHaveValue("Research data scope");
+  await user.click(screen.getByLabelText("SYM0"));
+  expect(name).toHaveValue("SYM0 · 1Min · 2026-09-10 to 2026-09-10");
+  await user.clear(name);
+  await user.type(name, "My exact cohort");
+  await user.click(screen.getByLabelText("SYM1"));
+  await user.selectOptions(screen.getByLabelText("Data to qualify"), "stored");
+  await user.selectOptions(screen.getByLabelText("Data to qualify"), "snapshot");
+  await user.selectOptions(screen.getByLabelText("Frozen snapshot"), largeSnapshot.snapshot_id);
+  expect(name).toHaveValue("My exact cohort");
 });

@@ -1,3 +1,7 @@
+/** Browser workflow contract against the explicitly provisioned API, worker and database.
+ * Guarantees maintained configuration, native invalid-input blocking and retained outcome review.
+ * The campaign supplies declared fixtures; it does not qualify live trading or broker behavior.
+ */
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 
@@ -22,7 +26,7 @@ test("maintained backtest uses actual API, worker and retained outcome projectio
     await expect(page.getByText("Risk manager admitted", { exact: true })).toBeVisible();
     await page.getByRole("spinbutton", { name: "period", exact: true }).fill("0");
     await page.getByRole("button", { name: "Run preflight" }).click();
-    await expect(page.getByText("Preflight found issues. Fix them before saving.", { exact: true })).toBeVisible();
+    expect(await page.getByRole("spinbutton", { name: "period", exact: true }).evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(true);
     await expect(page.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
     await page.getByRole("spinbutton", { name: "period", exact: true }).fill("3");
     await page.getByRole("button", { name: "Run preflight" }).click();

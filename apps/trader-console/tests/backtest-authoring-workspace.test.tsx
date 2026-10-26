@@ -1,3 +1,7 @@
+/** Component contract: authoring with mocked API/admission collaborators.
+ * Guarantees typed requests, readiness invalidation, compatibility guidance and command states.
+ * Does not qualify real market data, implementation admission, persistence or worker execution.
+ */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BacktestAuthoringWorkspace } from "../src/features/backtest-authoring/backtest-authoring-workspace";
@@ -141,5 +145,73 @@ it("discards preflight when parameters change before the response arrives", asyn
   resolve(preflightResponse as never);
   await waitFor(() => expect(screen.getByRole("button", { name: "Run preflight" })).toBeEnabled());
   expect(screen.queryByText("Preflight passed. The definition is ready to save.")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
+});
+
+it("starts with maintained executable profiles when no-op entries appear first", async () => {
+  const noop = { ...catalogue.strategy_profiles[0]!, profile_id: "noop", name: "No-op", parameters: [] };
+  vi.mocked(loadCatalogue).mockResolvedValue({ ...catalogue, strategy_profiles: [noop, ...catalogue.strategy_profiles], risk_profiles: [{ ...noop, kind: "risk" }, ...catalogue.risk_profiles] } as never);
+  render(<BacktestAuthoringWorkspace />);
+  expect(await screen.findByRole("combobox", { name: "Strategy profile" })).toHaveValue("bollinger_band");
+  expect(screen.getByRole("combobox", { name: "Risk profile" })).toHaveValue("max_orders_per_run");
+  expect(screen.getAllByRole("option", { name: /No-op.*unavailable: no maintained admission/ })).toHaveLength(2);
+  screen.getAllByRole("option", { name: /No-op.*unavailable/ }).forEach((option) => expect(option).toBeDisabled());
+});
+
+it("explains incompatible saved asset and timeframe before admission or preflight", async () => {
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  vi.mocked(loadSavedDataScope).mockResolvedValue({ ...savedScope, asset_class: "stock", symbols: ["AAPL"], timeframe: "1Day" } as never);
+  render(<BacktestAuthoringWorkspace />);
+  expect(await screen.findByText(/Bollinger Band re-entry does not support stock/)).toBeVisible();
+  expect(screen.getByText(/Maximum orders does not support 1Day/)).toBeVisible();
+  await validateImplementations();
+  expect(screen.getByRole("button", { name: "Run preflight" })).toBeDisabled();
+  expect(preflight).not.toHaveBeenCalled();
+});
+
+it("retains fractional integer edits so native catalogue constraints block preflight", async () => {
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  render(<BacktestAuthoringWorkspace />);
+  await validateImplementations();
+  const period = screen.getByRole("spinbutton", { name: "period" });
+  fireEvent.change(period, { target: { value: "2.5" } });
+  expect(period).toHaveValue(2.5);
+  expect(period).toBeInvalid();
+  fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+  expect(preflight).not.toHaveBeenCalled();
+  fireEvent.change(period, { target: { value: "25" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+  await waitFor(() => expect(preflight).toHaveBeenCalled());
+  expect(vi.mocked(preflight).mock.calls[0]![1].strategy_parameters).toEqual({ period: 25 });
+});
+
+it("carries typed positions and all fee assumptions and invalidates preflight on edits", async () => {
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  render(<BacktestAuthoringWorkspace />);
+  await validateImplementations();
+  fireEvent.click(screen.getByRole("button", { name: "Add initial position" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Position 1 quantity" }), { target: { value: "1.5" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Position 1 average price" }), { target: { value: "65000" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Fixed fee per order" }), { target: { value: "2" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Minimum fee" }), { target: { value: "3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+  await screen.findByText("Preflight passed. The definition is ready to save.");
+  expect(vi.mocked(preflight).mock.calls[0]![1]).toEqual(expect.objectContaining({ initial_positions: [{ symbol: "BTC/USD", qty: 1.5, avg_price: 65000 }], assumptions: expect.objectContaining({ fee_fixed_per_order: 2, fee_minimum: 3 }) }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "period" }), { target: { value: "30" } });
+  expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Run preflight" })).toBeEnabled();
+  expect(screen.getByText("Strategy admitted")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Remove position 1" }));
+  expect(screen.queryByRole("spinbutton", { name: "Position 1 quantity" })).not.toBeInTheDocument();
+});
+
+it("pairs producer warmup failure with a corrective action without changing the scope", async () => {
+  window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1");
+  vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, issues: [{ severity: "error", code: "warmup_unavailable", path: "coverage.BTC/USD", message: "At least 21 warmup bars are required" }] } as never);
+  render(<BacktestAuthoringWorkspace />);
+  await validateImplementations();
+  fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
+  expect(await screen.findByText(/Return to Market data and qualify a scope with sufficient retained history/)).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "Symbols" })).toHaveValue("BTC/USD");
   expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
 });

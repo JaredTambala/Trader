@@ -166,15 +166,20 @@ describe("market data exploration workflow", () => {
     };
     vi.mocked(loadSavedDataScopes).mockResolvedValue({ items: [saved], page: { limit: 100, offset: 0, total: 1, has_more: false } });
     vi.mocked(loadSavedDataScope).mockResolvedValue(saved);
+    vi.mocked(loadMarketBars).mockResolvedValue({ ...bars, page: { ...bars.page, total: 60000, has_more: true } });
     const user = userEvent.setup();
     render(<MarketDataWorkspace />);
     await screen.findByRole("heading", { name: "AAPL · 1Min" });
     await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
     expect(await screen.findByText("Reopened exact scope (active). This scope has no qualification receipt.")).toBeVisible();
     expect(vi.mocked(loadSavedDataScope)).toHaveBeenCalledWith(expect.anything(), saved.saved_scope_id);
-    expect(screen.getByRole("link", { name: "Author backtest with this scope" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Use in experiment" })).toBeVisible();
+    expect(window.location.search).toBe(`?saved_scope_id=${saved.saved_scope_id}`);
+    await user.click(screen.getByRole("button", { name: "Next window" }));
+    await waitFor(() => expect(loadMarketBars).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ offset: 50000 })));
+    expect(screen.getByRole("link", { name: "Use in experiment" })).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
     await user.clear(screen.getByLabelText("From UTC"));
-    expect(screen.queryByRole("link", { name: "Author backtest with this scope" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
   });
 });
 
@@ -193,4 +198,14 @@ it("starts a retained receipt URL once after initial catalogue selection settles
   await screen.findByRole("heading", { name: "AAPL · 1Min" });
   await waitFor(() => expect(loadQualification).toHaveBeenCalledTimes(1));
   expect(vi.mocked(loadQualification).mock.calls[0]?.[0].aborted).toBe(false);
+});
+
+
+it("extends saved-scope discovery through the existing offset query", async () => {
+  vi.mocked(loadSavedDataScopes).mockResolvedValueOnce({ items: [], page: { limit: 100, offset: 0, total: 101, has_more: true } }).mockResolvedValueOnce({ items: [], page: { limit: 100, offset: 100, total: 101, has_more: false } });
+  const user = userEvent.setup();
+  render(<MarketDataWorkspace />);
+  await user.click(await screen.findByRole("button", { name: "Load more saved scopes" }));
+  await waitFor(() => expect(loadSavedDataScopes).toHaveBeenLastCalledWith(expect.anything(), 100));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Load more saved scopes" })).not.toBeInTheDocument());
 });

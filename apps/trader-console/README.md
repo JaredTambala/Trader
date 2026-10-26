@@ -10,7 +10,7 @@ volume pane, shows a bounded source-row sample, and resolves exact manifest/qual
 warnings and provenance. It qualifies an exact existing stored window or a selected frozen equity cohort through
 the authenticated human API command, which produces Data-owned manifest/quality evidence and saves its exact scope.
 The user does not enter artifact references or data-lineage JSON. Reopening preserves the recorded UTC window and provider policy and displays active, stale, or
-unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Author backtest with this scope”
+unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Use in experiment”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
 evidence remains an actionable blocker. `/backtests` selects an experiment and run, then renders run
@@ -140,7 +140,7 @@ guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separat
 
 Sign in through Connection before using qualification or frozen snapshot discovery. On `/data`, the chart remains a
 paged browsing view: its currently loaded 50,000 bars are not the qualification selection. To qualify ordinary stored
-data, choose the dataset, apply the full UTC window above the chart, name the scope, and choose **Qualify and save exact
+data, choose the dataset, apply the full UTC window above the chart, review the suggested symbol/timeframe/window name or enter your own, and choose **Qualify and save exact
 scope**. The command uses that exact symbol, timeframe, source and window, including rows outside the visible page.
 An ordinary equity ingestion table cannot establish frozen feed, adjustment, calendar or corporate-action identity;
 the resulting blocker must remain visible.
@@ -167,17 +167,23 @@ calendar coverage. Generic fixed-interval gaps for other data can include non-tr
 sample eligibility and decision-time readiness still require the explicit optional policy. Full producer reports and artifact identity remain optional
 inspection details. No warning is converted into a frontend pass or fabricated approval.
 
+Stored dataset qualification selects one symbol. Frozen equity qualification supports an explicit cohort of 1–20 symbols
+from one capture; mixed sources and timeframes cannot be combined into one scope. **Search saved scopes** filters the
+loaded scopes by name, symbol, timeframe, provider/source, UTC window or evidence status. Each option displays those
+facts before reopening; **Load more saved scopes** extends discovery when the first hundred do not include the scope.
+Search does not change the retained selection or qualify new data.
+
 The API saves its real evidence references with the exact scope. **Reopen this qualification** uses
 `/data?qualification_id=…`; **Reopen saved scope** resolves its recorded qualification identity, then requests current
 server revalidation. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
 adopting the initial dataset cannot restart a long retained-source verification. Failed reopening has its own retry
 action for the same retained receipt; it does not submit a new qualification. Saved scopes predating qualification
-retain an explicit missing-receipt limitation. The receipt's
+retain an explicit missing-receipt limitation and an exact `/data?saved_scope_id=…` URL. The receipt's
 retained symbols/window remain the authoring selection even if a different chart page is visible. Changes to the form,
 dataset, range or cohort invalidate the displayed handoff. A failed submission can be retried with the unchanged
 payload and request identity; late responses to an abandoned selection cannot restore the old receipt.
 
-**Author backtest with this scope** appears only for active evidence and a qualified receipt. It passes the actual
+**Use in experiment** appears only for active evidence and a qualified receipt. It passes the actual
 saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation admission
 and preflight remain separate requirements; qualification does not supply those prerequisites. Blocked/stale receipts remain inspectable and cannot expose a usable authoring link. Corporate-action
 completeness, total returns and historical universe membership retain the API's stated limitations.
@@ -189,8 +195,17 @@ before claiming the full journey is delivered.
 
 ## Select and validate maintained implementations
 
-On `/backtests/new`, choose the Bollinger strategy and a maintained maximum-orders or per-symbol position-value risk
-profile. The parameter editors use the published catalogue defaults and bounds. Each **Validate and admit** action
+On `/backtests/new`, Bollinger and maximum-orders are selected initially when published. No-op profiles remain
+visible but disabled because they have no maintained admission. Choose another maintained risk profile when needed.
+The parameter editors use the published catalogue defaults, descriptions and bounds; browser validity prevents
+fractional integers and out-of-range values from reaching preflight. Each profile displays its supported asset classes,
+timeframes and ordered risk-manager composition. A saved scope mismatch immediately explains how to choose a
+compatible profile or qualify another scope in Market data. The catalogue order is fixed; the form does not create
+custom risk chains. Capital, typed starting positions and benchmark have their own section. Position symbols come
+from the saved scope, quantity can be signed, and average starting price is optional. Costs expose the existing fixed
+per-order fee, proportional fee, minimum combined fee and slippage; these remain the existing execution assumptions.
+Server preflight still owns exact symbol compatibility, coverage and period-dependent warmup. A warmup failure
+explains how to qualify sufficient history or reduce the period and rerun preflight, without widening the saved scope. Each **Validate and admit** action
 runs the canonical implementation checks against the exact server-owned version and source displayed in its panel.
 The panel shows the real validator/fixture result, blockers and warnings; optional inspection reveals the full report
 and immutable references. Admission is implementation evidence and does not approve an experiment.

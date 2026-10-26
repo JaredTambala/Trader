@@ -11,6 +11,12 @@ const records = (value: unknown): JsonRecord[] => Array.isArray(value) ? value.m
 const display = (value: unknown): string => value == null ? "Not assessed" : typeof value === "object" ? JSON.stringify(value) : String(value);
 const inputDate = (value: string) => value ? new Date(value).toISOString().slice(0, 23) : "";
 const utcDate = (value: string) => value ? new Date(`${value}Z`).toISOString() : "";
+const scopeDescription = (scope: SavedDataScope) => `${scope.name} · ${scope.symbols.join(", ")} · ${scope.timeframe} · ${scope.source_policy.provider} / ${scope.source_policy.source ?? "Unspecified source"} · ${scope.start} → ${scope.end} · ${scope.evidence_status}`;
+const suggestedName = (symbols: string[], timeframe: string, start: string, end: string) => {
+  if (!symbols.length || !timeframe || !start || !end) return "Research data scope";
+  const cohort = symbols.length <= 3 ? symbols.join(", ") : `${symbols.length} symbols`;
+  return `${cohort} · ${timeframe} · ${start.slice(0, 10)} to ${end.slice(0, 10)}`;
+};
 const message = (error: unknown) => error instanceof Error ? error.message : "Qualification request failed. Retry the same selection.";
 
 function SourceSummary({ source, calendar, actions }: { source: JsonRecord; calendar?: string | null; actions?: string | null }) {
@@ -73,6 +79,7 @@ function QualitySummary({ receipt }: { receipt: DataQualificationResponse }) {
 }
 
 export function DataQualificationPanel({ dataset, provider, start, end, savedScopes, onSaved }: Props) {
+  const [scopeSearch, setScopeSearch] = useState("");
   const [mode, setMode] = useState<"stored" | "snapshot">("stored");
   const [snapshots, setSnapshots] = useState<FrozenEquitySnapshot[]>([]);
   const [snapshotPage, setSnapshotPage] = useState<FrozenEquitySnapshotsResponse | null>(null);
@@ -83,7 +90,7 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
   const [symbols, setSymbols] = useState<string[]>([]);
   const [windowStart, setWindowStart] = useState("");
   const [windowEnd, setWindowEnd] = useState("");
-  const [name, setName] = useState("Research data scope");
+  const [customName, setCustomName] = useState<string | null>(null);
   const [usePolicy, setUsePolicy] = useState(false);
   const [decisionClock, setDecisionClock] = useState("11:30");
   const [history, setHistory] = useState(60);
@@ -102,6 +109,9 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
   const onSavedRef = useRef(onSaved);
   useEffect(() => { onSavedRef.current = onSaved; }, [onSaved]);
   const snapshot = snapshots.find((item) => item.snapshot_id === snapshotId);
+  const name = customName ?? (mode === "snapshot"
+    ? suggestedName(symbols, snapshot?.timeframe ?? "", windowStart, windowEnd)
+    : suggestedName(dataset ? [dataset.symbol] : [], dataset?.timeframe ?? "", start, end));
 
   const invalidate = () => {
     const url = new URL(window.location.href);
@@ -169,6 +179,10 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
         if (!controller.signal.aborted) acceptReceipt(response);
       } else if (saved && !controller.signal.aborted) {
         setLegacyScope(saved);
+        const url = new URL(window.location.href);
+        url.searchParams.delete("qualification_id");
+        url.searchParams.set("saved_scope_id", saved.saved_scope_id);
+        window.history.replaceState(null, "", url);
         onSavedRef.current(saved);
         setNotice(`Reopened exact scope (${saved.evidence_status}). This scope has no qualification receipt.`);
       }
@@ -225,15 +239,17 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
   };
   const saved = receipt?.saved_scope ?? legacyScope;
   const source = record(saved?.source_policy.equity_source);
+  const matchingScopes = savedScopes.filter((item) => scopeDescription(item).toLowerCase().includes(scopeSearch.trim().toLowerCase()));
+  const visibleScopes = saved && !matchingScopes.some((item) => item.saved_scope_id === saved.saved_scope_id) ? [saved, ...matchingScopes] : matchingScopes;
   const canHandoff = saved?.evidence_status === "active" && (!receipt || receipt.status === "qualified");
   return <section className={styles.controls} aria-labelledby="qualification-heading">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUALIFY AND RETAIN</p><h2 id="qualification-heading">Qualify an exact data scope</h2></div><span className={styles.utc}>Uses existing data only</span></div>
     <p className={styles.status}>Qualification creates real Data evidence and saves its exact scope. The chart’s visible page does not limit the selected window. Qualification does not approve a strategy or prove trading fitness.</p>
     <div className={styles.rangeRow}>
       <label className={styles.field}><span>Data to qualify</span><select aria-label="Data to qualify" value={mode} onChange={(event) => { invalidate(); setMode(event.target.value as "stored" | "snapshot"); }}><option value="stored">Selected stored dataset</option><option value="snapshot">Frozen equity snapshot</option></select></label>
-      <label className={styles.field}><span>Saved scope name</span><input value={name} maxLength={120} onChange={(event) => { invalidate(); setName(event.target.value); }} /></label>
+      <label className={styles.field}><span>Saved scope name</span><input value={name} maxLength={120} onChange={(event) => { invalidate(); setCustomName(event.target.value); }} /></label>
     </div>
-    {mode === "stored" && <p>{dataset ? `${dataset.symbol} · ${dataset.timeframe} · ${provider || "Provider unavailable"} / ${dataset.source ?? "Unspecified source"} · ${start} → ${end}` : "Choose a stored dataset above."} Select and apply the full UTC window above before qualification.</p>}
+    {mode === "stored" && <p>{dataset ? `${dataset.symbol} · ${dataset.timeframe} · ${provider || "Provider unavailable"} / ${dataset.source ?? "Unspecified source"} · ${start} → ${end}` : "Choose a stored dataset above."} Select and apply the full UTC window above before qualification. Stored dataset selection supports one symbol; use a frozen equity snapshot for an exact cohort of 1–20 symbols. Mixed sources and mixed timeframes cannot be combined into one scope.</p>}
     {mode === "snapshot" && <>
       {snapshotLoading && <p role="status">Discovering frozen snapshot metadata…</p>}
       {snapshotError && <p role="alert">{snapshotError} <button type="button" onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: 0, attempt: Date.now() }); }}>Retry snapshot discovery</button></p>}
@@ -262,7 +278,13 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
     </>}
     <div className={styles.presetRow}>
       <button className={styles.secondaryButton} type="button" disabled={busy || (mode === "stored" ? !dataset : !snapshot)} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : error && !reopenTarget ? "Retry qualification" : "Qualify and save exact scope"}</button>
-      <label className={styles.field}><span>Reopen saved scope</span><select aria-label="Reopen saved scope" value={saved?.saved_scope_id ?? ""} disabled={busy} onChange={(event) => void reopen(event.target.value)}><option value="">Choose a saved scope</option>{savedScopes.map((item) => <option value={item.saved_scope_id} key={item.saved_scope_id}>{item.name} · {item.evidence_status}</option>)}</select></label>
+    </div>
+    <h3>Find and reopen a saved scope</h3>
+    <p className={styles.status}>Search the loaded scopes by name, symbol, timeframe, source, UTC window or evidence status. Reopening restores the exact retained selection below; the chart continues to show the browsing dataset above.</p>
+    <label className={styles.field}><span>Search saved scopes</span><input type="search" value={scopeSearch} onChange={(event) => setScopeSearch(event.target.value)} /></label>
+    {savedScopes.length > 0 && matchingScopes.length === 0 && <p role="status">No loaded saved scopes match this search.</p>}
+    <div className={styles.presetRow}>
+      <label className={`${styles.field} ${styles.scopePicker}`}><span>Reopen saved scope</span><select aria-label="Reopen saved scope" value={saved?.saved_scope_id ?? ""} disabled={busy} onChange={(event) => void reopen(event.target.value)}><option value="">Choose a saved scope</option>{visibleScopes.map((item) => <option value={item.saved_scope_id} key={item.saved_scope_id}>{scopeDescription(item)}</option>)}</select></label>
       {receipt && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void reopen(receipt.qualification_id, true)}>Reopen and revalidate qualification</button>}
     </div>
     {busy && <p role="status">Verifying retained source capture and producing or revalidating exact evidence. Keep this selection unchanged to recover the same request if interrupted.</p>}
@@ -273,6 +295,7 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
       <h3>{saved.name} · {receipt?.status ?? saved.evidence_status}</h3>
       <p><strong>Exact retained scope:</strong> {saved.symbols.join(", ")} · {saved.asset_class} · {saved.timeframe} · {saved.start} → {saved.end}</p>
       <p>{saved.evidence_reason}</p>
+      <p><strong>Retained source:</strong> {saved.source_policy.provider} / {saved.source_policy.source ?? "Unspecified source"}; fallback {saved.source_policy.allow_fallback ? "allowed" : "disabled"}.</p>
       <p className={styles.provenance}>Saved scope {saved.saved_scope_id} · fingerprint {saved.fingerprint}</p>
       <p className={styles.status}>The retained scope above is the handoff selection. The chart remains a separate paged browsing view.</p>
       <SourceSummary source={{ provider: saved.source_policy.provider, ...source }} calendar={saved.source_policy.calendar_id} actions={saved.source_policy.corporate_actions_status} />
@@ -283,7 +306,7 @@ export function DataQualificationPanel({ dataset, provider, start, end, savedSco
         <a href={`/data?qualification_id=${encodeURIComponent(receipt.qualification_id)}`}>Reopen this qualification</a>
         <details onToggle={(event) => setShowReports(event.currentTarget.open)}><summary>Retained evidence identity and full producer reports</summary><p>Manifest {saved.manifest_artifact_id} · quality {saved.quality_artifact_id}</p>{showReports && <pre className={styles.evidenceCode}>{JSON.stringify({ manifest: receipt.manifest, quality: receipt.quality, equity_quality: receipt.equity_quality }, null, 2)}</pre>}</details>
       </>}
-      {canHandoff ? <a className={styles.button} href={`/backtests/new?saved_scope_id=${encodeURIComponent(saved.saved_scope_id)}`}>Author backtest with this scope</a> : <p>Backtest handoff blocked: qualification is {receipt?.status ?? saved.evidence_status}. Review the evidence and qualify a valid selection.</p>}
+      {canHandoff ? <a className={styles.button} href={`/backtests/new?saved_scope_id=${encodeURIComponent(saved.saved_scope_id)}`}>Use in experiment</a> : <p>Backtest handoff blocked: qualification is {receipt?.status ?? saved.evidence_status}. Review the evidence and qualify a valid selection.</p>}
       <p className={styles.status}>Backtest authoring also requires independent implementation lineage and a passing preflight. Data qualification supplies the data scope only.</p>
     </article>}
   </section>;
