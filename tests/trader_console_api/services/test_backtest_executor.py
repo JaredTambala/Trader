@@ -24,6 +24,15 @@ from trader_standard.catalogue import maintained_catalogue
 from tests.trader_console_api.support import implementation_lineage
 
 
+@pytest.fixture(autouse=True)
+def admitted_implementation_boundary(monkeypatch):
+    """Isolate replay/runner contracts from separately tested Research admission."""
+    monkeypatch.setattr(
+        "trader_console_api.backtest_executor._revalidate_implementation_admission",
+        lambda config, definition: None,
+    )
+
+
 def _definition() -> BacktestDefinition:
     """Build one frozen no-op definition with non-default assumptions."""
     return BacktestDefinition(

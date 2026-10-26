@@ -37,6 +37,15 @@ from tests.trader_console_api.services.test_backtest_executor import _definition
 from tests.trader_console_api.support import implementation_lineage
 
 
+@pytest.fixture(autouse=True)
+def admitted_implementation_boundary(monkeypatch):
+    """Isolate replay/runner contracts from separately tested Research admission."""
+    monkeypatch.setattr(
+        "trader_console_api.backtest_executor._revalidate_implementation_admission",
+        lambda config, definition: None,
+    )
+
+
 def _inputs():
     definition = _definition()
     source = EquitySnapshotSource(

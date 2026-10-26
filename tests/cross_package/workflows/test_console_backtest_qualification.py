@@ -3,12 +3,12 @@
 Subject: Browser-authored maintained Bollinger definition → actual worker → review.
 Level: Cross-package PostgreSQL/API/worker/production Next.js/Chromium qualification.
 Collaborators: Real Data snapshots, maintained catalogue and core runner. Typed
-lineage inputs are fixtures for the existing catalogue UI. Transformation/early
-block use declared core-pipeline fixtures; broker rejection uses the actual internal
+lineage comes from actual maintained discovery, registration and validation.
+Broker rejection uses the actual internal
 broker configured to reject; partial/failed use known adapter outcomes.
 Guarantees: Exact SQL identity and no duplicate cycles/decisions, explicit risk and
 broker distinctions, honest missing-run evidence, and restart-safe observation.
-Non-goals: Research admission, selectable custom risk profiles, live BTC evidence,
+Non-goals: Selectable custom risk profiles, live BTC evidence,
 provider access, scientific efficacy, or the newer candidate/research workflow.
 Cohesion: One retained run matrix joins browser, worker and SQL assertions.
 """
@@ -37,8 +37,8 @@ from trader_console_api.repositories.saved_data_scopes_schema import install_sav
 from trader_console_api.worker import deterministic_execution_run_id
 from tests.cross_package.qualification.support.postgres_verification import assert_verification_database, load_test_settings
 from tests.cross_package.workflows.console_stack import REPO_ROOT, free_port, server
-from tests.cross_package.workflows.test_console_execution_to_review import BASE_TS, _definition_payload
-from tests.trader_console_api.support import implementation_lineage
+from tests.cross_package.workflows.test_console_execution_to_review import BASE_TS
+from trader_console_api.repositories.implementation_admissions_schema import install_implementation_admission_schema
 
 pytestmark = pytest.mark.postgres
 PROCESS = "tests.cross_package.workflows.console_backtest_qualification_process"
@@ -55,7 +55,7 @@ def _ingredients(dsn, symbol):
                 connection.execute("INSERT INTO crypto_bar_events (symbol,timeframe,ts,ingested_at,open,high,low,close,volume,source) "
                     "VALUES (%s,'1Min',%s,%s,%s,%s,%s,%s,1000,'fixture')", [symbol, ts, ts, price, price + 1, price - 1, price])
             install_console_read_contract(connection)
-            for install in (install_saved_data_scope_schema, install_backtest_definition_schema, install_backtest_execution_schema):
+            for install in (install_saved_data_scope_schema, install_backtest_definition_schema, install_backtest_execution_schema, install_implementation_admission_schema):
                 install(connection)
         scope = dict(symbols=(symbol,), asset_class="crypto", timeframe="1Min", start=BASE_TS,
                      end=BASE_TS + timedelta(minutes=7), source="fixture")
@@ -71,6 +71,50 @@ def _ingredients(dsn, symbol):
     finally:
         events.close()
         artifacts.close()
+
+
+def _admit_profiles(client, choices):
+    """Actually register and validate exact server-maintained identities over HTTP."""
+    discovered = client.get("/api/backtests/maintained-implementations")
+    assert discovered.status_code == 200, discovered.text
+    profiles = {(item["implementation_kind"], item["profile_id"]): item for item in discovered.json()["items"]}
+    lineages = {}
+    for kind, profile_id in choices:
+        profile = profiles[(kind, profile_id)]
+        response = client.post(f"/api/backtests/maintained-implementations/{kind}/{profile_id}/admissions", json={
+            "idempotency_key": f"qualification:{kind}:{profile_id}",
+            "catalogue_version": profile["catalogue_version"],
+            "expected_implementation_version_id": profile["implementation_version_id"],
+            "expected_source_hash": profile["source_hash"],
+        })
+        assert response.status_code in {200, 201}, response.text
+        receipt = response.json()
+        assert receipt["status"] == "admitted", receipt
+        assert receipt["profile"]["validation_report"]["status"] == "passed"
+        reopened = client.get(f"/api/backtests/implementation-admissions/{receipt['admission_id']}")
+        assert reopened.status_code == 200 and reopened.json()["profile"] == receipt["profile"]
+        lineages[(kind, profile_id)] = receipt["profile"]["lineage"]
+    return lineages
+
+
+def _canonical_definition(scope, lineages):
+    """Build authoring intent exclusively from exact saved scope and real admissions."""
+    handoff = {key: scope[key] for key in (
+        "saved_scope_id", "fingerprint", "asset_class", "symbols", "universe", "timeframe", "interval",
+        "start", "end", "source_policy", "manifest_artifact_id", "quality_artifact_id", "evidence_status", "evidence_reason",
+    )}
+    return {
+        "display_name": "Canonical maintained qualification", "strategy_profile_id": "bollinger_band",
+        "strategy_catalogue_version": "standard-1", "strategy_parameters": {
+            "period": 3, "stddev_multiplier": 1, "target_qty_when_long": 1},
+        "strategy_implementation_lineage": lineages[("strategy", "bollinger_band")],
+        "risk_profile_id": "max_orders_per_run", "risk_catalogue_version": "standard-1",
+        "risk_parameters": {"limit": 10},
+        "risk_implementation_lineage": lineages[("risk_manager", "max_orders_per_run")],
+        "asset_class": scope["asset_class"], "symbols": scope["symbols"], "timeframe": scope["timeframe"],
+        "start": scope["start"], "end": scope["end"], "initial_cash": 100_000,
+        "data_scope": handoff, "resource_limits": {"max_cycles": 100, "max_bars": 1000, "timeout_seconds": 120},
+    }
 
 
 def _worker(environment, case):
@@ -135,25 +179,24 @@ def test_maintained_backtest_browser_and_outcome_matrix(tmp_path):
                 saved = client.post("/api/data-scopes", json=scope_request)
                 assert saved.status_code == 201, saved.text
                 scope = saved.json()
-                definition = _definition_payload(scope)
-                definition["symbols"] = scope["symbols"]
-                definition["strategy_parameters"] = {"period": 3, "stddev_multiplier": 1, "target_qty_when_long": 1}
+                lineages = _admit_profiles(client, (("strategy", "bollinger_band"),
+                                                   ("risk_manager", "max_orders_per_run")))
+                definition = _canonical_definition(scope, lineages)
                 inputs_path.write_text(json.dumps({"scope": scope, "definition": definition}))
                 _browser(environment, "author")
                 receipt = json.loads(receipt_path.read_text())
                 _worker(environment, "maintained")
-                for case in ("maintained", "no_trade", "risk_block", "broker_reject", "transformed", "early_block", "partial", "failed"):
+                for case in ("maintained", "no_trade", "risk_block", "broker_reject", "partial", "failed"):
                     if case == "maintained":
                         queued = receipt["execution"]
                     else:
                         payload = deepcopy(definition)
                         payload["display_name"] = case
                         if case == "no_trade":
-                            payload.update(strategy_profile_id="noop", strategy_parameters={},
-                                strategy_implementation_lineage=implementation_lineage().model_dump(mode="json"))
+                            payload["strategy_parameters"] = {"period": 3, "stddev_multiplier": 10, "target_qty_when_long": 1}
                         if case == "risk_block":
                             payload.update(risk_profile_id="max_orders_per_run", risk_parameters={"limit": 0},
-                                risk_implementation_lineage=implementation_lineage("max_orders_per_run", kind="risk", suffix="risk").model_dump(mode="json"))
+                                risk_implementation_lineage=lineages[("risk_manager", "max_orders_per_run")])
                         created = client.post("/api/backtests/definitions", json=payload)
                         assert created.status_code == 201, created.text
                         queued_response = client.post("/api/backtests/executions", json={"definition_id": created.json()["definition_id"], "idempotency_key": case})
@@ -170,16 +213,11 @@ def test_maintained_backtest_browser_and_outcome_matrix(tmp_path):
                         assert detail_response.status_code == 200, detail_response.text
                         if case == "maintained":
                             assert detail["fills"]
-                        if case in {"no_trade", "risk_block", "broker_reject", "early_block"}:
+                        if case in {"no_trade", "risk_block", "broker_reject"}:
                             assert not detail["fills"]
                         outcomes = {item["outcome"] for item in detail["risk_decisions"]}
-                        if case == "transformed":
-                            assert "transformed" in outcomes, detail["risk_decisions"]
-                        if case in {"risk_block", "early_block"}:
+                        if case == "risk_block":
                             assert "rejected" in outcomes, detail["risk_decisions"]
-                        if case == "early_block":
-                            assert len(detail["risk_composition"]) == 2
-                            assert {item["manager_position"] for item in detail["risk_decisions"]} == {0}
                         if case == "broker_reject":
                             assert "approved" in outcomes and detail["orders"], detail
                             assert any(order.get("status") == "rejected" for order in detail["orders"]), detail["orders"]
@@ -201,8 +239,46 @@ def test_maintained_backtest_browser_and_outcome_matrix(tmp_path):
                 assert _reconcile(postgres.conninfo(), retained["execution"]) == retained["sql"], case
     report = {"matrix": matrix, "api_worker_browser_restart": True, "limitations": [
         "Synthetic bars; no live BTC comparability or profitability claim",
-        "Existing UI requires typed lineage JSON fixtures; Research admission is separately qualified",
-        "Transformation/early-block are declared core-pipeline fixtures, not selectable catalogue profiles",
+        "Maintained implementation admissions run actual canonical registration and validation",
+        "Transformation/early-block remain explicit deterministic core unit tests in tests/trader/cycle/test_risk.py",
         "Broker rejection uses the actual internal broker configured to reject through a declared construction seam",
         "Partial/failed are known adapter outcomes with no fabricated producer run"]}
     Path(os.environ.get("BACKTEST_QUALIFICATION_EVIDENCE_PATH", str(tmp_path / "verifier.json"))).write_text(json.dumps(report, sort_keys=True))
+
+
+def test_canonical_admission_worker_executes_and_reopens_run(postgres_settings):
+    """Real admitted maintained code executes once and reopens with exact retained lineage."""
+    postgres = load_test_settings()
+    assert postgres is not None
+    assert_verification_database(postgres)
+    scope_request = _ingredients(postgres.conninfo(), f"ADMIT-{uuid4().hex[:8].upper()}/USD")
+    api_port = free_port()
+    origin = f"http://127.0.0.1:{api_port}"
+    environment = {**os.environ, "PYTHONPATH": str(REPO_ROOT / "src"),
+        "BACKTEST_QUALIFICATION_SCOPE": f"admission-worker-{uuid4().hex}",
+        "BACKTEST_QUALIFICATION_API_PORT": str(api_port)}
+    with server([sys.executable, "-m", PROCESS, "api"], f"{origin}/health/ready", environment=environment):
+        with httpx.Client(base_url=origin, timeout=40) as client:
+            lineages = _admit_profiles(client, (("strategy", "bollinger_band"), ("risk_manager", "max_orders_per_run")))
+            saved = client.post("/api/data-scopes", json=scope_request)
+            assert saved.status_code == 201, saved.text
+            payload = _canonical_definition(saved.json(), lineages)
+            preflight = client.post("/api/backtests/preflight", json=payload)
+            assert preflight.status_code == 200 and preflight.json()["valid"], preflight.text
+            created = client.post("/api/backtests/definitions", json=payload)
+            assert created.status_code == 201, created.text
+            command = {"definition_id": created.json()["definition_id"], "idempotency_key": "canonical-worker"}
+            queued = client.post("/api/backtests/executions", json=command)
+            assert queued.status_code == 202, queued.text
+            _worker(environment, "maintained")
+            terminal = client.get(f"/api/backtests/executions/{queued.json()['execution_id']}").json()
+            assert terminal["status"] == "completed", terminal
+            detail = client.get(f"/api/runs/{terminal['run_id']}")
+            assert detail.status_code == 200 and detail.json()["fills"], detail.text
+            replay = client.post("/api/backtests/executions", json=command)
+            assert replay.json()["execution_id"] == queued.json()["execution_id"]
+            _worker(environment, "maintained")
+            assert _reconcile(postgres.conninfo(), terminal)["run_rows"] == 1
+            frozen = client.get(f"/api/backtests/definitions/{command['definition_id']}").json()["definition"]
+            assert frozen["strategy_implementation_lineage"] == lineages[("strategy", "bollinger_band")]
+            assert frozen["risk_implementation_lineage"] == lineages[("risk_manager", "max_orders_per_run")]

@@ -30,6 +30,15 @@ from tests.trader_console_api.services.test_equity_snapshot_replay import _input
 pytestmark = pytest.mark.postgres
 
 
+@pytest.fixture(autouse=True)
+def admitted_implementation_boundary(monkeypatch):
+    """Isolate replay/runner contracts from separately tested Research admission."""
+    monkeypatch.setattr(
+        "trader_console_api.backtest_executor._revalidate_implementation_admission",
+        lambda config, definition: None,
+    )
+
+
 @pytest.fixture
 def replay_store(postgres_settings):
     """Keep all schema creation and mutations in a uniquely owned guarded schema."""

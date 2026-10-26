@@ -11,6 +11,8 @@ import asyncio
 from dataclasses import dataclass
 from typing import Literal, cast
 
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
+
 from trader.backtest import BacktestResult, BacktestSpec, build_backtest_assumptions
 from trader.backtest.invocation import BacktestExecutionInterrupted, ResolvedBacktest, execute_resolved_backtest
 from trader.backtest.persistence import persist_backtest_result
@@ -48,11 +50,12 @@ class BacktestDefinitionExecutor:
     ) -> ExecutionOutcome:
         """Execute the frozen definition in a worker thread with durable progress."""
         _require_allowlisted_lineage(definition)
+        await asyncio.to_thread(_revalidate_implementation_admission, self.config, definition)
         data_snapshot = None
         if definition.data_scope.source_policy.equity_snapshot_id is not None:
             _require_exact_replay_scope(definition)
             data_snapshot = await asyncio.to_thread(
-                load_qualified_equity_snapshot, self.config.pg_dsn, definition.data_scope,
+                load_qualified_equity_snapshot, _database_dsn(self.config), definition.data_scope,
             )
         strategy = self.catalogue.build_strategy(
             definition.strategy_profile_id,
@@ -124,6 +127,51 @@ def _require_exact_replay_scope(definition: BacktestDefinition) -> None:
         or definition.end != scope.end
     ):
         raise ValueError("Frozen equity replay definition differs from its saved data scope")
+
+
+def _database_dsn(config: Config) -> str:
+    """Normalize the explicit or split worker database configuration once per use."""
+    return config.pg_dsn or make_conninfo(
+        host=config.pg_host, port=config.pg_port, dbname=config.pg_db,
+        user=config.pg_user, password=config.pg_password,
+    )
+
+
+def _revalidate_implementation_admission(config: Config, definition: BacktestDefinition) -> None:
+    """Re-read current Research admission before building executable profiles.
+
+    This runs off the event loop, opens only bounded read-only connections and
+    never installs storage. Missing evidence or source drift aborts execution
+    before the producer starts.
+    """
+    from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
+    from .services.implementation_lineage import MaintainedResearchArtifactLineageResolver
+
+    dsn = _database_dsn(config)
+    options = conninfo_to_dict(dsn).get("options", "")
+    read_dsn = make_conninfo(
+        dsn, connect_timeout=5,
+        options=f"{options} -c default_transaction_read_only=on -c statement_timeout=10000",
+    )
+    store = PostgresResearchArtifactStore(dsn=read_dsn, ensure_schema=False)
+    try:
+        resolver = MaintainedResearchArtifactLineageResolver(store)
+        strategy_lineage = resolver.resolve(
+            definition.strategy_implementation_lineage,
+            profile_id=definition.strategy_profile_id,
+            expected_kind="strategy",
+        )
+        risk_lineage = resolver.resolve(
+            definition.risk_implementation_lineage,
+            profile_id=definition.risk_profile_id,
+            expected_kind="risk_manager",
+        )
+        if strategy_lineage != definition.strategy_implementation_lineage:
+            raise ValueError("Strategy implementation lineage differs from current canonical admission")
+        if risk_lineage != definition.risk_implementation_lineage:
+            raise ValueError("Risk implementation lineage differs from current canonical admission")
+    finally:
+        store.close()
 
 
 def _require_allowlisted_lineage(definition: BacktestDefinition) -> None:
