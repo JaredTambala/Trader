@@ -4018,10 +4018,221 @@
         "title": "DataEvidenceScope",
         "type": "object"
       },
+      "DataQualificationJob": {
+        "additionalProperties": false,
+        "description": "Owner-bound durable progress; completed results retain the Data readiness outcome.\n\nStatus reads report committed progress, not fresh source revalidation. Historical\nreceipts project completed state without inventing execution timestamps or attempts.",
+        "properties": {
+          "attempt": {
+            "minimum": 0.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualificationJobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartbeat At"
+          },
+          "idempotent_replay": {
+            "default": false,
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "queued",
+              "reading_source",
+              "verifying_source",
+              "qualifying",
+              "retaining",
+              "completed",
+              "failed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "processed_items": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed Items"
+          },
+          "qualification_id": {
+            "format": "uuid",
+            "title": "Qualification Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualificationResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope_id": {
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_items": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Items"
+          }
+        },
+        "required": [
+          "qualification_id",
+          "scope_id",
+          "owner",
+          "status",
+          "phase",
+          "attempt",
+          "created_at"
+        ],
+        "title": "DataQualificationJob",
+        "type": "object"
+      },
+      "DataQualificationJobError": {
+        "additionalProperties": false,
+        "description": "Actionable worker failure, distinct from a retained blocked Data finding.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "DataQualificationJobError",
+        "type": "object"
+      },
+      "DataQualificationJobsResponse": {
+        "additionalProperties": false,
+        "description": "Bounded owner/scope recovery listing of admitted qualification commands.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DataQualificationJob"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "DataQualificationJobsResponse",
+        "type": "object"
+      },
       "DataQualificationRequest": {
         "additionalProperties": false,
         "description": "Exact existing-data selection; actor, source facts and evidence are server-owned.",
         "properties": {
+          "accept_extended_hours": {
+            "default": false,
+            "title": "Accept Extended Hours",
+            "type": "boolean"
+          },
           "asset_class": {
             "enum": [
               "stock",
@@ -4465,6 +4676,11 @@
         "additionalProperties": false,
         "description": "Provider and source policy frozen into a saved data scope.",
         "properties": {
+          "accept_extended_hours": {
+            "default": false,
+            "title": "Accept Extended Hours",
+            "type": "boolean"
+          },
           "allow_fallback": {
             "default": false,
             "title": "Allow Fallback",
@@ -13910,8 +14126,113 @@
       }
     },
     "/api/market-data/qualifications": {
+      "get": {
+        "description": "Recover bounded current-owner command history without revalidating stored source bars.",
+        "operationId": "list_data_qualification_jobs_api_market_data_qualifications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualificationJobsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Data Qualification Jobs",
+        "tags": [
+          "data-qualification"
+        ]
+      },
       "post": {
-        "description": "Qualify an explicit stored selection and automatically retain its exact saved scope.",
+        "description": "Durably admit an exact stored selection for the separate qualification worker.",
         "operationId": "qualify_existing_data_api_market_data_qualifications_post",
         "requestBody": {
           "content": {
@@ -13924,11 +14245,11 @@
           "required": true
         },
         "responses": {
-          "201": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataQualificationResponse"
+                  "$ref": "#/components/schemas/DataQualificationJob"
                 }
               }
             },
@@ -14090,6 +14411,100 @@
           }
         },
         "summary": "Get Data Qualification",
+        "tags": [
+          "data-qualification"
+        ]
+      }
+    },
+    "/api/market-data/qualifications/{qualification_id}/status": {
+      "get": {
+        "description": "Poll persisted progress and retained completion, without claiming fresh source validity.",
+        "operationId": "get_data_qualification_status_api_market_data_qualifications__qualification_id__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "qualification_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Qualification Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataQualificationJob"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Data Qualification Status",
         "tags": [
           "data-qualification"
         ]

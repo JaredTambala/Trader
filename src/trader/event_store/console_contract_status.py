@@ -107,6 +107,12 @@ RELEASES: Final = (
         ("backtest_scope", "backtest_assumptions", "backtest_performance", "backtest_warnings"),
         ("runs", "metrics_snapshots", "run_events"),
     ),
+    ContractRelease(
+        12,
+        "Publish persisted closed-trade accounting in backtest review, including realised P&L, closed-trade count, hit rate, and related trade statistics.",
+        ("backtest_performance", "backtest_trades"),
+        ("metrics_snapshots", "order_events", "fill_events"),
+    ),
 )
 
 

@@ -159,7 +159,7 @@ class PreflightService:
             end = canonicalize_datetime(request.end, field_name="end")
             if end <= start:
                 issues.append(_error("end", "invalid_window", "end must be after start"))
-            elif end - start > timedelta(days=365):
+            elif end - start > timedelta(days=365) and request.data_scope.source_policy.equity_snapshot_id is None:
                 issues.append(_error("end", "window_too_large", "Replay windows are limited to 365 days"))
         except CatalogueValidationError as exc:
             issues.append(_error("start", "invalid_timestamp", str(exc)))
@@ -307,21 +307,26 @@ class PreflightService:
                         "Missing marks may use the latest prior bar during replay valuation",
                     )
                 )
-            estimated_cycles = _estimate_cycles(start, end, timeframe, len(normalized_symbols))
-            if estimated_cycles > request.resource_limits.max_cycles:
-                issues.append(_error("resource_limits.max_cycles", "cycle_budget_exceeded", f"Estimated cycles {estimated_cycles} exceed the configured limit"))
-            estimated_bars = estimated_cycles + lookback_bars * len(normalized_symbols)
-            if estimated_bars > request.resource_limits.max_bars:
-                issues.append(_error("resource_limits.max_bars", "bar_budget_exceeded", f"Estimated bars {estimated_bars} exceed the configured limit"))
-            if request.data_scope.source_policy.equity_snapshot_id is not None:
+            frozen_scope = request.data_scope.source_policy.equity_snapshot_id is not None
+            if frozen_scope:
                 coverage.extend(await self._snapshot_coverage(request.data_scope, lookback_bars, issues))
                 coverage_rows = []
+                # Retained counts include warmup: a conservative cycle bound for both scopes.
+                # Closed exchange hours contain no scheduled strategy evaluations.
+                estimated_bars = sum(check.bar_count for check in coverage)
+                estimated_cycles = estimated_bars
             else:
+                estimated_cycles = _estimate_cycles(start, end, timeframe, len(normalized_symbols))
+                estimated_bars = estimated_cycles + lookback_bars * len(normalized_symbols)
                 coverage_rows = await self._repository.backtest_coverage(
                     asset_class=asset_class,
                     symbols=normalized_symbols,
                     timeframe=timeframe,
                 )
+            if estimated_cycles > request.resource_limits.max_cycles:
+                issues.append(_error("resource_limits.max_cycles", "cycle_budget_exceeded", f"Estimated cycles {estimated_cycles} exceed the configured limit"))
+            if estimated_bars > request.resource_limits.max_bars:
+                issues.append(_error("resource_limits.max_bars", "bar_budget_exceeded", f"Estimated bars {estimated_bars} exceed the configured limit"))
             required_start = start - _timeframe_delta(timeframe) * lookback_bars
             for row in coverage_rows:
                 first_ts = _as_utc(row.get("first_ts"))
@@ -350,7 +355,14 @@ class PreflightService:
                     issues.append(_error(f"coverage.{check.symbol}", "data_coverage_missing", "No bars cover the requested replay window"))
                 else:
                     if check.last_ts is not None and check.last_ts < end:
-                        issues.append(_error(f"coverage.{check.symbol}", "data_coverage_incomplete", "Bars do not reach the requested end"))
+                        if frozen_scope and request.assumptions.allow_price_carry_forward:
+                            issues.append(_warning(
+                                f"coverage.{check.symbol}", "retained_window_ends_after_last_bar",
+                                f"Last retained {check.symbol} observation is {check.last_ts.isoformat()}; "
+                                "the selected window remains unchanged and valuation uses the configured latest-prior price policy",
+                            ))
+                        else:
+                            issues.append(_error(f"coverage.{check.symbol}", "data_coverage_incomplete", "Bars do not reach the requested end"))
                     if not check.warmup_satisfied:
                         issues.append(_error(f"coverage.{check.symbol}", "warmup_unavailable", f"At least {lookback_bars} warmup bars are required"))
 

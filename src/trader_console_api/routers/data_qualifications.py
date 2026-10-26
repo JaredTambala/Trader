@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from ..contracts import ApiError, TraderPrincipal
-from ..data_qualification_contracts import DataQualificationRequest, DataQualificationResponse, FrozenEquitySnapshotsResponse
+from ..data_qualification_contracts import DataQualificationJob, DataQualificationJobsResponse, DataQualificationRequest, DataQualificationResponse, FrozenEquitySnapshotsResponse
 from ..services.data_qualifications import (
     DataQualificationAuthorityError, DataQualificationConflict, DataQualificationNotFound, DataQualificationService,
     DataQualificationStorageUnavailable,
@@ -62,20 +62,18 @@ async def list_frozen_equity_snapshots(
     return result
 
 
-@router.post("/qualifications", response_model=DataQualificationResponse, status_code=201, responses=_ERRORS)
+@router.post("/qualifications", response_model=DataQualificationJob, status_code=202, responses=_ERRORS)
 async def qualify_existing_data(
     body: DataQualificationRequest, response: Response,
     principal: Annotated[TraderPrincipal, Depends(require_operator_principal)],
     service: Annotated[DataQualificationService, Depends(get_data_qualification_service)],
-) -> DataQualificationResponse | JSONResponse:
-    """Qualify an explicit stored selection and automatically retain its exact saved scope."""
+) -> DataQualificationJob | JSONResponse:
+    """Durably admit an exact stored selection for the separate qualification worker."""
     try:
         result = await service.submit(body, principal)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"
-    if result.idempotent_replay:
-        response.status_code = 200
     return result
 
 
@@ -88,6 +86,36 @@ async def get_data_qualification(
     """Reopen actual owner-bound evidence and report content or source drift explicitly."""
     try:
         result = await service.get(qualification_id, principal)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/qualifications", response_model=DataQualificationJobsResponse, responses=_ERRORS)
+async def list_data_qualification_jobs(
+    response: Response, principal: Annotated[TraderPrincipal, Depends(require_operator_principal)],
+    service: Annotated[DataQualificationService, Depends(get_data_qualification_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20, offset: Annotated[int, Query(ge=0)] = 0,
+) -> DataQualificationJobsResponse | JSONResponse:
+    """Recover bounded current-owner command history without revalidating stored source bars."""
+    try:
+        result = await service.list_jobs(limit=limit, offset=offset, principal=principal)
+    except Exception as exc:
+        return _failure(exc)
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.get("/qualifications/{qualification_id}/status", response_model=DataQualificationJob, responses=_ERRORS)
+async def get_data_qualification_status(
+    qualification_id: Annotated[UUID, Path()], response: Response,
+    principal: Annotated[TraderPrincipal, Depends(require_operator_principal)],
+    service: Annotated[DataQualificationService, Depends(get_data_qualification_service)],
+) -> DataQualificationJob | JSONResponse:
+    """Poll persisted progress and retained completion, without claiming fresh source validity."""
+    try:
+        result = await service.status(qualification_id, principal)
     except Exception as exc:
         return _failure(exc)
     response.headers["Cache-Control"] = "no-store"

@@ -310,7 +310,9 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 | `GET /api/market-data/bars?asset_class=&symbol=&timeframe=&source=&start=&end=&limit=&offset=` | Return ordered OHLCV bars; `start` and `end` are ISO timestamps. |
 | `GET /api/market-data/evidence?asset_class=&symbols=&timeframe=&interval=&bar_type=&provider=&source_policy=&start=&end=` | Resolve Data-owned manifest and quality evidence for one exact scope with explicit qualification state. |
 | `GET /api/market-data/snapshots?limit=&offset=` | Authenticated metadata-only discovery of frozen equity captures and retained-calendar availability. |
-| `POST /api/market-data/qualifications` | Authenticated bounded qualification of existing data, canonical Data artifacts and automatic exact scope retention. |
+| `POST /api/market-data/qualifications` | Authenticated durable admission of an exact existing-data qualification command. |
+| `GET /api/market-data/qualifications` | Bounded owner/scope command history for recovery after navigation. |
+| `GET /api/market-data/qualifications/{qualification_id}/status` | Cheap persisted progress and retained completion; no source revalidation. |
 | `GET /api/market-data/qualifications/{qualification_id}` | Reopen an owner-bound receipt and detect canonical/source-content drift. |
 | `POST /api/data-scopes` | Save one exact scope and matching manifest/quality references with an idempotency key. |
 | `GET /api/data-scopes?limit=&offset=` | List saved exact scopes in the configured Console scope. |
@@ -344,26 +346,68 @@ Optional `equity_policy` requests study-specific eligibility with explicit `deci
 `history_minutes`, `maximum_age_seconds`, `normal_sessions_only` and `require_positive_volume`. Omit it for generic
 stored-window coverage. The returned `policy` is null when no such decision-window claim was requested.
 
-A successful retention returns HTTP 201 with `qualification_id`, authenticated `owner`, `scope_id`, `status`,
-`manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`. Complete
-coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Later changed/missing
-canonical or input content produces `stale`. The saved-scope vocabulary uses `active` for qualified evidence and
-`stale` for both initially incomplete findings and later drift; the receipt distinguishes those outcomes explicitly.
-Raw corporate-action status remains `unqualified`, and generic coverage never claims scientific suitability.
+Admission returns HTTP 202 with a `DataQualificationJob`: `qualification_id`, authenticated `owner`, `scope_id`,
+`status` (`queued`, `running`, `completed`, `failed`), named `phase`, attempt count, timestamps, optional item counts,
+`error`, `result`, and `idempotent_replay`. The server retains normalized request intent before responding. A repeated
+owner/scope/key returns that same command with `idempotent_replay=true`; a changed selection or policy under the key
+is HTTP 409. Admission performs no provider request, source hashing or Data assessment. A separately started
+`trader-data-qualification-worker` claims the command. Browser navigation or HTTP-process exit cannot cancel it.
+
+Poll `GET /api/market-data/qualifications/{qualification_id}/status` for committed progress. `phase` describes the
+current stage; item counts remain null where the producer has no honest measured count. Status reads do not fetch
+source bars or claim freshly revalidated evidence. `GET /api/market-data/qualifications?limit=20&offset=0` lists this
+human's admitted commands newest first, with `items`, `total`, `limit` and `offset`. Every public read requires the exact
+owner and Console scope; foreign commands return HTTP 404. Retained receipts created before durable admission remain
+accessible: status projects their actual completed evidence without inserting a fictional command or attempt history.
+
+`completed` means the command committed; its `result.status` carries Data readiness. `result` is the existing receipt
+with `manifest`, `quality`, optional `equity_quality`, warnings/limitations, `saved_scope` and exact `handoff`.
+Complete coverage permits `qualified`; retained incomplete or excluded findings produce `blocked`. Minute equity
+captures use the retained exchange calendar for regular-session coverage. Non-minute captures such as Alpaca `1Hour`
+bars are assessed against the exact retained source window and are marked with `coverage_basis="retained_source_window"`;
+the qualification does not infer a minute session grid or claim regular-session eligibility. Retain strategy warmup
+bars before the requested replay start. Later changed or
+missing canonical/input content produces `stale` when explicitly revalidated. The saved-scope vocabulary uses `active`
+for qualified evidence and `stale` for both incomplete findings and later drift. Worker `failed` instead means that
+computation or retention could not complete; its actionable error is not a fabricated Data result. Raw corporate-action
+status remains `unqualified`, and generic coverage never claims scientific suitability.
 
 Frozen minute completeness follows retained exchange sessions, including holidays, DST and early closes. The
 continuous cadence report remains nested evidence; overnight closures cannot manufacture a coverage gap. Every
 actually selected observation remains pinned by content identity. Bars outside regular sessions retain explicit
 coverage limitations. The optional study assessment reports actual exclusions and does not silently relax them.
 
-The command uses the standard bounded pool, one repeatable-read write transaction, at most 20 symbols/three years,
-250,000 selected rows and a 1,000,000-row source capture. Optional equity policy limits output to 32 symbol/session
-assessments. Materialization and hashing run outside the HTTP event loop. One process admits one qualification or
-revalidation at a time, with a 60-second operation budget; the ordinary statement timeout still applies. No provider
-retry, hidden background job or automatic experiment approval occurs. A concurrent command is HTTP 409; a deadline or
-unavailable store is HTTP 503. Retry the same key after a network/timeout failure: an existing committed receipt is
-reopened with HTTP 200 and `idempotent_replay=true`; a changed request under that key is HTTP 409. Failed writes roll
-back both Data artifacts, scope and receipt. A missing optional snapshot table yields explicit storage unavailability.
+The command uses the standard bounded pool, at most 20 symbols/three years, and a 1,000,000-row source capture.
+Mutable ingestion selections retain their 250,000-row bound. Optional equity policy limits output to 32 symbol/session
+assessments. The worker reads source evidence under a repeatable-read snapshot; materialization, hashing and canonical
+Data computation run outside the event loop. Its independent heartbeat keeps the lease alive during computation.
+An expired pre-completion attempt can be claimed again, up to the configured attempt limit, using the same admitted
+qualification identity. No artifact or saved scope exists until final publication.
+
+The final short transaction locks and verifies current worker/attempt ownership, then commits canonical Data artifacts,
+the saved scope, immutable receipt and completed job result together. A late obsolete worker cannot publish. A crash
+before commit rolls all four back; a crash after commit leaves the completed receipt for exact recovery. Finalization
+stops independent heartbeat updates before taking that write snapshot. Failed commands require a deliberately new key
+for a fresh attempt; replaying their original key returns the retained failure. No hidden provider retry or automatic
+experiment approval occurs.
+
+Install the existing qualification schema explicitly before starting the API or worker; its installer now includes
+the command table and preserves existing completion receipts. Both processes need the same Console database URL,
+Console scope, and retained calendar path. The worker does not need a backtest YAML configuration. `TRADER_CONSOLE_POOL_MAX_SIZE` must be at least 2
+(default 4), because the source snapshot and independent heartbeat use separate connections; the worker rejects a
+single-connection pool before opening it.
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_data_qualification_jobs_postgres.py -->
+```bash
+uv run python -m trader_console_api.repositories.data_qualifications_schema install
+uv run trader-data-qualification-worker
+```
+
+`--once` claims at most one command. `TRADER_CONSOLE_QUALIFICATION_WORKER_ID` defaults to
+`local-qualification-worker`; `TRADER_CONSOLE_QUALIFICATION_LEASE_SECONDS` defaults to 60,
+`TRADER_CONSOLE_QUALIFICATION_MAX_ATTEMPTS` to 3, and `TRADER_CONSOLE_QUALIFICATION_POLL_SECONDS` to 2.
+Command storage readiness is reported separately as `data_qualification_jobs`; storage availability does not prove an
+idle worker is running. A command remaining queued calls for starting this worker.
 
 `GET /api/market-data/qualifications/{qualification_id}` requires the same authenticated human and Console scope.
 It verifies artifact payloads/status and selected source content rather than relying only on a producer view's stored
@@ -474,6 +518,14 @@ the last fill; `has_more` is derived from that count. The table's **First**, **P
 reach every fill while bounding the page height. Each response uses one repeatable-read, read-only snapshot for
 identity, counts and observations. Completed runs have stable pages; refreshing an active/partial run can change page
 membership when new evidence arrives, so pages are not a cross-request frozen export.
+
+The performance summary keeps fill counts and closed-trade statistics separate. A fill is one execution event; a
+closed trade is a position reduction or closure. `strategy_trade_count`, hit rate, profit factor, expectancy and
+realized P&L describe the closed-trade population when the producer published accounting metrics. An opening or
+position-adding fill has a null per-fill `realized_pnl`; a closing quantity carries its realized result. Total return
+comes from marked account equity and therefore includes open-position P&L and execution costs. The benchmark curve
+is a frictionless equal-weight buy-and-hold account marked on the same timestamps, independent of strategy fills and
+pending orders. A matched execution/cost comparison requires the matched-account workflow.
 
 The dedicated comparison-evidence resource has five fields: `run`, `scope`, `comparison_summary`, `chart` and
 `review_evidence`. Its chart uses the same whole-domain reduction and a 1,000-point display budget. `section_limit`
@@ -610,8 +662,11 @@ only commands in that owned experiment; ordinary list/get hide other owners' nam
 retain standalone history without leaking named identities or counts. A queued membership receipt alone is not
 published run evidence: the worker revalidates current implementation admission, publishes membership before starting
 the producer, persists its existing completion-checked metrics, and then publishes the actual terminal result.
-A publication failure or interrupted producer becomes `reconciliation_required`; it never authorizes a duplicate run.
-An expired lease with a reserved run retains the same reconciliation rule. Pre-execution source/admission drift fails
+An interrupted producer or failure before a durable result becomes `reconciliation_required`; it never authorizes a duplicate run.
+When canonical completion evidence and the exact deterministic `run_id` are later verified, the existing command repository
+supports one fenced reconciliation update to `completed` without a lease or producer replay. The verifier must inspect the
+configured event store first; run identity, scope, status and one-way command transition are checked in the update. An
+expired lease with a reserved run retains the same rule. Pre-execution source/admission drift fails
 before the core runner starts. Producer start/finish metadata does not create Research approval or scientific artifacts.
 
 Named producer evidence uses the same owner and configured scope checks as metadata. Authenticated resource requests
@@ -757,8 +812,12 @@ same scope returns the existing command. A separately started worker claims it, 
 invokes the canonical `BacktestRunner`, and records a terminal or reconciliation-required outcome.
 
 The repository also provides `BacktestExecutionWorker`, which claims one command with a bounded lease, reserves a
-deterministic run ID, accepts progress heartbeats, and records `completed`, `partial`, `failed`, or
-`reconciliation_required` outcomes through an injected executor port. The worker does not substitute a fake executor:
+deterministic run ID, accepts progress callbacks, and independently renews its lease every third of the configured
+lease duration while the executor runs. Source verification and replay preparation can therefore exceed one lease
+without requiring an early replay cycle. Independent renewals repeat the latest actual measured counts (initially zero
+with unknown total); timer and callback writes are serialized. Heartbeat loss prevents a successful executor result
+from becoming completed. The timer stops before the terminal receipt write. The worker records `completed`, `partial`,
+`failed`, or `reconciliation_required` outcomes through an injected executor port. The worker does not substitute a fake executor:
 the deployment composition must provide the adapter that resolves the exact catalogue versions and invokes the
 internal-broker `BacktestRunner`. The maintained adapter writes a canonical producer configuration snapshot
 (`strategy`, `market_data`, `logging.persist`, and `backtest`) and, for a PostgreSQL worker, persists the typed
@@ -781,6 +840,12 @@ installed explicitly; it does not run DDL at startup. `TRADER_CONSOLE_WORKER_ID`
 `reconciliation_required`; an unreserved command is requeued until its bounded retry count is exhausted.
 The worker also requires a successful lease renewal and terminal receipt write. If either loses ownership, it exits
 without claiming success; a fresh worker inspection reconciles an expired reserved run instead of replaying it.
+To recover an expired reserved command, start the normal worker so its existing claim pass marks that command
+`reconciliation_required`. Inspect the retained command and producer run evidence before deliberately submitting a
+new execution key or using the experiment's explicit rerun action. Keep the original reservation and evidence; exact
+retry returns the same command, and neither lease reset nor automatic replay is supported. A fresh command receives
+its own deterministic run identity.
+
 A producer run or durable-result failure after execution starts likewise requires reconciliation, because persisted
 events may already exist. A failure before producer execution can be recorded as `failed`, while a producer result
 with failed cycles remains `partial` and retains its warnings.

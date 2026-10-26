@@ -148,6 +148,19 @@ For E1–E3 this preserves the exact minute observations used to construct clock
 
 E1 gains explicit minute boundaries and normal-session classification. E2 and E4–E8 gain exact 11:30 completed-reference observability. E3 gains session-aligned full-hour observations with partial/missing bins clearly distinguishable. Cross-session total returns, eligibility policy, runtime availability enforcement and delayed fills remain separate producers.
 
+### Non-minute retained captures
+
+The Console qualification path also accepts a source-retained capture whose
+timeframe is `1Hour` (or another non-minute provider interval). The exact
+source window is validated for symbol membership, timeframe, provider, UTC
+timestamps, and duplicate observations. The resulting report uses
+`coverage_basis="retained_source_window"` and leaves regular-session
+eligibility explicit; it does not map provider hour labels onto the minute
+exchange-session grid. A strategy that needs warmup bars must retain them in
+the capture before the requested replay window. For example, a 2024 hourly
+study with a 20-bar Bollinger lookback retains December 2023 bars, then
+qualifies the 2024 selection against that capture.
+
 Bounded provider verification retained four SPY/QQQ SIP sessions (2023-03-10, 2023-03-13, 2023-07-03 and
 2023-07-05) in an isolated test database. The producer emitted 50 complete bins, including eight explicitly partial
 final bins, and no missing bins; all eight symbol/session 11:30 references were observed. The calendar retains
@@ -347,6 +360,31 @@ source history; selection qualification does not claim to have assessed a wider 
 policy and unqualified completeness remain explicit, and no total-return series or economic action treatment is
 invented. Execution through a consumer must independently load the pinned capture and validate source and scope.
 
+For research-sized retained selections, the Console reads the complete parent in ordinal pages of at most 10,000
+payloads under one repeatable-read transaction. The one-million-row parent bound still applies, including an extra
+row check against inconsistent metadata. Every parent observation is decoded, validated and hashed before selected
+rows reach Data; the 250,000-row ingestion selection bound does not apply to this verified frozen branch. Batching
+bounds the raw database payload buffer, not the total verified snapshot: the immutable core snapshot and its validation
+state still use memory proportional to the bounded parent. Missing or altered rows outside the selected year also
+invalidate the capture. No selected rows are sampled or discarded to meet the former limit.
+
+Data computes supplied-record inventory ranges and source counts in one pass. Continuous quality feeds activity
+observations lazily into the existing core summary, while calendar coverage retains timestamp occurrence and activity
+counts instead of an additional list of complete bars for every minute:
+
+<!-- verified: source-excerpt ../data/equity_coverage.py -->
+```python
+        timestamp = row.ts.astimezone(UTC)
+        indexed[row.symbol][timestamp] += 1
+        if _zero_activity(row):
+            zero_activity[row.symbol][timestamp] += 1
+```
+
+The counts retain repeated zero-activity observations, duplicate counts, missing runs and samples, closure counts and
+warning order. Outside-session observations remain in the content identity and replay inputs, with the existing
+incomplete coverage finding. These calculation changes do not waive missing regular-session minutes or infer study
+eligibility. The optional Console study assessment remains bounded to 32 symbol/session outputs per command.
+
 The implementation passes the same exact records to both Data services:
 
 <!-- verified: source-excerpt ../data/evidence.py -->
@@ -360,3 +398,7 @@ The implementation passes the same exact records to both Data services:
 `tests/trader_research/data/test_stored_record_qualification.py` verifies event-store/record parity, scope denial and
 truthful source limitations. The Console PostgreSQL qualification tests verify actual canonical persistence,
 transaction rollback, owner/scope identity, idempotency, stale detection and fresh-process reopening.
+`tests/trader_research/data/test_inventory.py`, `test_quality_service.py` and `test_equity_session_coverage.py` check
+exact supplied-record parity and incremental activity findings; `tests/trader/market_data/test_quality_summary.py`
+checks single-pass activity iterators against materialized inputs. Console source-read tests separately check bounded
+pages and corruption of unselected parent rows.

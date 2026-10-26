@@ -105,7 +105,7 @@ The frontend is an independent npm package with its own lockfile/build/process; 
 artifact, not application code or a runtime process. The Python package build does not include this frontend.
 
 `TRADER_CONSOLE_API_ORIGIN` is a **server-only** HTTP(S) origin, default `http://127.0.0.1:8001` (see `.env.example`).
-Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/market-data/snapshots`, `/api/market-data/qualifications` and its receipt route, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
+Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/market-data/snapshots`, `/api/market-data/qualifications` and its receipt/status routes, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
 its saved-scope/revalidation routes, the experiment/run review, next-decision,
 and comparison-view resources, hypothesis, candidate/comparison/proposal/execution and protocol-decision resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
 the production app, after changing it. No browser-supplied upstream, wildcard proxy, extra gateway or CORS policy exists.
@@ -122,10 +122,12 @@ schema; no response models are copied into the frontend. Ordinary Console reads 
 abort stale work on unmount, and expose API errors without inventing values. Bars are loaded in bounded 50,000-row
 windows: the chart's inside/slider data zoom works across the loaded window, while explicit previous/next controls
 make the remaining dataset visible without pretending a large result is complete. Empty ranges, unavailable datasets,
-and unavailable bars are explicit states. Data qualification uses a bounded two-minute submission deadline and
-receipt reopening uses sixty seconds because the API verifies retained source content. Timeout and network failures
-keep the same command payload and idempotency key for deliberate retry. Selection changes abort pending work and
-clear the displayed receipt and authoring link. There is no polling or shared state framework.
+and unavailable bars are explicit states. Data qualification submission and status retrieval each use ten-second
+requests. A durable server command continues after navigation; the panel polls its cheap status every two seconds
+without rescanning the capture. Explicit retained-source revalidation has a separate sixty-second budget. Browser
+recovery stores only the submitted public request under authenticated principal/scope identity and preserves its
+idempotency key. Selection edits invalidate the displayed handoff; chart browsing remains independent. No shared state
+framework is introduced.
 
 `/agents/{session_id}` renders the API's redacted public session projection: identity and runtime pins, agenda,
 budgets, specialist and blocker progress, recovery checkpoint, and terminal evidence lineage. Each specialist branch
@@ -142,24 +144,37 @@ guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separat
 
 ## Qualify and reopen existing data
 
-Sign in through Connection before using qualification or frozen snapshot discovery. On `/data`, the chart remains a
-paged browsing view: its currently loaded 50,000 bars are not the qualification selection. To qualify ordinary stored
-data, choose the dataset, apply the full UTC window above the chart, review the suggested symbol/timeframe/window name or enter your own, and choose **Qualify and save exact
-scope**. The command uses that exact symbol, timeframe, source and window, including rows outside the visible page.
-An ordinary equity ingestion table cannot establish frozen feed, adjustment, calendar or corporate-action identity;
-the resulting blocker must remain visible.
+Sign in through Connection, then use **Qualify an exact data scope** on `/data`. Choose stocks or crypto, symbols
+(up to twenty), timeframe, and an increasing UTC window. The suggested scope name follows those choices; an explicit
+name remains yours. Qualification has its own dates: chart selection, paging and zoom do not change the scope or its
+retained handoff. The chart still loads bounded 50,000-row browsing pages.
 
-For source-aware equity evidence, choose **Frozen equity snapshot**. Discovery loads twenty captures at a time; **Load
-more snapshots** extends the capture catalogue without changing the selected cohort. Each option describes actual
-retained metadata rather than transferring its bars to the browser. Select the exact symbols (at most twenty) and UTC
-window. A capture containing more than twenty symbols starts with no selected cohort so the user must choose it
-explicitly. Provider, feed, adjustment, security identities, mapping dates and the configured calendar are displayed;
-missing evidence is labelled **Not assessed**.
+The form discovers retained capture metadata and stored datasets. A unique compatible equity capture is selected
+automatically; multiple compatible captures require an explicit **Retained source and available dates** choice.
+Availability is checked against declared capture bounds before submission. Captures remain separate: the form never
+merges them, silently shortens the window or substitutes a smaller symbol cohort. Discovery must finish before resolving
+an automatic choice; **Load more source captures** and the chart catalogue's load-more control extend their respective
+metadata pages. Metadata availability does not establish coverage or fitness; the worker supplies actual evidence.
+Provider, feed, adjustment, identity and calendar facts remain visible. Missing evidence is **Not assessed**.
+
+For example, select SPY and QQQ, `1Min`, and `2024-01-01T00:00` through `2025-01-01T00:00` UTC. An existing compatible
+capture can supply that full window independently of the chart page. A requested 2025 window is unavailable when the
+capture ends at 2025-01-01; the form disables submission and retains the requested dates. Single-symbol ordinary stored
+stock/crypto selection remains available; mixed datasets cannot manufacture a frozen equity identity.
+
+**Include retained extended-hours observations** starts unchecked. It is an explicit acknowledgement that every
+selected observation, including extended hours, stays in the exact scope. It does not filter observations or waive
+actual regular-session gaps, duplicate observations or other quality findings. The receipt repeats the retained
+acknowledgement and producer-owned counts. Calendar coverage, extended-hours observations and generic continuous
+cadence diagnostics remain separate evidence; the browser does not turn report incompleteness into a blanket pass.
 
 Generic stored coverage is the default assessment. **Add explicit equity session and decision-window eligibility
 checks** separately requests a declared New York decision minute, trailing history, maximum observation age, normal
 session requirement and positive-volume policy. The visible initial values are 11:30, sixty minutes and sixty seconds;
-none is sent unless those optional checks are selected. The receipt repeats the assessed policy. Whole-session sample
+none is sent unless those optional checks are selected. Optional eligibility is bounded to 32 symbol sessions; the form
+shows a conservative weekday estimate before exchange holidays and warns when it exceeds the bound; the server checks
+the exact retained-calendar session count. Turn it off
+to request full-scope regular-session coverage without study-specific eligibility. The receipt repeats the assessed policy. Whole-session sample
 eligibility and decision-time data readiness remain separate evidence, and neither authorizes trading.
 
 The returned receipt shows the producer status, exact symbols/window, per-symbol observations/expected/missing/gap and
@@ -177,18 +192,26 @@ loaded scopes by name, symbol, timeframe, provider/source, UTC window or evidenc
 facts before reopening; **Load more saved scopes** extends discovery when the first hundred do not include the scope.
 Search does not change the retained selection or qualify new data.
 
-The API saves its real evidence references with the exact scope. **Reopen this qualification** uses
-`/data?qualification_id=…`; **Reopen saved scope** uses a listed scope's recorded qualification identity to request
-current server revalidation directly, avoiding a second verification through the saved-scope endpoint. The returned
-qualification must contain the requested saved-scope identity before any handoff is shown. An unknown saved-scope URL
-first resolves its scope, then its qualification; each request is bounded to sixty seconds within a two-minute reopen
-budget. The panel waits for initial catalogue discovery to settle before starting a receipt URL, so
-adopting the initial dataset cannot restart a long retained-source verification. Failed reopening has its own retry
-action for the same retained receipt; it does not submit a new qualification. Saved scopes predating qualification
-retain an explicit missing-receipt limitation and an exact `/data?saved_scope_id=…` URL. The receipt's
-retained symbols/window remain the authoring selection even if a different chart page is visible. Changes to the form,
-dataset, range or cohort invalidate the displayed handoff. A failed submission can be retried with the unchanged
-payload and request identity; late responses to an abandoned selection cannot restore the old receipt.
+**Qualify and save exact scope** returns an accepted durable command, immediately recording
+`/data?qualification_id=…` in the URL. The panel shows the real phase, attempt and available timestamps/counts;
+unavailable progress has no inferred percentage. Queued, running, failed and completed command outcomes remain distinct
+from qualified, blocked and stale evidence. Refresh that URL to resume status after navigation or API restart.
+**Qualification history** lists owner/scope-authorized retained commands, with bounded paging. A transport failure
+before the response preserves the complete original payload/key for retry; after reload, **Recover interrupted
+submission** resends that exact request. Browser storage failure leaves server history available.
+
+On completion, the retained job result supplies the real evidence references and saved scope. Reopening a listed saved
+scope checks its recorded qualification and returned scope identity through the cheap status endpoint. The completed
+receipt restores the editable asset class, symbols, timeframe, exact UTC window, name, source, extended-hours
+acknowledgement and optional eligibility policy. The chart keeps its independent browsing selection. Editing restored
+dates checks availability for that retained cohort and removes the previous handoff until qualification succeeds. A status read
+does not rescan or freshly validate source content. **Revalidate retained source now** explicitly requests that heavier
+operation; authoring/preflight retains its independent source-integrity checks. Unknown saved-scope URLs resolve the
+saved scope first; historical scopes without a qualification keep their explicit missing-receipt limitation.
+
+The retained receipt's symbols/window are the authoring selection. Editing the qualification form invalidates its
+handoff and abandons local polling; accepted work still remains on the server. A late response from an abandoned
+selection cannot restore the old receipt. Search and chart browsing leave the retained handoff intact.
 
 **Use in experiment** appears only for active evidence and a qualified receipt. It passes the actual
 saved-scope ID to `/backtests/new`, preserving the exact Data scope. Independent strategy/risk implementation admission

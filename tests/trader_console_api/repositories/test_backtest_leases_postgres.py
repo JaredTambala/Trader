@@ -112,3 +112,51 @@ def test_concurrent_claims_select_one_owner_and_reserved_expiry_is_terminal(comm
         assert retained.run_id == 'stable-run'
         assert await _writes(commands, execution_id, claimed[0].attempt) == (False, False, False)
     asyncio.run(scenario())
+
+
+def test_worker_renews_real_lease_before_first_producer_progress(commands):
+    """Actual PostgreSQL ownership survives preparation exceeding one lease and retains one terminal receipt."""
+    from trader_console_api.worker import BacktestExecutionWorker, ExecutionOutcome
+
+    class Repository:
+        @asynccontextmanager
+        async def session(self, *, write=False):
+            async with session(commands) as store:
+                yield store
+
+    class PreparingExecutor:
+        async def execute(self, definition, *, run_id, progress):
+            await asyncio.sleep(1.5)
+            await progress(1, 1, None)
+            return ExecutionOutcome("completed", 1, 1)
+
+    async def scenario():
+        identity = await _submit(commands)
+        worker = BacktestExecutionWorker(Repository(), PreparingExecutor(), worker_id="preparing-worker", lease_seconds=1)
+        assert await worker.run_once()
+        async with session(commands) as store:
+            retained = await store.get(identity)
+        assert retained.status == "completed" and retained.processed_cycles == 1
+        assert retained.attempt == 1 and retained.run_id is not None
+    asyncio.run(scenario())
+
+
+def test_reconcile_verified_completed_run_closes_ambiguous_command_without_replay(commands):
+    """A canonical run already written by the producer can close its matching ambiguous command exactly once."""
+    async def scenario():
+        execution_id = await _submit(commands)
+        first = await _claim(commands)
+        async with session(commands) as store:
+            assert await store.reserve_run_id(execution_id, worker_id="same-worker", attempt=first.attempt, run_id="stable-run")
+        _expire(commands)
+        async with session(commands) as store:
+            assert await store.claim_next(worker_id="other-worker", lease_seconds=60, max_attempts=3) is None
+            reconciled = await store.reconcile_completed(execution_id, verified_run_id="stable-run",
+                processed_cycles=407581, total_cycles=407581, warning_summary=["reconciled_from_canonical_run"])
+            assert reconciled
+            assert not await store.reconcile_completed(execution_id, verified_run_id="stable-run",
+                processed_cycles=407581, total_cycles=407581, warning_summary=[])
+            retained = await store.get(execution_id)
+        assert retained.status == "completed" and retained.run_id == "stable-run"
+        assert retained.processed_cycles == 407581
+    asyncio.run(scenario())

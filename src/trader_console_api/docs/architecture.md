@@ -533,9 +533,20 @@ latest definition revision into `console_app.backtest_executions`; status/list r
 explicit installer depends on definition storage, and no worker or producer event write is started by the API.
 
 `trader_console_api.worker.BacktestExecutionWorker` is the separately composed lifecycle seam. It claims queued or
-expired unstarted commands, reserves a deterministic run ID, renews leases through coarse progress callbacks, and
-records terminal or explicit reconciliation-required outcomes. The injected `BacktestExecutor` owns core imports,
+expired unstarted commands, reserves a deterministic run ID, and independently renews its lease every third of the
+configured lease duration while the executor runs. This covers retained-source verification, replay preparation,
+producer execution and result publication before or between coarse progress callbacks. Timer and callback writes share
+a lock and the latest actual counts, so a heartbeat cannot invent cycles or overwrite newer progress. Both use the
+existing worker/attempt/unexpired-lease fence. The timer is stopped and awaited before the terminal write; loss or
+unavailability of heartbeat authority prevents a successful executor result from becoming completed. The worker records
+terminal or explicit reconciliation-required outcomes. The injected `BacktestExecutor` owns core imports,
 catalogue resolution and internal-broker enforcement; the API process does not construct that adapter.
+After the executor persists the canonical metrics snapshot and completion evidence, an experiment-membership terminal
+publication is ancillary. If that separate metadata upsert fails, the worker returns `completed` with an explicit warning
+rather than replaying the producer; the durable run result and ownership fence are authoritative, while the membership
+projection remains a visible repair item. If the worker terminal receipt itself was lost after the canonical run committed,
+a separate evidence verifier may call the repository one-way reconciliation update with the exact run identity and
+measured completion counts; SQL checks ambiguous status, scope and deterministic identity and never starts the producer again.
 Lease-renewal and terminal-write rejection cannot be reported as success. Once the producer may have written events,
 runner or result-persistence failure becomes reconciliation-required rather than an invented clean failure; an expired
 reserved run is never replayed by the next worker process.
@@ -590,25 +601,50 @@ public Research Data services and persist their canonical artifacts; it neither 
 from a provider. Authentication supplies the exact human namespace, and every receipt query binds that owner plus
 the server-configured Console scope.
 
-The repository reads existing rows or verifies a source-aware frozen parent capture under a repeatable evidence
-snapshot. It bounds selected observations and full capture size before hashing; CPU work runs outside the event loop.
-The service passes the same exact fetched records to public inventory/quality services. Data owns the content digest,
-calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console never
-inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping, calendar
-identity and explicit unqualified action policy survive into the saved scope fingerprint.
+The router's POST admits normalized request intent through `DataQualificationJobRepository` and returns a durable
+qualification identity immediately. `console_app.data_qualification_jobs` holds only bounded public progress, the exact
+request and eventual result; it is operational state, not a research artifact. Scope/owner/idempotency uniquely bind
+intent. Exact retries return its current state, while changed intent conflicts. The bounded list and status routes read
+persisted state without hashing captures. Historical immutable receipts still reopen through the supported receipt read;
+status projects their actual completion without manufacturing a command record.
 
-One transaction retains the canonical Data records/projections, immutable saved scope and
-`console_app.data_qualifications` receipt. The parent snapshot and ingestion rows remain untouched. An error anywhere
-rolls back every new artifact and scope. An exact owner/idempotency retry reuses the receipt; changed input conflicts.
-The API returns a busy conflict rather than queueing unbounded work, and timeout means retry/reopen with the same key.
-The immutable receipt is the committed completion evidence after a restart.
+The separately composed `DataQualificationWorker` claims only this scope's qualification commands with
+`FOR UPDATE SKIP LOCKED`, an attempt counter and a bounded lease. Its supported `trader-data-qualification-worker`
+entrypoint loads the same server-owned calendar configuration as the API. It does not share a queue with backtest or
+ResearchJob execution. Their existing lease/worker patterns are reused within the qualification owner; no generic queue
+or orchestration framework is introduced. The worker independently renews its lease while source reads and Data
+computation proceed. Process loss leaves an expired attempt eligible for bounded reclaim using the same qualification
+identity. Exhaustion produces an explicit retained failure.
+
+The repository reads existing rows or verifies a source-aware frozen parent capture under a repeatable evidence
+snapshot. It bounds complete source capture size before hashing; materialization and CPU work run outside the event
+loop. The service passes the same exact fetched records to public inventory/quality services. Data owns the content
+digest, calendar-session coverage, optional explicit equity eligibility and canonical artifact construction. Console
+never inserts a synthetic passed report. The captured feed, adjustment, timestamp convention, security mapping,
+calendar identity and explicit unqualified action policy survive into the saved scope fingerprint.
+
+Computation finishes its read snapshot before publication. In a fresh short write transaction,
+`DataQualificationJobSession.fence` locks and checks the exact running worker/attempt and unexpired lease. One transaction
+then retains canonical Data records/projections, the immutable saved scope, `console_app.data_qualifications` receipt and
+completed command result. The parent snapshot and ingestion rows remain untouched. An error rolls back every new
+artifact, scope and receipt. Completion is atomic with job status, so a replacement worker never duplicates a committed
+scope. An expired obsolete attempt cannot retain its output. Independent heartbeat updates stop before the final
+repeatable-read write snapshot to avoid racing that transaction's own ownership row.
+
+A job's `completed` status is separate from its receipt's `qualified`, `blocked` or `stale` assessment. Failed execution
+retains an actionable error and no invented Data result. Browser navigation does not affect execution; the early
+qualification ID and cheap status/list surface permit recovery after both browser and API restarts. The service's
+60-second synchronous operation guard remains on explicit receipt revalidation, not durable submission or computation.
 
 Reopening compares the retained manifest/report to canonical records and recomputes source content identity. For
 qualification-owned scopes the normal saved-scope resolver invokes the same check before preflight. Frozen replay
 also loads and verifies the entire existing parent capture through the core store; coverage and strategy warmup come
 only from it. Within a single preflight call, a fresh `ContextVar` view retains the immutable capture already fully
 verified during saved-scope qualification and passes it to coverage. Coverage still matches source, symbols, timeframe
-and selection, but avoids a second full capture read/hash. The view is discarded in `finally`; a later preflight and
+and selection, but avoids a second full capture read/hash. It counts verified completion timestamps and retains a
+bounded deque of prior timestamps for warmup. The core runner constructs replay bar objects when execution begins;
+preflight does not construct them just to count observations. Interval-start and interval-end counts are checked
+against actual core replay in `tests/trader_console_api/services/test_equity_snapshot_replay.py`. The view is discarded in `finally`; a later preflight and
 the separate worker reread current retained data. This is request input reuse, not a cache of cross-request truth.
 Its prior bars may satisfy an allowlisted strategy's lookback, while only the selected trading window
 has the reported Data qualification. Missing history, source drift, corruption or an unavailable capture fail closed.

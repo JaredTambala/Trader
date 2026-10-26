@@ -118,6 +118,16 @@ selection and saving a named scope. The retained symbols, UTC window, source pol
 run setup without entering lineage JSON. Maintained strategy/risk admission creates real canonical validation reports
 and current installed-source pins; it is a no-data implementation check, separate from replay performance.
 
+The data form selects multiple symbols and an exact UTC window from one compatible retained equity capture.
+Qualification runs in a separate durable worker; the browser can resume its status and restore the saved selection.
+Frozen captures are read in bounded database batches and verified in full, with a one-million-row parent limit.
+The validated parent remains in memory. Ordinary ingestion qualification retains its 250,000-row selection limit.
+An explicit extended-hours acknowledgement permits retained outside-session bars when regular-session coverage is
+complete and the other supported quality checks pass. Original quality warnings remain visible. Preflight counts
+verified observations and warmup for frozen scopes, allowing full calendar years without a continuous-minute estimate.
+See the [stored-data tutorial](_packages/trader_console_api/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope)
+for selection, qualification, recovery and the optional study-eligibility limit.
+
 Named experiments group durable run commands while each command pins its own immutable configuration and data scope.
 The experiment workspace retains queued, running and terminal attempts, including failures with no producer result.
 Run setup preserves a browser draft scoped to the authenticated person, server scope and experiment. Reloading an

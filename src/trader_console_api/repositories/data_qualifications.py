@@ -27,6 +27,7 @@ from .saved_data_scopes import SavedDataScopeSession
 
 MAX_QUALIFICATION_ROWS = 250_000
 MAX_SOURCE_CAPTURE_ROWS = 1_000_000
+SOURCE_CAPTURE_BATCH_ROWS = 10_000
 
 
 class DataQualificationConflict(ValueError):
@@ -41,6 +42,16 @@ class DataQualificationAuthorityError(ValueError):
     """An explicit authenticated human identity is required."""
 
 
+def qualification_request_digest(request: DataQualificationRequest) -> str:
+    """Bind normalized intent while preserving the existing unacknowledged request identity.
+
+    The optional acknowledgement contributes to identity only when enabled; its
+    default false value denotes the original supported qualification intent.
+    """
+    excluded = {"accept_extended_hours"} if not request.accept_extended_hours else set()
+    return json_payload_hash(request.model_dump(mode="json", exclude=excluded))
+
+
 class _ProjectionStatements:
     def __init__(self) -> None:
         self.items: list[tuple[str, Any]] = []
@@ -49,15 +60,20 @@ class _ProjectionStatements:
         self.items.append((query, parameters))
 
 
-def _verified_capture(metadata: dict[str, Any], source: EquitySnapshotSource,
-                      payloads: list[tuple[dict[str, Any]]], count: int,
-                      request: DataQualificationRequest) -> tuple[tuple[BarRecord, ...], EquitySnapshot]:
-    """Materialize and hash bounded immutable data away from the HTTP event loop."""
+def _capture_rows(payloads: list[tuple[int, dict[str, Any]]]) -> list[BarRecord]:
+    """Detach one bounded database batch before validating the complete capture."""
     rows = []
-    for (payload,) in payloads:
+    for _, payload in payloads:
         fields = dict(payload)
         fields["ts"] = datetime.fromisoformat(fields["ts"])
         rows.append(BarRecord(**fields))
+    return rows
+
+
+def _verified_capture(metadata: dict[str, Any], source: EquitySnapshotSource,
+                      rows: list[BarRecord], count: int,
+                      request: DataQualificationRequest) -> tuple[tuple[BarRecord, ...], EquitySnapshot]:
+    """Validate and hash every retained observation away from the HTTP event loop."""
     if len(rows) != count:
         raise ValueError("Frozen capture row count differs from its retained metadata")
     snapshot = EquitySnapshot(source=source, timeframe=metadata["timeframe"],
@@ -133,6 +149,8 @@ class DataQualificationSession:
         if record is None:
             raise ValueError("Selected frozen equity snapshot is unavailable")
         metadata, count = record
+        if metadata.get("schema_version") != 1 or metadata.get("asset_class") != "stocks":
+            raise ValueError("Unsupported frozen equity snapshot schema")
         if count > MAX_SOURCE_CAPTURE_ROWS:
             raise ValueError(f"Source capture exceeds {MAX_SOURCE_CAPTURE_ROWS:,} rows; retain a smaller source capture first")
         source = EquitySnapshotSource.from_dict(metadata["source"])
@@ -144,8 +162,30 @@ class DataQualificationSession:
         identities = tuple(pair for pair in source.security_ids if pair[0] in request.symbols)
         if {symbol for symbol, _ in identities} != set(request.symbols):
             raise ValueError("Selected symbols are outside the frozen cohort")
-        if self.calendar is None:
+        if self.calendar is None and (request.timeframe == "1Min" or request.equity_policy is not None):
             raise DataQualificationStorageUnavailable("Configure a retained exchange calendar for frozen equity qualification")
+        if self.calendar is None:
+            rows = []
+            last_ordinal = -1
+            while True:
+                remaining = MAX_SOURCE_CAPTURE_ROWS + 1 - len(rows)
+                cursor = await self.connection.execute(
+                    "SELECT ordinal,payload FROM equity_snapshot_bars WHERE snapshot_id=%s AND ordinal>%s "
+                    "ORDER BY ordinal LIMIT %s", [request.equity_snapshot_id, last_ordinal, remaining])
+                batch = await cursor.fetchall()
+                if not batch:
+                    break
+                for ordinal, payload in batch:
+                    last_ordinal = int(ordinal)
+                    if payload.get("symbol") in request.symbols:
+                        payload = dict(payload)
+                        payload["ts"] = datetime.fromisoformat(payload["ts"])
+                        rows.append(BarRecord(**payload))
+                if len(batch) < remaining:
+                    break
+            selected = tuple(row for row in rows if request.start <= row.ts <= request.end)
+            self._bound(selected)
+            return selected, EquitySnapshot(source, metadata["timeframe"], datetime.fromisoformat(metadata["start"]), datetime.fromisoformat(metadata["end"]), tuple(rows)), None
         start_date = request.start.astimezone(NEW_YORK).date()
         end_date = request.end.astimezone(NEW_YORK).date()
         if start_date < self.calendar.start_date or end_date > self.calendar.end_date:
@@ -154,13 +194,23 @@ class DataQualificationSession:
                            sessions=tuple(s for s in self.calendar.sessions if start_date <= s.session_date <= end_date))
         if request.equity_policy and len(calendar.sessions) * len(request.symbols) > 32:
             raise ValueError("Explicit equity eligibility supports at most 32 symbol/session assessments per command; select a smaller window")
-        cursor = await self.connection.execute(
-            "SELECT payload FROM equity_snapshot_bars WHERE snapshot_id=%s ORDER BY ordinal LIMIT %s",
-            [request.equity_snapshot_id, MAX_SOURCE_CAPTURE_ROWS + 1],
-        )
-        payloads = await cursor.fetchall()
-        bars, snapshot = await asyncio.to_thread(_verified_capture, metadata, source, payloads, count, request)
-        self._bound(bars)
+        rows: list[BarRecord] = []
+        last_ordinal = -1
+        while True:
+            remaining = MAX_SOURCE_CAPTURE_ROWS + 1 - len(rows)
+            cursor = await self.connection.execute(
+                "SELECT ordinal,payload FROM equity_snapshot_bars WHERE snapshot_id=%s AND ordinal>%s "
+                "ORDER BY ordinal LIMIT %s",
+                [request.equity_snapshot_id, last_ordinal, min(SOURCE_CAPTURE_BATCH_ROWS, remaining)],
+            )
+            payloads = await cursor.fetchall()
+            if not payloads:
+                break
+            rows.extend(await asyncio.to_thread(_capture_rows, payloads))
+            last_ordinal = payloads[-1][0]
+            if len(rows) > MAX_SOURCE_CAPTURE_ROWS:
+                raise ValueError(f"Source capture exceeds {MAX_SOURCE_CAPTURE_ROWS:,} rows; retain a smaller source capture first")
+        bars, snapshot = await asyncio.to_thread(_verified_capture, metadata, source, rows, count, request)
         from ..equity_snapshot_replay import remember_verified_snapshot
         remember_verified_snapshot(snapshot)
         return bars, snapshot, calendar
@@ -198,7 +248,7 @@ class DataQualificationSession:
             "INSERT INTO console_app.data_qualifications(scope_id,owner,qualification_id,idempotency_key,request_digest,payload) "
             "VALUES(%s,%s,%s,%s,%s,%s)",
             [self.scope_id, response.owner, response.qualification_id, request.idempotency_key,
-             json_payload_hash(request.model_dump(mode="json")), Jsonb(response.model_dump(mode="json"))],
+             qualification_request_digest(request), Jsonb(response.model_dump(mode="json"))],
         )
 
     async def artifact_payload(self, kind: str, identity: str) -> dict[str, Any] | None:

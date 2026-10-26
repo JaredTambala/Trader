@@ -3,12 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BarsResponse, MarketDataset, SavedDataScope } from "../src/features/market-data/client";
 import { MarketDataWorkspace } from "../src/features/market-data/market-data-workspace";
-import { loadQualification, loadFrozenSnapshots, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScope, loadSavedDataScopes, revalidateSavedDataScope, saveDataScope } from "../src/features/market-data/client";
+import { loadQualificationStatus, loadQualification, loadFrozenSnapshots, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScope, loadSavedDataScopes, revalidateSavedDataScope, saveDataScope } from "../src/features/market-data/client";
 
 vi.mock("../src/features/market-data/chart", () => ({
   MarketChart: ({ bars }: { bars: unknown[] }) => <div data-testid="market-chart">chart ({bars.length} bars)</div>,
 }));
 vi.mock("../src/features/market-data/client", () => ({
+  loadQualificationStatus: vi.fn(),
+  loadQualificationJobs: vi.fn().mockResolvedValue({ items: [], total: 0, limit: 20, offset: 0 }),
+  qualificationRecoveryKey: vi.fn().mockResolvedValue(null),
   loadFrozenSnapshots: vi.fn(),
   loadQualification: vi.fn(),
   qualifyData: vi.fn(),
@@ -153,7 +156,7 @@ describe("market data exploration workflow", () => {
       interval: "1Min",
       start: "2026-09-10T09:30:00Z",
       end: "2026-09-10T16:00:00Z",
-      source_policy: { provider: "alpaca", source: "alpaca", allow_fallback: false },
+      source_policy: { accept_extended_hours: false, provider: "alpaca", source: "alpaca", allow_fallback: false },
       research_role: "backtest_authoring",
       manifest_artifact_id: "manifest-1",
       quality_artifact_id: "quality-1",
@@ -179,25 +182,25 @@ describe("market data exploration workflow", () => {
     await waitFor(() => expect(loadMarketBars).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ offset: 50000 })));
     expect(screen.getByRole("link", { name: "Use in experiment" })).toHaveAttribute("href", `/backtests/new?saved_scope_id=${saved.saved_scope_id}`);
     await user.clear(screen.getByLabelText("From UTC"));
-    expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Use in experiment" })).toBeVisible();
   });
 });
 
 
 it("starts a retained receipt URL once after initial catalogue selection settles", async () => {
   window.history.replaceState(null, "", "/data?qualification_id=retained-receipt");
-  vi.mocked(loadQualification).mockImplementation(() => new Promise<never>(() => {}));
+  vi.mocked(loadQualificationStatus).mockImplementation(() => new Promise<never>(() => {}));
   let finishDiscovery: (() => void) | undefined;
   vi.mocked(loadMarketDatasets).mockImplementation(() => new Promise((resolve) => {
     finishDiscovery = () => resolve({ items: [dataset], page: { limit: 500, offset: 0, total: 1, has_more: false } });
   }));
   render(<MarketDataWorkspace />);
   await waitFor(() => expect(loadMarketDatasets).toHaveBeenCalledTimes(1));
-  expect(loadQualification).not.toHaveBeenCalled();
+  expect(loadQualificationStatus).not.toHaveBeenCalled();
   await act(async () => { finishDiscovery?.(); });
   await screen.findByRole("heading", { name: "AAPL · 1Min" });
-  await waitFor(() => expect(loadQualification).toHaveBeenCalledTimes(1));
-  expect(vi.mocked(loadQualification).mock.calls[0]?.[0].aborted).toBe(false);
+  await waitFor(() => expect(loadQualificationStatus).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(loadQualificationStatus).mock.calls[0]?.[0].aborted).toBe(false);
 });
 
 

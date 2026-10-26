@@ -69,10 +69,24 @@ it("discovers bounded frozen metadata and uses typed qualification commands and 
   expect(metadata.pathname).toBe("/api/market-data/snapshots");
   expect(metadata.searchParams.get("limit")).toBe("20");
   expect(metadata.searchParams.get("offset")).toBe("20");
-  await qualifyData(signal, { name: "Exact scope", asset_class: "crypto", symbols: ["BTC/USD"], timeframe: "1Min", start: "2026-09-10T00:00:00Z", end: "2026-09-11T00:00:00Z", provider: "alpaca", source: "alpaca", idempotency_key: "retry-same-key", equity_policy: null });
+  await qualifyData(signal, { accept_extended_hours: false, name: "Exact scope", asset_class: "crypto", symbols: ["BTC/USD"], timeframe: "1Min", start: "2026-09-10T00:00:00Z", end: "2026-09-11T00:00:00Z", provider: "alpaca", source: "alpaca", idempotency_key: "retry-same-key", equity_policy: null });
   const request = vi.mocked(fetch).mock.calls[1]?.[0] as Request;
   expect(request.method).toBe("POST");
   expect(await request.json()).toMatchObject({ idempotency_key: "retry-same-key", equity_policy: null });
   await loadQualification(signal, "retained");
   expect(requestUrl(vi.mocked(fetch).mock.calls[2]?.[0]).pathname).toBe("/api/market-data/qualifications/retained");
+});
+
+it("reads cheap durable status and owner-bound paged history separately from source revalidation", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(Response.json({ items: [], total: 0, qualification_id: "retained" }))));
+  vi.resetModules();
+  const { loadQualificationStatus, loadQualificationJobs } = await import("../src/features/market-data/client");
+  const signal = new AbortController().signal;
+  await loadQualificationStatus(signal, "retained");
+  await loadQualificationJobs(signal, 20);
+  expect(requestUrl(vi.mocked(fetch).mock.calls[0]?.[0]).pathname).toBe("/api/market-data/qualifications/retained/status");
+  const history = requestUrl(vi.mocked(fetch).mock.calls[1]?.[0]);
+  expect(history.pathname).toBe("/api/market-data/qualifications");
+  expect(history.searchParams.get("offset")).toBe("20");
+  expect(history.searchParams.get("limit")).toBe("20");
 });

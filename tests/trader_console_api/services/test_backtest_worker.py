@@ -250,3 +250,59 @@ def test_worker_does_not_run_producer_during_command_store_outage() -> None:
 
     with pytest.raises(OSError, match="command store unavailable"):
         asyncio.run(worker.run_once())
+
+
+def test_worker_renews_during_preparation_without_inventing_progress() -> None:
+    """Preparation longer than a lease renews real zero progress, then preserves measured replay counts."""
+    class Session(_Session):
+        def __init__(self):
+            super().__init__(_command())
+            self.measurements = []
+
+        async def heartbeat(self, execution_id, **kwargs):
+            self.measurements.append((kwargs["processed_cycles"], kwargs["total_cycles"], kwargs["last_decision_at"]))
+            return await super().heartbeat(execution_id, **kwargs)
+
+    session = Session()
+    decision = datetime(2026, 1, 1, tzinfo=UTC)
+
+    class SlowPreparation:
+        async def execute(self, definition, *, run_id, progress):
+            await asyncio.sleep(1.15)
+            assert len(session.measurements) >= 3
+            assert all(value == (0, None, None) for value in session.measurements)
+            await progress(7, 10, decision)
+            await asyncio.sleep(0.4)
+            return ExecutionOutcome("completed", 7, 10)
+
+    async def scenario():
+        worker = BacktestExecutionWorker(_Repository(session), SlowPreparation(), worker_id="worker-a", lease_seconds=1)
+        assert await worker.run_once()
+        count = len(session.measurements)
+        await asyncio.sleep(0.4)
+        assert len(session.measurements) == count
+
+    asyncio.run(scenario())
+    assert session.measurements[-2:] == [(7, 10, decision), (7, 10, decision)]
+    assert "finish:completed" in session.calls
+
+
+@pytest.mark.parametrize("outage", [False, True])
+def test_independent_heartbeat_loss_cannot_publish_executor_success(outage) -> None:
+    """Lost ownership or unavailable heartbeat storage prevents false completion without producer callbacks."""
+    class Session(_Session):
+        async def heartbeat(self, execution_id, **kwargs):
+            if outage:
+                raise OSError("heartbeat database unavailable")
+            return await super().heartbeat(execution_id, **kwargs)
+
+    class QuietExecutor:
+        async def execute(self, definition, *, run_id, progress):
+            await asyncio.sleep(0.5)
+            return ExecutionOutcome("completed", 0, None)
+
+    session = Session(_command(), heartbeat_ok=False)
+    worker = BacktestExecutionWorker(_Repository(session), QuietExecutor(), worker_id="worker-a", lease_seconds=1)
+    assert asyncio.run(worker.run_once())
+    assert "finish:completed" not in session.calls
+    assert "finish:reconciliation_required" in session.calls

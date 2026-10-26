@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover - psycopg is a core dependency in produc
 
 CONSOLE_READ_SCHEMA: Final = "console_read"
 CONSOLE_READ_CONTRACT: Final = "trader_console"
-CONSOLE_READ_CONTRACT_VERSION: Final = 11
+CONSOLE_READ_CONTRACT_VERSION: Final = 12
 CONSOLE_READ_MINIMUM_CONSUMER_VERSION: Final = 1
 
 # These are the complete columns exposed by the current contract. Variable configuration,
@@ -1261,8 +1261,24 @@ WITH run_meta AS (
         meta.*,
         COALESCE(meta.config_snapshot #> '{backtest}', meta.config_snapshot #> '{payload,backtest}', '{}'::jsonb) AS backtest_config,
         COALESCE(meta.config_snapshot #> '{logging,persist}', meta.config_snapshot #> '{payload,logging,persist}', '{}'::jsonb) AS persist_config,
-        COALESCE(meta.config_snapshot #> '{market_data}', meta.config_snapshot #> '{payload,market_data}', '{}'::jsonb) AS market_data_config
+        COALESCE(meta.config_snapshot #> '{market_data}', meta.config_snapshot #> '{payload,market_data}', '{}'::jsonb) AS market_data_config,
+        (
+            SELECT NULLIF(metrics.payload, '')::jsonb
+            FROM public.metrics_snapshots AS metrics
+            WHERE metrics.run_id IS NOT DISTINCT FROM meta.run_id
+              AND metrics.payload IS NOT NULL
+            ORDER BY metrics.ts DESC NULLS LAST
+            LIMIT 1
+        ) AS metrics_document
     FROM run_meta AS meta
+), snapshot AS (
+    SELECT DISTINCT ON (metrics.run_id)
+        metrics.run_id,
+        NULLIF(metrics.payload, '')::jsonb AS document
+    FROM public.metrics_snapshots AS metrics
+    WHERE metrics.run_id IS NOT DISTINCT FROM selected_run.run_id
+      AND metrics.payload IS NOT NULL
+    ORDER BY metrics.run_id, metrics.ts DESC NULLS LAST
 )
 """
 
@@ -1326,6 +1342,22 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
           AND (meta.market_data_config->>'source' IS NULL OR source_bar.source = meta.market_data_config->>'source')
         OFFSET 0
     ) AS bar
+), first_prices AS (
+    SELECT DISTINCT ON (symbol) symbol, close
+    FROM bars
+    WHERE close IS NOT NULL AND close > 0
+    ORDER BY symbol, ts
+), benchmark_allocations AS (
+    SELECT first_price.symbol,
+           (COALESCE(NULLIF(config.backtest_config->>'initial_cash', '')::double precision, 0.0)
+            / COUNT(*) OVER ()) / first_price.close AS qty
+    FROM first_prices AS first_price
+    CROSS JOIN config
+), benchmark_points AS (
+    SELECT bar.ts, SUM(allocation.qty * bar.close) AS benchmark_equity
+    FROM bars AS bar
+    JOIN benchmark_allocations AS allocation ON allocation.symbol = bar.symbol
+    GROUP BY bar.ts
 ), initial_positions AS (
     SELECT snapshot.run_id, snapshot.asof_ts, snapshot.symbol, snapshot.qty
     FROM public.position_snapshots AS snapshot
@@ -1404,8 +1436,10 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
         SUM(marked.qty * marked.close) + MAX(marked.cash_balance) AS strategy_equity,
         SUM(marked.qty * marked.close) AS net_notional,
         SUM(ABS(marked.qty * marked.close)) AS gross_notional,
-        MAX(marked.cash_balance) AS cash_balance
+        MAX(marked.cash_balance) AS cash_balance,
+        MAX(benchmark.benchmark_equity) AS benchmark_equity
     FROM marked AS marked
+    LEFT JOIN benchmark_points AS benchmark ON benchmark.ts = marked.ts
     GROUP BY marked.run_id, marked.ts
 ), curve_starts AS (
     SELECT DISTINCT ON (run_id) run_id, strategy_equity AS start_equity
@@ -1422,6 +1456,15 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
         ) AS running_peak
     FROM curve_points AS curve
     JOIN curve_starts ON curve_starts.run_id = curve.run_id
+), trade_items AS (
+    SELECT
+        item->>'client_order_id' AS client_order_id,
+        NULLIF(item->>'realized_pnl', '')::double precision AS realized_pnl
+    FROM snapshot
+    CROSS JOIN LATERAL jsonb_array_elements(
+        CASE WHEN jsonb_typeof(snapshot.document->'trades') = 'array'
+             THEN snapshot.document->'trades' ELSE '[]'::jsonb END
+    ) AS items(item)
 )
 """
 
@@ -1606,10 +1649,11 @@ SELECT
     fill.client_order_id, fill.cycle_id, fill.symbol, fill.side, fill.fill_ts,
     fill.fill_qty, fill.raw_fill_price, fill.fill_price, fill.fee_amount,
     fill.slippage_amount, ABS(fill.fill_qty * fill.fill_price) AS notional,
-    NULL::double precision AS realized_pnl,
+    trade_items.realized_pnl,
     COALESCE(meta.finished_at, meta.created_at) AS observed_at
 FROM fills AS fill
 JOIN run_meta AS meta ON meta.run_id = fill.run_id
+LEFT JOIN trade_items ON trade_items.client_order_id = fill.client_order_id
 UNION ALL
 SELECT
     meta.experiment_run_id, meta.experiment_id, meta.run_id,
@@ -1718,7 +1762,7 @@ WITH (security_barrier=true, security_invoker=false) AS
     FROM run_meta
 )
 SELECT meta.experiment_run_id, meta.experiment_id, points.run_id, points.point_index,
-       points.ts, points.strategy_equity, NULL::double precision AS benchmark_equity,
+       points.ts, points.strategy_equity, points.benchmark_equity,
        COALESCE(meta.finished_at, meta.created_at) AS observed_at
 FROM equity_points AS points
 JOIN curve_meta AS meta ON meta.run_id = points.run_id
@@ -1796,7 +1840,7 @@ SELECT
     meta.experiment_run_id, meta.experiment_id, aggregate.run_id,
     COALESCE(meta.finished_at, meta.created_at) AS observed_at,
     aggregate.point_count::integer AS total_runs, 0::integer AS failed_runs,
-    NULL::double precision AS realized_pnl, fees.total_fees, fees.total_slippage,
+    NULLIF(config.metrics_document->>'realized_pnl', '')::double precision AS realized_pnl, fees.total_fees, fees.total_slippage,
     aggregate.start_equity AS strategy_start_equity, aggregate.end_equity AS strategy_end_equity,
     aggregate.end_equity / NULLIF(aggregate.start_equity, 0) - 1 AS strategy_total_return,
     CASE WHEN aggregate.start_equity > 0 AND aggregate.end_equity > 0 AND aggregate.point_count > 1
@@ -1809,10 +1853,13 @@ SELECT
     aggregate.avg_net_exposure AS strategy_avg_net_exposure,
     aggregate.avg_gross_exposure AS strategy_avg_gross_exposure,
     aggregate.avg_invested_pct AS strategy_avg_invested_pct,
-    fees.fill_count::integer AS strategy_trade_count, NULL::double precision AS strategy_hit_rate,
-    NULL::double precision AS strategy_profit_factor, NULL::double precision AS strategy_expectancy,
-    NULL::double precision AS strategy_avg_win, NULL::double precision AS strategy_avg_loss,
-    NULL::double precision AS strategy_turnover,
+    NULLIF(config.metrics_document #>> '{strategy_performance,trade_count}', '')::integer AS strategy_trade_count,
+    NULLIF(config.metrics_document #>> '{strategy_performance,hit_rate}', '')::double precision AS strategy_hit_rate,
+    NULLIF(config.metrics_document #>> '{strategy_performance,profit_factor}', '')::double precision AS strategy_profit_factor,
+    NULLIF(config.metrics_document #>> '{strategy_performance,expectancy}', '')::double precision AS strategy_expectancy,
+    NULLIF(config.metrics_document #>> '{strategy_performance,avg_win}', '')::double precision AS strategy_avg_win,
+    NULLIF(config.metrics_document #>> '{strategy_performance,avg_loss}', '')::double precision AS strategy_avg_loss,
+    NULLIF(config.metrics_document #>> '{strategy_performance,turnover}', '')::double precision AS strategy_turnover,
     NULLIF(config.metrics_document #>> '{benchmark_performance,start_equity}', '')::double precision AS benchmark_start_equity,
     NULLIF(config.metrics_document #>> '{benchmark_performance,end_equity}', '')::double precision AS benchmark_end_equity,
     NULLIF(config.metrics_document #>> '{benchmark_performance,total_return}', '')::double precision AS benchmark_total_return,
@@ -2138,7 +2185,7 @@ def _backtest_metadata_cte(name: str) -> str:
     keys = ", ".join(f"'{field}'" for field in fields)
     snapshot = """
 , result_config AS (
-    SELECT meta.*, latest_snapshot.document AS metrics_document
+    SELECT meta.*, latest_snapshot.document AS snapshot_metrics_document
     FROM config AS meta
     LEFT JOIN LATERAL (
         SELECT (
@@ -2183,6 +2230,7 @@ def _run_scoped_backtest_view(name: str, definition: str) -> str:
         header, body = definition.split(evidence_cte, 1)
         body = body.replace("JOIN config ON", "JOIN result_config AS config ON")
         body = body.replace("FROM config AS persisted", "FROM result_config AS persisted")
+        body = body.replace("config.metrics_document", "config.snapshot_metrics_document")
         if name == "backtest_positions":
             body = body.replace("LEFT JOIN result_config AS config ON", "LEFT JOIN config ON")
         body = (

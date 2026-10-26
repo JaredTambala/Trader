@@ -60,7 +60,9 @@ operations read model, and Console-owned comparison-definition commands. Paper o
 authentication provider and require explicit human/operator principal namespaces; resource routes retain historical local-development reads while requiring exact owner/scope authority for named experiment evidence. The separate frontend consumes the comparison, evidence, and paper operations APIs.
 
 The [stored-data qualification journey](docs/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope) turns an
-authenticated selection into real Data artifacts and an automatically saved exact scope. Frozen equity qualification
+authenticated selection into a durable qualification command, real Data artifacts and an automatically saved exact scope.
+The separate `trader-data-qualification-worker` publishes completion atomically; owner-bound status/list reads recover
+progress after navigation or process restart. Frozen equity qualification
 preserves source/calendar/action identity, and preflight/execution use the pinned immutable capture. Generic coverage
 and optional study eligibility remain separate; raw action completeness is explicit.
 

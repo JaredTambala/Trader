@@ -97,7 +97,7 @@ def test_console_read_compatibility_fails_closed(
 
 def test_console_read_contract_version_includes_standalone_backtest_runs() -> None:
     """Anchor standalone runs alongside lifecycle and typed chart evidence."""
-    assert CONSOLE_READ_CONTRACT_VERSION == 11
+    assert CONSOLE_READ_CONTRACT_VERSION == 12
     assert CONSOLE_READ_COLUMNS["signal_lifecycle"][0] == "signal_event_id"
     assert "signal_event_id" in CONSOLE_READ_COLUMNS["order_lifecycle"]
     assert CONSOLE_READ_COLUMNS["fill_lifecycle"][0] == "fill_event_id"
@@ -118,6 +118,14 @@ def test_console_read_contract_version_includes_standalone_backtest_runs() -> No
     standalone_view = CONSOLE_READ_VIEW_SQL["backtest_runs"]
     assert "standalone_backtests" in standalone_view
     assert "runs.run_type = 'backtest'" in standalone_view
+
+
+def test_scoped_backtest_views_keep_snapshot_payload_column_unambiguous() -> None:
+    """The optimized scoped views must not duplicate the metrics payload alias."""
+    for name in ("backtest_scope", "backtest_performance", "backtest_trades"):
+        definition = CONSOLE_READ_VIEW_SQL[name]
+        assert "AS snapshot_metrics_document" in definition
+        assert "SELECT meta.*, latest_snapshot.document AS metrics_document" not in definition
 
 
 def test_console_read_relation_names_do_not_encode_contract_version() -> None:

@@ -45,6 +45,7 @@ class DataQualificationRequest(BaseModel):
     equity_snapshot_id: str | None = Field(default=None, max_length=200)
     idempotency_key: str = Field(min_length=1, max_length=200)
     equity_policy: EquityQualificationPolicy | None = None
+    accept_extended_hours: bool = False
 
     @field_validator("symbols")
     @classmethod
@@ -120,3 +121,62 @@ class FrozenEquitySnapshotsResponse(BaseModel):
     offset: int
     calendar_id: str | None = None
     calendar_status: Literal["available", "unavailable"]
+
+
+class DataQualificationJobError(BaseModel):
+    """Actionable worker failure, distinct from a retained blocked Data finding."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    code: str
+    message: str
+    retryable: bool = False
+
+
+class DataQualificationJob(BaseModel):
+    """Owner-bound durable progress; completed results retain the Data readiness outcome.
+
+    Status reads report committed progress, not fresh source revalidation. Historical
+    receipts project completed state without inventing execution timestamps or attempts.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    qualification_id: UUID
+    scope_id: str
+    owner: str
+    status: Literal["queued", "running", "completed", "failed"]
+    phase: Literal["queued", "reading_source", "verifying_source", "qualifying", "retaining", "completed", "failed"]
+    attempt: int = Field(ge=0)
+    created_at: datetime
+    started_at: datetime | None = None
+    heartbeat_at: datetime | None = None
+    finished_at: datetime | None = None
+    processed_items: int | None = Field(default=None, ge=0)
+    total_items: int | None = Field(default=None, ge=0)
+    error: DataQualificationJobError | None = None
+    result: DataQualificationResponse | None = None
+    idempotent_replay: bool = False
+
+    @model_validator(mode="after")
+    def coherent_completion(self) -> "DataQualificationJob":
+        """Reject corrupt lifecycle or foreign completion payloads at the persistence boundary."""
+        if (self.status == "completed") != (self.result is not None):
+            raise ValueError("Only completed qualification commands may carry a result, and completion requires it")
+        if (self.status == "failed") != (self.error is not None):
+            raise ValueError("Failed qualification commands require an error; other states cannot carry one")
+        if self.result is not None and (self.result.qualification_id != self.qualification_id
+                or self.result.owner != self.owner or self.result.scope_id != self.scope_id):
+            raise ValueError("Qualification result identity, owner and scope must match the command")
+        return self
+
+
+class DataQualificationJobsResponse(BaseModel):
+    """Bounded owner/scope recovery listing of admitted qualification commands."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    items: tuple[DataQualificationJob, ...]
+    total: int
+    limit: int
+    offset: int

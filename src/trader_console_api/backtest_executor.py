@@ -133,13 +133,24 @@ class BacktestDefinitionExecutor:
                 raise
             try:
                 await asyncio.to_thread(_persist_result_for_durable_store, self.config, run_id=run_id, result=result)
-                if experiment is not None:
-                    await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
-                                            status="partial" if result.failed_runs else "completed", result=result)
             except Exception as exc:
                 raise AmbiguousExecutionError(
                     "The producer run or its durable result could not be reconciled"
                 ) from exc
+            warnings = tuple(result.warnings)
+            if experiment is not None:
+                try:
+                    await asyncio.to_thread(_publish_experiment_finish, self.config, experiment, run_id,
+                                            status="partial" if result.failed_runs else "completed", result=result)
+                except Exception as exc:
+                    # The canonical metrics snapshot is already committed. Keep the
+                    # run completed while exposing the ancillary membership gap; a
+                    # retry must never replay the 4,560-second producer.
+                    logger = current_logger()
+                    if logger is not None:
+                        logger.warning("Experiment terminal publication unavailable after durable result",
+                                       run_id=run_id, error_type=type(exc).__name__)
+                    warnings = (*warnings, "Experiment terminal publication was unavailable after the durable result committed.")
             status: Literal["partial", "completed"] = (
                 "partial" if result.failed_runs else "completed"
             )
@@ -147,7 +158,7 @@ class BacktestDefinitionExecutor:
                 status=status,
                 processed_cycles=result.total_runs,
                 total_cycles=result.total_runs,
-                warnings=result.warnings,
+                warnings=warnings,
             )
         finally:
             if registered_implementation is not None:

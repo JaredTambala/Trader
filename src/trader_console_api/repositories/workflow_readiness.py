@@ -6,6 +6,7 @@ from . import (
     backtest_definitions_schema as definitions,
     backtest_executions_schema as executions,
     data_qualifications_schema as qualifications,
+    data_qualification_jobs_schema as qualification_jobs,
     hypothesis_briefs_schema as hypotheses,
     implementation_admissions_schema as admissions,
     named_experiments_schema as experiments,
@@ -35,6 +36,7 @@ class WorkflowReadinessRepository:
             artifacts, jobs = await cursor.fetchone()
             for key, label, module in (
                 ("data_qualification", "Data qualification", qualifications),
+                ("data_qualification_jobs", "Data qualification commands", qualification_jobs),
                 ("saved_scopes", "Saved data scopes", scopes),
                 ("strategy_admission", "Maintained strategy admission", admissions),
                 ("experiments", "Named experiments", experiments),

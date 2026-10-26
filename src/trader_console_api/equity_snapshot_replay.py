@@ -11,11 +11,13 @@ from dataclasses import dataclass
 from contextlib import contextmanager
 from contextvars import ContextVar
 from collections.abc import Iterator
+from collections import deque
+from datetime import timedelta
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
-from trader.market_data.availability import bar_available_at, fixed_bar_duration
+from trader.market_data.availability import fixed_bar_duration
 from trader.market_data.equity.snapshot_store import PostgresEquitySnapshotStore
 from trader.market_data.equity.snapshots import EquitySnapshot, EquitySnapshotSource
 
@@ -106,10 +108,11 @@ def _validate_snapshot_selection(
         or not set(handoff.symbols) <= {symbol for symbol, _ in snapshot.source.security_ids}
     ):
         raise ValueError("Frozen equity snapshot window, symbols or timeframe differ from the saved selection")
-    snapshot.replay_bars(
-        symbols=handoff.symbols, timeframe=handoff.timeframe,
-        start=handoff.start, end=handoff.end,
-    )
+    offset = fixed_bar_duration(snapshot.timeframe) if snapshot.source.timestamp_convention == "interval_start" else timedelta(0)
+    observed = {row.symbol for row in snapshot.bars
+                if row.symbol in handoff.symbols and handoff.start <= row.ts + offset <= handoff.end}
+    if observed != set(handoff.symbols):
+        raise ValueError("Retained equity snapshot has no replay observations for some selected symbols")
 
 
 @dataclass(frozen=True)
@@ -135,22 +138,35 @@ class PostgresEquitySnapshotReplayReader:
     def _coverage(
         self, handoff: BacktestDataScopeHandoff, lookback_bars: int,
     ) -> tuple[BacktestCoverageCheck, ...]:
+        if type(lookback_bars) is not int or lookback_bars < 0:
+            raise ValueError("Replay lookback must be a nonnegative integer")
         snapshot = load_qualified_equity_snapshot(self.dsn, handoff)
-        bars = snapshot.replay_bars(
-            symbols=handoff.symbols, timeframe=handoff.timeframe,
-            start=handoff.start, end=handoff.end, lookback_bars=lookback_bars,
-        )
+        # Coverage needs completion clocks and counts, not hundreds of thousands of Bar objects.
+        # Keep only the required prior timestamps; the core runner constructs actual replay bars.
+        offset = fixed_bar_duration(snapshot.timeframe) if snapshot.source.timestamp_convention == "interval_start" else timedelta(0)
+        prior = {symbol: deque(maxlen=lookback_bars) for symbol in handoff.symbols}
+        counts = {symbol: 0 for symbol in handoff.symbols}
+        first, last = {}, {}
+        for row in snapshot.bars:
+            if row.symbol not in counts:
+                continue
+            available_at = row.ts + offset
+            if available_at < handoff.start:
+                prior[row.symbol].append(available_at)
+            elif available_at <= handoff.end:
+                counts[row.symbol] += 1
+                first.setdefault(row.symbol, available_at)
+                last[row.symbol] = available_at
         coverage = []
-        for symbol, rows in bars.items():
-            if not rows:
+        for symbol in handoff.symbols:
+            if not counts[symbol]:
                 raise ValueError(f"Retained equity snapshot has no replay observations for {symbol}")
-            available_at = [bar_available_at(row) for row in rows]
             coverage.append(BacktestCoverageCheck(
                 symbol=symbol, asset_class="stock", timeframe=handoff.timeframe,
-                first_ts=min(available_at), last_ts=max(available_at), bar_count=len(rows),
+                first_ts=prior[symbol][0] if prior[symbol] else first[symbol],
+                last_ts=last[symbol], bar_count=counts[symbol] + len(prior[symbol]),
                 required_start=handoff.start - fixed_bar_duration(handoff.timeframe) * lookback_bars,
                 requested_end=handoff.end, warmup_bars=lookback_bars,
-                available=any(handoff.start <= ts <= handoff.end for ts in available_at),
-                warmup_satisfied=sum(ts < handoff.start for ts in available_at) >= lookback_bars,
+                available=True, warmup_satisfied=len(prior[symbol]) >= lookback_bars,
             ))
         return tuple(coverage)

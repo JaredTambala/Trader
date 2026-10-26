@@ -825,7 +825,12 @@ class BacktestRunner:
                         valuation.invested_pct,
                     )
                 )
-                if action_replay is None and pending_broker is None:
+                # The passive benchmark is an independent, frictionless account.
+                # Delayed strategy fills must not suppress it: the benchmark is
+                # marked from the same replay bars, without broker costs or
+                # pending-order state. Account-action replays still require a
+                # matched benchmark policy and remain excluded here.
+                if action_replay is None:
                     benchmark_equity = _compute_holdings_equity(benchmark_holdings, prices)
                     benchmark_curve.append(EquityPoint(ts=ts, equity=benchmark_equity))
                 if stop:

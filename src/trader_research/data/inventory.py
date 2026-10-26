@@ -182,12 +182,18 @@ def _build_manifest(
         records = fetch_all_bars(event_store, query)
     else:
         _validate_records(records, query)
-        grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
-        counts = {symbol: len(rows) for symbol, rows in grouped.items()}
-        ranges = {symbol: BarRange(symbol, min((r.ts for r in rows), default=None),
-                                  max((r.ts for r in rows), default=None)) for symbol, rows in grouped.items()}
-        source_counts = {symbol: dict(Counter(str(row.source or "unknown") for row in rows))
-                         for symbol, rows in grouped.items()}
+        counts = dict.fromkeys(query.symbols, 0)
+        first: dict[str, datetime] = {}
+        last: dict[str, datetime] = {}
+        sources: dict[str, Counter[str]] = {symbol: Counter() for symbol in query.symbols}
+        for row in records:
+            symbol = row.symbol
+            counts[symbol] += 1
+            first[symbol] = min(first.get(symbol, row.ts), row.ts)
+            last[symbol] = max(last.get(symbol, row.ts), row.ts)
+            sources[symbol][str(row.source or "unknown")] += 1
+        ranges = {symbol: BarRange(symbol, first.get(symbol), last.get(symbol)) for symbol in query.symbols}
+        source_counts = {symbol: dict(sources[symbol]) for symbol in query.symbols}
     # Import lazily because evidence also composes the inventory and quality
     # services for snapshot creation.
     from .evidence import build_replay_data_identity

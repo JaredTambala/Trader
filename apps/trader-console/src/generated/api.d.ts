@@ -618,11 +618,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Data Qualification Jobs
+         * @description Recover bounded current-owner command history without revalidating stored source bars.
+         */
+        get: operations["list_data_qualification_jobs_api_market_data_qualifications_get"];
         put?: never;
         /**
          * Qualify Existing Data
-         * @description Qualify an explicit stored selection and automatically retain its exact saved scope.
+         * @description Durably admit an exact stored selection for the separate qualification worker.
          */
         post: operations["qualify_existing_data_api_market_data_qualifications_post"];
         delete?: never;
@@ -643,6 +647,26 @@ export interface paths {
          * @description Reopen actual owner-bound evidence and report content or source drift explicitly.
          */
         get: operations["get_data_qualification_api_market_data_qualifications__qualification_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-data/qualifications/{qualification_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Data Qualification Status
+         * @description Poll persisted progress and retained completion, without claiming fresh source validity.
+         */
+        get: operations["get_data_qualification_status_api_market_data_qualifications__qualification_id__status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2856,10 +2880,96 @@ export interface components {
             timeframe: string;
         };
         /**
+         * DataQualificationJob
+         * @description Owner-bound durable progress; completed results retain the Data readiness outcome.
+         *
+         *     Status reads report committed progress, not fresh source revalidation. Historical
+         *     receipts project completed state without inventing execution timestamps or attempts.
+         */
+        DataQualificationJob: {
+            /** Attempt */
+            attempt: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            error?: components["schemas"]["DataQualificationJobError"] | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Heartbeat At */
+            heartbeat_at?: string | null;
+            /**
+             * Idempotent Replay
+             * @default false
+             */
+            idempotent_replay: boolean;
+            /** Owner */
+            owner: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "queued" | "reading_source" | "verifying_source" | "qualifying" | "retaining" | "completed" | "failed";
+            /** Processed Items */
+            processed_items?: number | null;
+            /**
+             * Qualification Id
+             * Format: uuid
+             */
+            qualification_id: string;
+            result?: components["schemas"]["DataQualificationResponse"] | null;
+            /** Scope Id */
+            scope_id: string;
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "completed" | "failed";
+            /** Total Items */
+            total_items?: number | null;
+        };
+        /**
+         * DataQualificationJobError
+         * @description Actionable worker failure, distinct from a retained blocked Data finding.
+         */
+        DataQualificationJobError: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /**
+             * Retryable
+             * @default false
+             */
+            retryable: boolean;
+        };
+        /**
+         * DataQualificationJobsResponse
+         * @description Bounded owner/scope recovery listing of admitted qualification commands.
+         */
+        DataQualificationJobsResponse: {
+            /** Items */
+            items: components["schemas"]["DataQualificationJob"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
          * DataQualificationRequest
          * @description Exact existing-data selection; actor, source facts and evidence are server-owned.
          */
         DataQualificationRequest: {
+            /**
+             * Accept Extended Hours
+             * @default false
+             */
+            accept_extended_hours: boolean;
             /**
              * Asset Class
              * @enum {string}
@@ -3054,6 +3164,11 @@ export interface components {
          * @description Provider and source policy frozen into a saved data scope.
          */
         DataScopeSourcePolicy: {
+            /**
+             * Accept Extended Hours
+             * @default false
+             */
+            accept_extended_hours: boolean;
             /**
              * Allow Fallback
              * @default false
@@ -7614,6 +7729,83 @@ export interface operations {
             };
         };
     };
+    list_data_qualification_jobs_api_market_data_qualifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualificationJobsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     qualify_existing_data_api_market_data_qualifications_post: {
         parameters: {
             query?: never;
@@ -7628,12 +7820,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            201: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DataQualificationResponse"];
+                    "application/json": components["schemas"]["DataQualificationJob"];
                 };
             };
             /** @description Unauthorized */
@@ -7710,6 +7902,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataQualificationResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_data_qualification_status_api_market_data_qualifications__qualification_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qualification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataQualificationJob"];
                 };
             };
             /** @description Unauthorized */

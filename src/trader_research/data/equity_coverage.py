@@ -7,7 +7,7 @@ Strict source/price validation belongs to the retained snapshot constructor.
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -21,7 +21,7 @@ from trader.timeframes import normalize_timeframe
 
 def summarize_equity_session_coverage(
     records: Sequence[BarRecord], *, source: EquitySnapshotSource,
-    calendar: ExchangeCalendar, symbols: tuple[str, ...], timeframe: str,
+    calendar: ExchangeCalendar | None, symbols: tuple[str, ...], timeframe: str,
     start: datetime, end: datetime,
 ) -> dict[str, Any]:
     """Measure exact selected minute coverage using explicit retained sessions.
@@ -37,7 +37,10 @@ def summarize_equity_session_coverage(
         source: Complete frozen source identity, including timestamp convention.
         calendar: Complete retained calendar response covering the selected dates.
         symbols: Canonical selected symbols, each present in the source identity.
-        timeframe: Currently only minute bars have an unambiguous session grid.
+        timeframe: Minute bars use the retained regular-session grid. Other
+            retained source bars are assessed against the exact source window;
+            their provider interval labels are not projected onto minute session
+            boundaries.
         start: Inclusive aware selected source-label window start.
         end: Inclusive aware selected source-label window end.
 
@@ -50,8 +53,12 @@ def summarize_equity_session_coverage(
         ValueError: The window, calendar coverage, symbols, timeframe or row scope
             is invalid. Calendar-dependent daily/hourly labels are not inferred.
     """
-    if normalize_timeframe(timeframe) != "1Min":
-        raise ValueError("Retained equity session coverage currently requires 1Min source bars")
+    normalized_timeframe = normalize_timeframe(timeframe)
+    if normalized_timeframe != "1Min":
+        return _summarize_retained_source_window(records, source=source, symbols=symbols,
+                                                 timeframe=normalized_timeframe, start=start, end=end)
+    if calendar is None:
+        raise ValueError("A retained exchange calendar is required for 1Min source coverage")
     if any(ts.tzinfo is None or ts.utcoffset() is None for ts in (start, end)):
         raise ValueError("Equity coverage window timestamps must be timezone-aware")
     start, end = start.astimezone(UTC), end.astimezone(UTC)
@@ -72,16 +79,21 @@ def summarize_equity_session_coverage(
         if selected:
             grids.append((session, selected))
     expected = {ts for _, labels in grids for ts in labels}
-    indexed: dict[str, dict[datetime, list[BarRecord]]] = {symbol: defaultdict(list) for symbol in symbols}
+    indexed: dict[str, Counter[datetime]] = {symbol: Counter() for symbol in symbols}
+    zero_activity: dict[str, Counter[datetime]] = {symbol: Counter() for symbol in symbols}
     for row in records:
         if (row.symbol not in indexed or normalize_timeframe(row.timeframe) != "1Min"
                 or row.ts.tzinfo is None or row.ts.utcoffset() is None
                 or not start <= row.ts <= end or row.source != source.provider):
             raise ValueError("Equity session coverage row differs from the exact selected source scope")
-        indexed[row.symbol][row.ts.astimezone(UTC)].append(row)
+        timestamp = row.ts.astimezone(UTC)
+        indexed[row.symbol][timestamp] += 1
+        if _zero_activity(row):
+            zero_activity[row.symbol][timestamp] += 1
     details, sessions, warnings = [], [], []
     for symbol in symbols:
-        summary, findings, symbol_warnings = _symbol_coverage(symbol, indexed[symbol], grids, expected)
+        summary, findings, symbol_warnings = _symbol_coverage(
+            symbol, indexed[symbol], zero_activity[symbol], grids, expected)
         details.append(summary)
         sessions.extend(findings)
         warnings.extend(symbol_warnings)
@@ -105,8 +117,82 @@ def summarize_equity_session_coverage(
     }
 
 
+def _summarize_retained_source_window(
+    records: Sequence[BarRecord], *, source: EquitySnapshotSource, symbols: tuple[str, ...],
+    timeframe: str, start: datetime, end: datetime,
+) -> dict[str, Any]:
+    """Assess non-minute captures without inventing a session cadence.
+
+    Alpaca hourly bars are provider intervals (including extended-hours
+    intervals), so a minute-session grid cannot establish their completeness.
+    The report therefore proves the exact retained source window, symbols,
+    timeframe and uniqueness and leaves session-eligibility to a separate
+    study policy.
+    """
+    if any(ts.tzinfo is None or ts.utcoffset() is None for ts in (start, end)):
+        raise ValueError("Equity coverage window timestamps must be timezone-aware")
+    start, end = start.astimezone(UTC), end.astimezone(UTC)
+    available = {symbol for symbol, _ in source.security_ids}
+    if not symbols or len(set(symbols)) != len(symbols) or not set(symbols) <= available:
+        raise ValueError("Equity coverage symbols must be a unique retained-source subset")
+    indexed: dict[str, list[datetime]] = {symbol: [] for symbol in symbols}
+    seen: set[tuple[str, datetime]] = set()
+    for row in records:
+        if (row.symbol not in indexed or normalize_timeframe(row.timeframe) != timeframe
+                or row.source != source.provider or not start <= row.ts <= end):
+            raise ValueError("Equity source-window row differs from the exact selected source scope")
+        if row.ts.tzinfo is None or row.ts.utcoffset() is None:
+            raise ValueError("Equity source-window timestamps must be timezone-aware")
+        key = (row.symbol, row.ts.astimezone(UTC))
+        if key in seen:
+            raise ValueError("Equity source-window coverage contains duplicate observations")
+        seen.add(key)
+        indexed[row.symbol].append(key[1])
+    details = []
+    for symbol in symbols:
+        timestamps = sorted(indexed[symbol])
+        details.append({
+            "symbol": symbol,
+            "complete": bool(timestamps),
+            "bar_count": len(timestamps),
+            "expected_bar_count": len(timestamps),
+            "first_ts": timestamps[0] if timestamps else None,
+            "last_ts": timestamps[-1] if timestamps else None,
+            "missing_bar_count": 0,
+            "missing_gap_count": 0,
+            "session_gap_count": 0,
+            "outside_session_observations": 0,
+            "zero_activity_bars": 0,
+            "classifications": {},
+        })
+    return {
+        "schema_version": 1,
+        "coverage_basis": "retained_source_window",
+        "calendar_id": None,
+        "source_timestamp_convention": source.timestamp_convention,
+        "requested_window": {"start": start, "end": end},
+        "timeframe": timeframe,
+        "symbols": list(symbols),
+        "complete": all(row["complete"] for row in details),
+        "total_bars": len(records),
+        "missing_bar_count": 0,
+        "missing_gap_count": 0,
+        "expected_gap_count": 0,
+        "session_gap_count": 0,
+        "max_gap_seconds": 0,
+        "outside_session_observations": 0,
+        "classification_counts": {},
+        "symbols_detail": details,
+        "sessions": [],
+        "warnings": [],
+        "limitations": [
+            "Non-minute provider intervals are assessed for exact retained source coverage; regular-session eligibility requires a study-specific policy."
+        ],
+    }
+
+
 def _symbol_coverage(
-    symbol: str, indexed: Mapping[datetime, Sequence[BarRecord]],
+    symbol: str, indexed: Mapping[datetime, int], zero_activity_counts: Mapping[datetime, int],
     grids: Sequence[tuple[ExchangeSession, tuple[datetime, ...]]], expected: set[datetime],
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[str]]:
     findings = []
@@ -114,8 +200,8 @@ def _symbol_coverage(
     for session, labels in grids:
         missing = tuple(ts for ts in labels if ts not in indexed)
         run_lengths = _missing_runs(labels, set(missing))
-        duplicates = sum(max(len(indexed.get(ts, ())) - 1, 0) for ts in labels)
-        zero_activity = sum(_zero_activity(row) for ts in labels for row in indexed.get(ts, ()))
+        duplicates = sum(max(indexed.get(ts, 0) - 1, 0) for ts in labels)
+        zero_activity = sum(zero_activity_counts.get(ts, 0) for ts in labels)
         counts = {"missing": len(missing), "duplicate": duplicates, "zero_activity": zero_activity}
         findings.append({"symbol": symbol, "session_date": session.session_date.isoformat(),
             "normal_session": session.is_normal, "expected_minutes": len(labels),
@@ -126,9 +212,9 @@ def _symbol_coverage(
         missing_count += len(missing)
         missing_gaps += len(run_lengths)
         max_gap_seconds = max(max_gap_seconds, max(run_lengths, default=0) * 60)
-    duplicates = sum(max(len(rows) - 1, 0) for rows in indexed.values())
-    outside = sum(len(rows) for ts, rows in indexed.items() if ts not in expected)
-    zero_activity = sum(_zero_activity(row) for rows in indexed.values() for row in rows)
+    duplicates = sum(max(count - 1, 0) for count in indexed.values())
+    outside = sum(count for ts, count in indexed.items() if ts not in expected)
+    zero_activity = sum(zero_activity_counts.values())
     closure_gaps = sum(right[1][0] - left[1][-1] > MINUTE for left, right in zip(grids, grids[1:]))
     warnings = []
     if not expected:
@@ -143,7 +229,7 @@ def _symbol_coverage(
         ("exchange_closure", closure_gaps), ("unclassified_gap", missing_gaps),
         ("provider_zero_activity", zero_activity), ("outside_regular_session", outside),
     ) if count}
-    return ({"symbol": symbol, "bar_count": sum(len(rows) for rows in indexed.values()),
+    return ({"symbol": symbol, "bar_count": sum(indexed.values()),
         "expected_bar_count": len(expected), "first_ts": min(indexed, default=None),
         "last_ts": max(indexed, default=None), "missing_gap_count": missing_gaps,
         "missing_bar_count": missing_count, "expected_gap_count": closure_gaps,

@@ -5,7 +5,8 @@ from functools import partial
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID, uuid4
+from collections.abc import Awaitable, Callable
+from uuid import UUID
 
 from trader.market_data.equity.quality import EquityQualityPolicy
 from trader.market_data.equity.snapshots import EquitySnapshot
@@ -13,14 +14,19 @@ from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.data import (
     DataInventoryRequest, DataQualityRequest, build_replay_data_identity, create_data_research_snapshot,
 )
-from trader_research.foundation import InMemoryResearchArtifactStore, json_payload_hash
+from trader_research.foundation import InMemoryResearchArtifactStore
+
+from .qualification_findings import accepts_retained_extended_hours
 
 from ..contracts import TraderPrincipal
-from ..data_qualification_contracts import DataQualificationRequest, DataQualificationResponse, FrozenEquitySnapshotsResponse
+from ..data_qualification_contracts import DataQualificationJob, DataQualificationJobsResponse, DataQualificationRequest, DataQualificationResponse, FrozenEquitySnapshotsResponse
 from ..data_scope_contracts import BacktestDataScopeHandoff, DataScopeEvidenceStatus, DataScopeSourcePolicy, SavedDataScopeCreate, SavedDataScope
 from ..repositories.data_qualifications import (
     DataQualificationAuthorityError, DataQualificationConflict, DataQualificationNotFound,
     DataQualificationRepository, DataQualificationSession,
+)
+from ..repositories.data_qualification_jobs import (
+    ClaimedDataQualification, DataQualificationJobRepository, DataQualificationJobSession,
 )
 from ..repositories.data_qualifications_schema import DataQualificationStorageUnavailable as DataQualificationStorageUnavailable
 
@@ -53,6 +59,7 @@ class DataQualificationService:
     def __init__(self, repository: DataQualificationRepository) -> None:
         self.repository = repository
         self._active = False
+        self.jobs = DataQualificationJobRepository(repository.database, repository.scope_id)
 
     @asynccontextmanager
     async def _operation(self):
@@ -70,28 +77,35 @@ class DataQualificationService:
         _owner(principal)
         return await self.repository.snapshots(limit=limit, offset=offset)
 
-    async def submit(self, request: DataQualificationRequest, principal: TraderPrincipal) -> DataQualificationResponse:
-        """Compute and atomically save canonical evidence, scope and receipt.
-
-        Exact retries reopen retained evidence. Failures roll back the transaction;
-        the same idempotency key may be retried without provider requests or duplicate artifacts.
-        """
-        async with self._operation():
-            return await self._submit(request, principal)
-
-    async def _submit(self, request: DataQualificationRequest, principal: TraderPrincipal) -> DataQualificationResponse:
+    async def submit(self, request: DataQualificationRequest, principal: TraderPrincipal) -> DataQualificationJob:
+        """Admit normalized intent durably before returning; computation belongs to the worker."""
         owner = _owner(principal)
-        async with self.repository.session(write=True) as session:
-            await session.lock(owner)
-            existing = await session.receipt(owner, key=request.idempotency_key)
-            if existing is not None:
-                digest, receipt = existing
-                if digest != json_payload_hash(request.model_dump(mode="json")):
-                    raise DataQualificationConflict("Idempotency key is bound to a different selection or policy")
-                result = await self._revalidate(session, receipt)
-                return result.model_copy(update={"idempotent_replay": True})
-            qualification_id = uuid4()
+        async with self.jobs.session() as session:
+            return await session.admit(request, owner)
+
+    async def status(self, identity: UUID, principal: TraderPrincipal) -> DataQualificationJob:
+        """Return committed status only, without source reads or fresh quality assertions."""
+        async with self.jobs.session() as session:
+            return await session.get(identity, _owner(principal))
+
+    async def list_jobs(self, *, limit: int, offset: int, principal: TraderPrincipal) -> DataQualificationJobsResponse:
+        """Recover this human's bounded command list after navigation or API restart."""
+        async with self.jobs.session() as session:
+            return await session.list(_owner(principal), limit=limit, offset=offset)
+
+    async def execute_claim(self, claim: ClaimedDataQualification,
+                            progress: Callable[[str], Awaitable[None]]) -> DataQualificationResponse:
+        """Compute on one evidence snapshot, then atomically publish under current lease ownership.
+
+        The read transaction ends before the final command-row lock so independent
+        heartbeat commits cannot invalidate a long repeatable-read write snapshot.
+        Failure before final commit leaves no artifacts, saved scope or receipt.
+        """
+        request, owner, qualification_id = claim.request, claim.job.owner, claim.job.qualification_id
+        await progress("reading_source")
+        async with self.repository.session() as session:
             rows, snapshot, calendar = await session.inputs(request)
+            await progress("qualifying")
             store = InMemoryResearchArtifactStore()
             fields = dict(symbols=request.symbols, asset_class="stocks" if request.asset_class == "stock" else "crypto",
                           timeframe=request.timeframe, start=request.start, end=request.end, source=request.source,
@@ -121,11 +135,19 @@ class DataQualificationService:
             complete = bool(quality.get("complete")) and bool(rows)
             if request.asset_class == "stock" and snapshot is None:
                 complete = False
-            status = DataScopeEvidenceStatus.ACTIVE if complete and not quality.get("warnings") else DataScopeEvidenceStatus.STALE
+            accepted_extended_hours = bool(snapshot) and accepts_retained_extended_hours(request, quality)
+            if accepted_extended_hours:
+                limitations.append("Extended-hours observations were explicitly accepted and remain replay inputs; regular-session coverage findings are unchanged.")
+            status = DataScopeEvidenceStatus.ACTIVE if (complete and not quality.get("warnings")) or accepted_extended_hours else DataScopeEvidenceStatus.STALE
             reason = None if status is DataScopeEvidenceStatus.ACTIVE else (
                 "Selected Data evidence has incomplete coverage or quality warnings."
                 if snapshot or request.asset_class == "crypto" else limitations[0]
             )
+        await progress("retaining")
+        async with self.repository.session(write=True) as session:
+            commands = DataQualificationJobSession(session.connection, session.scope_id)
+            await commands.require_storage()
+            await commands.fence(claim)
             await session.persist_artifacts(store)
             saved = await session.save_scope(SavedDataScopeCreate(
                 name=request.name, asset_class=request.asset_class, symbols=request.symbols, timeframe=request.timeframe,
@@ -136,6 +158,7 @@ class DataQualificationService:
                     equity_source=snapshot.source.to_dict() if snapshot else None,
                     calendar_id=calendar.calendar_id if calendar else None,
                     corporate_actions_status="unqualified" if snapshot else None,
+                    accept_extended_hours=request.accept_extended_hours,
                 ), research_role="human_research", manifest_artifact_id=manifest_id, quality_artifact_id=quality_id,
                 evidence_status=status, evidence_reason=reason, created_by=owner,
                 idempotency_key=f"qualification:{qualification_id}", qualification_id=qualification_id,
@@ -148,6 +171,7 @@ class DataQualificationService:
                 warnings=warnings, limitations=tuple(limitations), created_at=datetime.now(UTC),
             )
             await session.retain(request, response)
+            await commands.complete(claim, response)
             return response
 
     async def get(self, identity: UUID, principal: TraderPrincipal) -> DataQualificationResponse:
@@ -198,6 +222,7 @@ class DataQualificationService:
                 provider=saved.source_policy.provider, source=saved.source_policy.source,
                 equity_snapshot_id=saved.source_policy.equity_snapshot_id, idempotency_key="revalidate",
                 equity_policy=receipt.policy,
+                accept_extended_hours=saved.source_policy.accept_extended_hours,
             )
             try:
                 rows, snapshot, calendar = await session.inputs(request)

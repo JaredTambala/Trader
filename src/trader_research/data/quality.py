@@ -64,9 +64,9 @@ def data_summarize_quality(event_store: EventStore | None, request: DataQualityR
             grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
             report, warnings = summarize_bar_quality_from_timestamps(
                 query, {symbol: [row.ts for row in rows] for symbol, rows in grouped.items()},
-                observations_by_symbol={symbol: [BarObservation(
+                observations_by_symbol={symbol: (BarObservation(
                     ts=row.ts, volume=row.volume, trade_count=row.trade_count, source=row.source,
-                ) for row in rows] for symbol, rows in grouped.items()},
+                ) for row in rows) for symbol, rows in grouped.items()},
             )
         report["provider_context"] = provider_context.to_dict()
         _merge_provider_context_fields(report, provider_context)

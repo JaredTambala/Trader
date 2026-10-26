@@ -12,13 +12,6 @@ const REQUEST_TIMEOUT = 10_000;
 type Range = { start: string; end: string };
 type RequestState = "idle" | "loading" | "ready" | "error";
 
-function clearRetainedSelection() {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("qualification_id");
-  url.searchParams.delete("saved_scope_id");
-  window.history.replaceState(null, "", url);
-}
-
 function formatInputDate(value: string | null | undefined) {
   if (!value) return "";
   const date = new Date(value);
@@ -244,7 +237,6 @@ export function MarketDataWorkspace() {
   }, [appliedRange, deadline, selectedDataset]);
 
   const selectDataset = (key: string) => {
-    clearRetainedSelection();
     const dataset = datasets.find((candidate) => datasetKey(candidate) === key);
     if (!dataset) return;
     selectedKeyRef.current = key;
@@ -256,7 +248,6 @@ export function MarketDataWorkspace() {
   };
 
   const applyRange = () => {
-    clearRetainedSelection();
     if (draftRange.start && draftRange.end && draftRange.end < draftRange.start) {
       setRangeError("The UTC end must not precede the UTC start.");
       return;
@@ -267,7 +258,6 @@ export function MarketDataWorkspace() {
   };
 
   const choosePreset = (days: number | null) => {
-    clearRetainedSelection();
     setRangeError(null);
     if (days === null) {
       const empty = { start: "", end: "" };
@@ -349,8 +339,8 @@ export function MarketDataWorkspace() {
             <label className={styles.field}><span>Dataset</span><select aria-label="Market dataset" value={selectedKey} onChange={(event) => selectDataset(event.target.value)}>{datasets.map((dataset) => <option value={datasetKey(dataset)} key={datasetKey(dataset)}>{describeDataset(dataset)}</option>)}</select></label>
             {selectedDataset && <div className={styles.datasetMeta}><span><strong>{selectedDataset.symbol}</strong> / {selectedDataset.timeframe}</span><span>{sourceLabel(selectedDataset.source)}</span><span>{selectedDataset.bar_count.toLocaleString("en-US")} bars available</span></div>}
             <div className={styles.rangeRow}>
-              <label className={styles.field}><span>From (UTC)</span><input aria-label="From UTC" type="datetime-local" value={draftRange.start} onChange={(event) => { clearRetainedSelection(); setDraftRange((range) => ({ ...range, start: event.target.value })); }} /></label>
-              <label className={styles.field}><span>To (UTC)</span><input aria-label="To UTC" type="datetime-local" value={draftRange.end} onChange={(event) => { clearRetainedSelection(); setDraftRange((range) => ({ ...range, end: event.target.value })); }} /></label>
+              <label className={styles.field}><span>From (UTC)</span><input aria-label="From UTC" type="datetime-local" value={draftRange.start} onChange={(event) => { setDraftRange((range) => ({ ...range, start: event.target.value })); }} /></label>
+              <label className={styles.field}><span>To (UTC)</span><input aria-label="To UTC" type="datetime-local" value={draftRange.end} onChange={(event) => { setDraftRange((range) => ({ ...range, end: event.target.value })); }} /></label>
               <button className={styles.secondaryButton} type="button" onClick={applyRange}>Apply range</button>
             </div>
             <div className={styles.presetRow} aria-label="Range presets"><span>Quick range</span><button type="button" onClick={() => choosePreset(null)}>All available</button><button type="button" onClick={() => choosePreset(1)}>1 day</button><button type="button" onClick={() => choosePreset(5)}>5 days</button><button type="button" onClick={() => choosePreset(30)}>30 days</button></div>
@@ -378,7 +368,8 @@ export function MarketDataWorkspace() {
         </section>
 
         {(datasetState !== "loading" || datasets.length > 0) && <DataQualificationPanel
-          key={`${selectedKey}|${draftRange.start}|${draftRange.end}|${appliedRange.start}|${appliedRange.end}`}
+          datasets={datasets}
+          discoveryComplete={!datasetPage?.has_more && datasetState === "ready"}
           dataset={selectedDataset}
           provider={responseDiscovery?.provider ?? selectedDataset?.source ?? ""}
           start={inputToIso(appliedRange.start) ?? selectedDataset?.first_ts ?? ""}

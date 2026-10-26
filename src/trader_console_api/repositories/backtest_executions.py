@@ -300,6 +300,36 @@ class BacktestExecutionSession:
         )
         return bool(await cursor.fetchall())
 
+    async def reconcile_completed(
+        self,
+        execution_id: UUID,
+        *,
+        verified_run_id: str,
+        processed_cycles: int,
+        total_cycles: int | None,
+        warning_summary: list[str],
+    ) -> bool:
+        """Close an ambiguous command only after an external canonical run check.
+
+        The caller must first read the configured event store and verify this exact
+        run ID has committed completion evidence. The SQL fence then prevents a
+        different run, owner scope, or already-resolved command from being changed.
+        No producer work is replayed and no lease is required after ambiguity.
+        """
+        if not verified_run_id.strip() or processed_cycles < 0 or (total_cycles is not None and total_cycles < 0):
+            raise ValueError("Verified run identity and non-negative progress are required")
+        cursor = await self._connection.execute(
+            "UPDATE console_app.backtest_executions SET status='completed', run_id=%s, "
+            "processed_cycles=%s, total_cycles=%s, warning_summary=%s, "
+            "terminal_error_code=NULL, terminal_error_message=NULL, "
+            "finished_at=transaction_timestamp(), heartbeat_at=transaction_timestamp(), lease_expires_at=NULL "
+            "WHERE scope_id=%s AND execution_id=%s AND status='reconciliation_required' AND run_id=%s "
+            "RETURNING execution_id",
+            [verified_run_id, processed_cycles, total_cycles, Jsonb(warning_summary),
+             self._scope_id, execution_id, verified_run_id],
+        )
+        return bool(await cursor.fetchall())
+
     async def get(self, execution_id: UUID) -> BacktestExecutionRecord | None:
         """Load one execution command inside the configured scope."""
         cursor = await self._connection.execute(

@@ -38,6 +38,32 @@ Included result fields:
 - total fees
 - total slippage
 
+## Accounting definitions
+
+The result separates execution events from completed trading outcomes.
+
+- A **fill** is one broker execution event. `total_fees`, `total_slippage` and the exported trade rows count and
+  describe fills.
+- A **closed trade** is the quantity reduced or closed by a fill against an existing position. A fill that opens or
+  adds to a position has `realized_pnl = null`; a partial close, full close or reversal records the P&L for the
+  quantity that was closed.
+- **Realized P&L** is the sum of those closed-quantity outcomes. The calculation uses the execution-adjusted fill
+  price and allocates the fill fee to the closed quantity. Open-position mark-to-market P&L is excluded.
+- **Hit rate** is profitable closed trades divided by closed trades. **Profit factor** is gross winning P&L divided by
+  absolute gross losing P&L. **Expectancy** is the average closed-trade P&L. These metrics are unavailable when no
+  position quantity has closed; a fill count must not be presented as a trade count.
+- **Total return** uses the marked account equity curve, so it includes open and unrealized P&L, fees and slippage.
+
+The benchmark is a frictionless equal-weight buy-and-hold account. It allocates the configured initial cash across
+symbols using each symbol's first eligible replay price, then marks those holdings at the replay valuation timestamps.
+It is independent of strategy fills, pending orders and execution costs. A matched-cost or matched-delay comparison
+uses the dedicated matched-account workflow.
+
+The Console run-review projection reads these persisted metrics from the latest `metrics_snapshots` document. Its
+`realized_pnl` is the run-level sum of closed-quantity outcomes, while `strategy_trade_count` and `strategy_hit_rate`
+refer to closed trades. The per-fill `backtest_trades.realized_pnl` column remains null for fills that only open or add
+to a position, so a fill count must not be substituted for the closed-trade count in review screens.
+
 Export helpers:
 
 Call `serialize_backtest_result(result)` for a plain-data payload. Use `export_backtest_result_json`,
@@ -141,10 +167,13 @@ interval and policy identity. Interest is not a broker commission or a trade's r
 into `total_fees` or interpret trade P&L alone as the full account return. UTC midnight observations cover idle days,
 while the producer below supplies programme session-calendar observations; cash-rate-adjusted Sharpe remains a separate research calculation.
 
-The default frictionless benchmark remains omitted for recorded-open/financed runs until a matched account policy
-is supplied. Funded-capital denominators, terminal liquidation, stock borrow/collateral and external-cash-flow
-adjustment are not established by accrual alone. A rate source reference is evidence of the caller's declared input,
-not proof that a historical borrowing rate was available to this account.
+The default frictionless benchmark is present for recorded-open runs and remains independent of the strategy broker.
+It is an equal-weight buy-and-hold account initialized from the first eligible price for each configured symbol and
+marked at the replay valuation timestamps. It excludes strategy fees, slippage, pending orders and financing. The
+result is suitable for a passive reference, while matched execution timing, costs, exposure and account conventions
+require `run_matched_accounts`. Funded-capital denominators, terminal liquidation, stock borrow/collateral and
+external-cash-flow adjustment are not established by accrual alone. A rate source reference is evidence of the
+caller's declared input, not proof that a historical borrowing rate was available to this account.
 
 ## Funded return denominator and terminal costs
 
