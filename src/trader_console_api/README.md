@@ -22,6 +22,7 @@ The current application provides:
 - an allowlisted strategy/risk catalogue plus side-effect-free backtest preflight with normalized definitions,
   coverage, warmup, budget, and warning evidence; and
 - explicit Console-owned immutable definition storage with bounded list/get/revision routes (installed separately); and
+- authenticated named experiment metadata with optimistic edits and immutable command membership (worker publication and browser integration remain pending); and
 - durable execution command records with idempotent submit and bounded status/list reads; and
 - an injected worker seam with lease claims, deterministic run IDs, heartbeats, terminal outcomes and explicit ambiguity
   reconciliation, composed with the canonical BacktestRunner in the separate worker process; and

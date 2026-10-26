@@ -573,6 +573,42 @@ each load. Excluded selections remain visible with a reason such as `missing_sco
 An absent run is `404 {"code":"run_not_found","message":"..."}`; a database loss is
 `503 {"code":"database_unavailable","message":"Console database is unavailable"}`.
 
+## Named experiments and command membership
+
+The authenticated `/api/named-experiments` resource stores human research intent independently of published runs.
+It supports empty experiments, so a name and optional question can survive a restart before any backtest exists.
+Existing `/api/experiments` remains the producer-derived discovery resource. The browser selection/run-again flow
+and worker publication connection are pending; the following HTTP boundary provides metadata and command admission.
+
+| Request | Input | Outcome |
+| --- | --- | --- |
+| `POST /api/named-experiments` | `name`, optional `question`, `idempotency_key` | Generated `experiment_id`, server `scope_id`, authenticated `owner`, revision 1 and timestamps. Exact creation retry returns that identity, including later edits; changed creation input under the same owner/key returns 409. |
+| `GET /api/named-experiments?limit=20&offset=0` | Bounded page | Only the authenticated owner's experiments, including empty ones. |
+| `GET /api/named-experiments/{experiment_id}` | Generated identity | Current metadata; another owner or server scope receives 404. |
+| `PUT /api/named-experiments/{experiment_id}` | `name`, optional `question`, `expected_revision` | Replace editable metadata and increment revision. Concurrent/stale revision returns 409; reopen before retrying. |
+
+Names/questions are trimmed; an empty optional question becomes absent. Clients cannot supply owner, server scope,
+generated identity, revision on create, or timestamps. Missing authentication returns 401; nonhuman principals fail
+403. Storage is explicitly installed, never created by requests. Run the named experiment installer module's `install`
+action (`trader_console_api.repositories.named_experiments_schema`) using `TRADER_CONSOLE_DATABASE_URL`; the existing
+`trader_console_api.repositories.backtest_executions_schema` installer also installs metadata and upgrades command
+storage with nullable membership and a scoped foreign key. Both installers' `status` action checks exact column shape.
+Reinstall preserves existing commands/results/source bars. No historical owner or membership is inferred.
+
+To admit a run into a named experiment, add its `experiment_id` to the existing
+`POST /api/backtests/executions` payload beside `definition_id` and `idempotency_key`. The authenticated owner must own
+both the selected experiment and the exact saved Data scope retained by that definition. Each run retains its own
+Data pins, so one experiment can contain different windows or symbols. The service retains the selected latest
+immutable definition revision/fingerprint and experiment membership in the durable command. It does not duplicate
+configuration or producer results. Without `experiment_id`, existing standalone submission remains supported.
+
+An exact retry resolves its existing scoped key before the latest definition: even after a later definition revision,
+it returns the original receipt. Changing definition or experiment under that key returns 409. Use a fresh key for a
+deliberate rerun with the same saved definition. `GET /api/backtests/executions?experiment_id={experiment_id}` returns
+only commands in that owned experiment; ordinary list/get hide other owners' named commands. Anonymous local reads
+retain standalone history without leaking named identities or counts. Publication into producer run discovery and
+review still requires the worker integration; a queued membership receipt alone is not published run evidence.
+
 ## Backtest definition and preflight
 
 The Console exposes the maintained strategy and risk choices before a definition is persisted or queued. The catalogue

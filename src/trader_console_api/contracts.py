@@ -645,6 +645,7 @@ class BacktestExecutionSubmit(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     definition_id: UUID
+    experiment_id: UUID | None = None
     idempotency_key: str = Field(min_length=1, max_length=200)
 
 
@@ -655,6 +656,7 @@ class BacktestExecutionRecord(BaseModel):
 
     execution_id: str
     scope_id: str
+    experiment_id: UUID | None = None
     definition_id: str
     definition_revision: int = Field(ge=1)
     definition_fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")

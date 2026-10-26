@@ -180,6 +180,11 @@ def create_app(
             BacktestDefinitionRepository(database, configured_settings.scope.scope_id),
             preflight_service,
         )
+        from .repositories.named_experiments import NamedExperimentRepository
+        from .services.named_experiments import NamedExperimentService
+        app.state.named_experiment_service = NamedExperimentService(
+            NamedExperimentRepository(database, configured_settings.scope.scope_id)
+        )
         backtest_execution_service = BacktestExecutionService(
             BacktestExecutionRepository(database, configured_settings.scope.scope_id)
         )
@@ -292,6 +297,8 @@ def create_app(
     app.include_router(context_router)
     app.include_router(catalogue_router)
     app.include_router(backtest_definition_router)
+    from .routers.named_experiments import router as named_experiment_router
+    app.include_router(named_experiment_router)
     app.include_router(backtest_execution_router)
     app.include_router(resource_router)
     app.include_router(saved_data_scope_router)

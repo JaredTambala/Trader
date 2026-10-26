@@ -67,6 +67,8 @@ def test_checked_schema_matches_registered_routes_and_response_models() -> None:
         "/api/data-scopes/{saved_scope_id}",
             "/api/data-scopes/{saved_scope_id}/revalidate",
             "/api/data-scope-comparisons",
+        "/api/named-experiments",
+        "/api/named-experiments/{experiment_id}",
         "/api/experiments",
         "/api/experiments/{experiment_id}/runs",
         "/api/runs/{run_id}",

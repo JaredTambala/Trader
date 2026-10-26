@@ -100,7 +100,7 @@ admitted source hash and validation blockers that governed submission.
 
 The next Console journey is an exact saved Data scope → a named experiment → configured strategy, risk and costs →
 execution → another deliberate run in that experiment → review/comparison. This section records the implementation
-delta; named experiments and their browser controls are not delivered by this mapping. An experiment groups a human's
+delta. Console-owned named metadata and command membership are implemented; worker publication and browser controls remain the next integration boundary. An experiment groups a human's
 research question. Each definition/run retains its own immutable Data scope, so another run may deliberately change
 the symbols, source or window. Incompatible Data or benchmark bases must retain explicit limitations/exclusions;
 strategy parameter differences can remain valid comparisons under the existing eligibility rules.
@@ -113,7 +113,7 @@ fees/slippage, fill policy and budgets. `BacktestExecutionSession.submit` in
 <!-- verified: source-excerpt ../repositories/backtest_executions.py -->
 ```python
             "(scope_id, execution_id, definition_id, definition_revision, definition_fingerprint, "
-            "idempotency_key, status, attempt, processed_cycles, warning_summary) "
+            "idempotency_key, experiment_id, status, attempt, processed_cycles, warning_summary) "
 ```
 
 Those references freeze a command's configuration without copying results. Definitions are currently shared within
@@ -121,14 +121,37 @@ the server Console scope, with `UNIQUE (scope_id, fingerprint)`; they have no in
 Keep that existing definition identity. Reusing identical settings for a second run must not require another
 definition or weakening its uniqueness constraint.
 
-| Journey step | Existing caller and owner | Smallest missing connection |
+| Journey step | Existing caller and owner | Integration responsibility |
 | --- | --- | --- |
 | Qualify/reopen Data | `features/market-data/qualification-panel.tsx`, `SavedDataScopeService`, authenticated qualification receipt | Reuse the actual `saved_scope_id` handoff; no new Data object or qualification pipeline. |
-| Create/select experiment | Resource `ExperimentSummary` and `ConsoleResourceRepository.list_experiments` currently group published runs only | Add Console-owned metadata in the existing router/service/repository pattern: generated identity, server scope, authenticated owner, name, optional question, creation idempotency and revision-checked metadata edits. Include empty named experiments in list/detail. Do not duplicate `public.experiments` configuration/results or require one experiment-wide Data scope. |
+| Create/select experiment | Resource `ExperimentSummary` and `ConsoleResourceRepository.list_experiments` currently group published runs only | Console-owned metadata now follows the existing router/service/repository pattern: generated identity, server scope, authenticated owner, name, optional question, creation idempotency and revision-checked metadata edits. Owner-filtered list/detail include empty named experiments. This does not duplicate `public.experiments` configuration/results or require one experiment-wide Data scope. |
 | Configure/save | `features/backtest-authoring/backtest-authoring-workspace.tsx`, `PreflightService`, `BacktestDefinitionService` | Carry selected experiment through the page URL and command. Reopen a retained definition to edit its draft; append a preflighted revision when changed. Keep profile admission, costs, Data revalidation and fingerprinting. |
-| Submit/retry | `BacktestExecutionSubmit`, `BacktestExecutionService`, `BacktestExecutionSession.submit` | Add immutable experiment membership to the command/record and storage. Resolve the authenticated experiment owner and configured scope, validate saved-scope ownership and exact handoff, and retain the selected definition revision/fingerprint in the existing command transaction. |
-| Execute/publish | `BacktestWorker`, `BacktestDefinitionExecutor`, core `EventStore` | Carry the retained membership to the existing worker-owned `record_experiment_run_start`/`record_experiment_run_finish` methods. Reuse their producer `experiment_run_id`, experiment and canonical run keys; no second runner or result store. |
-| Reopen/review/compare | Resource run discovery/detail, `ComparisonViewService`, `features/backtest-review` and `features/comparisons` | Show the human name beside stable identity and preserve experiment/run links. Reuse existing charts, fills, metrics and eligibility. Authorize named experiment access before exposing its membership/evidence; keep historical standalone reads available. |
+| Submit/retry | `BacktestExecutionSubmit`, `BacktestExecutionService`, `BacktestExecutionSession.submit` | Immutable experiment membership is stored on the existing command/record. Admission resolves the authenticated experiment owner and configured scope, validates saved-scope ownership and exact handoff, and retains the selected definition revision/fingerprint in the existing command transaction. |
+| Execute/publish | `BacktestWorker`, `BacktestDefinitionExecutor`, core `EventStore` | Pending: carry the retained membership to the existing worker-owned `record_experiment_run_start`/`record_experiment_run_finish` methods. Reuse their producer `experiment_run_id`, experiment and canonical run keys; no second runner or result store. |
+| Reopen/review/compare | Resource run discovery/detail, `ComparisonViewService`, `features/backtest-review` and `features/comparisons` | Pending: show the human name beside stable identity and preserve experiment/run links. Reuse existing charts, fills, metrics and eligibility. Authorize named experiment access before exposing its membership/evidence; keep historical standalone reads available. |
+
+The writable `/api/named-experiments` boundary follows the existing router → service → repository direction.
+`NamedExperimentService` obtains `owner` from the authenticated human principal; requests cannot set scope, owner,
+identity or timestamps. `console_app.named_experiments` stores generated UUID, owner, name, optional question,
+revision, creation key/digest and timestamps. The creation digest preserves the original request after a metadata
+edit, so an exact creation retry reopens the same identity without overwriting its current name/question. Metadata
+replacement atomically compares `expected_revision`; stale edits conflict. List/get filter owner and server scope
+before returning or counting rows. Empty experiments are durable and visible to their owner.
+
+The explicit execution installer installs metadata and adds nullable `experiment_id` to existing command storage,
+with a composite foreign key to `(scope_id, experiment_id)`. It preserves every existing command as standalone;
+there is no inferred owner or membership backfill. HTTP startup performs no DDL. New named admission resolves the
+selected experiment and the definition's exact saved scope in the command transaction using the existing
+`SavedDataScopeSession`; both must belong to the authenticated owner. The existing worker remains responsible for
+current Data/admission checks. Each command's definition revision/fingerprint and membership remain fixed; ordinary
+lease, heartbeat and finish updates do not update membership. A new key can reuse the same definition across named
+experiments or repeat it within one experiment. No additional configuration or results hierarchy exists.
+
+Existing execution list/get routes retain local standalone access. Without an authenticated human, named rows are
+excluded before pagination and counts, and direct named lookups fail. Authenticated owners see their own named
+commands plus existing standalone history. An optional `experiment_id` filter checks ownership and narrows the
+existing command list. These commands expose durable membership before a producer run exists; producer-based
+`/api/experiments` continues to describe published evidence only.
 
 Metadata and command admission are the first backend change. Worker publication and the resource/read connection are
 the subsequent integration change: the first change alone does not prove execution-to-review membership. The API
@@ -150,10 +173,9 @@ flowchart LR
     P --> R[Existing run review and comparison]
 ```
 
-Retry must resolve an existing scoped command key before looking up the latest definition: today the repository
-looks up the latest revision first and returns a collided key without comparing the requested definition. Extend that
-existing path to reject a changed experiment/definition under the same key and return the original pinned receipt for
-an exact retry, even after a newer definition revision exists. Owner checks precede replay. Deliberate **Run again**
+The repository resolves an existing scoped command key before looking up the latest definition. It rejects a
+changed experiment/definition under the same key and returns the original pinned receipt for an exact retry, even
+after a newer definition revision exists. Owner checks precede replay. Deliberate **Run again**
 uses a fresh key with the existing definition (or an explicitly revised one), yielding another execution in the same
 experiment. The current worker identity function in [worker.py](../worker.py) already gives that distinction:
 

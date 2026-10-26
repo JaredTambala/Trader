@@ -490,3 +490,23 @@ observation/exclusion evidence without orders; no successful scientific conclusi
 
 See [runtime diagnostics](usage.md#runtime-request-and-worker-diagnostics) for exact events and privacy boundaries.
 The executable request and worker diagnostic tests named there verify this sequence and its failure cases.
+
+
+## Retain a named experiment through the API
+
+The HTTP API can now retain empty named experiments before any producer run exists. Sign in using the configured
+human identity, then create `/api/named-experiments` with a short name, optional question and a fresh creation
+idempotency key. Retain the returned `experiment_id`; reopening its detail after reconnecting returns the current
+metadata. To change the name/question, submit the displayed revision as `expected_revision` to the resource's `PUT`
+route. A 409 means another edit won; reopen and review the current text before trying again.
+
+Use the existing qualification, admission, preflight and immutable definition steps above. Add the selected
+`experiment_id` when submitting that saved definition to `/api/backtests/executions`. The experiment and definition's
+saved Data scope must belong to the signed-in human. Reuse the same command key only to retry the same intent; use a
+fresh key to deliberately run the saved definition again. Another definition may pin a different Data window in the
+same experiment; comparison still depends on the existing evidence compatibility rules.
+
+The current delivered boundary is durable metadata and execution-command membership. Browser controls and worker
+publication into the experiment review workspace remain pending, so these HTTP receipts do not yet establish the
+complete named-experiment execution/review journey. See the [named experiment reference](usage.md#named-experiments-and-command-membership)
+for routes, authorization, explicit installation and retry behavior.
