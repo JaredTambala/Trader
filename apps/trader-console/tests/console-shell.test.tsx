@@ -42,5 +42,6 @@ describe("Console sidebar navigation", () => {
     expect(screen.getByText("Data scope selected")).toBeVisible();
     expect(screen.getByText("Experiment selected")).toBeVisible();
     expect(screen.getByText("Run submitted")).toBeVisible();
+    expect(screen.getByText("Inspect exact identity")).toBeVisible();
   });
 });

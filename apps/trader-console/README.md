@@ -65,6 +65,20 @@ authoring routes, while Review and Compare retain their existing review routes. 
 Formal research, Agent sessions and Paper operations remain available under a separate navigation group until their
 journeys are qualified.
 
+Exact identifiers are available through the shell's single **Inspect exact identity** disclosure. The main rail shows
+human-readable state; the inspector exposes the same values used by the URLs and offers copy actions:
+
+```tsx
+<IdentityInspector entries={[
+  { label: "Execution", value: context.executionId ?? "" },
+  { label: "Run", value: context.runId ?? "" },
+]} />
+```
+
+The component renders nothing when there is no identity to inspect. It does not shorten, regenerate or persist an
+identifier, and it does not change the route query. This keeps audit identity available without making UUIDs the primary
+content of the workflow.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted

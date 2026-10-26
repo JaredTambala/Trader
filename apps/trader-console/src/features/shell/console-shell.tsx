@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import styles from "./console-shell.module.css";
 import { contextSearch, hasContext, parseWorkspaceContext } from "./workspace-context";
+import { IdentityInspector } from "./identity-inspector";
 
 const navigation = [
   { stage: "data", href: "/data", label: "Data", hint: "Explore and qualify" },
@@ -73,6 +74,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <span className={styles.contextItem}>{context.savedScopeId ? "Data scope selected" : "Choose data"}</span>
           <span className={styles.contextItem}>{context.experimentId ? "Experiment selected" : "Choose experiment"}</span>
           <span className={styles.contextItem}>{context.runId ? "Run available" : context.executionId ? "Run submitted" : "No run submitted"}</span>
+          <IdentityInspector entries={[
+            { label: "Saved data scope", value: context.savedScopeId ?? "" },
+            { label: "Experiment", value: context.experimentId ?? "" },
+            { label: "Execution", value: context.executionId ?? "" },
+            { label: "Run", value: context.runId ?? "" },
+            { label: "Comparison view", value: context.comparisonViewId ?? "" },
+          ]} />
           {hasContext(context) && <Link className={styles.contextLink} href={`/data${contextSearch(context)}`}>Open current context</Link>}
         </section>
         <span className={styles.readOnly}>LOCAL SCOPE</span>
