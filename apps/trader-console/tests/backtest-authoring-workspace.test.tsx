@@ -91,6 +91,9 @@ describe("backtest authoring workflow", () => {
     window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
     render(<BacktestAuthoringWorkspace />);
     expect(await screen.findByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
+    expect(screen.getByRole("navigation", { name: "Build steps" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Scope/ })).toHaveAttribute("aria-current", "step");
+    expect(screen.getAllByText("Fixture scope").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("combobox", { name: "Strategy profile" })).toBeVisible();
     expect(screen.getByText("Execution price: completed-bar close, with no execution delay.")).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Fill model" })).not.toBeInTheDocument();
@@ -419,7 +422,7 @@ it("gives retained source verification a fresh 65-second budget after metadata d
     await act(async () => { await vi.advanceTimersByTimeAsync(39_000); });
     expect(verificationSignal?.aborted).toBe(false);
     expect(screen.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
-    expect(screen.getByText("Fixture scope")).toBeVisible();
+    expect(screen.getAllByText("Fixture scope").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("Authoring unavailable")).not.toBeInTheDocument();
   } finally { view.unmount(); vi.useRealTimers(); }
 });

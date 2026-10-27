@@ -10,6 +10,11 @@
 .subtitle { max-width: 720px; margin: 12px 0 0; }
 .muted { font-size: 13px; }
 .panel { overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: clamp(18px, 3vw, 28px); margin-bottom: 18px; }
+.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.step { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); background: var(--raised); cursor: pointer; font: inherit; font-size: 12px; text-align: left; }
+.step:hover, .stepActive { border-color: var(--accent); color: var(--text); }
+.stepNumber { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; color: var(--background); background: var(--muted); font-size: 11px; font-weight: 700; }
+.stepActive .stepNumber { background: var(--accent); }
 .sectionHeading { align-items: flex-start; margin-bottom: 22px; }
 .datasetMeta { display: grid; gap: 6px; margin-bottom: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .statusBadge { color: var(--muted); font: 11px ui-monospace, monospace; overflow-wrap: anywhere; max-width: 50%; }

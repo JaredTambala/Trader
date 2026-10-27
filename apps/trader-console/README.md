@@ -120,6 +120,27 @@ Build. A saved-scope URL reopens the same wizard on page load, while chart pagin
 scope. If qualification is blocked or fails, the wizard keeps the reason and recovery action beside the original data
 selection.
 
+### Build pane journey
+
+Build reuses the existing catalogue and preflight components. The stepper gives the researcher a short order for the
+decisions without hiding the underlying form or creating a second definition model:
+
+```tsx
+<BuildStepper
+  activeStep={activeStep}
+  onSelect={selectStep}
+  hasScope={Boolean(draft.data_scope)}
+  hasLineage={Boolean(draft.strategy_implementation_lineage && draft.risk_implementation_lineage)}
+  hasPreflight={Boolean(preflightResult?.valid)}
+  hasDefinition={Boolean(definition)}
+/>
+```
+
+The four steps are **Scope**, **Strategy and risk**, **Execution**, and **Validate and save**. The experiment picker and
+saved-scope summary remain above the steps, so the current experiment and Data handoff stay visible while strategy and
+risk parameters are changed. Implementation admission remains required before preflight. Preflight explains blockers;
+only a valid preflight enables saving the immutable definition, and only a saved definition enables queueing a run.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted

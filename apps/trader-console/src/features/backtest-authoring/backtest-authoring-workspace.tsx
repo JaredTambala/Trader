@@ -225,6 +225,36 @@ function IssueList({ response }: { response: PreflightResponse }) {
   return <div className={styles.issueList} role="status">{response.issues.map((issue, index) => <div className={issue.severity === "error" ? styles.issueError : styles.issueWarning} key={`${issue.path}-${index}`}><strong>{issue.severity === "error" ? "Error" : "Warning"}: {issue.path}</strong><span>{issue.message}</span>{issue.code.includes("warmup") && <span>Return to Market data and qualify a scope with sufficient retained history before the replay start, or reduce the strategy period and rerun preflight. The saved scope is never widened automatically.</span>}{(issue.code.includes("scope") || issue.code.includes("unsupported")) && <span>Choose a compatible profile or return to Market data to qualify the intended symbols, asset class, timeframe and UTC window.</span>}</div>)}</div>;
 }
 
+const BUILD_STEPS = [
+  { label: "Scope", target: "definition-heading" },
+  { label: "Strategy and risk", target: "profiles-heading" },
+  { label: "Execution", target: "assumptions-heading" },
+  { label: "Validate and save", target: "preflight-heading" },
+] as const;
+
+function BuildStepper({ activeStep, onSelect, hasScope, hasLineage, hasPreflight, hasDefinition }: {
+  activeStep: number;
+  onSelect: (step: number) => void;
+  hasScope: boolean;
+  hasLineage: boolean;
+  hasPreflight: boolean;
+  hasDefinition: boolean;
+}) {
+  const complete = [hasScope, hasLineage, hasPreflight, hasDefinition];
+  return <nav className={styles.stepper} aria-label="Build steps">
+    {BUILD_STEPS.map((step, index) => <button
+      className={`${styles.step} ${activeStep === index ? styles.stepActive : ""}`}
+      type="button"
+      aria-current={activeStep === index ? "step" : undefined}
+      key={step.target}
+      onClick={() => onSelect(index)}
+    >
+      <span className={styles.stepNumber}>{complete[index] ? "✓" : index + 1}</span>
+      <span>{step.label}</span>
+    </button>)}
+  </nav>;
+}
+
 function ExecutionStatus({ execution, polling, onRefresh, onStop, onResume }: { execution: ExecutionRecord; polling: boolean; onRefresh: () => void; onStop: () => void; onResume: () => void }) {
   const [observedAt] = useState(() => Date.now());
   const progress = execution.total_cycles === null || execution.total_cycles === undefined ? `${execution.processed_cycles} cycles processed` : `${execution.processed_cycles.toLocaleString()} / ${execution.total_cycles.toLocaleString()} cycles`;
@@ -267,6 +297,7 @@ export function BacktestAuthoringWorkspace() {
   const [execution, setExecution] = useState<ExecutionRecord | null>(null);
   const [executionId, setExecutionId] = useState<string | null>(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("execution_id"));
   const [polling, setPolling] = useState(() => typeof window !== "undefined" && Boolean(new URLSearchParams(window.location.search).get("execution_id")));
+  const [activeStep, setActiveStep] = useState(0);
 
   const strategy = useMemo(() => catalogue?.strategy_profiles.find((profile) => profile.profile_id === draft?.strategy_profile_id), [catalogue, draft?.strategy_profile_id]);
   const risk = useMemo(() => catalogue?.risk_profiles.find((profile) => profile.profile_id === draft?.risk_profile_id), [catalogue, draft?.risk_profile_id]);
@@ -436,10 +467,20 @@ export function BacktestAuthoringWorkspace() {
   if (state === "loading") return <ConsoleShell><main className={styles.main}><p className={styles.loading} role="status">Loading backtest catalogue…</p></main></ConsoleShell>;
   if (state === "error" || !catalogue || !draft) return <ConsoleShell><main className={styles.main}><div className={styles.issueError} role="alert"><strong>Authoring unavailable</strong><span>{error || "Backtest catalogue could not be loaded."}</span><button className={styles.secondaryButton} type="button" onClick={() => { setError(""); setState("loading"); setCatalogueAttempt((attempt) => attempt + 1); }}>Retry</button></div></main></ConsoleShell>;
 
+  const selectStep = (step: number) => {
+    setActiveStep(step);
+    document.getElementById(BUILD_STEPS[step]?.target ?? "definition-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return <ConsoleShell><div className={styles.shell}><main className={styles.main}>
     <div className={styles.heading}><div><p className={styles.eyebrow}>BACKTEST AUTHORING</p><h1>Define and run a local backtest</h1><p className={styles.subtitle}>Choose maintained strategy and risk profiles, validate the full replay scope, save an immutable definition, and observe its durable execution state.</p></div><a className={styles.secondaryButton} href="/backtests">Review published runs</a></div>
     {error && <div className={styles.issueError} role="alert"><strong>Request failed</strong><span>{error}</span></div>}
     <ExperimentPicker value={experimentId} onChange={chooseExperiment} disabled={Boolean(execution) || Boolean(busy) || submissionUncertain} />
+    <section className={styles.panel} aria-labelledby="build-steps-heading">
+      <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>BUILD WIZARD</p><h2 id="build-steps-heading">Configure this experiment</h2></div><span className={styles.statusBadge}>{draft.data_scope ? draft.data_scope.name : "Choose a saved scope"}</span></div>
+      <p className={styles.muted}>Work through the four decisions below. The selected experiment and saved Data scope stay attached while you configure the definition; preflight is required before an immutable revision can be saved.</p>
+      <BuildStepper activeStep={activeStep} onSelect={selectStep} hasScope={Boolean(draft.data_scope)} hasLineage={Boolean(draft.strategy_implementation_lineage && draft.risk_implementation_lineage)} hasPreflight={Boolean(preflightResult?.valid)} hasDefinition={Boolean(definition)} />
+    </section>
     {draftNotice && <p className={styles.issueWarning} role="status">{draftNotice}</p>}
     {identity && !executionId && <p className={styles.muted}>Unsubmitted settings are saved in this browser for {identity.principal} in {identity.scope}. Reload to resume; preflight is always checked again.</p>}
     {!identity && <p className={styles.muted}>Sign in on <Link href="/">Connection</Link> to retain a resumable setup in this browser.</p>}
