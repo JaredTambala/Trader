@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExperimentWorkspace } from "../src/features/experiments/experiment-workspace";
 import { ExperimentPicker } from "../src/features/experiments/experiment-picker";
 import { createExperiment, loadExperiment, loadExperimentExecutions, loadExperiments } from "../src/features/experiments/client";
+import { loadExecution } from "../src/features/backtest-authoring/client";
 
 vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("../src/features/experiments/client", () => ({ createExperiment: vi.fn(), loadExperiment: vi.fn(), loadExperimentExecutions: vi.fn(), loadExperiments: vi.fn() }));
+vi.mock("../src/features/backtest-authoring/client", () => ({ loadExecution: vi.fn() }));
 const experiment = { experiment_id: "experiment-1", scope_id: "local", owner: "human:jared", name: "Opening range", question: null, revision: 1, idempotency_key: "new", created_at: "2026-10-26T00:00:00Z", updated_at: "2026-10-26T00:00:00Z" };
 const page = { limit: 20, offset: 0, total: 0, has_more: false };
 beforeEach(() => {
@@ -62,5 +64,17 @@ describe("named experiment workspace", () => {
     expect(reviewLinks[1]).toHaveAttribute("href", "/backtests?experiment_id=experiment-1&execution_id=complete&run_id=producer-run");
     expect(reviewLinks[2]).toHaveAttribute("href", "/backtests?experiment_id=experiment-1&execution_id=failure");
     expect(screen.getByRole("link", { name: "Configure or resume a run" })).toHaveAttribute("href", "/backtests/new?experiment_id=experiment-1");
+  });
+
+  it("reopens the durable Run stage from an execution deep link and resumes progress", async () => {
+    window.history.replaceState(null, "", "/experiments/experiment-1?execution_id=pending");
+    vi.mocked(loadExperimentExecutions).mockResolvedValue({ items: [{ execution_id: "pending", status: "running", definition_revision: 2, processed_cycles: 4, total_cycles: 10, created_at: experiment.created_at }], page: { ...page, total: 1 } } as never);
+    vi.mocked(loadExecution).mockResolvedValue({ execution_id: "pending", experiment_id: "experiment-1", status: "running", definition_id: "definition-1", definition_revision: 2, definition_fingerprint: "fingerprint", processed_cycles: 4, total_cycles: 10, attempt: 1, created_at: experiment.created_at, warning_summary: [] } as never);
+    render(<ExperimentWorkspace experimentId="experiment-1" />);
+    expect(await screen.findByRole("heading", { name: "Running" })).toBeVisible();
+    expect(screen.getByText("4 / 10 cycles")).toBeVisible();
+    expect(screen.getByText(/This Run stage reads the retained command receipt/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Stop polling" })).toBeVisible();
+    expect(loadExecution).toHaveBeenCalledWith(expect.anything(), "pending");
   });
 });
