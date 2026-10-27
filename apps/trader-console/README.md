@@ -164,6 +164,22 @@ worker claim, definition revision, warnings and terminal errors, then links a co
 The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
 opening a copied execution URL restores the same experiment context; it does not create another submission.
 
+### Compare pane journey
+
+Compare stays anchored to the selected experiment. It loads the experiment's runs and saved comparison views, lets the
+user edit a bounded definition, previews eligibility, and explains every excluded run before saving a named view. The
+comparison chart and metric table contain only evidence admitted by the server evaluation. Each run label links back to
+its Review pane; the exact run and scope references remain available through the identity inspector.
+
+```tsx
+<a href={`/backtests?experiment_id=${experimentId}&run_id=${runId}`}>
+  Open source run review
+</a>
+```
+
+Saving a view updates the deep link with both `experiment_id` and `view_id`, so a refresh reopens the same definition,
+selection, eligibility state and evidence context.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
