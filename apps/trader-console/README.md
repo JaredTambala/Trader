@@ -63,6 +63,11 @@ known parameters, so unrelated query state is not copied into another pane. Exis
 for loading and validating their records. The shell presents status such as “Data scope selected” and “Run submitted”
 in its context rail; detailed names, evidence and metrics remain in the active pane.
 
+The **Open current context** link uses the active stage when returning to the workspace. Data opens `/data`, Build opens
+`/backtests/new`, Run opens `/backtests/new` with the execution receipt, Review opens `/backtests`, and Compare opens
+`/comparisons`. The same recognized query parameters are carried into the destination, so a copied or restored URL does
+not send the user to a generic landing pane.
+
 The workflow links are Data → Build → Run → Review → Compare. Data, Build and Run currently share the existing
 authoring routes, while Review and Compare retain their existing review routes. Supporting routes such as Connection,
 Formal research, Agent sessions and Paper operations remain available under a separate navigation group until their

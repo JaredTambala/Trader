@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import styles from "./console-shell.module.css";
-import { contextSearch, hasContext, parseWorkspaceContext } from "./workspace-context";
+import { contextSearch, hasContext, parseWorkspaceContext, type WorkspaceStage } from "./workspace-context";
 import { IdentityInspector } from "./identity-inspector";
 
 const navigation = [
@@ -26,6 +26,13 @@ function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === href;
   if (href === "/backtests") return pathname === href;
   return pathname.startsWith(href);
+}
+
+function contextPath(stage: WorkspaceStage) {
+  if (stage === "data") return "/data";
+  if (stage === "build" || stage === "run") return "/backtests/new";
+  if (stage === "review") return "/backtests";
+  return "/comparisons";
 }
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
@@ -81,7 +88,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             { label: "Run", value: context.runId ?? "" },
             { label: "Comparison view", value: context.comparisonViewId ?? "" },
           ]} />
-          {hasContext(context) && <Link className={styles.contextLink} href={`/data${contextSearch(context)}`}>Open current context</Link>}
+          {hasContext(context) && <Link className={styles.contextLink} href={`${contextPath(context.stage)}${contextSearch(context)}`}>Open current context</Link>}
         </section>
         <span className={styles.readOnly}>LOCAL SCOPE</span>
       </aside>

@@ -44,4 +44,30 @@ describe("Console sidebar navigation", () => {
     expect(screen.getByText("Run submitted")).toBeVisible();
     expect(screen.getByText("Inspect exact identity")).toBeVisible();
   });
+
+  it("opens the current context in the route for its active stage", () => {
+    mockedUsePathname.mockReturnValue("/comparisons");
+    window.history.replaceState(null, "", "/comparisons?experiment_id=experiment-1&view_id=view-1");
+    render(<ConsoleShell><main>Compare content</main></ConsoleShell>);
+
+    expect(screen.getByRole("link", { name: "Open current context" })).toHaveAttribute(
+      "href",
+      "/comparisons?experiment_id=experiment-1&view_id=view-1",
+    );
+  });
+
+  it("treats an execution deep link as the Run stage while preserving its identifiers", () => {
+    mockedUsePathname.mockReturnValue("/backtests/new");
+    window.history.replaceState(null, "", "/backtests/new?experiment_id=experiment-1&execution_id=execution-1");
+    render(<ConsoleShell><main>Run content</main></ConsoleShell>);
+
+    expect(screen.getByRole("link", { name: /^Run/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Open current context" })).toHaveAttribute(
+      "href",
+      "/backtests/new?experiment_id=experiment-1&execution_id=execution-1",
+    );
+  });
 });
