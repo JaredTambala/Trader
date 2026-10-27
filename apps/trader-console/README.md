@@ -144,6 +144,26 @@ saved-scope summary remain above the steps, so the current experiment and Data h
 risk parameters are changed. Implementation admission remains required before preflight. Preflight explains blockers;
 only a valid preflight enables saving the immutable definition, and only a saved definition enables queueing a run.
 
+### Run pane journey
+
+The experiment workspace opens a durable execution as the **Run** stage when its URL contains `execution_id`. The
+stage reads the retained command receipt instead of resubmitting the immutable definition. Active executions poll every
+two seconds; the user can refresh, stop polling, or resume polling. The view shows bounded cycle progress, attempt,
+worker claim, definition revision, warnings and terminal errors, then links a completed execution to Review.
+
+```tsx
+<RunPane
+  execution={selectedExecution}
+  polling={polling}
+  onRefresh={refreshExecution}
+  onStop={() => setPolling(false)}
+  onResume={() => setPolling(true)}
+/>
+```
+
+The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
+opening a copied execution URL restores the same experiment context; it does not create another submission.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
