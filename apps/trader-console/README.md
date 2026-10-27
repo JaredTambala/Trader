@@ -13,9 +13,12 @@ The user does not enter artifact references or data-lineage JSON. Reopening pres
 unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Use in experiment”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
-evidence remains an actionable blocker. `/backtests` selects an experiment and run, then renders run
-identity, assumptions, SQL-derived strategy metrics and curves, drawdown, trades, positions, warnings, evidence
-coverage, and the published risk-manager composition plus bounded per-manager decision trace. `/backtests/new`
+evidence remains an actionable blocker. `/backtests` selects an experiment and run, then opens a focused Review pane. The lead
+summary keeps strategy and benchmark return, realised P&L, closed-trade count, hit rate, profit factor, fees, slippage,
+warnings and terminal status together; charts remain bounded by the chart budget, trades are paged, and positions,
+lifecycle, signal/risk evidence, observations and provenance stay discoverable through evidence tabs and the identity
+inspector. The pane preserves producer accounting semantics: closed-trade metrics are separate from fill counts, and
+total return includes marked equity and execution costs. `/backtests/new`
 provides the local catalogue-driven authoring flow: preflight a UTC replay, save an immutable definition, submit one
 durable execution command, and observe bounded progress until the terminal state. `/comparisons` builds and loads named
 views over runs in one experiment, keeps incompatible selections visible with server-provided reasons, and renders

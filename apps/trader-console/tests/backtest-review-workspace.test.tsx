@@ -37,7 +37,7 @@ const detail = {
   run,
   section_coverage: {},
   scope: { run_id: "run-1", scope_fingerprint: "scope-1", data_scope_id: "btc-3m", benchmark_id: "buy_hold", replay_start: run.start_ts, replay_end: run.end_ts, initial_cash: 100_000 },
-  performance: { run_id: "run-1", observed_at: run.end_ts, strategy_total_return: 0.12, benchmark_total_return: 0.08, realized_pnl: 1200, strategy_max_drawdown: -0.04, strategy_sharpe: 1.3, strategy_trade_count: 4, strategy_hit_rate: 0.5, total_fees: 12 },
+  performance: { run_id: "run-1", observed_at: run.end_ts, strategy_total_return: 0.12, benchmark_total_return: 0.08, realized_pnl: 1200, strategy_max_drawdown: -0.04, strategy_sharpe: 1.3, strategy_trade_count: 4, strategy_hit_rate: 0.5, strategy_profit_factor: 1.75, total_fees: 12, total_slippage: 24 },
   equity_curve: [{ run_id: "run-1", ts: run.start_ts, strategy_equity: 100_000, benchmark_equity: 100_000 }, { run_id: "run-1", ts: run.end_ts, strategy_equity: 112_000, benchmark_equity: 108_000 }],
   comparison_curves: [{ run_id: "run-1", ts: run.start_ts, strategy_drawdown: 0, benchmark_drawdown: 0 }, { run_id: "run-1", ts: run.end_ts, strategy_drawdown: -0.04, benchmark_drawdown: -0.06 }],
   trades: [{ run_id: "run-1", fill_ts: run.end_ts, symbol: "BTC/USD", side: "buy", fill_qty: 0.1, fill_price: 60_000, realized_pnl: 0 }],
@@ -67,6 +67,10 @@ describe("single-backtest review workflow", () => {
     expect(await screen.findByRole("heading", { name: "BTC/USD Bollinger Bands" })).toBeVisible();
     expect(screen.getByText("Completed")).toBeVisible();
     expect(screen.getByText("12%")).toBeVisible();
+    expect(screen.getByText("Closed trades")).toBeVisible();
+    expect(screen.getByText("Profit factor")).toBeVisible();
+    expect(screen.getByText("Slippage")).toBeVisible();
+    expect(screen.getByText("Run status: Completed")).toBeVisible();
     expect(await screen.findByRole("img", { name: "Strategy and benchmark equity chart" })).toBeVisible();
     expect(screen.getByText("Executed trades")).toBeVisible();
     expect(screen.getAllByText("BTC/USD").length).toBeGreaterThan(0);

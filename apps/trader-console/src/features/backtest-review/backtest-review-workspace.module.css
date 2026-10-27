@@ -17,6 +17,7 @@
 .button:disabled, .secondaryButton:disabled { opacity: .5; cursor: not-allowed; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: clamp(20px, 3vw, 30px); margin-bottom: 18px; }
 .sectionHeading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 22px; }
+.summaryMeta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 14px; color: var(--muted); font-size: 12px; text-align: right; }
 .sectionHeading h2 { font-size: 21px; }
 .muted, .contextLine, .resultCount { color: var(--muted); font-size: 12px; }
 .selectorGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
@@ -91,6 +92,7 @@
   .heading .button { align-self: stretch; justify-content: center; }
   .selectorGrid, .metricGrid, .definitionGrid { grid-template-columns: 1fr; }
   .sectionHeading, .runHeader { flex-direction: column; gap: 8px; }
+  .summaryMeta { justify-content: flex-start; text-align: left; }
   .status { align-self: flex-start; }
   .footer { width: 90vw; }
 }
