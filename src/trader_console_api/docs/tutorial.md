@@ -327,6 +327,16 @@ definition write. The browser qualification in
 `apps/trader-console/tests/e2e/data-to-backtest.spec.ts` exercises the successful journey and the stale-evidence
 blocker with deterministic isolated responses.
 
+For a named experiment, use the same saved definition again from its Run or Review context and choose **Run again**.
+The second command keeps the experiment membership while pinning its own immutable definition revision and execution
+receipt; reopening the execution URL does not submit a duplicate command. Once both runs are published, open
+**Compare**, select the runs, preview eligibility, and save the comparison view. The comparison screen retains
+server-provided exclusions for incompatible scope or evidence and links each eligible series back to its Review pane.
+The deterministic comparison browser check is
+`apps/trader-console/tests/e2e/comparisons.spec.ts`; the complete producer-backed qualification is the cross-package
+workflow `tests/cross_package/workflows/test_console_browser.py` together with the maintained backtest qualification
+workflow. These checks require the pinned Node toolchain and a working PostgreSQL/container environment.
+
 ### Review and choose the next research action
 
 Open the review page for a published run and inspect the producer-owned Evaluation, multiple-testing, and robustness

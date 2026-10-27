@@ -579,6 +579,15 @@ and agent-session workspace have isolated route-mocked checks, while the connect
 exercise the real API/database boundary. Their server/database orchestration belongs to the repository's cross-package
 workflow. From the repository root, with the pinned Node toolchain on PATH:
 
+The complete core qualification is the single workspace journey: Data qualification and saved-scope handoff, named
+experiment authoring, strategy/risk admission, preflight, immutable definition, Run, Review, an explicit repeated run,
+and Compare. Route-mocked checks preserve the boundary contracts in
+`tests/e2e/data-to-backtest.spec.ts` and `tests/e2e/comparisons.spec.ts`; they do not stand in for producer execution.
+The real API/PostgreSQL/browser receipt comes from the cross-package workflow below and the maintained backtest
+qualification workflow. On 2026-10-27 the local Playwright attempt was blocked before test collection because the
+active `node` was v12.22.9; Playwright requires Node 20 or newer. Do not record that attempt as a passing browser
+qualification.
+
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
 ```bash
 CONSOLE_BROWSER_TESTS=1 uv run pytest tests/cross_package/workflows/test_console_browser.py -q
