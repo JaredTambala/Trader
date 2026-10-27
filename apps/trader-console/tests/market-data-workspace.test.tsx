@@ -52,6 +52,7 @@ beforeEach(() => {
 
 describe("market data exploration workflow", () => {
   it("discovers a dataset, requests its UTC range, and exposes chart plus source rows", async () => {
+    const user = userEvent.setup();
     render(<MarketDataWorkspace />);
     expect(screen.getByRole("heading", { name: "Market data" })).toBeVisible();
     expect(screen.getByText(/stocks and crypto in OHLCV format/)).toBeVisible();
@@ -60,6 +61,10 @@ describe("market data exploration workflow", () => {
     expect(screen.getByText("2026-09-10 09:30:00 UTC")).toBeVisible();
     expect(screen.getByText("500")).toBeVisible();
     expect(vi.mocked(loadMarketBars).mock.calls[0]?.[1]).toMatchObject({ asset_class: "stock", symbol: "AAPL", timeframe: "1Min", source: "alpaca" });
+    await user.click(screen.getByRole("button", { name: "Open qualification wizard" }));
+    expect(screen.getByRole("dialog", { name: "Qualify or reopen a data scope" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Close Qualify or reopen a data scope" }));
+    expect(screen.queryByRole("dialog", { name: "Qualify or reopen a data scope" })).not.toBeInTheDocument();
   });
 
   it("shows a truthful empty result when the selected range has no rows", async () => {
@@ -173,6 +178,7 @@ describe("market data exploration workflow", () => {
     const user = userEvent.setup();
     render(<MarketDataWorkspace />);
     await screen.findByRole("heading", { name: "AAPL · 1Min" });
+    await user.click(screen.getByRole("button", { name: "Open qualification wizard" }));
     await user.selectOptions(screen.getByLabelText("Reopen saved scope"), saved.saved_scope_id);
     expect(await screen.findByText("Reopened exact scope (active). This scope has no qualification receipt.")).toBeVisible();
     expect(vi.mocked(loadSavedDataScope)).toHaveBeenCalledWith(expect.anything(), saved.saved_scope_id);

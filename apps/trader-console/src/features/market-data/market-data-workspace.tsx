@@ -5,6 +5,8 @@ import { compareSavedDataScopes, datasetKey, loadMarketBars, loadMarketDataEvide
 import { MarketChart } from "./chart";
 import { DataQualificationPanel } from "./qualification-panel";
 import { ConsoleShell } from "../shell/console-shell";
+import { JourneyDialog } from "../shell/journey-dialog";
+import { IdentityInspector } from "../shell/identity-inspector";
 import styles from "./market-data-workspace.module.css";
 
 const REQUEST_TIMEOUT = 10_000;
@@ -97,6 +99,11 @@ export function MarketDataWorkspace() {
   const [comparison, setComparison] = useState<DataScopeComparisonResponse | null>(null);
   const [comparisonState, setComparisonState] = useState<RequestState>("idle");
   const [comparisonError, setComparisonError] = useState<string | null>(null);
+  const [qualificationOpen, setQualificationOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.has("qualification_id") || params.has("saved_scope_id");
+  });
 
   useEffect(() => {
     const source = new AbortController();
@@ -358,25 +365,42 @@ export function MarketDataWorkspace() {
             <div className={styles.evidenceMeta}>
               <span><strong>Provider</strong> {evidence.provider ?? "Unspecified"}</span>
               <span><strong>Source policy</strong> {evidence.source_policy ?? "Unspecified"}</span>
-              <span><strong>Manifest</strong> {evidence.manifest?.artifact_id ?? "Unavailable"}</span>
-              <span><strong>Quality</strong> {evidence.quality?.artifact_id ?? "Unavailable"}</span>
+              <span><strong>Manifest</strong> {evidence.manifest ? "Recorded" : "Unavailable"}</span>
+              <span><strong>Quality</strong> {evidence.quality ? "Recorded" : "Unavailable"}</span>
             </div>
+            <IdentityInspector entries={[{ label: "Manifest artifact", value: evidence.manifest?.artifact_id ?? "" }, { label: "Quality artifact", value: evidence.quality?.artifact_id ?? "" }]} />
             {Object.keys(evidence.coverage ?? {}).length > 0 && <pre className={styles.evidenceCode}>{JSON.stringify(evidence.coverage ?? {}, null, 2)}</pre>}
             {(evidence.warnings ?? []).length > 0 && <div className={styles.evidenceWarnings} role="status"><strong>Warnings</strong><ul>{(evidence.warnings ?? []).map((warning) => <li key={warning}>{warning}</li>)}</ul></div>}
             {(evidence.provenance ?? []).length > 0 && <p className={styles.provenance}>Provenance: {(evidence.provenance ?? []).join(" · ")}</p>}
           </>}
         </section>
 
-        {(datasetState !== "loading" || datasets.length > 0) && <DataQualificationPanel
-          datasets={datasets}
-          discoveryComplete={!datasetPage?.has_more && datasetState === "ready"}
-          dataset={selectedDataset}
-          provider={responseDiscovery?.provider ?? selectedDataset?.source ?? ""}
-          start={inputToIso(appliedRange.start) ?? selectedDataset?.first_ts ?? ""}
-          end={inputToIso(appliedRange.end) ?? selectedDataset?.last_ts ?? ""}
-          savedScopes={savedScopes}
-          onSaved={retainSavedScope}
-        />}
+        {(datasetState !== "loading" || datasets.length > 0) && <>
+          <section className={styles.controls} aria-labelledby="scope-action-heading">
+            <div className={styles.sectionHeading}>
+              <div><p className={styles.eyebrow}>NEXT STEP</p><h2 id="scope-action-heading">Qualify a research scope</h2></div>
+            </div>
+            <p className={styles.status}>Keep this page for exploration. Open the qualification wizard when you are ready to preserve an exact window or reopen one you saved earlier.</p>
+            <button className={styles.button} type="button" onClick={() => setQualificationOpen(true)}>Open qualification wizard</button>
+          </section>
+          <JourneyDialog
+            open={qualificationOpen}
+            title="Qualify or reopen a data scope"
+            description="Your chart selection stays anchored behind this wizard. Qualification preserves the exact symbols, source and UTC window for downstream experiments."
+            onClose={() => setQualificationOpen(false)}
+          >
+            <DataQualificationPanel
+              datasets={datasets}
+              discoveryComplete={!datasetPage?.has_more && datasetState === "ready"}
+              dataset={selectedDataset}
+              provider={responseDiscovery?.provider ?? selectedDataset?.source ?? ""}
+              start={inputToIso(appliedRange.start) ?? selectedDataset?.first_ts ?? ""}
+              end={inputToIso(appliedRange.end) ?? selectedDataset?.last_ts ?? ""}
+              savedScopes={savedScopes}
+              onSaved={retainSavedScope}
+            />
+          </JourneyDialog>
+        </>}
         {savedScopeState === "error" && <p role="alert" className={styles.fieldError}>{savedScopeError}</p>}
         {savedScopePage?.has_more && <button className={styles.secondaryButton} type="button" disabled={savedScopeState === "loading"} onClick={() => setSavedScopeOffset(savedScopePage.offset + savedScopePage.limit)}>Load more saved scopes</button>}
 

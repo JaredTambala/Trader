@@ -98,6 +98,28 @@ For example, a review evidence block keeps its product-facing summary separate f
 The inspector is deliberately the single escape hatch for exact values. It supports copying an identifier when a
 contributor needs to follow an API request or report a persisted record, while the normal journey stays readable.
 
+### Data pane journey
+
+The Data pane is the starting point for a backtest. It first loads a bounded catalogue of stored OHLCV datasets and
+then loads only the selected symbol, timeframe and UTC window for charting and source-row inspection. The range controls
+change that browsing request; they do not create or mutate a saved scope. The primary action opens qualification as an
+anchored wizard over the same pane:
+
+```tsx
+<button type="button" onClick={() => setQualificationOpen(true)}>
+  Open qualification wizard
+</button>
+<JourneyDialog open={qualificationOpen} title="Qualify or reopen a data scope" onClose={closeQualification}>
+  <DataQualificationPanel dataset={selectedDataset} savedScopes={savedScopes} onSaved={retainSavedScope} />
+</JourneyDialog>
+```
+
+Inside the wizard, the user chooses or reopens an exact scope, waits for the producer qualification receipt, reviews
+coverage and quality findings, and then uses **Use in experiment**. That handoff carries the saved-scope reference into
+Build. A saved-scope URL reopens the same wizard on page load, while chart paging remains independent of the retained
+scope. If qualification is blocked or fails, the wizard keeps the reason and recovery action beside the original data
+selection.
+
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
 intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
