@@ -1,4 +1,5 @@
 import { chartFixture } from "../support/chart-fixture";
+import { admittedProfile, maintainedProfiles } from "../support/maintained-implementations";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -17,6 +18,7 @@ const scopeFingerprint = "f".repeat(64);
 const scopeId = "scope-1";
 const manifestId = "manifest-1";
 const qualityId = "quality-1";
+const qualificationId = "qualification-1";
 
 const savedScope = {
   saved_scope_id: scopeId,
@@ -41,6 +43,37 @@ const savedScope = {
   idempotency_key: "scope-key-1",
   created_at: "2026-06-21T00:00:00Z",
   updated_at: "2026-06-21T00:00:00Z",
+};
+
+const qualificationResponse = {
+  qualification_id: qualificationId,
+  scope_id: savedScope.scope_id,
+  owner: savedScope.created_by,
+  status: "qualified",
+  idempotent_replay: false,
+  saved_scope: { ...savedScope, qualification_id: qualificationId },
+  handoff: null,
+  manifest: evidenceArtifact(manifestId),
+  quality: { total_bars: 31, symbols_detail: [{ symbol: "BTC/USD", bar_count: 31, expected_bar_count: 31, missing_bar_count: 0, missing_gap_count: 0, zero_activity_bars: 0, action: "usable" }] },
+  equity_quality: null,
+  policy: null,
+  warnings: [],
+  limitations: [],
+  created_at: savedScope.created_at,
+};
+const qualificationJob = {
+  qualification_id: qualificationId,
+  scope_id: savedScope.scope_id,
+  owner: savedScope.created_by,
+  status: "completed",
+  phase: "completed",
+  attempt: 1,
+  created_at: savedScope.created_at,
+  started_at: savedScope.created_at,
+  heartbeat_at: savedScope.updated_at,
+  finished_at: savedScope.updated_at,
+  result: qualificationResponse,
+  idempotent_replay: false,
 };
 
 const scopeHandoff = {
@@ -280,9 +313,17 @@ async function installJourneyRoutes(page: Page, options: { stale?: boolean } = {
   const requests: { scope?: Record<string, unknown>; preflight?: Record<string, unknown>; definition?: Record<string, unknown> } = {};
   const currentScope = options.stale ? { ...savedScope, evidence_status: "stale", evidence_reason: "The qualified evidence has expired." } : savedScope;
 
+  await page.route("**/health/workflows", (route) => route.fulfill({ json: ["data_qualification", "data_qualification_jobs", "saved_scopes", "strategy_admission", "experiments", "definitions", "executions"].map((key) => ({ key, label: key, status: "available", detail: "Fixture storage is available." })).concat([{ key: "backtest_worker", label: "Backtest worker activity", status: "available", detail: "Fixture worker is active." }]) }));
   await page.route("**/api/market-data/datasets**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ asset_class: "crypto", symbol: "BTC/USD", timeframe: "1Min", source: "fixture", first_ts: savedScope.start, last_ts: savedScope.end, bar_count: 31 }], page: { limit: 500, offset: 0, total: 1, has_more: false }, discovery: { provider: "fixture", catalogue_completeness: "complete", catalogue_freshness: "fresh", can_discover: true, can_load: true, load_capability: "load_capable", reason: "Fixture provider receipt." } }) }));
   await page.route("**/api/market-data/bars**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ symbol: "BTC/USD", timeframe: "1Min", ts: savedScope.start, open: 100, high: 101, low: 99, close: 100.5, volume: 10, source: "fixture" }], page: { limit: 50000, offset: 0, total: 31, has_more: false } }) }));
   await page.route("**/api/market-data/evidence**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ scope: { asset_class: "crypto", symbols: savedScope.symbols, timeframe: "1Min", interval: "1Min", bar_type: "trade_bar", start: savedScope.start, end: savedScope.end, provider: "fixture", source_policy: "fixture" }, state: options.stale ? "stale" : "complete", evidence_reason: options.stale ? "The qualified evidence has expired." : "Manifest and quality evidence match the exact requested scope.", provider: "fixture", source_policy: "fixture", coverage: { total_rows: 31, total_bars: 31 }, findings: [], warnings: [], provenance: [`research://fixture/${manifestId}`, `research://fixture/${qualityId}`], manifest: evidenceArtifact(manifestId), quality: evidenceArtifact(qualityId) }) }));
+  await page.route("**/api/market-data/snapshots**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [], page: { limit: 20, offset: 0, total: 0, has_more: false } }) }));
+  await page.route("**/api/market-data/qualifications", (route) => {
+    if (route.request().method() === "POST") { requests.scope = qualificationResponse.saved_scope; return route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify(qualificationJob) }); }
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [qualificationJob], total: 1, page: { limit: 20, offset: 0, total: 1, has_more: false } }) });
+  });
+  await page.route(`**/api/market-data/qualifications/${qualificationId}`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(qualificationResponse) }));
+  await page.route(`**/api/market-data/qualifications/${qualificationId}/status`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(qualificationJob) }));
   await page.route("**/api/data-scopes**", (route) => {
     if (route.request().method() === "POST") {
       requests.scope = route.request().postDataJSON() as Record<string, unknown>;
@@ -293,6 +334,13 @@ async function installJourneyRoutes(page: Page, options: { stale?: boolean } = {
   });
   await page.route("**/api/backtests/catalogue**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(catalogue) }));
   await page.route(`**/api/data-scopes/${scopeId}`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(currentScope) }));
+  await page.route("**/api/backtests/maintained-implementations", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: maintainedProfiles }) }));
+  await page.route("**/api/backtests/maintained-implementations/*/*/admissions", (route) => {
+    const profile = maintainedProfiles.find((item) => route.request().url().includes(`/${item.implementation_kind}/${item.profile_id}/`)) ?? maintainedProfiles[0]!;
+    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ status: "admitted", profile: admittedProfile(profile) }) });
+  });
+  await page.route("**/api/named-experiments", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ experiment_id: "standalone_backtests", name: "Standalone backtests", description: "Fixture experiment", status: "active", run_count: 1, latest_created_at: savedScope.end, statuses: ["completed"] }], page: { limit: 20, offset: 0, total: 1, has_more: false } }) }));
+  await page.route("**/api/named-experiments/standalone_backtests", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ experiment_id: "standalone_backtests", name: "Standalone backtests", description: "Fixture experiment", status: "active", run_count: 1, latest_created_at: savedScope.end, statuses: ["completed"] }) }));
   await page.route("**/api/backtests/preflight", (route) => {
     requests.preflight = route.request().postDataJSON() as Record<string, unknown>;
     const response = options.stale
@@ -306,7 +354,7 @@ async function installJourneyRoutes(page: Page, options: { stale?: boolean } = {
   });
   await page.route("**/api/backtests/executions", (route) => route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify(queuedExecution) }));
   await page.route("**/api/backtests/executions/execution-1", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(queuedExecution) }));
-  await page.route("**/api/experiments?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ experiment_id: "standalone_backtests", run_count: 1, latest_created_at: savedScope.end, statuses: ["completed"], metadata_available: false }], page: { limit: 100, offset: 0, total: 1, has_more: false } }) }));
+  await page.route("**/api/experiments?**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [{ experiment_id: "standalone_backtests", name: "Standalone backtests", run_count: 1, latest_created_at: savedScope.end, statuses: ["completed"], metadata_available: false }], page: { limit: 100, offset: 0, total: 1, has_more: false } }) }));
   await page.route("**/api/experiments/standalone_backtests/runs**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: [reviewDetail().run], page: { limit: 100, offset: 0, total: 1, has_more: false } }) }));
   await page.route("**/api/runs/run-1**", (route) => {
     const pathname = new URL(route.request().url()).pathname;
@@ -327,34 +375,36 @@ test("qualifies the data selection, exact handoff, execution, and review journey
   await page.goto("/data");
   await expect(page.getByText("Data evidence")).toBeVisible();
   await expect(page.getByText(/Provenance: .*manifest-1/)).toBeVisible();
-  await page.getByLabel("Manifest artifact reference").fill(manifestId);
-  await page.getByLabel("Quality artifact reference").fill(qualityId);
-  await page.getByRole("button", { name: "Save exact scope" }).click();
-  await expect(page.getByText(`Saved exact scope ${scopeId}.`, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open qualification wizard" }).click();
+  await page.getByRole("button", { name: "Qualify and save exact scope" }).click();
+  await expect(page.getByRole("heading", { name: /Qualified/ })).toBeVisible();
   await page.getByRole("link", { name: "Use in experiment" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/backtests/new\\?saved_scope_id=${scopeId}`));
+  await page.goto(`/backtests/new?saved_scope_id=${scopeId}&experiment_id=standalone_backtests`);
   await expect(page.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
   await expect(page.getByLabel("Symbols")).toHaveAttribute("readonly", "");
   await expect(page.getByLabel("Asset class")).toBeDisabled();
   const scopeStatus = page.getByRole("region", { name: "Replay scope" }).getByRole("status");
-  await expect(scopeStatus).toContainText(`manifest ${manifestId}`);
-  await expect(scopeStatus).toContainText(`quality ${qualityId}`);
-  await page.getByLabel("Strategy implementation lineage JSON").fill(JSON.stringify(strategyLineage));
-  await page.getByLabel("Risk implementation lineage JSON").fill(JSON.stringify(riskLineage));
+  await expect(scopeStatus).toContainText(manifestId);
+  await expect(scopeStatus).toContainText(qualityId);
+  await page.getByRole("button", { name: "Validate and admit strategy" }).click();
+  await expect(page.getByText("Strategy admitted", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Validate and admit risk manager" }).click();
+  await expect(page.getByText("Risk manager admitted", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Run preflight" }).click();
   await expect(page.getByText("Preflight passed. The definition is ready to save.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save immutable definition" }).click();
   await expect(page.getByRole("button", { name: "Saved revision 1" })).toBeVisible();
-  await page.getByRole("button", { name: "Submit execution" }).click();
+  await page.getByRole("button", { name: "Queue backtest" }).click();
   await expect(page.getByRole("heading", { name: "Completed" })).toBeVisible();
   await page.getByRole("link", { name: "Open run review" }).click();
 
   await expect(page).toHaveURL(/\/backtests\?run_id=run-1/);
   await expect(page.getByRole("heading", { name: "Bollinger Band re-entry" })).toBeVisible();
-  await expect(page.getByText(scopeFingerprint, { exact: true })).toBeVisible();
-  await expect(page.getByText(scopeId, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Showing the available evidence for run-1.", { exact: true })).toBeVisible();
+  await page.locator("details").filter({ hasText: scopeFingerprint }).first().locator("summary").click();
+  await expect(page.getByText(scopeFingerprint, { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Scoped result summary" })).toBeVisible();
 
   expect(requests.scope?.manifest_artifact_id).toBe(manifestId);
   expect(requests.scope?.quality_artifact_id).toBe(qualityId);
@@ -368,8 +418,12 @@ test("surfaces stale qualified evidence as an actionable authoring blocker", asy
   test.skip(process.env.CONSOLE_TEST_SCENARIO !== "healthy");
   const { requests } = await installJourneyRoutes(page, { stale: true });
 
-  await page.goto(`/backtests/new?saved_scope_id=${scopeId}`);
+  await page.goto(`/backtests/new?saved_scope_id=${scopeId}&experiment_id=standalone_backtests`);
   await expect(page.getByRole("heading", { name: "Define and run a local backtest" })).toBeVisible();
+  await page.getByRole("button", { name: "Validate and admit strategy" }).click();
+  await expect(page.getByText("Strategy admitted", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Validate and admit risk manager" }).click();
+  await expect(page.getByText("Risk manager admitted", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Run preflight" }).click();
   await expect(page.getByText("Error: data_scope.evidence_status", { exact: true })).toBeVisible();
   await expect(page.getByText("The saved data scope evidence is stale; revalidate it before authoring.", { exact: true })).toBeVisible();

@@ -216,7 +216,7 @@ test("backtest review shows scoped metrics, curves, and execution evidence", asy
 
   await page.goto("/backtests");
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Backtest review/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: /^Review/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "BTC/USD Bollinger Bands" })).toBeVisible();
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   await expect(page.getByText("12%", { exact: true })).toBeVisible();
