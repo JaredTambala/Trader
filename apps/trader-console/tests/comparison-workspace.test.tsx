@@ -52,6 +52,7 @@ it("saves selection to the existing view and reopens the same selection through 
   fireEvent.click(screen.getByRole("checkbox", { name: /run-b/ }));
   fireEvent.click(screen.getByRole("button", { name: "Preview eligibility" }));
   await screen.findByRole("img", { name: "Comparison curves" });
+  expect(screen.getAllByRole("link", { name: /run-a|run-b/ }).some((link) => link.getAttribute("href") === "/backtests?experiment_id=experiment-b&run_id=run-a")).toBe(true);
   const changes = screen.getByRole("table", { name: "Changed settings" });
   expect(within(changes).getByText("Strategy parameter · stddev_multiplier")).toBeVisible();
   expect(within(changes).queryByText("Strategy parameter · period")).not.toBeInTheDocument();

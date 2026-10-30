@@ -48,6 +48,22 @@
   gap: 8px;
 }
 
+.supportingNav {
+  display: grid;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.sectionLabel {
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
 .link {
   display: grid;
   gap: 4px;
@@ -56,6 +72,21 @@
   border-radius: 9px;
   color: var(--muted);
   text-decoration: none;
+}
+
+.supportingLink {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.supportingLink:hover {
+  border-color: var(--border);
+  color: var(--text);
 }
 
 .link:hover {
@@ -81,6 +112,34 @@
 
 .active .hint {
   color: #bfd2f5;
+}
+
+.context {
+  display: grid;
+  gap: 7px;
+  padding: 14px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .02);
+}
+
+.context .sectionLabel {
+  padding: 0;
+}
+
+.contextItem {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.contextLink {
+  color: var(--accent);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.contextLink:hover {
+  text-decoration: underline;
 }
 
 .readOnly {
@@ -120,7 +179,9 @@
   }
 
   .hint,
-  .readOnly {
+  .readOnly,
+  .supportingNav,
+  .context {
     display: none;
   }
 }

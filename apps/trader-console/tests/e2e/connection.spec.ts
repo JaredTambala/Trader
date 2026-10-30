@@ -12,7 +12,7 @@ test("a reviewer sees the real synthetic context and database compatibility", as
     if (["/api/context", "/health/live", "/health/ready"].includes(new URL(response.url()).pathname)) apiResponses.push(response.status());
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Local Console demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connection" })).toBeVisible();
   await expect(page.getByText("Synthetic demo", { exact: true })).toBeVisible();
   await expect(page.getByText("Compatible", { exact: true })).toBeVisible();
   await expect(page.getByText("Not applicable", { exact: true })).toBeVisible();
@@ -39,7 +39,7 @@ test("real schema or database failure retains context and explains the problem",
   test.skip(scenario !== "schema" && scenario !== "database");
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Retry/ })).toBeEnabled({ timeout: 15_000 });
-  await expect(page.getByText("Local Console demo", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connection" })).toBeVisible();
   await expect(page.getByText("Available", { exact: true })).toBeVisible();
   await expect(page.getByText("Unavailable", { exact: true })).toBeVisible();
   await expect(page.getByText(scenario === "schema" ? /missing its Console schema metadata/ : /cannot reach the database/)).toBeVisible();

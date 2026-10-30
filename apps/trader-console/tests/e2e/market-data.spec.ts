@@ -56,10 +56,10 @@ test("the chart workspace selects a UTC range and exposes a bounded data window"
   await expect(page.getByRole("img", { name: "OHLC candlestick and volume chart" })).toBeVisible();
   await expect(page.getByText("2026-09-10 09:30:00 UTC")).toBeVisible();
   await expect(page.getByText("1 of 60,000 bars loaded")).toBeVisible();
-  await expect(page.getByText("Data evidence")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Data evidence" })).toBeVisible();
   await expect(page.getByText("complete", { exact: true })).toBeVisible();
 
-  await page.getByLabel("From UTC").fill("2026-09-10T10:00");
+  await page.getByRole("textbox", { name: "From UTC" }).fill("2026-09-10T10:00");
   await page.getByRole("button", { name: "Apply range" }).click();
   await expect.poll(() => barRequests.at(-1)?.searchParams.get("start")).toBe("2026-09-10T10:00:00.000Z");
   await expect.poll(() => barRequests.at(-1)?.searchParams.get("limit")).toBe("50000");

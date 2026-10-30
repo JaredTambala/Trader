@@ -7,6 +7,7 @@ import {
   type NextResearchDecisionRequest, type RunDetail,
 } from "./client";
 import styles from "./backtest-review-workspace.module.css";
+import { IdentityInspector } from "../shell/identity-inspector";
 
 type Outcome = NextResearchDecisionRequest["outcome"];
 
@@ -117,15 +118,17 @@ function DecisionPanel({ runId }: { runId: string }) {
     {basis && <p role="status">{basis.reason}</p>}
     {evidence && <article className={styles.reviewEvidenceCard}>
       <dl className={styles.reviewEvidenceMeta}>
-        <div><dt>Source run</dt><dd>{evidence.source_run_ref.artifact_id}</dd></div>
-        <div><dt>Qualified Data evidence</dt><dd>{evidence.data_ref.artifact_id}</dd></div>
-        <div><dt>Implementation evidence</dt><dd>{evidence.implementation_refs.map((item) => item.artifact_id).join(", ")}</dd></div>
-        <div><dt>Session</dt><dd>{evidence.blocked_evidence?.session_ref?.artifact_id ?? evidence.session_review?.session_id ?? "Unavailable — no canonical session link"}</dd></div>
-        <div><dt>Graph digest</dt><dd>{evidence.session_review?.graph_digest ?? "Unavailable — no retained graph link"}</dd></div>
+        <div><dt>Source run</dt><dd>Available in the identity inspector</dd></div>
+        <div><dt>Qualified data evidence</dt><dd>Available in the identity inspector</dd></div>
+        <div><dt>Implementation evidence</dt><dd>{evidence.implementation_refs.length} retained reference{evidence.implementation_refs.length === 1 ? "" : "s"}</dd></div>
+        <div><dt>Session</dt><dd>{evidence.blocked_evidence?.session_ref || evidence.session_review?.session_id ? "Recorded" : "Unavailable — no canonical session link"}</dd></div>
+        <div><dt>Graph digest</dt><dd>{evidence.session_review?.graph_digest ? "Recorded" : "Unavailable — no retained graph link"}</dd></div>
       </dl>
+      <IdentityInspector entries={[{ label: "Source run", value: evidence.source_run_ref.artifact_id }, { label: "Qualified data evidence", value: evidence.data_ref.artifact_id }, ...evidence.implementation_refs.map((item, index) => ({ label: `Implementation evidence ${index + 1}`, value: item.artifact_id })), { label: "Session", value: evidence.blocked_evidence?.session_ref?.artifact_id ?? evidence.session_review?.session_id ?? "" }, { label: "Graph digest", value: evidence.session_review?.graph_digest ?? "" }]} />
       {evidence.blocked_evidence && <>
         <p><strong>Independent scientific review: Not assessed</strong></p>
-        <p>Blocked outcome: {evidence.blocked_evidence.outcome_ref.artifact_id}</p>
+        <p>Blocked outcome evidence is available in the identity inspector.</p>
+        <IdentityInspector entries={[{ label: "Blocked outcome", value: evidence.blocked_evidence.outcome_ref.artifact_id }]} />
         <ul>{evidence.blocked_evidence.blockers.map((item, index) => <li key={`${item.code}-${index}`}>{item.code}: {item.message}</li>)}</ul>
       </>}
       <details><summary>Exact artifact hashes and revisions</summary><pre>{JSON.stringify(evidence, null, 2)}</pre></details>
@@ -137,11 +140,12 @@ function DecisionPanel({ runId }: { runId: string }) {
         <div className={styles.reviewEvidenceHeader}><h3>{decision.outcome}</h3><span className={styles.status}>Revision {decision.revision}</span></div>
         <p className={styles.reviewEvidenceReason}>{decision.rationale}</p>
         <dl className={styles.reviewEvidenceMeta}>
-          <div><dt>Persisted receipt</dt><dd>{decision.artifact_id}</dd></div>
+          <div><dt>Persisted receipt</dt><dd>Recorded in the identity inspector</dd></div>
           <div><dt>Operator / time</dt><dd>{decision.operator} · {decision.decided_at}</dd></div>
-          <div><dt>Run / data</dt><dd>{decision.source_run_ref.artifact_id} · {decision.data_ref.artifact_id}</dd></div>
+          <div><dt>Run / data</dt><dd>Recorded in the identity inspector</dd></div>
           <div><dt>Limitations</dt><dd>{decision.limitations.join("; ")}</dd></div>
         </dl>
+        <IdentityInspector entries={[{ label: "Persisted receipt", value: decision.artifact_id }, { label: "Source run", value: decision.source_run_ref.artifact_id }, { label: "Qualified data evidence", value: decision.data_ref.artifact_id }]} />
       </article>)}
     </div>}
     <div className={styles.selectorGrid}>

@@ -53,7 +53,9 @@ it("retains unsaved prose while explicit refresh adopts a changed actual run ide
   await screen.findByText("Execution run identity changed");
   vi.mocked(loadRunObservations).mockResolvedValue({ ...response, execution: { ...execution, run_id: "run-1", status: "partial" } });
   fireEvent.click(screen.getByRole("button", { name: "Refresh observation context" }));
-  await screen.findByText("Run run-1");
+  await screen.findByText("Published run recorded");
+  fireEvent.click(screen.getByText("Inspect exact identity"));
+  expect(screen.getByText("run-1")).toBeVisible();
   expect(screen.getByRole("textbox", { name: "Human observation" })).toHaveValue("Inspect partial execution");
   fireEvent.click(screen.getByRole("button", { name: "Save observation" }));
   await waitFor(() => expect(createRunObservation).toHaveBeenCalledTimes(2));

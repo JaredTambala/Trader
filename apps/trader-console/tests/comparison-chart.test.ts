@@ -18,8 +18,8 @@ describe("comparison chart adapter", () => {
     expect(option.yAxis).toHaveLength(2);
     expect(option.series).toHaveLength(6);
     expect(option.dataZoom).toHaveLength(2);
-    expect(series[0]).toMatchObject({ name: "run-a · Strategy growth", xAxisIndex: 0, yAxisIndex: 0 });
-    expect(series[2]).toMatchObject({ name: "run-a · Strategy drawdown", xAxisIndex: 1, yAxisIndex: 1 });
+    expect(series[0]).toMatchObject({ name: "Selected strategy · Strategy growth", xAxisIndex: 0, yAxisIndex: 0 });
+    expect(series[2]).toMatchObject({ name: "Selected strategy · Strategy drawdown", xAxisIndex: 1, yAxisIndex: 1 });
   });
 
   it("preserves missing observations as null gaps", () => {

@@ -13,9 +13,12 @@ The user does not enter artifact references or data-lineage JSON. Reopening pres
 unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Use in experiment”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
-evidence remains an actionable blocker. `/backtests` selects an experiment and run, then renders run
-identity, assumptions, SQL-derived strategy metrics and curves, drawdown, trades, positions, warnings, evidence
-coverage, and the published risk-manager composition plus bounded per-manager decision trace. `/backtests/new`
+evidence remains an actionable blocker. `/backtests` selects an experiment and run, then opens a focused Review pane. The lead
+summary keeps strategy and benchmark return, realised P&L, closed-trade count, hit rate, profit factor, fees, slippage,
+warnings and terminal status together; charts remain bounded by the chart budget, trades are paged, and positions,
+lifecycle, signal/risk evidence, observations and provenance stay discoverable through evidence tabs and the identity
+inspector. The pane preserves producer accounting semantics: closed-trade metrics are separate from fill counts, and
+total return includes marked equity and execution costs. `/backtests/new`
 provides the local catalogue-driven authoring flow: preflight a UTC replay, save an immutable definition, submit one
 durable execution command, and observe bounded progress until the terminal state. `/comparisons` builds and loads named
 views over runs in one experiment, keeps incompatible selections visible with server-provided reasons, and renders
@@ -38,7 +41,149 @@ scope override.
 
 The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
-screens the links become a horizontally scrollable navigation row without adding horizontal page overflow.
+screens the links become a horizontally scrollable navigation row without adding horizontal page overflow. Supporting
+work stays anchored to its parent journey: on `/data`, exploration remains the page task and qualification or saved-scope
+recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
+returning the user to the exploration context. This is the first journey-first modal slice; research and backtest
+authoring remain follow-on refactors.
+
+### Shared workspace context
+
+The Console keeps the current work in the URL so a refresh or a direct link can restore the same selection. The shared
+shell reads the existing `saved_scope_id`, `experiment_id`, `execution_id`, `run_id` and `view_id` parameters; it does
+not fetch their records or create a second copy of those API models. The parser is deliberately small:
+
+```typescript
+const context = parseWorkspaceContext(window.location.search, pathname);
+const reviewLink = `/backtests${contextSearch(context)}`;
+```
+
+`WorkspaceContext` records the selected identifiers and the active workflow stage. `contextSearch` emits only the
+known parameters, so unrelated query state is not copied into another pane. Existing route components remain responsible
+for loading and validating their records. The shell presents status such as “Data scope selected” and “Run submitted”
+in its context rail; detailed names, evidence and metrics remain in the active pane.
+
+The **Open current context** link uses the active stage when returning to the workspace. Data opens `/data`, Build opens
+`/backtests/new`, Run opens `/backtests/new` with the execution receipt, Review opens `/backtests`, and Compare opens
+`/comparisons`. The same recognized query parameters are carried into the destination, so a copied or restored URL does
+not send the user to a generic landing pane.
+
+The workflow links are Data → Build → Run → Review → Compare. Data, Build and Run currently share the existing
+authoring routes, while Review and Compare retain their existing review routes. Supporting routes such as Connection,
+Formal research, Agent sessions and Paper operations remain available under a separate navigation group until their
+journeys are qualified.
+
+Exact identifiers are available through the shell's single **Inspect exact identity** disclosure. The main rail shows
+human-readable state; the inspector exposes the same values used by the URLs and offers copy actions:
+
+```tsx
+<IdentityInspector entries={[
+  { label: "Execution", value: context.executionId ?? "" },
+  { label: "Run", value: context.runId ?? "" },
+]} />
+```
+
+The component renders nothing when there is no identity to inspect. It does not shorten, regenerate or persist an
+identifier, and it does not change the route query. This keeps audit identity available without making UUIDs the primary
+content of the workflow.
+
+The same rule is applied inside the four working panes. **Data** presents a scope name, symbols, timeframe and evidence
+state; manifest, quality, qualification and saved-scope identities are inside the inspector. **Build** presents the
+selected scope, preflight readiness, catalogue choices and resource bounds; definition fingerprints and implementation
+lineage are available on demand. **Review** presents run status, evidence availability and human-readable outcomes;
+execution, run, definition and research-evidence references are inspectable without being repeated in headings or status
+lines. **Compare** labels columns and chart series with the selected strategy and exposes the exact run, view and
+configuration identities through the same disclosure. This is a presentation change only: API paths, persisted
+identities, URL context and server-side eligibility remain unchanged.
+
+For example, a review evidence block keeps its product-facing summary separate from its audit identity:
+
+```tsx
+<div><dt>Source run</dt><dd>Available in the identity inspector</dd></div>
+<IdentityInspector entries={[{ label: "Source run", value: evidence.source_run_ref.artifact_id }]} />
+```
+
+The inspector is deliberately the single escape hatch for exact values. It supports copying an identifier when a
+contributor needs to follow an API request or report a persisted record, while the normal journey stays readable.
+
+### Data pane journey
+
+The Data pane is the starting point for a backtest. It first loads a bounded catalogue of stored OHLCV datasets and
+then loads only the selected symbol, timeframe and UTC window for charting and source-row inspection. The range controls
+change that browsing request; they do not create or mutate a saved scope. The primary action opens qualification as an
+anchored wizard over the same pane:
+
+```tsx
+<button type="button" onClick={() => setQualificationOpen(true)}>
+  Open qualification wizard
+</button>
+<JourneyDialog open={qualificationOpen} title="Qualify or reopen a data scope" onClose={closeQualification}>
+  <DataQualificationPanel dataset={selectedDataset} savedScopes={savedScopes} onSaved={retainSavedScope} />
+</JourneyDialog>
+```
+
+Inside the wizard, the user chooses or reopens an exact scope, waits for the producer qualification receipt, reviews
+coverage and quality findings, and then uses **Use in experiment**. That handoff carries the saved-scope reference into
+Build. A saved-scope URL reopens the same wizard on page load, while chart paging remains independent of the retained
+scope. If qualification is blocked or fails, the wizard keeps the reason and recovery action beside the original data
+selection.
+
+### Build pane journey
+
+Build reuses the existing catalogue and preflight components. The stepper gives the researcher a short order for the
+decisions without hiding the underlying form or creating a second definition model:
+
+```tsx
+<BuildStepper
+  activeStep={activeStep}
+  onSelect={selectStep}
+  hasScope={Boolean(draft.data_scope)}
+  hasLineage={Boolean(draft.strategy_implementation_lineage && draft.risk_implementation_lineage)}
+  hasPreflight={Boolean(preflightResult?.valid)}
+  hasDefinition={Boolean(definition)}
+/>
+```
+
+The four steps are **Scope**, **Strategy and risk**, **Execution**, and **Validate and save**. The experiment picker and
+saved-scope summary remain above the steps, so the current experiment and Data handoff stay visible while strategy and
+risk parameters are changed. Implementation admission remains required before preflight. Preflight explains blockers;
+only a valid preflight enables saving the immutable definition, and only a saved definition enables queueing a run.
+
+### Run pane journey
+
+The experiment workspace opens a durable execution as the **Run** stage when its URL contains `execution_id`. The
+stage reads the retained command receipt instead of resubmitting the immutable definition. Active executions poll every
+two seconds; the user can refresh, stop polling, or resume polling. The view shows bounded cycle progress, attempt,
+worker claim, definition revision, warnings and terminal errors, then links a completed execution to Review.
+
+```tsx
+<RunPane
+  execution={selectedExecution}
+  polling={polling}
+  onRefresh={refreshExecution}
+  onStop={() => setPolling(false)}
+  onResume={() => setPolling(true)}
+/>
+```
+
+The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
+opening a copied execution URL restores the same experiment context; it does not create another submission.
+
+### Compare pane journey
+
+Compare stays anchored to the selected experiment. It loads the experiment's runs and saved comparison views, lets the
+user edit a bounded definition, previews eligibility, and explains every excluded run before saving a named view. The
+comparison chart and metric table contain only evidence admitted by the server evaluation. Each run label links back to
+its Review pane; the exact run and scope references remain available through the identity inspector.
+
+```tsx
+<a href={`/backtests?experiment_id=${experimentId}&run_id=${runId}`}>
+  Open source run review
+</a>
+```
+
+Saving a view updates the deep link with both `experiment_id` and `view_id`, so a refresh reopens the same definition,
+selection, eligibility state and evidence context.
 
 `/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
 intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
@@ -433,6 +578,15 @@ manual retry, keyboard use, cancellation and timeout. Browser assertions live in
 and agent-session workspace have isolated route-mocked checks, while the connection journey and cross-package workflow
 exercise the real API/database boundary. Their server/database orchestration belongs to the repository's cross-package
 workflow. From the repository root, with the pinned Node toolchain on PATH:
+
+The complete core qualification is the single workspace journey: Data qualification and saved-scope handoff, named
+experiment authoring, strategy/risk admission, preflight, immutable definition, Run, Review, an explicit repeated run,
+and Compare. Route-mocked checks preserve the boundary contracts in
+`tests/e2e/data-to-backtest.spec.ts` and `tests/e2e/comparisons.spec.ts`; they do not stand in for producer execution.
+The real API/PostgreSQL/browser receipt comes from the cross-package workflow below and the maintained backtest
+qualification workflow. On 2026-10-27 the local Playwright attempt was blocked before test collection because the
+active `node` was v12.22.9; Playwright requires Node 20 or newer. Do not record that attempt as a passing browser
+qualification.
 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
 ```bash
