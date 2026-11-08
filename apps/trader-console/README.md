@@ -187,6 +187,8 @@ worker claim, definition revision, warnings and terminal errors, then links a co
 
 The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
 opening a copied execution URL restores the same experiment context; it does not create another submission.
+**Open run review** carries the run and execution IDs, the execution’s experiment ID, and the selected saved scope
+through the existing workspace URL serializer. Review and its stage links therefore retain the same context on reload.
 
 ### Compare pane journey
 

@@ -61,7 +61,7 @@ const preflightResponse = {
 const savedScope = { saved_scope_id: "scope-1", scope_id: "console-local", revision: 1, fingerprint: "a".repeat(64), name: "Fixture scope", asset_class: "crypto", symbols: ["BTC/USD"], universe: null, timeframe: "1Min", interval: "1Min", start: "2026-06-21T00:00:00Z", end: "2026-06-21T00:30:00Z", source_policy: { provider: "fixture", source: "fixture", allow_fallback: false }, research_role: "backtest_authoring", manifest_artifact_id: "manifest-1", quality_artifact_id: "quality-1", evidence_status: "active", evidence_reason: null, created_by: "fixture", idempotency_key: "fixture", created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
 
 const definition = { definition_id: "definition-1", scope_id: "console-local", definition_version: 1, revision: 1, fingerprint: "a".repeat(64), definition: {}, created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
-const queued = { execution_id: "execution-1", scope_id: "console-local", definition_id: "definition-1", definition_revision: 1, definition_fingerprint: "a".repeat(64), idempotency_key: "key", status: "queued", attempt: 0, worker_id: null, run_id: null, processed_cycles: 0, total_cycles: 31, last_decision_at: null, heartbeat_at: null, lease_expires_at: null, created_at: "2026-06-21T00:00:00Z", started_at: null, finished_at: null, warning_summary: [], terminal_error_code: null, terminal_error_message: null };
+const queued = { execution_id: "execution-1", experiment_id: "experiment-1", scope_id: "console-local", definition_id: "definition-1", definition_revision: 1, definition_fingerprint: "a".repeat(64), idempotency_key: "key", status: "queued", attempt: 0, worker_id: null, run_id: null, processed_cycles: 0, total_cycles: 31, last_decision_at: null, heartbeat_at: null, lease_expires_at: null, created_at: "2026-06-21T00:00:00Z", started_at: null, finished_at: null, warning_summary: [], terminal_error_code: null, terminal_error_message: null };
 const completed = { ...queued, status: "completed", run_id: "run-1", processed_cycles: 31, heartbeat_at: "2026-06-21T00:01:00Z", finished_at: "2026-06-21T00:02:00Z" };
 
 beforeEach(() => {
@@ -116,7 +116,7 @@ describe("backtest authoring workflow", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Queue backtest" }));
     expect(await screen.findByRole("heading", { name: "Completed" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open run review" })).toHaveAttribute("href", "/backtests?run_id=run-1");
+    expect(screen.getByRole("link", { name: "Open run review" })).toHaveAttribute("href", "/backtests?saved_scope_id=scope-1&experiment_id=experiment-1&execution_id=execution-1&run_id=run-1");
     expect(loadExecution).toHaveBeenCalledWith(expect.anything(), "execution-1");
   });
 
@@ -425,4 +425,14 @@ it("gives retained source verification a fresh 65-second budget after metadata d
     expect(screen.getAllByText("Fixture scope").length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("Authoring unavailable")).not.toBeInTheDocument();
   } finally { view.unmount(); vi.useRealTimers(); }
+});
+
+
+it("restores the exact Run-to-Review context from an execution deep link without resubmitting", async () => {
+  window.history.replaceState(null, "", "/backtests/new?execution_id=execution-1&saved_scope_id=scope-1&experiment_id=experiment-1");
+  vi.mocked(submitExecution).mockClear();
+  render(<BacktestAuthoringWorkspace />);
+  expect(await screen.findByRole("heading", { name: "Completed" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Open run review" })).toHaveAttribute("href", "/backtests?saved_scope_id=scope-1&experiment_id=experiment-1&execution_id=execution-1&run_id=run-1");
+  expect(submitExecution).not.toHaveBeenCalled();
 });

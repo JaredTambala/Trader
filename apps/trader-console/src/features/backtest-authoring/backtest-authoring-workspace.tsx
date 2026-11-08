@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { components } from "../../generated/api";
 import { ConsoleShell } from "../shell/console-shell";
+import { contextSearch } from "../shell/workspace-context";
 import {
   createDefinition,
   loadCatalogue,
@@ -255,11 +256,14 @@ function BuildStepper({ activeStep, onSelect, hasScope, hasLineage, hasPreflight
   </nav>;
 }
 
-function ExecutionStatus({ execution, polling, onRefresh, onStop, onResume }: { execution: ExecutionRecord; polling: boolean; onRefresh: () => void; onStop: () => void; onResume: () => void }) {
+function ExecutionStatus({ execution, savedScopeId, polling, onRefresh, onStop, onResume }: { execution: ExecutionRecord; savedScopeId: string | null; polling: boolean; onRefresh: () => void; onStop: () => void; onResume: () => void }) {
   const [observedAt] = useState(() => Date.now());
   const progress = execution.total_cycles === null || execution.total_cycles === undefined ? `${execution.processed_cycles} cycles processed` : `${execution.processed_cycles.toLocaleString()} / ${execution.total_cycles.toLocaleString()} cycles`;
   const heartbeatAge = execution.heartbeat_at ? `${Math.max(0, Math.round((observedAt - new Date(execution.heartbeat_at).valueOf()) / 1000))}s ago` : "Not recorded";
-  const reviewHref = execution.run_id ? `/backtests?run_id=${encodeURIComponent(execution.run_id)}` : null;
+  const reviewHref = execution.run_id ? `/backtests${contextSearch({
+    savedScopeId, experimentId: execution.experiment_id ?? null, executionId: execution.execution_id,
+    runId: execution.run_id, comparisonViewId: null, stage: "review",
+  })}` : null;
   return <section className={styles.panel} aria-labelledby="execution-heading">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>EXECUTION</p><h2 id="execution-heading">{statusLabel(execution.status)}</h2></div><span className={styles.statusBadge}>Durable execution</span></div>
     <dl className={styles.metricGrid}><div><dt>Progress</dt><dd>{progress}</dd></div><div><dt>Heartbeat</dt><dd>{heartbeatAge}</dd></div><div><dt>Last decision</dt><dd>{formatTimestamp(execution.last_decision_at)}</dd></div><div><dt>Attempt</dt><dd>{execution.attempt}</dd></div></dl>
@@ -522,6 +526,6 @@ export function BacktestAuthoringWorkspace() {
     </fieldset></form>
     </WorkflowGate>}
     {execution && experimentId && <p><a className={styles.secondaryButton} href={`/backtests/new?${new URLSearchParams({ experiment_id: experimentId, ...(draft.data_scope ? { saved_scope_id: draft.data_scope.saved_scope_id } : {}) })}`}>Configure another run in this experiment</a></p>}
-    {execution && <ExecutionStatus execution={execution} polling={polling} onRefresh={() => void refreshExecution()} onStop={() => setPolling(false)} onResume={() => setPolling(true)} />}
+    {execution && <ExecutionStatus execution={execution} savedScopeId={draft.data_scope?.saved_scope_id ?? null} polling={polling} onRefresh={() => void refreshExecution()} onStop={() => setPolling(false)} onResume={() => setPolling(true)} />}
   </main><footer className={styles.footer}><span>Console / local backtest scope</span><span>Durable command state</span></footer></div></ConsoleShell>;
 }
