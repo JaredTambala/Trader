@@ -23,9 +23,11 @@ The real browser authentication challenge and protected read checks are in
 The main workflow keeps a question or aim and its runs together. Each run retains its own data, strategy, risk and
 cost settings; the experiment name does not fix those settings for later runs.
 
-1. Open **Market data**, choose an existing dataset or frozen equity snapshot and the exact symbols and UTC window.
-   **Qualify and save exact scope** retains its source and quality evidence. Review the findings, then choose
-   **Use in experiment**. The saved-scope list reopens the same selection later.
+1. Open **Market data**. Under **Choose data**, select symbols and a shared timeframe/source, then **Explore selected data**.
+   Under **Explore it**, inspect prices and volume, edit the UTC dates and **Apply range**. **Check and save dataset**
+   opens the qualification dialog with the complete selection. Choose its retained source, then **Run checks and save**.
+   Review the findings and choose **Use in experiment**. **Saved datasets** reopens the same selection later; its
+   comparison controls are expandable. Raw chart rows and preview source evidence are optional disclosures.
 2. Select or create a named experiment. Configure a maintained strategy or a registered Python version, risk controls,
    capital, starting positions and costs. Validate maintained source with the displayed admission buttons.
 3. Choose **Run preflight**, review warnings, and **Save immutable definition**. **Queue backtest** creates a durable
@@ -194,7 +196,7 @@ capture must cover that declared window. Select **Include retained extended-hour
 use those observations as well as regular-session data. The scope preserves every selected bar and reports the
 coverage of each session; it never silently removes extended hours. Dates beyond the retained source remain unavailable.
 
-Choose **Qualify and save exact scope**. Submission returns a durable command identity immediately. A separately
+Choose **Run checks and save**. Submission returns a durable command identity immediately. A separately
 running `trader-data-qualification-worker` verifies the source and computes the Data evidence. The page shows its
 phase and resumes after refresh or navigation. A completed command contains the actual qualification result;
 completion alone does not imply usable data. Final artifacts, saved scope, receipt and command completion commit
@@ -315,7 +317,7 @@ before any new submission rather than replaying the same command.
 
 ### Complete data-to-backtest journey
 
-The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Qualify and save exact scope**,
+The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Run checks and save**,
 inspect the real manifest and quality evidence, and choose **Use in experiment**. The authoring page loads the
 immutable saved scope and locks its symbols, provider policy, evidence references, and replay window. Run preflight,
 save the immutable definition, submit its execution command, and use **Open run review** after a published run is
@@ -358,7 +360,7 @@ active lease, so the Console can show worker activity as unknown even while its 
    preceding warmup history. Enter a descriptive scope name. For a capture containing extended hours, acknowledge
    **Include retained extended-hours observations** to preserve those observations. Leave optional decision-window
    eligibility unchecked unless the study requires that additional assessment.
-4. Choose **Qualify and save exact scope**. Wait for the completed receipt, inspect symbol counts and limitations,
+4. Choose **Run checks and save**. Wait for the completed receipt, inspect symbol counts and limitations,
    then select **Use in experiment**. Hourly generic qualification does not establish complete regular-session
    minute coverage; read the report's stated interval model. Raw-price corporate-action limitations remain relevant.
 5. Select an existing named experiment or create one. For the maintained baseline, choose **Bollinger Band re-entry**

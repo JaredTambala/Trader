@@ -373,10 +373,10 @@ test("qualifies the data selection, exact handoff, execution, and review journey
   const { requests } = await installJourneyRoutes(page);
 
   await page.goto("/data");
-  await expect(page.getByText("Data evidence")).toBeVisible();
+  await page.getByText("Source evidence for the preview", { exact: true }).click();
   await expect(page.getByText(/Provenance: .*manifest-1/)).toBeVisible();
-  await page.getByRole("button", { name: "Open qualification wizard" }).click();
-  await page.getByRole("button", { name: "Qualify and save exact scope" }).click();
+  await page.getByRole("button", { name: "Check and save dataset" }).click();
+  await page.getByRole("button", { name: "Run checks and save" }).click();
   await expect(page.getByRole("heading", { name: /Qualified/ })).toBeVisible();
   await page.getByRole("link", { name: "Use in experiment" }).click();
 
@@ -400,7 +400,7 @@ test("qualifies the data selection, exact handoff, execution, and review journey
   await expect(page.getByRole("heading", { name: "Completed" })).toBeVisible();
   await page.getByRole("link", { name: "Open run review" }).click();
 
-  await expect(page).toHaveURL(/\/backtests\?run_id=run-1/);
+  await expect(page).toHaveURL((url) => url.pathname === "/backtests" && url.searchParams.get("run_id") === "run-1" && url.searchParams.get("saved_scope_id") === "scope-1" && url.searchParams.get("execution_id") === "execution-1");
   await expect(page.getByRole("heading", { name: "Bollinger Band re-entry" })).toBeVisible();
   await page.locator("details").filter({ hasText: scopeFingerprint }).first().locator("summary").click();
   await expect(page.getByText(scopeFingerprint, { exact: true }).first()).toBeVisible();

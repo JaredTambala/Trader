@@ -66,7 +66,7 @@ export function DatasetInventory({ datasets, complete, onExplore }: Props) {
       <div className={styles.presetRow}>{selected.map((key) => <button type="button" key={key} aria-label={`Remove ${key.split(":")[1]}`} onClick={() => toggle(key)}>{key.split(":")[1]} ×</button>)}<button type="button" onClick={() => { setSelected([]); setSeries(""); }}>Clear selection</button></div>
       {sharedSeries.length > 0 ? <label className={styles.field}><span>Shared timeframe and source</span><select value={activeSeries ? seriesKey(activeSeries) : ""} onChange={(event) => setSeries(event.target.value)}><option value="">Choose a shared series</option>{sharedSeries.map((item) => <option key={seriesKey(item)} value={seriesKey(item)}>{item.timeframe} · {item.source || "Unspecified source"} · {item.asset_class}</option>)}</select></label> : <p role="status">No shared timeframe and source in the loaded inventory. Select symbols with a matching series.</p>}
       {activeSeries && <p role="status">{!knownBounds ? "Coverage bounds are unknown for part of this selection." : overlap ? `Overlapping coverage: ${utc(start)} → ${utc(end)}` : "These symbols have no overlapping date window."}</p>}
-      <p className={styles.status}>Explore the common window, adjust the dates below, then open qualification. Multi-symbol qualification requires one retained capture covering the selection.</p>
+      <p className={styles.status}>Explore the common window, adjust the dates below, then check and save the dataset. Multi-symbol qualification requires one retained capture covering the selection.</p>
       <button className={styles.button} type="button" disabled={!overlap} onClick={() => onExplore(cohort, start, end)}>Explore selected data</button>
     </div>}
   </div>;

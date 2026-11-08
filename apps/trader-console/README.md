@@ -4,13 +4,13 @@ A human-facing application for configured environment/account context, read-only
 backtest authoring/execution. It is deliberately separate from the Python API package: the two share the checked
 OpenAPI artifact and run as separate processes.
 
-The root screen is a dark, responsive connection view. `/data` discovers the published datasets, selects a
-symbol/timeframe/source slice, applies a UTC range, renders producer OHLC values as a candlestick chart with a linked
-volume pane, shows a bounded source-row sample, and resolves exact manifest/quality evidence with coverage, findings,
-warnings and provenance. It qualifies an exact existing stored window or a selected frozen equity cohort through
-the authenticated human API command, which produces Data-owned manifest/quality evidence and saves its exact scope.
-The user does not enter artifact references or data-lineage JSON. Reopening preserves the recorded UTC window and provider policy and displays active, stale, or
-unavailable evidence without silently widening or replacing the scope. From a selected saved scope, “Use in experiment”
+The root screen is a dark, responsive connection view. `/data` presents **Choose data → Explore it → Check and save**.
+Choose symbols and a shared timeframe/source from stored inventory, inspect OHLCV prices and volume for one preview
+symbol, then check and save the full selection through the qualification dialog. Raw bar rows and preview source
+evidence are expandable details. **Saved datasets** is a separate view for searching, reopening and comparing retained
+selections. Qualification uses the existing stored-data or frozen equity path to create manifest/quality evidence and
+save the exact scope. Reopening preserves the recorded window and provider policy and displays active, stale or
+unavailable evidence with its findings. From a selected saved scope, “Use in experiment”
 opens `/backtests/new?saved_scope_id=…`; authoring carries the exact symbols/universe, asset class, timeframe, UTC window,
 provider policy, and manifest/quality references into a typed preflight handoff. Stale, unavailable, missing, or changed
 evidence remains an actionable blocker. `/backtests` selects an experiment and run, then opens a focused Review pane. The lead
@@ -44,8 +44,7 @@ provides the same keyboard-accessible routes and marks the active workflow with 
 screens the links become a horizontally scrollable navigation row without adding horizontal page overflow. Supporting
 work stays anchored to its parent journey: on `/data`, exploration remains the page task and qualification or saved-scope
 recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
-returning the user to the exploration context. This is the first journey-first modal slice; research and backtest
-authoring remain follow-on refactors.
+returning the user to the exploration context. Build uses the existing strategy/risk stepper; each pane documents its own controls below.
 
 ### Shared workspace context
 
@@ -108,44 +107,66 @@ contributor needs to follow an API request or report a persisted record, while t
 
 ### Data pane journey
 
-The Data pane starts with **Available data**, a searchable inventory from the existing
-`GET /api/market-data/datasets` response. Each symbol lists its stored timeframes, source, first/last UTC timestamps
-and bar count. Search accepts one or several symbols (for example `SPY, QQQ`); an asset-class filter separates stocks
-and crypto. The table displays twelve symbols at a time. **Load more datasets** fetches the next API metadata page;
-search covers the loaded pages, and a visible notice identifies incomplete discovery. Searching and table paging
-preserve checked symbols, which remain visible above the selection action.
+**Create dataset** has three sections in reading order:
 
-For a SPY/QQQ study, check both symbols, choose **Shared timeframe and source**, and select **Explore selected data**.
-The shared choices require identical asset class, timeframe and source for every selected symbol. The preview window
-starts at the latest first timestamp and ends at the earliest last timestamp across the selection. Unknown bounds or
-non-overlapping windows disable exploration. These bounds describe stored availability; qualification assesses gaps,
-sessions and the exact retained capture. The inventory never combines distinct sources into a qualified dataset. The qualification panel restricts capture
-choices to the inventory source while its symbols/timeframe selection remains unchanged. Reopening a saved scope
-restores that scope’s recorded source.
+1. **Choose data.** Search the inventory (for example `SPY, QQQ`), select symbols, choose a shared timeframe/source,
+   then press **Explore selected data**. Keyboard focus moves to **Explore it**. Inventory rows show available
+   timeframes, source, first/last UTC observations and bar counts. Search and table paging preserve checked symbols.
+2. **Explore it.** The selected cohort appears above the chart. **Preview symbol** switches between its symbols;
+   **From (UTC)**, **To (UTC)** and **Apply range** set the window used by both the chart and subsequent checks.
+   The chart shows one symbol's candles and volume. **Inspect bar rows** opens its first 25 loaded rows. Chart paging
+   and zoom preserve the full dataset window. The initial page previews the first inventory entry; selecting a cohort
+   replaces that preview and carries all chosen symbols forward.
+3. **Check and save.** Review the symbols, source, timeframe and applied window beside **Check and save dataset**.
+   Unapplied date edits disable this action and point back to **Apply range**. The dialog shows the selected symbols
+   and dates, a dataset name, and retained-source choices. **Edit symbols and dates** exposes the existing selection
+   controls. Choose a capture when several are compatible and acknowledge extended-hours inclusion when required.
+   **Run checks and save** submits the existing qualification command. On completion, configuration collapses and
+   the result shows coverage, findings, warnings, limitations and **Use in experiment** when eligible. Blocked or
+   stale results explain why handoff is unavailable.
 
-[DatasetInventory](src/features/market-data/dataset-inventory.tsx) operates on the existing `MarketDataset` records.
-Its callback passes those records and their intersected bounds to `MarketDataWorkspace.exploreSelection`. The workspace
-retains all selected symbols, loads bars for one preview symbol, and seeds the qualification panel with the complete
-selection. Choosing another preview dataset with the same asset class, timeframe and source preserves the selected
-cohort and edited window; choosing a dataset outside that cohort starts a single-symbol selection.
+**Saved datasets** opens a separate view over the existing saved-scope list. Search by name, symbols, timeframe,
+provider/source, dates or evidence status. **Open dataset** restores its qualification in the same dialog; closing
+returns to the saved list. **Compare saved datasets** expands the existing source/window comparison controls.
+Switching back to **Create dataset** retains inventory checkboxes and the browsing window. A saved dataset's receipt
+and its experiment link always describe the retained selection, even when the chart was browsing different data.
 
-Adjust **From (UTC)** and **To (UTC)**, press **Apply range**, then **Open qualification wizard**. Qualification receives
-the applied dates. A changed dataset, cohort or applied range remounts the panel with the new selection; closing and
-reopening the dialog without changes retains its draft. An explicit inventory exploration clears old qualification
-and saved-scope URL references so a previous receipt cannot replace the new selection. Chart paging and zoom leave
-scope identity unchanged. Reload recovery applies to qualified/saved scopes; unsaved inventory checkboxes are local
-page state.
+Supporting details have explicit owners: **Inventory status** contains catalogue freshness and provider loading
+capabilities; **Inspect bar rows** belongs to the chart; **Source evidence for the preview** describes only the
+preview symbol and applied window; **Source metadata**, **Saved source metadata**, full reports and exact identifiers
+remain available inside qualification. Preview evidence does not establish cohort qualification. Qualification findings
+and blockers remain visible in the returned result.
 
-Verification lives in `tests/dataset-inventory.test.tsx` and `tests/market-data-workspace.test.tsx`: shared-series
-selection, incompatible sources and asset classes, unknown/disjoint bounds, partial discovery, search/paging retention,
-and SPY/QQQ handoff with an edited window. Existing qualification tests retain responsibility for capture resolution,
-receipt recovery, authorization and durable submission.
+#### Selection and recovery implementation
 
-Inside the wizard, the user chooses or reopens an exact scope, waits for the producer qualification receipt, reviews
-coverage and quality findings, and then uses **Use in experiment**. That handoff carries the saved-scope reference into
-Build. A saved-scope URL reopens the same wizard on page load, while chart paging remains independent of the retained
-scope. If qualification is blocked or fails, the wizard keeps the reason and recovery action beside the original data
-selection.
+[DatasetInventory](src/features/market-data/dataset-inventory.tsx) reads existing `MarketDataset` records from
+`GET /api/market-data/datasets`, 500 records per API page and twelve symbols per displayed table page. A partial
+inventory notice remains visible; **Load more datasets** extends search coverage. Shared series require identical
+asset class, timeframe and source. Their common window uses the latest first timestamp and earliest last timestamp;
+unknown or disjoint bounds disable exploration. Range presets use this same intersection. These bounds express
+availability; qualification checks missing observations, sessions and the retained capture.
+
+[MarketDataWorkspace](src/features/market-data/market-data-workspace.tsx) receives the cohort through `exploreSelection`,
+stores its symbols and applied dates, and loads one preview symbol at a time. Switching that preview preserves the
+qualification form instance. An explicit inventory exploration or applied date change clears previous saved-scope and
+qualification URL references and seeds a new form. Closing the dialog without changing the selection retains its draft.
+
+The Create and Saved views stay mounted while hidden, so changing views preserves local selections. `openSavedDataset`
+sets the existing `saved_scope_id` URL parameter and remounts `DataQualificationPanel` to invoke its existing exact-scope
+recovery. No additional backend endpoint, storage model or qualification command is introduced. Opening **Check and save
+dataset** after reviewing a saved dataset starts from the browsing selection and clears the old handoff.
+
+`qualification_id` and `saved_scope_id` deep links open the dialog after catalogue discovery settles. The panel follows
+retained jobs, validates returned identities and restores recorded input fields. Unknown saved scopes retain their
+existing lookup path. Failed requests keep retry actions; source and qualification errors do not become successful
+results. An incomplete saved list offers **Load more saved datasets**. Unsaved inventory checkboxes remain local page
+state; qualified/saved selections and retained commands have URL-based recovery.
+
+Behavior checks are in `tests/dataset-inventory.test.tsx`, `tests/market-data-workspace.test.tsx` and
+`tests/data-qualification-panel.test.tsx`. They cover source compatibility, intersection bounds, the three-section order,
+disclosure visibility, SPY/QQQ handoff, unapplied dates, preview/view retention, saved search/comparison and validated
+reopen. `tests/e2e/market-data.spec.ts` exercises the rendered chart, bounded paging and disclosures in Chromium;
+`tests/e2e/data-to-backtest.spec.ts` covers qualification and the experiment handoff.
 
 ### Build pane journey
 
@@ -353,12 +374,12 @@ sample eligibility and decision-time readiness still require the explicit option
 inspection details. No warning is converted into a frontend pass or fabricated approval.
 
 Stored dataset qualification selects one symbol. Frozen equity qualification supports an explicit cohort of 1–20 symbols
-from one capture; mixed sources and timeframes cannot be combined into one scope. **Search saved scopes** filters the
-loaded scopes by name, symbol, timeframe, provider/source, UTC window or evidence status. Each option displays those
-facts before reopening; **Load more saved scopes** extends discovery when the first hundred do not include the scope.
+from one capture; mixed sources and timeframes cannot be combined into one scope. **Search saved datasets** in the Saved datasets view filters the
+loaded scopes by name, symbol, timeframe, provider/source, UTC window or evidence status. Each list entry displays those
+facts before reopening; **Load more saved datasets** extends discovery when the first hundred do not include the scope.
 Search does not change the retained selection or qualify new data.
 
-**Qualify and save exact scope** returns an accepted durable command, immediately recording
+**Run checks and save** returns an accepted durable command, immediately recording
 `/data?qualification_id=…` in the URL. The panel shows the real phase, attempt and available timestamps/counts;
 unavailable progress has no inferred percentage. Queued, running, failed and completed command outcomes remain distinct
 from qualified, blocked and stale evidence. Refresh that URL to resume status after navigation or API restart.
@@ -371,7 +392,7 @@ scope checks its recorded qualification and returned scope identity through the 
 receipt restores the editable asset class, symbols, timeframe, exact UTC window, name, source, extended-hours
 acknowledgement and optional eligibility policy. The chart keeps its independent browsing selection. Editing restored
 dates checks availability for that retained cohort and removes the previous handoff until qualification succeeds. A status read
-does not rescan or freshly validate source content. **Revalidate retained source now** explicitly requests that heavier
+does not rescan or freshly validate source content. **Revalidate retained source now**, under **Saved source metadata**, explicitly requests that heavier
 operation; authoring/preflight retains its independent source-integrity checks. Unknown saved-scope URLs resolve the
 saved scope first; historical scopes without a qualification keep their explicit missing-receipt limitation.
 

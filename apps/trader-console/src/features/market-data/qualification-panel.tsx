@@ -15,7 +15,6 @@ const records = (value: unknown): JsonRecord[] => Array.isArray(value) ? value.m
 const display = (value: unknown): string => value == null ? "Not assessed" : typeof value === "object" ? JSON.stringify(value) : String(value);
 const inputDate = (value: string) => value ? new Date(value).toISOString().slice(0, 23) : "";
 const utcDate = (value: string) => value ? new Date(`${value}Z`).toISOString() : "";
-const scopeDescription = (scope: SavedDataScope) => `${scope.name} · ${scope.symbols.join(", ")} · ${scope.timeframe} · ${scope.source_policy.provider} / ${scope.source_policy.source ?? "Unspecified source"} · ${scope.start} → ${scope.end} · ${scope.evidence_status}`;
 const suggestedName = (symbols: string[], timeframe: string, start: string, end: string) => {
   if (!symbols.length || !timeframe || !start || !end) return "Research data scope";
   const cohort = symbols.length <= 3 ? symbols.join(", ") : `${symbols.length} symbols`;
@@ -93,7 +92,6 @@ function QualitySummary({ receipt }: { receipt: DataQualificationResponse }) {
 }
 
 export function DataQualificationPanel({ initialSymbols, dataset, datasets, discoveryComplete = true, provider, start, end, savedScopes, onSaved }: Props) {
-  const [scopeSearch, setScopeSearch] = useState("");
   const [assetClass, setAssetClass] = useState<"stock" | "crypto">(dataset?.asset_class ?? "stock");
   const [timeframe, setTimeframe] = useState(dataset?.timeframe ?? "1Min");
   const [snapshots, setSnapshots] = useState<FrozenEquitySnapshot[]>([]);
@@ -358,20 +356,22 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
   };
   const saved = receipt?.saved_scope ?? legacyScope;
   const source = record(saved?.source_policy.equity_source);
-  const matchingScopes = savedScopes.filter((item) => scopeDescription(item).toLowerCase().includes(scopeSearch.trim().toLowerCase()));
-  const visibleScopes = saved && !matchingScopes.some((item) => item.saved_scope_id === saved.saved_scope_id) ? [saved, ...matchingScopes] : matchingScopes;
   const canHandoff = saved?.evidence_status === "active" && (!receipt || receipt.status === "qualified");
   return <section className={styles.controls} aria-labelledby="qualification-heading">
-    <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUALIFY AND RETAIN</p><h2 id="qualification-heading">Qualify an exact data scope</h2></div><span className={styles.utc}>Uses existing data only</span></div>
-    <p className={styles.status}>Qualification creates real Data evidence and saves its exact scope. The chart’s visible page does not limit the selected window. Qualification does not approve a strategy or prove trading fitness.</p>
+    <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>DATASET CHECKS</p><h2 id="qualification-heading">{saved ? "Saved dataset" : "Review dataset selection"}</h2></div><span className={styles.utc}>Uses existing data only</span></div>
+    <details className={styles.supportingDetail} open={!saved && !reopenTarget}><summary>Dataset configuration</summary>
+    <p className={styles.status}>Checks cover the full selected window. Review the source and any required acknowledgements, then run the checks to save the dataset.</p>
     {inventorySelection && <p className={styles.status}>Inventory source: {dataset.source || "Unspecified source"}. Capture choices below retain this source for the selected symbols and timeframe.</p>}
+    <label className={styles.field}><span>Dataset name</span><input value={name} maxLength={120} onChange={(event) => { invalidate(); setCustomName(event.target.value); }} /></label>
+    <p className={styles.selectionSummary}>{symbols.join(", ") || "Choose symbols"} · {timeframe}<br />{from || "Choose start"} → {to || "Choose end"}</p>
+    <details className={styles.supportingDetail} open={!initialSymbols?.length}><summary>Edit symbols and dates</summary>
     <div className={styles.rangeRow}>
       <label className={styles.field}><span>Asset class</span><select value={assetClass} onChange={(event) => { invalidate(); setAssetClass(event.target.value as "stock" | "crypto"); setAcceptExtendedHours(false); setUsePolicy(false); setSymbols([]); setSnapshotId(""); }}><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></label>
       <label className={styles.field}><span>Qualification timeframe</span><select value={timeframe} onChange={(event) => { invalidate(); setTimeframe(event.target.value); setSnapshotId(""); }}>{[...new Set([timeframe, ...timeframes])].map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label className={styles.field}><span>Saved scope name</span><input value={name} maxLength={120} onChange={(event) => { invalidate(); setCustomName(event.target.value); }} /></label>
     </div>
     <fieldset className={styles.scopeChoices}><legend>Symbols ({symbols.length} selected; maximum 20)</legend>{availableSymbols.map((symbol) => <label className={styles.scopeChoice} key={symbol}><input type="checkbox" checked={symbols.includes(symbol)} onChange={() => { invalidate(); setSnapshotId(""); setSymbols((previous) => previous.includes(symbol) ? previous.filter((item) => item !== symbol) : [...previous, symbol]); }} />{symbol}</label>)}</fieldset>
     <div className={styles.rangeRow}><label className={styles.field}><span>Qualification from UTC</span><input type="datetime-local" step="0.001" value={windowStart} onChange={(event) => { invalidate(); setSnapshotId(""); setWindowStart(event.target.value); }} /></label><label className={styles.field}><span>Qualification to UTC</span><input type="datetime-local" step="0.001" value={windowEnd} onChange={(event) => { invalidate(); setSnapshotId(""); setWindowEnd(event.target.value); }} /></label></div>
+    </details>
     {snapshotLoading && <p role="status">Discovering retained source metadata…</p>}
     {snapshotError && <p role="alert">{snapshotError} <button type="button" onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: 0, attempt: Date.now() }); }}>Retry source discovery</button></p>}
     {snapshotPage && snapshots.length < snapshotPage.total && <button className={styles.secondaryButton} type="button" disabled={snapshotLoading} onClick={() => { setSnapshotLoading(true); setSnapshotRequest({ offset: snapshotPage.offset + snapshotPage.items.length, attempt: 0 }); }}>Load more source captures</button>}
@@ -379,7 +379,7 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
     {selectedSource && <p role="status">{snapshotId ? "Explicit source selection" : "Unique compatible source selected automatically"}. Available UTC dates: {selectedSource.start} → {selectedSource.end}. Captures remain separate; qualification retains all selected observations.</p>}
     {selectionProblem && <p role="status" className={styles.fieldError}>{selectionProblem}</p>}
     {snapshot && <>
-      <SourceSummary source={record(snapshot.source)} calendar={snapshotPage?.calendar_id} />
+      <details className={styles.supportingDetail}><summary>Source metadata</summary><SourceSummary source={record(snapshot.source)} calendar={snapshotPage?.calendar_id} /></details>
       <label className={styles.scopeChoice}><input type="checkbox" checked={acceptExtendedHours} onChange={(event) => { invalidate(); setAcceptExtendedHours(event.target.checked); }} />Include retained extended-hours observations</label>
       <p className={styles.status}>This acknowledgement retains every selected bar, including extended hours. It does not filter observations or waive missing regular-session data, duplicates or other quality findings.</p>
       <label className={styles.scopeChoice}><input type="checkbox" checked={usePolicy} onChange={(event) => { invalidate(); setUsePolicy(event.target.checked); }} />Add explicit equity session and decision-window eligibility checks</label>
@@ -394,17 +394,10 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
       </div>}
     </>}
     <WorkflowGate required={["data_qualification", "data_qualification_jobs", "saved_scopes"]}><div className={styles.presetRow}>
-      <button className={styles.secondaryButton} type="button" disabled={busy || (!recoverable && Boolean(selectionProblem))} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : recoverable ? "Recover interrupted submission" : error && !reopenTarget && !job ? "Retry qualification" : "Qualify and save exact scope"}</button>
+      <button className={styles.secondaryButton} type="button" disabled={busy || (!recoverable && Boolean(selectionProblem))} onClick={() => void submit()}>{busy ? "Qualifying or reopening…" : recoverable ? "Recover interrupted submission" : error && !reopenTarget && !job ? "Retry qualification" : "Run checks and save"}</button>
     </div>
     </WorkflowGate>
-    <h3>Find and reopen a saved scope</h3>
-    <p className={styles.status}>Search the loaded scopes by name, symbol, timeframe, source, UTC window or evidence status. Reopening restores the exact retained selection below; the chart continues to show the browsing dataset above.</p>
-    <label className={styles.field}><span>Search saved scopes</span><input type="search" value={scopeSearch} onChange={(event) => setScopeSearch(event.target.value)} /></label>
-    {savedScopes.length > 0 && matchingScopes.length === 0 && <p role="status">No loaded saved scopes match this search.</p>}
-    <div className={styles.presetRow}>
-      <label className={`${styles.field} ${styles.scopePicker}`}><span>Reopen saved scope</span><select aria-label="Reopen saved scope" value={saved?.saved_scope_id ?? ""} disabled={busy} onChange={(event) => void reopen(event.target.value)}><option value="">Choose a saved scope</option>{visibleScopes.map((item) => <option value={item.saved_scope_id} key={item.saved_scope_id}>{scopeDescription(item)}</option>)}</select></label>
-      {receipt && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void revalidate(receipt.qualification_id)}>Revalidate retained source now</button>}
-    </div>
+    </details>
     {job && <article className={styles.qualificationReceipt} aria-label="Qualification command"><h3>Qualification {job.status}</h3><p>Phase: {job.phase.replaceAll("_", " ")} · attempt {job.attempt}</p><p>Created {job.created_at} · started {job.started_at ?? "Not started"} · heartbeat {job.heartbeat_at ?? "Not reported"} · finished {job.finished_at ?? "Not finished"}</p><p>{job.processed_items == null || job.total_items == null ? "Item progress is unavailable; no percentage is inferred." : `${job.processed_items} / ${job.total_items} items`}</p><p className={styles.provenance}>Qualification command status</p><IdentityInspector entries={[{ label: "Qualification", value: job.qualification_id }]} /><a href={`/data?qualification_id=${encodeURIComponent(job.qualification_id)}`}>Reopen command status</a>{!busy && job.status !== "completed" && <button type="button" className={styles.secondaryButton} onClick={() => resumeJob(job.qualification_id)}>Resume qualification status</button>}{job.error && <p>{job.error.code}: {job.error.message}</p>}</article>}
     {busy && <p role="status">Following the retained qualification command. Source checks run independently; this page can be refreshed or reopened using its command URL.</p>}
     <details><summary>Qualification history ({jobsTotal})</summary><button type="button" className={styles.secondaryButton} onClick={() => { void loadQualificationJobs(AbortSignal.timeout(10_000)).then((response) => { setJobs(response.items); setJobsTotal(response.total); setHistoryError(null); }).catch((failure: unknown) => setHistoryError(message(failure))); }}>Refresh qualification history</button>{historyError && <p role="alert">{historyError}</p>}{jobs.map((item) => <p key={item.qualification_id}><button type="button" className={styles.secondaryButton} onClick={() => resumeJob(item.qualification_id)}>{item.created_at} · {item.status}</button></p>)}{jobs.length < jobsTotal && <button type="button" className={styles.secondaryButton} onClick={() => { void loadQualificationJobs(AbortSignal.timeout(10_000), jobs.length).then((response) => { setJobs((previous) => [...previous, ...response.items]); setJobsTotal(response.total); setHistoryError(null); }).catch((failure: unknown) => setHistoryError(message(failure))); }}>Load more qualification commands</button>}</details>
@@ -422,7 +415,7 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
       <IdentityInspector entries={[{ label: "Saved data scope", value: saved.saved_scope_id }, { label: "Scope fingerprint", value: saved.fingerprint }, { label: "Qualification", value: receipt?.qualification_id ?? "" }]} />
       <p className={styles.status}>This is the retained result; status retrieval does not rescan source content. Explicit revalidation and authoring checks retain their own source-integrity requirements.</p>
       <p className={styles.status}>The retained scope above is the handoff selection. The chart remains a separate paged browsing view.</p>
-      <SourceSummary source={{ provider: saved.source_policy.provider, ...source }} calendar={saved.source_policy.calendar_id} actions={saved.source_policy.corporate_actions_status} />
+      <details className={styles.supportingDetail}><summary>Saved source metadata</summary><SourceSummary source={{ provider: saved.source_policy.provider, ...source }} calendar={saved.source_policy.calendar_id} actions={saved.source_policy.corporate_actions_status} />{receipt && <button className={styles.secondaryButton} type="button" disabled={busy} onClick={() => void revalidate(receipt.qualification_id)}>Revalidate retained source now</button>}</details>
       {receipt && <>
         <QualitySummary key={receipt.qualification_id} receipt={receipt} />
         {(receipt.warnings ?? []).length > 0 && <div className={styles.evidenceWarnings}><strong>Warnings</strong><ul>{(receipt.warnings ?? []).map((item) => <li key={item}>{item}</li>)}</ul></div>}
