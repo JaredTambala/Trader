@@ -18,11 +18,12 @@ test("the workspace renders real Alpaca-backed rows through the API", async ({ p
   });
 
   await page.goto("/data");
-  const dataset = page.getByRole("combobox", { name: "Market dataset" });
+  const dataset = page.getByRole("combobox", { name: "Preview symbol" });
   await realExpect(dataset).toHaveValue(/\|alpaca$/);
   await realExpect(page.getByRole("img", { name: "OHLC candlestick and volume chart" })).toBeVisible();
   await realExpect(page.getByText(/matching bars$/)).toBeVisible();
-  await realExpect(page.getByRole("heading", { name: "Loaded bar sample" })).toBeVisible();
+  await page.getByText("Inspect bar rows", { exact: true }).click();
+  await realExpect(page.getByRole("table", { name: /First loaded OHLCV rows/ })).toBeVisible();
   await realExpect.poll(() => responses.get("/api/market-data/datasets")).toBe(200);
   await realExpect.poll(() => responses.get("/api/market-data/bars")).toBe(200);
 });

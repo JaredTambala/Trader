@@ -23,9 +23,11 @@ The real browser authentication challenge and protected read checks are in
 The main workflow keeps a question or aim and its runs together. Each run retains its own data, strategy, risk and
 cost settings; the experiment name does not fix those settings for later runs.
 
-1. Open **Market data**, choose an existing dataset or frozen equity snapshot and the exact symbols and UTC window.
-   **Qualify and save exact scope** retains its source and quality evidence. Review the findings, then choose
-   **Use in experiment**. The saved-scope list reopens the same selection later.
+1. Open **Market data**. Under **Choose data**, select symbols and a shared timeframe/source, then **Explore selected data**.
+   Under **Explore it**, inspect prices and volume, edit the UTC dates and **Apply range**. **Check and save dataset**
+   opens the qualification dialog with the complete selection. Choose its retained source, then **Run checks and save**.
+   Review the findings and choose **Use in experiment**. **Saved datasets** reopens the same selection later; its
+   comparison controls are expandable. Raw chart rows and preview source evidence are optional disclosures.
 2. Select or create a named experiment. Configure a maintained strategy or a registered Python version, risk controls,
    capital, starting positions and costs. Validate maintained source with the displayed admission buttons.
 3. Choose **Run preflight**, review warnings, and **Save immutable definition**. **Queue backtest** creates a durable
@@ -194,7 +196,7 @@ capture must cover that declared window. Select **Include retained extended-hour
 use those observations as well as regular-session data. The scope preserves every selected bar and reports the
 coverage of each session; it never silently removes extended hours. Dates beyond the retained source remain unavailable.
 
-Choose **Qualify and save exact scope**. Submission returns a durable command identity immediately. A separately
+Choose **Run checks and save**. Submission returns a durable command identity immediately. A separately
 running `trader-data-qualification-worker` verifies the source and computes the Data evidence. The page shows its
 phase and resumes after refresh or navigation. A completed command contains the actual qualification result;
 completion alone does not imply usable data. Final artifacts, saved scope, receipt and command completion commit
@@ -315,7 +317,7 @@ before any new submission rather than replaying the same command.
 
 ### Complete data-to-backtest journey
 
-The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Qualify and save exact scope**,
+The normal Console flow starts at `/data`: select the dataset and UTC window, choose **Run checks and save**,
 inspect the real manifest and quality evidence, and choose **Use in experiment**. The authoring page loads the
 immutable saved scope and locks its symbols, provider policy, evidence references, and replay window. Run preflight,
 save the immutable definition, submit its execution command, and use **Open run review** after a published run is
@@ -336,6 +338,47 @@ The deterministic comparison browser check is
 `apps/trader-console/tests/e2e/comparisons.spec.ts`; the complete producer-backed qualification is the cross-package
 workflow `tests/cross_package/workflows/test_console_browser.py` together with the maintained backtest qualification
 workflow. These checks require the pinned Node toolchain and a working PostgreSQL/container environment.
+
+### Walk an hourly SPY/QQQ backtest through the Console
+
+This walkthrough uses an existing hourly Alpaca capture covering 2024, with earlier bars retained for strategy
+warmup. Check the inventory before starting; the requested dates must exist in your database.
+
+Start the API, frontend, `trader-data-qualification-worker` and `trader-console-worker` as separate processes. The API
+and both workers use the same `TRADER_CONSOLE_DATABASE_URL` and `TRADER_CONSOLE_SCOPE_ID`. Set
+`TRADER_CONSOLE_EQUITY_CALENDAR_PATH` to the retained calendar file for the API and qualification worker. Set
+`TRADER_CONSOLE_BACKTEST_CONFIG_PATH` for the backtest worker, using a core configuration that persists the run's
+orders, fills, positions and strategy evidence. Follow the [worker setup](usage.md)
+and [local environment instructions](../../../docs/environment.md#existing-local-trader-data). An idle worker has no
+active lease, so the Console can show worker activity as unknown even while its polling process is running.
+
+1. Open **Data**, search `SPY, QQQ`, and check both symbols. Choose `1Hour` and the available Alpaca source under
+   **Shared timeframe and source**, then **Explore selected data**.
+2. Set **From (UTC)** to `2024-01-01 00:00` and **To (UTC)** to `2025-01-01 00:00`, then **Apply range**. These bounds
+   cover the calendar year; the retained bars determine when the strategy can evaluate.
+3. Open the qualification wizard. If several captures cover the window, explicitly select the one containing the
+   preceding warmup history. Enter a descriptive scope name. For a capture containing extended hours, acknowledge
+   **Include retained extended-hours observations** to preserve those observations. Leave optional decision-window
+   eligibility unchecked unless the study requires that additional assessment.
+4. Choose **Run checks and save**. Wait for the completed receipt, inspect symbol counts and limitations,
+   then select **Use in experiment**. Hourly generic qualification does not establish complete regular-session
+   minute coverage; read the report's stated interval model. Raw-price corporate-action limitations remain relevant.
+5. Select an existing named experiment or create one. For the maintained baseline, choose **Bollinger Band re-entry**
+   with `period=20`, `stddev_multiplier=2`, and `target_qty_when_long=1`; select **Maximum position value per symbol**
+   with `limit_usd=100000`. Start with 100,000 cash and no holdings. Select **Buy and hold**, a one-basis-point fee and
+   one-basis-point slippage; keep fixed/minimum fees at zero. These are demonstration settings, not optimized sizing.
+6. Validate and admit the strategy, wait for its admitted receipt, then validate the risk manager. If admission reports
+   another validation in progress, wait and retry that request. Run preflight and read its coverage, warmup and
+   price-carry-forward warnings. Save the immutable definition only after preflight passes.
+7. Choose **Queue backtest** once. The Run pane shows the worker claim, cycle progress and terminal outcome.
+   Reloading its execution URL recovers that command. Wait for **Completed** before treating Review as a final result.
+8. Open **Review**. Inspect strategy and benchmark return, realised P&L, closed-trade count, hit rate, fees, and
+   slippage. Check the equity curve, final fill page, positions and warnings; then reload to verify persisted results.
+   A one-share strategy deploys only a small fraction of the starting cash, whereas the buy-and-hold benchmark deploys
+   its benchmark capital. Interpret the return comparison with that exposure difference in mind.
+
+This exercise verifies the user workflow and persisted evidence. Assessing whether the strategy is useful requires
+separate research on sizing, costs, alternative periods and robustness.
 
 ### Review and choose the next research action
 

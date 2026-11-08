@@ -50,14 +50,16 @@ test("the chart workspace selects a UTC range and exposes a bounded data window"
   });
 
   await page.goto("/data");
-  const dataset = page.getByRole("combobox", { name: "Market dataset" });
-  await dataset.selectOption("stock|MSFT|1Min|alpaca");
+  await page.getByLabel("Select MSFT (stock)").check();
+  await page.getByRole("button", { name: "Explore selected data" }).click();
   await expect(page.getByRole("heading", { name: "MSFT · 1Min" })).toBeVisible();
   await expect(page.getByRole("img", { name: "OHLC candlestick and volume chart" })).toBeVisible();
-  await expect(page.getByText("2026-09-10 09:30:00 UTC")).toBeVisible();
-  await expect(page.getByText("1 of 60,000 bars loaded")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Data evidence" })).toBeVisible();
-  await expect(page.getByText("complete", { exact: true })).toBeVisible();
+  await expect(page.getByText("2026-09-10 09:30:00 UTC", { exact: true })).not.toBeVisible();
+  await page.getByText("Inspect bar rows", { exact: true }).click();
+  await expect(page.getByText("2026-09-10 09:30:00 UTC", { exact: true })).toBeVisible();
+  await expect(page.getByText("1–1 of 60,000 bars loaded")).toBeVisible();
+  await page.getByText("Source evidence for the preview", { exact: true }).click();
+  await expect(page.getByText("Evidence: complete", { exact: true })).toBeVisible();
 
   await page.getByRole("textbox", { name: "From UTC" }).fill("2026-09-10T10:00");
   await page.getByRole("button", { name: "Apply range" }).click();

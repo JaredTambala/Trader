@@ -95,5 +95,24 @@
 .qualificationReceipt details { margin: 18px 0; }
 .qualificationReceipt summary { cursor: pointer; color: var(--accent); }
 
-.scopePicker { width: 100%; }
-.scopePicker select { width: 100%; min-width: 0; }
+
+.inventoryTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.inventoryTable th, .inventoryTable td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.inventoryTable td { white-space: nowrap; color: var(--muted); }
+.inventorySymbol { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.inventorySymbol small { display: block; color: var(--muted); font-weight: 400; margin-top: 4px; }
+.inventorySelection { margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 8px; }
+.inventorySelection h3 { margin-top: 0; }
+.tableScroll { max-width: 100%; overflow-x: auto; margin-top: 16px; }
+
+.viewSwitcher { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.viewSwitcher button { padding: 11px 16px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.viewSwitcher button[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: var(--raised); }
+.supportingDetail { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.supportingDetail > summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+.supportingDetail[open] > summary { margin-bottom: 16px; color: var(--text); }
+.selectionSummary { line-height: 1.8; overflow-wrap: anywhere; }
+.savedList { padding: 0; list-style: none; }
+.savedList li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border); padding: 20px 0; }
+.savedList li > div { min-width: 0; overflow-wrap: anywhere; }
+.savedList p { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
