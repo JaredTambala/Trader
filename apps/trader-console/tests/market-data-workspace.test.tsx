@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BarsResponse, MarketDataset, SavedDataScope } from "../src/features/market-data/client";
@@ -221,3 +221,25 @@ it("extends saved-scope discovery through the existing offset query", async () =
 
 // Availability is independently exercised by workflow-gate.test.tsx.
 vi.mock("../src/features/connection/workflow-gate", () => ({ WorkflowGate: ({ children }: { children: import("react").ReactNode }) => children }));
+
+
+it("carries the selected SPY/QQQ series and edited dates into qualification while preserving preview changes", async () => {
+  const user = userEvent.setup();
+  const items = ["SPY", "QQQ"].map((symbol) => ({ ...dataset, symbol, timeframe: "1Hour", first_ts: "2023-12-01T00:00:00Z", last_ts: "2025-01-01T00:00:00Z" }));
+  vi.mocked(loadMarketDatasets).mockResolvedValue({ items, page: { limit: 500, offset: 0, total: 2, has_more: false } });
+  render(<MarketDataWorkspace />);
+  await user.click(await screen.findByLabelText("Select SPY (stock)"));
+  await user.click(screen.getByLabelText("Select QQQ (stock)"));
+  await user.click(screen.getByRole("button", { name: "Explore selected data" }));
+  await user.clear(screen.getByLabelText("From UTC"));
+  await user.type(screen.getByLabelText("From UTC"), "2024-01-01T00:00");
+  await user.click(screen.getByRole("button", { name: "Apply range" }));
+  await user.selectOptions(screen.getByLabelText("Market dataset"), "stock|QQQ|1Hour|alpaca");
+  await waitFor(() => expect(loadMarketBars).toHaveBeenLastCalledWith(expect.any(AbortSignal), expect.objectContaining({ symbol: "QQQ", timeframe: "1Hour", start: "2024-01-01T00:00:00.000Z", end: "2025-01-01T00:00:00.000Z" })));
+  await user.click(screen.getByRole("button", { name: "Open qualification wizard" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByRole("checkbox", { name: "SPY" })).toBeChecked();
+  expect(dialog.getByRole("checkbox", { name: "QQQ" })).toBeChecked();
+  expect(dialog.getByLabelText("Qualification from UTC")).toHaveValue("2024-01-01T00:00");
+  expect(dialog.getByText(/No single retained source supports/)).toBeVisible();
+});

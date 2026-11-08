@@ -8,7 +8,7 @@ import { qualificationSources, possibleSymbolSessions } from "./qualification-se
 import styles from "./market-data-workspace.module.css";
 import { IdentityInspector } from "../shell/identity-inspector";
 
-type Props = { dataset: MarketDataset | null; datasets?: MarketDataset[]; discoveryComplete?: boolean; provider: string; start: string; end: string; savedScopes: SavedDataScope[]; onSaved: (scope: SavedDataScope) => void };
+type Props = { initialSymbols?: string[]; dataset: MarketDataset | null; datasets?: MarketDataset[]; discoveryComplete?: boolean; provider: string; start: string; end: string; savedScopes: SavedDataScope[]; onSaved: (scope: SavedDataScope) => void };
 type JsonRecord = Record<string, unknown>;
 const record = (value: unknown): JsonRecord => value !== null && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
 const records = (value: unknown): JsonRecord[] => Array.isArray(value) ? value.map(record) : [];
@@ -92,7 +92,7 @@ function QualitySummary({ receipt }: { receipt: DataQualificationResponse }) {
   </>;
 }
 
-export function DataQualificationPanel({ dataset, datasets, discoveryComplete = true, provider, start, end, savedScopes, onSaved }: Props) {
+export function DataQualificationPanel({ initialSymbols, dataset, datasets, discoveryComplete = true, provider, start, end, savedScopes, onSaved }: Props) {
   const [scopeSearch, setScopeSearch] = useState("");
   const [assetClass, setAssetClass] = useState<"stock" | "crypto">(dataset?.asset_class ?? "stock");
   const [timeframe, setTimeframe] = useState(dataset?.timeframe ?? "1Min");
@@ -102,7 +102,7 @@ export function DataQualificationPanel({ dataset, datasets, discoveryComplete = 
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [snapshotId, setSnapshotId] = useState("");
-  const [symbols, setSymbols] = useState<string[]>(dataset ? [dataset.symbol] : []);
+  const [symbols, setSymbols] = useState<string[]>(initialSymbols ?? (dataset ? [dataset.symbol] : []));
   const [windowStart, setWindowStart] = useState(inputDate(start));
   const [windowEnd, setWindowEnd] = useState(inputDate(end));
   const [customName, setCustomName] = useState<string | null>(null);
@@ -135,7 +135,8 @@ export function DataQualificationPanel({ dataset, datasets, discoveryComplete = 
   const availableDatasets = datasets ?? (dataset ? [dataset] : []);
   const availableSymbols = [...new Set([...availableDatasets.filter((item) => item.asset_class === assetClass).map((item) => item.symbol), ...(assetClass === "stock" ? snapshots.flatMap((item) => item.symbols) : [])])].sort();
   const timeframes = [...new Set([...availableDatasets.filter((item) => item.asset_class === assetClass).map((item) => item.timeframe), ...(assetClass === "stock" ? snapshots.map((item) => item.timeframe) : [])])];
-  const sources = qualificationSources(snapshots, availableDatasets, symbols, assetClass, timeframe);
+  const inventorySelection = !receipt && !legacyScope && !reopenTarget && !activeJobId && initialSymbols && dataset && assetClass === dataset.asset_class && timeframe === dataset.timeframe && symbols.length === initialSymbols.length && symbols.every((symbol) => initialSymbols.includes(symbol));
+  const sources = qualificationSources(snapshots, availableDatasets, symbols, assetClass, timeframe).filter((item) => !inventorySelection || item.source === (dataset.source ?? null));
   const discoveryReady = (sources.some((item) => item.snapshot) || discoveryComplete) && (assetClass === "crypto" || (!snapshotLoading && !snapshotError && (!snapshotPage || snapshots.length >= snapshotPage.total)));
   const from = utcDate(windowStart); const to = utcDate(windowEnd);
   const available = sources.filter((item) => from && to && Date.parse(from) >= Date.parse(item.start) && Date.parse(to) <= Date.parse(item.end));
@@ -363,6 +364,7 @@ export function DataQualificationPanel({ dataset, datasets, discoveryComplete = 
   return <section className={styles.controls} aria-labelledby="qualification-heading">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUALIFY AND RETAIN</p><h2 id="qualification-heading">Qualify an exact data scope</h2></div><span className={styles.utc}>Uses existing data only</span></div>
     <p className={styles.status}>Qualification creates real Data evidence and saves its exact scope. The chart’s visible page does not limit the selected window. Qualification does not approve a strategy or prove trading fitness.</p>
+    {inventorySelection && <p className={styles.status}>Inventory source: {dataset.source || "Unspecified source"}. Capture choices below retain this source for the selected symbols and timeframe.</p>}
     <div className={styles.rangeRow}>
       <label className={styles.field}><span>Asset class</span><select value={assetClass} onChange={(event) => { invalidate(); setAssetClass(event.target.value as "stock" | "crypto"); setAcceptExtendedHours(false); setUsePolicy(false); setSymbols([]); setSnapshotId(""); }}><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></label>
       <label className={styles.field}><span>Qualification timeframe</span><select value={timeframe} onChange={(event) => { invalidate(); setTimeframe(event.target.value); setSnapshotId(""); }}>{[...new Set([timeframe, ...timeframes])].map((item) => <option key={item}>{item}</option>)}</select></label>

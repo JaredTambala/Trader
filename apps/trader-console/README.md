@@ -108,19 +108,38 @@ contributor needs to follow an API request or report a persisted record, while t
 
 ### Data pane journey
 
-The Data pane is the starting point for a backtest. It first loads a bounded catalogue of stored OHLCV datasets and
-then loads only the selected symbol, timeframe and UTC window for charting and source-row inspection. The range controls
-change that browsing request; they do not create or mutate a saved scope. The primary action opens qualification as an
-anchored wizard over the same pane:
+The Data pane starts with **Available data**, a searchable inventory from the existing
+`GET /api/market-data/datasets` response. Each symbol lists its stored timeframes, source, first/last UTC timestamps
+and bar count. Search accepts one or several symbols (for example `SPY, QQQ`); an asset-class filter separates stocks
+and crypto. The table displays twelve symbols at a time. **Load more datasets** fetches the next API metadata page;
+search covers the loaded pages, and a visible notice identifies incomplete discovery. Searching and table paging
+preserve checked symbols, which remain visible above the selection action.
 
-```tsx
-<button type="button" onClick={() => setQualificationOpen(true)}>
-  Open qualification wizard
-</button>
-<JourneyDialog open={qualificationOpen} title="Qualify or reopen a data scope" onClose={closeQualification}>
-  <DataQualificationPanel dataset={selectedDataset} savedScopes={savedScopes} onSaved={retainSavedScope} />
-</JourneyDialog>
-```
+For a SPY/QQQ study, check both symbols, choose **Shared timeframe and source**, and select **Explore selected data**.
+The shared choices require identical asset class, timeframe and source for every selected symbol. The preview window
+starts at the latest first timestamp and ends at the earliest last timestamp across the selection. Unknown bounds or
+non-overlapping windows disable exploration. These bounds describe stored availability; qualification assesses gaps,
+sessions and the exact retained capture. The inventory never combines distinct sources into a qualified dataset. The qualification panel restricts capture
+choices to the inventory source while its symbols/timeframe selection remains unchanged. Reopening a saved scope
+restores that scope’s recorded source.
+
+[DatasetInventory](src/features/market-data/dataset-inventory.tsx) operates on the existing `MarketDataset` records.
+Its callback passes those records and their intersected bounds to `MarketDataWorkspace.exploreSelection`. The workspace
+retains all selected symbols, loads bars for one preview symbol, and seeds the qualification panel with the complete
+selection. Choosing another preview dataset with the same asset class, timeframe and source preserves the selected
+cohort and edited window; choosing a dataset outside that cohort starts a single-symbol selection.
+
+Adjust **From (UTC)** and **To (UTC)**, press **Apply range**, then **Open qualification wizard**. Qualification receives
+the applied dates. A changed dataset, cohort or applied range remounts the panel with the new selection; closing and
+reopening the dialog without changes retains its draft. An explicit inventory exploration clears old qualification
+and saved-scope URL references so a previous receipt cannot replace the new selection. Chart paging and zoom leave
+scope identity unchanged. Reload recovery applies to qualified/saved scopes; unsaved inventory checkboxes are local
+page state.
+
+Verification lives in `tests/dataset-inventory.test.tsx` and `tests/market-data-workspace.test.tsx`: shared-series
+selection, incompatible sources and asset classes, unknown/disjoint bounds, partial discovery, search/paging retention,
+and SPY/QQQ handoff with an edited window. Existing qualification tests retain responsibility for capture resolution,
+receipt recovery, authorization and durable submission.
 
 Inside the wizard, the user chooses or reopens an exact scope, waits for the producer qualification receipt, reviews
 coverage and quality findings, and then uses **Use in experiment**. That handoff carries the saved-scope reference into

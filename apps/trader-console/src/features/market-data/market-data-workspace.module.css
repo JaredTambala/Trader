@@ -97,3 +97,12 @@
 
 .scopePicker { width: 100%; }
 .scopePicker select { width: 100%; min-width: 0; }
+
+.inventoryTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.inventoryTable th, .inventoryTable td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.inventoryTable td { white-space: nowrap; color: var(--muted); }
+.inventorySymbol { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.inventorySymbol small { display: block; color: var(--muted); font-weight: 400; margin-top: 4px; }
+.inventorySelection { margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 8px; }
+.inventorySelection h3 { margin-top: 0; }
+.tableScroll { max-width: 100%; overflow-x: auto; margin-top: 16px; }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compareSavedDataScopes, datasetKey, loadMarketBars, loadMarketDataEvidence, loadMarketDatasets, loadSavedDataScopes, type BarPoint, type BarsResponse, type DataScopeComparisonResponse, type MarketDataDiscovery, type MarketDataset, type MarketDataEvidenceResponse, type SavedDataScope } from "./client";
+import { DatasetInventory } from "./dataset-inventory";
 import { MarketChart } from "./chart";
 import { DataQualificationPanel } from "./qualification-panel";
 import { ConsoleShell } from "../shell/console-shell";
@@ -77,6 +78,8 @@ export function MarketDataWorkspace() {
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [datasetRequest, setDatasetRequest] = useState({ offset: 0, append: false, nonce: 0 });
   const [responseDiscovery, setResponseDiscovery] = useState<MarketDataDiscovery | null>(null);
+  const [selectionRevision, setSelectionRevision] = useState(0);
+  const [scopeSymbols, setScopeSymbols] = useState<string[]>([]);
   const [selectedKey, setSelectedKey] = useState("");
   const selectedKeyRef = useRef("");
   const [draftRange, setDraftRange] = useState<Range>({ start: "", end: "" });
@@ -246,12 +249,36 @@ export function MarketDataWorkspace() {
   const selectDataset = (key: string) => {
     const dataset = datasets.find((candidate) => datasetKey(candidate) === key);
     if (!dataset) return;
+    const sameCohort = scopeSymbols.includes(dataset.symbol) && dataset.asset_class === selectedDataset?.asset_class && dataset.timeframe === selectedDataset.timeframe && dataset.source === selectedDataset.source;
+    if (!sameCohort) setScopeSymbols([]);
     selectedKeyRef.current = key;
     setSelectedKey(key);
-    const range = datasetRange(dataset);
+    if (!sameCohort) {
+      const range = datasetRange(dataset);
+      setDraftRange(range);
+      setAppliedRange(range);
+    }
+    setBarsOffset(0);
+  };
+
+  const exploreSelection = (cohort: MarketDataset[], start: string, end: string) => {
+    const first = cohort[0];
+    if (!first) return;
+    const key = datasetKey(first);
+    selectedKeyRef.current = key;
+    setSelectedKey(key);
+    setScopeSymbols(cohort.map((item) => item.symbol));
+    setSelectionRevision((value) => value + 1);
+    const range = { start: formatInputDate(start), end: formatInputDate(end) };
     setDraftRange(range);
     setAppliedRange(range);
     setBarsOffset(0);
+    setRangeError(null);
+    // Explicit exploration starts a new selection; an old receipt must not restore over it.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("qualification_id");
+    url.searchParams.delete("saved_scope_id");
+    window.history.replaceState(null, "", url);
   };
 
   const applyRange = () => {
@@ -330,8 +357,8 @@ export function MarketDataWorkspace() {
         </div>
 
         <section className={styles.controls} aria-labelledby="controls-heading">
-          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUERY</p><h2 id="controls-heading">Choose a data slice</h2></div><span className={styles.utc}>All times UTC</span></div>
-          <p className={styles.status}>Browse stored data here, then qualify and save a named selection below. Chart pages and zoom do not change a saved scope.</p>
+          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>QUERY</p><h2 id="controls-heading">Available data</h2></div><span className={styles.utc}>All times UTC</span></div>
+          <p className={styles.status}>Find symbols in the inventory, select a shared timeframe and source, then explore and qualify your window.</p>
           {datasetState === "loading" && <p role="status">Discovering available datasets…</p>}
           {datasetState === "error" && <div className={styles.errorBox} role="alert"><p>{datasetError}</p><button className={styles.secondaryButton} type="button" onClick={() => setDatasetRequest({ offset: 0, append: false, nonce: Date.now() })}>Retry datasets</button></div>}
           {datasetState === "ready" && datasets.length === 0 && <p className={styles.empty}>No market datasets are available in this database.</p>}
@@ -343,6 +370,10 @@ export function MarketDataWorkspace() {
             <small>{responseDiscovery.reason}</small>
           </div>}
           {datasets.length > 0 && <>
+            <DatasetInventory datasets={datasets} complete={!datasetPage?.has_more && datasetState === "ready"} onExplore={exploreSelection} />
+            {hasMoreDatasets && <button className={styles.textButton} type="button" onClick={() => setDatasetRequest({ offset: datasets.length, append: true, nonce: Date.now() })} disabled={datasetState === "loading"}>Load more datasets</button>}
+            <h3>Preview and research window</h3>
+            {scopeSymbols.length > 0 && <p className={styles.status}>Scope selection: {scopeSymbols.join(", ")} · {selectedDataset?.timeframe}. The chart previews {selectedDataset?.symbol}; qualification receives all selected symbols.</p>}
             <label className={styles.field}><span>Dataset</span><select aria-label="Market dataset" value={selectedKey} onChange={(event) => selectDataset(event.target.value)}>{datasets.map((dataset) => <option value={datasetKey(dataset)} key={datasetKey(dataset)}>{describeDataset(dataset)}</option>)}</select></label>
             {selectedDataset && <div className={styles.datasetMeta}><span><strong>{selectedDataset.symbol}</strong> / {selectedDataset.timeframe}</span><span>{sourceLabel(selectedDataset.source)}</span><span>{selectedDataset.bar_count.toLocaleString("en-US")} bars available</span></div>}
             <div className={styles.rangeRow}>
@@ -352,7 +383,6 @@ export function MarketDataWorkspace() {
             </div>
             <div className={styles.presetRow} aria-label="Range presets"><span>Quick range</span><button type="button" onClick={() => choosePreset(null)}>All available</button><button type="button" onClick={() => choosePreset(1)}>1 day</button><button type="button" onClick={() => choosePreset(5)}>5 days</button><button type="button" onClick={() => choosePreset(30)}>30 days</button></div>
             {rangeError && <p className={styles.fieldError} role="alert">{rangeError}</p>}
-            {hasMoreDatasets && <button className={styles.textButton} type="button" onClick={() => setDatasetRequest({ offset: datasets.length, append: true, nonce: Date.now() })} disabled={datasetState === "loading"}>Load more datasets</button>}
           </>}
         </section>
 
@@ -390,6 +420,8 @@ export function MarketDataWorkspace() {
             onClose={() => setQualificationOpen(false)}
           >
             <DataQualificationPanel
+              key={JSON.stringify([selectionRevision, selectedKey, scopeSymbols, appliedRange])}
+              initialSymbols={scopeSymbols.length ? scopeSymbols : undefined}
               datasets={datasets}
               discoveryComplete={!datasetPage?.has_more && datasetState === "ready"}
               dataset={selectedDataset}

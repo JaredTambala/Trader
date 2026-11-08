@@ -356,3 +356,12 @@ it("restores the exact completed equity selection on a receipt URL while the cha
   expect(loadQualification).not.toHaveBeenCalled();
   expect(qualifyData).not.toHaveBeenCalled();
 });
+
+it("does not substitute a different provider for a multi-symbol inventory selection", async () => {
+  vi.mocked(loadFrozenSnapshots).mockResolvedValue({ items: [{ ...snapshot, source: { provider: "other" } }], total: 1, offset: 0, limit: 20, calendar_status: "available", calendar_id: "exchange-v1" });
+  render(<DataQualificationPanel {...props} initialSymbols={["AAPL", "MSFT"]} />);
+  expect(await screen.findByText(/No single retained source supports/)).toBeVisible();
+  expect(screen.getByText(/Inventory source: alpaca/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Qualify and save exact scope" })).toBeDisabled();
+  expect(qualifyData).not.toHaveBeenCalled();
+});
