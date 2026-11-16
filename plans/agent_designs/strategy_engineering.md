@@ -2,7 +2,7 @@
 
 Design status: architecture record accepted.
 
-Last reviewed: 2026-09-01.
+Last reviewed: 2026-11-14 (reusable-component workbench extension proposed; first-slice acceptance is unchanged).
 
 This document is the canonical build-lifecycle architecture record for the Strategy Engineering Agent. Review status
 and shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
@@ -56,6 +56,259 @@ It cannot decide missing quantitative semantics, approve its own implementation,
 experiment scope, infer efficacy from code, use performance evidence for ordinary authoring, or grant execution,
 deployment, paper-trading, or broker authority.
 
+## Proposed reusable-component authoring extension
+
+The [conversational workbench](research_coordinator.md#specialists-in-the-continuing-conversation) needs independently
+reusable signals, composites and allocation policies as well as strategies and risk managers. This is a proposed
+extension to the accepted build lifecycle, not evidence that the current authoring service admits those component
+kinds. TRD-695 owns the managed contracts and admission; TRD-688 owns their role-scoped agent/tool integration.
+
+Each new kind requires its own accepted semantic/build contract, typed input/output boundary, allowed dependencies,
+independent fixture oracle and admitted result identity. Signal/composite contracts include units, ordering, timing,
+warmup, ties and missingness. Allocation contracts include supported signal types, eligibility, holdings/state,
+constraints, target units, residual cash and unavailable-input behavior. A composite pins its component versions;
+an allocator can be reused with compatible inputs without being tied to its example signal.
+
+The existing catalogue-first, isolated-workspace, immutable-package and independent-admission boundaries apply.
+Engineering may repair an implementation against the accepted oracle; it cannot decide whether missing reversal means
+zero, change the cap to pass a check, or generate a flattering replacement oracle. An unresolved semantic question
+returns through the Coordinator to the human or Methods. Tests authored by the coding agent remain advisory until
+independent admission. Human adoption and scientific/research-use status remain separate from that admission.
+
+For diagnosis after a run, Engineering receives only a bounded conformance counterexample or operational defect within
+its permitted context. It does not receive performance rankings and optimize the implementation toward them. Any
+behavioral change needs an accepted successor contract, preserved lineage and fresh admission. Complete contracts,
+role policy, recovery and qualification must precede enabling these new implementation kinds in the agent loop.
+
+### Authoring submission and admission contract
+
+For the [momentum/reversal and capped-allocator journey](../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough),
+the [Methods contract](quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract) fixes the
+mathematical behavior. This section proposes the lifecycle that turns that accepted meaning into a retained component.
+The names below describe required values and records, not new Python classes, registered artifact types or HTTP/MCP
+endpoints already available in the repository.
+
+There are three independent decisions: the human accepts the meaning; deterministic admission checks the exact
+implementation; the human adopts that checked version for reuse. A passed report alone does not adopt a component,
+and adoption does not establish scientific support or approve any historical execution.
+
+#### Build entry and immutable submission
+
+Engineering receives the accepted semantic revision and human decision, configured parameter values and exact child
+refs, complete independent case-set identity, approved code/dependency environment, catalogue scope, authority and
+resource/revision budgets. It receives no protected market outcomes or performance leaderboard. Reference inputs may
+be synthetic even while real historical Data qualification is blocked; their provenance must say so.
+
+The model first compares available admitted implementations against these exact obligations. Exact reuse requires
+matching semantic/configuration, runtime, environment and admission evidence. Similar names or an older passed report
+are insufficient. Adaptation/new authorship occurs in the existing isolated Coding Workspace. Every submission pins:
+
+| Submission field | Required contract |
+| --- | --- |
+| Request identity | Authenticated requester/scope, originating turn/delegation, branch/attempt, idempotency key and expected current draft revision. |
+| Meaning | Accepted semantic revision/digest, configuration digest, human semantic-acceptance ref and complete input/output kind. |
+| Candidate | Inert source-bundle/package ref, content digest, entrypoint, declared dependencies, captured environment, execution profile and resource bounds. Agents submit retained packages, not unrestricted host import paths. |
+| Composition | Exact child definition, configuration, implementation and admission refs, including the shared score contract. Reject unresolved refs, cycles and incompatible children before execution. |
+| Conformance | Independent case-set/version/digest, numerical profile and validator version; candidate-owned tests remain supplementary. |
+| Lineage | Parent candidate or exact-reuse basis, changed-source manifest and whether semantics changed. No implicit transfer of admission to modified source. |
+
+The trusted service validates authority, expected revision and pins before dispatch. A semantic change returns to
+Methods/human acceptance; a source-only repair may proceed within the existing authoring envelope. Scope increases,
+new dependencies, changed oracles or exhausted budgets do not become authorized because they would make the check pass.
+
+#### Pure evaluation and independent checking
+
+The signal/composite worker receives only a detached typed input snapshot and accepted configuration. It returns the
+complete typed score result described by Methods. The allocator receives a compatible score snapshot and policy
+configuration and returns the complete target-weight/cash result. Neither callback can read a database, call an agent,
+fetch more data, place orders or persist its own admission. Core interfaces remain research-independent; Research
+services own authoring and persistence, and MCP/Console adapt the same operations.
+
+Admission must check source/environment policy, the correct component interface, input/output bounds, exact scope and
+clocks, expected values, expected failure states, invariants and deterministic repetition. A check that expects missing
+input to produce an unavailable result passes only when that distinct result appears; it must not accept zero scores
+or an empty target book. Check output identity/shape and semantic status as well as numbers. Freeze tolerances and
+rounding in the oracle, and reject nonfinite values before a numerical comparison.
+
+Methods may propose reference cases, but independent deterministic validation and the trusted human decision establish
+the accepted case set. Engineering cannot write the authoritative expected answer as part of repairing its source.
+Admission executes each required representative case in fresh isolated workers and also checks that evaluating other
+cases or permuting input order does not introduce hidden state. Bounded batches may respect existing worker limits;
+a campaign passes only when its complete required case manifest has results. No first-passing-batch shortcut.
+
+The existing `BehaviorCase` foundation has narrower semantics. In
+[`submit_python_revision`](../../src/trader_research/experiments/implementations/authoring.py), the supported kinds are
+checked before registration:
+
+<!-- verified: source-excerpt ../../src/trader_research/experiments/implementations/authoring.py -->
+```python
+if implementation_kind not in {"strategy", "risk_manager"}:
+    raise ValueError("Python authoring supports strategy or risk_manager")
+```
+
+The same module's `check_behavior_cases` retains the complete output, repeats each case in fresh workers, but compares
+the caller's oracle against orders:
+
+<!-- verified: source-excerpt ../../src/trader_research/experiments/implementations/authoring.py -->
+```python
+if list(orders) != value["expected_orders"]:
+    result["blockers"].append(
+        "Actual orders differ from expected_orders; inspect retained actual and input evidence"
+    )
+```
+
+Therefore a deterministic wrong score with the expected empty order list is not rejected by an expected-score oracle:
+that oracle does not exist here. Reuse the isolation, bounded payloads, retained source/environment, fresh-worker checks
+and immutable failed revisions; extend the typed input/result oracle and admission kind. Wrapping every component as
+an orderless strategy would hide the missing contract and is not the proposed implementation.
+
+#### What is persisted and returned
+
+The result contains the canonical candidate ref and exact meaning/configuration/child pins; the immutable validation
+report and case manifest; actual-versus-expected results and per-case issues; executed/not-run status; source/environment
+identity; consumed resources; and a safe public summary. Failed static checks retain the candidate and inputs but mark
+execution not run. Timeouts/exceptions retain the failure and may not claim computed outputs. A passed subset does not
+make a blocked report eligible for adoption.
+
+Methodology owns semantic definitions and independent mathematical reference validation. Experiments owns executable
+implementation and admission evidence, reusing its existing artifact-store boundary. Governance applies the trusted
+human decision rules, with proposed semantic-acceptance/adoption receipts owned by Orchestration. Actor, requested-by,
+producer and domain-owner attribution are distinct and must be registered/tested for new artifact kinds before use.
+Console owns authenticated HTTP application services and persistence adapters; agents use MCP over those canonical
+services. Chat messages and browser-local state cannot be the sole authority for any of these records.
+
+Every source, semantic, oracle, environment or dependency change creates the appropriate new identity; it never edits
+a passed or failed report. Candidate-only repair retains the same accepted meaning and oracle, and links the failed
+candidate as parent. Changing the oracle creates a new validation identity even if source stays unchanged and requires
+the corresponding semantic/authority decision. A user may reject an already valid implementation; rejection does not
+rewrite its technical result. Synthetic success leaves historical readiness and scientific support unassessed.
+
+#### Human adoption and recovery
+
+“Keep this version” is a trusted, authenticated command carrying the exact semantic/configuration revision, candidate,
+passed report, accepted case set, expected working revision, decision/rationale and idempotency key. The service
+re-resolves all pins and eligibility, checks the genuine human principal and records an append-only adoption receipt.
+It must not require a fake backtest: existing `NextResearchDecision` is a post-run record whose `source_run_ref` must
+be a backtest artifact. Reuse its authority/lineage patterns, not its incompatible evidence precondition.
+
+Adoption returns the exact reusable component reference. The Library and conversation display that same version with
+separate meaning-acceptance, implementation-validity, human-adoption, scientific-evidence and permitted-use facts.
+Before any subsequent calculation or strategy composition, services revalidate compatibility and required use
+authority. Adoption alone neither launches a job nor grants access to protected data, portfolio execution or a broker.
+
+If the human edits the working rule while validation is running, that creates a successor. The old validation finishes
+against its original pins and remains inspectable; it cannot automatically adopt or replace the new working revision.
+A stale adoption command fails with a recoverable conflict and links the checked predecessor. The human may explicitly
+select and adopt that predecessor, but the service must not silently redirect the original command.
+
+Retries of an identical authorized command return its retained receipt. Reusing the key with changed pins conflicts.
+An uncertain registration, check or adoption result is reconciled through persisted identity before retry. Restart
+reconstructs the definition, accepted decisions, candidates, reports and outstanding questions from canonical records;
+it does not depend on scratch workspace survival or a model's recollection. Stop prevents new repair dispatch, requests
+cancellation where supported and retains any already-produced result. Completion racing cancellation is recorded
+truthfully and never constitutes automatic human adoption.
+
+### Canonical reusable-component boundary
+
+Execution of this authoring design was authorized on 2026-11-15. These are implementation contracts for the bounded
+workbench journey; delivery and actual-model qualification still require executable evidence. Replaced internal
+contracts have one reader and writer after cutover. Update callers, fixtures and documentation together; remove the
+superseded representation rather than adding aliases, duplicate schemas, fallback readers or dual writes.
+
+For example, a manual edit from a 60/40 composite to 50/50 during a check creates a successor. The worker still consumes
+the first revision, and its report remains attached to that revision. Neither a browser rerender nor an agent return
+can retarget the check. Definition, implementation, independent check and human decision identities therefore remain
+separate, while each payload has one canonical owner.
+
+| Boundary value | Canonical owner and required content |
+| --- | --- |
+| Component definition | Methodology owns one immutable semantic/configured record: kind (`signal`, `composite`, `allocation`), name/purpose, input/output contract, declared operation, configuration, exact child pins, field origins, unresolved fields, parent revision and requester/scope. Meaning/configuration digests derive from this record; there is no second editable brief. |
+| Formal validation | Methodology records the exact definition, validator identity, independently computed reference cases and resolved/unresolved obligations. A prose description is not a passed report. |
+| Implementation brief | A projection of that canonical record, exact formal-validation/case-set refs, semantic-acceptance receipt and bounded authoring authority. Reuse existing artifact refs/digests; do not duplicate meaning. |
+| Pure signal input/output | Core owns detached completed session-close inputs and complete signed-score snapshots: universe, observation/availability/decision clocks, horizon, numerical policy, status, raw/ranked/constituent values and reasons. It imports neither Research artifacts nor agents. |
+| Pure allocation input/output | Core owns compatible score snapshots and desired absolute weights/cash, eligibility/selection/pre-cap/cap explanations and available/unavailable/infeasible status. Optional risk/holdings/cost/FX inputs are explicitly supported or rejected. |
+| Candidate and technical admission | Experiments extends the existing implementation and managed worker boundaries to pure components and retains complete independently checked results. No order-shaped stand-in or legacy scalar-signal adapter represents the new input/output. |
+| Human decisions and working revision | Governance owns exact meaning acceptance, bounded work authorization, adoption/rejection, expected revision and idempotent receipts. Trusted application identity supplies the human principal. |
+
+The first independently understood formal operations are session return, negated session return, signed cross-sectional
+ranking, weighted composition and capped equal/proportional positive allocation. The reviewed 63/5, 60/40, top-two/40%
+profile supplies acceptance cases. Parameter/rule changes create explicit successors and new independent cases; an
+unsupported equation stays unresolved rather than pretending arbitrary mathematical prose has been proved. Engineering
+still performs genuine catalogue investigation and code construction from the accepted definition.
+
+Decimal values cross JSON as finite decimal strings under the reviewed 34-digit half-even calculation context. Raw
+returns and scores normalize to 12 decimal places; nonnegative weights round down to 12 places and cash is the exact
+residual. Closed parsers reject unknown fields, duplicate instruments, incompatible clocks/horizons, nonfinite values
+and shape drift. Missing data yields unavailable; valid zero and valid all-cash remain distinct. Complete expected
+results include status and explanations, not just numbers.
+
+Identity-producing operations use canonical JSON/content digests. A definition pins child definitions/configurations;
+an admitted composite additionally pins their implementation/admission identities. Unresolved children and cycles
+fail before execution. Fixture provenance cannot become historical-data qualification through human adoption.
+
+#### Independent cases and pure submission
+
+The canonical configured definition uses these closed fields; API and MCP project the same domain model rather than
+maintaining independently editable transport definitions. `schema_version` names the current contract and unknown
+versions fail; it does not select a compatibility reader.
+
+| Field | Shape and constraint |
+| --- | --- |
+| `schema_version`, `definition_id` | Current version and server-computed content identity. The writer recomputes identity rather than trusting a caller-selected ID. |
+| `name`, `purpose`, `kind` | Bounded public strings; kind is `signal`, `composite` or `allocation`. |
+| `operation`, `parameters` | Declared supported formal operation and its closed, normalized parameter shape. Unsupported operations remain blocked; no arbitrary expression evaluator. |
+| `input_contract`, `output_contract` | Exact core interface names/versions, universe requirements, units, horizon and clock policy. A signed score is not an expected return. |
+| `numeric_policy`, `missing_policy` | The explicit decimal profile and whole-snapshot missingness rule for the initial case. These are material meaning, not UI display settings. |
+| `children` | Ordered exact canonical definition/configuration references and digests; a leaf has none. Each child belongs to the authorized owner/scope and satisfies the input contract. |
+| `field_origins`, `unresolved_fields` | Per-material-field origin/reference and explicit unresolved field paths. An incomplete proposal may be retained but cannot be accepted as implementation-ready. |
+| `predecessor` | Optional exact predecessor reference/digest. No mutable latest-version pointer is used as an input pin. |
+| `requested_by`, `scope_id` | Server-bound requester and scope; agent tools cannot set human actor identity by supplying these fields. |
+
+For the worked composite, `operation=weighted_score_sum`, parameters contain decimal weights `0.6` and `0.4`,
+children pin the separately configured 63-session momentum and negative-five-session reversal definitions, input
+requires their common universe/cutoff/21-session horizon, output declares dimensionless signed scores, and missingness
+requires the complete snapshot. Changing a weight changes the configured definition's content identity. A brief then
+projects this exact definition plus the formal report, cases and human receipts; it does not copy the weights into
+another editable object.
+
+Each independent case is a closed value with `name`, `purpose`, `input`, `expected`, `input_contract` and
+`output_contract`. Rejected-input cases use `name`, `input`, `expected_error` and `input_contract`; their named
+failure is checked before a malformed input can enter the worker.
+The case-set record adds definition/configuration digest, required case names, fixture provenance, validator identity
+and its content digest. A candidate submission binds the case-set ref, retained inert package ref, exact implementation
+metadata, parent candidate, expected working revision and operation key. It cannot submit a replacement `expected`
+array at check time. Technical reports pin all of these identities and report every required case, including failure.
+
+An independent owner freezes the complete required case manifest before construction. It binds definition, inputs,
+full expected results, numerical policy and validator version. Methods may propose cases; deterministic formal checks
+and the human receipt establish their authority. Engineering's own tests supplement but cannot replace the expected
+answers. Source-only repair preserves the same accepted meaning and oracle.
+
+The existing managed supervisor validates source/environment/resource bounds, runs detached pure inputs in fresh
+processes and retains actual-versus-expected evidence. Components do not get database readers, agents or brokers. Extend
+the active case contract and update all callers together; an order-only compatibility case is not a second submission
+route. Existing strategy/risk execution remains a distinct supported capability, not an adapter for component results.
+Each submission binds definition/configuration/children/cases/source/environment, expected working revision and an
+operation key. A partial batch cannot pass the required manifest; failed sources and outcomes remain immutable.
+
+#### Persistence, human commands and recovery
+
+Use the existing artifact-store boundary for immutable definitions, formal reports, implementations and checks. The
+owning Postgres adapter supplies atomic command/working-revision transactions and append-only receipts. Command identity
+includes requester, scope, operation key and canonical request digest. Exact retry returns the retained receipt before
+checking the now-advanced revision; the same key with changed content conflicts. Concurrent commands cannot both
+advance one expected revision. Reconcile a lost acknowledgement before repeating an uncertain effect.
+
+Human meaning acceptance and authoring authorization may share one UI action but persist distinct facts. Adoption
+requires the exact passed report and accepted meaning/cases; rejection does not rewrite technical validity. MCP never
+exposes the human decision command. HTTP maps denied authority, stale/key conflicts, unavailable stores and real
+pending/failed/cancelled/ambiguous operations explicitly. No fake backtest is required. Stop blocks new dispatch and
+retains any completion racing cancellation without automatically adopting it.
+
+Library reads use owner/scope-bound database filtering, stable sorting and explicit bounded pagination. Detail resolves
+an exact immutable revision. Names and decision/check states are primary; technical IDs/source/detailed evidence are
+inspectable. Conversation references those same records instead of retaining its own copies of component state.
+
 ## Coding and admission authority
 
 The agent may:
@@ -73,6 +326,23 @@ until the separately owned admission path revalidates source policy, interfaces,
 identity. The admitted artifact is durable; workspace files, build products, and conversational reasoning are not.
 
 ## Implementation catalogue discovery and comparison
+
+Component workspace creation omits `attempt_id` and `build_contract_id` from model arguments. Trader binds both from
+the verified delegation and request, rejecting supplied overrides before dispatch. Engineering-v9 describes the
+pure factory/evaluate/allocate contract and directs the agent to maintained interface documentation. Verified
+authority and lifecycle facts remain usable across decisions; the runtime still checks them before every effect.
+These instructions supply interface facts, never candidate source or independently expected numerical results.
+
+Engineering-v10 explains the existing phase boundary: construction exposes writing, isolated checks and packaging;
+successful packaging advances the graph to admission, which exposes controlled component submission. An absent
+submission tool during construction is expected. The agent must not infer missing deployment capability from it,
+nor search for an internal bypass. Actual source-and-recovery tests exercise this visibility transition.
+
+For a reusable-component request, the canonical kind is fixed by the independently read accepted brief. Engineering-v9
+retains that singleton `implementation_kinds` filter in every search. The model-facing schema publishes it as required
+and constant, matching the existing policy; the runtime does not rewrite a violating proposal. Other query filters
+may be revised within the same kind. An empty category-wide search is valid evidence for an authoring decision under
+the separate human grant, not a reason to remove the category constraint.
 
 Every coding attempt begins with a bounded implementation-catalogue investigation. The agent derives a comparison
 signature from the accepted build contract and uses role-scoped MCP tools to search for candidates across relevant
@@ -375,3 +645,37 @@ slower failure or select an implementation by performance.
 Every return rejoins the coordinator. Strategy Engineering does not delegate to Data, Experiment Design, or another
 coding agent, and it does not mutate shared agenda state. When multiple comparison or candidate branches require
 engineering synthesis, the coordinator delegates reconciliation back to a later Strategy Engineering invocation.
+
+## Reusable-component invocation and recovery
+
+The reusable-component capability uses `ComponentEngineeringRequest` as the discriminated entry to the existing
+`StrategyEngineeringAgent` graph. Its complete semantic authority is canonical `ComponentPins`; session, branch,
+conversation, working identity, expected working revision, human authoring receipt and bounded `max_repairs` identify
+one invocation. The meaning is not copied into a second build contract. Strategy/risk build contracts remain a separate
+supported capability; no pure component is translated into their order/context interface.
+
+The graph reads actual work and the implementation brief through MCP before catalogue/coding effects. Its model
+program uses the existing `StrategyAgentTurn`: investigate, choose reuse/adapt/author, propose a tool, change phase or
+return a grounded conclusion. Exact current human adoption plus matching technical evidence permits direct reuse;
+a checked but unadopted exact candidate may return for human review without unnecessary authoring. Missing semantics
+return through the Coordinator to Methods. Source-only repair keeps definition/formal/case pins fixed, names the actual
+failed predecessor, destroys the old workspace and fits the remaining human source budget.
+
+The operational checkpoint retains the request digest and one source-free pending submission before its first effect.
+Runtime binds that command's name, kind, meaning/formal pins, expected revision, predecessor and operation key to trusted
+state. Workspace custody remains the same specialist delegation attempt; each bounded repair has a distinct source
+operation and immutable package. On recovery, the graph asks for the exact operation before another model choice.
+Explicit scoped absence permits dispatch; a completed/failed reservation supplies retained evidence; reserved or
+ambiguous effects stop for reconciliation. Lost acknowledgement propagates `ComponentSubmissionUncertain` and leaves
+the pending checkpoint resumable. Human authoring budget is consumed by the owning service before worker execution.
+
+A terminal candidate must cite the exact observed implementation and independent report. Runtime verifies retained
+source hash and component pins and rereads current working revision before accepting `ready`. Manual successors and
+authority changes cannot be overwritten by a stale source result. `ready` is a technical handoff to review, never human
+adoption or scientific validation. Checkpoints contain bounded operational facts; whole source and private reasoning
+are absent. Unacknowledged remote elapsed time is not invented, while durable source-attempt ceilings survive restart.
+
+Qualification separates scripted model choices, real MCP/managed-worker integration, real PostgreSQL checkpoint
+reopen, and actual-model behavioral evidence. Passing the first three does not promote a model profile. The capability
+continues through the shared Coordinator handoff and human-decision boundaries; it creates no separate agent identity,
+no alternate executor and no model-writable approval tool.

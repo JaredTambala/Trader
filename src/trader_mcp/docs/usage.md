@@ -62,3 +62,42 @@ reasoning, or unbounded provider operations. Do not return a database row as an 
 descriptions promise capability that environment policy can never register. Do not import `trader_agents`, construct
 an LLM client, or place a model call inside a tool adapter. Model-directed authoring belongs to an agent using bounded
 Coding Workspace and independent admission tools.
+
+## Embed a scoped authoring server
+
+Trusted hosts call `create_server(authoring_context_provider=..., authoring_service_provider=...)` in addition to their
+normal environment dependencies. Use `build_authoring_service_provider` with the real artifact-store provider,
+component decision store, conversation store and controlled coding provider. Operational schemas must already be
+installed by explicit deployment. Omitted context is a structured denial, not anonymous access.
+
+The context supplies authenticated `requested_by`, `scope_id`, actual agent `actor`, exact Governance `role`,
+`conversation_id`, `attempt_id`, `delegation_id`, delegated capabilities/effects, and optional selected definition,
+working ID and human authorization receipt. None belongs in a model tool request. An idea-only Methods context may
+omit a definition; Engineering submission requires exact selected meaning and authorization.
+
+The following executable example checks permission semantics without creating a decision or executing source.
+`test_markdown_doctests` in `tests/cross_package/documentation/test_package_documentation.py` verifies this block.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_mcp.protocol.authoring import AuthoringToolContext, AuthoringToolDenied
+>>> from trader_mcp.protocol.contracts import SideEffect
+>>> context = AuthoringToolContext(
+...     requested_by="human:example", scope_id="example", actor="agent:methods",
+...     role="quant_methods_agent", conversation_id="conversation_example",
+...     attempt_id="attempt_example", delegation_id="delegation_example",
+...     capabilities=frozenset({"research_define_component"}),
+...     effects=frozenset({SideEffect.LOCAL_MUTATING}),
+... )
+>>> context.authorize("research_define_component")
+>>> try:
+...     context.authorize("research_submit_python_revision")
+... except AuthoringToolDenied:
+...     print("Engineering authority was not delegated")
+Engineering authority was not delegated
+```
+
+The new tool schemas describe definitions and exact refs directly. Search/get/compare implementation tools reuse the
+canonical catalogue; scoped component access requires the injected decision service. Treat technical conformance,
+human acceptance, work authority and Library adoption as distinct facts. Read `research_get_component_work`, then
+request one named receipt or reservation; do not infer adoption from a passing formal or implementation report.

@@ -154,3 +154,45 @@ SDK failure projection; protocol stdout stays JSON-RPC-only. Embedded hosts must
 with `configure_sdk_logging` if they want the same suppression of SDK raw text. No agent authority is expanded.
 Verification: `tests/trader_mcp/observability/test_dispatch_diagnostics.py` and
 `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`.
+
+## Trusted component authoring composition
+
+The authoring transport has two injected ports: an active `AuthoringContextProvider` and an
+`AuthoringServiceProvider`. `runtime.composition.build_authoring_service_provider` binds actual artifact,
+component-decision and conversation stores to the authenticated owner/scope and actual actor. A production embedding
+host supplies explicitly provisioned Postgres adapters. The factory does no DDL and never substitutes an in-memory
+store. The ordinary stdio entrypoint has no authenticated authoring context and therefore cannot use the new tools.
+The continuing Coordinator host must supply that context through trusted composition.
+
+The context uses exact Governance identity keys: `research_coordinator`, `quant_methods_agent` and
+`strategy_engineering_agent`. The agent runtime maps its own model role explicitly; MCP imports no agent package and
+accepts no role aliases. Delegation capabilities and effects can only narrow the server's role policy. Diagnostic
+request metadata remains untrusted labeling and is not consulted for authority.
+
+The actual access gate in `protocol/authoring.py` runs before service selection:
+
+<!-- verified: source-excerpt ../protocol/authoring.py -->
+```python
+    context.authorize(command)
+    services = service_provider(context)
+    if not isinstance(services, AuthoringServices):
+        raise AuthoringToolDenied("authoring provider returned no bounded services")
+    services.assert_binding(context)
+    return context, services
+```
+
+A context is resolved afresh for each call, so a revoked capability does not remain cached on the server. Service
+binding additionally checks the owner, scope, actual actor and canonical artifact-store identity. The thin
+`tools/components.py` adapter then calls Methodology, Governance or the existing Experiments authoring service.
+Concrete evidence resolution and operational-store construction stay in `runtime.composition` to preserve package
+boundaries; Governance itself uses its evidence port rather than depending on Methodology or Experiments.
+
+Read operations never dispatch recovery. Lost semantic replies can be reconciled by content-addressed refs; lost code
+submission replies use the real reservation and operation key. Restarting the MCP process does not reauthorize work,
+refund a failed attempt, rewrite acceptance or clear an ambiguous outcome. Human commands remain in the application
+boundary. Existing coding/catalogue operations share this trusted context on an authoring server, including exact
+workspace custody; the supported strategy-only workflow remains independently configured.
+
+Verification lives in `tests/trader_mcp/tools/experiments/test_authoring_tools.py` for direct-call authority, schemas,
+context isolation and bounded reads, and `test_managed_component_admission.py` for real package-to-worker admission,
+scoped catalogue reads and no-relaunch replay after revocation.

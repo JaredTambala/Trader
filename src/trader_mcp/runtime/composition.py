@@ -13,6 +13,13 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from trader.runtime.operator_control import is_human_operator_principal
+from trader_mcp.protocol.authoring import (
+    AuthoringContextProvider, AuthoringServiceProvider, AuthoringServices, AuthoringToolContext,
+)
+from trader_research.governance import ComponentDecisionService, ComponentDecisionStore, ConversationService, ConversationStore
+from trader_research.infrastructure import CanonicalComponentEvidence, validate_component_conversation_context
+from trader_research.methodology import ComponentServices
 from trader.config import Config, build_config, load_yaml_config
 from trader.event_store import EventStore, NoOpEventStore, build_event_store
 from trader_mlflow import MLflowLocalPyfuncAdapter
@@ -110,6 +117,8 @@ class McpRuntimeDependencies:
     prediction_mapper_catalog: PredictionMapperCatalog
     coding_workspace_service_provider: CodingWorkspaceServiceProvider | None
     optimization_trial_executor_factory: OptimizationTrialExecutorFactory
+    authoring_context_provider: AuthoringContextProvider | None
+    authoring_service_provider: AuthoringServiceProvider | None
 
 
 def compose_runtime_dependencies(
@@ -127,6 +136,8 @@ def compose_runtime_dependencies(
     prediction_mapper_catalog: PredictionMapperCatalog | None = None,
     coding_workspace_service_provider: CodingWorkspaceServiceProvider | None = None,
     optimization_trial_executor_factory: OptimizationTrialExecutorFactory | None = None,
+    authoring_context_provider: AuthoringContextProvider | None = None,
+    authoring_service_provider: AuthoringServiceProvider | None = None,
 ) -> McpRuntimeDependencies:
     """Resolve injected overrides and trusted default runtime dependencies.
 
@@ -149,6 +160,8 @@ def compose_runtime_dependencies(
         Fully resolved dependency bundle for protocol registration.
     """
     return McpRuntimeDependencies(
+        authoring_context_provider=authoring_context_provider,
+        authoring_service_provider=authoring_service_provider,
         event_store_provider=event_store_provider
         or build_event_store_provider(environment),
         backtest_config_provider=backtest_config_provider
@@ -434,3 +447,35 @@ def _load_tool_env(environment: McpEnvironment) -> None:
             f"Tool runtime env file not found: {environment.tool_env_path}"
         )
     load_dotenv(environment.tool_env_path, override=False)
+
+
+def build_authoring_service_provider(
+    *, artifact_store_provider: ResearchArtifactStoreProvider,
+    component_decision_store: ComponentDecisionStore,
+    conversation_store: ConversationStore,
+    coding_workspace_service_provider: CodingWorkspaceServiceProvider | None = None,
+) -> AuthoringServiceProvider:
+    """Compose canonical scoped services over explicitly provisioned operational stores.
+
+    A trusted host supplies its real Postgres adapters and a separate active
+    context provider. This factory neither creates schemas nor invents an owner,
+    delegation, model role, human decision or in-memory production substitute.
+    """
+    def provide(context: AuthoringToolContext) -> AuthoringServices:
+        artifacts = artifact_store_provider()
+        components = ComponentServices(artifacts, requested_by=context.requested_by,
+                                       scope_id=context.scope_id, actor=context.actor)
+        evidence = CanonicalComponentEvidence(artifacts, requested_by=context.requested_by,
+                                              scope_id=context.scope_id, actor=context.actor)
+        decisions = ComponentDecisionService(
+            component_decision_store, artifacts, requested_by=context.requested_by, scope_id=context.scope_id,
+            actor=context.actor, evidence=evidence, is_human=is_human_operator_principal,
+        )
+        def validate_context(selected):
+            validate_component_conversation_context(artifacts, selected,
+                requested_by=context.requested_by, scope_id=context.scope_id)
+        conversations = ConversationService(conversation_store, requested_by=context.requested_by,
+                                            scope_id=context.scope_id, validate_context=validate_context)
+        return AuthoringServices(artifacts, components, decisions, conversations,
+                                 coding_workspace_service_provider() if coding_workspace_service_provider else None)
+    return provide

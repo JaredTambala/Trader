@@ -11,11 +11,15 @@ from typing import Any, TypedDict
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult
 
+from trader_mcp.protocol.authoring import AuthoringContextProvider, AuthoringServiceProvider
+from trader_mcp.tools.components import register_component_tools
 from trader_mcp.protocol.adapters import result_to_mcp_result
 from trader_mcp.tools.adversarial import register_adversarial_tools
 from trader_mcp.tools.coordination import register_agentic_tools
 from trader_mcp.tools.coding import register_coding_tools
 from trader_mcp.catalogue.definitions import (
+    COMPONENT_TOOL_DESCRIPTIONS,
+    COMPONENT_TOOL_NAMES,
     AGENTIC_TOOL_DESCRIPTIONS,
     AGENTIC_TOOL_NAMES,
     ADVERSARIAL_TOOL_DESCRIPTIONS,
@@ -162,6 +166,8 @@ def create_server(
     optimization_trial_executor_factory: OptimizationTrialExecutorFactory | None = None,
     strategy_validation_service: ImplementationValidationService | None = None,
     console_logger: McpConsoleLogger | None = None,
+    authoring_context_provider: AuthoringContextProvider | None = None,
+    authoring_service_provider: AuthoringServiceProvider | None = None,
 ) -> FastMCP:
     """Create the MCP server and register the configured bounded tool catalog.
 
@@ -197,6 +203,8 @@ def create_server(
         prediction_mapper_catalog=prediction_mapper_catalog,
         coding_workspace_service_provider=coding_workspace_service_provider,
         optimization_trial_executor_factory=optimization_trial_executor_factory,
+        authoring_context_provider=authoring_context_provider,
+        authoring_service_provider=authoring_service_provider,
     )
     data_event_store_provider = runtime.event_store_provider
     resolved_backtest_config_provider = runtime.backtest_config_provider
@@ -526,10 +534,14 @@ def create_server(
         artifact_store_provider=resolved_research_artifact_store_provider,
         adapter_registry=resolved_inference_adapter_registry,
     )
+    register_component_tools(server, context_provider=runtime.authoring_context_provider,
+                             service_provider=runtime.authoring_service_provider)
     register_coding_tools(
         server,
         local_env,
         service_provider=resolved_coding_workspace_service_provider,
+        authoring_context_provider=runtime.authoring_context_provider,
+        authoring_service_provider=runtime.authoring_service_provider,
     )
     register_agentic_tools(
         server,
@@ -538,6 +550,8 @@ def create_server(
     register_research_tools(
         server,
         local_env,
+        authoring_context_provider=runtime.authoring_context_provider,
+        authoring_service_provider=runtime.authoring_service_provider,
         optimization_trial_executor_factory=runtime.optimization_trial_executor_factory,
         event_store_provider=data_event_store_provider,
         backtest_config_provider=resolved_backtest_config_provider,
@@ -651,6 +665,10 @@ def build_config_envelope(
             "description": DATA_TOOL_DESCRIPTIONS[DATA_CREATE_RESEARCH_SNAPSHOT_TOOL],
         },
     ]
+    tool_metadata.extend({"name": name, "agent_owner": agent_owner_for_tool(name),
+                          "side_effect": side_effect_for_operation(name).value,
+                          "description": COMPONENT_TOOL_DESCRIPTIONS[name]}
+                         for name in COMPONENT_TOOL_NAMES)
     tool_metadata.extend(
         {
             "name": tool_name,

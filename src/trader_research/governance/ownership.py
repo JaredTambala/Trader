@@ -54,6 +54,8 @@ class DecisionAuthority:
 READ_ONLY_SUPPORT_TOOLS = ("mcp_health", "mcp_get_config")
 
 RESEARCH_COORDINATOR_TOOLS = (
+    "research_get_conversation", "research_get_conversation_history",
+    "research_get_component_work", "research_get_component_attempt", "research_get_component_receipt",
     "research_create_agent_session",
     "research_get_agent_session",
     "research_record_agent_decision",
@@ -70,6 +72,7 @@ DATA_AGENT_TOOLS = (
 )
 
 STRATEGY_ENGINEERING_TOOLS = (
+    "research_get_component_brief", "research_submit_python_revision",
     "research_list_strategy_templates",
     "research_list_risk_manager_templates",
     "research_search_implementations",
@@ -94,6 +97,7 @@ STRATEGY_ENGINEERING_TOOLS = (
 EXPERIMENT_DESIGN_AGENT_TOOLS = ("research_create_experiment_protocol_proposal",)
 
 QUANTITATIVE_METHODS_TOOLS = (
+    "research_define_component", "research_validate_component", "research_get_component",
     "knowledge_register_source",
     "knowledge_ingest_documents",
     "knowledge_get_ingestion_status",

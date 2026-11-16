@@ -90,3 +90,28 @@ Use the shared `TRADER_LOG_FORMAT=json` setting and follow `correlation.call_id`
 `is_error`; dispatch completion alone does not mean research succeeded. Standalone calls receive generated IDs.
 The real stdio example is verified by `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`, including a
 structured inventory failure with unavailable storage. See [contracts](contracts.md#diagnostic-request-metadata).
+
+## Follow a component through specialist tools
+
+Begin with a trusted Methods delegation bound to the continuing conversation. Call `research_define_component` with
+the user's mathematical proposal, then retain its exact definition ref. After the runtime binds the selected proposal,
+`research_validate_component` produces independent formal evidence and cases. Re-read that exact brief before
+presenting its behavior for human review. These operations retain proposals; they do not accept meaning or authorize
+Engineering.
+
+The application records the human's distinct acceptance and work authorization. The trusted Engineering context then
+contains that working record, exact definition and authorization receipt. `research_get_component_brief` revalidates
+those facts. Create the existing coding workspace using the trusted attempt ID and definition artifact ID, write the
+candidate, run available controlled checks and call `coding_package_candidate`. Pass the resulting package ID to
+`research_submit_python_revision` with the exact pins, working revision, a new operation key and bounded timeout.
+The transport retrieves source itself and the maintained admission service tests independent full outputs. A wrong
+result remains a retained failure; a source repair receives a new key and can cite the prior implementation ref.
+
+Inspect actual public status using `research_get_component_attempt`; a transport timeout is not proof of failure.
+Exact retries return retained outcomes and do not consume another attempt. Revocation stops new work but still
+permits exact cleanup and outcome inspection. The Coordinator can explain this progress using bounded conversation
+history and decision reads. It has no tool to accept, authorize or adopt on the user's behalf.
+
+The adapter walkthrough is executable in `tests/trader_mcp/tools/experiments/test_authoring_tools.py`; the actual
+controlled package, managed worker and replay path is verified by `test_managed_component_admission.py` in that
+same directory. These tests use explicitly synthetic operator decisions and make no claim of real human adoption.

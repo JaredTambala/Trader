@@ -80,6 +80,17 @@ the pinned MLflow run/model identity and Trader artifact lineage before acceptin
 
 ## Operation-specific obligations
 
+The proposed [Data lifecycle extension](data_research.md#acquisition-qualification-and-correction-contract) uses these
+durability principles for acquisition and correction, while preserving the current four-kind operation contract.
+It requires an explicit Data operation schema/adapter decision before implementation; the existing Console
+qualification worker is not an acquisition executor. The
+[cross-package recovery matrix](../../docs/product_intent.md#recovery-matrix) specifies evidence, ownership and user
+actions across these boundaries. A recovery command must record inspected evidence, expected operation revision,
+authenticated authority and resolution idempotently. “Inspect” does not execute again; “retry” requires a proof of
+non-duplication or an explicitly admitted successor attempt. Unresolved provider effects remain ambiguous even if the
+desired Data condition has independently become true. This is a target extension, not a claim of a shared implemented
+recovery API.
+
 - **Backtest:** pin the passed specification, implementation versions, Data/replay identity, costs, initial state, and
   runtime profile before submit. The result artifact is accepted only after the execution service revalidates those
   identities.

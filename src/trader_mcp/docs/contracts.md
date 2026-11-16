@@ -1,5 +1,11 @@
 # MCP Tool Contracts
 
+Bar Data results declare OHLCV fields in the manifest and report per-symbol raw-row integrity: duplicate timestamps
+and excess rows, nonfinite/missing/non-numeric fields, invalid price ranges and negative volume. Quality `complete`
+requires both coverage and integrity; `integrity_valid` exposes the latter explicitly. Snapshots retain these measured
+facts. See the [Data contract](../../trader_research/docs/data.md#qualified-replay-identity). Supervisor canonical reads
+request bounded full Data payloads; `include_payload=false` remains an identity-only read for other uses.
+
 This document defines the active contract for research-agent tools. The current direction is:
 
 ```text
@@ -53,6 +59,34 @@ translations in the same change; update the catalogue, callers, tests, and docum
 compatibility surface only when an explicitly approved work item identifies a currently supported consumer or bounded
 migration, owner, removal condition, and fail-closed verification. Compatibility is never added solely to avoid
 updating code that will not execute again.
+
+## Reusable-component authoring implementation contract
+
+The workbench implementation authorized on 2026-11-15 uses the same deterministic services for human HTTP commands
+and specialist MCP calls. This subsection fixes the new adapter boundary; it does not claim registration or runtime
+qualification before the corresponding tools and role tests pass. The canonical
+[definition, submission and receipt shapes](../../../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary)
+and [public turn contract](../../../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract)
+remain owned outside transport.
+
+| Capability | Owning service and permitted caller | Effect |
+| --- | --- | --- |
+| `research_define_component` | Methodology; Methods proposes a strictly validated immutable semantic/configured revision under its delegation. | Local mutating; exact request/operation identity and scope required. |
+| `research_validate_component` | Methodology; Methods requests independent formal/reference-case validation of an exact revision. | Local mutating evidence; cannot accept meaning for the human. |
+| `research_get_component` | Methodology/Governance reads; Coordinator, Methods and Engineering receive only the role-permitted projection. | Read-only, owner/scope and exact ref/digest enforced. |
+| `research_get_component_brief` | Governance validates meaning/cases/receipt authority and returns the canonical implementation-brief projection. | Read-only; Engineering cannot receive an incomplete/unaccepted brief as ready. |
+| Component catalogue, package submission and checks | Extend the existing Engineering catalogue/coding/admission tools to the kind-specific pure component contracts. | Existing declared effects and bounds apply; complete independent oracle required. |
+| Operation and receipt inspection | Owning service resolves the exact operation/request/attempt and published evidence. | Read-only reconciliation before retry; current availability alone is not a receipt. |
+
+These are closed typed arguments using canonical domain values, not unrestricted SQL, source imports or arbitrary
+expressions. Session composition binds requester/actor; a model cannot nominate a human principal. No MCP capability
+accepts meaning, approves new authority, adopts/rejects for the human, or places orders. Formal definition and code
+conformance are separate tools/results; genuine Methods and Engineering loops own their respective model decisions.
+
+Responses retain the standard envelope and exact definition/configuration/case/source/environment/report pins.
+Unknown fields or contract versions, changed-key payloads, stale revisions, unavailable dependencies and denied roles
+fail explicitly. Replaced shapes have no fallback reader or alias. A lost response is reconciled by operation receipt
+before repeating effects. Fixture-derived evidence is labelled and cannot grant historical or scientific admission.
 
 ## Functional Status Boundary
 
@@ -108,7 +142,12 @@ artifacts obey these rules:
 ### Durable Research Operation Contract
 
 Costly execution uses the typed `ResearchJob` contract owned by `trader_research.governance.orchestration.operations`.
-Backtest, optimisation, walk-forward, and training all use `durable_job` mode. MCP calls remain synchronous only for
+Backtest, optimisation, walk-forward, training, and the library-only predictive evaluation kind all use
+`durable_job` mode. Predictive submission/execution has no registered MCP adapter in this slice; shared job status,
+cancel and reconciliation projections can represent its kind. Its library request now pins optional search-policy
+and branch IDs. The worker retains diagnostic plans/tapes; Experiments owns the associated
+`predictive_search_policy`, `predictive_search_event` and `predictive_search_report` artifacts. These are
+Python-service contracts, not new registered MCP tools or agent permissions. MCP calls remain synchronous only for
 bounded preflight/validation/compilation, status reads, cancellation commands, and reconciliation reads; an execution
 request never relies on keeping one transport call open.
 
@@ -264,13 +303,18 @@ MCP contracts remain deterministic evidence boundaries rather than model executi
 
 | Contract | Purpose | Fail-closed checks |
 | --- | --- | --- |
-| `ResearchSession` | Freeze the operator-approved objective, success definition, approval and scope envelopes, one implementation specification or exact ref, Python quality guide, model/program/tool-catalog identities, and hard budget. | Rejects incomplete identities, duplicate programs, invalid JSON boundaries, invalid budgets, and missing or competing implementation inputs. Exact replay is idempotent; changed content under the same ID is a conflict. |
+| `ResearchSession` | Schema 2 freezes explicit `purpose` (`component_authoring` or `strategy_research`), objective, success definition, approval/scope envelopes, quality guide, model/program/tool identities and hard budget. | Component authoring forbids strategy implementation inputs and needs no data prerequisite; strategy research requires exactly one nonempty specification or reference. Missing/unknown purpose and schema-1 payloads fail without inference. Exact replay is idempotent; changed content under the same ID is a conflict. |
 | `AgentDecisionReceipt` | Preserve one content-addressed public coordinator decision at an accepted branch boundary. | Requires the owning session, an admitted program and pinned model, exact next sequence, non-decreasing cumulative usage within budget, resolvable canonical evidence, and no append after a terminal receipt. |
 
 `research_create_agent_session` and `research_record_agent_decision` are canonical local mutations. Their corresponding
 get operations resolve and revalidate exact records. `research_read_artifact` is a read-only, type-pinned,
 domain-owner-checked dereference with a caller-selected payload byte bound capped at 256,000 bytes. These tools do not
 authorize a requested side effect, dispatch work, expose raw SQL, or turn prose into authority.
+The byte bound limits returned payload, not the size of an artifact whose payload is omitted. With
+`include_payload=False`, a Coordinator can verify a large retained case manifest using its complete payload hash and
+bounded record metadata without retrieving its cases. The same owner/type checks still apply; a full-payload read
+over its selected bound still fails. `test_metadata_only_read_verifies_large_payload_without_returning_it` in the
+Research governance suite verifies that distinction.
 
 Session and receipt projections live in `research_agent_sessions` and `research_agent_decision_receipts` alongside the
 canonical `research_artifacts` rows. Receipts retain public summaries, blockers, next actions, evidence refs, branch and
@@ -524,6 +568,12 @@ The same boundary applies to paper admission: MCP tools may return or inspect th
 human-owned record.
 
 ## Initial Data Agent Tools
+
+The `data_create_research_snapshot` transport requires explicit `requested_by` and `actor` attribution. For the
+Agent caller, `RoleScopedMcpRuntime` owns those fields: it removes them from the model-facing schema, rejects
+model-supplied values, and binds the current session plus `Data Research Agent` before dispatch. Other MCP callers
+still provide the transport fields explicitly. This does not change snapshot side effects or grant loading authority.
+The owning Agent boundary is described in [MCP integration](../../trader_agents/docs/mcp_integration.md).
 
 | Tool | Side Effect | Primary artifact |
 | --- | --- | --- |
@@ -1247,3 +1297,90 @@ conditional stock-loan policy and explicit unborrowed-short research convention.
 producer's comparison fingerprint. MCP transports this producer-owned evidence; it must not erase the policy or
 infer funded safety from unconstrained research results. Individual order admission evidence links compact proposal
 identity/ordinal/count and final reservation bounds; it does not grant tools paper or live execution authority.
+
+## Component authoring ingress, custody and recovery
+
+`research_define_component` accepts a `definition` object derived from the canonical `ComponentDefinition` request
+schema. The adapter does not maintain a second mathematical definition. Ownership, scope, actor and retained IDs are
+excluded and rejected. Signal, composite and allocation semantics are validated by Methodology. The remaining tools
+accept exact existing `ArtifactReference` objects: `artifact_type`, `path: null`, canonical `research://postgres/`
+URI, and `metadata` containing only the full `payload_sha256`. An additional ID alias or caller-supplied authority
+field is invalid. New tools reject unknown top-level arguments, including unused operation keys.
+
+The derived definition schema includes the canonical supported-operation and parameter descriptions. Each
+`field_origins` value is a closed object with required `origin` and `reference` fields, rather than arbitrary JSON.
+The named origin alternatives describe attribution; none grants human acceptance. Methods' trusted request further
+restricts which operator events and proposal request reference may be cited. Formal completeness remains a separate
+Methodology check, so an incomplete proposal can still be retained without being presented as validated meaning.
+
+Semantic proposals use content identity for idempotence. `research_define_component` and
+`research_validate_component` derive the operation identity from authenticated owner/scope and canonical meaning or
+formal/case content. An exact retry returns the original immutable refs; changed meaning or validator evidence creates
+new immutable records. Their response artifacts are the recovery keys. This does not claim exactly-once dispatch or
+human decision semantics, and these tools accept no unused `operation_key`.
+
+Code submission has different semantics. `research_submit_python_revision` requires `name`, `version`,
+`implementation_kind`, `candidate_package_id`, `factory_name`, exact `definition_ref` and `formal_report_ref`,
+`expected_revision`, `operation_key` and `timeout_seconds`; an exact `previous_implementation_ref` is optional for a
+repair. The trusted context supplies working ID, authorization receipt, owner/scope, actual actor and seeds. Source,
+cases, expected answers, parameter schema, configuration and environment are not model arguments. The current coding
+package retains one top-level entry module. Additional implementation modules fail explicitly; inert test files may
+remain in the package manifest. Direct human Python bundle authoring remains a separate supported Research service.
+
+The adapter resolves the retained package through Coding Workspace, verifies its attempt/definition lineage and
+entry bytes against the package manifest, then captures the installed environment into `PythonSourceBundle`. The
+existing Experiments service resolves independent cases and reserves the real Governance attempt before worker
+execution. No new execution host exists. Worker deadlines fit the requested bounded authorization; no fallback runs
+source in the MCP host. An exact retry with the same package, environment, pins and key reopens the retained outcome,
+even after authority has been revoked. Changed content under that key conflicts. An unresolved reservation returns
+its actual status; it is not automatically launched again.
+
+Submission returns the canonical implementation/report refs and actual public report. The implementation projection
+contains identity, kind, name, version and source hash only. Source and environment payloads are not relayed to the
+model. Larger public details are omitted explicitly above 24 KB while exact artifacts remain available. History uses a
+separate bounded cursor page and never advances past omitted turns. Conversation snapshots contain current public
+facts, not all attempts, dispatches, hidden provider messages or prompts.
+
+`coding_package_candidate` is `local_mutating`: retaining an immutable inert package writes durable local state.
+Inert source is not execution, but it is not a read. All authoring adapters intersect exact Governance role policy,
+trusted delegation capabilities and trusted side effects on every call, including direct adapter invocation. Missing
+context/services fail closed. No MCP tool accepts meaning, grants work, adopts a component or submits a human turn.
+
+Recovery lookup accepts exactly one `reservation_id` or `operation_key` on `research_get_component_attempt`. An absent
+operation in the authenticated working record returns `authoring_attempt_not_found`; configuration/scope denial and
+invalid selectors are distinct errors. A retained reservation returns its actual status plus existing implementation
+and report refs in the envelope's `artifacts`, so the agent never constructs evidence refs. `reserved` or `ambiguous`
+is not permission to redispatch. `research_get_component_work` includes only the latest attempt summary and the active
+grant's maximum/consumed/remaining attempt counts and per-attempt aggregate wall deadline, not the full ledger.
+
+When a large admission report is projected, identity, actual valid/status, blocker summaries and per-case coverage are
+preserved. Only detailed actual outputs are omitted. `research_compare_implementation` accepts exactly one ordinary
+strategy/risk `build_contract` or canonical `component_pins` (`definition_ref`, `formal_report_ref`, `case_set_ref`).
+Pure component comparison resolves real scoped evidence and compares exact pins; model-written equations are not
+compatibility proof. A checked unadopted candidate may be returned for human review. Direct reuse additionally requires
+current exact human adoption, and a caller cannot manufacture that status.
+
+The model-facing authoring brief preserves the exact canonical definition and formal summary. Its case projection
+retains the validator identity, required case names and up to three bounded representative examples. Large inputs
+remain in the exact case artifact; their digests and small expected outputs are shown where possible. The managed
+admission service always uses the complete independently retained cases, never this projection. Brief data is capped
+at24 KB (oversized definitions fail explicitly), and history pages at20 KB, to fit the agent's32 KB observation limit.
+
+The model-backed Methods role is narrower than the general component read grouping: its actual trusted role policy
+admits only definition, formal validation, exact definition/brief, current work and individual receipt tools. Even a
+direct SDK invocation cannot grant `quant_methods_agent` conversation history, source attempts or code capabilities.
+This preserves the pre-code, outcome-blind context established by the Methods request boundary.
+
+
+### Root proposal creation and actual authoring transport
+
+`research_define_component` retains an immutable proposal and, when it has no predecessor, idempotently creates its
+canonical working root through the component decision service. It returns `working_id` alongside the definition ref.
+If acknowledgement disappears between those operations, replaying the same owner/scope/content recovers the original
+record and completes or recovers that same root. A successor never creates another root or changes the human working
+selection. This is proposal retention, not meaning acceptance or a source grant.
+
+`open_authoring_session` carries initialized MCP requests/responses through the SDK's connected memory streams. The
+ordinary registered schemas and role/effect adapters execute behind that transport; it is not a direct Research-service
+proxy. Trusted context and service providers are supplied by host composition, which retains the immutable parent
+invocation separately from the specialist attempt identity and rechecks authority before every actual request.

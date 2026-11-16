@@ -73,3 +73,11 @@ role and policy boundary.
 
 Agent-specific narrowing and model invocation belong to [`trader_agents`](../trader_agents/README.md). Deterministic
 operation behavior belongs to [`trader_research`](../trader_research/README.md).
+
+Scoped signal/composite/allocation authoring uses a trusted runtime context and the existing Methodology,
+Governance, controlled coding and Experiments services. The tools retain proposals, formal cases and actual technical
+outcomes; human acceptance, work authority and adoption remain application decisions. See
+[the scoped catalogue](docs/tools.md#scoped-component-authoring-and-public-conversation),
+[ingress and recovery](docs/contracts.md#component-authoring-ingress-custody-and-recovery), and
+[embedding usage](docs/usage.md#embed-a-scoped-authoring-server). Registration alone does not make the ordinary
+unauthenticated stdio process an authoring session.

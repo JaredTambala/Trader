@@ -389,7 +389,22 @@ ADVERSARIAL_TOOL_NAMES: Final = (
 )
 """Adversarial Agent tool names exposed by the MCP server."""
 
+COMPONENT_TOOL_DESCRIPTIONS: Final = {
+    "research_define_component": "Retain an immutable signal, composite or allocation definition; no acceptance or execution.",
+    "research_validate_component": "Retain independent formal validation and reference cases for one exact definition.",
+    "research_get_component": "Read one exact owner-scoped component definition.",
+    "research_get_component_brief": "Read exact definition, formal evidence and reference cases; Engineering requires current human authority.",
+    "research_get_conversation": "Read the trusted conversation's bounded public snapshot.",
+    "research_get_conversation_history": "Read a bounded cursor page of the trusted conversation's public turns.",
+    "research_get_component_work": "Read current delegated working revision and decision identities, without the full ledger.",
+    "research_get_component_attempt": "Read one retained authoring reservation and its actual outcome.",
+    "research_get_component_receipt": "Read one immutable human decision receipt for the delegated work.",
+    "research_submit_python_revision": "Admit a controlled candidate package against exact human-authorized meaning and independent cases.",
+}
+COMPONENT_TOOL_NAMES: Final = tuple(COMPONENT_TOOL_DESCRIPTIONS)
+
 REGISTERED_TOOL_NAMES: Final = (
+    *COMPONENT_TOOL_NAMES,
     *SUPPORT_TOOL_NAMES,
     *AGENTIC_TOOL_NAMES,
     *DATA_TOOL_NAMES,
@@ -620,6 +635,7 @@ ADVERSARIAL_TOOL_DESCRIPTIONS: Final = {
 }
 
 CAPABILITY_REGISTRATION_FLAGS: Final = {
+    "component_authoring_tools_registered": True,
     "broker_mutating_tools_registered": False,
     "raw_sql_tools_registered": False,
     "symbol_discovery_tools_registered": True,
