@@ -7,6 +7,11 @@ model-backed agents. It turns normalized requests into plain application results
 service validates one bounded operation, calls injected ports, and returns an `ApplicationResult`; it does not decide
 which research action should happen next.
 
+Data quality composes core coverage calculations with research-owned OHLCV and duplicate-row checks. Both consume
+the same exact fetched rows, including a caller-owned repeatable read. Canonical Data snapshots retain these facts;
+agents interpret their adequacy for an approved scope and do not generate or overwrite the measurements. See
+[Data integrity](data.md#qualified-replay-identity).
+
 The package may read bounded Trader core evidence and run explicitly enabled backtests or provider operations. It has no
 live-trading authority. It cannot clear a halt, mutate a broker, bypass strategy admission, or turn a research result
 into an order. The trading runtime does not call MCP and does not depend on research services to execute its hot path.
@@ -90,6 +95,29 @@ Existing canonical evidence is not edited in place. A revision creates a success
 conflict is an integrity error. This lets a recovered caller distinguish an unstarted operation, a prepared operation,
 and an accepted terminal result without blindly repeating a mutation.
 
+### Continuing public conversations
+
+`governance.agentic.ConversationService` owns public human intent and its durable investigation context. A
+`PublicConversation` may start with an idea alone. Its bounded `ResearchSession` declares an explicit purpose:
+`component_authoring` needs no strategy input or market-data prerequisite, while `strategy_research` retains exactly
+one implementation specification or reference. The conversation links several bounded attempts, each with its original selected
+artifact, writer, real session/job identities and observed outcome. `trader_agents` still owns model reasoning and
+execution orchestration. The conversation service neither selects research actions nor launches them.
+
+Trusted application composition supplies the human requester, scope and a context resolver which checks canonical
+artifact ownership, URI and full payload hash. A `TurnCommand` contains an explicit intent, operation key, expected
+revision and exact refs. Under one store transaction, the service first checks ownership and an existing receipt, then
+checks the revision and references. It appends a public turn and its receipt together. Mutating commands queue while an
+attempt owns the writer. Explanation captures a bounded named snapshot; a later explanation reply retains that basis
+even if execution has since advanced. No whole provider message or tool payload enters this contract.
+
+The runtime reserves an attempt before external work and links actual execution identities as they become known.
+Reservation is an idempotent fence, not permission to replay an existing reservation after restart. Recovery reads the
+linked execution receipts. An ambiguous outcome keeps the fence until the runtime reconciles a real terminal outcome.
+Queued work keeps its original context and is revalidated before reservation. A stop cancels pending dispatches and
+requests active cancellation; a racing success stays a success and never adopts a component. The
+[persistence contract](artifacts_and_persistence.md#continuing-conversation-storage) describes the atomic ledger.
+
 ### References are capabilities only after validation
 
 `research://postgres/{artifact_type}/{artifact_id}` identifies a durable record; it is not permission to trust an
@@ -138,19 +166,6 @@ concrete adapters remain behind it.
 The package's public ownership maps are implemented in
 `src/trader_research/governance/ownership.py` and `src/trader_research/governance/artifacts.py`.
 Provider SDK payloads are normalized before reaching application logic, never inside the domain model.
-
-### Knowledge persistence boundary
-
-The `knowledge` context owns typed source, evidence-unit, embedding, ingestion, and method-card values together with
-the `KnowledgeStore` port. Concrete SQL is an outward concern under
-`infrastructure.postgres.knowledge`: its schema, row normalization, low-level record repository, and
-`PostgresKnowledgeStore` adapter all live there. The Postgres infrastructure imports the knowledge port and domain
-values; the knowledge context never imports back from infrastructure.
-
-Application composition imports `PostgresKnowledgeStore` from `trader_research.infrastructure.postgres`. It is not
-available from `trader`, and the public `trader_research.knowledge` facade deliberately exposes only the inner
-knowledge contract and services. This direction keeps the deterministic context usable with local and in-memory
-stores without loading psycopg or acquiring a connection.
 
 ## Application boundary
 
@@ -545,6 +560,34 @@ blocked reports are immutable research artifacts. Parent revision metadata expre
 replacing earlier artifacts. Console consumes these same canonical reports through its existing lineage resolver;
 it does not evaluate source or manufacture a passing report. No new transport or agent authority is introduced.
 
+### Managed component admission
+
+Signal, composite and allocation authoring extends the same implementation registry, revision service and Linux
+worker. It does not construct a strategy context, orders or a second execution host. `ComponentDecisionService`
+supplies the required evidence port: its outer `CanonicalComponentEvidence` adapter resolves Methodology meaning
+and independent cases, while Experiments imports only Foundation and Governance. The returned definition is the
+canonical object through a structural read port, not another configuration schema.
+
+Before source registration, the authoring branch resolves the exact accepted definition/formal/case pins and
+reserves a bounded attempt. Its request digest binds all source modules, environment, seeds, limits, owner/scope,
+meaning/oracle pins and any failed predecessor. The reservation then participates in immutable implementation
+identity. This ordering avoids a circular identity while ensuring a changed source submission cannot reuse authority
+for another attempt. Static admission runs before any source executes; factories receive only the definition's
+configuration and callbacks receive the complete pure core input values.
+
+The checker runs every normal case twice in fresh workers, comparing all values, clocks, constituent identities,
+statuses, reason codes, weights and cash. Required malformed inputs travel unnormalized to the worker boundary;
+success requires two actual classified rejection receipts. A single host monotonic deadline spans initialization,
+every worker and all cases. Worker replies retain the existing frame, diagnostic, CPU and address-space limits.
+The worker cannot acquire data, submit orders or change the independent answer key.
+
+Implementation and report records use the existing immutable artifact writer with explicit owner/scope and complete
+payload digests. A failed attempt retains its source and blocked report; repair creates a new version with the same
+oracle. If registration is known but result publication is uncertain, the reservation retains the exact implementation
+pin as ambiguous. Reopening never relaunches that reservation or replenishes its budget. Completion requires actual
+canonical report evidence; human adoption is a later decision. Catalogue reads preserve this distinction and never
+present a technical pass as adoption or scientific validation.
+
 ### Canonical execution policy and retained receipts
 
 Backtest specifications validate an explicit recorded-open policy and require retained timed equity input when
@@ -733,57 +776,6 @@ Postgres installer adds the `immutable` column to the existing base relation; bo
 one current reader and writer contract, with no fallback shape or dual-write representation. API/MCP adapters must
 use these services with trusted principal/scope and must not make direct SQL writes. Library projections and
 component authoring adapters consume these exact immutable references.
-
-### Continuing public conversations
-
-`governance.agentic.ConversationService` owns public human intent and its durable investigation context. A
-`PublicConversation` may start with an idea alone. Its bounded `ResearchSession` declares an explicit purpose:
-`component_authoring` needs no strategy input or market-data prerequisite, while `strategy_research` retains exactly
-one implementation specification or reference. The conversation links several bounded attempts, each with its original selected
-artifact, writer, real session/job identities and observed outcome. `trader_agents` still owns model reasoning and
-execution orchestration. The conversation service neither selects research actions nor launches them.
-
-Trusted application composition supplies the human requester, scope and a context resolver which checks canonical
-artifact ownership, URI and full payload hash. A `TurnCommand` contains an explicit intent, operation key, expected
-revision and exact refs. Under one store transaction, the service first checks ownership and an existing receipt, then
-checks the revision and references. It appends a public turn and its receipt together. Mutating commands queue while an
-attempt owns the writer. Explanation captures a bounded named snapshot; a later explanation reply retains that basis
-even if execution has since advanced. No whole provider message or tool payload enters this contract.
-
-The runtime reserves an attempt before external work and links actual execution identities as they become known.
-Reservation is an idempotent fence, not permission to replay an existing reservation after restart. Recovery reads the
-linked execution receipts. An ambiguous outcome keeps the fence until the runtime reconciles a real terminal outcome.
-Queued work keeps its original context and is revalidated before reservation. A stop cancels pending dispatches and
-requests active cancellation; a racing success stays a success and never adopts a component. The
-[persistence contract](artifacts_and_persistence.md#continuing-conversation-storage) describes the atomic ledger.
-
-### Managed component admission
-
-Signal, composite and allocation authoring extends the same implementation registry, revision service and Linux
-worker. It does not construct a strategy context, orders or a second execution host. `ComponentDecisionService`
-supplies the required evidence port: its outer `CanonicalComponentEvidence` adapter resolves Methodology meaning
-and independent cases, while Experiments imports only Foundation and Governance. The returned definition is the
-canonical object through a structural read port, not another configuration schema.
-
-Before source registration, the authoring branch resolves the exact accepted definition/formal/case pins and
-reserves a bounded attempt. Its request digest binds all source modules, environment, seeds, limits, owner/scope,
-meaning/oracle pins and any failed predecessor. The reservation then participates in immutable implementation
-identity. This ordering avoids a circular identity while ensuring a changed source submission cannot reuse authority
-for another attempt. Static admission runs before any source executes; factories receive only the definition's
-configuration and callbacks receive the complete pure core input values.
-
-The checker runs every normal case twice in fresh workers, comparing all values, clocks, constituent identities,
-statuses, reason codes, weights and cash. Required malformed inputs travel unnormalized to the worker boundary;
-success requires two actual classified rejection receipts. A single host monotonic deadline spans initialization,
-every worker and all cases. Worker replies retain the existing frame, diagnostic, CPU and address-space limits.
-The worker cannot acquire data, submit orders or change the independent answer key.
-
-Implementation and report records use the existing immutable artifact writer with explicit owner/scope and complete
-payload digests. A failed attempt retains its source and blocked report; repair creates a new version with the same
-oracle. If registration is known but result publication is uncertain, the reservation retains the exact implementation
-pin as ambiguous. Reopening never relaunches that reservation or replenishes its budget. Completion requires actual
-canonical report evidence; human adoption is a later decision. Catalogue reads preserve this distinction and never
-present a technical pass as adoption or scientific validation.
 
 ## Human component decisions and checked adoption
 

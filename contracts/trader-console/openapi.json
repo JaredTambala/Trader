@@ -1135,6 +1135,63 @@
         "title": "ApiError",
         "type": "object"
       },
+      "ArtifactReference": {
+        "properties": {
+          "artifact_type": {
+            "title": "Artifact Type",
+            "type": "string"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "format": "path",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uri"
+          }
+        },
+        "required": [
+          "artifact_type"
+        ],
+        "title": "ArtifactReference",
+        "type": "object"
+      },
+      "AttemptStatus": {
+        "description": "Observed attempt lifecycle, including an unresolved recovery outcome.",
+        "enum": [
+          "reserved",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled",
+          "ambiguous"
+        ],
+        "title": "AttemptStatus",
+        "type": "string"
+      },
       "AuthenticationStatus": {
         "description": "Public credential-check result with no password or connection information.",
         "properties": {
@@ -1169,6 +1226,157 @@
           "authenticated"
         ],
         "title": "AuthenticationStatus",
+        "type": "object"
+      },
+      "AuthoringBudget": {
+        "additionalProperties": false,
+        "description": "Human-approved attempt count and aggregate deadline per attempt.\n\nAttributes:\n    max_attempts: Total reservations permitted by this one authorization.\n    max_wall_time_seconds: Aggregate deadline across an attempt's workers;\n        Experiments also enforces its existing per-worker ExecutionLimits.",
+        "properties": {
+          "max_attempts": {
+            "maximum": 32.0,
+            "minimum": 1.0,
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "max_wall_time_seconds": {
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Max Wall Time Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_attempts",
+          "max_wall_time_seconds"
+        ],
+        "title": "AuthoringBudget",
+        "type": "object"
+      },
+      "AuthoringReservation": {
+        "additionalProperties": false,
+        "description": "Budget consumed before a possible worker effect, with exact recovery identity.\n\nReserved or ambiguous outcomes never confer permission to relaunch on retry.\nTerminal implementation/report references describe actual independent checks.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "authorization_receipt_id": {
+            "title": "Authorization Receipt Id",
+            "type": "string"
+          },
+          "command_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Command Digest",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "implementation_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "pins": {
+            "$ref": "#/components/schemas/ComponentPins"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "report_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Request Digest",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "reservation_id": {
+            "title": "Reservation Id",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scope_id": {
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "status": {
+            "default": "reserved",
+            "enum": [
+              "reserved",
+              "completed",
+              "failed",
+              "ambiguous"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Timeout Seconds",
+            "type": "integer"
+          },
+          "working_id": {
+            "title": "Working Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reservation_id",
+          "working_id",
+          "revision",
+          "operation_key",
+          "command_digest",
+          "request_digest",
+          "authorization_receipt_id",
+          "requested_by",
+          "scope_id",
+          "actor",
+          "pins",
+          "timeout_seconds",
+          "created_at"
+        ],
+        "title": "AuthoringReservation",
         "type": "object"
       },
       "BacktestAssumptions": {
@@ -3805,6 +4013,835 @@
         "title": "ComparisonViewsResponse",
         "type": "object"
       },
+      "ComponentAttemptPage": {
+        "additionalProperties": false,
+        "description": "Bounded original attempts with their current observed outcomes.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuthoringReservation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Revision"
+          }
+        },
+        "required": [
+          "items",
+          "next_after_revision"
+        ],
+        "title": "ComponentAttemptPage",
+        "type": "object"
+      },
+      "ComponentCheckRequest": {
+        "additionalProperties": false,
+        "description": "Check one exact retained meaning; no implementation or worker is invented.",
+        "properties": {
+          "definition_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          }
+        },
+        "required": [
+          "definition_ref"
+        ],
+        "title": "ComponentCheckRequest",
+        "type": "object"
+      },
+      "ComponentCheckResponse": {
+        "additionalProperties": false,
+        "description": "Actual formal blockers/case references; this says nothing about generated code.",
+        "properties": {
+          "definition_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "formal_report_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference_cases_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "additionalProperties": true,
+            "title": "Report",
+            "type": "object"
+          },
+          "working": {
+            "$ref": "#/components/schemas/ComponentWorkingView"
+          }
+        },
+        "required": [
+          "definition_ref",
+          "formal_report_ref",
+          "reference_cases_ref",
+          "report",
+          "working"
+        ],
+        "title": "ComponentCheckResponse",
+        "type": "object"
+      },
+      "ComponentCreateRequest": {
+        "additionalProperties": false,
+        "description": "Canonical Methodology proposal; domain validation owns its semantic fields.",
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "title": "ComponentCreateRequest",
+        "type": "object"
+      },
+      "ComponentDecisionCommand-Input": {
+        "additionalProperties": false,
+        "description": "Closed human command; trusted actor and scope are deliberately absent.\n\nAn operation key identifies one request, including its expected revision.\nExact retries return the retained result before stale-revision validation.",
+        "properties": {
+          "action": {
+            "enum": [
+              "select_version",
+              "accept_meaning",
+              "authorize_work",
+              "revoke_authority",
+              "adopt",
+              "reject"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthoringBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definition_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "formal_report_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "implementation_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "report_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operation_key",
+          "expected_revision",
+          "action",
+          "definition_ref",
+          "rationale"
+        ],
+        "title": "ComponentDecisionCommand",
+        "type": "object"
+      },
+      "ComponentDecisionCommand-Output": {
+        "additionalProperties": false,
+        "description": "Closed human command; trusted actor and scope are deliberately absent.\n\nAn operation key identifies one request, including its expected revision.\nExact retries return the retained result before stale-revision validation.",
+        "properties": {
+          "action": {
+            "enum": [
+              "select_version",
+              "accept_meaning",
+              "authorize_work",
+              "revoke_authority",
+              "adopt",
+              "reject"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthoringBudget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "definition_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "formal_report_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "implementation_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Rationale",
+            "type": "string"
+          },
+          "report_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "operation_key",
+          "expected_revision",
+          "action",
+          "definition_ref",
+          "rationale"
+        ],
+        "title": "ComponentDecisionCommand",
+        "type": "object"
+      },
+      "ComponentDecisionReceipt": {
+        "additionalProperties": false,
+        "description": "Append-only fact acknowledged only after its working-state transaction commits.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "command": {
+            "$ref": "#/components/schemas/ComponentDecisionCommand-Output"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "meaning_receipt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning Receipt Id"
+          },
+          "pins": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentPins"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "receipt_id": {
+            "title": "Receipt Id",
+            "type": "string"
+          },
+          "request_digest": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Request Digest",
+            "type": "string"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "scope_id": {
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "working_id": {
+            "title": "Working Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "working_id",
+          "revision",
+          "request_digest",
+          "requested_by",
+          "scope_id",
+          "actor",
+          "command",
+          "created_at"
+        ],
+        "title": "ComponentDecisionReceipt",
+        "type": "object"
+      },
+      "ComponentDecisionResponse": {
+        "additionalProperties": false,
+        "description": "Original immutable acknowledgement plus the currently observed working selection.",
+        "properties": {
+          "receipt": {
+            "$ref": "#/components/schemas/ComponentDecisionReceipt"
+          },
+          "working": {
+            "$ref": "#/components/schemas/ComponentWorkingView"
+          }
+        },
+        "required": [
+          "receipt",
+          "working"
+        ],
+        "title": "ComponentDecisionResponse",
+        "type": "object"
+      },
+      "ComponentEvidencePage": {
+        "additionalProperties": false,
+        "description": "An exact immutable check with complete canonical case rows, never source code.",
+        "properties": {
+          "artifact_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "cases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "definition_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "artifact_ref",
+          "definition_ref",
+          "metadata",
+          "cases",
+          "page"
+        ],
+        "title": "ComponentEvidencePage",
+        "type": "object"
+      },
+      "ComponentLibraryDetail": {
+        "additionalProperties": false,
+        "description": "Canonical meaning and latest evidence, without source code or model traces.",
+        "properties": {
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "formal_blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Formal Blockers",
+            "type": "array"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ComponentLibraryItem"
+          },
+          "technical_blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Technical Blockers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "item",
+          "definition",
+          "formal_blockers",
+          "technical_blockers"
+        ],
+        "title": "ComponentLibraryDetail",
+        "type": "object"
+      },
+      "ComponentLibraryItem": {
+        "additionalProperties": false,
+        "description": "An exact semantic version with independent check and human decision facts.\n\nThese historical facts confer no execution authority or predictive claim.\nThe latest technical attempt and latest human decision may concern different\nimplementation versions; each carries its own exact evidence reference.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "definition_id": {
+            "title": "Definition Id",
+            "type": "string"
+          },
+          "definition_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "formal": {
+            "enum": [
+              "unchecked",
+              "passed",
+              "blocked"
+            ],
+            "title": "Formal",
+            "type": "string"
+          },
+          "formal_report_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_successor": {
+            "title": "Has Successor",
+            "type": "boolean"
+          },
+          "human": {
+            "enum": [
+              "undecided",
+              "adopted",
+              "rejected"
+            ],
+            "title": "Human",
+            "type": "string"
+          },
+          "human_implementation_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "human_receipt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Human Receipt Id"
+          },
+          "implementation_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "signal",
+              "composite",
+              "allocation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lineage_root_id": {
+            "title": "Lineage Root Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "scientific_status": {
+            "const": "unassessed",
+            "default": "unassessed",
+            "title": "Scientific Status",
+            "type": "string"
+          },
+          "technical": {
+            "enum": [
+              "unchecked",
+              "passed",
+              "blocked"
+            ],
+            "title": "Technical",
+            "type": "string"
+          },
+          "technical_report_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "definition_id",
+          "lineage_root_id",
+          "definition_ref",
+          "name",
+          "purpose",
+          "kind",
+          "created_at",
+          "formal",
+          "technical",
+          "human",
+          "has_successor"
+        ],
+        "title": "ComponentLibraryItem",
+        "type": "object"
+      },
+      "ComponentLibraryPage": {
+        "additionalProperties": false,
+        "description": "A stable keyset page; refresh without a cursor to include later commits.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentLibraryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ComponentLibraryPage",
+        "type": "object"
+      },
+      "ComponentOpenRequest": {
+        "additionalProperties": false,
+        "description": "Open an existing canonical lineage root without implying acceptance.",
+        "properties": {
+          "definition_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          }
+        },
+        "required": [
+          "definition_ref"
+        ],
+        "title": "ComponentOpenRequest",
+        "type": "object"
+      },
+      "ComponentPins": {
+        "additionalProperties": false,
+        "description": "Exact immutable meaning, formal review and independent case manifest.",
+        "properties": {
+          "case_set_ref": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "definition_ref": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "formal_report_ref": {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        },
+        "required": [
+          "definition_ref",
+          "formal_report_ref",
+          "case_set_ref"
+        ],
+        "title": "ComponentPins",
+        "type": "object"
+      },
+      "ComponentReceiptPage": {
+        "additionalProperties": false,
+        "description": "Bounded receipt page ordered by immutable working revision.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ComponentDecisionReceipt"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Revision"
+          }
+        },
+        "required": [
+          "items",
+          "next_after_revision"
+        ],
+        "title": "ComponentReceiptPage",
+        "type": "object"
+      },
+      "ComponentRevisionRequest": {
+        "additionalProperties": false,
+        "description": "Manual meaning successor and working selection admitted in one transaction.",
+        "properties": {
+          "base_ref": {
+            "$ref": "#/components/schemas/ArtifactReference"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "operation_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "rationale": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Rationale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_key",
+          "expected_revision",
+          "base_ref",
+          "rationale",
+          "definition"
+        ],
+        "title": "ComponentRevisionRequest",
+        "type": "object"
+      },
+      "ComponentWorkingView": {
+        "additionalProperties": false,
+        "description": "Current owned meaning and separate human facts, without growing history arrays.",
+        "properties": {
+          "adoption_receipt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adoption Receipt Id"
+          },
+          "authorization_receipt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Receipt Id"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "title": "Definition",
+            "type": "object"
+          },
+          "definition_ref": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "latest_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthoringReservation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meaning_receipt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning Receipt Id"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "working_id": {
+            "title": "Working Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "working_id",
+          "revision",
+          "definition_ref",
+          "definition",
+          "meaning_receipt_id",
+          "authorization_receipt_id",
+          "adoption_receipt_id",
+          "latest_attempt"
+        ],
+        "title": "ComponentWorkingView",
+        "type": "object"
+      },
       "ConsoleEnvironment": {
         "description": "Execution environment represented by one isolated Console scope.",
         "enum": [
@@ -3875,6 +4912,257 @@
           "broker_account_binding"
         ],
         "title": "ConsoleScope",
+        "type": "object"
+      },
+      "ConversationAttempt": {
+        "additionalProperties": false,
+        "description": "One fenced bounded attempt, linked before any external work begins.",
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "context": {
+            "$ref": "#/components/schemas/ConversationContext-Output"
+          },
+          "job_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Job Ids",
+            "type": "array"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AttemptStatus",
+            "default": "reserved"
+          },
+          "stop_requested": {
+            "default": false,
+            "title": "Stop Requested",
+            "type": "boolean"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          },
+          "writer_id": {
+            "title": "Writer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "turn_id",
+          "writer_id",
+          "context"
+        ],
+        "title": "ConversationAttempt",
+        "type": "object"
+      },
+      "ConversationCommandResponse": {
+        "additionalProperties": false,
+        "description": "A retained public intent receipt, not a claim that a model has executed it.",
+        "properties": {
+          "conversation": {
+            "$ref": "#/components/schemas/ConversationView"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/TurnReceipt"
+          }
+        },
+        "required": [
+          "receipt",
+          "conversation"
+        ],
+        "title": "ConversationCommandResponse",
+        "type": "object"
+      },
+      "ConversationContext-Input": {
+        "additionalProperties": false,
+        "description": "Exact selection and evidence captured at submission, independent of panes.",
+        "properties": {
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArtifactReference"
+            },
+            "maxItems": 24,
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "selected_ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ConversationContext",
+        "type": "object"
+      },
+      "ConversationContext-Output": {
+        "additionalProperties": false,
+        "description": "Exact selection and evidence captured at submission, independent of panes.",
+        "properties": {
+          "evidence_refs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "selected_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ConversationContext",
+        "type": "object"
+      },
+      "ConversationHistoryItem": {
+        "additionalProperties": false,
+        "description": "Public turn with server-derived dispatch and question disposition across all pages.",
+        "properties": {
+          "dispatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TurnDispatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "answered",
+                  "stale"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Status"
+          },
+          "turn": {
+            "$ref": "#/components/schemas/PublicTurn"
+          }
+        },
+        "required": [
+          "turn",
+          "dispatch",
+          "question_status"
+        ],
+        "title": "ConversationHistoryItem",
+        "type": "object"
+      },
+      "ConversationHistoryPage": {
+        "additionalProperties": false,
+        "description": "Bounded ordered history; no raw provider transcript or hidden reasoning.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_after_sequence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Sequence"
+          }
+        },
+        "required": [
+          "items",
+          "next_after_sequence"
+        ],
+        "title": "ConversationHistoryPage",
+        "type": "object"
+      },
+      "ConversationView": {
+        "additionalProperties": false,
+        "description": "Bounded current public context; history and statuses have separate pages.",
+        "properties": {
+          "active_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context": {
+            "$ref": "#/components/schemas/ConversationContext-Output"
+          },
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/PublicSnapshot"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "revision",
+          "context",
+          "snapshot",
+          "active_attempt"
+        ],
+        "title": "ConversationView",
         "type": "object"
       },
       "DataEvidenceArtifact": {
@@ -4884,6 +6172,18 @@
         ],
         "title": "DecisionEvidenceBasis",
         "type": "object"
+      },
+      "DispatchStatus": {
+        "description": "Operational disposition separate from the immutable submitted turn.",
+        "enum": [
+          "ready",
+          "queued",
+          "dispatched",
+          "cancelled",
+          "stale"
+        ],
+        "title": "DispatchStatus",
+        "type": "string"
       },
       "EquityQualificationPolicy": {
         "additionalProperties": false,
@@ -8838,6 +10138,241 @@
         "title": "ProtocolReviewResponse",
         "type": "object"
       },
+      "PublicIntent": {
+        "description": "Explicit human intent; it is never inferred from a phrase matcher.",
+        "enum": [
+          "explain",
+          "propose",
+          "authorize",
+          "execute",
+          "answer",
+          "revise",
+          "stop"
+        ],
+        "title": "PublicIntent",
+        "type": "string"
+      },
+      "PublicSnapshot": {
+        "additionalProperties": false,
+        "description": "Bounded explanation basis, labelled with the revision actually observed.",
+        "properties": {
+          "active_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Attempt Id"
+          },
+          "attempt_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_turn_sequence": {
+            "title": "Last Turn Sequence",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "selected": {
+            "$ref": "#/components/schemas/ConversationContext-Output"
+          }
+        },
+        "required": [
+          "revision",
+          "active_attempt_id",
+          "attempt_status",
+          "selected",
+          "last_turn_sequence"
+        ],
+        "title": "PublicSnapshot",
+        "type": "object"
+      },
+      "PublicTurn": {
+        "additionalProperties": false,
+        "description": "Immutable public history, including genuine role and attempt attribution.",
+        "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "context": {
+            "$ref": "#/components/schemas/ConversationContext-Output"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "delegation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delegation Id"
+          },
+          "in_reply_to_turn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Reply To Turn Id"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicIntent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation_key": {
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sequence": {
+            "minimum": 1.0,
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "sequence",
+          "revision",
+          "operation_key",
+          "actor",
+          "role",
+          "intent",
+          "text",
+          "context",
+          "created_at"
+        ],
+        "title": "PublicTurn",
+        "type": "object"
+      },
+      "QuestionReference": {
+        "additionalProperties": false,
+        "description": "Identity of an actual specialist question, not authority to answer it.\n\nAttributes:\n    asked_against_revision: Conversation revision observed by its specialist.\n    owner_role: Actual delegated role, kept separate from the Coordinator.",
+        "properties": {
+          "alternatives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "asked_against_revision": {
+            "minimum": 0.0,
+            "title": "Asked Against Revision",
+            "type": "integer"
+          },
+          "delegation_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Delegation Id",
+            "type": "string"
+          },
+          "owner_role": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Owner Role",
+            "type": "string"
+          },
+          "question_id": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question Id",
+            "type": "string"
+          },
+          "unresolved_field": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Unresolved Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_id",
+          "owner_role",
+          "delegation_id",
+          "asked_against_revision",
+          "unresolved_field"
+        ],
+        "title": "QuestionReference",
+        "type": "object"
+      },
       "ReadinessResponse": {
         "additionalProperties": false,
         "description": "Database readiness without trading-health or IAM claims.",
@@ -10852,6 +12387,116 @@
           "next_decision"
         ],
         "title": "StrategyCandidateResponse",
+        "type": "object"
+      },
+      "TurnCommand": {
+        "additionalProperties": false,
+        "description": "Authenticated human turn input, supplied by an application adapter.",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ConversationContext-Input"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/PublicIntent"
+          },
+          "operation_key": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_key",
+          "expected_revision",
+          "intent",
+          "text"
+        ],
+        "title": "TurnCommand",
+        "type": "object"
+      },
+      "TurnDispatch": {
+        "additionalProperties": false,
+        "description": "Mutable execution projection which never alters an admitted public turn.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DispatchStatus"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "status"
+        ],
+        "title": "TurnDispatch",
+        "type": "object"
+      },
+      "TurnReceipt": {
+        "additionalProperties": false,
+        "description": "Immutable acknowledgement returned for the exact retried operation.",
+        "properties": {
+          "disposition": {
+            "title": "Disposition",
+            "type": "string"
+          },
+          "operation_key": {
+            "title": "Operation Key",
+            "type": "string"
+          },
+          "request_sha256": {
+            "title": "Request Sha256",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation_key",
+          "request_sha256",
+          "turn_id",
+          "revision",
+          "disposition"
+        ],
+        "title": "TurnReceipt",
         "type": "object"
       },
       "ValidationError": {
@@ -13665,6 +15310,696 @@
         ]
       }
     },
+    "/api/library/components": {
+      "get": {
+        "description": "Search and filter a stable page of all owner-visible semantic versions.",
+        "operationId": "list_components_api_library_components_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "signal",
+                    "composite",
+                    "allocation"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "formal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unchecked",
+                    "passed",
+                    "blocked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Formal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "technical",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unchecked",
+                    "passed",
+                    "blocked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Technical"
+            }
+          },
+          {
+            "in": "query",
+            "name": "human",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "undecided",
+                    "adopted",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Human"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "name"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentLibraryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Components",
+        "tags": [
+          "component-library"
+        ]
+      }
+    },
+    "/api/library/components/{definition_id}": {
+      "get": {
+        "description": "Reopen an exact canonical definition with independent check and decision facts.",
+        "operationId": "get_component_api_library_components__definition_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "required": true,
+            "schema": {
+              "pattern": "^component_[0-9a-f]{16}$",
+              "title": "Definition Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentLibraryDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Component",
+        "tags": [
+          "component-library"
+        ]
+      }
+    },
+    "/api/library/components/{definition_id}/evidence/{artifact_id}": {
+      "get": {
+        "description": "Page complete expected or actual case results tied to one exact meaning.",
+        "operationId": "component_evidence_api_library_components__definition_id__evidence__artifact_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "required": true,
+            "schema": {
+              "pattern": "^component_[0-9a-f]{16}$",
+              "title": "Definition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "artifact_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "component_formal_report",
+                "component_reference_cases",
+                "implementation_validation_report"
+              ],
+              "title": "Artifact Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentEvidencePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Component Evidence",
+        "tags": [
+          "component-library"
+        ]
+      }
+    },
+    "/api/library/components/{definition_id}/history": {
+      "get": {
+        "description": "Page every immutable version in the selected definition's predecessor lineage.",
+        "operationId": "component_history_api_library_components__definition_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "definition_id",
+            "required": true,
+            "schema": {
+              "pattern": "^component_[0-9a-f]{16}$",
+              "title": "Definition Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Search",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "signal",
+                    "composite",
+                    "allocation"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "formal",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unchecked",
+                    "passed",
+                    "blocked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Formal"
+            }
+          },
+          {
+            "in": "query",
+            "name": "technical",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unchecked",
+                    "passed",
+                    "blocked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Technical"
+            }
+          },
+          {
+            "in": "query",
+            "name": "human",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "undecided",
+                    "adopted",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Human"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "name"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 16000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentLibraryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Component History",
+        "tags": [
+          "component-library"
+        ]
+      }
+    },
     "/api/market-data/bars": {
       "get": {
         "description": "Return bounded OHLCV observations ordered from earliest to latest.",
@@ -15729,6 +18064,1244 @@
         "summary": "Decide Protocol",
         "tags": [
           "protocol-review"
+        ]
+      }
+    },
+    "/api/research/components": {
+      "post": {
+        "description": "Retain an original canonical definition and operational root without accepting it.",
+        "operationId": "create_component_api_research_components_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentWorkingView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/open": {
+      "post": {
+        "description": "Open an existing exact root, retaining its current selection on retry.",
+        "operationId": "open_component_api_research_components_open_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentOpenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentWorkingView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Open Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}": {
+      "get": {
+        "description": "Reopen owned current state without mutation or growing history payloads.",
+        "operationId": "read_component_api_research_components__working_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentWorkingView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}/attempts": {
+      "get": {
+        "description": "Read original reservations with their actual pending, failed or ambiguous outcomes.",
+        "operationId": "component_attempts_api_research_components__working_id__attempts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_revision",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After Revision",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentAttemptPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Component Attempts",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}/decisions": {
+      "post": {
+        "description": "Record separate human meaning acceptance, work authorization or exact checked adoption.",
+        "operationId": "decide_component_api_research_components__working_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentDecisionCommand-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentDecisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Decide Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}/formal-checks": {
+      "post": {
+        "description": "Retain actual independent semantic checks, including blocked outcomes.",
+        "operationId": "check_component_api_research_components__working_id__formal_checks_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Check Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}/receipts": {
+      "get": {
+        "description": "Read one bounded page of immutable human decision receipts.",
+        "operationId": "component_receipts_api_research_components__working_id__receipts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_revision",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After Revision",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentReceiptPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Component Receipts",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/components/{working_id}/revisions": {
+      "post": {
+        "description": "Commit a manual successor and exact working-selection receipt together.",
+        "operationId": "revise_component_api_research_components__working_id__revisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "working_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Working Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComponentRevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComponentDecisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Revise Component",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/conversations": {
+      "post": {
+        "description": "Persist an idea and an idempotent receipt without claiming model execution.",
+        "operationId": "start_conversation_api_research_conversations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationCommandResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Start Conversation",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/conversations/{conversation_id}": {
+      "get": {
+        "description": "Read the actual current revision and bounded selected context.",
+        "operationId": "read_conversation_api_research_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Read Conversation",
+        "tags": [
+          "research-authoring"
+        ]
+      }
+    },
+    "/api/research/conversations/{conversation_id}/turns": {
+      "get": {
+        "description": "Page deliberate public dialogue and actual dispatch state, never a provider transcript.",
+        "operationId": "conversation_history_api_research_conversations__conversation_id__turns_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after_sequence",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "After Sequence",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Conversation History",
+        "tags": [
+          "research-authoring"
+        ]
+      },
+      "post": {
+        "description": "Record an exact public intent, question answer or stop request.",
+        "operationId": "submit_turn_api_research_conversations__conversation_id__turns_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationCommandResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Submit Turn",
+        "tags": [
+          "research-authoring"
         ]
       }
     },

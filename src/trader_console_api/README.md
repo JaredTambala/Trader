@@ -8,6 +8,10 @@ server-configured `ConsoleScope` and owns one bounded Psycopg connection pool.
 
 The current application provides:
 
+- authenticated reusable-component meaning, formal checking, exact human decisions and continuing public conversation commands through `/api/research`, with atomic revision receipts and bounded histories;
+
+- authenticated, bounded reusable-component Library search and exact-version/history reads, with separate formal,
+  technical and human-decision evidence and stable pagination across concurrent inserts;
 - authenticated human hypothesis authoring, immutable revisions and exact downstream brief handoffs;
 - source-free, owner-authorized candidate reads with revalidated implementation and admission lineage;
 - explicit prospective protocol reads and human approve, deny or revision-request receipts, without execution;
@@ -72,6 +76,12 @@ accounting stay authoritative. The same surface serves equity study child runs a
 [whole-run chart and fill contract](docs/usage.md#whole-run-charts-and-exact-fills).
 
 ## Documentation
+
+The separate [conversation worker](docs/usage.md#serve-research-conversations) consumes the same retained public
+turns shown in Signals and Capital allocation. It composes the existing Supervisor, real specialist MCP sessions,
+canonical Research stores and PostgreSQL checkpoints. It requires an explicit local or hosted model and finite host policy;
+selectable profiles remain subject to qualification. Saving a turn or passing scripted integration tests does not imply
+that the real-model acceptance gate has passed.
 
 - [Run the dedicated demo](../../examples/console_demo/README.md)
 - [Console frontend](../../apps/trader-console/README.md)

@@ -551,6 +551,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/library/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Components
+         * @description Search and filter a stable page of all owner-visible semantic versions.
+         */
+        get: operations["list_components_api_library_components_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/components/{definition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Component
+         * @description Reopen an exact canonical definition with independent check and decision facts.
+         */
+        get: operations["get_component_api_library_components__definition_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/components/{definition_id}/evidence/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component Evidence
+         * @description Page complete expected or actual case results tied to one exact meaning.
+         */
+        get: operations["component_evidence_api_library_components__definition_id__evidence__artifact_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/library/components/{definition_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component History
+         * @description Page every immutable version in the selected definition's predecessor lineage.
+         */
+        get: operations["component_history_api_library_components__definition_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market-data/bars": {
         parameters: {
             query?: never;
@@ -865,6 +945,230 @@ export interface paths {
          * @description Retain an explicit approve, deny or revision request; never start execution.
          */
         post: operations["decide_protocol_api_protocol_proposals__proposal_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Component
+         * @description Retain an original canonical definition and operational root without accepting it.
+         */
+        post: operations["create_component_api_research_components_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Component
+         * @description Open an existing exact root, retaining its current selection on retry.
+         */
+        post: operations["open_component_api_research_components_open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Component
+         * @description Reopen owned current state without mutation or growing history payloads.
+         */
+        get: operations["read_component_api_research_components__working_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component Attempts
+         * @description Read original reservations with their actual pending, failed or ambiguous outcomes.
+         */
+        get: operations["component_attempts_api_research_components__working_id__attempts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Component
+         * @description Record separate human meaning acceptance, work authorization or exact checked adoption.
+         */
+        post: operations["decide_component_api_research_components__working_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}/formal-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Component
+         * @description Retain actual independent semantic checks, including blocked outcomes.
+         */
+        post: operations["check_component_api_research_components__working_id__formal_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Component Receipts
+         * @description Read one bounded page of immutable human decision receipts.
+         */
+        get: operations["component_receipts_api_research_components__working_id__receipts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/components/{working_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Component
+         * @description Commit a manual successor and exact working-selection receipt together.
+         */
+        post: operations["revise_component_api_research_components__working_id__revisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Conversation
+         * @description Persist an idea and an idempotent receipt without claiming model execution.
+         */
+        post: operations["start_conversation_api_research_conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Conversation
+         * @description Read the actual current revision and bounded selected context.
+         */
+        get: operations["read_conversation_api_research_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/research/conversations/{conversation_id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conversation History
+         * @description Page deliberate public dialogue and actual dispatch state, never a provider transcript.
+         */
+        get: operations["conversation_history_api_research_conversations__conversation_id__turns_get"];
+        put?: never;
+        /**
+         * Submit Turn
+         * @description Record an exact public intent, question answer or stop request.
+         */
+        post: operations["submit_turn_api_research_conversations__conversation_id__turns_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1673,6 +1977,25 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ArtifactReference */
+        ArtifactReference: {
+            /** Artifact Type */
+            artifact_type: string;
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Path */
+            path?: string | null;
+            /** Uri */
+            uri?: string | null;
+        };
+        /**
+         * AttemptStatus
+         * @description Observed attempt lifecycle, including an unresolved recovery outcome.
+         * @enum {string}
+         */
+        AttemptStatus: "reserved" | "running" | "succeeded" | "failed" | "cancelled" | "ambiguous";
         /**
          * AuthenticationStatus
          * @description Public credential-check result with no password or connection information.
@@ -1684,6 +2007,72 @@ export interface components {
             principal_id?: string | null;
             /** Scope Id */
             scope_id?: string | null;
+        };
+        /**
+         * AuthoringBudget
+         * @description Human-approved attempt count and aggregate deadline per attempt.
+         *
+         *     Attributes:
+         *         max_attempts: Total reservations permitted by this one authorization.
+         *         max_wall_time_seconds: Aggregate deadline across an attempt's workers;
+         *             Experiments also enforces its existing per-worker ExecutionLimits.
+         */
+        AuthoringBudget: {
+            /** Max Attempts */
+            max_attempts: number;
+            /** Max Wall Time Seconds */
+            max_wall_time_seconds: number;
+        };
+        /**
+         * AuthoringReservation
+         * @description Budget consumed before a possible worker effect, with exact recovery identity.
+         *
+         *     Reserved or ambiguous outcomes never confer permission to relaunch on retry.
+         *     Terminal implementation/report references describe actual independent checks.
+         */
+        AuthoringReservation: {
+            /** Actor */
+            actor: string;
+            /** Authorization Receipt Id */
+            authorization_receipt_id: string;
+            /** Command Digest */
+            command_digest: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            implementation_ref?: {
+                [key: string]: unknown;
+            } | null;
+            /** Operation Key */
+            operation_key: string;
+            pins: components["schemas"]["ComponentPins"];
+            /** Reason */
+            reason?: string | null;
+            report_ref?: {
+                [key: string]: unknown;
+            } | null;
+            /** Request Digest */
+            request_digest: string;
+            /** Requested By */
+            requested_by: string;
+            /** Reservation Id */
+            reservation_id: string;
+            /** Revision */
+            revision: number;
+            /** Scope Id */
+            scope_id: string;
+            /**
+             * Status
+             * @default reserved
+             * @enum {string}
+             */
+            status: "reserved" | "completed" | "failed" | "ambiguous";
+            /** Timeout Seconds */
+            timeout_seconds: number;
+            /** Working Id */
+            working_id: string;
         };
         /**
          * BacktestAssumptions
@@ -2777,6 +3166,321 @@ export interface components {
             page: components["schemas"]["PageInfo"];
         };
         /**
+         * ComponentAttemptPage
+         * @description Bounded original attempts with their current observed outcomes.
+         */
+        ComponentAttemptPage: {
+            /** Items */
+            items: components["schemas"]["AuthoringReservation"][];
+            /** Next After Revision */
+            next_after_revision: number | null;
+        };
+        /**
+         * ComponentCheckRequest
+         * @description Check one exact retained meaning; no implementation or worker is invented.
+         */
+        ComponentCheckRequest: {
+            definition_ref: components["schemas"]["ArtifactReference"];
+        };
+        /**
+         * ComponentCheckResponse
+         * @description Actual formal blockers/case references; this says nothing about generated code.
+         */
+        ComponentCheckResponse: {
+            definition_ref: {
+                [key: string]: unknown;
+            } | null;
+            formal_report_ref: {
+                [key: string]: unknown;
+            } | null;
+            reference_cases_ref: {
+                [key: string]: unknown;
+            } | null;
+            /** Report */
+            report: {
+                [key: string]: unknown;
+            };
+            working: components["schemas"]["ComponentWorkingView"];
+        };
+        /**
+         * ComponentCreateRequest
+         * @description Canonical Methodology proposal; domain validation owns its semantic fields.
+         */
+        ComponentCreateRequest: {
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ComponentDecisionCommand
+         * @description Closed human command; trusted actor and scope are deliberately absent.
+         *
+         *     An operation key identifies one request, including its expected revision.
+         *     Exact retries return the retained result before stale-revision validation.
+         */
+        "ComponentDecisionCommand-Input": {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "select_version" | "accept_meaning" | "authorize_work" | "revoke_authority" | "adopt" | "reject";
+            budget?: components["schemas"]["AuthoringBudget"] | null;
+            definition_ref: components["schemas"]["ArtifactReference"];
+            /** Expected Revision */
+            expected_revision: number;
+            formal_report_ref?: components["schemas"]["ArtifactReference"] | null;
+            implementation_ref?: components["schemas"]["ArtifactReference"] | null;
+            /** Operation Key */
+            operation_key: string;
+            /** Rationale */
+            rationale: string;
+            report_ref?: components["schemas"]["ArtifactReference"] | null;
+        };
+        /**
+         * ComponentDecisionCommand
+         * @description Closed human command; trusted actor and scope are deliberately absent.
+         *
+         *     An operation key identifies one request, including its expected revision.
+         *     Exact retries return the retained result before stale-revision validation.
+         */
+        "ComponentDecisionCommand-Output": {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "select_version" | "accept_meaning" | "authorize_work" | "revoke_authority" | "adopt" | "reject";
+            budget?: components["schemas"]["AuthoringBudget"] | null;
+            definition_ref: {
+                [key: string]: unknown;
+            } | null;
+            /** Expected Revision */
+            expected_revision: number;
+            formal_report_ref?: {
+                [key: string]: unknown;
+            } | null;
+            implementation_ref?: {
+                [key: string]: unknown;
+            } | null;
+            /** Operation Key */
+            operation_key: string;
+            /** Rationale */
+            rationale: string;
+            report_ref?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ComponentDecisionReceipt
+         * @description Append-only fact acknowledged only after its working-state transaction commits.
+         */
+        ComponentDecisionReceipt: {
+            /** Actor */
+            actor: string;
+            command: components["schemas"]["ComponentDecisionCommand-Output"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Meaning Receipt Id */
+            meaning_receipt_id?: string | null;
+            pins?: components["schemas"]["ComponentPins"] | null;
+            /** Receipt Id */
+            receipt_id: string;
+            /** Request Digest */
+            request_digest: string;
+            /** Requested By */
+            requested_by: string;
+            /** Revision */
+            revision: number;
+            /** Scope Id */
+            scope_id: string;
+            /** Working Id */
+            working_id: string;
+        };
+        /**
+         * ComponentDecisionResponse
+         * @description Original immutable acknowledgement plus the currently observed working selection.
+         */
+        ComponentDecisionResponse: {
+            receipt: components["schemas"]["ComponentDecisionReceipt"];
+            working: components["schemas"]["ComponentWorkingView"];
+        };
+        /**
+         * ComponentEvidencePage
+         * @description An exact immutable check with complete canonical case rows, never source code.
+         */
+        ComponentEvidencePage: {
+            artifact_ref: components["schemas"]["ArtifactReference"];
+            /** Cases */
+            cases: {
+                [key: string]: unknown;
+            }[];
+            definition_ref: components["schemas"]["ArtifactReference"];
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * ComponentLibraryDetail
+         * @description Canonical meaning and latest evidence, without source code or model traces.
+         */
+        ComponentLibraryDetail: {
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Formal Blockers */
+            formal_blockers: string[];
+            item: components["schemas"]["ComponentLibraryItem"];
+            /** Technical Blockers */
+            technical_blockers: string[];
+        };
+        /**
+         * ComponentLibraryItem
+         * @description An exact semantic version with independent check and human decision facts.
+         *
+         *     These historical facts confer no execution authority or predictive claim.
+         *     The latest technical attempt and latest human decision may concern different
+         *     implementation versions; each carries its own exact evidence reference.
+         */
+        ComponentLibraryItem: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Definition Id */
+            definition_id: string;
+            definition_ref: components["schemas"]["ArtifactReference"];
+            /**
+             * Formal
+             * @enum {string}
+             */
+            formal: "unchecked" | "passed" | "blocked";
+            formal_report_ref?: components["schemas"]["ArtifactReference"] | null;
+            /** Has Successor */
+            has_successor: boolean;
+            /**
+             * Human
+             * @enum {string}
+             */
+            human: "undecided" | "adopted" | "rejected";
+            human_implementation_ref?: components["schemas"]["ArtifactReference"] | null;
+            /** Human Receipt Id */
+            human_receipt_id?: string | null;
+            implementation_ref?: components["schemas"]["ArtifactReference"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "signal" | "composite" | "allocation";
+            /** Lineage Root Id */
+            lineage_root_id: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Scientific Status
+             * @default unassessed
+             * @constant
+             */
+            scientific_status: "unassessed";
+            /**
+             * Technical
+             * @enum {string}
+             */
+            technical: "unchecked" | "passed" | "blocked";
+            technical_report_ref?: components["schemas"]["ArtifactReference"] | null;
+        };
+        /**
+         * ComponentLibraryPage
+         * @description A stable keyset page; refresh without a cursor to include later commits.
+         */
+        ComponentLibraryPage: {
+            /** Items */
+            items: components["schemas"]["ComponentLibraryItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * ComponentOpenRequest
+         * @description Open an existing canonical lineage root without implying acceptance.
+         */
+        ComponentOpenRequest: {
+            definition_ref: components["schemas"]["ArtifactReference"];
+        };
+        /**
+         * ComponentPins
+         * @description Exact immutable meaning, formal review and independent case manifest.
+         */
+        ComponentPins: {
+            case_set_ref: {
+                [key: string]: unknown;
+            };
+            definition_ref: {
+                [key: string]: unknown;
+            };
+            formal_report_ref: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ComponentReceiptPage
+         * @description Bounded receipt page ordered by immutable working revision.
+         */
+        ComponentReceiptPage: {
+            /** Items */
+            items: components["schemas"]["ComponentDecisionReceipt"][];
+            /** Next After Revision */
+            next_after_revision: number | null;
+        };
+        /**
+         * ComponentRevisionRequest
+         * @description Manual meaning successor and working selection admitted in one transaction.
+         */
+        ComponentRevisionRequest: {
+            base_ref: components["schemas"]["ArtifactReference"];
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Expected Revision */
+            expected_revision: number;
+            /** Operation Key */
+            operation_key: string;
+            /** Rationale */
+            rationale: string;
+        };
+        /**
+         * ComponentWorkingView
+         * @description Current owned meaning and separate human facts, without growing history arrays.
+         */
+        ComponentWorkingView: {
+            /** Adoption Receipt Id */
+            adoption_receipt_id: string | null;
+            /** Authorization Receipt Id */
+            authorization_receipt_id: string | null;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            definition_ref: {
+                [key: string]: unknown;
+            };
+            latest_attempt: components["schemas"]["AuthoringReservation"] | null;
+            /** Meaning Receipt Id */
+            meaning_receipt_id: string | null;
+            /** Revision */
+            revision: number;
+            /** Working Id */
+            working_id: string;
+        };
+        /**
          * ConsoleEnvironment
          * @description Execution environment represented by one isolated Console scope.
          * @enum {string}
@@ -2815,6 +3519,101 @@ export interface components {
             presentation_timezone: string;
             /** Scope Id */
             scope_id: string;
+        };
+        /**
+         * ConversationAttempt
+         * @description One fenced bounded attempt, linked before any external work begins.
+         */
+        ConversationAttempt: {
+            /** Attempt Id */
+            attempt_id: string;
+            context: components["schemas"]["ConversationContext-Output"];
+            /**
+             * Job Ids
+             * @default []
+             */
+            job_ids: string[];
+            /** Outcome */
+            outcome?: string | null;
+            /** Session Id */
+            session_id?: string | null;
+            /** @default reserved */
+            status: components["schemas"]["AttemptStatus"];
+            /**
+             * Stop Requested
+             * @default false
+             */
+            stop_requested: boolean;
+            /** Turn Id */
+            turn_id: string;
+            /** Writer Id */
+            writer_id: string;
+        };
+        /**
+         * ConversationCommandResponse
+         * @description A retained public intent receipt, not a claim that a model has executed it.
+         */
+        ConversationCommandResponse: {
+            conversation: components["schemas"]["ConversationView"];
+            receipt: components["schemas"]["TurnReceipt"];
+        };
+        /**
+         * ConversationContext
+         * @description Exact selection and evidence captured at submission, independent of panes.
+         */
+        "ConversationContext-Input": {
+            /**
+             * Evidence Refs
+             * @default []
+             */
+            evidence_refs: components["schemas"]["ArtifactReference"][];
+            selected_ref?: components["schemas"]["ArtifactReference"] | null;
+        };
+        /**
+         * ConversationContext
+         * @description Exact selection and evidence captured at submission, independent of panes.
+         */
+        "ConversationContext-Output": {
+            /** Evidence Refs */
+            evidence_refs?: {
+                [key: string]: unknown;
+            }[];
+            selected_ref?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * ConversationHistoryItem
+         * @description Public turn with server-derived dispatch and question disposition across all pages.
+         */
+        ConversationHistoryItem: {
+            dispatch: components["schemas"]["TurnDispatch"] | null;
+            /** Question Status */
+            question_status: ("open" | "answered" | "stale") | null;
+            turn: components["schemas"]["PublicTurn"];
+        };
+        /**
+         * ConversationHistoryPage
+         * @description Bounded ordered history; no raw provider transcript or hidden reasoning.
+         */
+        ConversationHistoryPage: {
+            /** Items */
+            items: components["schemas"]["ConversationHistoryItem"][];
+            /** Next After Sequence */
+            next_after_sequence: number | null;
+        };
+        /**
+         * ConversationView
+         * @description Bounded current public context; history and statuses have separate pages.
+         */
+        ConversationView: {
+            active_attempt: components["schemas"]["ConversationAttempt"] | null;
+            context: components["schemas"]["ConversationContext-Output"];
+            /** Conversation Id */
+            conversation_id: string;
+            /** Revision */
+            revision: number;
+            snapshot: components["schemas"]["PublicSnapshot"];
         };
         /**
          * DataEvidenceArtifact
@@ -3236,6 +4035,12 @@ export interface components {
             session_review?: components["schemas"]["SessionReviewLinkContract"] | null;
             source_run_ref: components["schemas"]["NextDecisionArtifactReference"];
         };
+        /**
+         * DispatchStatus
+         * @description Operational disposition separate from the immutable submitted turn.
+         * @enum {string}
+         */
+        DispatchStatus: "ready" | "queued" | "dispatched" | "cancelled" | "stale";
         /**
          * EquityQualificationPolicy
          * @description Optional study-specific session and decision-window eligibility requirements.
@@ -4739,6 +5544,86 @@ export interface components {
             protocol_id: string;
         };
         /**
+         * PublicIntent
+         * @description Explicit human intent; it is never inferred from a phrase matcher.
+         * @enum {string}
+         */
+        PublicIntent: "explain" | "propose" | "authorize" | "execute" | "answer" | "revise" | "stop";
+        /**
+         * PublicSnapshot
+         * @description Bounded explanation basis, labelled with the revision actually observed.
+         */
+        PublicSnapshot: {
+            /** Active Attempt Id */
+            active_attempt_id: string | null;
+            attempt_status: components["schemas"]["AttemptStatus"] | null;
+            /** Last Turn Sequence */
+            last_turn_sequence: number;
+            /** Revision */
+            revision: number;
+            selected: components["schemas"]["ConversationContext-Output"];
+        };
+        /**
+         * PublicTurn
+         * @description Immutable public history, including genuine role and attempt attribution.
+         */
+        PublicTurn: {
+            /** Actor */
+            actor: string;
+            /** Attempt Id */
+            attempt_id?: string | null;
+            context: components["schemas"]["ConversationContext-Output"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Delegation Id */
+            delegation_id?: string | null;
+            /** In Reply To Turn Id */
+            in_reply_to_turn_id?: string | null;
+            intent: components["schemas"]["PublicIntent"] | null;
+            /** Operation Key */
+            operation_key: string;
+            question?: components["schemas"]["QuestionReference"] | null;
+            /** Revision */
+            revision: number;
+            /** Role */
+            role: string;
+            /** Sequence */
+            sequence: number;
+            snapshot?: components["schemas"]["PublicSnapshot"] | null;
+            /** Text */
+            text: string;
+            /** Turn Id */
+            turn_id: string;
+        };
+        /**
+         * QuestionReference
+         * @description Identity of an actual specialist question, not authority to answer it.
+         *
+         *     Attributes:
+         *         asked_against_revision: Conversation revision observed by its specialist.
+         *         owner_role: Actual delegated role, kept separate from the Coordinator.
+         */
+        QuestionReference: {
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives: string[];
+            /** Asked Against Revision */
+            asked_against_revision: number;
+            /** Delegation Id */
+            delegation_id: string;
+            /** Owner Role */
+            owner_role: string;
+            /** Question Id */
+            question_id: string;
+            /** Unresolved Field */
+            unresolved_field: string;
+        };
+        /**
          * ReadinessResponse
          * @description Database readiness without trading-health or IAM claims.
          */
@@ -5499,6 +6384,48 @@ export interface components {
             status: "admitted";
             strategy_specification: components["schemas"]["CandidateArtifactEvidence"];
             strategy_validation: components["schemas"]["CandidateArtifactEvidence"];
+        };
+        /**
+         * TurnCommand
+         * @description Authenticated human turn input, supplied by an application adapter.
+         */
+        TurnCommand: {
+            context?: components["schemas"]["ConversationContext-Input"];
+            /** Expected Revision */
+            expected_revision: number;
+            intent: components["schemas"]["PublicIntent"];
+            /** Operation Key */
+            operation_key: string;
+            question?: components["schemas"]["QuestionReference"] | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * TurnDispatch
+         * @description Mutable execution projection which never alters an admitted public turn.
+         */
+        TurnDispatch: {
+            /** Reason */
+            reason?: string | null;
+            status: components["schemas"]["DispatchStatus"];
+            /** Turn Id */
+            turn_id: string;
+        };
+        /**
+         * TurnReceipt
+         * @description Immutable acknowledgement returned for the exact retried operation.
+         */
+        TurnReceipt: {
+            /** Disposition */
+            disposition: string;
+            /** Operation Key */
+            operation_key: string;
+            /** Request Sha256 */
+            request_sha256: string;
+            /** Revision */
+            revision: number;
+            /** Turn Id */
+            turn_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -7539,6 +8466,331 @@ export interface operations {
             };
         };
     };
+    list_components_api_library_components_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                kind?: ("signal" | "composite" | "allocation") | null;
+                formal?: ("unchecked" | "passed" | "blocked") | null;
+                technical?: ("unchecked" | "passed" | "blocked") | null;
+                human?: ("undecided" | "adopted" | "rejected") | null;
+                sort?: "newest" | "name";
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentLibraryPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_component_api_library_components__definition_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentLibraryDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_evidence_api_library_components__definition_id__evidence__artifact_id__get: {
+        parameters: {
+            query: {
+                artifact_type: "component_formal_report" | "component_reference_cases" | "implementation_validation_report";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                definition_id: string;
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentEvidencePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_history_api_library_components__definition_id__history_get: {
+        parameters: {
+            query?: {
+                search?: string;
+                kind?: ("signal" | "composite" | "allocation") | null;
+                formal?: ("unchecked" | "passed" | "blocked") | null;
+                technical?: ("unchecked" | "passed" | "blocked") | null;
+                human?: ("undecided" | "adopted" | "rejected") | null;
+                sort?: "newest" | "name";
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                definition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentLibraryPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     market_data_bars_api_market_data_bars_get: {
         parameters: {
             query: {
@@ -8907,6 +10159,949 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProtocolDecisionReceipt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    create_component_api_research_components_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComponentCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentWorkingView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    open_component_api_research_components_open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComponentOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentWorkingView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    read_component_api_research_components__working_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentWorkingView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_attempts_api_research_components__working_id__attempts_get: {
+        parameters: {
+            query?: {
+                after_revision?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentAttemptPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    decide_component_api_research_components__working_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComponentDecisionCommand-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentDecisionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    check_component_api_research_components__working_id__formal_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComponentCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentCheckResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    component_receipts_api_research_components__working_id__receipts_get: {
+        parameters: {
+            query?: {
+                after_revision?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentReceiptPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    revise_component_api_research_components__working_id__revisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                working_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComponentRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComponentDecisionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    start_conversation_api_research_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationCommandResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    read_conversation_api_research_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    conversation_history_api_research_conversations__conversation_id__turns_get: {
+        parameters: {
+            query?: {
+                after_sequence?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationHistoryPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    submit_turn_api_research_conversations__conversation_id__turns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationCommandResponse"];
                 };
             };
             /** @description Unauthorized */

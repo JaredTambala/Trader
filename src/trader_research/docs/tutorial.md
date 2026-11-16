@@ -14,6 +14,10 @@ request -> normalize and validate -> bounded service operation
 The result tells the caller what happened now. The artifact reference tells a later caller which durable record to
 re-read and verify.
 
+For bar readiness, inspect inventory, coverage and integrity before retaining the exact pair. If two feeds contribute
+rows at the same timestamp, the quality report preserves that conflict even when coverage is full. Resolve the
+selection explicitly and qualify it again. After retention, review the saved findings and exact digest.
+
 The exploratory studies live under `notebooks/research/` in a repository checkout. Their links below open the repository files; they are not included in the installed package. Package API tutorials remain under `src/*/docs/`.
 
 ## Explore session returns in Jupyter
@@ -1143,38 +1147,6 @@ integration must provide a real public response to that exact basis. A changed c
 a new command using revision zero also conflicts because the conversation has advanced. A fresh Postgres service can
 recover the same history and receipts after a restart, while this in-memory learning adapter cannot survive a process exit.
 
-## Start from an idea without a placeholder strategy
-
-A component-authoring session can precede any signal or allocation implementation. This example constructs and
-round-trips that contract only; its illustrative program/catalogue identities do not admit a runtime or manufacture
-human acceptance. A real caller supplies the actual pinned runtime identities and explicit bounded authority.
-
-<!-- verified: doctest -->
-```pycon
->>> from trader_research.governance import AgentBudget, ResearchSession
->>> idea = ResearchSession(
-...     session_id="tutorial-component-idea", purpose="component_authoring",
-...     objective="Define a momentum and reversal composite.",
-...     success_definition="Return explicit meaning and unanswered material questions.",
-...     operator_id="human:tutorial", approval_policy={"component_definition_work": "approved"},
-...     scope_envelope={}, implementation_specification=None, implementation_ref=None,
-...     python_quality_guide="docs/python_code_quality.md", model_profile_id="illustrative-profile",
-...     agent_program_ids=("illustrative-coordinator", "illustrative-methods"),
-...     tool_catalog_id="illustrative-catalogue", budget=AgentBudget(4, 8, 4000, 120, 2, 1, 1),
-... )
->>> idea.to_dict()["schema_version"], idea.purpose
-('2', 'component_authoring')
->>> ResearchSession.from_dict(idea.to_dict()) == idea
-True
->>> idea.implementation_specification is None and idea.implementation_ref is None and idea.scope_envelope == {}
-True
-```
-
-Methods can now receive a bounded idea-only session without inheriting a strategy or dataset. Engineering later receives
-an exact accepted component definition and work grant through its separate invocation contract. A strategy-research
-session still starts from one actual implementation input; the purpose discriminant prevents those entry requirements
-being mixed or silently relaxed.
-
 ## Make an explicit human authoring decision
 
 The following synthetic operator example accepts a capped allocator's meaning and grants at most two source-checking
@@ -1315,3 +1287,35 @@ implementation and report references in `checked.artifacts`; a model cannot perf
 If a candidate instead redistributes capped cash into a 50/50 book, this check retains a blocked report. Repairing it
 uses a new operation key and revision, with the failed implementation's exact reference as predecessor; the independent
 case set stays fixed. An interrupted or replayed attempt never silently runs a second copy.
+
+## Start from an idea without a placeholder strategy
+
+A component-authoring session can precede any signal or allocation implementation. This example constructs and
+round-trips that contract only; its illustrative program/catalogue identities do not admit a runtime or manufacture
+human acceptance. A real caller supplies the actual pinned runtime identities and explicit bounded authority.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance import AgentBudget, ResearchSession
+>>> idea = ResearchSession(
+...     session_id="tutorial-component-idea", purpose="component_authoring",
+...     objective="Define a momentum and reversal composite.",
+...     success_definition="Return explicit meaning and unanswered material questions.",
+...     operator_id="human:tutorial", approval_policy={"component_definition_work": "approved"},
+...     scope_envelope={}, implementation_specification=None, implementation_ref=None,
+...     python_quality_guide="docs/python_code_quality.md", model_profile_id="illustrative-profile",
+...     agent_program_ids=("illustrative-coordinator", "illustrative-methods"),
+...     tool_catalog_id="illustrative-catalogue", budget=AgentBudget(4, 8, 4000, 120, 2, 1, 1),
+... )
+>>> idea.to_dict()["schema_version"], idea.purpose
+('2', 'component_authoring')
+>>> ResearchSession.from_dict(idea.to_dict()) == idea
+True
+>>> idea.implementation_specification is None and idea.implementation_ref is None and idea.scope_envelope == {}
+True
+```
+
+Methods can now receive a bounded idea-only session without inheriting a strategy or dataset. Engineering later receives
+an exact accepted component definition and work grant through its separate invocation contract. A strategy-research
+session still starts from one actual implementation input; the purpose discriminant prevents those entry requirements
+being mixed or silently relaxed.

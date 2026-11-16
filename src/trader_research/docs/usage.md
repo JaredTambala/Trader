@@ -31,6 +31,10 @@ all required artifacts atomically; cross-scope records fail before retention. Se
 [stored-selection contract](data.md#qualify-an-already-fetched-exact-selection) for frozen source/calendar handling,
 optional explicit equity eligibility, incomplete-source outcomes and verification ownership.
 
+Read `data_quality_report.integrity_valid` and per-symbol `integrity` counts alongside coverage. A complete timestamp
+grid with duplicate rows, invalid OHLCV, negative volume or inconsistent prices is incomplete. The manifest's
+`fields` alone is not validation evidence. The [Data reference](data.md#qualified-replay-identity) defines these counts.
+
 ## Import by bounded context
 
 `trader_research` intentionally has no broad root re-export. Import from a public context facade:
@@ -355,8 +359,37 @@ entry module; helper changes are bound by the bundle and implementation IDs.
 The `ApplicationResult` contains both implementation and validation artifacts, including blocked admission.
 Only passed canonical validation references can be used for execution. Cases are independent initial decisions,
 not a multi-step simulation; coverage and scientific validity depend on the researcher's chosen cases.
-This is a public Python service, not a newly registered MCP tool or HTTP source-execution endpoint.
 See the [editable revision tutorial](tutorial.md#check-an-editable-revision-against-your-own-inputs).
+
+### Pure signal, composite and allocation revisions
+
+The same `submit_python_revision` service, also exported by `trader_research.experiments`, accepts
+`implementation_kind="signal"`, `"composite"` or `"allocation"`. Their factories return respectively
+`SessionSignal.evaluate(SessionCloseInput)`, `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` or
+`AllocationPolicy.allocate(AllocationInput)`. The results are complete `ScoreSnapshot` or `AllocationResult`
+values. The scalar bar-based `trader.signals.Signal` remains a separate live-platform capability; it is not an
+admission contract for these research components.
+
+In addition to the named source bundle and factory, pass `definition_ref`, `formal_report_ref`, `working_id`,
+`expected_revision`, `operation_key`, `authorization_receipt_id`, `timeout_seconds`, and the trusted
+`component_authority` service. Application composition injects that service with authenticated owner/scope,
+the canonical evidence resolver and principal predicate. Model/user payloads cannot construct their own authority.
+The service resolves configuration and independent cases from the exact retained meaning. Callers cannot substitute
+`behavior_cases`, `fixture_parameters` or `parameter_schema` on this path.
+
+`timeout_seconds` is the aggregate source-check deadline authorized by the human receipt. Every per-worker request
+and wall limit in `resource_bounds` must fit within it. A fresh reservation consumes one attempt before execution;
+an exact `operation_key` retry returns the original result without another worker. Pending or ambiguous reservations
+require evidence-based reconciliation. A repair supplies the failed exact `previous_implementation_ref` and a new
+operation/revision while preserving the same meaning and case set. Changing meaning requires a separately accepted
+definition and authorization.
+
+The result carries exact digest-only `implementation_version` and `implementation_validation_report` references.
+Passed reports record every required normal and invalid-input case, twice in fresh workers. Failed output, import,
+timeout or isolation checks remain inspectable. `load_passed_implementation(..., component_authority=...)` rejoins
+the actual scoped reservation and complete independent evidence. Catalogue search/read/compare also require that
+authority to expose pure-component source; a passed check alone never sets `direct_reuse_eligible=True`.
+Follow the [managed component tutorial](tutorial.md#check-authored-allocation-code-against-the-accepted-rule).
 
 ### Canonical recorded-open execution
 
@@ -502,49 +535,6 @@ intent and do not by themselves grant execution authority. An answer also suppli
 Human transports must expose only the human command/read methods; worker operations are trusted runtime integration.
 The [idea-first tutorial](tutorial.md#start-an-investigation-with-an-idea) demonstrates the service without a model.
 
-## Purpose-specific research sessions
-
-`ResearchSession` requires `purpose="component_authoring"` or `purpose="strategy_research"` at construction and on the
-wire. Component authoring begins with an idea: both implementation inputs must be `None`, and an empty scope is valid.
-Strategy research retains exactly one nonempty implementation specification or exact implementation reference. Purpose
-is part of the immutable session digest; the same session ID cannot be retargeted to another purpose.
-
-Canonical payloads now use schema version `2`. Old payloads without purpose or with version `1` are rejected; create a
-new explicit session instead of translating or resuming the obsolete shape. No placeholder strategy or inferred purpose
-is supplied by the service. This session authorizes only its declared bounded work: semantic acceptance, authoring
-budget and adoption still use their separate canonical human receipts. Public conversations remain distinct from these
-bounded attempts.
-
-### Pure signal, composite and allocation revisions
-
-The same `submit_python_revision` service, also exported by `trader_research.experiments`, accepts
-`implementation_kind="signal"`, `"composite"` or `"allocation"`. Their factories return respectively
-`SessionSignal.evaluate(SessionCloseInput)`, `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` or
-`AllocationPolicy.allocate(AllocationInput)`. The results are complete `ScoreSnapshot` or `AllocationResult`
-values. The scalar bar-based `trader.signals.Signal` remains a separate live-platform capability; it is not an
-admission contract for these research components.
-
-In addition to the named source bundle and factory, pass `definition_ref`, `formal_report_ref`, `working_id`,
-`expected_revision`, `operation_key`, `authorization_receipt_id`, `timeout_seconds`, and the trusted
-`component_authority` service. Application composition injects that service with authenticated owner/scope,
-the canonical evidence resolver and principal predicate. Model/user payloads cannot construct their own authority.
-The service resolves configuration and independent cases from the exact retained meaning. Callers cannot substitute
-`behavior_cases`, `fixture_parameters` or `parameter_schema` on this path.
-
-`timeout_seconds` is the aggregate source-check deadline authorized by the human receipt. Every per-worker request
-and wall limit in `resource_bounds` must fit within it. A fresh reservation consumes one attempt before execution;
-an exact `operation_key` retry returns the original result without another worker. Pending or ambiguous reservations
-require evidence-based reconciliation. A repair supplies the failed exact `previous_implementation_ref` and a new
-operation/revision while preserving the same meaning and case set. Changing meaning requires a separately accepted
-definition and authorization.
-
-The result carries exact digest-only `implementation_version` and `implementation_validation_report` references.
-Passed reports record every required normal and invalid-input case, twice in fresh workers. Failed output, import,
-timeout or isolation checks remain inspectable. `load_passed_implementation(..., component_authority=...)` rejoins
-the actual scoped reservation and complete independent evidence. Catalogue search/read/compare also require that
-authority to expose pure-component source; a passed check alone never sets `direct_reuse_eligible=True`.
-Follow the [managed component tutorial](tutorial.md#check-authored-allocation-code-against-the-accepted-rule).
-
 ## Accept meaning, authorize bounded authoring and adopt checked code
 
 Compose `ComponentDecisionService` from `trader_research.governance` with a
@@ -572,3 +562,16 @@ evidence is insufficient; `ComponentDecisionNotFound` deliberately does not disc
 
 See [the executable human-decision tutorial](tutorial.md#make-an-explicit-human-authoring-decision) and
 [the interruption/recovery contract](artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).
+
+## Purpose-specific research sessions
+
+`ResearchSession` requires `purpose="component_authoring"` or `purpose="strategy_research"` at construction and on the
+wire. Component authoring begins with an idea: both implementation inputs must be `None`, and an empty scope is valid.
+Strategy research retains exactly one nonempty implementation specification or exact implementation reference. Purpose
+is part of the immutable session digest; the same session ID cannot be retargeted to another purpose.
+
+Canonical payloads now use schema version `2`. Old payloads without purpose or with version `1` are rejected; create a
+new explicit session instead of translating or resuming the obsolete shape. No placeholder strategy or inferred purpose
+is supplied by the service. This session authorizes only its declared bounded work: semantic acceptance, authoring
+budget and adoption still use their separate canonical human receipts. Public conversations remain distinct from these
+bounded attempts.

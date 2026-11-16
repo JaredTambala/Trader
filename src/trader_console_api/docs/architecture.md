@@ -18,6 +18,11 @@ broker or bypasses the runtime.
 
 ## Router-service-repository direction
 
+Research artifact readers select the explicit canonical `ResearchArtifactRecord` columns. The Research-owned
+insert-only flag is a persistence guard and is not unpacked into that domain record or exposed as a second API shape.
+The Research installer protects immutable component rows against updates/deletes, including writes through another
+repository. See the [Research persistence boundary](../../trader_research/docs/artifacts_and_persistence.md#insert-only-component-evidence).
+
 The source tree makes the application flow explicit:
 
 ```text
@@ -1086,3 +1091,150 @@ code through `examples/register_console_strategy.py`; its guarded test is
 `tests/trader_console_api/repositories/test_registered_strategy_execution_postgres.py`. That test checks actual CLI
 registration, configured managed execution, named publication, restart and forged source/version rejection.
 No additional implementation registry, queue, result store or scientific approval is introduced.
+
+## Immutable reusable-component Library
+
+`ComponentLibraryRepository` reads canonical Research component definitions rather than maintaining a second
+editable brief or copying the implementation catalogue. The Library router authenticates each request; its service
+requires an existing human/operator principal, and its repository adds both that owner and the server-configured
+scope to every evidence query. Exact definition reads validate the canonical `ComponentDefinition` and full content
+digest. Selected implementation/report records are joined by version and source hash. The response exposes exact
+references, meaning and bounded findings; generated source, worker internals and model messages are excluded.
+
+The evidence drilldown loads one immutable artifact in a read-only repeatable-read transaction and verifies its full
+payload digest, owner/scope and exact definition binding. Technical reports also resolve the exact implementation and
+compare its source hash. An allowlisted projection returns complete case rows within a one-megabyte response budget;
+no case is split across pages. Reference inputs/expected results and technical actual results remain independently
+retained. Worker failure projection removes stderr and candidate exception messages, including JSON failure payloads
+embedded in aggregate blockers. This read does not invoke a worker or grant a decision.
+
+The collection uses a commit-visibility snapshot, not a timestamp cutoff. Page one captures `txid_current_snapshot()`;
+each immutable artifact and human receipt carries its insertion transaction ID. Subsequent pages select only facts
+visible in the original snapshot. A transaction active on page one stays excluded even if it commits before page two.
+No database transaction or connection remains open between requests. The cursor binds the owner, scope, filters,
+sort, page size and optional history root; changing any of these requires restarting the collection.
+
+<!-- verified: source-excerpt ../repositories/component_library.py -->
+```python
+            sql += (" ORDER BY created_at DESC,artifact_id DESC" if query.sort == "newest"
+                    else ' ORDER BY name_key COLLATE "C",artifact_id') + " LIMIT %(limit)s"
+```
+
+The final identity breaks ties, and the query fetches at most one extra row to determine continuation. Names sort
+case-insensitively with explicit `C` ordering. Search and filters run in PostgreSQL, and only the bounded selected
+page crosses the application boundary. A scoped immutable-artifact index supports these queries. History walks the
+canonical predecessor lineage in SQL, including successor branches, and pages the resulting versions without a
+fixed revision-count ceiling. The existing statement timeout bounds expensive searches or lineage traversal.
+
+Formal status describes the latest immutable formal report. Technical status describes the latest implementation
+check for that exact definition. Human status describes the latest adopt/reject receipt and carries its own exact
+implementation reference, which can differ from the latest attempted code. A failed later attempt does not rewrite
+an earlier adoption. `has_successor` means a newer meaning exists; it does not imply that a human selected it.
+Every item remains scientifically `unassessed`. These historical read facts do not grant execution authority.
+
+Storage is installed explicitly through the Research artifact and component-decision adapters. Missing storage
+returns unavailable; requests never install tables. Immutable row guards protect content and transaction membership.
+Live attempt progress belongs to the conversation read model and is intentionally absent from the snapshot page.
+Refreshing without a cursor opens a new view of later commits. The guarded test
+`tests/trader_console_api/repositories/test_component_library_postgres.py` exercises late commits, new inserts,
+decision changes between pages, filtering, owner/scope isolation and exact reopen on real PostgreSQL.
+
+## Human research authoring and continuing dialogue
+
+`routers.research_authoring` exposes the single authenticated `/api/research` command/query surface.
+`services.research_authoring` requires a trusted human principal and calls the actual Methodology, component-decision
+and conversation services. A body cannot supply its actor, owner or scope. The repository binds the configured scope
+and authenticated owner to every service; current-state and history queries filter those same identities. Agent tool
+identities cannot use these human routes, and the HTTP process neither calls a model nor executes generated source.
+
+`ResearchAuthoringRepository` borrows the existing asynchronous Console pool connection. The canonical Research
+services use synchronous store ports, so `research_authoring_bridge` runs their orchestration off the event loop and
+returns each database operation to that connection's owning loop. `PostgresResearchArtifactStore.from_connection`
+performs no connect, DDL or autocommit change and does not close the borrowed connection. The operational stores share
+that same bridge. Their inner transactions become savepoints; only the outer Console transaction commits artifacts,
+manual-version selection and the immutable human receipt before the HTTP acknowledgement is returned.
+
+A worker thread must finish before cancellation can release the connection. The bridge explicitly shields and drains
+native asyncio cancellation as well as AnyIO cancellation. Its entry point is:
+
+<!-- verified: source-excerpt ../repositories/research_authoring_bridge.py -->
+```python
+worker = asyncio.create_task(anyio.to_thread.run_sync(operation, abandon_on_cancel=False))
+try:
+    return await asyncio.shield(worker)
+except asyncio.CancelledError:
+```
+
+The exception branch waits for the actual in-flight operation, then re-raises cancellation so the outer transaction
+rolls back. It never leaves a thread writing through a connection already returned to the pool. A response lost after
+a successful commit instead uses the canonical operation key to recover the original receipt. The repository does not
+retry an effect automatically. Serialization conflicts become a refresh/retry response rather than an invented success.
+
+Creating a component retains canonical original meaning and opens its operational root without accepting it. Opening
+an existing exact root is an explicit write; ordinary GETs create nothing. A manual revision retains a canonical
+successor and its `select_version` receipt atomically. Failed CAS removes the new artifact too. Acceptance,
+authorization, adoption and rejection call the sole Governance decision service; HTTP adds no competing approval
+state. `/formal-checks` retains actual semantic outcomes, including blocked reports. Generated-code conformance and
+model dispatch remain with the authorized conversational worker and specialist tools, not an HTTP source-code endpoint.
+
+A conversation can begin with an idea alone. Its receipt acknowledges retained public intent, not a model response or
+worker start. The history route returns deliberate public turns and their actual dispatch projections; stop cancels
+pending dispatches and records a request for any actual active attempt. Source bundles, private runtime checkpoints
+and provider transcripts are absent. Component GETs read only the current projection and latest selected-version
+attempt; conversation GETs select bounded context and the active attempt. Growing receipts, attempts and turns use
+owner-filtered SQL keyset pages with a maximum of 100 rows, rather than serializing the domain's complete ledgers.
+The same bounded history query derives each specialist question's disposition using a scoped existence check for its
+exact human answer and a comparison with the conversation's current selection. This avoids a second question-state
+ledger and prevents page boundaries from making an answered question appear open. Answered takes precedence over
+stale; no question disposition is assigned to ordinary or human turns.
+
+Explicit installation must provide canonical artifacts, component decisions and conversation tables. Startup and
+requests never install them. The actual pool/rollback/cancellation contracts are exercised in
+`tests/trader_console_api/repositories/test_research_authoring_postgres.py`, and authenticated create/check/accept,
+manual-edit, retry and paged dialogue flows in
+`tests/trader_console_api/routers/test_research_authoring_router_postgres.py`. Both use the guarded disposable Postgres
+fixture. Their authentication provider is an explicit test substitute; deployed identity uses the existing supported
+Console authentication composition.
+
+### Conversation execution host
+
+The HTTP commit is the handoff: a separate `conversation_worker_entrypoint` discovers actual pending ledger rows
+through `repositories.conversation_worker`, scoped to the configured owner. It scans keyset pages without claiming
+or copying commands. `conversation_runtime.open_conversation_runtime` composes canonical services, the existing
+PostgreSQL checkpoint/writer mechanism and the existing Coordinator purpose branch. The generic agent worker owns
+turn interpretation and specialist joins. Console owns connection lifetime, explicit provider selection and trusted
+scope. Normal runtime performs no DDL; explicit `--setup` uses the canonical installers.
+
+The selected registry profile may use a local or hosted endpoint. All roles bind that one profile before connections
+open. Host credentials are combined with pinned profile settings only at model-client composition; they are absent
+from conversation state and public manifests. Direct OpenAI uses the same worker, human receipts, budget and recovery
+contracts. Removing the former loopback-only check grants no specialist tool or mutation authority. See the
+[model boundary](../../trader_agents/docs/model_runtime.md#direct-openai).
+
+Every role has a separate PostgreSQL connection and initialized SDK MCP channel. This prevents unrelated specialist
+transactions from sharing a borrowed connection. The host supplies `AuthoringToolContext`; the model cannot choose
+caller identity, scope, receipt or capabilities. Its immutable `AuthoringInvocation` names the original conversation
+attempt separately from a specialist attempt. The live guard reads that exact attempt again before each tool, then
+checks canonical context and current human receipt identities. The normal conversation worker's own guard additionally
+attributes working revision progress to checkpointed Engineering delegations. Operational source reservations may
+advance the working revision; a changed human receipt always invalidates the older authority.
+
+The host lifetime in [conversation_runtime.py](../conversation_runtime.py) includes the retained checkpointer:
+
+<!-- verified: source-excerpt ../conversation_runtime.py -->
+```python
+async with open_postgres_checkpointer(dsn=checkpoint_dsn, setup=False) as saver:
+```
+
+This `setup=False` keeps ordinary reconnects free of schema effects. The worker recovers the exact admitted invocation
+before graph effects, uses the same database session writer through public reply publication, and releases the
+conversation attempt only after recording the observed outcome. A provider/transport failure is classified for public
+history without exposing raw diagnostics. A missing source acknowledgement must retain its reservation and cannot
+be inferred to mean no effect occurred. Shutdown closes channels, borrowed artifact wrappers and owned connections;
+it does not erase the durable turn, checkpoint or human decision ledger.
+
+`validate_component_conversation_context` is Research's shared exact resolver. It checks every selected/cited URI,
+canonical domain ownership, human owner/scope and complete payload hash. MCP and HTTP use that same resolver instead
+of maintaining separate looser context checks. The Library remains a read projection; publication never adopts the
+new proposal or silently changes the human's selected meaning. Actual PostgreSQL/SDK tests cover these boundaries,
+while real-model judgment remains a separately reported release prerequisite.
