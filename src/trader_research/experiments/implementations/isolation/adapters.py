@@ -1,4 +1,4 @@
-"""Host proxies exposing existing strategy/risk ports over isolated JSON execution."""
+"""Host proxies for closed strategy, risk and pure component worker contracts."""
 
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -7,9 +7,63 @@ from trader.risk.history import HistoryRequirement
 from trader.risk.history.serialization import requirement_from_payload
 from trader.broker.internal_execution import normalize_order_created_at
 from trader.strategies import StrategyContext, StrategyOutput, Strategy, StrategyHost
-from .codec import risk_payload
+from trader.predictions import ScoreSnapshot, SessionCloseInput
+from trader.portfolio import AllocationInput, AllocationResult
+from .codec import component_input, component_output, risk_payload
 from .process import ManagedProcess
 from .window_transport import WindowEncoder
+
+
+class _ManagedComponent:
+    """Shared lifecycle only; each concrete proxy exposes its declared core port."""
+
+    def __init__(self, worker: ManagedProcess, kind: str, implementation_id: str) -> None:
+        self._worker, self._kind = worker, kind
+        if worker.descriptor != {"implementation_kind": kind, "implementation_version_id": implementation_id}:
+            worker.close()
+            raise ValueError("managed component descriptor differs from its exact implementation")
+
+    def _invoke(self, payload: object) -> ScoreSnapshot | AllocationResult:
+        component_input(self._kind, payload)
+        return component_output(self._kind, self._worker.request({"operation": "component", "input": payload}))
+
+    def cancel(self) -> None:
+        """Interrupt a component attempt without calling arbitrary user hooks."""
+        self._worker.cancel()
+
+    def close(self) -> None:
+        """End this isolated component instance and release its source snapshot."""
+        self._worker.close()
+
+
+class ManagedSessionSignal(_ManagedComponent):
+    """SessionSignal proxy retaining no executable researcher object on the host."""
+
+    def evaluate(self, inputs: SessionCloseInput) -> ScoreSnapshot:
+        """Send only typed session levels and validate the complete returned score."""
+        if not isinstance(inputs, SessionCloseInput):
+            raise ValueError("managed session signal requires SessionCloseInput")
+        return self._invoke(inputs.to_dict())
+
+
+class ManagedCompositeSignal(_ManagedComponent):
+    """CompositeSignal proxy with an explicit complete ordered child snapshot tuple."""
+
+    def evaluate(self, inputs: tuple[ScoreSnapshot, ...]) -> ScoreSnapshot:
+        """Evaluate exactly the supplied children without loading or replacing any child."""
+        if not isinstance(inputs, tuple) or any(not isinstance(item, ScoreSnapshot) for item in inputs):
+            raise ValueError("managed composite requires a tuple of ScoreSnapshot values")
+        return self._invoke([item.to_dict() for item in inputs])
+
+
+class ManagedAllocationPolicy(_ManagedComponent):
+    """AllocationPolicy proxy returning desired weights and cash without account access."""
+
+    def allocate(self, inputs: AllocationInput) -> AllocationResult:
+        """Evaluate only the explicit score/constraint input and revalidate conservation."""
+        if not isinstance(inputs, AllocationInput):
+            raise ValueError("managed allocation requires AllocationInput")
+        return self._invoke(inputs.to_dict())
 
 
 class ManagedStrategyWorker(Strategy):

@@ -756,3 +756,66 @@ linked execution receipts. An ambiguous outcome keeps the fence until the runtim
 Queued work keeps its original context and is revalidated before reservation. A stop cancels pending dispatches and
 requests active cancellation; a racing success stays a success and never adopts a component. The
 [persistence contract](artifacts_and_persistence.md#continuing-conversation-storage) describes the atomic ledger.
+
+### Managed component admission
+
+Signal, composite and allocation authoring extends the same implementation registry, revision service and Linux
+worker. It does not construct a strategy context, orders or a second execution host. `ComponentDecisionService`
+supplies the required evidence port: its outer `CanonicalComponentEvidence` adapter resolves Methodology meaning
+and independent cases, while Experiments imports only Foundation and Governance. The returned definition is the
+canonical object through a structural read port, not another configuration schema.
+
+Before source registration, the authoring branch resolves the exact accepted definition/formal/case pins and
+reserves a bounded attempt. Its request digest binds all source modules, environment, seeds, limits, owner/scope,
+meaning/oracle pins and any failed predecessor. The reservation then participates in immutable implementation
+identity. This ordering avoids a circular identity while ensuring a changed source submission cannot reuse authority
+for another attempt. Static admission runs before any source executes; factories receive only the definition's
+configuration and callbacks receive the complete pure core input values.
+
+The checker runs every normal case twice in fresh workers, comparing all values, clocks, constituent identities,
+statuses, reason codes, weights and cash. Required malformed inputs travel unnormalized to the worker boundary;
+success requires two actual classified rejection receipts. A single host monotonic deadline spans initialization,
+every worker and all cases. Worker replies retain the existing frame, diagnostic, CPU and address-space limits.
+The worker cannot acquire data, submit orders or change the independent answer key.
+
+Implementation and report records use the existing immutable artifact writer with explicit owner/scope and complete
+payload digests. A failed attempt retains its source and blocked report; repair creates a new version with the same
+oracle. If registration is known but result publication is uncertain, the reservation retains the exact implementation
+pin as ambiguous. Reopening never relaunches that reservation or replenishes its budget. Completion requires actual
+canonical report evidence; human adoption is a later decision. Catalogue reads preserve this distinction and never
+present a technical pass as adoption or scientific validation.
+
+## Human component decisions and checked adoption
+
+Governance owns the operational `ComponentWorkingState`, not a second copy of component meaning. The root ID is the
+initial definition ID. Its current exact definition and revision answer what the researcher is editing; immutable
+human receipts answer what was accepted, authorized, adopted or rejected. Selecting a successor clears applicability
+of old acceptance and grants while preserving every earlier receipt and running attempt's original pins.
+
+`ComponentDecisionService` receives a required `ComponentEvidenceResolver` and the existing trusted human-principal
+predicate. The concrete `infrastructure.component_evidence.CanonicalComponentEvidence` composes Methodology's scoped
+meaning/formal-case reads with Experiments' source/environment and independent-report validation. This is the one new
+outer `infrastructure -> methodology` dependency. Governance still imports only Foundation; Experiments never imports
+Methodology. `ComponentBrief` is a transient read projection over the existing canonical definition, cases and pins,
+not an independently editable semantic object. The architecture test retains these directed, acyclic boundaries.
+
+An owning authenticated human first accepts a formally checked exact meaning. A separate decision authorizes a finite
+attempt count and aggregate deadline. The worker consumes one reservation before executing; an existing reservation is
+returned as a replay and cannot authorize another launch. Completion rechecks the actual source, environment, reserved
+request, exact definition/formal/case chain, validator identity and two whole outputs for every independent case.
+Required invalid-input cases must contain the two actual worker rejection receipts. Only a later explicit human
+adoption binds a successfully completed exact implementation/report to the current accepted meaning.
+
+The service's retry ordering is deliberate:
+
+<!-- verified: source-excerpt ../governance/orchestration/component_decision_services.py -->
+```python
+self._owner(state)
+if self._receipt_replay(state, command.operation_key, digest):
+    return state
+_revision(state, command.expected_revision)
+```
+
+A response lost after commit returns the original receipt even if the working revision has since advanced. A changed
+request under that key conflicts. A genuinely new request must match the current revision. No decision here establishes
+scientific support, profitability, qualified market data, historical-run approval or authority to trade.

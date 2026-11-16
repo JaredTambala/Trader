@@ -364,3 +364,27 @@ this development cluster. Tests keep their own schema boundaries and recheck the
 Shutdown verifies the same identity and stops only the owned process. Stopped manifests cannot authorize later writes;
 provision a fresh run for a new test session. Downloaded binaries and stopped cluster files remain local ignored
 artifacts for inspection or explicit removal. This workflow does not change global services or the runtime `.env`.
+
+### Engineering's isolated coding workspace
+
+Engineering's candidate checks require a working Docker connection from the environment running Trader, plus an
+immutable image containing Python, pytest and Ruff. On Windows with Trader in WSL, starting Docker Desktop alone is
+insufficient: enable the actual distribution under Settings → Resources → WSL Integration. A Windows Docker client
+working successfully does not prove the Linux client can mount the Linux candidate directory. See the
+[Docker WSL setup reference](https://docs.docker.com/desktop/features/wsl/).
+
+The host explicitly sets `TRADER_MCP_ALLOW_CODING_WORKSPACE`, `TRADER_MCP_CODING_WORKSPACE_ROOT`,
+`TRADER_MCP_CODING_REPOSITORY_ROOT`, `TRADER_MCP_CODING_REPOSITORY_REVISION` and `TRADER_MCP_CODING_CONTAINER_IMAGE`.
+The repository root is the frozen, inspectable source snapshot; the separate workspace root contains disposable
+candidate files. The image must use `repository@sha256:<digest>`, not a mutable tag. Missing configuration leaves
+coding unavailable; there is no fallback to executing generated code on the host.
+
+Before real Engineering qualification, run `tests/cross_package/qualification/test_agentic_sandbox_qualification.py`
+with `TRADER_VERIFICATION_PROFILE=controlled_agentic_research_v1`, `TRADER_VERIFICATION_RETAIN_PHASE=AGENTIC_SANDBOX`
+and the explicit image setting. Its real-container checks verify compile/lint tool execution, unprivileged identity, absent host secrets,
+read-only files, no external network, resource bounds, cleanup after deadlines and excessive output, and refusal to
+fall back to host execution. This proves the coding boundary only; the subsequent independent component validator
+and actual model-driven authoring journey have their own acceptance gates. The deployed image digest and check
+results belong in the campaign evidence, rather than becoming a machine-specific repository default. Build the image
+from the frozen source revision: a successfully isolated older image can still lack the component interfaces that
+new source requires. Check the required imports in that exact image before model-driven Engineering work.

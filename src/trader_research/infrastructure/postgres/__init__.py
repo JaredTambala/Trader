@@ -9,6 +9,7 @@ from .artifact_store import (
     RESEARCH_ARTIFACT_SCHEMA_STATEMENTS,
     PostgresResearchArtifactStore,
 )
+from .component_decision_store import COMPONENT_DECISION_SCHEMA_STATEMENTS, PostgresComponentDecisionStore
 from .conversation_store import CONVERSATION_SCHEMA_STATEMENTS, PostgresConversationStore
 from .job_store import (
     PostgresResearchJobStore,
@@ -21,6 +22,8 @@ from .knowledge import PostgresKnowledgeStore
 from .market_data_reader import inspect_stored_bars, load_equity_snapshot, read_only_research_dsn
 
 __all__ = [
+    "COMPONENT_DECISION_SCHEMA_STATEMENTS",
+    "PostgresComponentDecisionStore",
     "CONVERSATION_SCHEMA_STATEMENTS",
     "PostgresConversationStore",
     "inspect_stored_bars", "load_equity_snapshot", "read_only_research_dsn",

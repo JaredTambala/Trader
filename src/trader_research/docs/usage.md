@@ -514,3 +514,61 @@ new explicit session instead of translating or resuming the obsolete shape. No p
 is supplied by the service. This session authorizes only its declared bounded work: semantic acceptance, authoring
 budget and adoption still use their separate canonical human receipts. Public conversations remain distinct from these
 bounded attempts.
+
+### Pure signal, composite and allocation revisions
+
+The same `submit_python_revision` service, also exported by `trader_research.experiments`, accepts
+`implementation_kind="signal"`, `"composite"` or `"allocation"`. Their factories return respectively
+`SessionSignal.evaluate(SessionCloseInput)`, `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` or
+`AllocationPolicy.allocate(AllocationInput)`. The results are complete `ScoreSnapshot` or `AllocationResult`
+values. The scalar bar-based `trader.signals.Signal` remains a separate live-platform capability; it is not an
+admission contract for these research components.
+
+In addition to the named source bundle and factory, pass `definition_ref`, `formal_report_ref`, `working_id`,
+`expected_revision`, `operation_key`, `authorization_receipt_id`, `timeout_seconds`, and the trusted
+`component_authority` service. Application composition injects that service with authenticated owner/scope,
+the canonical evidence resolver and principal predicate. Model/user payloads cannot construct their own authority.
+The service resolves configuration and independent cases from the exact retained meaning. Callers cannot substitute
+`behavior_cases`, `fixture_parameters` or `parameter_schema` on this path.
+
+`timeout_seconds` is the aggregate source-check deadline authorized by the human receipt. Every per-worker request
+and wall limit in `resource_bounds` must fit within it. A fresh reservation consumes one attempt before execution;
+an exact `operation_key` retry returns the original result without another worker. Pending or ambiguous reservations
+require evidence-based reconciliation. A repair supplies the failed exact `previous_implementation_ref` and a new
+operation/revision while preserving the same meaning and case set. Changing meaning requires a separately accepted
+definition and authorization.
+
+The result carries exact digest-only `implementation_version` and `implementation_validation_report` references.
+Passed reports record every required normal and invalid-input case, twice in fresh workers. Failed output, import,
+timeout or isolation checks remain inspectable. `load_passed_implementation(..., component_authority=...)` rejoins
+the actual scoped reservation and complete independent evidence. Catalogue search/read/compare also require that
+authority to expose pure-component source; a passed check alone never sets `direct_reuse_eligible=True`.
+Follow the [managed component tutorial](tutorial.md#check-authored-allocation-code-against-the-accepted-rule).
+
+## Accept meaning, authorize bounded authoring and adopt checked code
+
+Compose `ComponentDecisionService` from `trader_research.governance` with a
+`ComponentDecisionStore`, the canonical artifact store, trusted `requested_by`, `scope_id` and `actor`, a required
+`CanonicalComponentEvidence` adapter from `trader_research.infrastructure`, and the existing
+`trader.runtime.operator_control.is_human_operator_principal` predicate as `is_human`. Production uses
+`PostgresComponentDecisionStore`; the in-memory adapter is for tests and learning. Actor/scope are never command fields.
+
+| Operation | Contract |
+| --- | --- |
+| `create(definition_ref)` | Open the initial immutable definition once. A successor must use the existing root, not a second working record. |
+| `read(working_id)` | Read the owned current selection, separate acceptance/authorization/adoption pointers and full retained receipts/attempts. |
+| `decide(working_id, ComponentDecisionCommand)` | Owning human only. Supply an operation key, expected revision, action, exact definition and rationale. |
+| `get_authoring_authority(working_id, authorization_receipt_id)` | Specialist read gate; revalidate the active grant and current exact accepted brief. Does not reserve work. |
+| `reserve_attempt(...)` | Trusted worker integration; pin exact meaning/formal/cases and full source-request digest, consume budget, return reservation plus replay flag. |
+| `get_attempt(working_id, reservation_id)` | Scoped read of the original attempt and its actual outcome. No dispatch authority. |
+| `finish_attempt(...)` | Reserved executor only; retain completed, failed or ambiguous evidence. Independent checks are joined again before completion. |
+
+The human actions are `select_version`, `accept_meaning`, `authorize_work`, `revoke_authority`, `adopt` and `reject`.
+Acceptance requires an exact passed formal report. Authorization requires `AuthoringBudget(max_attempts=...,
+max_wall_time_seconds=...)`. Adoption/rejection require exact implementation and technical report refs; adoption also
+requires the completed attempt and current accepted meaning. No success flag or model-authored approval can substitute
+for those facts. `ComponentDecisionConflict` means refresh/reconcile; `ComponentDecisionDenied` means authority or
+evidence is insufficient; `ComponentDecisionNotFound` deliberately does not disclose another owner's state.
+
+See [the executable human-decision tutorial](tutorial.md#make-an-explicit-human-authoring-decision) and
+[the interruption/recovery contract](artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).

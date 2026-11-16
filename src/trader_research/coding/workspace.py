@@ -1063,7 +1063,7 @@ def _container_check_command(check_name: str) -> list[str]:
             "py_compile",
             "/workspace/candidate/implementation.py",
         ],
-        "ruff": ["ruff", "check", "/workspace/candidate"],
+        "ruff": ["ruff", "check", "--no-cache", "/workspace/candidate"],
         "pytest": ["pytest", "-q", "/workspace/candidate"],
     }
     try:

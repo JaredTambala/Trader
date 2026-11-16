@@ -269,3 +269,67 @@ unrestricted transcript. Specialist questions retain their actual role/delegatio
 bind that exact question and selected version. The deterministic tests are
 `tests/trader_research/governance/test_conversations.py`; real restart, concurrent writer and rollback contracts are
 `tests/trader_research/governance/test_postgres_conversations.py` and require the guarded Postgres fixture.
+
+## Component decision receipts and authoring recovery
+
+`PostgresComponentDecisionStore` uses a caller-owned connection and explicit `ensure_schema()` installation. Constructing
+or reopening it performs no DDL and dispatches no work. `research_component_working` retains immutable owner/scope/root
+identity and the revisioned current selection. `research_component_decision_receipts` is the append-only human ledger;
+`research_component_authoring_attempts` retains reserved exact meaning, source-request identity, timeout and actual
+outcome. Meaning remains in the existing immutable component artifacts, and technical reports remain Experiments-owned.
+
+One root row lock covers the ownership check, exact retry lookup, revision check, receipt or attempt insertion and
+projection update. The transaction commits before an acknowledgement returns. Receipts have a database update/delete
+guard, including their insertion transaction ID. The storage-only `recorded_txid` on receipts and attempts supports
+snapshot-consistent enumeration without putting SQL identities in user-facing references. Attempt status is a current
+operational fact; its insertion transaction is not a history of later status changes. Immutable technical reports and
+human receipts are the history used by the Library.
+
+A reservation consumes one attempt even if source validation fails. It pins the human grant and the accepted
+meaning/formal/case refs before any worker can start. The aggregate timeout must also fit the existing worker limits.
+A second request with the same operation key returns the original reservation and `replayed=True`, including after a
+process restart. It does not refund budget or launch another worker. A new request fails while a reserved or ambiguous
+attempt remains unresolved. Revocation prevents new reservations without claiming to cancel an already running worker.
+
+| Observed interruption | Retained state | Recovery |
+| --- | --- | --- |
+| Decision committed, response lost | Immutable receipt and advanced revision | Retry the identical command; receive the original receipt. |
+| Reservation committed, worker effect unknown | Reserved attempt and consumed budget | Inspect actual runtime/evidence; never launch from a replay. |
+| Implementation saved, report acknowledgement missing | Ambiguous attempt with the exact known implementation ref | Rejoin its scoped source/request identity and resolve the actual report when available. |
+| Failed independent checks | Failed attempt and immutable blocked report | Keep the failure; a separately reserved source successor uses the same accepted oracle. |
+| Manual edit while an old attempt runs | New selection, old attempt still pinned to old meaning | Retain the old result; it cannot be adopted into the new meaning. |
+| Completed attempt, user has not adopted | Completed exact report, no adoption receipt | Present for human review; completion never acts as acceptance. |
+
+Completion requires canonical independently passed evidence. An ambiguous attempt cannot be marked failed without
+canonical evidence simply to free the dispatch fence. Completed and failed outcomes are immutable; a contradictory
+later report conflicts. The tests in `tests/trader_research/governance/test_component_decisions.py` prove the authority
+rules, and `test_postgres_component_decisions.py` proves concurrent retries, CAS conflicts, direct ledger-mutation
+rejection, lost acknowledgements and fresh-process recovery against the guarded disposable database.
+
+### Shared application transactions and Library snapshots
+
+`PostgresResearchArtifactStore.from_connection` borrows a mapping-row connection supplied by trusted application
+composition. It opens no connection, changes no autocommit setting and installs no schema. Canonical immutable writes
+still use their normal validation, row guard and projection registry, but their nested transactions remain inside
+the caller's transaction. The application can therefore commit a new meaning and its human decision together before
+returning an acknowledgement. Failure rolls both back; closing the artifact adapter leaves the pool connection open.
+
+<!-- verified: source-excerpt ../infrastructure/postgres/artifact_store.py -->
+```python
+        instance = cls.__new__(cls)
+        instance._connection = connection
+        instance._owns_connection = False
+        instance._projection_registry = projection_registry or default_projection_registry()
+        return instance
+```
+
+Connection ownership remains explicit: normal constructor instances own their connection, while the borrowed form
+leaves checkout, commit, rollback, deadlines and close to its caller. The guarded test
+`tests/trader_research/methodology/test_postgres_components.py::test_borrowed_artifact_store_preserves_outer_transaction_and_connection`
+checks visibility before commit, outer rollback and subsequent reuse after adapter close.
+
+The artifact table also records insertion `recorded_txid`, guarded against later mutation for immutable rows. Console
+Library cursors retain a PostgreSQL visibility snapshot and select only insertion transactions visible at page one.
+This excludes both future inserts and previously active writers that commit later. Immutable receipt facts obey the
+same rule. SQL membership is storage metadata, not a component identity or extra user-facing evidence object. Mutable
+attempt status cannot be reconstructed from insertion IDs and is never used as historical Library page state.

@@ -19,9 +19,12 @@ the MCP layer adds wire metadata and policy without changing deterministic servi
 
 ## Product boundary
 
-Reusable signal, composite and allocation meanings can be defined and formally checked through
-`methodology.ComponentServices`. Exact owner-scoped definitions and independent reference cases are retained
-immutably; a passing formal check does not authorize implementation or adoption. See
+Reusable signal, composite and allocation meanings can be proposed and formally checked through
+`methodology.ComponentServices`. Each exact definition, independent synthetic case manifest and formal report is
+retained immutably in the authorized owner/scope. After explicit human meaning acceptance and bounded work
+authorization, `experiments.submit_python_revision` checks authored signal, composite and allocator source in
+managed workers against those exact independent cases. A passed technical check still requires separate human
+adoption; neither step demonstrates historical profitability or enables trading. See
 [component meaning](docs/methodology.md#reusable-component-meaning) and the
 [authoring example](docs/tutorial.md#retain-and-review-an-original-component-rule).
 

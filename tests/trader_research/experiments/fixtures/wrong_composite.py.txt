@@ -1,0 +1,17 @@
+from trader.predictions import ScoreSnapshot
+from trader_standard.predictions.cross_sectional import weighted_score_sum
+from decimal import Decimal
+
+
+class WrongComposite:
+    def evaluate(self, inputs):
+        result = weighted_score_sum(inputs, weights=(Decimal("0.6"), Decimal("0.4")))
+        if result.status != "available":
+            return result
+        payload = result.to_dict()
+        payload["scores"][inputs[0].provenance.subject[0]] = "0.800000000000"
+        return ScoreSnapshot.from_dict(payload)
+
+
+def build_component(**parameters):
+    return WrongComposite()

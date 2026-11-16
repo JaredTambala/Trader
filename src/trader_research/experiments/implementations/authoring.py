@@ -9,6 +9,7 @@ from trader.risk import RiskContext
 from trader.strategies import StrategyContext
 from trader_research.foundation import (
     ApplicationResult,
+    ArtifactReference,
     error_result,
     stable_research_id,
 )
@@ -18,7 +19,7 @@ from trader_research.foundation.artifacts import (
     load_artifact_ref,
 )
 from .bundles import PythonSourceBundle
-from .domain import ImplementationVersion
+from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from .isolation.codec import strategy_context, strategy_payload, json_default, risk_context, risk_payload
 from .isolation.adapters import ManagedStrategyWorker, ManagedRiskManager
 from .isolation.process import ManagedProcess
@@ -189,12 +190,20 @@ def submit_python_revision(
     implementation_kind: str,
     bundle: PythonSourceBundle,
     factory_name: str,
-    behavior_cases: Sequence[BehaviorCase],
+    behavior_cases: Sequence[BehaviorCase] | None = None,
     artifact_store: ResearchArtifactStore,
     parameter_schema: Mapping[str, Any] | None = None,
     fixture_parameters: Mapping[str, Any] | None = None,
     resource_bounds: Mapping[str, Any] | None = None,
-    previous_implementation_ref: str | None = None,
+    previous_implementation_ref: str | ArtifactReference | None = None,
+    component_authority: Any = None,
+    definition_ref: ArtifactReference | None = None,
+    formal_report_ref: ArtifactReference | None = None,
+    working_id: str | None = None,
+    expected_revision: int | None = None,
+    operation_key: str | None = None,
+    authorization_receipt_id: str | None = None,
+    timeout_seconds: int | None = None,
 ) -> ApplicationResult:
     """Retain and admit a researcher-written revision without a catalogue entry or host execution.
 
@@ -208,8 +217,25 @@ def submit_python_revision(
 
     command = "research_submit_python_revision"
     try:
+        if implementation_kind in PURE_COMPONENT_KINDS:
+            from .component_authoring import submit_component_revision
+            if behavior_cases is not None or fixture_parameters is not None or parameter_schema is not None:
+                raise ValueError("component authoring uses its exact retained definition and independent case set")
+            return submit_component_revision(
+                name=name, version=version, implementation_kind=implementation_kind, bundle=bundle,
+                factory_name=factory_name, artifact_store=artifact_store, authority=component_authority,
+                definition_ref=definition_ref, formal_report_ref=formal_report_ref,
+                working_id=working_id, expected_revision=expected_revision, operation_key=operation_key,
+                authorization_receipt_id=authorization_receipt_id, timeout_seconds=timeout_seconds,
+                resource_bounds=resource_bounds, previous_implementation_ref=previous_implementation_ref,
+            )
         if implementation_kind not in {"strategy", "risk_manager"}:
-            raise ValueError("Python authoring supports strategy or risk_manager")
+            raise ValueError("Python authoring supports strategy, risk_manager or pure components")
+        if any(item is not None for item in (component_authority, definition_ref, formal_report_ref, working_id,
+                                             expected_revision, operation_key, authorization_receipt_id, timeout_seconds)):
+            raise ValueError("component authority fields cannot be used for strategy/risk authoring")
+        if behavior_cases is None:
+            raise ValueError("strategy/risk authoring requires representative BehaviorCase values")
         normalize_behavior_cases(behavior_cases, implementation_kind)
         metadata = {}
         if previous_implementation_ref:

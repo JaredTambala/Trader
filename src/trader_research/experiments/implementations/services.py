@@ -16,19 +16,23 @@ from typing import Any, Mapping, Sequence, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .authoring import BehaviorCase
+    from trader_research.governance.orchestration.component_decision_services import ComponentDecisionService
+    from trader_research.governance.orchestration.component_decisions import ReservationOutcome
 
 from trader.event_store import NoOpEventStore
 from trader.portfolio import Portfolio
 from trader.strategies import StrategyInputs
-from trader_research.foundation.artifacts import ResearchArtifactStore, ResearchArtifactStoreError, load_artifact_ref
-from trader_research.foundation import stable_research_id
+from trader_research.foundation.artifacts import ResearchArtifactRecord, ResearchArtifactStore, ResearchArtifactStoreError, load_artifact_ref
+from trader_research.foundation import json_payload_hash, stable_research_id
+from trader_research.governance.orchestration.component_decisions import ComponentDecisionError
 from trader_research.governance.artifacts import (
     DOMAIN_OWNER_BY_ARTIFACT_TYPE,
     IMPLEMENTATION_VALIDATION_REPORT,
     IMPLEMENTATION_VERSION,
 )
 
-from .domain import ImplementationVersion, build_implementation_version, parameter_defaults, validate_parameters
+from .domain import PURE_COMPONENT_KINDS, ImplementationVersion, build_implementation_version, parameter_defaults, validate_parameters
+from .component_binding import component_record_reference, load_component_record
 from .runtime import (
     evaluate_objective,
     close_runtime_instance,
@@ -65,6 +69,8 @@ def register_implementation(
     provenance_refs: Sequence[Mapping[str, Any]] | None = None,
     metadata: Mapping[str, Any] | None = None,
     artifact_store: ResearchArtifactStore | None = None,
+    component_authority: "ComponentDecisionService | None" = None,
+    component_attempt: "ReservationOutcome | None" = None,
 ) -> ApplicationResult:
     """Normalize and persist one content-addressed implementation version.
 
@@ -96,22 +102,33 @@ def register_implementation(
             provenance_refs=provenance_refs,
             metadata=metadata,
         )
-        record = artifact_store.save_artifact(
-            domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[IMPLEMENTATION_VERSION],
-            producer_tool=command,
-            artifact_type=IMPLEMENTATION_VERSION,
-            artifact_id=implementation.implementation_version_id,
-            payload=implementation.to_dict(),
-            status=implementation.status,
-            source_hash=implementation.source_hash,
-            metadata={"implementation_kind": implementation.implementation_kind, "name": implementation.name},
-        )
-    except (ValueError, ResearchArtifactStoreError) as exc:
+        if implementation_kind in PURE_COMPONENT_KINDS:
+            from .component_authoring import validate_component_attempt
+            if component_attempt is None:
+                raise ValueError("component registration requires a fresh human-authorized attempt")
+            validate_component_attempt(implementation, artifact_store, authority=component_authority, attempt=component_attempt)
+            record = _save_component_artifact(artifact_store, implementation, artifact_type=IMPLEMENTATION_VERSION,
+                                               artifact_id=implementation.implementation_version_id,
+                                               payload=implementation.to_dict(), command=command,
+                                               status=implementation.status, actor=component_authority.actor)
+        else:
+            record = artifact_store.save_artifact(
+                domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[IMPLEMENTATION_VERSION],
+                producer_tool=command,
+                artifact_type=IMPLEMENTATION_VERSION,
+                artifact_id=implementation.implementation_version_id,
+                payload=implementation.to_dict(),
+                status=implementation.status,
+                source_hash=implementation.source_hash,
+                metadata={"implementation_kind": implementation.implementation_kind, "name": implementation.name},
+            )
+    except (ValueError, ComponentDecisionError, ResearchArtifactStoreError) as exc:
         return _error(command, "implementation_registration_failed", str(exc))
     return success_result(
         command=command,
         data={"implementation_version": implementation.to_dict()},
-        artifacts={"implementation_version": record.reference().to_dict()},
+        artifacts={"implementation_version": (component_record_reference(record) if implementation_kind in PURE_COMPONENT_KINDS
+                                                 else record.reference()).to_dict()},
     )
 
 
@@ -125,6 +142,9 @@ def validate_implementation(
     fixture_parameters: Mapping[str, Any] | None = None,
     behavior_cases: Sequence["BehaviorCase"] | None = None,
     artifact_store: ResearchArtifactStore | None = None,
+    component_authority: "ComponentDecisionService | None" = None,
+    component_attempt: "ReservationOutcome | None" = None,
+    component_deadline: float | None = None,
 ) -> ApplicationResult:
     """Validate source safety, interface conformance, and fixture behavior.
 
@@ -150,18 +170,39 @@ def validate_implementation(
         )
         if resolved.implementation_kind != expected_kind:
             raise ValueError(f"implementation_kind must be {expected_kind}")
-        parameters = {**parameter_defaults(resolved.parameter_schema), **dict(fixture_parameters or {})}
-        blockers = list(validate_parameters(resolved.parameter_schema, parameters))
+        component = expected_kind in PURE_COMPONENT_KINDS
+        if component:
+            from .component_authoring import validate_component_attempt
+            from .component_checks import check_component_cases, validate_component_cases
+            if component_attempt is None or component_deadline is None:
+                raise ValueError("component validation requires a fresh reservation and aggregate deadline")
+            if fixture_parameters is not None or behavior_cases is not None:
+                raise ValueError("component configuration and oracle cannot be overridden by caller fixtures")
+            definition, manifest, _ = validate_component_attempt(
+                resolved, artifact_store, authority=component_authority, attempt=component_attempt)
+            parameters = definition.to_dict()["parameters"]
+            validate_component_cases(manifest, expected_kind)
+            blockers = []
+        else:
+            parameters = {**parameter_defaults(resolved.parameter_schema), **dict(fixture_parameters or {})}
+            blockers = list(validate_parameters(resolved.parameter_schema, parameters))
         blockers.extend(source_safety_blockers(resolved))
         fixture: dict[str, Any] = {"status": "not_run"}
+        if component:
+            fixture.update(kind="component_reference", reference_cases=resolved.runtime_requirements["component"]["reference_cases"],
+                           validator=manifest["validator"], validator_sha256=manifest["validator_sha256"], case_results=[])
         if behavior_cases is not None:
             from .authoring import normalize_behavior_cases, check_behavior_cases
             fixture["behavior_cases"] = normalize_behavior_cases(behavior_cases, expected_kind)
         if not blockers:
-            fixture, runtime_blockers = (_runtime_fixture(resolved, parameters) if behavior_cases is None
-                else check_behavior_cases(resolved, parameters, behavior_cases))
+            if component:
+                fixture, runtime_blockers = check_component_cases(resolved, parameters, manifest, deadline=component_deadline)
+                fixture["reference_cases"] = resolved.runtime_requirements["component"]["reference_cases"]
+            else:
+                fixture, runtime_blockers = (_runtime_fixture(resolved, parameters) if behavior_cases is None
+                    else check_behavior_cases(resolved, parameters, behavior_cases))
             blockers.extend(runtime_blockers)
-    except (ValueError, ResearchArtifactStoreError) as exc:
+    except (ValueError, ComponentDecisionError, ResearchArtifactStoreError) as exc:
         return _error(command, "implementation_resolution_failed", str(exc))
 
     status = "passed" if not blockers else "blocked"
@@ -190,25 +231,30 @@ def validate_implementation(
         "blockers": blockers,
     }
     try:
-        record = artifact_store.save_artifact(
-            domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[IMPLEMENTATION_VALIDATION_REPORT],
-            producer_tool=command,
-            artifact_type=IMPLEMENTATION_VALIDATION_REPORT,
-            artifact_id=validation_id,
-            payload=report,
-            status=status,
-            source_hash=resolved.source_hash,
-            metadata={
-                "implementation_version_id": resolved.implementation_version_id,
-                "implementation_kind": resolved.implementation_kind,
-            },
-        )
+        if component:
+            record = _save_component_artifact(artifact_store, resolved, artifact_type=IMPLEMENTATION_VALIDATION_REPORT,
+                                               artifact_id=validation_id, payload=report, command=command,
+                                               status=status, actor=component_authority.actor)
+        else:
+            record = artifact_store.save_artifact(
+                domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[IMPLEMENTATION_VALIDATION_REPORT],
+                producer_tool=command,
+                artifact_type=IMPLEMENTATION_VALIDATION_REPORT,
+                artifact_id=validation_id,
+                payload=report,
+                status=status,
+                source_hash=resolved.source_hash,
+                metadata={
+                    "implementation_version_id": resolved.implementation_version_id,
+                    "implementation_kind": resolved.implementation_kind,
+                },
+            )
     except ResearchArtifactStoreError as exc:
         return _error(command, "implementation_validation_persistence_failed", str(exc))
     result = success_result(
         command=command,
         data={"implementation_validation_report": report},
-        artifacts={"implementation_validation_report": record.reference().to_dict()},
+        artifacts={"implementation_validation_report": (component_record_reference(record) if component else record.reference()).to_dict()},
     )
     if not blockers:
         return result
@@ -304,6 +350,7 @@ def load_passed_implementation(
     validation_ref: str,
     *,
     expected_kind: str,
+    component_authority: "ComponentDecisionService | None" = None,
 ) -> tuple[ImplementationVersion, Mapping[str, Any]]:
     """Load a passed validation and its exact implementation dependency.
 
@@ -346,7 +393,38 @@ def load_passed_implementation(
         raise ValueError(f"implementation kind must be {expected_kind}")
     if implementation.source_hash != str(report.get("source_hash") or ""):
         raise ValueError("implementation source hash does not match validation report")
+    if expected_kind in PURE_COMPONENT_KINDS:
+        from .component_authoring import validate_component_attempt
+        _, _, reservation = validate_component_attempt(implementation, artifact_store, authority=component_authority)
+        if reservation.status != "completed" or reservation.implementation_ref is None or reservation.report_ref is None:
+            raise ValueError("component admission requires a completed exact reserved attempt")
+        for ref, kind, payload in ((reservation.implementation_ref, IMPLEMENTATION_VERSION, implementation.to_dict()),
+                                   (reservation.report_ref, IMPLEMENTATION_VALIDATION_REPORT, report)):
+            record = load_component_record(artifact_store, ref, expected_type=kind,
+                                            requested_by=component_authority.requested_by, scope_id=component_authority.scope_id)
+            if dict(record.payload) != payload:
+                raise ValueError("component admission differs from its completed reserved evidence")
+        checked = component_authority.evidence.check(
+            component_authority.read(reservation.working_id), reservation.implementation_ref,
+            reservation.report_ref, passed=True,
+        )
+        if checked != reservation:
+            raise ValueError("component checked evidence differs from its completed reserved attempt")
     return implementation, report
+
+
+def _save_component_artifact(store: ResearchArtifactStore, implementation: ImplementationVersion, *,
+                             artifact_type: str, artifact_id: str, payload: Mapping[str, Any],
+                             command: str, status: str, actor: str) -> ResearchArtifactRecord:
+    binding = implementation.runtime_requirements["component"]
+    return store.save_immutable_artifact(ResearchArtifactRecord(
+        artifact_type=artifact_type, artifact_id=artifact_id, payload=payload,
+        domain_owner=DOMAIN_OWNER_BY_ARTIFACT_TYPE[artifact_type], producer_tool=command,
+        requested_by=binding["requested_by"], actor=actor, status=status, source_hash=json_payload_hash(payload),
+        metadata={"scope_id": binding["scope_id"], "payload_sha256": json_payload_hash(payload),
+                  "implementation_kind": implementation.implementation_kind,
+                  "implementation_version_id": implementation.implementation_version_id},
+    ))
 
 
 def _resolve_implementation(

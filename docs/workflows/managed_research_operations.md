@@ -64,13 +64,16 @@ def submit_python_revision(
     implementation_kind: str,
     bundle: PythonSourceBundle,
     factory_name: str,
-    behavior_cases: Sequence[BehaviorCase],
+    behavior_cases: Sequence[BehaviorCase] | None = None,
     artifact_store: ResearchArtifactStore,
 ```
 
-`implementation_kind` is restricted to `strategy` or `risk_manager`; `behavior_cases` are normalized before source is
-registered. The service then invokes the isolated validator, which serializes the context and output, enforces the
-one-megabyte behaviour-output bound, and compares repeated fresh-worker attempts. The researcher owns the idea,
+For `strategy` and `risk_manager`, `behavior_cases` are normalized before source is registered. The service invokes
+the isolated validator, which serializes the context and output, enforces the one-megabyte behaviour-output bound,
+and compares repeated fresh-worker attempts. Pure `signal`, `composite` and `allocation` components instead require
+exact retained meaning/formal/case references and a fresh authorized reservation. Their caller cannot supply a
+replacement expected answer; the managed checker compares complete typed outputs with the independent case manifest.
+The researcher owns the idea,
 features, model fitting, and risk rationale. Trader owns bounded inputs, isolation, deterministic validation, and the
 retained implementation report.
 

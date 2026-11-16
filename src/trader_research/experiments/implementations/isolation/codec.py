@@ -10,6 +10,8 @@ from trader.risk.context import RiskAccountSnapshot
 from trader.risk.history.serialization import history_payload, history_from_payload
 from trader.signals import Bar, BarTiming
 from trader.strategies import StrategyContext, StrategyInputs, TrainingLabel
+from trader.predictions import ScoreSnapshot, SessionCloseInput
+from trader.portfolio import AllocationInput, AllocationResult
 
 
 def json_default(value: object) -> object:
@@ -19,6 +21,28 @@ def json_default(value: object) -> object:
     if isinstance(value, Mapping):
         return dict(value)
     raise TypeError(f"Unsupported worker JSON value: {type(value).__name__}")
+
+
+def component_input(kind: str, payload: object) -> SessionCloseInput | tuple[ScoreSnapshot, ...] | AllocationInput:
+    """Parse complete pure inputs without strategy/account context or executable objects."""
+    if kind == "signal":
+        return SessionCloseInput.from_dict(payload)
+    if kind == "allocation":
+        return AllocationInput.from_dict(payload)
+    if kind == "composite":
+        if not isinstance(payload, list) or not 2 <= len(payload) <= 32:
+            raise ValueError("composite input requires two to 32 ordered complete score snapshots")
+        return tuple(ScoreSnapshot.from_dict(item) for item in payload)
+    raise ValueError("unknown pure component kind")
+
+
+def component_output(kind: str, payload: object) -> ScoreSnapshot | AllocationResult:
+    """Revalidate the entire returned vector/book rather than a scalar projection."""
+    if kind in {"signal", "composite"}:
+        return ScoreSnapshot.from_dict(payload)
+    if kind == "allocation":
+        return AllocationResult.from_dict(payload)
+    raise ValueError("unknown pure component kind")
 
 
 def strategy_payload(context: StrategyContext) -> dict[str, object]:

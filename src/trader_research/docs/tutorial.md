@@ -1174,3 +1174,144 @@ Methods can now receive a bounded idea-only session without inheriting a strateg
 an exact accepted component definition and work grant through its separate invocation contract. A strategy-research
 session still starts from one actual implementation input; the purpose discriminant prevents those entry requirements
 being mixed or silently relaxed.
+
+## Make an explicit human authoring decision
+
+The following synthetic operator example accepts a capped allocator's meaning and grants at most two source-checking
+attempts. It exercises the actual domain services, without a model or worker. A deployed application supplies the
+human identity and scope from authentication, not text submitted by the user or an agent. This example is checked by
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.runtime.operator_control import is_human_operator_principal
+>>> from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> from trader_research.governance import AuthoringBudget, ComponentDecisionCommand, ComponentDecisionService
+>>> from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
+>>> from trader_research.infrastructure import CanonicalComponentEvidence
+>>> artifacts = InMemoryResearchArtifactStore()
+>>> owner, scope = "human:tutorial-operator", "synthetic-tutorial"
+>>> methods = ComponentServices(artifacts, requested_by=owner, scope_id=scope, actor="quantitative_methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposed = methods.define({
+...     "name": "Capped allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Synthetic tutorial brief"} for key in material},
+... })
+>>> definition_ref = ArtifactReference(**proposed.artifacts["definition"])
+>>> formal_ref = ArtifactReference(**methods.validate(definition_ref).artifacts["formal_report"])
+>>> evidence = CanonicalComponentEvidence(artifacts, requested_by=owner, scope_id=scope, actor=owner)
+>>> decisions = ComponentDecisionService(InMemoryComponentDecisionStore(), artifacts, requested_by=owner,
+...     scope_id=scope, actor=owner, evidence=evidence, is_human=is_human_operator_principal)
+>>> state = decisions.create(definition_ref)
+>>> acceptance = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="accept-meaning", expected_revision=0, action="accept_meaning",
+...     definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     rationale="Synthetic operator: the exact capped allocation rule expresses the intended meaning."))
+>>> authorization = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="authorize-source-checks", expected_revision=1, action="authorize_work",
+...     definition_ref=definition_ref, budget=AuthoringBudget(max_attempts=2, max_wall_time_seconds=120),
+...     rationale="Synthetic operator: run at most two bounded source checks against these exact cases."))
+>>> acceptance.command.action, authorization.command.action
+('accept_meaning', 'authorize_work')
+>>> reopened = decisions.read(state.working_id)
+>>> reopened.revision, reopened.attempts, reopened.adoption_receipt_id
+(2, (), None)
+>>> decisions.get_authoring_authority(state.working_id, authorization.receipt_id).pins == acceptance.pins
+True
+```
+
+The two acknowledgements establish different facts: the exact rule is accepted, and finite authoring work is allowed.
+There is still no implementation, technical result or adoption. The actual managed authoring path next reserves budget
+and checks complete outputs against the retained independent cases. After it succeeds, the human can separately adopt
+the exact implementation/report. Changing the definition before that decision clears applicability of the prior
+acceptance; the old result remains inspectable with its original meaning.
+
+## Check authored allocation code against the accepted rule
+
+The self-contained example repeats the explicit synthetic human decisions above, then submits code. Its factory uses the maintained
+allocator, but the checker uses Methodology's independently calculated cases. A generated implementation would enter
+the same service with its own source bundle. The bundle pins all modules, the current environment and seeds; code
+executes only in the Linux managed worker. This example requires Bubblewrap and is checked by
+`tests/cross_package/documentation/test_package_documentation.py::test_doctest_examples_execute`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.runtime.operator_control import is_human_operator_principal
+>>> from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> from trader_research.governance import AuthoringBudget, ComponentDecisionCommand, ComponentDecisionService
+>>> from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
+>>> from trader_research.infrastructure import CanonicalComponentEvidence
+>>> artifacts = InMemoryResearchArtifactStore()
+>>> owner, scope = "human:tutorial-operator", "synthetic-tutorial"
+>>> methods = ComponentServices(artifacts, requested_by=owner, scope_id=scope, actor="quantitative_methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposed = methods.define({
+...     "name": "Capped allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Synthetic tutorial brief"} for key in material},
+... })
+>>> definition_ref = ArtifactReference(**proposed.artifacts["definition"])
+>>> formal_ref = ArtifactReference(**methods.validate(definition_ref).artifacts["formal_report"])
+>>> evidence = CanonicalComponentEvidence(artifacts, requested_by=owner, scope_id=scope, actor=owner)
+>>> decisions = ComponentDecisionService(InMemoryComponentDecisionStore(), artifacts, requested_by=owner,
+...     scope_id=scope, actor=owner, evidence=evidence, is_human=is_human_operator_principal)
+>>> state = decisions.create(definition_ref)
+>>> acceptance = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="accept-meaning", expected_revision=0, action="accept_meaning",
+...     definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     rationale="Synthetic operator: the exact capped allocation rule expresses the intended meaning."))
+>>> authorization = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="authorize-source-checks", expected_revision=1, action="authorize_work",
+...     definition_ref=definition_ref, budget=AuthoringBudget(max_attempts=2, max_wall_time_seconds=120),
+...     rationale="Synthetic operator: run at most two bounded source checks against these exact cases."))
+>>> acceptance.command.action, authorization.command.action
+('accept_meaning', 'authorize_work')
+>>> reopened = decisions.read(state.working_id)
+>>> reopened.revision, reopened.attempts, reopened.adoption_receipt_id
+(2, (), None)
+>>> decisions.get_authoring_authority(state.working_id, authorization.receipt_id).pins == acceptance.pins
+True
+>>> from trader_research.experiments import PythonSourceBundle, capture_python_environment, submit_python_revision
+>>> component_source = '''from decimal import Decimal
+... from trader_standard.strategies import CappedAllocationPolicy
+... def build_component(parameters):
+...     return CappedAllocationPolicy(max_positions=parameters["max_positions"],
+...         cap=Decimal(parameters["cap"]), sizing=parameters["sizing"],
+...         redistribute=parameters["redistribute"])
+... '''
+>>> component_bundle = PythonSourceBundle({"allocator": component_source}, "allocator", capture_python_environment(), {})
+>>> executor = ComponentDecisionService(decisions.store, artifacts, requested_by=owner, scope_id=scope,
+...     actor="strategy_engineering", evidence=evidence, is_human=is_human_operator_principal)
+>>> checked = submit_python_revision(name="Capped allocation", version="1", implementation_kind="allocation",
+...     bundle=component_bundle, factory_name="build_component", artifact_store=artifacts,
+...     component_authority=executor, definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     working_id=state.working_id, expected_revision=2, operation_key="check-source-1",
+...     authorization_receipt_id=authorization.receipt_id, timeout_seconds=120,
+...     resource_bounds={"wall_time_seconds": 60, "request_timeout_seconds": 30, "cpu_seconds": 60})
+>>> checked.ok, checked.data["implementation_validation_report"]["status"]
+(True, 'passed')
+>>> technical = checked.data["implementation_validation_report"]["fixture"]
+>>> all(case["status"] == "passed" for case in technical["case_results"])
+True
+>>> after_check = decisions.read(state.working_id)
+>>> after_check.attempts[0].status, after_check.adoption_receipt_id
+('completed', None)
+```
+
+The passed report means this exact code produced every expected complete allocation and rejected the required bad
+inputs within the authorized budget. The working item still has no adoption receipt. Human adoption uses the exact
+implementation and report references in `checked.artifacts`; a model cannot perform that decision on the user's behalf.
+If a candidate instead redistributes capped cash into a 50/50 book, this check retains a blocked report. Repairing it
+uses a new operation key and revision, with the failed implementation's exact reference as predecessor; the independent
+case set stays fixed. An interrupted or replayed attempt never silently runs a second copy.

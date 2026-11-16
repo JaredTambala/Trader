@@ -23,6 +23,11 @@ from .backtests import (
     run_backtest_specification,
 )
 from .implementations import (
+    BehaviorCase,
+    PythonSourceBundle,
+    capture_python_environment,
+    submit_python_revision,
+    retained_component_submission_digest,
     ImplementationComparisonRequest,
     ImplementationSearchRequest,
     ImplementationVersion,
@@ -87,7 +92,10 @@ from .forecasts import (ForecastReplayRequest, SuppliedForecast, SuppliedForecas
 
 from .studies import freeze_study_protocol, load_study_protocol
 
+
 __all__ = [
+    "BehaviorCase", "PythonSourceBundle", "capture_python_environment", "submit_python_revision",
+    "retained_component_submission_digest",
     "research_logging",
     "freeze_study_protocol", "load_study_protocol",
     "ForecastReplayRequest", "SuppliedForecast", "SuppliedForecastSequence",
