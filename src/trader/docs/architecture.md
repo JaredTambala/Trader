@@ -1,5 +1,35 @@
 # Trader Core Architecture
 
+## Pure component values before execution
+
+Core owns `predictions.scoring` for `SessionCloseInput`, `SessionClose`, `ScoreSnapshot` and the configured
+`SessionSignal`/`CompositeSignal` evaluation protocols, and
+`portfolio.allocation` for `AllocationInput`, `AllocationDecision`, `AllocationResult` and the `AllocationPolicy`
+protocol. They reuse `ObservationProvenance` for ordered subject, decision/availability instants and source identities.
+These frozen values have no Research artifact dependency, store, clock service, network client or broker authority.
+Research can bind them to retained definitions and validations without making those records part of core arithmetic.
+
+The allocation input intentionally exposes only these calculation dependencies:
+
+<!-- verified: source-excerpt ../portfolio/allocation.py -->
+```python
+    scores: ScoreSnapshot
+    require_full_investment: bool = False
+```
+
+The caller supplies an entire score snapshot; the policy returns desired equity fractions and explicit cash.
+An unavailable/infeasible result contains no weights, so missing input cannot become a flatten instruction.
+Conversion into quantities, holdings deltas, reservations, risk admission and order execution remains owned by the
+existing strategy/account boundary. No implicit adapter to the scalar bar `Signal.evaluate` hot path is added:
+that supported capability and a complete cross-sectional score have different input and output meanings.
+
+Core validates closed wire shapes, finite Decimal values, complete universes, immutable copies and result
+conservation. The maintained package owns return/rank/blend/cap algorithms. No mutable process state is retained:
+repeating the exact input and configuration is the recovery mechanism. The
+[usage reference](usage.md#pure-score-and-allocation-values) describes clocks, missingness, bounds and numeric
+precision; focused core checks live under `tests/trader/predictions/test_score_contracts.py` and
+`tests/trader/portfolio/test_allocation_contracts.py`.
+
 This document describes the core trading engine as a reviewable software system rather than as a user guide.
 It focuses on component boundaries, runtime contracts, state ownership, and the reasoning behind the current
 architecture.

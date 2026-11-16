@@ -14,8 +14,13 @@ from .persistence import (
 )
 from .snapshots import PortfolioSnapshot
 from .transitions import apply_portfolio_order, apply_portfolio_orders
+from .allocation import AllocationDecision, AllocationInput, AllocationPolicy, AllocationResult
 
 __all__ = [
+    "AllocationDecision",
+    "AllocationInput",
+    "AllocationPolicy",
+    "AllocationResult",
     "EquityAccountActions",
     "apply_equity_account_action",
     "persist_equity_account_action",

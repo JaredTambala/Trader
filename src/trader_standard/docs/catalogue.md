@@ -17,6 +17,19 @@ pure evaluators over latest-first windows supplied by `StrategyHost`; they have 
 
 ## Strategies and policies
 
+Reusable component calculations are available independently of runtime strategies:
+
+- `predictions.ranked_session_return`: complete-universe signed return ranks with explicit lookback and optional
+  reversal. The reviewed momentum/reversal profile uses 63 and five completed-session intervals.
+- `predictions.weighted_score_sum`: ordered compatible score composition with explicit weights and child evidence;
+  the reviewed example uses 60/40 momentum/reversal.
+- `strategies.CappedAllocationPolicy`: positive top-N equal or proportional desired weights, per-asset caps and
+  explicit residual cash; no excess redistribution, orders or implicit holdings policy.
+
+See the [worked composition](tutorial.md#compose-momentum-and-reversal-before-allocation) and
+[parameter/failure reference](usage.md#session-scores-and-capped-allocation). Availability as a pure Python component
+does not imply a selectable Console catalogue entry or research acceptance.
+
 - `NoOpStrategy`: deliberately emits no orders.
 - `TargetRebalanceStrategy`: nets supplied absolute targets and retains contributor evidence before ordinary risk/execution; Python composition only.
 - `RandomStrategy`: seeded probabilistic test behavior; not a research baseline.

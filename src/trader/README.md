@@ -27,6 +27,8 @@ The package root exposes the stable, commonly composed contracts:
 - backtesting: `BacktestRunner`, execution assumptions, results, serialization, aggregate metrics persistence, and exports
 - prediction integration: provider-neutral feature, predictor, model-identity, adapter-profile, and mapping contracts
   under `trader.predictions`
+- reusable research components: closed session inputs and complete signed scores under `trader.predictions`, plus
+  pure desired-weight allocation values under `trader.portfolio`; see [usage](docs/usage.md#pure-score-and-allocation-values)
 - live paper runtime: `TraderService` and explicit operator primitives
 
 Concrete first-party indicators, signals, strategies, and risk managers belong to

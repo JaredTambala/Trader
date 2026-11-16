@@ -1,5 +1,41 @@
 # Maintained Implementation Usage Reference
 
+## Session scores and capped allocation
+
+Import `ranked_session_return` and `weighted_score_sum` from `trader_standard.predictions`, and
+`CappedAllocationPolicy` from `trader_standard.strategies`. They consume the
+[closed core values](../../trader/docs/usage.md#pure-score-and-allocation-values); they perform no loading, fitting,
+persistence or trading. The [worked tutorial](tutorial.md#compose-momentum-and-reversal-before-allocation) starts
+with session inputs and ends with both equal and proportional capped results.
+
+| Entry | Explicit parameters and behavior |
+| --- | --- |
+| `ranked_session_return` | `lookback_sessions` is an integer from 1 to 4,095; `negate` is a boolean. Calculate `last/first - 1`, optionally negate, normalize raw returns to 12 places, then rank across the full universe using average ties and map ranks to `[-1, 1]`. All ties yield zero. |
+| `weighted_score_sum` | Two to 32 required snapshots and matching nonnegative Decimal weights that sum exactly to one. Universes including order, decision instants, observed sessions and horizons must agree. No fitting, re-ranking, missing-child substitution or weight renormalization occurs. |
+| `CappedAllocationPolicy` | Defaults: `max_positions=2`, `cap=Decimal("0.4")`, `sizing="equal"`, `redistribute=False`. Position count is an integer from 1 to 256; cap is a positive Decimal at most one, exactly representable at 12 places; sizing can also be `"proportional"`. Redistribution is unsupported. |
+
+Arithmetic uses an owned 34-digit half-even context, independent of caller settings. Raw values, ranks, scores and
+pre-cap/cap-reduction explanations normalize half-even to 12 places. Positive desired weights floor to 12 places;
+cash is exactly one minus their sum, including rounding residuals. Stable instrument ID breaks equal-score cutoff
+ties. Results and explanation rows follow the declared subject order. No-positive-score input produces a valid
+all-cash result unless full investment was required.
+
+| Condition | Result |
+| --- | --- |
+| Grid ends on a different session, insufficient levels, required missing cell, unfinished close or availability after the decision | Score `unavailable`, with `stale_session`, `insufficient_history`, `missing_observation`, `incomplete_session` or `future_availability`. No partial universe is ranked. |
+| A cell claims availability before its scheduled close | Score `invalid`, `invalid_availability`. |
+| Incompatible composite metadata or invalid child | Score `invalid`, `incompatible_components` or `invalid_component`. |
+| Missing required child, including a zero-weight child | Score `unavailable`, `unavailable_component`. Attempted child digests remain inspectable; stage/value maps are empty. |
+| Calculation cannot fit the numeric profile | Score `invalid`, `invalid_calculation`. |
+| Allocator receives unavailable or invalid scores | Allocation `unavailable`/`score_unavailable`, or `infeasible`/`invalid_scores`, respectively. |
+| Positive selections and cap leave cash while full investment is required | Allocation `infeasible`, `full_investment_infeasible`. No target book is returned. |
+
+Malformed shapes or unsupported parameters raise `ValueError` before calculation. Typed nonavailable outcomes carry
+bounded reason codes and cannot instruct downstream flattening. Leaf stages use `return`; composites prefix every
+child stage with its zero-based index, preserving recursive names and exact ordered child digests. Source references
+are deduplicated in first-seen order, and composite availability is the latest child availability. These values prove
+the declared calculation; economic validation and the authored-component admission workflow remain separate.
+
 Import commonly composed implementations from `trader_standard`. Import narrower prediction components from their
 subpackage when needed.
 

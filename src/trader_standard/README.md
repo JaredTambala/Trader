@@ -14,6 +14,9 @@ The root facade exports common indicators (SMA, EMA, RSI, MACD, Bollinger, volat
 implementations, maintained risk controls, minimal deterministic strategies, the policy-driven long/flat engine, and
 builders for trend-following, mean-reversion, pairs, and Bollinger compositions. Prediction feature providers, mappers,
 and the prediction-driven strategy live under `trader_standard.predictions` and `trader_standard.strategies`.
+Pure session-return ranking, weighted score composition and capped positive-score allocation are also public Python
+components. The [momentum and reversal walkthrough](docs/tutorial.md#compose-momentum-and-reversal-before-allocation)
+shows their complete inputs, inspectable stages and retained cash; it does not execute orders.
 
 ## Learning path
 

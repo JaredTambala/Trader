@@ -1,5 +1,17 @@
 # Trader Core Tutorial
 
+## Start with a reusable signal or allocator
+
+When authoring a reusable research component, begin with the
+[pure score and allocation values](usage.md#pure-score-and-allocation-values). Declare the exact universe, session
+calendar, availability and research horizon; calculate a complete signed score; then pass that score into an
+allocation policy. Inspect the raw/ranked stages and allocation's selection, cap reductions and cash before composing
+any execution strategy. Missing or invalid inputs stop this handoff with an explicit result, without a target book.
+
+The [maintained momentum/reversal walkthrough](../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation)
+executes that entire calculation offline. It produces desired equity fractions; this tutorial's runtime journey
+below separately explains how admitted strategy intent reaches risk, simulated execution and account evidence.
+
 ## What this tutorial is for
 
 Trader is the execution and evidence layer for a trading strategy. It supplies
