@@ -459,3 +459,22 @@ and scalar parameters, initializes the real managed factory to inspect scope/loo
 runner for execution. Browser source/import authority, trusted-local fallback and prediction-binding composition
 are excluded from this ordinary path. Governed Research specifications and independent scientific evidence retain
 their separate authority. Register a new exact version after source/helper/environment changes.
+
+## Define and formally review a reusable component
+
+Import `ComponentDefinition`, `ComponentServices` and `component_formal_blockers` from
+`trader_research.methodology`. Compose `ComponentServices(store, requested_by=..., scope_id=..., actor=...)` with
+trusted application identity and a canonical artifact store. The requester/scope are not accepted in proposal JSON.
+
+| Operation | Input | Retained result or failure |
+| --- | --- | --- |
+| `define(payload)` | Original kind/name/purpose and optional completed meaning, origins, child/predecessor pins | Exact proposed definition; malformed, inaccessible or cyclic pins fail before writing. |
+| `get(reference)` | Exact canonical definition reference and digest | Owned immutable definition; scope/content mismatch fails. |
+| `validate(reference)` | Retained exact definition | Immutable passed/blocked formal report; successful structure yields independent synthetic full-output cases. |
+| `get_brief(definition_ref, formal_report_ref)` | Matching exact passed report | Projection of meaning and case evidence; does not authorize code or imply human adoption. |
+
+All operations return `ApplicationResult`. Retain the returned canonical refs rather than reconstructing them from
+a display name. Changing a material rule creates a successor with a predecessor pin; it cannot update earlier
+meaning. Formal failures retain actionable blockers and unresolved field names. See
+[the executable tutorial](tutorial.md#retain-and-review-an-original-component-rule) and
+[the formal meaning contract](methodology.md#reusable-component-meaning).

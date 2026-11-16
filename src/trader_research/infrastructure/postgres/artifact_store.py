@@ -1,9 +1,9 @@
 """Persist canonical research artifacts and typed projections in Postgres.
 
 The store validates artifact identity and governance metadata and writes the base
-record and context-owned projection atomically. Saving the same type and ID
-updates that record; content-addressed services are responsible for deriving IDs
-that make such writes idempotent. Incompatible legacy schemas fail closed rather
+record and context-owned projection atomically. Mutable writes update their row;
+immutable writes insert once and reject conflicting retries, including attempts
+through the mutable writer. Incompatible legacy schemas fail closed rather
 than being read through a compatibility layer.
 """
 
@@ -12,11 +12,13 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from trader_research.foundation.artifacts import (
+    ResearchArtifactConflict,
     ResearchArtifactNotFound,
     ResearchArtifactRecord,
     ResearchArtifactStoreError,
     build_artifact_record,
 )
+from trader_research.foundation.artifacts.store import normalize_immutable_record, validate_immutable_replay
 from .projections import ProjectionRegistry, default_projection_registry
 
 try:  # pragma: no cover - exercised by postgres integration tests
@@ -57,6 +59,8 @@ RESEARCH_ARTIFACT_SCHEMA_STATEMENTS: tuple[str, ...] = (
         status TEXT,
         schema_version TEXT NOT NULL,
         source_hash TEXT,
+        immutable BOOLEAN NOT NULL DEFAULT FALSE,
+        recorded_txid BIGINT NOT NULL DEFAULT txid_current(),
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -64,6 +68,24 @@ RESEARCH_ARTIFACT_SCHEMA_STATEMENTS: tuple[str, ...] = (
         PRIMARY KEY (artifact_type, artifact_id)
     )
     """,
+    "ALTER TABLE research_artifacts ADD COLUMN IF NOT EXISTS immutable BOOLEAN NOT NULL DEFAULT FALSE",
+    "ALTER TABLE research_artifacts ADD COLUMN IF NOT EXISTS recorded_txid BIGINT NOT NULL DEFAULT txid_current()",
+    """
+    CREATE OR REPLACE FUNCTION protect_immutable_research_artifact() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+    BEGIN
+        IF OLD.immutable THEN
+            RAISE EXCEPTION 'immutable research artifact cannot be changed';
+        END IF;
+        IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+        END IF;
+        RETURN NEW;
+    END
+    $$
+    """,
+    """CREATE OR REPLACE TRIGGER research_artifact_immutable_guard BEFORE UPDATE OR DELETE ON research_artifacts
+       FOR EACH ROW EXECUTE FUNCTION protect_immutable_research_artifact()""",
     """
     CREATE TABLE IF NOT EXISTS research_objectives (
         objective_id TEXT PRIMARY KEY,
@@ -469,6 +491,9 @@ RESEARCH_ARTIFACT_SCHEMA_STATEMENTS: tuple[str, ...] = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS research_artifacts_type_status_idx ON research_artifacts(artifact_type, status)",
+    """CREATE INDEX IF NOT EXISTS research_artifacts_immutable_scope_idx ON research_artifacts
+        (requested_by, (metadata->>'scope_id'), artifact_type, created_at DESC, artifact_id DESC)
+        WHERE immutable""",
     (
         "CREATE INDEX IF NOT EXISTS research_job_transitions_job_idx "
         "ON research_job_transitions(job_id, transition_id)"
@@ -542,9 +567,27 @@ class PostgresResearchArtifactStore:
                 row_factory=dict_row,
             )
         self._connection.autocommit = True
+        self._owns_connection = True
         self._projection_registry = projection_registry or default_projection_registry()
         if ensure_schema:
             self.ensure_schema()
+
+    @classmethod
+    def from_connection(cls, connection: Any, *,
+                        projection_registry: ProjectionRegistry | None = None) -> PostgresResearchArtifactStore:
+        """Use a caller-owned synchronous connection in its existing transaction.
+
+        The caller supplies mapping rows and owns pool checkout, commit, rollback,
+        timeouts and close. Construction performs no connection, schema or
+        autocommit change. This lets an outer application commit canonical
+        artifacts and governance receipts together before acknowledging a command.
+        ``close`` never closes this borrowed connection.
+        """
+        instance = cls.__new__(cls)
+        instance._connection = connection
+        instance._owns_connection = False
+        instance._projection_registry = projection_registry or default_projection_registry()
+        return instance
 
     def ensure_schema(self) -> None:
         """Create and migrate research-artifact tables."""
@@ -560,6 +603,42 @@ class PostgresResearchArtifactStore:
     def runtime_summary(self) -> Mapping[str, Any]:
         """Return non-secret store runtime metadata."""
         return {"backend": self.backend, "configured": True, "schema": "public"}
+
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Atomically insert immutable content, or verify an identical retry.
+
+        Conflicting identities never update payloads, provenance or timestamps.
+        Concurrent inserts serialize at the unique key; projections commit with
+        the winning insert. A mutable identity cannot be silently converted.
+        """
+        record = normalize_immutable_record(record)
+        with self._connection.transaction():
+            inserted = self._connection.execute(
+                """
+                INSERT INTO research_artifacts (
+                    artifact_type, artifact_id, domain_owner, producer_tool,
+                    requested_by, actor, status, schema_version, source_hash,
+                    metadata, payload, immutable
+                ) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,TRUE)
+                ON CONFLICT (artifact_type, artifact_id) DO NOTHING
+                RETURNING artifact_id
+                """,
+                [record.artifact_type, record.artifact_id, record.domain_owner, record.producer_tool,
+                 record.requested_by, record.actor, record.status, record.schema_version,
+                 record.source_hash, Jsonb(dict(record.metadata)), Jsonb(dict(record.payload))],
+            ).fetchone()
+            if inserted is not None:
+                self._projection_registry.write(self._connection, record, json_value=Jsonb)
+            else:
+                row = self._connection.execute(
+                    "SELECT immutable FROM research_artifacts WHERE artifact_type=%s AND artifact_id=%s FOR UPDATE",
+                    [record.artifact_type, record.artifact_id],
+                ).fetchone()
+                if row is None or not row["immutable"]:
+                    raise ResearchArtifactConflict("identity belongs to a mutable artifact")
+            retained = self.load_artifact_record(record.artifact_type, record.artifact_id)
+            validate_immutable_replay(retained, record)
+            return retained
 
     def save_artifact(
         self,
@@ -598,7 +677,7 @@ class PostgresResearchArtifactStore:
             source_hash=source_hash,
         )
         with self._connection.transaction():
-            self._connection.execute(
+            write = self._connection.execute(
                 """
                 INSERT INTO research_artifacts (
                     artifact_type, artifact_id, domain_owner, producer_tool,
@@ -617,6 +696,7 @@ class PostgresResearchArtifactStore:
                     metadata = EXCLUDED.metadata,
                     payload = EXCLUDED.payload,
                     updated_at = now()
+                WHERE NOT research_artifacts.immutable
                 """,
                 [
                     record.artifact_type,
@@ -632,6 +712,8 @@ class PostgresResearchArtifactStore:
                     Jsonb(dict(record.payload)),
                 ],
             )
+            if write.rowcount != 1:
+                raise ResearchArtifactConflict("immutable artifact cannot be overwritten")
             self._projection_registry.write(
                 self._connection,
                 record,
@@ -739,5 +821,6 @@ class PostgresResearchArtifactStore:
         return self._connection
 
     def close(self) -> None:
-        """Close the Postgres connection."""
-        self._connection.close()
+        """Close an owned connection; leave a caller's borrowed connection open."""
+        if self._owns_connection:
+            self._connection.close()

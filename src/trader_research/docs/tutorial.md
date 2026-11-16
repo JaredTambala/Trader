@@ -1056,3 +1056,49 @@ A no-go leaves dynamic allocation unstarted. A passing gate permits review of a 
 five-decision alternative. `tests/cross_package/documentation/test_signal_decay_notebook.py` checks both outcomes,
 proves that signal persistence alone cannot pass, and verifies incremental labels and development-cutoff isolation.
 The notebook exports the estimates, input identities and decision so the reason for stopping can be inspected.
+
+## Retain and review an original component rule
+
+Suppose you want to allocate equally to at most two positive scores, cap each at 40%, and leave excess cash.
+This is an original operator rule: no paper, implementation, historical dataset or backtest is needed to describe
+its meaning. First declare its input/output and origins. The small example uses an in-memory store to teach the
+service contract; durable applications inject the installed Postgres adapter instead.
+
+This example is checked by `tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.foundation import ArtifactReference
+>>> from trader_research.foundation.artifacts import InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> service = ComponentServices(InMemoryResearchArtifactStore(), requested_by="researcher", scope_id="example", actor="methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposal = service.define({
+...     "name": "Capped positive allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Original public research brief"} for key in material},
+... })
+>>> proposal.ok
+True
+>>> definition_ref = ArtifactReference(**proposal.artifacts["definition"])
+>>> validation = service.validate(definition_ref)
+>>> validation.ok
+True
+>>> report_ref = ArtifactReference(**validation.artifacts["formal_report"])
+>>> brief = service.get_brief(definition_ref, report_ref)
+>>> case = brief.data["reference_cases"]["cases"][0]
+>>> case["expected"]["weights"]
+{'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}
+>>> case["expected"]["cash"], brief.data["authoring_allowed"]
+('0.200000000000', False)
+```
+
+The reference case supplied signed scores 0.2, -0.6 and 0.4. The independent oracle selected the two positive scores,
+computed 50% equal weights, capped each at 40%, and retained 20% cash. It also generated tied, no-positive,
+one-positive, missing and full-investment constraint cases. None of these synthetic cases establishes expected
+profit. The next human decision is whether the exact declared meaning is what was intended. Code authoring and
+adoption require their own exact receipts; this service deliberately cannot turn its mathematical check into one.

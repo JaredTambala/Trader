@@ -7,14 +7,17 @@ Filesystem exports are not the canonical artifact store.
 from __future__ import annotations
 
 from collections.abc import Mapping as MappingABC
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import math
 from pathlib import Path
+from threading import RLock
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import urlparse
 
 from .domain import ArtifactReference, SCHEMA_VERSION, SUPPORTED_DOMAIN_OWNERS
+from ..identity import json_payload_hash
 
 
 RESEARCH_ARTIFACT_URI_SCHEME = "research"
@@ -27,6 +30,10 @@ class ResearchArtifactStoreError(RuntimeError):
 
 class ResearchArtifactNotFound(ResearchArtifactStoreError):
     """Raised when a requested research artifact is not present in the store."""
+
+
+class ResearchArtifactConflict(ResearchArtifactStoreError):
+    """An immutable identity already contains different content or attribution."""
 
 
 @dataclass(frozen=True)
@@ -71,6 +78,7 @@ class ResearchArtifactRecord:
                 "requested_by": self.requested_by,
                 "actor": self.actor,
                 **dict(self.metadata),
+                "payload_sha256": json_payload_hash(self.payload),
             },
         )
 
@@ -82,6 +90,9 @@ class ResearchArtifactStore(Protocol):
 
     def runtime_summary(self) -> Mapping[str, Any]:
         """Return non-secret store runtime metadata."""
+
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Insert once or return an identical receipt; reject conflicting replay."""
 
     def save_artifact(
         self,
@@ -143,6 +154,16 @@ class ContextualResearchArtifactStore:
     def runtime_summary(self) -> Mapping[str, Any]:
         """Return the wrapped store's non-secret runtime summary."""
         return self._store.runtime_summary()
+
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Bind workflow attribution before delegating an insert-only write."""
+        from dataclasses import replace
+
+        _validate_context_override(record.requested_by, self.requested_by, "requested_by")
+        _validate_context_override(record.actor, self.actor, "actor")
+        return self._store.save_immutable_artifact(
+            replace(record, requested_by=self.requested_by, actor=self.actor)
+        )
 
     def save_artifact(
         self,
@@ -222,10 +243,27 @@ class InMemoryResearchArtifactStore:
 
     def __init__(self) -> None:
         self._records: dict[tuple[str, str], ResearchArtifactRecord] = {}
+        self._immutable_keys: set[tuple[str, str]] = set()
+        self._immutable_lock = RLock()
 
     def runtime_summary(self) -> Mapping[str, Any]:
         """Return non-secret store runtime metadata."""
         return {"backend": self.backend, "configured": True}
+
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Retain the first normalized record and reject divergent replays."""
+        record = normalize_immutable_record(record)
+        key = (record.artifact_type, record.artifact_id)
+        with self._immutable_lock:
+            existing = self._records.get(key)
+            if existing is not None:
+                if key not in self._immutable_keys:
+                    raise ResearchArtifactConflict("identity belongs to a mutable artifact")
+                validate_immutable_replay(existing, record)
+                return deepcopy(existing)
+            self._records[key] = deepcopy(record)
+            self._immutable_keys.add(key)
+        return record
 
     def save_artifact(
         self,
@@ -259,7 +297,11 @@ class InMemoryResearchArtifactStore:
             metadata=metadata,
             source_hash=source_hash,
         )
-        self._records[(record.artifact_type, record.artifact_id)] = record
+        key = (record.artifact_type, record.artifact_id)
+        with self._immutable_lock:
+            if key in self._immutable_keys:
+                raise ResearchArtifactConflict("immutable artifact cannot be overwritten")
+            self._records[key] = record
         return record
 
     def load_artifact(self, artifact_type: str, artifact_id: str) -> Mapping[str, Any]:
@@ -269,7 +311,8 @@ class InMemoryResearchArtifactStore:
     def load_artifact_record(self, artifact_type: str, artifact_id: str) -> ResearchArtifactRecord:
         """Load one full artifact record by type and ID."""
         try:
-            return self._records[(artifact_type, artifact_id)]
+            record = self._records[(artifact_type, artifact_id)]
+            return deepcopy(record) if (artifact_type, artifact_id) in self._immutable_keys else record
         except KeyError as exc:
             raise ResearchArtifactNotFound(f"unknown research artifact: {artifact_type}/{artifact_id}") from exc
 
@@ -286,7 +329,7 @@ class InMemoryResearchArtifactStore:
         """
         id_filter = set(artifact_ids or ())
         records = [
-            record
+            deepcopy(record) if (record.artifact_type, record.artifact_id) in self._immutable_keys else record
             for record in self._records.values()
             if (artifact_type is None or record.artifact_type == artifact_type)
             and (not id_filter or record.artifact_id in id_filter)
@@ -313,6 +356,10 @@ class UnavailableResearchArtifactStore:
         """Fail because persistence is unavailable."""
         raise ResearchArtifactStoreError(self.reason)
 
+    def save_immutable_artifact(self, record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+        """Fail closed when immutable persistence is unavailable."""
+        raise ResearchArtifactStoreError(self.reason)
+
     def load_artifact(self, artifact_type: str, artifact_id: str) -> Mapping[str, Any]:
         """Fail because persistence is unavailable."""
         del artifact_type, artifact_id
@@ -335,6 +382,35 @@ class UnavailableResearchArtifactStore:
 
     def close(self) -> None:
         """Release store resources."""
+
+
+def normalize_immutable_record(record: ResearchArtifactRecord) -> ResearchArtifactRecord:
+    """Normalize immutable content and verify its full payload hash.
+
+    Immutable writes require a complete principal, actor and SHA-256 digest.
+    This does not grant the caller authority to choose the domain owner.
+    """
+    if not isinstance(record, ResearchArtifactRecord):
+        raise ResearchArtifactStoreError("immutable write requires a research artifact record")
+    normalized = build_artifact_record(
+        artifact_type=record.artifact_type, artifact_id=record.artifact_id,
+        domain_owner=record.domain_owner, producer_tool=record.producer_tool,
+        payload=record.payload, requested_by=record.requested_by, actor=record.actor,
+        status=record.status, metadata=record.metadata, source_hash=record.source_hash,
+    )
+    if not normalized.requested_by or not normalized.actor:
+        raise ResearchArtifactStoreError("immutable artifacts require requester and actor")
+    if normalized.source_hash != json_payload_hash(normalized.payload):
+        raise ResearchArtifactStoreError("immutable artifact payload digest mismatch")
+    return normalized
+
+
+def validate_immutable_replay(existing: ResearchArtifactRecord, proposed: ResearchArtifactRecord) -> None:
+    """Reject any replay that changes content, ownership or original attribution."""
+    fields = ("artifact_type", "artifact_id", "domain_owner", "producer_tool", "requested_by",
+              "actor", "status", "schema_version", "source_hash", "metadata", "payload")
+    if any(getattr(existing, field) != getattr(proposed, field) for field in fields):
+        raise ResearchArtifactConflict("immutable artifact identity has different content or attribution")
 
 
 def build_artifact_record(

@@ -38,7 +38,7 @@ async def load_implementation_snapshot(connection: Any, version_ids: Sequence[st
                                        validation_id: str | None = None) -> CandidateSnapshot:
     """Read exact versions and a bounded canonical report history in one snapshot."""
     cursor = await connection.execute(
-        "SELECT * FROM research_artifacts WHERE "
+        "SELECT artifact_type, artifact_id, domain_owner, producer_tool, requested_by, actor, status, schema_version, source_hash, metadata, payload, created_at, updated_at FROM research_artifacts WHERE "
         "(artifact_type='implementation_version' AND artifact_id=ANY(%s)) OR "
         "(artifact_type='implementation_validation_report' AND payload->>'implementation_version_id'=ANY(%s) "
         "AND (%s::text IS NULL OR artifact_id=%s)) ORDER BY artifact_type,artifact_id LIMIT 505",

@@ -214,3 +214,27 @@ claimed. `get_backtest_results` returns retained canonical evidence; the tutoria
 checks that receipt against runtime PostgreSQL. Verification is in
 `tests/cross_package/workflows/test_python_research_journey_postgres.py`, including real isolated Python, synchronous
 and buffered evidence, idempotent reuse, publication failure and fresh-process reopening.
+
+## Insert-only component evidence
+
+`component_definition`, `component_formal_report` and `component_reference_cases` belong to Knowledge/Methodology.
+Definitions carry requester/scope and immutable predecessor/child pins; reports and cases bind the exact definition
+content. A pin uses the existing `ArtifactReference` with a canonical URI and full `payload_sha256`. The service
+recomputes the definition identity and payload digest when reading. Wrong owner/scope, changed content or wrong
+artifact kind fail before a reference can influence another record.
+
+The service supplies a normalized `ResearchArtifactRecord` to `save_immutable_artifact`. Postgres inserts the row
+with `immutable=TRUE`; concurrent identical attempts converge on the unique type/ID key. A loser reads and compares
+the retained payload, status, owner, producer and attribution. Identical retries return the original timestamps;
+conflicting retries fail without overwriting anything. The existing mutable `save_artifact` also refuses an
+immutable row; a database trigger rejects direct updates/deletes through other repository writers. Console readers
+select the canonical record columns explicitly, so the storage-only guard flag is not an extra record field.
+A transaction includes the winning row and any registered projection. Connection failure after a
+commit can therefore be resolved by retrying the exact content, rather than manufacturing a new version.
+
+The explicit artifact installer adds `immutable BOOLEAN NOT NULL DEFAULT FALSE` to an existing relation. Existing
+mutable lifecycle behavior keeps its ownership; new component evidence is insert-only from its first write. This
+is one active schema, not a compatibility reader. Repeat installation is idempotent. Normal API startup should use
+`ensure_schema=False`; deployment owns installation. The guarded Postgres tests in
+`tests/trader_research/methodology/test_postgres_components.py` cover concurrent insertion, fresh-process reopening,
+predecessor/report retention and rejection through the mutable writer. In-memory checks do not prove durability.

@@ -712,3 +712,24 @@ and validation calls and atomically persists their real artifacts with its own r
 readers and runtime constructors reject installed-source drift before execution; they do not silently regenerate a
 report. Custom Python revisions retain their separate canonical source/bundle admission path. See
 [exact maintained admission](experiments.md#exact-maintained-implementation-admission) for inputs, limits and failures.
+
+## Reusable component definition boundary
+
+Methodology owns `ComponentDefinition` and `ComponentServices`: one canonical meaning, exact child/configuration
+pins and independently derived formal evidence. Its reference oracle is deterministic and independent of maintained
+or generated implementations. Core owns pure score/allocation values; maintained code lives in `trader_standard`.
+The definition service does not import an agent, transport, worker or broker and cannot create human acceptance.
+The implementation-brief response is a projection, not a parallel semantic model.
+
+A proposal is normalized before effects. The service resolves scoped predecessors/children, derives its identity
+and writes through `ResearchArtifactStore.save_immutable_artifact`. Validation resolves the retained definition
+again, checks formal obligations, persists synthetic cases and then retains the exact report. A failed report is
+also immutable and inspectable. Interrupted validation may leave a case manifest without a report; retrying the
+same definition creates the same manifest/report identities and safely rejoins them. There is no mutable current
+version pointer in this layer. Human working revisions, decisions and conversation dispatch belong to Governance.
+
+The generic artifact adapter now distinguishes mutable lifecycle records from insert-only evidence. The explicit
+Postgres installer adds the `immutable` column to the existing base relation; both write paths enforce it. There is
+one current reader and writer contract, with no fallback shape or dual-write representation. API/MCP adapters must
+use these services with trusted principal/scope and must not make direct SQL writes. Library projections and
+component authoring adapters consume these exact immutable references.

@@ -72,7 +72,7 @@ class CandidateAuthoringSession:
 
     async def artifact(self, kind: str, identity: str) -> ResearchArtifactRecord:
         """Read and normalize one exact canonical artifact without name/time matching."""
-        cursor = await self.connection.execute("SELECT * FROM research_artifacts WHERE artifact_type = %s AND artifact_id = %s", [kind, identity])
+        cursor = await self.connection.execute("SELECT artifact_type, artifact_id, domain_owner, producer_tool, requested_by, actor, status, schema_version, source_hash, metadata, payload, created_at, updated_at FROM research_artifacts WHERE artifact_type = %s AND artifact_id = %s", [kind, identity])
         rows = _row_dicts(cursor, await cursor.fetchall())
         if not rows:
             raise StrategyCandidateIncompatible(f"Missing canonical {kind}: {identity}")

@@ -19,6 +19,12 @@ the MCP layer adds wire metadata and policy without changing deterministic servi
 
 ## Product boundary
 
+Reusable signal, composite and allocation meanings can be defined and formally checked through
+`methodology.ComponentServices`. Exact owner-scoped definitions and independent reference cases are retained
+immutably; a passing formal check does not authorize implementation or adoption. See
+[component meaning](docs/methodology.md#reusable-component-meaning) and the
+[authoring example](docs/tutorial.md#retain-and-review-an-original-component-rule).
+
 The package sits between the core platform and model-facing tools:
 
 ```text
