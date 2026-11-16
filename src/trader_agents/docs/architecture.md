@@ -48,6 +48,25 @@ and no source directory is named after a delivery checkpoint.
 These objects are injected into `AgenticResearchRuntime`, which exposes only start, resume, inspect, and cancel lifecycle
 operations.
 
+The composition root resolves one explicitly selected model profile before creating its programme registry with
+`first_slice_programs(model_profile_id=...)`. Supervisor and specialist bindings therefore agree with the immutable
+session; entry validation rejects mixed bindings before graph work. The Console host uses that same factory from its
+required host policy and checks any injected registry. Closed local GPU/residency settings travel from the selected
+profile through the structured request, not through a test transport override. Existing defaults remain unchanged,
+and registering an evaluation candidate is separate from qualifying or promoting it.
+
+External-work accounting belongs to `checkpointing.budget` and the existing graph writer. Reserve and execute are
+separate durable transitions. Models, MCP and specialist dispatch operate inside the reserved allowance; completed
+work settles it, while a lost completion remains conservatively charged. Parallel durations are summed and human
+waiting is excluded. A fresh graph checks the remaining original grant before another effect. The
+[budget contract](contracts.md#execution-budget-and-recovery) defines the exact retained fields and failure behavior.
+
+Hosted inference follows the same composition. The `openai` adapter receives a credential from the trusted host and
+closed reasoning settings from the profile, then returns only public JSON and provider identity/usage. It neither
+owns MCP execution nor persists provider conversations. The Console host accepts explicit local or hosted profiles;
+changing provider does not alter human approval, specialist ownership or recovery rules. See
+[model runtime](model_runtime.md#direct-openai) for the request and failure boundary.
+
 ## Dependency direction
 
 ```text
@@ -88,11 +107,23 @@ START
 ```
 
 `ensure_session` verifies immutable session identity and obtains the canonical session. `interpret_brief` asks the
-coordinator model for a strict `CoordinatorAgenda`, then deterministic policy validates scope, dependency graph, role
+coordinator model for a strict purpose-scoped `StrategyResearchAgenda`, then deterministic policy validates scope, dependency graph, role
 ownership, joins, and available budgets. `dispatch_ready_specialists` computes the ready set and may run independent
 tasks concurrently. `review_evidence` receives all joined specialist returns, re-reads their exact canonical references,
 and asks the coordinator model for a `CoordinatorDecision`. `commit_decision` checkpoints the validated decision before
 recording its append-only canonical receipt, then applies only that accepted transition.
+
+The provider projection retains the fields of canonical `CoordinatorAgenda`, but permits only the roles actually
+implemented by the strategy graph. `contracts/responsibilities.py` supplies legal role/work pairs for both this
+projection and admission, together with the public `allowed_responsibilities` context. Component turns use the same
+definition to expose only Methods and Engineering. Persisted generic tasks can represent either purpose; execution
+still validates the bound purpose. The isolated strategy interpreter rejects a component session before model access.
+
+One Supervisor programme contains shared identity/trust rules and named operation instructions. Strategy agenda,
+strategy review, component turn and snapshot explanation each resolve their own instruction through
+`AgentProgram.instruction_for`; all texts enter the programme digest. A missing operation fails instead of choosing a
+default. This keeps Methods clarification instructions out of strategy interpretation without adding a second agent.
+The guards reject unavailable capabilities, not semantic opinions; identifying a human choice remains model work.
 
 The runtime enforces process ownership before every mutating lifecycle operation. A non-expiring advisory lock
 and all checkpoint writes share one dedicated PostgreSQL backend for that invocation; its loss fences later writes
@@ -102,6 +133,19 @@ and the boundary for already dispatched remote effects.
 
 The Coordinator remains the single writer of shared graph state: agenda, branch, and terminal state. Specialists write only their isolated
 thread state and domain-owned artifacts through MCP.
+
+Supervisor review rereads `dataset_manifest` and `data_quality_report` with bounded payloads (64,000 bytes each).
+Exact identity, owner and the recomputed payload digest must match before content reaches the model. Missing,
+oversized or mismatched content fails closed. These transient inputs do not become checkpoint fields; recovery
+rereads canonical evidence when review resumes. Other artifact types retain metadata-only reads, keeping
+source-bearing artifacts out of this Data review path. Verified content and verified identity are distinct; neither
+grants authority or replaces specialist judgment.
+
+The same public session, typed observation scope and authority facts accompany planning and review. Review must
+compare the evidence with the original input/initial-warmup rules, not infer them from a specialist summary. Raw Data
+artifacts measure observations; the session defines downstream use. Initial history can be consumed inside the
+approved window when the declared use waits for it. A requirement for earlier history remains unmet and needs
+separately approved scope; review cannot invent such approval or silently change the declared use.
 
 ## Specialist graphs
 
@@ -115,6 +159,11 @@ At each step, the model emits either a typed tool proposal or a typed conclusion
 proposal against role, delegation, phase, exact scope, side effect, approval, budget, tool schema, operation identity,
 and lifecycle prerequisites. The normalized observation becomes the next bounded public context. Conclusions are
 accepted only when required evidence and terminal invariants are satisfied.
+
+Data snapshot attribution belongs to this runtime boundary. Tool discovery removes requester/actor fields from
+the model-facing schema; execution rejects model-supplied attribution and binds the current session/Data role.
+Policy validates the bound call before MCP receives it. This preserves exact ownership without granting retention,
+loading or scope authority, and the original generic MCP transport contract remains explicit for non-agent callers.
 
 The Data loop discovers/inspects a multi-asset scope, optionally performs admitted backfill, revalidates, and returns
 dataset/quality/loading evidence. The Strategy loop searches and compares existing implementations before reuse,
@@ -137,7 +186,9 @@ from a ready sibling or an older ready attempt.
 The single-writer join admits a return only for its recorded session, task-owned branch, role, delegation, and attempt.
 The operational checkpoint retains each accepted return and its content digest; recovery recomputes the digest and
 reconstructs the same ownership links. Evidence merging and coordinator review preserve the full canonical reference,
-including the source hash where present, so one URI cannot silently stand for two artifact revisions.
+including the required whole-payload SHA-256, so one URI cannot silently stand for two artifact revisions. The MCP
+boundary derives identity from the canonical URI and owner from the authoritative Research registry, then preserves
+the same content pin across specialist and Coordinator reads. Source-code hashes remain separate implementation facts.
 
 Coordinator decisions, approval interrupts, canonical decision receipt mutation, and evidence-dependent stages remain
 serialized. Concurrency is an execution optimization, not permission to weaken artifact ownership or review every
@@ -237,3 +288,126 @@ proposal tool receives the exact session ref and its payload/session digests; se
 identity and its operator owns material approvals. Research producers propagate and revalidate that link through job,
 run and outcome. This does not alter agent session state, model/tool authority or checkpoint ownership, and it does not
 create a product graph. See [Research experiment lineage](../../trader_research/docs/experiments.md#session-associated-experiment-execution).
+
+## Component source handoff
+
+Component authoring extends the existing Strategy Engineering loop and the existing Coding Workspace/managed worker
+path. It adds no parallel executor and never translates a pure signal or allocator into an order-producing strategy.
+The trusted invocation carries canonical `ComponentPins`; MCP owns the accepted brief projection, source-package
+custody and current human authority checks. Agent code calls those tools rather than importing Methodology services.
+
+Engineering checks model proposals against one component capability set both when exposing tools and before dispatch.
+Meaning writes, human decisions and strategy/risk admission are absent from this capability. The model chooses source
+and repairs, while runtime code binds source submission to the exact name, kind, pins, predecessor, working revision
+and stable operation key. The pending inert-package command is checkpointed before any source-check dispatch.
+
+The next graph step first asks MCP for that operation. Only an explicit scoped `authoring_attempt_not_found` permits
+its first dispatch; a retained terminal result is reused, while reserved or ambiguous effects stop for reconciliation.
+The runtime rereads the actual implementation and verifies package source hash and meaning pins before accepting a
+terminal reservation. Observed exact implementation/report pins flow through the ordinary specialist-return and
+Coordinator evidence review boundaries. Manual working-state changes invalidate the final ready handoff.
+
+## Original-rule semantic loop
+
+The Methods graph separates model selection from MCP dispatch. Its `choose` node validates one `MethodsTurn`, applies
+the exact request's provenance/resource policy, reserves bounded call usage and checkpoints the public pending
+semantic command. Only the following `dispatch` node may call the actual role-scoped MCP runtime. Methodology owns
+normalization, immutable retention, formal validation and reference calculations; no Agent code imports those services.
+
+`MethodsToolPolicy` narrows the shared role, phase, effect, approval and budget policy. Only delegated ingredient refs,
+predecessors and actually observed semantic refs are readable. The trusted request guard belongs to application
+composition and must resolve current owner/scope/revision, cancellation/writer authority, pinned validator, and any
+explicit claim of accepted ingredients. A forged model boolean cannot pass that boundary. The MCP server independently
+binds the actual actor/role/delegation and applies the same six-tool capability ceiling.
+
+Model context contains the bounded request, exact refs, six actual transport schemas, usage and the newest observations
+that fit its byte budget. It excludes the enclosing strategy specification, full conversation and outcome artifacts.
+The canonical schema describes supported operation/parameter shapes and closed field-origin objects. A transient
+`definition_origin_policy` projects only the request's known operator field/value/event bindings and exact proposal
+reference. It explains provenance mechanics without parsing natural language into trusted rules or changing a model
+choice. Free-text formalization remains a proposal, and the existing exact-origin guard still checks every write.
+Full definition/case detail stays transient or in canonical services. Persisted observations retain identities and
+small formal summaries. A fresh process rereads missing details through MCP rather than recovering hidden provider
+messages. The generic checkpoint, writer and structured invocation infrastructure remain shared with other specialists.
+The observation envelope names its data field `summary`, but `summary.definition` contains the complete canonical
+meaning. Only `definition_summary` is the reduced checkpoint projection. Methods-v3 distinguishes those fields
+explicitly: inspect complete content, reread an absent payload, then validate complete meaning under existing
+permission. Equivalent reads remain subject to the unchanged loop guard.
+
+Question attribution is runtime-owned. Methods-v4 returns question content; the `choose` node first checks the
+outer turn's request/delegation/revision and then binds those verified values into the public `MethodsQuestion`.
+The model cannot supply a second, conflicting copy of that attribution inside its question. The resulting question
+still carries the same exact public metadata for persistence, publication and later human answers.
+
+Methods requires the explicit component-authoring session purpose. The graph is composable with a real provider;
+scripted-client tests prove contracts only. The existing local profile has not passed the required behavior gates,
+and ordinary stdio composition cannot supply trusted conversation authority by itself. Coordinator/host composition
+must provide that authority before a real conversation can dispatch Methods work.
+
+## Idea-first session authority
+
+A public conversation and a bounded research session remain separate. A session explicitly declares
+`component_authoring` or `strategy_research`; the canonical Governance contract owns their input invariants and includes
+purpose in immutable identity. Component sessions carry no strategy specification/reference, so Methods can investigate
+an original idea without fabricating an implementation or Data prerequisite. The Coordinator's public authority
+projection includes purpose. Component Engineering requires that purpose together with its exact accepted-meaning
+request; strategy extraction requires the strategy purpose. The conversational Coordinator route composes these
+capabilities while preserving the same authority, budget and checkpoint boundaries.
+
+
+## Conversation execution host
+
+`ConversationAuthoringWorker` consumes the existing durable conversation ledger. It reserves one bounded attempt,
+acquires the existing Postgres session writer, captures or recovers the exact public invocation, and opens an actual
+initialized SDK MCP connection. `ResearchCoordinator.build_graph` selects its explicit component-authoring purpose
+branch; there is no second Coordinator identity or semantic phrase router. Strategy research retains its separate
+supported input contract and Data/Engineering path.
+
+The model selects actual Methods or Engineering work. Each specialist receives a new transport connection whose owner,
+scope, Governance role, actor, delegation and side-effect ceiling come from trusted host composition. The server and
+Agent tool policy independently enforce those ceilings. The host checks current conversation ownership, cancellation,
+selection and human receipts before effects and publication. A working revision may advance only through attributable
+reservations from this attempt; human changes or foreign execution invalidate the handoff.
+
+Canonical evidence passes two checks: scoped host resolution of complete pins, then the existing Coordinator MCP
+reread of type/owner/hash. A required negative or partial return cannot be summarized as a completed handoff. Public
+replies retain the real specialist role, question identity and reviewable component refs. The Coordinator appends its
+own synthesis and resolves the old attempt before a queued answer can start. Nothing in this path accepts meaning,
+grants source authority or adopts a candidate on the user's behalf.
+
+Once Engineering has read a component's exact brief, its model-facing catalogue schema requires
+`implementation_kinds` to contain only that canonical kind. This is a projection of the existing policy guard,
+not a change to the general MCP catalogue or an automatic rewrite of a model call. Query text, capabilities and
+unadmitted-result selection can change within that kind. The general strategy-research catalogue is unaffected.
+
+For component workspace creation, Trader binds `attempt_id` and `build_contract_id` from the verified delegation and
+component request before policy and transport validation. Those fields are absent from the model-facing command;
+supplying even copied values fails before dispatch. The general strategy command and direct MCP transport retain
+their own explicit contracts. Engineering's instructions identify the pure factory/evaluate/allocate interfaces and
+the permitted maintained-API reference, so it need not search repository internals to discover custody identities.
+These interface facts neither supply candidate source nor choose an implementation. Existing runtime guards still
+recheck current human authority before effects; verified lifecycle facts need no repeated receipt reconstruction.
+
+Engineering-v10 also explains that `available_tools` describes the current phase. The submission tool is withheld
+during construction; a passed isolated check and successful inert packaging move the graph to admission, where
+`research_submit_python_revision` becomes available. Absence before that transition is not a deployment failure.
+Visibility and authorization remain phase-bound; instructions do not grant early submission.
+
+Each authoring decision receives all eight observations in its existing bounded checkpoint window, after the same
+safe projection used for persistence. Meaning acceptance, work authorization, the independent brief and current work
+are four separate reads; truncating context to three prevented the Supervisor from comparing them together and
+caused repeated verification. This window contains actual tool results, not model reasoning. Current-authority
+guards still run before effects, and the repetition limit still stops a model that rereads without progress.
+
+Before a new specialist delegation, the Coordinator reserves enough tokens and calls for one full review, including
+its permitted structural repair at the selected profile's context ceiling. The specialist receives the remaining
+explicit session allowance, with the existing 24-call and 24-tool bounds. There is no additional 60,000-token cap.
+For example, a 300,000-token session that has used 42,000 tokens reserves 65,536 tokens for two 32,768-token review
+calls and can delegate 192,464 tokens. This arithmetic grants no new parent authority. An insufficient remainder
+fails before dispatch, and reopening an active delegation uses its original persisted reservation. The conservation
+and exhaustion contracts are checked in `tests/trader_agents/coordination/test_authoring_budget.py`.
+
+An explanation follows a distinct read-only operation on the same Coordinator programme. It takes the saved snapshot
+and its own existing Postgres writer, so it neither waits for nor becomes another writer to the research session.
+Its checkpoint retains only public basis, reserved usage and deliberate answer. Competing workers cannot generate a
+second answer; recovery reuses a retained answer or conservatively charges an uncertain prior provider invocation.

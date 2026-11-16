@@ -388,7 +388,7 @@ def build_agentic_identity_manifest(
     selected_profile = str(
         values.get("TRADER_AGENTS_MODEL_PROFILE_ID") or DEVELOPMENT_MODEL_PROFILE_ID
     ).strip()
-    public_runtime = runtime_manifest()
+    public_runtime = runtime_manifest(environ)
     available_profiles = {
         str(item["profile_id"]) for item in public_runtime["model_profiles"]["profiles"]
     }

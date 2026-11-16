@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from trader_agents.checkpointing.budget import ReservedNode, delegation_allowance, settle_delegation
+
 import asyncio
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, TYPE_CHECKING
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -37,6 +39,7 @@ from trader_agents.contracts.domain import (
     CoordinatorAction,
     CoordinatorAgenda,
     CoordinatorDecision,
+    StrategyResearchAgenda,
     CompositeDataScope,
     OperatorCancellation,
     PublicIssue,
@@ -52,6 +55,7 @@ from trader_agents.contracts.inputs import (
     composite_data_scope_from_session,
     strategy_build_contract_from_session,
 )
+from trader_agents.contracts.responsibilities import responsibilities_for, validate_task_responsibility
 from trader_agents.mcp.runtime import RoleScopedMcpRuntime
 from trader_agents.observability.events import (
     AgentErrorCategory,
@@ -85,15 +89,8 @@ from trader_agents.observability.tracing import (
     TraceSink,
 )
 
-
-_COORDINATOR_AGENDA_INSTRUCTION = (
-    "Interpret the operator objective into a visible first-slice agenda. "
-    "Select only the specialist responsibilities that are materially required "
-    "by the brief. Treat unknown evidence as a specialist research question. "
-    "Declare a behaviorally material operator ambiguity instead of inventing "
-    "semantics, and return no tasks when such an ambiguity exists. Use the "
-    "typed task and dependency contract to express any justified parallelism."
-)
+if TYPE_CHECKING:
+    from .authoring import AuthoringExecution
 
 
 @dataclass
@@ -114,13 +111,14 @@ class ResearchCoordinator:
 
     model_runner: StructuredModelRunner
     mcp_client: McpToolClient
-    data_agent: DataResearchAgent
-    strategy_agent: StrategyEngineeringAgent
+    data_agent: DataResearchAgent | None
+    strategy_agent: StrategyEngineeringAgent | None
     tool_catalogue: ToolCatalogue
     programs: AgentProgramRegistry
     model_profiles: ModelProfileRegistry
     trace_sink: TraceSink = NoOpTraceSink()
     event_emitter: AgentEventEmitter = field(default_factory=AgentEventEmitter)
+    authoring_execution: AuthoringExecution | None = None
 
     def build_graph(
         self,
@@ -138,6 +136,14 @@ class ResearchCoordinator:
         Returns:
             Compiled graph with coordinator-only state writes and interrupts.
         """
+        if session.purpose == "component_authoring":
+            from .authoring import build_authoring_graph
+            if self.authoring_execution is None:
+                raise ValueError("component authoring requires its actual conversation binding")
+            return build_authoring_graph(self, session=session, checkpointer=checkpointer,
+                                         binding=self.authoring_execution)
+        if self.authoring_execution is not None or self.data_agent is None or self.strategy_agent is None:
+            raise ValueError("strategy research requires its explicitly composed Data and Engineering agents")
         coordinator_program = self.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
         profile = self.model_profiles.get(session.model_profile_id)
 
@@ -304,6 +310,9 @@ class ResearchCoordinator:
                         reserved_model_calls=scheduled.reservation.model_calls,
                         reserved_tool_calls=scheduled.reservation.tool_calls,
                         reserved_tokens=scheduled.reservation.tokens,
+                        reserved_duration_ms=scheduled.reservation.duration_ms,
+                        reserved_mutations=scheduled.reservation.mutations,
+                        reserved_revisions=scheduled.reservation.revisions,
                         attempt=attempt,
                     )
                     new_delegations.append(delegation)
@@ -326,6 +335,17 @@ class ResearchCoordinator:
                         },
                     )
                 active.extend(new_delegations)
+                if new_delegations:
+                    for delegation in new_delegations:
+                        ledger.merge(delegation_allowance(delegation))
+                    return {
+                        "delegations": [*state.get("delegations", []),
+                                        *(item.model_dump(mode="json") for item in new_delegations)],
+                        "active_delegations": [item.model_dump(mode="json") for item in active],
+                        "task_attempts": attempts,
+                        "budget_usage": ledger.usage.model_dump(mode="json"),
+                        "phase": AgentPhase.INVESTIGATE.value,
+                    }
             if not active:
                 if set(state.get("completed_task_ids", [])) == {
                     task.task_id for task in agenda.tasks
@@ -450,7 +470,7 @@ class ResearchCoordinator:
             for delegation, result in joined:
                 if result.delegation_id == delegation.delegation_id:
                     completed.append(delegation.task.task_id)
-                    ledger.merge(result.budget_used)
+                    settle_delegation(ledger, delegation, result.budget_used)
             evidence = _merge_refs(
                 _refs_from_state(state),
                 *(result.evidence_refs for result in results),
@@ -547,6 +567,7 @@ class ResearchCoordinator:
                 )
                 return {
                     "decision": decision.model_dump(mode="json"),
+                    "decision_usage": ledger.usage.model_dump(mode="json"),
                     "budget_usage": ledger.usage.model_dump(mode="json"),
                     "phase": AgentPhase.REVIEW.value,
                     "status": "committing_decision",
@@ -571,14 +592,15 @@ class ResearchCoordinator:
                     program=coordinator_program,
                     profile=profile,
                     output_type=CoordinatorDecision,
-                    instruction=(
-                        "Review every supplied specialist return and verified exact "
-                        "artifact. Choose advance, revise, revisit, fork, ask_operator, "
-                        "conclude, or stop_fail_closed. Do not claim efficacy."
-                    ),
+                    instruction=coordinator_program.instruction_for("strategy_review"),
                     public_context={
-                        "session_objective": session.objective,
-                        "success_definition": session.success_definition,
+                        "purpose": session.purpose,
+                        "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
+                        "session": _public_session(session),
+                        "authority_facts": _coordinator_authority_facts(session, catalogue=self.tool_catalogue),
+                        "scope_contracts": {
+                            "data_scope": composite_data_scope_from_session(session).model_dump(mode="json"),
+                        },
                         "agenda": agenda.model_dump(mode="json"),
                         "new_specialist_returns": [
                             item.model_dump(mode="json") for item in new_returns
@@ -684,6 +706,7 @@ class ResearchCoordinator:
                     )
             return {
                 "decision": decision.model_dump(mode="json"),
+                "decision_usage": ledger.usage.model_dump(mode="json"),
                 "loop_fingerprints": loop_fingerprints,
                 "budget_usage": ledger.usage.model_dump(mode="json"),
                 "phase": AgentPhase.REVIEW.value,
@@ -784,35 +807,82 @@ class ResearchCoordinator:
             }
 
         graph = StateGraph(AgentCheckpointState)
-        graph.add_node("ensure_session", ensure_session_node)
-        graph.add_node("interpret_brief", interpret_node)
+        def add_reserved(name, node, *, models=0, tools=0, duration):
+            reserved = ReservedNode(name, session.budget, node, model_calls=models, tool_calls=tools,
+                token_ceiling=profile.context_window_tokens * models, duration_ms=duration)
+            graph.add_node("reserve_" + name, reserved.reserve)
+            graph.add_node(name, reserved.execute)
+            graph.add_edge("reserve_" + name, name)
+
+        tool_time = round(self.mcp_client.read_timeout_seconds * 1000)
+        model_time = round(profile.timeout_seconds * 1000)
+        add_reserved("ensure_session", ensure_session_node, tools=1, duration=2 * tool_time)
+        add_reserved("interpret_brief", interpret_node, models=coordinator_program.max_schema_repairs + 1, duration=model_time)
         graph.add_node("dispatch_ready_specialists", dispatch_node)
-        graph.add_node("review_evidence", review_node)
-        graph.add_node("commit_decision", commit_decision_node)
+        def review_reads(state):
+            returns = [SpecialistReturn.model_validate(item) for item in state.get("specialist_returns", [])]
+            return len(_merge_refs((), *(item.evidence_refs for item in returns[int(state.get("review_cursor", 0)):])))
+        add_reserved("review_evidence", review_node, models=coordinator_program.max_schema_repairs + 1,
+            tools=review_reads, duration=lambda state: model_time + (review_reads(state) + 1) * tool_time)
+        add_reserved("commit_decision", commit_decision_node, tools=1, duration=2 * tool_time)
         graph.add_node("await_operator", operator_interrupt_node)
-        graph.add_edge(START, "ensure_session")
-        graph.add_edge("ensure_session", "interpret_brief")
+        graph.add_edge(START, "reserve_ensure_session")
+        graph.add_conditional_edges("ensure_session", lambda state: "reserve_ensure_session" if state["budget_retry"] else "reserve_interpret_brief")
         graph.add_conditional_edges(
             "interpret_brief",
-            _route_after_interpret,
+            lambda state: "retry" if state["budget_retry"] else _route_after_interpret(state),
             {
                 "dispatch": "dispatch_ready_specialists",
-                "review": "review_evidence",
+                "review": "reserve_review_evidence",
+                "retry": "reserve_interpret_brief",
             },
         )
-        graph.add_edge("dispatch_ready_specialists", "review_evidence")
-        graph.add_edge("review_evidence", "commit_decision")
+        graph.add_conditional_edges("dispatch_ready_specialists", lambda state: "dispatch_ready_specialists"
+            if state["phase"] == AgentPhase.INVESTIGATE.value else "reserve_review_evidence")
+        graph.add_conditional_edges("review_evidence", lambda state: "reserve_review_evidence" if state["budget_retry"] else "reserve_commit_decision")
         graph.add_conditional_edges(
             "commit_decision",
-            _route_after_review,
+            lambda state: "retry" if state["budget_retry"] else _route_after_review(state),
             {
                 "dispatch": "dispatch_ready_specialists",
                 "interrupt": "await_operator",
                 "end": END,
+                "retry": "reserve_commit_decision",
             },
         )
-        graph.add_edge("await_operator", "interpret_brief")
+        graph.add_edge("await_operator", "reserve_interpret_brief")
+        self.add_cancellation_nodes(graph, session=session)
         return graph.compile(checkpointer=checkpointer)
+
+    def add_cancellation_nodes(self, graph, *, session: ResearchSession) -> None:
+        """Persist human stop independently of remaining research authority."""
+        async def execute(state):
+            return await self.cancel_state(session=session, state=state,
+                cancellation=OperatorCancellation.model_validate(state["operator_cancellation"]), record_receipt=True)
+
+        reserved = ReservedNode("cancellation_receipt", session.budget, execute, model_calls=0,
+            tool_calls=1, token_ceiling=0, duration_ms=round(2 * self.mcp_client.read_timeout_seconds * 1000))
+
+        async def prepare(state):
+            ledger = _ledger(session, state)
+            budget = session.budget
+            usage = ledger.usage
+            if (ledger.remaining_duration_ms <= 0 or usage.tool_calls >= budget.max_tool_calls or
+                    usage.mutations >= budget.max_mutations or usage.total_tokens > budget.max_tokens):
+                return await self.cancel_state(session=session, state=state,
+                    cancellation=OperatorCancellation.model_validate(state["operator_cancellation"]), record_receipt=False)
+            return reserved.reserve(state)
+
+        def requested(state):
+            """Named manual transition after the prior writer has stopped."""
+            return {}
+
+        graph.add_node("cancel_requested", requested)
+        graph.add_node("reserve_cancellation", prepare)
+        graph.add_node("cancel_receipt", reserved.execute)
+        graph.add_edge("cancel_requested", "reserve_cancellation")
+        graph.add_conditional_edges("reserve_cancellation", lambda state: END if state.get("terminal_result") else "cancel_receipt")
+        graph.add_conditional_edges("cancel_receipt", lambda state: "reserve_cancellation" if state["budget_retry"] else END)
 
     async def cancel_state(
         self,
@@ -820,6 +890,7 @@ class ResearchCoordinator:
         session: ResearchSession,
         state: AgentCheckpointState,
         cancellation: OperatorCancellation,
+        record_receipt: bool,
     ) -> AgentCheckpointState:
         """Build and persist one operator-authorized terminal cancellation.
 
@@ -827,6 +898,7 @@ class ResearchCoordinator:
             session: Exact immutable research session being cancelled.
             state: Latest validated coordinator checkpoint state.
             cancellation: Bounded request from the owning operator.
+            record_receipt: Whether a checkpointed agent allowance funds the audit write.
 
         Returns:
             Terminal checkpoint update carrying a canonical cancelled receipt.
@@ -851,6 +923,10 @@ class ResearchCoordinator:
             }
         )
         coordinator_program = self.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
+        if not record_receipt:
+            decision = decision.model_copy(update={"blockers": [*decision.blockers, PublicIssue(
+                code="cancellation_receipt_unverified_budget_exhausted",
+                message="Cancellation is retained locally; no further MCP receipt write is allowed by the exhausted budget.")]})
         receipt_ref = await self._record_decision(
             session=session,
             state=state,
@@ -862,7 +938,7 @@ class ResearchCoordinator:
                 "operator_id": cancellation.operator_id,
                 "control_transition": "operator_cancellation",
             },
-        )
+        ) if record_receipt else None
         returns = [
             SpecialistReturn.model_validate(item)
             for item in state.get("specialist_returns", [])
@@ -889,7 +965,10 @@ class ResearchCoordinator:
             "pending_interrupt": {},
             "operator_response": {},
             "decision": decision.model_dump(mode="json"),
-            "decision_receipt_ref": receipt_ref.model_dump(mode="json"),
+            "decision_receipt_ref": receipt_ref.model_dump(mode="json") if receipt_ref else {},
+            "budget_reservation": {},
+            "budget_retry": False,
+            "budget_failure": {},
             "budget_usage": ledger.usage.model_dump(mode="json"),
             "blockers": [item.model_dump(mode="json") for item in decision.blockers],
             "terminal_result": result.model_dump(mode="json"),
@@ -970,7 +1049,7 @@ class ResearchCoordinator:
                     "artifact_ref": reference.uri,
                     "expected_artifact_type": reference.artifact_type,
                     "max_payload_bytes": 64_000,
-                    "include_payload": False,
+                    "include_payload": reference.artifact_type in _DATA_REVIEW_TYPES,
                 },
                 purpose="Independently verify specialist canonical evidence.",
                 expected_evidence=["exact canonical identity and payload hash"],
@@ -1001,6 +1080,7 @@ class ResearchCoordinator:
     ) -> CanonicalEvidenceRef:
         """Persist one append-only public decision receipt through MCP."""
         status = status_override or _receipt_status(decision.action)
+        decision_usage = BudgetUsage.model_validate(state["decision_usage"])
         receipt = build_agent_decision_receipt(
             session_id=session.session_id,
             branch_id=str(state["branch_id"]),
@@ -1015,12 +1095,12 @@ class ResearchCoordinator:
                 _artifact_ref(item) for item in decision.cited_evidence_refs
             ),
             budget_used=AgentBudgetUsage(
-                model_calls=ledger.usage.model_calls,
-                tool_calls=ledger.usage.tool_calls,
-                tokens=ledger.usage.total_tokens,
-                duration_ms=ledger.usage.duration_ms,
-                mutations=ledger.usage.mutations,
-                revisions=ledger.usage.revisions,
+                model_calls=decision_usage.model_calls,
+                tool_calls=decision_usage.tool_calls,
+                tokens=decision_usage.total_tokens,
+                duration_ms=decision_usage.duration_ms,
+                mutations=decision_usage.mutations,
+                revisions=decision_usage.revisions,
             ),
             blockers=_receipt_blockers(decision),
             next_actions=tuple(decision.permitted_next_actions),
@@ -1142,7 +1222,7 @@ async def _propose_coordinator_agenda(
     accepted_specialist_returns: Sequence[Mapping[str, Any]] = (),
     operator_response: Mapping[str, Any] | None = None,
     event_emitter: AgentEventEmitter | None = None,
-) -> ModelInvocationResult[CoordinatorAgenda]:
+) -> ModelInvocationResult[StrategyResearchAgenda]:
     """Invoke the production Coordinator agenda boundary in isolation.
 
     This seam deliberately stops before specialist dispatch. It lets focused
@@ -1166,6 +1246,9 @@ async def _propose_coordinator_agenda(
     Returns:
         Validated agenda and bounded model-call measurements.
     """
+    if session.purpose != "strategy_research":
+        raise ValueError("strategy agenda invocation requires strategy_research purpose")
+    responsibilities = responsibilities_for(session.purpose)
     data_scope = composite_data_scope_from_session(session)
     authority_facts = _coordinator_authority_facts(
         session,
@@ -1180,28 +1263,19 @@ async def _propose_coordinator_agenda(
     invocation = await model_runner.invoke(
         program=program,
         profile=profile,
-        output_type=CoordinatorAgenda,
-        instruction=_COORDINATOR_AGENDA_INSTRUCTION,
+        output_type=StrategyResearchAgenda,
+        instruction=program.instruction_for("strategy_agenda"),
         public_context={
             "session": _public_session(session),
             "authority_facts": authority_facts,
+            "allowed_responsibilities": [item.to_dict() for item in responsibilities],
             "prior_agenda": dict(prior_agenda or {}),
             "accepted_specialist_returns": list(accepted_specialist_returns),
             "operator_response": dict(operator_response or {}),
             "scope_contracts": {
                 "data_scope": data_scope.model_dump(mode="json"),
-                "data_responsibility": (
-                    "Determine exact multi-asset readiness, use approved "
-                    "loading when needed, revalidate after loading, and "
-                    "return canonical snapshot and quality evidence."
-                ),
                 "implementation_specification_present": (
                     session.implementation_specification is not None
-                ),
-                "strategy_responsibility": (
-                    "Search and compare implementation versions, then reuse, "
-                    "adapt, or author code and obtain independent admission; "
-                    "do not execute the strategy."
                 ),
             },
         },
@@ -1283,6 +1357,8 @@ def _validate_first_slice_agenda(
         ValueError: If task ownership, scope coverage, or join semantics are
             invalid.
     """
+    for task in agenda.tasks:
+        validate_task_responsibility(task.role, task.work_kind, purpose="strategy_research")
     if agenda.material_ambiguities:
         if agenda.tasks:
             raise ValueError("an agenda with a material ambiguity cannot contain tasks")
@@ -1454,6 +1530,9 @@ def _mutation_keys_for_task(
     return (f"candidate-branch:{branch_id}",)
 
 
+_DATA_REVIEW_TYPES = frozenset({"dataset_manifest", "data_quality_report"})
+
+
 def _verified_canonical_read(
     reference: CanonicalEvidenceRef,
     observation: ToolObservation,
@@ -1476,18 +1555,23 @@ def _verified_canonical_read(
         raise RuntimeError("canonical evidence identity does not match specialist ref")
     if record.get("domain_owner") != reference.domain_owner:
         raise RuntimeError("canonical evidence owner does not match specialist ref")
-    if (
-        reference.source_hash is not None
-        and record.get("source_hash") != reference.source_hash
-    ):
+    if record.get("payload_hash") != reference.payload_sha256:
         raise RuntimeError("canonical evidence digest does not match specialist ref")
-    return {
+    verified = {
         "reference": reference.model_dump(mode="json"),
         "status": record.get("status"),
         "producer_tool": record.get("producer_tool"),
         "payload_hash": record.get("payload_hash"),
         "source_hash": record.get("source_hash"),
     }
+    if reference.artifact_type in _DATA_REVIEW_TYPES:
+        payload = record.get("payload")
+        if not isinstance(payload, Mapping):
+            raise RuntimeError("canonical Data read returned no bounded payload")
+        if json_payload_hash(payload) != reference.payload_sha256:
+            raise RuntimeError("canonical Data payload digest does not match specialist ref")
+        verified["payload"] = dict(payload)
+    return verified
 
 
 def _accept_specialist_returns(
@@ -1858,9 +1942,10 @@ def _route_after_review(
 
 
 def _public_session(session: ResearchSession) -> dict[str, Any]:
-    """Return authority and objective fields needed for agenda formation."""
+    """Return the same admitted requirements for agenda formation and review."""
     return {
         "session_id": session.session_id,
+        "purpose": session.purpose,
         "objective": session.objective,
         "success_definition": session.success_definition,
         "approval_policy": dict(session.approval_policy),
@@ -1891,7 +1976,7 @@ def _coordinator_authority_facts(
         JSON-native delegation, investigation, and mutation authority facts.
     """
     data_tools = {
-        definition.name
+        definition.name: definition
         for definition in catalogue.available(
             role=AgentRole.DATA_RESEARCH,
             phase=AgentPhase.REMEDIATE,
@@ -1910,6 +1995,15 @@ def _coordinator_authority_facts(
         "specialist_delegation_authorized": True,
         "read_only_investigation_authorized": True,
         "missing_prior_evidence_disposition": "delegate_investigation",
+        "data_evidence_retention": {
+            "tool_name": "data_create_research_snapshot",
+            "authorized": "data_create_research_snapshot" in data_tools,
+            "side_effect": (
+                data_tools["data_create_research_snapshot"].side_effect.value
+                if "data_create_research_snapshot" in data_tools
+                else None
+            ),
+        },
         "data_loading_within_scope_authorized": ("data_ensure_loaded" in data_tools),
         "coding_workspace_authorized": "coding_create_workspace" in strategy_tools,
         "scope_expansion_authorized": False,

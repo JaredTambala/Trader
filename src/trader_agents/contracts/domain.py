@@ -7,13 +7,18 @@ never prompts, hidden reasoning, credentials, or raw tool transcripts.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from enum import Enum
 import json
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, GetJsonSchemaHandler, model_validator
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 
 from trader_research.foundation import stable_research_id
+
+from .responsibilities import TaskRole, TaskWorkKind, task_work_kinds, validate_task_responsibility
 
 
 class StrictPublicModel(BaseModel):
@@ -32,6 +37,7 @@ class AgentRole(str, Enum):
     RESEARCH_COORDINATOR = "research_coordinator"
     DATA_RESEARCH = "data_research"
     STRATEGY_ENGINEERING = "strategy_engineering"
+    QUANTITATIVE_METHODS = "quant_methods_agent"
 
 
 class AgentPhase(str, Enum):
@@ -68,7 +74,7 @@ class CanonicalEvidenceRef(StrictPublicModel):
     artifact_id: str = Field(min_length=1, max_length=200)
     domain_owner: str = Field(min_length=1, max_length=100)
     uri: str = Field(min_length=1, max_length=500)
-    source_hash: str | None = Field(default=None, min_length=64, max_length=64)
+    payload_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
     @model_validator(mode="after")
     def validate_uri_identity(self) -> "CanonicalEvidenceRef":
@@ -145,15 +151,10 @@ class ToolObservation(StrictPublicModel):
 class AgendaTaskProposal(StrictPublicModel):
     """One model-proposed specialist task on the visible research agenda."""
 
+    task_purpose: ClassVar[str | None] = None
     task_id: str = Field(min_length=1, max_length=200)
-    role: Literal["data_research", "strategy_engineering"]
-    work_kind: Literal[
-        "complete",
-        "investigate",
-        "reconcile",
-        "catalogue",
-        "construct",
-    ] = "complete"
+    role: TaskRole
+    work_kind: TaskWorkKind = "complete"
     join_mode: Literal["soft", "hard"] = "hard"
     scope_item_ids: list[str] = Field(default_factory=list, max_length=12)
     question: str = Field(min_length=1, max_length=800)
@@ -162,28 +163,45 @@ class AgendaTaskProposal(StrictPublicModel):
     expected_information_gain: str = Field(min_length=1, max_length=600)
     mutation_requested: bool = False
 
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        """Advertise complete legal role/work alternatives from the authority map."""
+        base = handler.resolve_ref_schema(handler(core_schema))
+        alternatives = []
+        for role, work_kinds in task_work_kinds(cls.task_purpose).items():
+            alternative = deepcopy(base)
+            alternative["properties"]["role"] = {"type": "string", "const": role}
+            alternative["properties"]["work_kind"]["enum"] = list(work_kinds)
+            if role != "data_research":
+                alternative["properties"]["scope_item_ids"]["maxItems"] = 0
+            alternatives.append(alternative)
+        return {"title": cls.__name__, "description": base.get("description", ""), "oneOf": alternatives}
+
     @model_validator(mode="after")
     def validate_role_work(self) -> "AgendaTaskProposal":
         """Reject work kinds that cross specialist ownership boundaries."""
-        allowed = {
-            AgentRole.DATA_RESEARCH.value: {
-                "complete",
-                "investigate",
-                "reconcile",
-            },
-            AgentRole.STRATEGY_ENGINEERING.value: {
-                "complete",
-                "catalogue",
-                "construct",
-            },
-        }
-        if self.work_kind not in allowed[self.role]:
-            raise ValueError(f"{self.work_kind} is not valid for role {self.role}")
+        validate_task_responsibility(self.role, self.work_kind, purpose=self.task_purpose)
+        if self.role == AgentRole.QUANTITATIVE_METHODS.value and self.scope_item_ids:
+            raise ValueError("Quantitative Methods cannot select market-data scope items")
         if self.role == AgentRole.STRATEGY_ENGINEERING.value and self.scope_item_ids:
             raise ValueError("Strategy tasks cannot claim Data scope items")
         if len(set(self.scope_item_ids)) != len(self.scope_item_ids):
             raise ValueError("scope_item_ids must be unique")
         return self
+
+
+class StrategyResearchTask(AgendaTaskProposal):
+    """Provider/admission projection for the supported Data and Engineering graph."""
+
+    task_purpose = "strategy_research"
+
+
+class ComponentAuthoringTask(AgendaTaskProposal):
+    """Provider/admission projection for Methods and component Engineering work."""
+
+    task_purpose = "component_authoring"
 
 
 class CoordinatorAgenda(StrictPublicModel):
@@ -192,6 +210,34 @@ class CoordinatorAgenda(StrictPublicModel):
     objective_summary: str = Field(min_length=1, max_length=1_200)
     material_ambiguities: list[str] = Field(default_factory=list, max_length=12)
     tasks: list[AgendaTaskProposal] = Field(default_factory=list, max_length=16)
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        """Expose complete question-or-work alternatives to model providers.
+
+        Each alternative carries the common fields because provider grammar
+        compilers may select a union branch without applying sibling object
+        constraints. Branches derive from the canonical field schema; they
+        do not introduce separate public payload types.
+        """
+        base = handler.resolve_ref_schema(handler(core_schema))
+        alternatives = []
+        for selected, excluded in (
+            ("tasks", "material_ambiguities"),
+            ("material_ambiguities", "tasks"),
+        ):
+            alternative = deepcopy(base)
+            alternative["properties"][selected]["minItems"] = 1
+            alternative["properties"][excluded]["maxItems"] = 0
+            alternative["required"] = [*base.get("required", []), selected]
+            alternatives.append(alternative)
+        return {
+            "title": base.get("title", cls.__name__),
+            "description": base.get("description", ""),
+            "oneOf": alternatives,
+        }
 
     @model_validator(mode="after")
     def validate_task_graph(self) -> "CoordinatorAgenda":
@@ -226,6 +272,12 @@ class CoordinatorAgenda(StrictPublicModel):
         return self
 
 
+class StrategyResearchAgenda(CoordinatorAgenda):
+    """Strategy-purpose model choice with the unchanged canonical agenda fields."""
+
+    tasks: list[StrategyResearchTask] = Field(default_factory=list, max_length=16)
+
+
 class SpecialistDelegation(StrictPublicModel):
     """Deterministically admitted specialist invocation boundary."""
 
@@ -242,7 +294,10 @@ class SpecialistDelegation(StrictPublicModel):
     ] = Field(min_length=1, max_length=3)
     reserved_model_calls: int = Field(gt=0, le=24)
     reserved_tool_calls: int = Field(gt=0, le=24)
-    reserved_tokens: int = Field(gt=0, le=60_000)
+    reserved_tokens: int = Field(gt=0)
+    reserved_duration_ms: int = Field(gt=0, strict=True)
+    reserved_mutations: int = Field(ge=0, strict=True)
+    reserved_revisions: int = Field(ge=0, strict=True)
     expected_information_gain: str = Field(min_length=1, max_length=600)
 
 
@@ -263,7 +318,7 @@ class SpecialistReturn(StrictPublicModel):
     session_id: str = Field(min_length=1, max_length=200)
     branch_id: str = Field(min_length=1, max_length=200)
     attempt_id: str = Field(min_length=1, max_length=200)
-    role: Literal["data_research", "strategy_engineering"]
+    role: Literal["data_research", "strategy_engineering", "quant_methods_agent"]
     program_id: str = Field(min_length=1, max_length=200)
     model_profile_id: str = Field(min_length=1, max_length=200)
     tool_catalog_id: str = Field(min_length=1, max_length=200)
@@ -529,7 +584,13 @@ class OperatorInterruption(StrictPublicModel):
 
 
 class DataScopeItem(StrictPublicModel):
-    """One role-labelled item in a composite market-data requirement."""
+    """One role-labelled item in a composite market-data requirement.
+
+    ``start`` and ``end`` bound approved observations, including any approved
+    warmup data. ``warmup_bars`` states required history before downstream use;
+    it never grants permission to extend these boundaries. A downstream use
+    requiring earlier observations needs a new approved scope.
+    """
 
     item_id: str = Field(min_length=1, max_length=200)
     data_role: str = Field(min_length=1, max_length=100)
@@ -687,6 +748,9 @@ def build_delegation(
     reserved_model_calls: int,
     reserved_tool_calls: int,
     reserved_tokens: int,
+    reserved_duration_ms: int,
+    reserved_mutations: int,
+    reserved_revisions: int,
     attempt: int,
 ) -> SpecialistDelegation:
     """Build one content-derived specialist delegation.
@@ -700,6 +764,9 @@ def build_delegation(
         reserved_model_calls: Model-call reservation for the invocation.
         reserved_tool_calls: MCP-call reservation for the invocation.
         reserved_tokens: Token reservation for the invocation.
+        reserved_duration_ms: Accumulated external-work time reserved for this invocation.
+        reserved_mutations: Maximum mutating calls assigned to this invocation.
+        reserved_revisions: Maximum material revisions assigned to this invocation.
         attempt: Positive immutable attempt number for the task.
 
     Returns:
@@ -733,6 +800,9 @@ def build_delegation(
         reserved_model_calls=reserved_model_calls,
         reserved_tool_calls=reserved_tool_calls,
         reserved_tokens=reserved_tokens,
+        reserved_duration_ms=reserved_duration_ms,
+        reserved_mutations=reserved_mutations,
+        reserved_revisions=reserved_revisions,
         expected_information_gain=task.expected_information_gain,
     )
 
@@ -740,7 +810,7 @@ def build_delegation(
 def build_specialist_return(
     *,
     delegation: SpecialistDelegation,
-    role: Literal["data_research", "strategy_engineering"],
+    role: Literal["data_research", "strategy_engineering", "quant_methods_agent"],
     program_id: str,
     model_profile_id: str,
     tool_catalog_id: str,

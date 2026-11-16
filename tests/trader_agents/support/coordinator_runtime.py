@@ -25,6 +25,8 @@ from tests.trader_agents.support.runtime_contracts import _evidence_payload
 class _CoordinatorMcpClient:
     """Coordinator MCP fake with canonical reads and decision receipts."""
 
+    read_timeout_seconds = 60.0
+
     session_ref: Mapping[str, Any]
     artifacts: Mapping[str, Mapping[str, Any]]
     read_calls: int = 0
@@ -75,10 +77,12 @@ class _CoordinatorMcpClient:
                     "domain_owner": reference["domain_owner"],
                     "producer_tool": "test_fixture",
                     "status": "passed",
-                    "payload_hash": "a" * 64,
+                    "payload_hash": reference["payload_sha256"],
                     "source_hash": None,
                 }
             }
+            if arguments.get("include_payload"):
+                data["record"]["payload"] = {}
             artifacts = {"artifact": reference}
         elif tool_name == "research_record_agent_decision":
             side_effect = "local_mutating"

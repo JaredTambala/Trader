@@ -36,7 +36,7 @@ QUALIFICATION_OUTCOMES: tuple[SessionOutcome, ...] = (
     "failed",
     "cancelled",
 )
-QUALIFICATION_PROGRAM_ID = "research-coordinator-v7"
+QUALIFICATION_PROGRAM_ID = "research-coordinator-v14"
 QUALIFICATION_MODEL_PROFILE_ID = DEVELOPMENT_MODEL_PROFILE_ID
 QUALIFICATION_TOOL_CATALOG_ID = first_slice_tool_catalogue().catalogue_id
 
@@ -164,6 +164,7 @@ def build_session_qualification_fixture(
                 "artifact_id": identity.artifact_id,
                 "domain_owner": "research_coordinator",
                 "uri": identity.artifact_uri,
+                    "payload_sha256": "a" * 64,
             },
             "evidence_refs": [
                 {
@@ -171,6 +172,7 @@ def build_session_qualification_fixture(
                     "artifact_id": identity.artifact_id,
                     "domain_owner": "research_coordinator",
                     "uri": identity.artifact_uri,
+                    "payload_sha256": "a" * 64,
                 }
             ],
         }

@@ -18,6 +18,8 @@ from mcp.client.stdio import stdio_client
 class McpToolClient(Protocol):
     """Minimal async MCP tool client protocol for agent graph nodes."""
 
+    read_timeout_seconds: float
+
     async def call_tool(
         self, tool_name: str, arguments: Mapping[str, Any]
     ) -> Mapping[str, Any]:
@@ -55,6 +57,31 @@ class McpToolDescription:
         if self.output_schema is not None:
             payload["output_schema"] = dict(self.output_schema)
         return payload
+
+
+@dataclass(frozen=True)
+class SessionMcpToolClient:
+    """Use an already-initialized SDK connection without owning its lifetime.
+
+    Host composition may supply a real in-process or network MCP session. The
+    same tool descriptions, diagnostics and response envelope cross the Agent
+    boundary; this adapter has no direct Research-service execution path.
+    """
+
+    session: ClientSession
+    read_timeout_seconds: float
+
+    async def call_tool(self, tool_name: str, arguments: Mapping[str, Any]) -> Mapping[str, Any]:
+        """Send an actual SDK request and preserve its public result envelope."""
+        result = await self.session.call_tool(tool_name, dict(arguments), meta=diagnostic_meta(),
+            read_timeout_seconds=timedelta(seconds=self.read_timeout_seconds))
+        return {"content": [_content_block_to_dict(block) for block in result.content],
+                "structuredContent": dict(result.structuredContent or {}), "isError": bool(result.isError)}
+
+    async def list_tools(self) -> Sequence[McpToolDescription]:
+        """Discover actual server schemas over the connected MCP channel."""
+        result = await self.session.list_tools()
+        return tuple(_tool_description(item) for item in result.tools)
 
 
 @dataclass(frozen=True)

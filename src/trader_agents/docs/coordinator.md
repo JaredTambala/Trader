@@ -27,6 +27,14 @@ merely every specialist role, to be ready. A later partial revision revokes elig
 The coordinator records a fail-closed decision when its canonical reread cannot verify exact evidence; the specialist
 outcomes remain visible for review.
 
+Strategy interpretation receives `data_evidence_retention` from the phase- and approval-narrowed catalogue, including
+the exact snapshot tool and its side effect. This is distinct from `data_loading_within_scope_authorized`: saving
+manifest/quality evidence from existing bars writes a research artifact but does not load or alter those bars.
+The Supervisor's `mutation_requested` flag must cover such required authorized local writes. Read-only investigations
+remain valid and are not automatically rewritten. A snapshot call without delegated local mutation is denied;
+loading still needs its own immutable approval and acquisition checks. Revision/revisit preserve the agenda's
+permissions rather than silently granting more authority.
+
 ## Loop control
 
 Code fingerprints semantically equivalent transitions while ignoring paraphrase and disposable identifiers. A repeated

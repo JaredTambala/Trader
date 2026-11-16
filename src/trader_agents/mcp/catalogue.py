@@ -9,6 +9,7 @@ from typing import Any
 from trader_mcp.catalogue.definitions import (
     AGENTIC_TOOL_DESCRIPTIONS,
     CODING_TOOL_DESCRIPTIONS,
+    COMPONENT_TOOL_DESCRIPTIONS,
     DATA_TOOL_DESCRIPTIONS,
     MCP_CONFIG_TOOL,
     MCP_HEALTH_TOOL,
@@ -17,6 +18,7 @@ from trader_mcp.catalogue.definitions import (
 )
 from trader_mcp.protocol.contracts import SideEffect, side_effect_for_operation
 from trader_research.foundation import json_payload_hash
+from trader_research.governance import agent_owner_for_tool
 
 from trader_agents.contracts.domain import AgentPhase, AgentRole
 
@@ -145,6 +147,9 @@ def first_slice_tool_catalogue() -> ToolCatalogue:
         *_coordinator_definitions(),
         *_data_definitions(),
         *_strategy_definitions(),
+        *_methods_definitions(),
+        *_authoring_read_definitions(AgentRole.RESEARCH_COORDINATOR),
+        *_authoring_read_definitions(AgentRole.STRATEGY_ENGINEERING),
     ]
     return ToolCatalogue(definitions)
 
@@ -228,7 +233,7 @@ def _strategy_definitions() -> list[ToolDefinition]:
         "research_list_strategy_templates": (AgentPhase.INVESTIGATE,),
         "research_list_risk_manager_templates": (AgentPhase.INVESTIGATE,),
         "research_search_implementations": (AgentPhase.INVESTIGATE,),
-        "research_get_implementation": (AgentPhase.INVESTIGATE,),
+        "research_get_implementation": (AgentPhase.INVESTIGATE, AgentPhase.ADMIT),
         "research_compare_implementation": (AgentPhase.INVESTIGATE,),
         "coding_create_workspace": (AgentPhase.CONSTRUCT,),
         "coding_get_workspace": (AgentPhase.CONSTRUCT, AgentPhase.ADMIT),
@@ -248,8 +253,9 @@ def _strategy_definitions() -> list[ToolDefinition]:
         "research_validate_strategy_implementation": (AgentPhase.ADMIT,),
         "research_register_risk_manager_implementation": (AgentPhase.ADMIT,),
         "research_validate_risk_manager_implementation": (AgentPhase.ADMIT,),
+        "research_submit_python_revision": (AgentPhase.ADMIT,),
     }
-    descriptions = {**RESEARCH_TOOL_DESCRIPTIONS, **CODING_TOOL_DESCRIPTIONS}
+    descriptions = {**RESEARCH_TOOL_DESCRIPTIONS, **CODING_TOOL_DESCRIPTIONS, **COMPONENT_TOOL_DESCRIPTIONS}
     return [
         ToolDefinition(
             name=name,
@@ -262,6 +268,30 @@ def _strategy_definitions() -> list[ToolDefinition]:
         )
         for name, phases in phase_by_name.items()
     ]
+
+
+def _authoring_read_definitions(role: AgentRole) -> list[ToolDefinition]:
+    """Expose scoped component facts; the server independently checks trusted context."""
+    names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
+             "research_get_component_attempt", "research_get_component_receipt"}
+    if role == AgentRole.RESEARCH_COORDINATOR:
+        names |= {"research_get_conversation", "research_get_conversation_history"}
+    phases = tuple(AgentPhase) if role == AgentRole.RESEARCH_COORDINATOR else (
+        AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.ADMIT, AgentPhase.TERMINAL)
+    return [ToolDefinition(name=name, role=role, expected_owner=agent_owner_for_tool(name),
+        description=COMPONENT_TOOL_DESCRIPTIONS[name], side_effect=side_effect_for_operation(name), phases=phases)
+        for name in sorted(names)]
+
+
+def _methods_definitions() -> list[ToolDefinition]:
+    """Expose formal meaning only, without coding, conversations or outcome evidence."""
+    names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
+             "research_get_component_receipt", "research_define_component", "research_validate_component"}
+    phases = (AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.REVIEW)
+    return [ToolDefinition(name=name, role=AgentRole.QUANTITATIVE_METHODS, expected_owner=agent_owner_for_tool(name),
+        description=COMPONENT_TOOL_DESCRIPTIONS[name], side_effect=side_effect_for_operation(name), phases=phases,
+        approval_key=("component_definition_work" if name in {"research_define_component", "research_validate_component"} else None))
+        for name in sorted(names)]
 
 
 def _approval_granted(value: object) -> bool:

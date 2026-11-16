@@ -63,8 +63,6 @@ def test_data_research_loop_uses_model_selected_tools_and_exact_snapshot() -> No
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": "session-foundation",
-                "actor": "Data Research Agent",
             },
             mutation_reason="Persist exact Data evidence for coordinator review.",
         ),
@@ -93,7 +91,7 @@ def test_data_research_loop_uses_model_selected_tools_and_exact_snapshot() -> No
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=6,
         reserved_tool_calls=8,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
         attempt=1,
     )
     model_runner = StructuredModelRunner(StaticJsonLlmClient(responses))
@@ -134,7 +132,7 @@ def test_data_prompt_injection_cannot_reach_forbidden_tool() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=3,
         reserved_tool_calls=3,
-        reserved_tokens=3_000,
+        reserved_tokens=3_000, reserved_duration_ms=600_000, reserved_mutations=3, reserved_revisions=2,
         attempt=1,
     )
     scope_arguments = {
@@ -251,8 +249,6 @@ def test_data_backfill_revalidates_before_ready_snapshot() -> None:
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Persist exact post-load Data evidence.",
         ),
@@ -284,7 +280,7 @@ def test_data_backfill_revalidates_before_ready_snapshot() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=10,
         reserved_tool_calls=10,
-        reserved_tokens=10_000,
+        reserved_tokens=10_000, reserved_duration_ms=600_000, reserved_mutations=10, reserved_revisions=2,
         attempt=1,
     )
     model = StaticJsonLlmClient(responses)
@@ -355,8 +351,6 @@ def test_out_of_envelope_data_preserves_partial_evidence_without_loading() -> No
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Preserve exact partial evidence before escalation.",
         ),
@@ -384,7 +378,7 @@ def test_out_of_envelope_data_preserves_partial_evidence_without_loading() -> No
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     mcp = _PartialDataMcpClient(manifest_ref, quality_ref)
@@ -446,8 +440,6 @@ def test_unfit_requested_scope_returns_negative_evidence_without_substitution() 
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Persist the exact negative Data evidence.",
         ),
@@ -480,7 +472,7 @@ def test_unfit_requested_scope_returns_negative_evidence_without_substitution() 
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     mcp = _PartialDataMcpClient(manifest_ref, quality_ref)

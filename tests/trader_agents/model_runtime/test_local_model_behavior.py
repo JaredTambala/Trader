@@ -150,7 +150,7 @@ def test_data_model_judges_complete_multi_asset_scope_ready() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=12,
         reserved_tool_calls=12,
-        reserved_tokens=60_000,
+        reserved_tokens=60_000, reserved_duration_ms=600_000, reserved_mutations=12, reserved_revisions=2,
         attempt=1,
     )
     mcp_client = _ReadyDataMcpClient(scope=scope)
@@ -255,6 +255,8 @@ async def _run_data_agent(
 @dataclass
 class _ReadyDataMcpClient:
     """Deterministic in-process evidence boundary for a ready Data scope."""
+
+    read_timeout_seconds = 60.0
 
     scope: CompositeDataScope
     manifest_ref: CanonicalEvidenceRef = field(
@@ -408,6 +410,7 @@ def _evidence_ref(artifact_type: str, artifact_id: str) -> CanonicalEvidenceRef:
         artifact_id=artifact_id,
         domain_owner="Data",
         uri=f"research://postgres/{artifact_type}/{artifact_id}",
+        payload_sha256="a" * 64,
     )
 
 
@@ -420,6 +423,7 @@ def _mcp_artifact(reference: CanonicalEvidenceRef) -> dict[str, Any]:
         "metadata": {
             "id": reference.artifact_id,
             "domain_owner": reference.domain_owner,
+            "payload_sha256": reference.payload_sha256,
         },
     }
 

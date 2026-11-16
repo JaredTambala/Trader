@@ -21,11 +21,16 @@ class BudgetReservation:
     model_calls: int
     tool_calls: int
     tokens: int
+    duration_ms: int
+    mutations: int
+    revisions: int
 
     def __post_init__(self) -> None:
         """Require usable positive reservations."""
-        if min(self.model_calls, self.tool_calls, self.tokens) <= 0:
+        if min(self.model_calls, self.tool_calls, self.tokens, self.duration_ms) <= 0:
             raise ValueError("specialist budget reservations must be positive")
+        if min(self.mutations, self.revisions) < 0:
+            raise ValueError("specialist mutation and revision reservations cannot be negative")
 
 
 @dataclass(frozen=True)
@@ -117,6 +122,7 @@ def compute_ready_set(
 
     reservations = _reserve_budgets(
         count=len(candidates),
+        mutating=[task.mutation_requested for task, _ in candidates],
         budget=budget,
         usage=usage,
     )
@@ -129,6 +135,7 @@ def compute_ready_set(
 def _reserve_budgets(
     *,
     count: int,
+    mutating: Sequence[bool],
     budget: AgentBudget,
     usage: BudgetUsage,
 ) -> tuple[BudgetReservation, ...]:
@@ -136,16 +143,29 @@ def _reserve_budgets(
     remaining_models = budget.max_model_calls - usage.model_calls
     remaining_tools = budget.max_tool_calls - usage.tool_calls
     remaining_tokens = budget.max_tokens - usage.total_tokens
-    if min(remaining_models, remaining_tools, remaining_tokens) < count:
+    remaining_duration = budget.max_duration_seconds * 1_000 - usage.duration_ms
+    if min(remaining_models, remaining_tools, remaining_tokens, remaining_duration) < count:
         raise SchedulingError("remaining session budget cannot fund the ready set")
     per_models = min(20, remaining_models // count)
     per_tools = min(20, remaining_tools // count)
     per_tokens = min(60_000, remaining_tokens // count)
+    remaining_mutations = max(0, budget.max_mutations - usage.mutations)
+    remaining_revisions = max(0, budget.max_revisions - usage.revisions)
+    mutation_slots = sum(mutating)
+    grants = []
+    for eligible in mutating:
+        grant = min(per_tools, (remaining_mutations + mutation_slots - 1) // mutation_slots) if eligible else 0
+        grants.append(grant)
+        remaining_mutations -= grant
+        mutation_slots -= int(eligible)
     return tuple(
         BudgetReservation(
             model_calls=per_models,
             tool_calls=per_tools,
             tokens=per_tokens,
+            duration_ms=remaining_duration // count,
+            mutations=grants[index],
+            revisions=remaining_revisions // count + int(index < remaining_revisions % count),
         )
-        for _ in range(count)
+        for index in range(count)
     )

@@ -228,6 +228,22 @@ def test_canonical_read_is_exact_governed_and_size_bounded() -> None:
     assert wrong_type.ok is False
 
 
+def test_metadata_only_read_verifies_large_payload_without_returning_it() -> None:
+    """Full hashes remain verifiable when retained cases exceed the returned-payload bound."""
+    store = InMemoryResearchArtifactStore()
+    record = store.save_artifact(artifact_type=DATASET_MANIFEST, artifact_id="large_manifest",
+        domain_owner=DATA_DOMAIN_OWNER, producer_tool="data_create_research_snapshot",
+        payload={"large_cases": "x" * 80_000}, status="complete")
+    result = read_canonical_artifact(record.uri, DATASET_MANIFEST, artifact_store=store,
+                                     include_payload=False, max_payload_bytes=1)
+    assert result.ok
+    assert "payload" not in result.data["record"]
+    assert result.data["record"]["payload_bytes"] > 80_000
+    assert result.data["record"]["payload_hash"] == record.reference().metadata["payload_sha256"]
+    assert not read_canonical_artifact(record.uri, DATASET_MANIFEST, artifact_store=store,
+                                      include_payload=True, max_payload_bytes=64_000).ok
+
+
 def _session() -> ResearchSession:
     return ResearchSession(
         purpose="strategy_research",

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,6 +24,7 @@ from trader_agents.contracts.domain import (
     ToolCallProposal,
 )
 from trader_agents.contracts.inputs import scope_timestamps_equal
+from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
 
 
 class PolicyViolation(ValueError):
@@ -67,7 +71,7 @@ class PolicyContext:
     loop_fingerprints: Mapping[str, int]
     delegation: SpecialistDelegation | None = None
     data_scope: CompositeDataScope | None = None
-    build_contract: StrategyBuildContract | None = None
+    build_contract: StrategyBuildContract | ComponentEngineeringRequest | None = None
 
 
 @dataclass(frozen=True)
@@ -339,6 +343,9 @@ class ToolPolicy:
     ) -> None:
         """Enforce catalogue-first, workspace, package, and admission ordering."""
         contract = context.build_contract
+        if isinstance(contract, ComponentEngineeringRequest):
+            _validate_component_lifecycle(proposal, context)
+            return
         if contract is None:
             raise PolicyViolation(
                 "build_contract_required",
@@ -615,11 +622,45 @@ def _validate_data_acquisition(
 
 
 @dataclass
+class ExecutionBudget:
+    """Transient measured outcome under one already checkpointed allowance."""
+
+    ceiling: BudgetUsage
+    usage: BudgetUsage | None = None
+
+
+_execution_limit: ContextVar[ExecutionBudget | None] = ContextVar("agent_execution_budget", default=None)
+
+
+@contextmanager
+def execution_budget_limit(ceiling: BudgetUsage):
+    """Apply one checkpointed node's allowance without creating another ledger."""
+    execution = ExecutionBudget(ceiling)
+    token = _execution_limit.set(execution)
+    try:
+        yield execution
+    finally:
+        _execution_limit.reset(token)
+
+
+@dataclass
 class BudgetLedger:
     """Mutable in-process ledger for accepted model and MCP resource use."""
 
     budget: AgentBudget
     usage: BudgetUsage = field(default_factory=BudgetUsage)
+    duration_limit_ms: int | None = None
+
+    @property
+    def remaining_duration_ms(self) -> int:
+        """Return unspent accumulated external-work time, including any sublimit."""
+        ceiling = self.budget.max_duration_seconds * 1_000
+        if self.duration_limit_ms is not None:
+            ceiling = min(ceiling, self.duration_limit_ms)
+        execution = _execution_limit.get()
+        if execution is not None:
+            ceiling = min(ceiling, execution.ceiling.duration_ms)
+        return max(0, ceiling - self.usage.duration_ms)
 
     def ensure_model_call_available(self) -> None:
         """Reject a provider call before it crosses a hard call ceiling."""
@@ -633,11 +674,28 @@ class BudgetLedger:
                 "token_budget_exhausted",
                 "token budget is exhausted",
             )
-        if self.usage.duration_ms >= self.budget.max_duration_seconds * 1_000:
+        if self.remaining_duration_ms <= 0:
             raise PolicyViolation(
                 "duration_budget_exhausted",
                 "duration budget is exhausted",
             )
+        execution = _execution_limit.get()
+        if execution is not None and (self.usage.model_calls >= execution.ceiling.model_calls
+                or self.usage.total_tokens >= execution.ceiling.total_tokens):
+            raise PolicyViolation("execution_budget_exhausted", "checkpointed model allowance is exhausted")
+
+    def ensure_tool_call_available(self, *, side_effect: SideEffect | None = None) -> None:
+        """Fence a tool before it can cross remaining time or call authority."""
+        if self.remaining_duration_ms <= 0:
+            raise PolicyViolation("duration_budget_exhausted", "duration budget is exhausted")
+        execution = _execution_limit.get()
+        ceiling = min(self.budget.max_tool_calls, execution.ceiling.tool_calls) if execution else self.budget.max_tool_calls
+        if self.usage.tool_calls >= ceiling:
+            raise PolicyViolation("tool_budget_exhausted", "tool-call allowance is exhausted")
+        if side_effect is not None and side_effect is not SideEffect.READ_ONLY:
+            mutations = min(self.budget.max_mutations, execution.ceiling.mutations) if execution else self.budget.max_mutations
+            if self.usage.mutations >= mutations:
+                raise PolicyViolation("mutation_budget_exhausted", "live mutating-call allowance is exhausted")
 
     def record_model_call(
         self,
@@ -655,8 +713,8 @@ class BudgetLedger:
                 "duration_ms": self.usage.duration_ms + duration_ms,
             }
         )
-        self._validate(candidate)
         self.usage = candidate
+        self._validate(candidate)
         return candidate
 
     def record_tool_call(
@@ -674,8 +732,8 @@ class BudgetLedger:
                 + (0 if side_effect is SideEffect.READ_ONLY else 1),
             }
         )
-        self._validate(candidate)
         self.usage = candidate
+        self._validate(candidate)
         return candidate
 
     def record_revision(self) -> BudgetUsage:
@@ -683,9 +741,15 @@ class BudgetLedger:
         candidate = self.usage.model_copy(
             update={"revisions": self.usage.revisions + 1}
         )
-        self._validate(candidate)
         self.usage = candidate
+        self._validate(candidate)
         return candidate
+
+    def record_external_duration(self, duration_ms: int) -> BudgetUsage:
+        """Charge supporting network work without inventing a model/tool call."""
+        self.usage = self.usage.model_copy(update={"duration_ms": self.usage.duration_ms + duration_ms})
+        self._validate(self.usage)
+        return self.usage
 
     def merge(self, usage: BudgetUsage) -> BudgetUsage:
         """Merge one completed invocation into cumulative session usage."""
@@ -698,12 +762,15 @@ class BudgetLedger:
             mutations=self.usage.mutations + usage.mutations,
             revisions=self.usage.revisions + usage.revisions,
         )
-        self._validate(candidate)
         self.usage = candidate
+        self._validate(candidate)
         return candidate
 
     def _validate(self, usage: BudgetUsage) -> None:
         """Reject usage beyond the immutable session budget."""
+        execution = _execution_limit.get()
+        if execution is not None:
+            execution.usage = usage
         exceeded = []
         if usage.model_calls > self.budget.max_model_calls:
             exceeded.append("model_calls")
@@ -711,12 +778,24 @@ class BudgetLedger:
             exceeded.append("tool_calls")
         if usage.total_tokens > self.budget.max_tokens:
             exceeded.append("tokens")
-        if usage.duration_ms > self.budget.max_duration_seconds * 1_000:
+        duration_limit = self.budget.max_duration_seconds * 1_000
+        if self.duration_limit_ms is not None:
+            duration_limit = min(duration_limit, self.duration_limit_ms)
+        execution = _execution_limit.get()
+        if execution is not None:
+            duration_limit = min(duration_limit, execution.ceiling.duration_ms)
+        if usage.duration_ms > duration_limit:
             exceeded.append("duration")
         if usage.mutations > self.budget.max_mutations:
             exceeded.append("mutations")
         if usage.revisions > self.budget.max_revisions:
             exceeded.append("revisions")
+        if execution is not None:
+            for name in ("model_calls", "tool_calls", "mutations", "revisions"):
+                if getattr(usage, name) > getattr(execution.ceiling, name):
+                    exceeded.append("execution_" + name)
+            if usage.total_tokens > execution.ceiling.total_tokens:
+                exceeded.append("execution_tokens")
         if exceeded:
             raise PolicyViolation(
                 "session_budget_exceeded",
@@ -726,6 +805,83 @@ class BudgetLedger:
 
 MCP_HEALTH = "mcp_health"
 MCP_CONFIG = "mcp_get_config"
+
+
+_COMPONENT_READS = frozenset({
+    "research_get_component_work", "research_get_component_brief", "research_get_component_attempt",
+    "research_get_component_receipt", "research_get_component",
+})
+_COMPONENT_CATALOGUE = frozenset({
+    "research_search_implementations", "research_get_implementation", "research_compare_implementation",
+})
+_COMPONENT_WORKSPACE = frozenset({
+    "coding_get_workspace", "coding_search_repository", "coding_read_repository_file",
+    "coding_write_candidate_file", "coding_read_candidate_file", "coding_resolve_dependencies",
+    "coding_run_check", "coding_package_candidate", "coding_destroy_workspace",
+})
+
+
+def component_tool_allowed(name: str) -> bool:
+    """Expose and authorize the same closed set of pure-component capabilities."""
+    return name in (_COMPONENT_READS | _COMPONENT_CATALOGUE | _COMPONENT_WORKSPACE | {
+        MCP_HEALTH, MCP_CONFIG, "coding_create_workspace", "research_submit_python_revision",
+    })
+
+
+def _validate_component_lifecycle(proposal: ToolCallProposal, context: PolicyContext) -> None:
+    """Fence pure-component work to current canonical meaning and bounded human authority."""
+    request = context.build_contract
+    assert isinstance(request, ComponentEngineeringRequest)
+    if request.session_id != context.session.session_id or context.delegation is None:
+        raise PolicyViolation("component_context_mismatch", "component invocation requires its exact session and delegation")
+    name, args, state = proposal.tool_name, proposal.arguments, context.runtime_state
+    if not component_tool_allowed(name):
+        raise PolicyViolation("component_capability_forbidden", "component Engineering cannot change meaning, authority or use strategy admission")
+    if name in {"research_get_component", "research_get_component_brief"}:
+        if args.get("definition_ref") != request.pins.definition_ref.to_dict():
+            raise PolicyViolation("component_pin_mismatch", "component read must preserve the exact delegated meaning")
+        if name == "research_get_component_brief" and args.get("formal_report_ref") != request.pins.formal_report_ref.to_dict():
+            raise PolicyViolation("component_pin_mismatch", "component brief must preserve its independent formal report")
+    if name in _COMPONENT_READS | {MCP_HEALTH, MCP_CONFIG, "coding_destroy_workspace"}:
+        if name == "coding_destroy_workspace":
+            _require_argument(args, "workspace_id", str(state.get("workspace_id") or ""))
+        return
+    if not state.get("component_brief_verified") or not state.get("component_authority_verified"):
+        raise PolicyViolation("component_prerequisite_required", "read the exact accepted brief and current human work authority before construction")
+    if name == "research_search_implementations":
+        if args.get("implementation_kinds") != [state["component_kind"]]:
+            raise PolicyViolation("component_kind_mismatch", "search must use the actual canonical component kind")
+    elif name in _COMPONENT_CATALOGUE and not state.get("catalogue_searched"):
+        raise PolicyViolation("catalogue_search_required", "inspect catalogue results before resolving or comparing candidates")
+    if name == "coding_create_workspace":
+        if state.get("build_decision") not in {"adapt", "author"} or int(state.get("remaining_attempts", 0)) < 1:
+            raise PolicyViolation("component_construction_not_authorized", "construction requires a recorded build choice and remaining human work budget")
+        if state.get("workspace_id") and not state.get("workspace_destroyed"):
+            raise PolicyViolation("workspace_cleanup_required", "destroy the previous workspace before constructing another")
+        _require_argument(args, "build_contract_id", request.contract_id)
+        _require_argument(args, "attempt_id", context.delegation.attempt_id)
+    if name in _COMPONENT_WORKSPACE - {"coding_search_repository", "coding_read_repository_file"}:
+        _require_argument(args, "workspace_id", str(state.get("workspace_id") or ""))
+    if name == "coding_package_candidate" and not state.get("checks_passed"):
+        raise PolicyViolation("candidate_checks_required", "packaging requires an actual passed isolated candidate check")
+    if name == "research_submit_python_revision":
+        if context.phase is not AgentPhase.ADMIT or not state.get("package_id"):
+            raise PolicyViolation("candidate_package_required", "source submission requires an exact checked inert package")
+        expected = {
+            "candidate_package_id": state["package_id"], "name": state["component_name"],
+            "implementation_kind": state["component_kind"], "definition_ref": request.pins.definition_ref.to_dict(),
+            "formal_report_ref": request.pins.formal_report_ref.to_dict(),
+            "expected_revision": state["expected_working_revision"],
+            "operation_key": state["submission_operation_key"],
+            "previous_implementation_ref": state.get("repair_predecessor"),
+        }
+        if any(args.get(key) != value for key, value in expected.items()):
+            raise PolicyViolation("component_submission_mismatch", "source submission differs from its accepted meaning, predecessor or reserved operation")
+        timeout = args.get("timeout_seconds")
+        if type(timeout) is not int or not 1 <= timeout <= state["max_wall_time_seconds"]:
+            raise PolicyViolation("component_deadline_exceeded", "submission must fit the actual human authoring deadline")
+        if not state.get("pending_submission") and int(state.get("remaining_attempts", 0)) < 1:
+            raise PolicyViolation("component_authoring_exhausted", "human source-check budget is exhausted")
 
 
 def _string_sequence(value: object, label: str) -> tuple[str, ...]:

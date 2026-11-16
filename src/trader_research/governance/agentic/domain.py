@@ -83,7 +83,9 @@ class AgentBudget:
         max_model_calls: Maximum model invocations across the session.
         max_tool_calls: Maximum MCP calls across all agents.
         max_tokens: Maximum aggregate model input and output tokens.
-        max_duration_seconds: Maximum elapsed execution time.
+        max_duration_seconds: Maximum accumulated external-work time across
+            model and MCP operations, summed across parallel agents; human waits
+            and idle downtime are excluded.
         max_mutations: Maximum accepted mutating MCP calls.
         max_revisions: Maximum coordinator or candidate revision attempts.
         concurrency_limit: Maximum concurrent specialist/tool work items.

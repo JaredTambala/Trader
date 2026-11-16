@@ -31,6 +31,8 @@ from trader_agents.checkpointing.session_writer import current_session_writer
 class RecordedMcpClient:
     """Append every accepted test mutation to SQL, with no deduplication."""
 
+    read_timeout_seconds = 60.0
+
     def __init__(self, client: Any, dsn: str, session_id: str) -> None:
         self.client = client
         self.dsn = dsn
@@ -136,6 +138,7 @@ async def obsolete_probes(runtime, session, saver) -> dict[str, Any]:
                     session=session,
                     state=snapshot.values,
                     cancellation=_cancellation(session.operator_id),
+                    record_receipt=True,
                 )
             except RuntimeError as exc:
                 failures.append(type(exc).__name__)

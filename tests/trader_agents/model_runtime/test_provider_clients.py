@@ -158,7 +158,7 @@ def test_openrouter_style_client_uses_openai_compatible_endpoint() -> None:
         assert transport.calls[0]["payload"]["response_format"] == {
             "type": "json_object"
         }
-        assert transport.calls[0]["timeout_seconds"] == 12.0
+        assert 11.9 < transport.calls[0]["timeout_seconds"] <= 12.0
 
     anyio.run(_run)
 

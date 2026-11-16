@@ -6,6 +6,10 @@ already delivers. [Product State](product_state.md) records implemented and qual
 behavior. The synchronized Notion copy is [Trader Product
 Intent](https://app.notion.com/p/3ede5fad-e831-815a-a559-e89534eefe62).
 
+The [14 November workbench requirements and audit](#dialogic-research-workbench-requirements-and-audit--14-november-2026)
+consolidate the later interactive discovery, source-backed gaps and linked build items. That dated section is maintained
+here; the older Notion intent copy should not be assumed to include this update.
+
 ## Accepted equity research programme
 
 On 15 October 2026, Jared designated **Trader Equity Research Programme and Experiment Models**, dated
@@ -110,6 +114,819 @@ bounded point-in-time inputs, validated outputs, reproducible code/environment i
 The Console must select and review those admitted revisions; it need not be the code editor. Rejection, economic unviability and unresolved evidence are legitimate conclusions. These acceptance
 conditions describe the intended product; [Product State](product_state.md#equity-programme-qualification-boundary)
 records what is currently available and what remains unqualified.
+
+## Dialogic research workbench requirements and audit — 14 November 2026
+
+This section consolidates the product discovery and interactive workbench reviewed with Jared in November 2026.
+It defines the intended human behaviour and audits the current checkout against it. It supplements UJ-01–04 and
+UJ-07–09 and the existing FR-01–14; it does not replace the accepted equity programme or change its experiment
+priorities. The older dated audits below retain their historical scope. Notion remains authoritative for current
+work status, dependencies and assignment.
+
+The outcome is a researcher who can investigate an idea, author reusable signals and capital allocation methods,
+compose a strategy, execute an explicitly bounded study, understand its results, and retain or reject the next
+revision. A continuing conversation with the Research Coordinator supports those activities. A completed job is one
+attempt inside that conversation, not the end of the research relationship.
+
+The interaction prototypes are design evidence only. Their scripted replies, synthetic prices, local numerical
+examples and browser storage do not establish agent behaviour, historical predictive value, production persistence
+or deployment readiness. The latest discovery reference is `trader-research-loop.html`, following the earlier data,
+signal, allocation, strategy and dialogue workbenches. Its local preview is not a supported production route.
+
+### Product objects and their boundaries
+
+| Object | Human purpose | Retained result |
+| --- | --- | --- |
+| Data scope | Decide which instruments, sources, observations and period answer the question | Exact saved selection, qualification and source identity |
+| Research idea | State the question, mechanism, falsifier and intended next decision | Revisioned brief and explicit assumptions |
+| Signal definition or composite | Specify how information becomes an interpretable signal | Reusable versioned definition/implementation, semantic contract and computed observations |
+| Capital allocation method | Specify how permitted inputs and constraints become target allocations | Reusable versioned policy with declared input/output requirements and validation |
+| Strategy | Compose the chosen signal and allocation versions with data, scheduling, risk and execution | Exact executable composition; later edits create a successor |
+| Study and run | Freeze a question and execute its declared comparisons | Protocol, inputs, attempts, accounting and evidence, including incomplete outcomes |
+| Research decision | Decide what to retain, reject, revise or investigate next | Human rationale linked to the precise item versions and supporting evidence |
+| Conversation | Keep the investigation coherent across objects and attempts | Deliberately public turns, working context, decisions and links to bounded work |
+
+A definition, its configured use, its implementation admission and a computed output sequence are distinct objects.
+An allocator declares the input kinds it supports; it is not intrinsically married to whichever signal supplied its
+worked example. The strategy pins the chosen versions together. A composite combines signals before allocation;
+combining separately allocated portfolios is a different research question and must have its own declared semantics.
+
+Technical validity, human adoption, scientific evidence and permitted research use are independent facts. Keeping a
+definition does not manufacture a scientific verdict. Scoped exploratory use can retain an inconclusive or negative
+finding. Approval to execute one bounded study is separate from adopting its components, and neither grants paper or
+live trading authority.
+
+### Functional requirements
+
+The RW identifiers below are stable requirement references, not implementation checkpoint names. Each row states
+observable acceptance behaviour; component tests alone cannot establish that the entire human journey is delivered.
+
+| ID | Required behaviour | Acceptance example and failure behaviour |
+| --- | --- | --- |
+| RW-01 | Preserve distinct Data exploration, Signal research, Capital allocation, Strategy composition and Backtesting views in one working context. | Moving from a run to its allocator and source candle retains the exact object versions, scope and conversation; returning or refreshing restores that context. Changing an unrelated draft cannot retarget a historical result. |
+| RW-02 | Explore market data through bounded OHLCV candlesticks, volume, instrument/timeframe/window selection and inspectable underlying observations. | Select an instrument within a cohort, pan through bars and inspect the decision's information cutoff. Empty, partial, stale and unavailable data remain distinct; chart preview coverage does not imply the whole scope is qualified. |
+| RW-03 | Save, reopen, compare and reuse named data scopes with their source, adjustment, calendar, coverage and qualification identity. | A downstream study pins the saved selection and evidence. Changed or missing source evidence produces a visible blocker or new scope version rather than silently substituting current data. |
+| RW-04 | Make every growing collection discoverable through bounded scrolling, filtering and pagination, with a consistent research Library. | Find scopes, signals/composites, allocation methods, strategies, runs, comparisons and revisions beyond the first loaded page. Include failed, rejected and superseded outcomes; search coverage and total/continuation state are explicit. Selection survives filtering, paging and reopening. |
+| RW-05 | Capture and revise a falsifiable research idea before requiring an executable strategy. | Record the mechanism, subject/universe, data needs, outcome/horizon, baseline, falsifier, assumptions and intended decision. Material unknowns remain questions; the application does not invent a placeholder implementation to start dialogue. |
+| RW-06 | Define reusable signals and composites with explicit component versions, transformations, direction, scale, universe, timing and combination rules. | Inspect each constituent and the combined score at one observation. Blend, veto/confirmation and conditional composition are different definitions. Incompatible meanings, cyclic dependencies or unsupported inputs block admission; a changed rule creates a new identity. |
+| RW-07 | Distinguish conflicting, neutral, missing and stale signals, including component-level explanations. | Opposing valid signals may cancel according to the declared rule. A missing required component follows the frozen missing-input policy and never becomes zero, stale carry-forward, a smaller ranking universe or silently redistributed blend weight. |
+| RW-08 | Support human or agent-assisted author/check/revise workflows for signals and allocation methods over bounded inputs. | Inspect representative expected/actual cases, failures, source/environment identity and independently produced validation. Both failed and passed revisions remain available. An IDE or supported Python API is a valid authoring entry; an LLM and browser code editor are not mandatory. |
+| RW-09 | Evaluate predictive usefulness independently of the portfolio and compare components with their composite on declared common observations. | Freeze outcomes, baselines, partitions, candidate family, tests and meaningful-effect criteria. Report negative, unsupported, invalid and inconclusive findings with uncertainty and limitations; a profitable account curve cannot substitute for signal evidence. Multi-instrument claims require a suitable multi-instrument evaluation profile. |
+| RW-10 | Preserve search history, fit/refit provenance, information availability and protected-data exposure across research revisions. | Record all submitted variants and inspected outcomes. A change after seeing results creates a declared successor; it cannot restore an already inspected period to untouched holdout status. Fitted components retain their training cutoff and fit identity. |
+| RW-11 | Define capital allocation methods as reusable policies with explicit supported signal kinds and optional required holdings, risk, cost and constraint inputs. | A rank/score policy may intentionally consume signed preference scores. A return-based optimizer requires compatible calibrated return inputs and cannot silently interpret a score as expected return. Missing required inputs and unsupported units/horizons fail explicitly. |
+| RW-12 | Validate and explain eligibility, selection, sizing, caps, cash, tie handling and unavailable/infeasible allocation outcomes. | Valid no-positive scores can produce an explicit cash target. An unavailable signal snapshot produces no allocation under the first research policy, stops the run incomplete and preserves the account. Empty targets must not accidentally express liquidation. |
+| RW-13 | Compare allocation methods using the same retained signal sequence and declared common study inputs. | Pin the signal/data identity, period, capital, timing, risk mandate and costs; declare the allowed changes before execution. Compare exposure, cash, turnover and costs alongside returns. Failed/incompatible alternatives stay visible and are excluded with reasons. |
+| RW-14 | Compose an exact strategy from selected signal/composite, allocator and data-scope versions plus scheduling, risk and execution policies. | Preflight catches semantic or coverage mismatch before submission. Reopening the strategy shows the chosen versions; accepting a newer component does not change an existing strategy or run automatically. |
+| RW-15 | Separate information cutoff, availability, calculation lookback, predictive horizon, rebalance schedule and execution event. | Completed-close signals can use a declared next recorded session-open policy. Missing execution prices and missing signal inputs have explicit, separately enforced policies. Arbitrary latency values or future fill prices cannot stand in for valid decision-time information. |
+| RW-16 | Freeze prospective study assumptions and bounded authority before execution. | The researcher can inspect exact inputs, dates, costs, benchmark, initial state, terminal treatment, scope and budgets. Routine work inside the agreed boundary can proceed; material scope changes require an explicit decision and new lineage. |
+| RW-17 | Run studies with durable idempotent submission, progress, real cancellation and explicit recovery states. | Navigation does not interrupt execution. Stop requests distinguish requested, completed, stopped, partial and ambiguous outcomes. Refresh/restart reconnects to the same job and never silently replays a potentially accepted side effect. Stopping display polling is labelled separately. |
+| RW-18 | Explain a result through producer-backed signal, allocation, risk, execution and account evidence. | For a selected decision, inspect component values → composite → eligibility/constraints → requested targets → approved orders → fills → actual holdings/cash. Explain no-trade and unavailable outcomes. Follow the same observation back to market bars without reconstructing causes from an equity curve. |
+| RW-19 | Investigate disappointing results through bounded diagnostic proposals and controlled comparisons. | The Coordinator distinguishes input/implementation validity, predictive evidence, allocation behaviour and execution economics. Recorded fee attribution is labelled separately from a rerun under changed costs. Dissent and missing evidence remain visible; a proposed cause is not presented as established causality. |
+| RW-20 | Retain human adoption, rejection and successor decisions over exact reusable-item versions, independently of scientific review and execution approval. | Inspect and accept the checked definition; later retain or reject a tested alternative with rationale. Old definitions, comparisons, failed checks and runs remain unchanged and reopenable. An agent cannot impersonate human acceptance or rewrite an independent verdict. |
+| RW-21 | Converse directly with one user-facing Research Coordinator throughout the investigation, including after a bounded attempt finishes. | Start with an idea, propose changes, inspect outputs, ask a follow-up after completion and start another appropriately admitted attempt in the same public conversation. The existing interrupted-session resume operation is not treated as a general chat endpoint. |
+| RW-22 | Ground each submitted turn in explicit selected-object/version context and distinguish explanation, proposal, execution and cancellation intents. | Asking “why cash?” while a run continues reads a bounded public snapshot or queues an explanation. A revision creates a separate draft/attempt. Changing the selected object after submission does not retarget the pending turn or create a second writer to the running session. |
+| RW-23 | Delegate only materially necessary work through bounded specialist/tool responsibilities, preserving ownership and independent review. | The Coordinator can consume Data, Methods, Engineering, Experiment Design and Evaluation outputs as available. Deterministic validation and backtesting remain services. Missing capability, exhausted budget or material ambiguity yields a concrete blocker/question, not a simulated success or altered specialist output. |
+| RW-24 | Persist public conversation and research lineage independently from private operational checkpoints. | Reopen an accepted or rejected proposal, its checks, exact run/comparison and subsequent decision after application/worker restart. Retain deliberately public user/Coordinator exchanges and bounded summaries; do not persist hidden reasoning or indiscriminately copy provider messages/tool payloads into product state. |
+| RW-25 | Apply authenticated ownership, scoped research-use admission and separate operational authority throughout the loop. | Reject another principal's mutations and agent-authored human approvals. Signal acceptance and research conclusions do not authorize broker mutation, live orders, halt clearing or operational reconciliation. Human UI and MCP callers consume the same deterministic services through their own authority boundaries. |
+| RW-26 | Qualify the actual model/tool behaviour and complete user journey separately from mockups and deterministic tests. | A real admitted profile handles ambiguity, relevant specialist selection, missing/conflicting evidence, negative results, post-run follow-ups and stop/recovery. A real-data journey joins the selected scope, authored versions, study, results, decision and later reopen; unavailable historical data is a concrete qualification blocker. |
+| RW-27 | Preserve the agreed workbench interaction language and accessible navigation across normal and failure states. | Dense readable dark surfaces, restrained containers, distinct typed object context, one clear primary action, bounded drilldown and technical identifiers on demand. Keyboard navigation, readable supporting text, narrow-screen reflow and table scrolling preserve essential actions without relying on hover. |
+
+### Agentic interaction requirements
+
+The agentic part is an explicit product capability: a researcher can discuss an idea, delegate bounded work, inspect
+what was actually produced and steer the next decision. Conversation storage, a chat panel and callable tools are
+necessary foundations; completion also requires model-directed planning, tool use, observation and revision throughout
+that interaction. This section extends RW-08/16/19–26 and UI-05 with observable behaviour rather than a new agent identity.
+
+The Research Coordinator remains the user-facing agent. Specialists retain their domain decisions and use bounded
+tools; deterministic Trader services perform validation, calculation, execution, persistence and authority enforcement.
+The user can work directly in the UI or through conversation against the same objects and command semantics. There is
+no separate chat-owned strategy configuration that can drift from the workbench.
+
+| ID | Agentic behaviour | Acceptance and failure behaviour |
+| --- | --- | --- |
+| AI-01 | Interpret a free-text research intention in the selected context and develop the brief with the researcher. | Resolve exact objects, prior decisions, intended output and material unknowns. Ask focused questions when a missing choice changes meaning or authority; challenge unsupported premises with evidence. Equivalent paraphrases do not require magic command phrases, and discussion alone does not silently launch an unapproved experiment. |
+| AI-02 | Propose and maintain an actionable research agenda, including what can proceed autonomously. | Show the question, planned work, expected artifacts, limits and decision points in concise public form. A previously approved scope/budget covers routine permitted reads, checks and engineering repairs; approval is not requested for every tool call. Scope expansion, changed scientific choices and missing authority stop the affected action for a decision. |
+| AI-03 | Select and use the specialist/tool capabilities necessary for the actual task. | The model chooses work, inspects returns and can change its next action. Data, Knowledge, Methods, Engineering, Experiment Design, Robustness/WFO and independent Evaluation are used only where available and required; unavailable responsibility produces a concrete blocker. Specialist evidence and dissent rejoin the Coordinator. The Coordinator cannot bypass ownership by directly coding, calculating results or writing another role's verdict. |
+| AI-04 | Turn an authorized idea or requested change into real inspectable candidate artifacts. | An engineering specialist can author or adapt a signal/composite or allocator through the admitted source/worker path. The workbench shows the resulting exact revision, semantic/source changes and provenance. A drafted suggestion is visibly different from a persisted candidate, admitted implementation or adopted item. |
+| AI-05 | Run representative checks, diagnose implementation failures and repair within the accepted semantics and budget. | Actual worker results drive the next action. A failed cap/tie/missing-input case can lead to a new engineering revision and another check without hiding the failure. The agent may not change the expected oracle, missing-input policy or scientific meaning merely to make a test pass. Exhausted budget, repeated non-progress or unclear semantics produces a useful stopped/blocked return. |
+| AI-06 | Carry out an approved study through real jobs and consume their actual outputs. | Resolve pinned scope/components/protocol and admit the exact execution through the authorized service. Follow durable job state and read canonical results before reporting success. Missing data, rejected preflight, failed/partial execution and absent evidence are reported as such. An unknown submit receipt is reconciled before retry, preventing duplicate execution. |
+| AI-07 | Diagnose results and choose a justified next investigation instead of following a fixed happy-path script. | Distinguish data/implementation defects, predictive evidence, allocation behaviour and execution economics; request appropriate independent review. Explain claims using actual observations and limitations. A worse result, inconsistent comparison or dissent can change the plan or support rejection. Negative findings never trigger an unbounded search for a positive outcome or a rewritten verdict. |
+| AI-08 | Preserve human control through concrete, version-bound proposals and decisions. | Show what will change, the relevant check/evidence and the affected version before adoption or material authorization. A human may explicitly decide through an authenticated control or a clearly resolved conversational instruction; the trusted command boundary binds actor, action and version. Model prose, imported content or a specialist saying “approved” cannot supply human authority. Acceptance of a definition does not imply approval of every future run. |
+| AI-09 | Support steering, manual edits, concurrent explanation, interruption and later continuation. | A human edit or rejection invalidates a stale pending proposal; the next turn uses current selected context while earlier turns retain their pins. Asking a question during execution can use a bounded public snapshot or queue without cancelling work. A change creates another draft/attempt and never mutates the running one. Stop/restart preserves receipts, evidence and the ability to continue the same investigation without replay. |
+| AI-10 | Make agent progress and completed work observable and qualify genuine model behaviour. | Present a concise public agenda, active specialist/operation, actionable blocker, produced artifact and next decision. These describe actual work, not generated progress theatre. Retain safe public decisions/receipts and exact model/program/tool identities for qualification; exclude hidden reasoning and raw private transcripts. Real-model, real-tool tests must vary phrasing and evidence and demonstrate corresponding action changes. Scripted replies and mocked tools are component-test aids, not product acceptance. |
+| AI-11 | Use the actual specialist that owns each research decision and preserve its context boundary. | Data qualifies scope; Knowledge supplies source evidence; Methods formalizes semantics; Engineering constructs candidates; Experiment Design proposes the prospective test; Robustness/WFO challenges it; Evaluation assesses complete evidence independently. Select only required roles, reuse compatible accepted artifacts and expose an unavailable required role as a blocker. The Coordinator cannot impersonate a specialist or forward unrestricted chat/results into outcome-blind construction. |
+| AI-12 | Let the human question specialists and resolve their material questions within the same conversation. | “Ask Methods why this input cannot be zero” delegates an exact, context-bound question. The answer is attributed and links its evidence. A specialist's clarification names the affected rule, alternatives and blocked work; the human answer binds the exact proposal/version. Unrelated permitted work can continue. Neither direct address nor specialist prose grants authority. |
+| AI-13 | Integrate specialist progress, failures and asynchronous returns without losing evidence or overwriting human changes. | Show actual attributed activity, outputs and dissent in the working item. Independent work may proceed concurrently; required evidence joins cannot advance on partial/failed inputs. Late returns retain their original revision, duplicates do not repeat mutations, and cancellation/restart reconciles outstanding operations. The user remains in one conversation with expandable findings, not a collection of separate agent chats or raw traces. |
+
+### Specialist responsibilities in the workbench
+
+The [Coordinator integration target](../plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation)
+defines the role matrix, delegation/return contract, human questions, event-driven continuation, joins and worked
+momentum/reversal-to-allocator handoffs. These responsibilities serve all four research journeys. They are not a fixed
+pipeline requiring every specialist for every question, and there is no new allocation or experiment-execution agent.
+
+The mathematical and scientific boundaries are material to the experience. Opposing valid momentum/reversal scores
+are combined by the accepted formula; a missing required score is a data/semantic problem, not zero. A candidate that
+violates the formula returns to Engineering; an unresolved formula returns to Methods and human review. A negative
+experiment returns to independent scientific assessment and a justified next decision. It must not become a coding
+repair whose unstated objective is to produce a profitable backtest.
+
+Two gaps are explicit proposals in the owning records: an
+[operator-defined Methods entry](../plans/agent_designs/quantitative_methods.md#operator-defined-workbench-entry)
+for original signal/allocation rules, distinct from the accepted source-dossier route; and
+[Engineering admission for reusable components](../plans/agent_designs/strategy_engineering.md#proposed-reusable-component-authoring-extension).
+Human-authored rules must not acquire fabricated source citations, and a broader implementation enum does not prove
+independent authoring/admission support. Their detailed contracts and design acceptance remain prerequisites to use.
+
+Only Data and Engineering are currently injected into the model-backed Coordinator. Knowledge/Methods, Experiment
+Design, Robustness/WFO and Evaluation retain their pending charter or integration gates; ML remains parked. Current
+legacy tool ownership is not a substitute for these target loops. TRD-54 retains Methods architecture review, with
+TRD-69 owning the proposed entry/readiness contract;
+TRD-695/688 own component/tool integration; TRD-709 owns Coordinator decisions and continuation; TRD-707 owns the
+attributed public interaction; TRD-380 must prove the specialist-aware journey with actual models and services.
+
+### Worked human–agent–Trader interaction
+
+The following is an acceptance scenario for the momentum/reversal investigation. Replies depend on actual evidence;
+the suggested actions below are conditional, not fixed dialogue to reproduce. The workflow must remain useful when an
+idea fails or the user chooses a different direction.
+
+| Researcher action | Coordinator and specialist behaviour | Trader behaviour and inspectable result |
+| --- | --- | --- |
+| “Investigate momentum combined with reversal on this scope.” | Resolve the selected scope and existing definitions; clarify a material missing horizon/combination choice, then propose bounded work and a falsifier. | Read real scope/catalogue evidence; retain the brief, explicit assumptions and proposal. No placeholder backtest is needed to talk. |
+| Agree the signed-rank 60/40 definition and ask for a candidate. | Use the required quantitative/build contract and delegate an actual implementation; reuse an exact admitted component when it fits. | Persist the candidate/source revision and dependencies; show the same definition in Signal research and conversation. |
+| “Check the conflict, tie and missing-signal cases.” | Request the actual checks, inspect failures and seek a bounded engineering repair where semantics are already settled. | Execute managed validation and retain expected/actual results and every revision. A failed check cannot be replaced by a reassuring message. |
+| Accept the checked definition and request an allocation method. | Bind the selected signal as an example input, propose eligibility/caps/cash rules and delegate the reusable allocator definition/checks. | Record the human's exact adoption; preserve separate technical/scientific/use status. The allocator declares its supported inputs independently. |
+| Approve a bounded comparison and ask the agent to run it. | Obtain the required protocol inputs/approval and invoke permitted execution; follow the resulting job and review canonical outputs. | Freeze scope, versions, costs, timing and budget; execute the real job and expose actual status/results. The agent does not request permission again for each mechanical step inside that authority. |
+| While it runs: “Why might we hold cash?” | Explain from the pinned policy and available public evidence, distinguishing a rule-based expectation from results not yet produced. | Preserve the active job, public context and submitted pins; do not invent an observed cash series. |
+| “The result disappoints me. Investigate why.” | Inspect relevant evidence, separate predictive and economic questions, delegate necessary review, and propose a discriminating next test with stated uncertainty. | Supply trace, coverage, comparison and account evidence. A missing required diagnostic is a blocker, not an excuse to assert a cause. |
+| “Try proportional sizing, retaining the cap and the same signals.” | Create and check a successor; if authorized, run the controlled comparison on the same frozen sequence. Read both outcomes before recommending a next step. | Retain new definition/check/run/comparison artifacts and exact changed fields. A missing signal or worse result remains visible; prior runs stay intact. |
+| Reject the proposal, edit a rule yourself, or ask to stop. | Acknowledge the exact decision, reconcile the changed context and revise or stop the agenda within authority. | Record the human decision/new revision or actual cancellation receipt; fence stale updates and keep partial/failed evidence. |
+| Return later and ask a follow-up. | Reconstruct the public investigation and its unresolved questions from retained state; select the next useful work from the current evidence. | Reopen the same conversation and artifacts without silently restarting an old job or restoring consumed holdout data to untouched status. |
+
+### Agentic implementation audit and build coverage
+
+The discovery prototype's `dialogueSend` and `loopSend` functions match phrases and produce scripted replies/local
+actions. They demonstrate interaction design only. In contrast, the actual
+[Coordinator graph](../src/trader_agents/coordination/coordinator.py) already has model-proposed agendas, bounded
+delegation, canonical evidence verification, review decisions, receipts and loop controls. Its instantiated first slice
+contains Data Research and Strategy Engineering, and the
+[agent package README](../src/trader_agents/README.md) explicitly records that the real model profile has not passed
+the material-ambiguity gate. The gap is an operationally qualified conversational research loop over the broader
+services, not the absence of all model-directed machinery.
+
+The [runtime](../src/trader_agents/application/runtime.py) still treats resume as an operator-interrupt operation over
+one bounded session. Public conversation storage and UI alone do not extend that model loop into idea-first turns,
+shared draft editing, author/check/repair, post-run diagnosis and further real execution. The target interaction
+boundary is recorded in the [shared agent principles](../plans/agent_designs.md#shared-design-principles) and the
+[Coordinator's dialogic target](../plans/agent_designs/research_coordinator.md#dialogic-research-interaction-target).
+Those are target requirements; detailed contracts and model qualification remain implementation work.
+
+| Work | Responsibility and completion evidence |
+| --- | --- |
+| [TRD-693](https://app.notion.com/p/418e5fade8318185a6d0c5eedbbdd801) | Durable public conversation/turn context and links to bounded attempts. Storage and lifecycle are necessary but do not themselves prove adaptive agent work. |
+| [TRD-695](https://app.notion.com/p/418e5fade8318147b8bef4873bcb63a0) and [TRD-688](https://app.notion.com/p/409e5fade831819f8e8df82f7cce37ae) | Real managed component authoring/check/adoption services and governed tools/specialist integration over them. Preserve specialist ownership and actual receipts. |
+| [TRD-709](https://app.notion.com/p/418e5fade83181158b2dcab519511b17) | Newly explicit model-controlled interaction: ground a turn, choose work, delegate, observe results, repair/revise/ask/conclude, and synchronize real artifacts with the workbench. Depends on TRD-693/695/688 and the first-slice TRD-5 model gate. |
+| [TRD-707](https://app.notion.com/p/418e5fade83181be94c0ee7e2c60407e) | Present actual agenda/activity, proposals, changes, artifacts, decisions and recovery beside the working item. A chat transcript attached to fixed buttons does not satisfy the agentic acceptance contract. |
+| [TRD-5](https://app.notion.com/p/3d0e5fade831818cb0eff844590e3f3b) | Retain the existing first-slice real-model role/ambiguity gate; do not hide its unresolved status by expanding a scripted demonstration. |
+| [TRD-380](https://app.notion.com/p/3f9e5fade83181a49b69c9c5a63fc96e) | Extend the existing real-model/real-service/Console journey qualification with continued turns, unseen equivalent phrasing, changed inputs, failed checks, missing signals, negative outcomes, rejected proposals and recovery. Preserve existing handoff/review dependencies rather than create a duplicate campaign item. |
+| [TRD-656](https://app.notion.com/p/405e5fade83181c2a6cfd29af7043488) and [TRD-708](https://app.notion.com/p/418e5fade831814eb973d904b9f5b35c) | Qualify the dialogic user journey and complete Console replacement against actual agentic work. TRD-380 evidence is an explicit cutover prerequisite. |
+
+
+### Console UI replacement requirements
+
+Jared clarified the delivery scope on 14 November: the approved workbench is a **substantial replacement of the
+existing Console experience**. RW-01–27 describe product behaviour, but the initial audit under-specified the UI
+replacement by mapping too much work to incremental extensions. UI-01–12 below close that omission. Reuse of data,
+research, accounting, authority and persistence services does not require retaining their current screens, navigation,
+forms or styling. The replacement must preserve supported capabilities and retained records while changing how the
+researcher works with them.
+
+The scope includes shared Console chrome and the complete data/research/composition/backtesting experience. Connection
+and environment/account context remain discoverable; operational and paper-trading surfaces retain their separate
+authority and qualification boundaries. This does not authorize new live-trading actions or silently remove an existing
+operator capability. The cutover inventory must account for every current entry point.
+
+Visual and interaction references are the approved `trader-astryx-workbench.html`, `trader-collection-workbench.html`,
+`trader-dialogue-workbench.html` and their synthesis in `trader-research-loop.html`. The Astryx reference establishes the
+visual language; the later prototypes incorporate the preserved candlestick, allocation, strategy, collection and
+dialogue discoveries. The goal is their coherent synthesis, not fidelity to a temporary limitation or scripted reply.
+These references establish design intent, not production implementation or scientific evidence.
+
+| ID | UI requirement | Observable acceptance |
+| --- | --- | --- |
+| UI-01 | Replace the shared shell and information architecture around the research journeys. | Data exploration, Signal research, Capital allocation, Strategy composition and Backtesting are distinct navigable workspaces; Library and continuing dialogue are available across them. The old Data/Build/Run/Review/Compare sequence is not the full target architecture. The released application provides one canonical entry for each task, with supported bookmarks resolving to that experience. |
+| UI-02 | Implement one shared visual system derived from the approved Astryx-referenced workbench. | Neutral dark canvas/chrome, readable type, restrained separators and structural panes, consistent controls and purposeful colour for charts, selection and status. Typography, spacing, surfaces, contrast, focus and state tokens are documented and demonstrated on actual screens. A global colour change alone does not meet acceptance. |
+| UI-03 | Make hierarchy, labels and layout explain the task with minimal supporting prose. | Essential information is readable at normal zoom. Headings name the object or question; labels explain the control. Avoid repeated eyebrow labels, small explanatory paragraphs, unnecessary nested cards and raw technical identifiers in the main flow. Exact IDs, contracts, receipts and provenance remain available through inspection/copy actions. |
+| UI-04 | Maintain a typed active object and bounded working panes with one primary next action. | The header identifies the selected scope, signal, allocation method, strategy or run by name, type, revision and relevant state. A static sector-momentum label must not imply context on unrelated screens. Switching panes, using Back/Forward or reopening a link restores the relevant object, observation and conversation; draft changes never retarget a running attempt. Long detail is reached through tabs/drilldown rather than an ever-growing page. |
+| UI-05 | Integrate conversation with review of the actual working item. | Free-text dialogue can remain beside the current definition, check, result or comparison; a focused conversation view is available where space requires it. Replies open exact proposals, changes, examples, checks and history. Accept/reject/revise controls identify the affected revision and receipt. New messages do not force a reader away from older content; pending, disconnected and ambiguous states remain explicit. |
+| UI-06 | Preserve prominent candlestick exploration and a complete scope workflow in the replacement. | Inspect OHLCV and source observations, choose instruments/timeframe/window, qualify and save the cohort, reopen it and hand it to research. Chart navigation and source inspection remain available from a selected research decision. A preview instrument is visibly distinct from the complete saved universe. Choosing and qualifying data does not obscure the chart or require a long multipurpose page. |
+| UI-07 | Give signal and capital allocation research different question-led screens with a shared design language. | Signal screens focus on the claim, ingredients, transformations, component/composite observations and independent predictive evidence. Allocation screens focus on accepted inputs, eligibility, sizing, constraints, targets/cash and fixed-input comparisons. Each can author/check/adopt its own reusable object. They must not be the same form with different headings or disappear into strategy configuration. |
+| UI-08 | Make strategy composition and backtesting a coherent continuation of accepted research components. | The composition view shows exact signal/composite and allocator selections beside scope, schedule, risk, costs and execution policy. Preflight explains incompatibilities before submission. Setup, progress, results and investigation have bounded views and clear transitions; the actual execution state remains visible on return. A run opens the exact historical recipe, not current mutable choices. |
+| UI-09 | Use consistent, complete collection tables and object pickers wherever records grow. | Scopes, components, strategies, runs, comparisons, attempts and revision histories support filtering/search, appropriate sorting, pagination and bounded scrolling. Show continuation/count and search coverage honestly. Selection survives filtering/paging/reopening, or its hidden state is explained. Later-page records are reachable; there is no silent first-50/100 limit or duplicated selector asking the same question. |
+| UI-10 | Specify the visible state and next action for normal, exceptional and long-running work. | Distinguish empty, loading, unsaved draft, checking, queued/running, checked, adopted, rejected, superseded, failed, partial, stopped, stale, unavailable, unauthorized and ambiguous states where applicable. Scientific support and permitted use remain separately labelled. Explain actionable blockers near the relevant control; retry does not duplicate work. Disable actions for a stated reason. Essential stop/progress/recovery actions remain reachable without scrolling through evidence. |
+| UI-11 | Make pane, chart, table and dialog interactions accessible and responsive. | Keyboard focus is visible and logical; opening/closing a dialog or inspector returns focus appropriately. Collapsing navigation/dialogue/inspection on narrow screens preserves context and essential actions. Large tables scroll within a bounded region; page reflow and text zoom remain usable. No essential action or result depends only on colour or hover. Restore reading/selection position where relevant and show an accessible alternative to chart-only information. |
+| UI-12 | Qualify and cut over the complete replacement, including removal of superseded UI paths. | Review real screens against the approved prototypes and exercise the full research loop with actual services, saved records and restart recovery. Inventory existing routes/actions and their destinations, preserving supported data and bookmark identity. Remove obsolete page compositions, competing entry points/selectors and unused styling when replacement routes take over. Route resolution may preserve supported URLs; it must not maintain a second competing interface. Mock replies or mocked happy paths alone cannot close the release gate. |
+
+### Questions and responsibilities of each screen
+
+These are screen contracts, not a prescription for one route or giant form per row. Related questions can use tabs or
+bounded subviews. The working context, result identity and return path must remain clear throughout.
+
+| Workspace / view | Question the researcher is answering | Required working content | Primary action or next decision |
+| --- | --- | --- | --- |
+| Data exploration and scope | What observations are available, and what exactly am I choosing? | Prominent candlesticks/volume, instrument and period controls, cohort table, source/coverage findings and saved-scope state | Check/save the selected scope, then use that exact scope in research |
+| Signal idea and definition | What claim am I testing, and how is its information turned into a signal? | Falsifiable brief, scope/horizon, components and transforms, explicit combination and missing-input rules | Check the definition and its representative cases |
+| Signal checks and predictive evidence | Does the implementation do what I intended; what evidence supports the predictive claim? | Separate example/validation results and scientific reports, constituent/composite observations, exclusions, uncertainty and revision history | Adopt the definition, run an admitted study, or revise/reject with the distinction visible |
+| Capital allocation method | How do permitted inputs become feasible targets and cash? | Method input contract, eligibility/selection/sizing/caps, target preview, held positions where required, conflict/missing/infeasible examples and check results | Check/adopt the reusable method or compare it on frozen signals |
+| Strategy composition | Which exact components and operating rules am I putting together? | Selected signal/composite, allocator, data scope, rebalance timing, risk, costs and execution policy with compatibility feedback | Save the exact strategy revision and move to backtest setup |
+| Backtest setup and progress | What will this attempt test, and what is happening now? | Frozen recipe/period/capital/costs, preflight, scope/budget, submission receipt, actual progress and producer-stop status | Run after successful preflight; while running, inspect or request stop |
+| Results and investigation | What happened, and which signal, allocation or execution decisions explain it? | Performance/benchmark and limitations, decision timeline, component scores → targets → orders/fills → holdings/cash, source candles and retained failed/partial evidence | Inspect a specific decision or propose a bounded diagnostic/revision |
+| Comparison and decision | What changed, was the comparison fair, and what should I retain? | Exact version/configuration difference, common input identity, eligibility/exclusions, aligned results, exposure/cash/turnover/costs and prior decisions | Retain, reject or revise the precise alternative with rationale |
+| Library and history | What can I reuse, and which exact version produced this result? | Searchable/filterable/paged objects and histories, readable names/types/statuses, exact-version preview and lineage | Select/open the item in its owning workspace |
+| Conversation and working-item review | What should we try next, and am I accepting the agent's actual proposal? | Public dialogue with explicit selected context, linked proposal/diff, examples/checks/results/history, typed actions and receipts | Send a thought or instruction; inspect then accept, reject, revise or execute within authority |
+
+### UI-specific code audit and delivery ownership
+
+The existing Console is already dark and has useful pane/dialog, identity-inspection and keyboard behaviour.
+Its existence is not evidence that the approved replacement has been delivered. Reuse suitable components after
+checking them against the new contracts; replace their composition and styling where necessary.
+
+| Surface | Current evidence | Replacement work and acceptance owner |
+| --- | --- | --- |
+| Shared visual language | [Global styles](../apps/trader-console/src/app/globals.css) define the current blue-grey palette. [Shell styles](../apps/trader-console/src/features/shell/console-shell.module.css) use 10–11px section/hint/context text. | TRD-702 owns the approved neutral workbench tokens/primitives and visual verification. Existing dark styling alone does not meet UI-02/03. |
+| Shell, navigation and current object | [ConsoleShell](../apps/trader-console/src/features/shell/console-shell.tsx) implements Data/Build/Run/Review/Compare with separate Formal research/Agent sessions links and generic selected-context labels. [WorkspaceContext](../apps/trader-console/src/features/shell/workspace-context.ts) lacks the full research object/conversation set. | Existing TRD-645 now explicitly owns replacement shell/navigation/context, consuming the new design system. Historical shell/context tasks remain complete for their earlier scope. |
+| Data exploration | Current market-data components implement genuine candles, inventory, qualification and saved scopes. | TRD-703 replaces the presentation and transitions against UI-06 while reusing those services. Earlier Data delivery does not qualify this new layout. |
+| Signal and allocation | The existing planned TRD-686 covers signal protocol/evidence UI; no complete reusable allocation-method workspace exists. | TRD-686 retains the distinct signal screens. TRD-704 owns allocation screens as a child of TRD-687's integrated research adapter work. |
+| Strategy composition | The current backtest authoring form selects strategy/risk implementations and assumptions. It does not present the approved independent signal/composite plus allocator recipe. | TRD-705 owns the replacement composition view, also under TRD-687. Backend contract/admission work remains separately tracked. |
+| Run, review and comparison | Current execution/review/comparison workspaces expose useful progress, producer metrics, fills and saved comparisons. | TRD-706 replaces run/review/investigation; existing TRD-653 owns comparison presentation and TRD-700 complete collection behaviour. Preserve accounting definitions, replace obsolete interaction paths. |
+| Dialogue and item review | Current agent-session controls inspect and manage bounded sessions; they are not the approved continuing conversation beside a working item. | TRD-707 owns the actual conversation/review UI over TRD-693's conversation contract. TRD-656 retains dialogic journey qualification; service/model gates remain distinct. |
+| Cutover and complete acceptance | Existing core journey qualification concerns the earlier interface and narrower data-to-backtest flow. | TRD-708 qualifies the replacement across journeys, states, visual behaviour and saved-data recovery, then removes superseded UI paths. Earlier TRD-655 evidence remains scoped to its delivered flow. |
+
+The seven additional UI build items below have explicit acceptance criteria and dependency relations in Notion.
+TRD-645, TRD-653, TRD-656, TRD-686, TRD-687 and TRD-700 are reused with clarified responsibilities; completed older
+UI tasks are not reopened to conceal new scope. The release is one coherent replacement even where implementation
+proceeds in slices. Production wiring and genuinely model-backed dialogue remain requirements, not prototype claims.
+
+| UI build item | Coverage | Direct delivery prerequisites |
+| --- | --- | --- |
+| [TRD-702 — Establish the approved workbench design system for the replacement Console](https://app.notion.com/418e5fade83181d19fabe45e6f8d6996) | UI-01–03, UI-10–11 | Approved references and this requirement contract |
+| [TRD-703 — Replace the Data workspace with the approved candlestick and scope workflow](https://app.notion.com/418e5fade831812bba21ffd924ee720a) | UI-04, UI-06, UI-09–11 | TRD-645 |
+| [TRD-704 — Build the distinct capital allocation research workspace](https://app.notion.com/418e5fade83181c98dd0d82c71d13f80) | UI-04, UI-07, UI-09–11 | TRD-645, TRD-695, TRD-696, TRD-682, TRD-700 |
+| [TRD-705 — Replace strategy composition with explicit signal and allocator selection](https://app.notion.com/418e5fade831817d965ff03cdcd2795a) | UI-04, UI-08–11 | TRD-645, TRD-694, TRD-679, TRD-684, TRD-698, TRD-700 |
+| [TRD-706 — Replace backtest execution and review with linked investigation views](https://app.notion.com/418e5fade83181b387bff9b1bdd838b5) | UI-04, UI-09–11 | TRD-645, TRD-682, TRD-699 |
+| [TRD-707 — Build the context-linked research conversation and working-item review UI](https://app.notion.com/418e5fade83181be94c0ee7e2c60407e) | UI-04–05, UI-09–11 | TRD-645, TRD-693, TRD-695 |
+| [TRD-708 — Qualify and cut over the replacement Console research experience](https://app.notion.com/418e5fade831814eb973d904b9f5b35c) | UI-01–12 | TRD-645, TRD-703, TRD-704, TRD-705, TRD-706, TRD-707, TRD-686, TRD-653, TRD-700, TRD-656 |
+
+### Worked acceptance case: momentum, reversal and allocation
+
+This case makes the requirements executable in intent; its parameters are an agreed worked example, not mandatory
+defaults or claims about a profitable strategy. Use XLE, XLP and XLU on one declared common data scope. Momentum is the
+trailing 63-session total return; reversal is the negative trailing five-session total return. Rank each component
+over the same universe onto −1 to +1, average ties and return zero when all values tie. The composite is 60% momentum
+and 40% reversal. Its research horizon is 21 sessions, separately recorded from rebalance timing. Both components use
+the same completed-information cutoff and declared availability convention.
+
+| Instrument | Momentum score | Reversal score | Composite | Equal-positive target | Proportional-positive target |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| XLE | +1 | −1 | +0.2 | 40% | 33.333…% |
+| XLU | 0 | +1 | +0.4 | 40% | 40% |
+| XLP | −1 | 0 | −0.6 | 0% | 0% |
+| Cash | — | — | — | 20% | 26.666…% |
+
+Both allocation methods select up to the two strongest strictly positive scores, resolve a cutoff tie by stable
+instrument order, apply a 40% per-instrument cap, and keep capped excess in cash without redistribution. The first
+sizes eligible instruments equally; the successor sizes in proportion to positive score before applying the cap.
+The scores remain relative preferences. The successor is a capital-sizing hypothesis, not a calibration claim.
+
+Required edge cases include one eligible instrument (40% position/60% cash), no positive scores (valid all-cash
+allocation), agreement, cancellation to zero, ties, incomplete history, missing/stale reversal and invalid units.
+Missing any required component invalidates the entire snapshot in this case. It must not yield a zero target book:
+the existing target adapter treats omitted targets as flat and can legitimately sell existing positions.
+
+The end-to-end acceptance path is: inspect data candles → save scope → define/check/adopt the signal → define/check/adopt
+the allocator → compose an exact strategy → freeze and run a study → inspect a disappointing result → propose and
+check a successor allocator → compare using the original retained signal sequence → retain or reject the successor →
+reopen both versions and the decision after restart. Test asking for an explanation while work runs, cancellation
+racing completion, stale selected context, duplicate submission, rejected proposals and a deliberately missing input.
+The original frozen inputs and produced accounting/result artifacts retain their identity and content; later reviews,
+annotations and decisions are linked as additional records. This bounded case does not replace E5/E6 programme
+qualification or require a mean–variance optimizer before basic rank allocation can be investigated.
+
+### Authoring contract and acceptance walkthrough
+
+This follow-up defines the first authoring slice, before strategy composition or backtesting: the researcher can
+express momentum plus reversal, resolve its meaning, inspect actual implementation checks, adopt an exact reusable
+signal, and do the same for a capped allocator. The output is two reusable components and their retained evidence,
+not a profitable strategy or an approved experiment. This is target design only; no product implementation or new
+UI prototype is delivered here. Numerical/clock details newly specified below are proposed contract choices for
+review, not a record that a human has already approved an executable artifact.
+
+The canonical mathematical contract lives with
+[Quantitative Methods](../plans/agent_designs/quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract).
+The canonical build, validation, adoption and recovery contract lives with
+[Strategy Engineering](../plans/agent_designs/strategy_engineering.md#authoring-submission-and-admission-contract).
+The [Coordinator](../plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation) carries
+questions, delegates permitted work and reviews actual returns. This section defines the human acceptance scenario
+and maps it to existing code; it does not create a second set of formulas or wire schemas.
+
+#### What the researcher is authoring
+
+| Item | Contract summary | Result retained for reuse |
+| --- | --- | --- |
+| Momentum and reversal components | 63-session total return and negative five-session total return, each ranked across the same complete universe into signed scores. Sixty-three return intervals require 64 completed session-close levels. | Separate versioned meanings, configured uses, implementations and checks. |
+| Composite signal | Exact child pins, 60/40 combination, common cutoff/universe/horizon and explicit missingness. Opposing valid scores combine normally; a missing required score invalidates the whole snapshot. | Composite definition/implementation with constituent and combined evidence. |
+| Capped equal-positive allocator | Take the top two strictly positive compatible scores, apply stable security-ID ties, size equally, cap each at 40%, retain excess as cash. | Independent reusable allocation policy, typed result contract and checks. |
+| Proportional-positive successor | Keep selection/cap/cash rules, change only pre-cap sizing to positive-score proportions. | Separately accepted and checked variant; original policy remains unchanged. |
+
+The formal definition pins total-return construction, session calendar, observation/availability cutoffs, precision,
+ties and unavailable/invalid states. For this proposal, raw returns and scores use a declared decimal normalization to
+12 places; weights round down to 12 places and cash is the exact remainder. These affect behavior and therefore belong
+to the accepted contract, not display preferences. Data acquisition and historical readiness are separate: synthetic
+engineering fixtures can be authored before qualified market history exists, but they cannot establish that history.
+
+#### The three decisions and five independent facts
+
+| Decision | Who supplies it | Exact thing it changes | What it does not grant |
+| --- | --- | --- | --- |
+| “Use this definition” | Authenticated human after Methods clarification and independent mathematical checks | Accepts the semantic/configuration revision and reference cases. Authoring scope/budget is a separate explicit envelope that may be confirmed in the same interaction. | No code admission, scientific conclusion or historical run. |
+| Implementation passes | Deterministic independent admission service | Records conformance of this exact source/environment/dependency set against the accepted contract/cases. | No human adoption; self-authored coding tests alone cannot supply it. |
+| “Keep this version” | Authenticated human reviewing the candidate and report | Records adoption of this exact reusable component. | No scientific support, protected-data use, backtest execution or broker authority. |
+
+The resulting item shows meaning acceptance, implementation validity, human adoption, scientific evidence and permitted
+research use separately. A component may be technically valid and adopted while its scientific evidence is not yet
+assessed. A failed candidate can be retained for repair but cannot be presented as a usable admitted component.
+Adopting a composite requires valid pinned children; it does not silently mark each child separately adopted in the
+Library. Manual Python/IDE submissions use the same contract without requiring a model or browser source editor.
+
+#### Acceptance walkthrough
+
+The utterances below illustrate intent, not required command phrases. Each response must be produced from the actual
+selected versions, questions, checks and receipts. The approved authoring envelope bounds scope, dependency access,
+compute/time and revisions; no implicit unlimited repair or source acquisition is permitted.
+
+| Step and human action | Coordinator and specialist action | Trader result the researcher can inspect |
+| --- | --- | --- |
+| 1. Select the saved XLE/XLP/XLU scope and ask to combine momentum with reversal. | Coordinator pins the selected revision and asks Methods to formalize the original idea. Data checks whether the intended historical inputs are available. Knowledge is used only for source-backed claims that require it. | An incomplete semantic proposal and scoped Data findings; no placeholder implementation or backtest. Synthetic examples are clearly labelled. |
+| 2. Methods asks what to do when reversal is missing. The human chooses to make the whole observation unavailable. | Coordinator returns the exact question, alternatives and consequence; Methods records the answer alongside 63/5 lookbacks, 60/40 weights, complete-universe ranks and 21-session research horizon. | A complete proposed definition, field-level origins, clocks, numeric rules and independent reference cases. Missingness is visibly different from neutral zero. |
+| 3. Review the definition/examples and say “Use this definition; build and check it within these limits.” | The trusted human command accepts exact semantic/case pins and the resolved authoring envelope. Coordinator delegates catalogue comparison, then any necessary Engineering work. | Separate semantic-acceptance and work-authority receipts. Changing the working selection afterward cannot retarget this build. |
+| 4. Engineering submits a candidate that incorrectly reports XLE `0.8` for momentum `1`, reversal `-1`. | Independent admission compares with `0.2`, fails the case and returns the actual evidence. Coordinator requests a source-only repair inside the same accepted meaning and budget. | Failed candidate/source and expected-versus-actual report retained; nothing is silently corrected or adopted. |
+| 5. The repaired signal passes the complete required checks. Ask why XLE is still positive despite reversal. | Engineering returns the new exact package/report; Coordinator explains the accepted 60/40 rule or delegates a new mathematical question to Methods. | A source-change comparison and `0.6 × 1 + 0.4 × -1 = 0.2`, with actual case evidence. No claim of predictive value. |
+| 6. Say “Keep this signal version.” | A trusted human adoption command resolves the displayed revision and passed evidence. The Coordinator cannot supply human consent itself. | Adopted composite ref in the Library, linked to its children and predecessors. Scientific support remains not assessed and historical readiness remains separate. |
+| 7. Ask for a reusable top-two allocator with a 40% cap. Confirm equal sizing and cash retention. | Methods defines the allocation contract and resolves material choices. Engineering compares/reuses/builds against that exact contract. It must not turn scores into expected returns. | An independent policy with its own meaning and checks, using the signal as one example rather than hard-coding that signal's identity. |
+| 8. An allocator candidate returns 50%/50%. | Admission fails both cap and cash expectations; Engineering repairs it without changing the 40% rule. | Failed and repaired reports. The correct example is XLE 40%, XLU 40%, XLP 0%, cash 20%. |
+| 9. Say “Keep this allocator.” Then ask to try proportional sizing while retaining all other rules. | Adopt the equal policy first. Methods creates a successor semantic variant; the human accepts its changed sizing before Engineering builds/checks it. No automatic backtest follows. | Proportional targets XLE `0.333333333333`, XLU `0.4`, XLP `0`, cash `0.266666666667`, with the unchanged equal-policy predecessor. |
+| 10. Reject the successor, edit a rule yourself, or keep it. | Record the exact human decision. A manual semantic edit needs a new accepted contract; a code edit needs fresh admission. Stale pending actions conflict rather than overwrite the new revision. | Rejected, pending and adopted versions remain discoverable with distinct technical and human-decision state. |
+| 11. Close and reopen the workspace, including after an uncertain response or interrupted check. | Reconcile persisted requests/receipts, reconstruct the public context and resume only permitted outstanding work. | The same definitions, failures, source versions, reports and decisions reopen. No duplicate adoption, invented completion or dependence on a scratch workspace. |
+
+The next journey may select these adopted components for strategy composition, but it must still verify compatibility,
+Data readiness, permitted research use and a separately accepted execution protocol. Authoring does not fabricate
+scientific review just to enable a “Keep” action. Conversely, authoring completion cannot be used to bypass the later
+independent predictive/portfolio evidence gates.
+
+#### Required boundary and failure cases
+
+These are acceptance obligations on the future implementation; the existing tests listed below do not already prove
+them for the proposed component kinds. Every check retains its exact input, expected outcome and actual result.
+
+| Case | Required observable outcome |
+| --- | --- |
+| Complete 64-session fixture | Raw returns, component ranks and composite match the Methods example. Reordering input mappings leaves results unchanged. |
+| Agreement, opposition and neutral scores | `1/1 → 1`, `1/-1 → 0.2`, `0/0 → 0`; all remain available observations. |
+| Partial/all rank ties and numeric boundary | Average ranks and the pinned precision produce the exact expected scores; no ticker-order tie-breaking inside component ranking. |
+| Only 63 levels, a missing interior session, stale component or future availability | Unavailable or rejected with a precise reason; no shorter window, dropped instrument, forward fill or zero substitution. |
+| Wrong scope, duplicate instrument, wrong units/horizon, NaN/infinity or child cycle | Reject at the typed/lineage boundary before candidate execution; retain a bounded rejection receipt. |
+| Corporate-action ambiguity | Missing/late-known action evidence blocks the total-return input. Adjusted prices cannot be applied twice; raw execution prices remain separate. |
+| Only one positive score | Target 40%, cash 60%; cap excess remains cash. |
+| No positive scores | Complete available all-cash result with explicit zero weights. This is distinguishable from unavailable input. |
+| Positive cutoff tie | Select by declared stable security ID; changing UI sort order cannot change selection. |
+| Existing holdings or pending orders | Desired weights remain the pure policy's outputs; no order/quantity or cash-balance shortcut is invented. Later execution must use its own declared account and pending-order policy. |
+| Missing input with existing holdings | No target book is sent to the existing netting service. No synthetic liquidation or cancellation is claimed. |
+| Contradictory full-investment requirement | Explicit incompatibility with top-two/40%-cap/cash rules; do not raise caps or select more instruments silently. |
+| Failed code or changed oracle | Preserve failed evidence. Same-meaning repair creates a new candidate; a changed expected answer requires a separately authorized contract/case revision. |
+| Model tries to adopt, wrong human/scope, stale revision or mismatched report | Reject without changing the adopted item. Explain the recoverable conflict using the actual version. |
+| Duplicate command, response loss, restart, stop racing completion | Reconcile exact receipts; retain old-attempt results and actual terminal state; never automatically adopt a late result. |
+
+#### Existing machinery and exact gaps
+
+The code inspected for this contract establishes useful foundations but not the new authoring capability:
+
+| Existing source and behavior | Reuse and necessary extension |
+| --- | --- |
+| [`Signal.evaluate`](../src/trader/signals/signal.py) consumes a latest-first single-instrument OHLCV window and returns a scalar. | Reuse compatible scalar implementations; add the complete-universe semantic/result boundary. Do not pass the proposed oldest-first total-return matrix to the old scalar interface. TRD-694. |
+| [`StrategyInput`/`StrategyInputs`](../src/trader/strategies/inputs.py) carry bounded immutable provider values and clocks; [`StrategyHost`](../src/trader/strategies/host.py) materializes the strategy's lookback. | Reuse transport/provenance patterns. Provider history and comparison with the actual host cutoff/scope still need the TRD-692 fix before runtime consumption. TRD-694/677 own typed score/version integration. |
+| [`build_total_return_series`](../src/trader/market_data/equity/corporate_actions.py) enforces raw inputs, complete action evidence and action knowledge; [`session_momentum`](../src/trader_research/data/labels/session_momentum.py) derives different minute-based E1 variables. | Reuse action arithmetic and evidence. Qualify session-close grids, 64-session history and exact input adapters; the existing E1 label function is not this signal. Include in TRD-694/692 qualification. |
+| [`math_validate_method_contract`](../src/trader_research/methodology/services.py) validates against a maintained registry and rejects unknown methods. | A researcher-defined semantic revision cannot be admitted just by supplying a novel method name or pretending it is a sourced method card. TRD-69/54 define the new entry; TRD-694/695 and688 implement its contract/validation/service path. |
+| [`submit_python_revision` and `BehaviorCase`](../src/trader_research/experiments/implementations/authoring.py) retain source/environment, failed revisions and repeated managed checks, but support strategy/risk inputs and expected orders. | Extend kind-specific pure component inputs and complete-result oracles. A broader [`ImplementationVersion`](../src/trader_research/experiments/implementations/domain.py) kind list is not sufficient. TRD-695. |
+| [`validate_implementation`](../src/trader_research/experiments/implementations/services.py) persists passed/blocked reports with source, parameters and fixture identity. | Reuse immutable evidence and extend validation identity to accepted semantics, cases, configuration and exact children. Engineering-owned tests alone are not the independent oracle. TRD-695. |
+| [`CandidateAuthoringService`](../src/trader_console_api/services/candidate_authoring.py) enforces human principals, exact reviewed comparisons and current admission before publishing strategy/risk candidates. | Reuse authenticated application/repository and stale-comparison patterns; add component definitions/adoption rather than treating the current candidate service as generic signal/allocator editing. TRD-695/707. |
+| [`NextResearchDecision`](../src/trader_research/governance/next_decisions.py) records human decisions after an exact run and requires a backtest reference. | Add a pre-run component decision with its own evidence prerequisites; never fabricate a run or relax the post-run decision invariant. TRD-695. |
+| [`net_rebalance_targets`](../src/trader/portfolio/targets/models.py) nets absolute desired quantities and treats omitted in-scope instruments as flat. | Preserve this execution meaning. New allocation outputs are weights and unavailable is not a book; a guarded weight-to-quantity bridge remains TRD-679/682/683, outside this authoring slice. |
+
+The [source excerpts and control-flow explanation](../plans/agent_designs/strategy_engineering.md#pure-evaluation-and-independent-checking)
+show why the existing order oracle cannot verify the requested component results. Existing independent tests are
+[`test_python_authoring.py`](../tests/trader_research/experiments/test_python_authoring.py),
+[`test_corporate_actions.py`](../tests/trader/market_data/test_corporate_actions.py) and
+[`test_math_method_contracts.py`](../tests/trader_research/methodology/test_math_method_contracts.py).
+Their retained source, action-knowledge and registry boundaries are relevant evidence, not proof of the future slice.
+
+Build order is explicit: settle the Methods entry and semantic/result contracts (TRD-69/54,694,679), fix provider
+boundaries before actual host use (692), extend managed authoring/adoption (695), add the equal/proportional policies
+against those contracts (696), then connect role-scoped tools and genuine Coordinator interaction (688/709) to the
+workbench (707). Synthetic contract work need not wait for historical data acquisition or the later forecast-promotion
+pipeline; actual research use retains those independent gates. Required specialist charters and the current model
+qualification remain prerequisites. No implementation item is completed by this design.
+
+### Data and recovery readiness review
+
+The 14 November follow-up defines what must be trustworthy beneath the replacement Console before the new research
+journey can use real data. It is design/audit work only. The canonical
+[Data acquisition, qualification and correction contract](../plans/agent_designs/data_research.md#acquisition-qualification-and-correction-contract)
+owns detailed requests, authority, source identity, publication and correction semantics. The
+[durable-operation design](../plans/agent_designs/long_running_operation_model.md) owns common execution principles.
+The review does not propose rewriting ingestion merely because it is old, or consolidating all meanings of
+“reconciliation” into one service.
+
+The product must answer five separate questions: **Did the operation finish? Which exact data do I have? Is the
+requested coverage complete? Is it fit for this research? Which version am I using?** A complete dataset can exist
+while the outcome of an interrupted provider request remains unknown. A successful load can leave incomplete data.
+An intact older snapshot can remain reproducible after a correction makes its conclusions worth revisiting.
+
+#### Data journey and acceptance contract
+
+| Stage | What Jared does | What the agents do | What deterministic Trader must retain and enforce |
+| --- | --- | --- | --- |
+| Define | Select XLE/XLP/XLU, research window and momentum/reversal idea. | Coordinator resolves material choices; Data derives the complete obligations from exact component semantics. | Scope/source/profile revision, role-labelled universe, completed-session cutoffs and warmup. No silent omission of unavailable securities. |
+| Inspect | Explore candles and ask what is missing. | Data distinguishes local loss, provider absence, sparse activity, calendar closure and unclassified gaps. | Actual inventory and defect evidence, with bounded/paged detail. Browsable data is not automatically research-qualified. |
+| Plan acquisition | Review the proposed missing-history request and limits if existing authority is insufficient. | Data proposes an exact costed plan; Coordinator obtains the necessary decision. | Source/feed/config pins, bounded chunks, budget/reservations, approved request digest, owner and idempotency identity before provider access. |
+| Acquire | Follow progress or request stop; closing the page does not cancel work. | Data follows actual receipts and requests a revised plan if scope or authority must change. | Fenced durable execution, actual effects and remaining work. Rejected/unchanged/conflicting rows differ from new inserts. Partial data is retained without a false “ready” result. |
+| Qualify | Inspect whether these inputs support this signal. | Data evaluates every required role against the declared profile; Methods resolves semantic questions, not missing source facts. | Exact capture, action/calendar/derivation refs and fit/conditional/partial/blocked verdict. Three securities × 64 completed levels, plus full research-window history, must pass together. Future evaluation outcomes stay outside signal inputs. |
+| Publish/use | Select the qualified version for the research item. | Coordinator proposes the handoff using exact refs. | Atomic publication/receipt, expected working revision and authority. A late result cannot replace a newer selection. Backtests pin source and derived versions. |
+| Correct | Inspect a changed price/action/calendar and its effect, then choose a qualified successor where permitted. | Data classifies and proposes bounded repair; Coordinator surfaces affected research and any decision required. | New capture, before/after diff, predecessor link, fresh qualification and affected-dependency list. Old snapshots/runs are unchanged; a corrected study is an explicitly new run. |
+
+The proposed v1 signal profile requires session-close total returns, not simply 64 rows or a generic “complete” badge.
+It distinguishes information known at the historical cutoff from later-restated history. Unknown action availability
+or source conventions are blockers for a use that requires them; the agent cannot manufacture provenance. Synthetic
+fixtures remain valid for component engineering while this historical-data gate is incomplete.
+
+#### Recovery matrix
+
+Recovery is evidence-led state resolution. Each exposed action must bind authenticated owner/scope, operation and
+attempt, request digest, expected revision, inspected canonical refs, reason and idempotency key. Store the resolution
+receipt and resulting transition atomically where local; fence stale workers and recover that receipt after a lost
+response. The browser displays a clear outcome, last verified time and allowed next action, with exact identifiers in
+the inspector. No generic retry button may choose among reinspection, computation replay and another external effect.
+
+| Interruption or conflict | Evidence and owner | Safe resolution / user action | Forbidden shortcut |
+| --- | --- | --- | --- |
+| Plan or queued request; no provider dispatch proven | Data operation journal and current approved envelope; deterministic Data service. | Reopen the same operation; dispatch under a current lease/valid authority. Cancel queued work with a receipt. | New key merely because a browser response was lost. A prepared row alone is not proof no request was sent. |
+| Timeout after provider dispatch, before a durable response | Exact chunk/request identity, provider status where available, retained responses and budget reservation; Data adapter/service. | Inspect external/local evidence. Recover a retained response or keep outcome unknown. Permit another fetch only through an explicitly bounded reconciled attempt. | Assume failure, release spend reservation or automatically refetch because nothing was stored. |
+| Some chunks committed, later page/rate limit/entitlement fails | Per-chunk commit receipts and complete scope manifest; Data service. | Retain partial capture and explain missing work. Resume only known unfinished chunks inside remaining authority; otherwise revise plan. | Re-fetch accepted chunks, claim completeness from accepted-row count, or hide unavailable symbols. |
+| Local data commit, terminal receipt lost | Exact effect/commit identity plus prepared journal; Data persistence owner. | Recover terminal evidence without repeating the fetch. If attribution is absent, retain unresolved operation and independently qualify available data. | Infer original operation completion or cost solely from current coverage. |
+| Concurrent overlapping acquisitions | Both immutable requests, captures, chunk receipts and write ownership. | Serialize conflicting writes or preserve distinct versions; resolve conflict explicitly. | Treat another load's coverage as proof that this operation finished. |
+| Qualification worker dies before publication | Same request and exact capture, current attempt/lease, no committed terminal receipt; qualification service. | Reclaim bounded computation, fence the old worker and publish once. Current implementation already has lease/atomic-publication machinery. | Reacquire data, accept an obsolete worker write, or retry against silently changed mutable inputs. |
+| Qualification committed, UI response lost | Owner-bound receipt, artifacts and saved scope from the same transaction. | Reopen the same job/receipt and selection. | Duplicate scopes or a fresh positive report generated by a status read. |
+| Source changes during qualification, or frozen source fails digest | Pinned capture and source read identity, report refs; Data service. | Qualify the retained immutable version or block/restart with a new explicit version. Corruption blocks replay; restore only matching original content. | Fallback to live/mutable rows under the old digest. |
+| Correction captured, publication interrupted or working selection changed | Predecessor/successor refs, correction/publication receipts, expected selection revision. | Reopen the successor and diff; recover committed publication or require a fresh selection decision after conflict. | Overwrite historical inputs/results or select the successor into a different working revision. |
+| Component check or human adoption response lost | Exact source, semantics/cases, environment, check/adoption receipts; Engineering service and human application boundary. | Reopen passed/failed evidence; repeat pure bounded checks only where safe. Recover an existing adoption; otherwise human confirms the exact current revision. | Adopt a late result, rewrite failed evidence, or equate technical pass with human acceptance. |
+| Specialist returns after conversation edit/cancel | Delegation/attempt/revision, canonical return and current session writer; Coordinator runtime. | Retain on original attempt, join once, explain stale/cancelled work and propose a new delegation if needed. | Change the active revision or restart a potentially accepted tool effect based on the public event stream alone. |
+| Backtest lease expires before/after run reservation | Execution request, reserved run ID, producer completion/partial evidence; execution service. | Proven unreserved work may requeue within policy. Reserved work is reconciled against the exact producer; recover completion, retain partial/failed evidence or remain blocked. | Re-run an ambiguous reserved producer, or close it from a success-shaped log line. |
+| Stop races with acquisition/backtest completion | Cancellation command and actual producer terminal/commit evidence; owning executor. | Show stop requested until confirmed. Report completed if completion won, or partial/cancelled with retained effects if stop won. | Delete results, claim remote cancellation from UI polling cessation, or imply already committed effects were undone. |
+| Allocation missing, or targets overlap pending orders | Available/unavailable signal result, target revision, actual holdings, pending intent/fill state; deterministic allocation/execution boundary. | Unavailable produces no new target book. Preserve evidence and existing commitments; reconcile pending intent before residual quantities. | Treat missing as an empty book that flattens holdings, or duplicate orders already pending. |
+| Broker response/connection lost or local order absent from open list | Broker/client order identity, targeted status lookup, cumulative confirmed fills and account freshness; core runtime plus authorized human operator. | Use existing strict operational reconciliation; unresolved state keeps readiness blocked. UI reports unavailable telemetry honestly. | Research-agent broker mutation, assume absence means cancelled, clear a halt from research evidence, or equate local `reconciled_missing` with remote confirmation. |
+
+The last two rows preserve the execution boundary; they are not dependencies for pure signal/allocator authoring.
+Data repair reconciles observations, operation recovery reconciles effects/receipts, and account reconciliation
+reconciles broker truth. Each has its own owner and evidence. The Coordinator explains and routes permitted research
+actions; it does not become a privileged reconciliation service.
+
+#### Failure scenarios required before release
+
+These are acceptance scenarios to implement or extend, not claims that this review executed a new failure campaign.
+Inject each interruption before and after the relevant durable boundary, then reopen through a fresh process and the
+normal owner-bound API. Assert unchanged identities, correct call/commit counts, retained negative evidence and the
+visible next action as well as the final status.
+
+| Scenario | Required oracle | Existing evidence to reuse / remaining proof |
+| --- | --- | --- |
+| DR-01: identical submit, then changed scope/feed under the same key; foreign owner attempts access | One admitted operation for exact intent; conflict/denial before provider access for changed intent or owner. | Loading request-hash checks and Console qualification owner/idempotency tests exist. Full source/config pins and acquisition API/worker need proof. |
+| DR-02: provider returns only XLE/XLP, malformed bars, or a truncated page | Retain actual counts/reasons; XLU remains missing; no complete-universe qualification or score. | Backfill/quality tests cover bounded components; durable page/chunk receipt and whole-profile join are new. |
+| DR-03: rate limit, hidden SDK retries, budget exhaustion, lost external response | Actual bounded retries/deadline; unknown spend remains explicit/reserved. No automatic repeat of an ambiguous effect. | Plan estimates and journal are present; instrumented adapter limits and external/local ambiguity need qualification. |
+| DR-04: data commit succeeds, terminal receipt fails, then restart | No duplicate provider mutation. Exact attributable commit is recovered; otherwise availability and operation ambiguity remain separate. | Existing load-recovery tests cover one injected loader. Extend to real local commits, lost responses and effect attribution. |
+| DR-05: A prepares, B fills its gap, A resumes; both overlap a corrected bar | B's receipt/capture never proves A completed. Both lineages and any conflict survive; no last-writer inference. | Current incomplete-before/complete-now recovery is insufficient attribution evidence. Add real concurrent Postgres test. |
+| DR-06: qualification dies during compute, loses lease, or fails final receipt insert | Only current worker can publish; artifacts, saved scope, receipt and terminal state commit together or not at all. | Existing guarded qualification job/receipt tests cover this baseline. Extend exact new profile/action/derivation publication. |
+| DR-07: stored input changes mid-read/retry; frozen parent has damaged unselected rows | No mixed capture; whole-parent verification fails on damage; old immutable capture remains exact when merely superseded. | Existing repeatable reads, source-damage and parent-capture tests; pin capture across new profile retries. |
+| DR-08: missing 64th level, early close/DST, stale final session, late action, unknown mapping or future label | Declared session/availability rules give deterministic blockers; no zero fill, short lookback, future leakage or silent universe shrink. | Session, corporate-action and quality tests are primitives. New session-close profile and bounded whole-scope aggregation are required. |
+| DR-09: provider corrects a close or split after a run | New capture/diff/qualification and linked affected research; original run/capture reopens unchanged. Point-in-time and restated claims remain distinct. | Frozen snapshots support new immutable IDs. Correction operation, impact links and review workflow are new. |
+| DR-10: successor publication/adoption response lost; user has meanwhile selected another revision | Exact receipt recovered once; stale selection conflicts; no duplicate publication or automatic adoption. | Existing publication/adoption patterns reusable; new correction and component contracts need integration. |
+| DR-11: backtest result commits before execution receipt, or reserved worker disappears | Recover only the matching verified run; retain unresolved/partial state where completion cannot be proved. | Repository has fenced `reconcile_completed`; regular authenticated application recovery remains to be supplied. |
+| DR-12: cancel races with a commit; specialist returns twice after a human edit | Terminal outcome reflects actual commit, old return joins at most once on its own revision; no duplicate side effects. | Existing worker/session fencing and target conversation contracts; integrated producer-cancellation/reopen proof remains open. |
+| DR-13: unavailable composite versus valid all-cash allocation, with pending fills | Unavailable does not flatten; valid all-cash is a real target. Pending/cumulative fills yield only the permitted residual intent. | Preserve quantity-target semantics; TRD-683 owns the new weight/pending-intent bridge. |
+| DR-14: broker order missing from open list, targeted lookup times out; duplicate confirmed fill arrives | Account remains blocked while uncertain; confirmed fill delta applied once. Local cleanup does not prove remote absence. | Existing strict recovery/confirmed-fill boundaries; operational telemetry and external-paper qualification remain separate. |
+
+#### Code audit and implementation gates
+
+| Inspected code | What can be reused | Gap exposed by this journey |
+| --- | --- | --- |
+| [`MarketDataBackfillRunner`](../src/trader/market_data/ingestion/backfill.py), shared [`alpaca_payloads`](../src/trader/market_data/ingestion/alpaca_payloads.py) | Provider normalization, stock/crypto support, transactional inserts and bounded diagnostics. | Entire response is staged before writes; accepted count is not newly inserted count; conflict-do-nothing does not apply provider corrections. Need durable bounded acquisition/correction contracts, not a cosmetic rename. |
+| [`data_ensure_loaded`](../src/trader_research/data/loading.py) | Approved exact plan, policy gate, request/actor binding, prepared/terminal journal, no blind provider replay. | Synchronous loading and coverage-based recovery do not supply a chunk/effect journal or prove concurrent attribution. Success with incomplete post-quality is correctly possible and must stay visible. |
+| [`quality/gaps.py`](../src/trader/market_data/quality/gaps.py) and [`equity/quality.py`](../src/trader/market_data/equity/quality.py) | Asset-aware gap classes, provider/lifecycle context, session and observation eligibility. | A repair must follow the defect class; generic coverage is not session-close total-return fitness. |
+| [`EquitySnapshot`](../src/trader/market_data/equity/snapshots.py), [`snapshot_store`](../src/trader/market_data/equity/snapshot_store.py), [`corporate_actions`](../src/trader/market_data/equity/corporate_actions.py) | Source-aware immutable capture, content verification, no mutable replay fallback, point-in-time action arithmetic. | Add acquisition-to-capture integration, correction lineage/impact and the proposed signal's derivation profile; source extraction alone does not establish historical knowledge. |
+| [`DataQualificationService`](../src/trader_console_api/services/data_qualifications.py), [`jobs`](../src/trader_console_api/repositories/data_qualification_jobs.py), [`source repository`](../src/trader_console_api/repositories/data_qualifications.py) | Existing-data-only worker, bounded reads, lease fencing, atomic artifacts/scope/receipt/job publication, stale-source detection. | Corporate actions/total returns are explicitly unqualified; 32 symbol/session explicit-policy bound is not the 3 × 64 profile. New bounded aggregation and pinned retry inputs are required. |
+| [`backtest_executions`](../src/trader_console_api/repositories/backtest_executions.py), [`worker`](../src/trader_console_api/worker.py) | No automatic replay of reserved runs; exact-run completion repair primitive. | `reconcile_completed` requires its caller to verify producer evidence. The inspected normal router/service surface does not expose the full authenticated inspect/resolve workflow; repository tests and a campaign script are not that product path. |
+| [`checkpointing and recovery`](../src/trader_agents/docs/checkpointing_and_recovery.md), [`agent worker`](../src/trader_console_api/agent_session_worker.py) | Session writer fencing, pinned checkpoints, accepted-receipt recovery, stale-attempt handling. | Public conversation recovery must use canonical effects/receipts; the diagnostic event stream is not a transactional outbox. Existing real-model gate remains unresolved. |
+| [`target netting`](../src/trader/portfolio/targets/models.py), [`runtime recovery`](../src/trader/docs/runtime_hot_path_and_reconciliation.md), [`paper projection`](../src/trader_console_api/services/paper_runtime.py) | Pending-symbol block, confirmed-fill delta handling and strict targeted broker lookup. | Keep unavailable distinct from empty target; implement weight/pending bridge and reconciliation telemetry in their existing tasks. No wholesale broker rewrite is justified by this review. |
+
+#### Build ownership and sequence
+
+The review reuses existing completed primitives and open qualification work. Four additional independently assignable
+items were created in Trader Work Items; all remain Backlog. Their technical authority is this review and the owning
+Data/operation designs, rather than a competing specification inside a ticket.
+
+| Work item | Boundary and dependency |
+| --- | --- |
+| [TRD-710 — Durable attributable acquisition](https://app.notion.com/p/418e5fade831813b9948f535db4d150f) | Exact source/authority, enforced bounds, Data operation/chunk journal and recovery. DR-01–05 and acquisition cancellation. Reuse shared adapters, normalization and load evidence. |
+| [TRD-711 — Correction lineage and impact](https://app.notion.com/p/418e5fade8318125a348c3c02c39c5f1) | Successor/diff/qualification/publication and dependent-research review. DR-07/09/10. Retained correction fixtures permit independent progress; provider-backed repair uses710. |
+| [TRD-712 — Session-close input qualification](https://app.notion.com/p/418e5fade83181ccbebfe849d85d612b) | Data-side profile/derivation/whole-scope publication, DR-06–08, after TRD-694's semantic contract.694 retains signal/composite meaning and output ownership. Source-aware fixtures permit work before provider access is available. |
+| [TRD-713 — Authenticated research recovery](https://app.notion.com/p/418e5fade83181a98f3bd55f28bb25e1) | Inspect and resolve exact ambiguous research runs, with authority, verification and resolution receipts; DR-11/12. Reuse worker and repository primitives; TRD-699 keeps producer cancellation. |
+| Existing TRD-703/706/707 | Present Data state/correction and operation recovery in the approved workbench; show real allowed actions, source/fitness differences and unresolved outcomes. Full presentation acceptance depends on the relevant services above. |
+| Existing TRD-24/25/26,380 and708 | Production-boundary, real-model Coordinator–Data, recovery, conversational journey and replacement Console gates. Extend their scenarios; do not replace them with passing mocked service tests. |
+| Existing TRD-683 and195 | Weight-to-order/pending-intent reconciliation and operational heartbeat/reconciliation evidence. Keep separate from first authoring readiness. |
+
+Completed shared normalization (TRD-495), diagnostic work (522), snapshot quality (413), qualification worker (637),
+backtest worker (272) and bounded ResearchJob campaign (334) remain complete for their delivered scope. New contracts
+must receive direct, persistence, cross-package, MCP and package documentation checks appropriate to the change.
+Actual provider/model/browser acceptance is reported separately from deterministic tests.
+
+Implementation can begin on deterministic component authoring with synthetic fixtures and on the retained-data
+contracts. Real-history acceptance additionally needs source access, session-close/action qualification and bounded
+acquisition/recovery. Correction support is required before claiming the full data-maintenance journey; the UI must
+expose unsupported repair honestly until then. Broker/account work gates the operational journey, not research-only
+authoring. Full conversational release still requires the admitted real-model/specialist campaign.
+
+### Audit method and implementation evidence
+
+Audit baseline: Git HEAD `f165e4e70f458e18dab3e99427c5e63e7d7be2f8`, plus the existing working tree inspected on
+14 November 2026. The predictive-evaluation modules and several associated documents were already modified or
+untracked when this audit began. Their bounded local implementation is identified below; this is not evidence that
+they are committed, deployed or available through Console/MCP. No production implementation was changed by this audit.
+
+Evidence is separated into production UI/API behaviour, deterministic service/runtime support, notebook/example proof,
+and integrated/model/scientific qualification. Existing tests were inspected, and the specifically listed checks were
+rerun. A navigation entry, type name or passing test with doubles is not a completed product journey.
+
+| Requirements | Existing behaviour and evidence | Gap exposed by this audit |
+| --- | --- | --- |
+| RW-01–04, RW-27 | [Workspace context](../apps/trader-console/src/features/shell/workspace-context.ts), [market-data workspace](../apps/trader-console/src/features/market-data/market-data-workspace.tsx), [candlestick chart](../apps/trader-console/src/features/market-data/chart.tsx), and [saved-scope routes](../src/trader_console_api/routers/saved_data_scopes.py) implement substantive browsing, qualification, save/reopen and handoff. | Reuse those paths. Context lacks conversation, signal/allocator revisions and source-decision selection. The general research Library is absent. Comparison discovery loads only the first 50 runs/views; review discovery is bounded at 100 without a complete collection browser. Saved-scope filtering only covers loaded items. |
+| RW-05, RW-20 | [Hypothesis services](../src/trader_console_api/services/hypothesis_briefs.py) retain immutable human briefs; [next decisions](../src/trader_research/governance/next_decisions.py) retain post-run reject/refine/continue choices with exact evidence. | Add pre-run reusable-item adoption and working-item associations. A post-run decision requires a backtest and review/blocked basis; inventing those records to accept a signal definition would misstate its meaning. |
+| RW-06–08, RW-11 | [Implementation kinds](../src/trader_research/experiments/implementations/domain.py), methodology signal manifests/fixtures, [closed strategy inputs](../src/trader/strategies/inputs.py) and [function adapter](../src/trader_research/experiments/implementations/function_adapter.py) provide reusable components and universe-level Python extension seams. | These foundations do not deliver versioned cross-sectional composite authoring, independent allocator selection or their full lifecycle. [Public representative authoring](../src/trader_research/experiments/implementations/authoring.py) explicitly says “Python authoring supports strategy or risk_manager”; extend the managed author/check/revise boundary rather than claim all signal infrastructure is absent. |
+| RW-06–08, RW-15 | [StrategyHost](../src/trader/strategies/host.py) materializes bounded history and builds declared providers before strategy evaluation; [StrategyInput](../src/trader/strategies/inputs.py) validates its own timestamps and output size. | A reproduced correctness defect: the host uses the strategy's lookback without satisfying a larger provider requirement, and does not cross-check returned input cutoff/scope against the actual context. Future-dated and wrong-scope values reached the strategy in the audit probe. This needs a separate fix before relying on the boundary for composites. |
+| RW-09–10 | The working-tree [predictive evaluator](../src/trader_research/experiments/predictive/) supplies a bounded single-symbol continuous-return profile, prospective protocol, chronology, inference, diagnostics and search history. The [product-state boundary](product_state.md#independent-alpha-evaluation-boundary) limits the claim explicitly. | Multi-instrument component/composite evaluation, independent review and product integration remain. Existing notebooks illustrate cross-sectional research; they do not qualify a reusable service or the new Console workflow. |
+| RW-11–13 | [Supplied forecast replay](../src/trader_research/experiments/forecasts/) retains immutable inputs; [target strategy](../src/trader_standard/strategies/target_rebalance.py) and [target-book contracts](../src/trader/portfolio/targets/models.py) translate declared targets using account/pending state. The [fixed-forecast allocation tutorial](../src/trader_research/docs/tutorial.md#hold-forecasts-fixed-while-comparing-allocators) demonstrates a notebook comparison. | Supplied forecast replay is return-valued, so it cannot silently become a signed-rank tape. Extend typed observations/admission for score policies, reusable AllocationPolicy contracts, managed authoring and retained allocation traces. Keep unavailable input distinct from the adapter's valid flat target book. |
+| RW-13–16 | [BacktestDefinition](../src/trader_console_api/contracts.py), [authoring workspace](../apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx), immutable strategy/risk specifications and core recorded-open replay are reusable. | Console composition selects admitted strategy/risk implementations, not independent signal and allocator versions. Its authoring contract/UI still fixes completed-bar-close execution with zero latency. Add explicit recorded-open policy integration and component binding; arbitrary latency is not a substitute. |
+| RW-17 | [Execution routes](../src/trader_console_api/routers/backtest_executions.py) and worker persist submit/status/progress. ResearchJob and agent-session lifecycles already have cancellation/recovery machinery within their own boundaries. | Ordinary Console backtests expose submit/get/list and a UI “Stop polling” control, not durable producer cancellation. Worker task cancellation explicitly does not establish producer stop. Reuse suitable lifecycle machinery behind an authenticated command with race/restart and partial-evidence semantics. |
+| RW-18–19 | [Review workspace](../apps/trader-console/src/features/backtest-review/backtest-review-workspace.tsx) exposes account/performance, risk, fills, observations and human decisions; [comparison services](../src/trader_console_api/services/comparison_views.py) retain compatible run selections and exclusions. | Add the component-score → composite → allocation decision projection and source-candle drilldown. Saved comparison compatibility does not prove the same signal sequence or declared comparison axis. Diagnostic plans need deterministic producers, independent review and bounded Coordinator integration. |
+| RW-20, RW-24–25 | Exact artifact identity, immutable hypothesis/next-decision lineage, actor-derived human commands, public-state projection and worker receipts already exist. | Extend these patterns to reusable signal/allocator adoption, retained comparisons and public conversations. Preserve negative, rejected, failed, partial and superseded records; adoption and scientific status cannot collapse into one “Accepted” flag. |
+| RW-21–23 | [ResearchSession](../src/trader_research/governance/agentic/domain.py) is an immutable boundary for one agentic run; [runtime resume](../src/trader_agents/application/runtime.py) handles pending interrupts and returns an existing terminal result. The actual [Coordinator](../src/trader_agents/coordination/coordinator.py) injects Data Research and Strategy Engineering. | Add continuing conversation/turn context that can begin before an implementation exists. Session schema2 now requires explicit purpose: component authoring begins without an implementation, while strategy research retains exactly one implementation specification/ref; resume rejects “research session is not awaiting operator input”. Methods, Experiment Design and independent Evaluation are target responsibilities, not all runnable branches of this graph. |
+| RW-24–26 | [Console agent commands](../src/trader_console_api/services/agent_sessions.py), [agent worker](../src/trader_console_api/agent_session_worker.py), checkpoint ownership/fencing and typed MCP policy preserve bounded authority and ambiguous outcomes. | Reuse them; do not introduce a competing writer or persist hidden reasoning. Real-model qualification remains open: the [Coordinator design](../plans/agent_designs/research_coordinator.md) records failed ambiguity/profile gates. The complete dialogic research loop needs its own real-service/browser/restart and genuine-model evidence. |
+
+The input-provider defect is narrower than “closed inputs are absent.” `StrategyHost.required_lookback` returns the
+strategy requirement; `_evaluate` passes that value to context materialization; `_with_provider_inputs` verifies the
+provider's declared scope and container type but appends its returned values without comparing their timestamps and
+scope to the context. `StrategyInput` rejects availability after its own cutoff, which still allows a provider to
+claim both dates are in the future relative to the host. The regression must exercise the host boundary with a provider
+requiring 20 observations and a strategy requiring two, then reject future/wrong-scope outputs before strategy code,
+evidence persistence or orders. Normal valid-provider and provider-free behaviour must remain covered.
+
+A separate verification defect affects the public frozen-study example. [Its specification call](../examples/frozen_study.py)
+passes `parameters={}` after the [shared authoring helper](../examples/python_research_journey.py) has declared `qty`
+required. With worker isolation functioning, the service correctly rejects the missing parameter and ten study-protocol
+fixtures cannot reach their assertions. TRD-701 owns the explicit parameter binding and restored example qualification;
+it is not evidence that the protocol's freeze/amend protections themselves failed.
+
+### Planning reconciliation and build boundaries
+
+This is a dated requirement-to-work map, not a second live backlog. The linked Notion items own current sequencing,
+assignment and delivery evidence. The audit uses [TRD-658](https://app.notion.com/p/405e5fade831815a9cdffd5fa547754e)
+for the product/interface definition; production implementation remains separate.
+
+Reuse and extend the following existing work instead of recreating it:
+
+- **Workspace and conversation UI:** [TRD-656](https://app.notion.com/p/405e5fade83181c2a6cfd29af7043488) now includes qualification of
+  the continuing conversation in the shared workspace, with [TRD-653](https://app.notion.com/p/405e5fade831819d93eac7658be280c8)
+  retaining comparison-pane ownership. Earlier completed context/shell/data/review tasks remain valid for their delivered scope.
+- **Scientific reports, review and use:** [TRD-675](https://app.notion.com/p/409e5fade83181a2986ffe1d80cbecc3),
+  [TRD-676](https://app.notion.com/p/409e5fade83181e28804cb3f73f7c9d5),
+  [TRD-659](https://app.notion.com/p/409e5fade831813eadcee8395ed0d786) and
+  [TRD-678](https://app.notion.com/p/409e5fade83181179d21dbc4dbd87e64) already own independent evidence and scoped admission.
+- **Signal/forecast and allocation semantics:** [TRD-677](https://app.notion.com/p/409e5fade831811c9999d1bebc2fcfc0) and
+  [TRD-679](https://app.notion.com/p/409e5fade83181d482e5e733631060f9) must distinguish explicitly typed rank/score policies
+  from expected-return optimization. TRD-679 has been clarified to admit
+  explicitly typed score policies while still rejecting untyped values and silent score-to-return conversion.
+- **Allocation traces, strategy bridge and comparisons:** [TRD-682](https://app.notion.com/p/409e5fade83181b1b31df3d5ebf09af6),
+  [TRD-683](https://app.notion.com/p/409e5fade83181408b0bdc1622f1758e),
+  [TRD-684](https://app.notion.com/p/409e5fade831813583f6c4509fc00420) and
+  [TRD-685](https://app.notion.com/p/409e5fade8318187bb33c478ee34ea2d) cover the semantic integration. Existing E5/E6
+  work such as [TRD-477](https://app.notion.com/p/3fae5fade8318136847bd660b745009a) remains programme-specific acceptance.
+- **Human and agent adapters:** [TRD-686](https://app.notion.com/p/409e5fade8318106b4a3cad9a0bec3d3),
+  [TRD-687](https://app.notion.com/p/409e5fade8318119b8c5ce41e08b23c4) and
+  [TRD-688](https://app.notion.com/p/409e5fade831819f8e8df82f7cce37ae) own product/tool composition over the same services.
+  [TRD-5](https://app.notion.com/p/3d0e5fade831818cb0eff844590e3f3b) retains the actual Coordinator model gate.
+
+The uncovered work is split into independently verifiable build boundaries: the provider-input correctness fix;
+continuing public conversation/turn lifecycle; reusable signal/composite definitions; managed signal/allocator
+authoring and adoption; capped equal/proportional score baselines; multi-instrument predictive evaluation;
+recorded-open Console integration; durable Console backtest cancellation; scalable research Library/collection
+navigation; and repair of the frozen-study example discovered during verification. The initial ten records below
+were created in Backlog. The UI scope clarification adds TRD-702–708 above, bringing the audit to seventeen new
+build items at that point. The agentic interaction clarification adds TRD-709 above, bringing the total to eighteen.
+These tables record scope at audit time, not live status.
+
+| New item | Requirement coverage | Delivery prerequisite |
+| --- | --- | --- |
+| [TRD-692 — Enforce provider history and actual context boundaries before strategy evaluation](https://app.notion.com/418e5fade83181039361ff8eb95d8e15) | RW-06–08, RW-15 | Existing implemented baseline; no new prerequisite |
+| [TRD-693 — Persist continuing research conversations and typed turns across bounded attempts](https://app.notion.com/418e5fade8318185a6d0c5eedbbdd801) | RW-05, RW-21–25 | [TRD-658](https://app.notion.com/405e5fade831815a9cdffd5fa547754e) |
+| [TRD-694 — Define reusable signed-score signals and versioned composite contracts](https://app.notion.com/418e5fade83181f99035f0f447cffe9a) | RW-06–08, RW-10, RW-14 | [TRD-658](https://app.notion.com/405e5fade831815a9cdffd5fa547754e) |
+| [TRD-695 — Extend managed author-check-revise and human adoption to signals and allocation methods](https://app.notion.com/418e5fade8318147b8bef4873bcb63a0) | RW-08, RW-20, RW-24–25 | [TRD-692](https://app.notion.com/p/418e5fade83181039361ff8eb95d8e15), [TRD-694](https://app.notion.com/p/418e5fade83181f99035f0f447cffe9a), [TRD-679](https://app.notion.com/409e5fade83181d482e5e733631060f9) |
+| [TRD-696 — Implement capped equal and proportional signed-score allocation baselines](https://app.notion.com/418e5fade83181b5931bc04bfc2ec7fa) | RW-11–13 | [TRD-679](https://app.notion.com/409e5fade83181d482e5e733631060f9), [TRD-677](https://app.notion.com/409e5fade831811c9999d1bebc2fcfc0), [TRD-694](https://app.notion.com/p/418e5fade83181f99035f0f447cffe9a) |
+| [TRD-697 — Qualify multi-instrument predictive evaluation of components and composites](https://app.notion.com/418e5fade831813ea155fa6bab0da700) | RW-09–10 | [TRD-694](https://app.notion.com/p/418e5fade83181f99035f0f447cffe9a), [TRD-670](https://app.notion.com/409e5fade83181e39a50c44e7510fd1d), [TRD-671](https://app.notion.com/409e5fade8318155bb3ef5b76221ed10), [TRD-672](https://app.notion.com/409e5fade83181e6a6c5d9659d99508c), [TRD-673](https://app.notion.com/409e5fade831818b9c45d6b554cb6124), [TRD-674](https://app.notion.com/409e5fade8318185964ac4f77b06f401) |
+| [TRD-698 — Expose recorded session-open execution through Console strategy authoring](https://app.notion.com/418e5fade831818d8e13f9cec280f71c) | RW-14–16 | Existing implemented baseline; no new prerequisite |
+| [TRD-699 — Add durable authenticated producer cancellation for Console backtests](https://app.notion.com/418e5fade83181a19f33fb0c03ffba40) | RW-17, RW-25 | Existing implemented baseline; no new prerequisite |
+| [TRD-700 — Add a research Library with complete filterable and paged collections](https://app.notion.com/418e5fade83181e283afd3a500c2c293) | RW-01, RW-03–04, RW-20, RW-27 | [TRD-694](https://app.notion.com/p/418e5fade83181f99035f0f447cffe9a), [TRD-695](https://app.notion.com/p/418e5fade8318147b8bef4873bcb63a0) |
+| [TRD-701 — Repair frozen-study example parameter binding and restore protocol qualification](https://app.notion.com/p/418e5fade8318196b6abd1943632a306) | RW-16 | Existing implemented baseline; no new prerequisite |
+
+Two design reconciliations precede implementation. The older Console plan treats Agent Sessions as a separate
+secondary workspace; this discovery requires dialogue across the research journeys, while keeping each job bounded.
+The user-facing “research supervisor” maps to the canonical **Research Coordinator**, not the separately named legacy
+Quant Research Supervisor. Reconcile the working-tree portfolio-role wording with that identity rather than create a
+second conversational agent. Update the general agent principles and owning Coordinator record when specifying the
+new entry/context, turn persistence, termination and concurrency contracts; this product audit does not claim those
+architecture changes are already implemented.
+
+Delivery order follows the dependencies: fix the provider boundary and define semantic/version contracts; extend
+authoring/adoption and typed observation/allocator support; bind the composition to existing strategy/risk/accounting;
+expose timing, cancellation, collections and producer-backed review; connect ongoing dialogue and bounded diagnosis;
+then qualify the full worked loop, recovery cases and real-model behaviour. UI/context work can proceed against explicit
+contracts in parallel. Independent scientific evaluation and the programme studies retain their own acceptance gates;
+an exploratory loop must display missing evidence honestly rather than wait for every future optimizer.
+
+### Verification of this audit
+
+The Data/recovery follow-up changed only `docs/product_intent.md`, `plans/agent_designs.md`,
+`plans/agent_designs/data_research.md` and `plans/agent_designs/long_running_operation_model.md`. Existing Data,
+source/capture, session/action, execution-repository and worker checks passed **81 tests** (5.30s). The required
+documentation/source-excerpt suite passed **45 tests** (21.28s). Each reported one existing
+`websockets.legacy` deprecation warning. Exact commands:
+
+```text
+UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader/market_data/test_backfill.py tests/trader_research/data/test_ensure_loaded.py tests/trader/market_data/test_quality_gaps.py tests/trader/market_data/test_snapshots.py tests/trader/market_data/test_sessions.py tests/trader/market_data/test_corporate_actions.py tests/trader_console_api/repositories/test_data_qualification_source_reads.py tests/trader_console_api/repositories/test_execution_persistence.py tests/trader_console_api/services/test_backtest_worker.py -q -o addopts='' -o faulthandler_timeout=30
+UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q -o addopts=''
+python /tmp/trader-data-recovery-design-check.py
+git diff --check
+git status --short
+```
+
+The first focused command, without `faulthandler_timeout`, stalled after 58 checks in the sandbox and was terminated;
+it is not a passing run. The complete unchanged test selection passed with working process permissions. A diagnostic
+`--collect-only -q -o addopts=''` invocation over the same nine modules collected 81 tests. The design check verified
+27 RW,12 UI,13 AI definitions,14 ordered DR scenarios and131 local links across the seven accumulated design documents;
+local heading anchors were also inspected. Whitespace passed and status was reviewed. These are existing-foundation
+and design checks, not implementation of DR-01–14 or a new failure-injection campaign.
+
+TRD-658 owns the completed design follow-up; TRD-710–713 remain Backlog. Existing703/706/694/24/26/380 and the
+Console/alpha/first-slice initiatives were reconciled without promoting implementation or model qualification.
+No active package behavior, usage, tutorial, API or executable example changed, so those implementation documents
+were left unchanged. Postgres integration was intentionally not run: the guarded `PG_TEST_*` variables and
+`TRADER_AGENTS_ARTIFACT_TEST_DSN` were absent. No real provider, browser, model, lint, notebook, packaging or broker
+campaign was needed or claimed for this design-only change. Pre-existing Console typing, research code/docs,
+predictive examples/tests, trajectory files, design DOCX and earlier target-document edits remain preserved in the
+working tree. The only newly modified paths this turn are the Data and durable-operation target records. No new
+repository files, staging, commit or product implementation.
+
+The authoring-contract follow-up changed only the same five target/requirements documents. The focused existing
+foundation checks below passed **17 tests** (25.38s); they cover strategy/risk authoring, corporate-action returns and
+maintained method contracts, not implementation of the proposed signal/allocator slice. The required five-module
+documentation command recorded below also passed **45 tests** (19.65s), including the new verified source excerpts.
+Each suite reported one existing `websockets.legacy` deprecation warning.
+
+```text
+UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader_research/experiments/test_python_authoring.py tests/trader/market_data/test_corporate_actions.py tests/trader_research/methodology/test_math_method_contracts.py -q -o addopts=''
+python /tmp/trader-authoring-reference-check.py
+python /tmp/trader-specialist-design-check.py
+git diff --check
+git status --short
+```
+
+The temporary reference script checked 14 arithmetic assertions, including returns, ranks, caps, residual cash and
+round-half-even boundaries; it does not implement or exercise a Trader component. The definition/link check verified
+27 RW, 12 UI and 13 AI definitions and 99 local link targets. Whitespace checks passed and the working tree was reviewed.
+TRD-658 retained design/audit ownership; existing TRD-69/694/679/695/696/688/709/707 and the alpha-research initiative
+were reconciled without marking implementation delivered. No runtime, API, package usage/tutorial/example or UI
+behavior changed; full browser, model, Postgres, lint, notebook and wheel campaigns were intentionally not run.
+
+After specialist integration was specified as AI-11–13, the complete five-module documentation command below passed
+**45 tests**, with one existing `websockets.legacy` deprecation warning (19.41s). The definition-scoped check
+`python /tmp/trader-specialist-design-check.py` verified 27 RW, 12 UI and 13 AI definitions and 74 local link targets
+across the five edited documents. `git diff --check` passed and `git status --short` was reviewed. Existing TRD-69/54,
+695/688/709/707/380 and the Methods/Coordinator initiatives were reconciled; no duplicate build item was created.
+This follow-up changes target requirements and design records only. Package usage/tutorials, implementation, prototype
+and runtime authority are unchanged; frontend, model, Postgres, Python lint, notebook and packaging checks were not
+rerun. Pending specialist charters and real-model gates remain visible prerequisites.
+
+After AI-01–10 and the shared/Coordinator target records were added, the same complete documentation command passed
+**45 tests** again. Ten ordered agentic requirement IDs, local links in all three edited documents and
+`git diff --check` were verified. This is requirements and target-design evidence; it is not a real-model campaign or
+an implementation of the newly specified interactions.
+
+After the UI replacement scope was added, the complete five-module documentation command below was rerun with
+working managed-worker permissions: **45 passed**. The follow-up also checked the twelve ordered UI requirement IDs,
+local link targets and `git diff --check`. This follow-up changes requirements and planning only; no frontend/runtime
+implementation or prototype changed, so browser, frontend test, model and Postgres campaigns were not rerun for it.
+
+These checks concern the inspected working tree, including the pre-existing predictive implementation. They do not
+qualify the proposed end-to-end product. All commands below ran from the repository root except the frontend command,
+which ran from `apps/trader-console`. Test source inspected without a completed execution is not a new pass claim.
+
+- **Frontend: 67 tests across seven files passed.** Workspace context, candles, inventory, data exploration, authoring,
+  comparisons and review were checked with the following command:
+
+  ```text
+  /home/jared/.nvm/versions/node/v24.20.0/bin/node node_modules/vitest/vitest.mjs run tests/workspace-context.test.ts tests/market-data-chart.test.ts tests/dataset-inventory.test.tsx tests/market-data-workspace.test.tsx tests/backtest-authoring-workspace.test.tsx tests/comparison-workspace.test.tsx tests/backtest-review-workspace.test.tsx
+  ```
+
+- **Research/account foundations: passed, exit 0.** The configured quiet output suppressed the count. This includes
+  real runner/DuckDB accounting tests and local predictive code; it is not production Postgres or scientific evidence.
+
+  ```text
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader_research/experiments/test_supplied_forecasts.py tests/trader/portfolio/test_target_netting.py tests/trader/backtest/test_matched_accounts.py tests/trader_research/experiments/test_predictive_evaluation.py tests/trader_research/methodology/test_predictive_inference.py -q
+  ```
+
+- **Initial managed study setup: environment-blocked.** Ten study-protocol fixtures errored because bubblewrap could not
+  create a NETLINK_ROUTE socket (`Operation not permitted`). This is not an assertion failure or a successful managed
+  execution qualification. The other modules passed; the four unaffected modules were rerun separately below.
+  The later run with working worker permissions exposed a different fixture defect, recorded after the initial attempts.
+
+  ```text
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader_research/experiments/test_decision_inputs.py tests/trader_research/experiments/test_function_adapter.py tests/trader_research/experiments/test_prediction_strategy_bindings.py tests/trader_research/experiments/test_study_protocols.py tests/trader_research/methodology/test_signal_diagnostics.py -q
+  ```
+
+- **Closed inputs, function adapters, prediction bindings and descriptive diagnostics: 17 passed.**
+
+  ```text
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader_research/experiments/test_decision_inputs.py tests/trader_research/experiments/test_function_adapter.py tests/trader_research/experiments/test_prediction_strategy_bindings.py tests/trader_research/methodology/test_signal_diagnostics.py -q -o addopts=''
+  ```
+
+- **Provider boundary: defect reproduced, exit 0.** A read-only fixture probe used `NoOpEventStore`, declared provider
+  history 20 against strategy history 2, and supplied wrong-scope inputs with both timestamps one day after the actual
+  context. It observed history 2 and all three invalid values reaching strategy code. The probe is retained locally at
+  `/tmp/trader-audit-provider-boundary-probe.py`; the durable defect, mechanism and regression criteria are TRD-692.
+
+  ```text
+  PYTHONPATH=/home/jared/Trader UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync python /tmp/trader-audit-provider-boundary-probe.py
+  ```
+
+- **Initial agent lifecycle and human decision attempts: incomplete.** The ordinary uv attempt failed before pytest
+  because the default cache was read-only. A direct Python attempt produced no result and was interrupted (exit 130).
+  The following plugin-disabled attempt also produced no output before its timeout (exit 124); the cause was not
+  diagnosed at that stage. No passing claim is based on these attempts; the completed project-environment rerun follows.
+
+  ```text
+  uv run pytest tests/trader_agents/application_runtime/test_interrupt.py tests/trader_agents/application_runtime/test_cancellation.py tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py tests/trader_console_api/services/test_agent_sessions.py tests/trader_console_api/services/test_agent_session_worker.py tests/trader_research/governance/test_next_decisions.py tests/trader_research/governance/test_blocked_next_decisions.py -q
+  .venv/bin/python -m pytest tests/trader_agents/application_runtime/test_interrupt.py tests/trader_agents/application_runtime/test_cancellation.py tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py tests/trader_console_api/services/test_agent_sessions.py tests/trader_console_api/services/test_agent_session_worker.py tests/trader_research/governance/test_next_decisions.py tests/trader_research/governance/test_blocked_next_decisions.py -q
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 timeout 90 .venv/bin/python -m pytest tests/trader_agents/application_runtime/test_interrupt.py tests/trader_agents/application_runtime/test_cancellation.py tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py tests/trader_console_api/services/test_agent_sessions.py tests/trader_console_api/services/test_agent_session_worker.py tests/trader_research/governance/test_next_decisions.py tests/trader_research/governance/test_blocked_next_decisions.py -q
+  ```
+
+- **Completed study/agent/governance rerun: 66 passed, ten fixture setup errors.** With the project environment and
+  working managed-worker permissions, the agent lifecycle, Coordinator graph, Console session/worker and human-decision
+  checks completed. All ten errors came from the frozen-study fixture's missing `qty` parameter, now tracked by TRD-701.
+  This result supersedes the earlier inability to execute these checks, without claiming a clean study-protocol suite.
+
+  ```text
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/trader_research/experiments/test_study_protocols.py tests/trader_agents/application_runtime/test_interrupt.py tests/trader_agents/application_runtime/test_cancellation.py tests/trader_agents/coordination/test_coordinator_graph_lifecycle.py tests/trader_console_api/services/test_agent_sessions.py tests/trader_console_api/services/test_agent_session_worker.py tests/trader_research/governance/test_next_decisions.py tests/trader_research/governance/test_blocked_next_decisions.py -q -o addopts=''
+  ```
+
+- **Required documentation checks: 44 passed initially; the remaining doctest check passed on retry.** The initial
+  doctest failure was worker startup under restricted permissions. Rerunning that check with functioning worker
+  permissions passed; all 45 checks therefore have passing execution evidence across the two runs.
+
+  ```text
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py tests/cross_package/documentation/test_agent_orchestration_docs.py tests/cross_package/documentation/test_controlled_qualification_docs.py tests/cross_package/documentation/test_research_capability_docs.py tests/cross_package/documentation/test_research_roadmap_docs.py -q -o addopts=''
+  UV_CACHE_DIR=/tmp/trader-audit-uv uv run --no-sync pytest tests/cross_package/documentation/test_package_documentation.py::test_doctest_examples_execute -q -o addopts=''
+  ```
+
+- `git diff --check` passed. Local Markdown link targets in this section were checked for existence. The inspected
+  dependency graph contains no cycle among the new items and their known prerequisites. `git status --short` was
+  reviewed; this audit and its clarifications change `docs/product_intent.md`, `plans/agent_designs.md` and
+  `plans/agent_designs/research_coordinator.md`, `plans/agent_designs/quantitative_methods.md` and
+  `plans/agent_designs/strategy_engineering.md`. Pre-existing tracked/untracked research implementation,
+  documentation, generated Console typing, trajectory logs and the design DOCX were retained unchanged.
+
+PostgreSQL, historical-data ingestion,
+real-model and full browser/backend qualification were intentionally not rerun for this documentation task. No Python,
+package API, tutorial workflow or executable example was changed, so Python lint, packaging and notebook qualification
+were not applicable. The existing package documentation remains authority for current behaviour; target architecture
+updates are explicit acceptance work on the linked build items.
 
 ## Human-authored vision
 

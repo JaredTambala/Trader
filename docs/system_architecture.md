@@ -256,6 +256,16 @@ recovery, and degraded states where relevant.
 
 ## Hard-cutover principle
 
+The authorized reusable-component workbench follows this ownership direction: core owns pure signal/allocation
+input/output values; `trader_standard` owns maintained calculations; Research Methodology owns one immutable
+meaning/configuration and formal validation; Experiments owns isolated code/admission; Governance owns public
+conversation and human decisions. HTTP and MCP adapt those services, and genuine role-scoped agents consume MCP.
+An implementation brief is a projection of the canonical definition plus exact validation/acceptance references,
+not another editable meaning store. The concrete authoring and turn contracts are in the
+[Engineering](../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary) and
+[Coordinator](../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract) records.
+This is the authorized implementation boundary; product-state evidence determines which parts are delivered.
+
 When Trader replaces an internal process, contract, schema, import surface, or persisted state, the replacement is a
 hard cutover by default. Active callers, tests, fixtures, and documentation move together, and obsolete modules,
 readers, aliases, fallback paths, and dual-write behavior are removed. This keeps one executable meaning and prevents

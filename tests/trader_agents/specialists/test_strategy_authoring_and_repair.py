@@ -52,7 +52,7 @@ def test_strategy_loop_authors_checks_admits_and_cleans_workspace() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=12,
         reserved_tool_calls=12,
-        reserved_tokens=12_000,
+        reserved_tokens=12_000, reserved_duration_ms=600_000, reserved_mutations=12, reserved_revisions=2,
         attempt=1,
     )
     candidate_attempt = stable_research_id(
@@ -135,6 +135,7 @@ def test_strategy_loop_authors_checks_admits_and_cleans_workspace() -> None:
             "package",
             "coding_package_candidate",
             {"workspace_id": workspace_id, "implementation_path": "implementation.py"},
+            mutation_reason="Retain the exact checked candidate package.",
         ),
         _strategy_tool_turn(
             "register",
@@ -199,7 +200,7 @@ def test_strategy_loop_authors_checks_admits_and_cleans_workspace() -> None:
         )
 
     result = anyio.run(_run)
-    assert result.status.value == "ready"
+    assert result.status.value == "ready", result
     assert result.budget_used.model_calls == 11
     assert result.budget_used.tool_calls == 10
     assert mcp.destroyed is True
@@ -231,7 +232,7 @@ def test_strategy_loop_repairs_actionable_failed_admission_in_new_attempt() -> N
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=24,
         reserved_tool_calls=24,
-        reserved_tokens=12_000,
+        reserved_tokens=12_000, reserved_duration_ms=600_000, reserved_mutations=24, reserved_revisions=2,
         attempt=1,
     )
     candidate_attempts = [
@@ -312,6 +313,7 @@ def test_strategy_loop_repairs_actionable_failed_admission_in_new_attempt() -> N
                         "workspace_id": workspace_id,
                         "implementation_path": "implementation.py",
                     },
+                    mutation_reason="Retain the exact checked candidate package.",
                 ),
                 _strategy_tool_turn(
                     f"register-{index}",
@@ -391,7 +393,7 @@ def test_strategy_loop_repairs_actionable_failed_admission_in_new_attempt() -> N
 
     result = anyio.run(_run)
 
-    assert result.status.value == "ready"
+    assert result.status.value == "ready", result
     assert result.budget_used.revisions == 1
     assert mcp.validation_calls == 2
     assert mcp.destroyed_workspaces == [
@@ -446,7 +448,7 @@ def test_strategy_loop_stops_after_irreparable_equivalent_admissions() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=24,
         reserved_tool_calls=24,
-        reserved_tokens=12_000,
+        reserved_tokens=12_000, reserved_duration_ms=600_000, reserved_mutations=24, reserved_revisions=2,
         attempt=1,
     )
     candidate_attempts = [
@@ -527,6 +529,7 @@ def test_strategy_loop_stops_after_irreparable_equivalent_admissions() -> None:
                         "workspace_id": workspace_id,
                         "implementation_path": "implementation.py",
                     },
+                    mutation_reason="Retain the exact checked candidate package.",
                 ),
                 _strategy_tool_turn(
                     f"irreparable-register-{index}",

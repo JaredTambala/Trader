@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 import json
@@ -149,9 +150,15 @@ class StructuredModelRunner:
         total_duration_ms = 0
         last_errors: list[dict[str, Any]] = []
         invocation_id = uuid4().hex
+        ledger.ensure_model_call_available()
+        deadline = asyncio.get_running_loop().time() + min(
+            profile.timeout_seconds, ledger.remaining_duration_ms / 1_000,
+        )
 
         for repair in range(program.max_schema_repairs + 1):
             ledger.ensure_model_call_available()
+            if asyncio.get_running_loop().time() >= deadline:
+                raise TimeoutError("model invocation deadline exhausted before structural repair")
             trace_identity = _ModelTraceIdentity(
                 role=program.role.value,
                 invocation_id=invocation_id,
@@ -181,6 +188,9 @@ class StructuredModelRunner:
                 context_window_tokens=profile.context_window_tokens,
                 max_tokens=profile.max_output_tokens,
                 thinking=profile.thinking,
+                deadline_monotonic=deadline,
+                ollama_options=profile.ollama_options,
+                reasoning_effort=profile.reasoning_effort,
             )
             event_fields = {
                 "role": program.role.value,
@@ -206,7 +216,8 @@ class StructuredModelRunner:
                         **trace_identity.attributes(),
                     ),
                 ):
-                    completion = await _complete_with_usage(self.client, request)
+                    async with asyncio.timeout_at(deadline):
+                        completion = await _complete_with_usage(self.client, request)
             except BaseException:
                 duration_ms = _elapsed_milliseconds(started)
                 _trace_model_result(

@@ -47,7 +47,7 @@ def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=4,
         reserved_tool_calls=8,
-        reserved_tokens=4_000,
+        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
         attempt=1,
     )
     ledger = BudgetLedger(session.budget)
@@ -63,7 +63,7 @@ def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v6",
+        program_id="data-research-v8",
         tool_catalogue=runtime.catalogue,
         usage=ledger.usage,
         runtime_state={},
@@ -89,7 +89,7 @@ def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
         return await runtime.execute(
             proposal,
             context=context,
-            correlation=_correlation("data-research-v6"),
+            correlation=_correlation("data-research-v8"),
         )
 
     result = anyio.run(_run)
@@ -149,7 +149,7 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=2,
         reserved_tool_calls=2,
-        reserved_tokens=2_000,
+        reserved_tokens=2_000, reserved_duration_ms=600_000, reserved_mutations=2, reserved_revisions=2,
         attempt=1,
     )
     ledger = BudgetLedger(session.budget)
@@ -164,7 +164,7 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v6",
+        program_id="data-research-v8",
         tool_catalogue=runtime.catalogue,
         usage=ledger.usage,
         runtime_state={},
@@ -191,7 +191,7 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
             await runtime.execute(
                 proposal,
                 context=context,
-                correlation=_correlation("data-research-v6"),
+                correlation=_correlation("data-research-v8"),
             )
 
     anyio.run(_run)

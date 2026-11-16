@@ -401,6 +401,7 @@ def _evidence() -> CanonicalEvidenceRef:
         artifact_id="manifest-1",
         domain_owner="data_research",
         uri="research://postgres/dataset_manifest/manifest-1",
+        payload_sha256="a" * 64,
     )
 
 

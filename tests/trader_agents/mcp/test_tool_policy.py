@@ -7,6 +7,7 @@ Guarantees: Agents cannot reach trading capabilities, widen scope, or mutate wit
 Non-goals: MCP envelope handling, subprocess lifecycle, specialist reasoning, and provider-side data behavior."""
 
 from __future__ import annotations
+from dataclasses import replace
 import pytest
 from trader_agents import (
     AgentPhase,
@@ -28,6 +29,49 @@ from trader_agents import (
 from tests.trader_agents.support.runtime_contracts import _session, _task
 
 
+@pytest.mark.parametrize("retention_delegated", [False, True])
+def test_canonical_retention_requires_delegation_without_granting_loading(retention_delegated):
+    """Reads remain legal; snapshot writes need delegation and cannot enable acquisition."""
+    session = replace(_session(), approval_policy={})
+    catalogue = first_slice_tool_catalogue()
+    scope = composite_data_scope_from_session(session).model_copy(update={"loading_approved": False})
+    delegation = build_delegation(
+        session_id=session.session_id, branch_id="retention-authority",
+        task=_task("retain", "data_research", mutation_requested=retention_delegated),
+        required_input_refs=[],
+        permitted_side_effects=["read_only", "local_mutating"] if retention_delegated else ["read_only"],
+        reserved_model_calls=4, reserved_tool_calls=8, reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2, attempt=1,
+    )
+    context = PolicyContext(
+        session=session, role=AgentRole.DATA_RESEARCH, phase=AgentPhase.REMEDIATE,
+        program_id="data-research-v8", tool_catalogue=catalogue, usage=BudgetUsage(),
+        runtime_state={}, loop_fingerprints={}, delegation=delegation, data_scope=scope,
+    )
+    arguments = {
+        "symbols": ["BTC/USD", "ETH/USD"], "asset_class": "crypto", "timeframe": "1h",
+        "start": "2024-01-01T00:00:00Z", "end": "2024-06-30T23:00:00Z",
+    }
+    policy = ToolPolicy()
+    for tool_name in ("data_get_inventory", "data_summarize_quality"):
+        proposal = ToolCallProposal(call_id=tool_name, tool_name=tool_name, arguments=arguments,
+            purpose="Inspect approved existing data.", expected_evidence=["coverage and quality"])
+        assert policy.authorize(proposal, context).definition.side_effect.value == "read_only"
+    snapshot = ToolCallProposal(call_id="snapshot", tool_name="data_create_research_snapshot",
+        arguments={**arguments, "requested_by": session.session_id, "actor": "Data Research Agent"},
+        purpose="Retain evidence from the existing data.", expected_evidence=["manifest and quality refs"],
+        mutation_reason="Save the canonical research evidence.")
+    if retention_delegated:
+        assert policy.authorize(snapshot, context).definition.side_effect.value == "local_mutating"
+    else:
+        with pytest.raises(PolicyViolation) as denied:
+            policy.authorize(snapshot, context)
+        assert denied.value.code == "side_effect_not_delegated"
+    loading = snapshot.model_copy(update={"call_id": "loading", "tool_name": "data_ensure_loaded"})
+    with pytest.raises(PolicyViolation) as denied_loading:
+        policy.authorize(loading, context)
+    assert denied_loading.value.code == "tool_not_available"
+
+
 def test_role_catalogue_and_policy_fail_closed() -> None:
     """Data cannot see broker tools or widen its approved composite scope."""
     session = _session()
@@ -47,14 +91,14 @@ def test_role_catalogue_and_policy_fail_closed() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=4,
         reserved_tool_calls=8,
-        reserved_tokens=4_000,
+        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
         attempt=1,
     )
     context = PolicyContext(
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v6",
+        program_id="data-research-v8",
         tool_catalogue=catalogue,
         usage=BudgetLedger(session.budget).usage,
         runtime_state={},
@@ -117,14 +161,14 @@ def test_denied_trading_path_has_no_agent_capability() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=4,
         reserved_tool_calls=4,
-        reserved_tokens=4_000,
+        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=4, reserved_revisions=2,
         attempt=1,
     )
     context = PolicyContext(
         session=session,
         role=AgentRole.STRATEGY_ENGINEERING,
         phase=AgentPhase.TERMINAL,
-        program_id="strategy-engineering-v6",
+        program_id="strategy-engineering-v10",
         tool_catalogue=catalogue,
         usage=BudgetUsage(),
         runtime_state={},
@@ -184,7 +228,7 @@ def test_data_backfill_requires_costed_matching_dry_run_plan() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=4,
         reserved_tool_calls=8,
-        reserved_tokens=4_000,
+        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
         attempt=1,
     )
     arguments = {
@@ -224,7 +268,7 @@ def test_data_backfill_requires_costed_matching_dry_run_plan() -> None:
             session=session,
             role=AgentRole.DATA_RESEARCH,
             phase=AgentPhase.REMEDIATE,
-            program_id="data-research-v6",
+            program_id="data-research-v8",
             tool_catalogue=catalogue,
             usage=BudgetUsage(),
             runtime_state=lifecycle,
@@ -258,7 +302,7 @@ def test_data_scope_policy_normalizes_equivalent_timezone_boundaries() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=2,
         reserved_tool_calls=2,
-        reserved_tokens=2_000,
+        reserved_tokens=2_000, reserved_duration_ms=600_000, reserved_mutations=2, reserved_revisions=2,
         attempt=1,
     )
     proposal = ToolCallProposal(
@@ -278,7 +322,7 @@ def test_data_scope_policy_normalizes_equivalent_timezone_boundaries() -> None:
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v6",
+        program_id="data-research-v8",
         tool_catalogue=catalogue,
         usage=BudgetUsage(),
         runtime_state={},

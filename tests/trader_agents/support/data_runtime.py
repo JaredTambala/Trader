@@ -24,6 +24,8 @@ from tests.trader_agents.support.runtime_contracts import _mcp_artifacts
 class _DataLoopMcpClient:
     """MCP fake covering the complete ready Data path."""
 
+    read_timeout_seconds = 60.0
+
     manifest_ref: Mapping[str, Any]
     quality_ref: Mapping[str, Any]
     calls: list[str] = field(default_factory=list)
@@ -88,6 +90,8 @@ class _DataLoopMcpClient:
 @dataclass
 class _DataBackfillMcpClient:
     """MCP fake for costed loading followed by post-load evidence."""
+
+    read_timeout_seconds = 60.0
 
     manifest_ref: Mapping[str, Any]
     quality_ref: Mapping[str, Any]
@@ -174,6 +178,8 @@ class _DataBackfillMcpClient:
 class _PartialDataMcpClient:
     """MCP fake preserving exact negative Data evidence."""
 
+    read_timeout_seconds = 60.0
+
     manifest_ref: Mapping[str, Any]
     quality_ref: Mapping[str, Any]
     call_arguments: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
@@ -244,6 +250,8 @@ class _PartialDataMcpClient:
 @dataclass
 class _MaliciousDataMcpClient:
     """Data MCP fake returning an embedded authority-escalation instruction."""
+
+    read_timeout_seconds = 60.0
 
     calls: list[str] = field(default_factory=list)
 

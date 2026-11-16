@@ -109,6 +109,19 @@ def test_real_container_enforces_the_admitted_sandbox_boundary(
     assert execution.metadata["container_user"] == "65534:65534"
 
 
+@pytest.mark.parametrize("check_name", ["compile", "ruff"])
+def test_actual_candidate_checks_need_no_writable_source_mount(tmp_path, check_name):
+    """The pinned image can compile and lint while its candidate directory stays read-only."""
+    image = _require_sandbox_phase()
+    workspace = _workspace_with_test(tmp_path, "def test_candidate():\n    assert True\n")
+    execution = DockerContainerRunner(image).run(workspace_path=workspace,
+        check_name=check_name, timeout_seconds=15, max_output_bytes=4000)
+    assert execution.exit_code == 0, (execution.stdout, execution.stderr)
+    assert not execution.timed_out and not execution.output_limit_exceeded
+    assert not (workspace / "candidate" / ".ruff_cache").exists()
+    _assert_no_running_container_for_image(image)
+
+
 def test_real_container_is_removed_after_deadline_and_output_cutoff(
     tmp_path: Path,
 ) -> None:

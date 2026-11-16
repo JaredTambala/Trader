@@ -8,6 +8,7 @@ Non-goals: Postgres checkpoint transport, live models, real MCP transport, appli
 
 from __future__ import annotations
 import asyncio
+import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 import anyio
@@ -84,8 +85,6 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Capture exact Data evidence.",
         ),
@@ -184,7 +183,7 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=5,
         reserved_tool_calls=11,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=11, reserved_revisions=2,
         attempt=1,
     )
     strategy_delegation = build_delegation(
@@ -195,7 +194,7 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=5,
         reserved_tool_calls=11,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=11, reserved_revisions=2,
         attempt=1,
     )
     conclusion = {
@@ -272,7 +271,7 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v7",
+        coordinator_program_id="research-coordinator-v14",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=catalogue.catalogue_id,
     )
@@ -294,6 +293,15 @@ def test_coordinator_graph_parallel_joins_verifies_and_concludes() -> None:
     assert result.strategy_return is not None
     assert result.budget_used.model_calls == 12
     assert len(coordinator_client.requests) == 2
+    review_message = coordinator_client.requests[-1].messages[-1].content
+    review_context = json.loads(review_message.split("Public context:\n", 1)[1].split("\n\nReturn only JSON", 1)[0])
+    assert review_context["session"]["implementation_specification"] == session.implementation_specification
+    assert review_context["scope_contracts"]["data_scope"] == session.scope_envelope["data_scope"]
+    assert review_context["authority_facts"]["data_evidence_retention"]["authorized"] is True
+    for artifact in review_context["verified_artifacts"]:
+        is_data = artifact["reference"]["domain_owner"] == "Data"
+        assert ("payload" in artifact) is is_data
+    assert "verified_artifacts" not in output
     assert coordinator_mcp.read_calls == 4
     assert "agent.coordinator.commit_decision" in {
         span["name"] for span in traces.spans
@@ -392,7 +400,7 @@ def test_coordinator_interrupt_resumes_with_a_fresh_graph_instance() -> None:
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v7",
+        coordinator_program_id="research-coordinator-v14",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=catalogue.catalogue_id,
     )
@@ -486,7 +494,7 @@ def test_coordinator_replays_checkpointed_decision_after_lost_receipt_response()
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v7",
+        coordinator_program_id="research-coordinator-v14",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=catalogue.catalogue_id,
     )

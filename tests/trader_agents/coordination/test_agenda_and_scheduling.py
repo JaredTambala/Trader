@@ -18,6 +18,7 @@ from trader_agents import (
     BudgetUsage,
     CoordinatorAction,
     CoordinatorAgenda,
+    StrategyResearchAgenda,
     CoordinatorDecision,
     PublicIssue,
     SpecialistReturn,
@@ -96,7 +97,7 @@ def test_coordinator_semantic_loop_guard_ignores_paraphrase_and_new_attempt_id()
             permitted_side_effects=["read_only", "local_mutating"],
             reserved_model_calls=4,
             reserved_tool_calls=8,
-            reserved_tokens=4_000,
+            reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
             attempt=attempt,
         )
         result = SpecialistReturn(
@@ -105,7 +106,7 @@ def test_coordinator_semantic_loop_guard_ignores_paraphrase_and_new_attempt_id()
             branch_id=delegation.branch_id,
             attempt_id=delegation.attempt_id,
             role="data_research",
-            program_id="data-research-v6",
+            program_id="data-research-v8",
             model_profile_id=session.model_profile_id,
             tool_catalog_id=session.tool_catalog_id,
             status=SpecialistStatus.BLOCKED,
@@ -343,7 +344,7 @@ def test_distinct_briefs_produce_distinct_valid_agendas_under_same_policy() -> N
         ).invoke(
             program=program,
             profile=profile,
-            output_type=CoordinatorAgenda,
+            output_type=StrategyResearchAgenda,
             instruction="Interpret the brief into one bounded first-slice agenda.",
             public_context={
                 "objective": session.objective,

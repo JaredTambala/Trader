@@ -15,6 +15,8 @@ from typing import Any, TypedDict
 
 from trader_research.foundation import json_payload_hash
 
+from .budget import initial_budget_checkpoint, validate_budget_checkpoint
+
 from trader_agents.contracts.domain import (
     AgentRole,
     BudgetUsage,
@@ -76,6 +78,10 @@ class SpecialistCheckpointState(TypedDict, total=False):
     loop_fingerprints: dict[str, int]
     lifecycle: dict[str, Any]
     budget_usage: dict[str, Any]
+    budget_schema_version: int
+    budget_reservation: dict[str, Any]
+    budget_retry: bool
+    budget_failure: dict[str, Any]
     step_sequence: int
     terminal_return: dict[str, Any]
 
@@ -110,6 +116,7 @@ def build_specialist_checkpoint_state(
     """
     delegation_payload = delegation.model_dump(mode="json")
     state: SpecialistCheckpointState = {
+        **initial_budget_checkpoint(),
         "session_id": _required_text(session_id, "session_id"),
         "session_digest": _required_text(session_digest, "session_digest"),
         "delegation_id": delegation.delegation_id,
@@ -150,6 +157,7 @@ def validate_specialist_checkpoint_state(
         ValueError: If state is unbounded, contains sensitive fields, or has
             inconsistent public identities or contracts.
     """
+    validate_budget_checkpoint(state)
     allowed_fields = set(SpecialistCheckpointState.__annotations__)
     unknown_fields = set(state) - allowed_fields
     if unknown_fields:

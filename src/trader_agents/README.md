@@ -7,9 +7,19 @@ role-specific specialists as LangGraph state machines over role-scoped MCP tools
 relevant specialists, propose tool calls, review evidence, and choose bounded next actions; deterministic code validates
 every public model output, enforces authority and budgets, executes tools, owns checkpoint transitions, and fails closed.
 
-The implemented vertical slice contains the Research Coordinator, Data Research Agent, and Strategy Engineering Agent.
-It is genuine model-directed orchestration, but it is not yet product-qualified: the pinned local LFM profile failed the
-material-ambiguity behavioral gate and broader controlled qualification remains intentionally blocked.
+The implemented loops include the Research Coordinator, Data Research, Strategy Engineering and Quantitative Methods.
+Methods turns original signal/composite/allocation ideas into attributed questions or independently checked proposals;
+its host must supply current conversation authority, and human acceptance remains separate.
+The continuing-conversation worker consumes saved human turns through that same Coordinator identity. Methods
+questions, formal proposals and Engineering results retain their actual delegation and evidence. Human meaning
+acceptance, work authorization and Library adoption remain separate commands. Explanations use their saved snapshot
+and a separate operational writer, so they can run while research continues.
+It is genuine model-directed orchestration, but it is not yet product-qualified. The explicit Direct OpenAI
+GPT-6.1 Sol profile passed the four-case Supervisor choice prerequisite and a bounded real Supervisor–Data loop,
+including fresh-process reopening. Real Methods clarification and a complete momentum proposal now pass: actual
+definition retention, formal validation, independent reference cases and identical fresh-process reopening. The
+original numerical oracle is unchanged. Engineering, the broader authoring scenarios and complete Console journey
+still require qualification. Local candidates retain their separate failed or incomplete evidence.
 
 At the public boundary this means a model-backed Coordinator agenda, structured specialist returns, and canonical
 artifact reads and digest checks before an accepted coordinator decision. The Research Coordinator is the only
@@ -41,7 +51,7 @@ The package tree expresses durable control responsibilities rather than developm
 - `application/` composes the runtime and owns the CLI lifecycle boundary.
 - `contracts/` defines public state, decisions, evidence references, and normalized session inputs.
 - `coordination/` owns the Coordinator graph and dependency-aware scheduler.
-- `specialists/` contains the Data Research and Strategy Engineering model/tool loops.
+- `specialists/` contains the Data Research, Strategy Engineering and Quantitative Methods model/tool loops.
 - `model_runtime/` owns provider clients, admitted profiles, agent programs, and strict structured output.
 - `mcp/` owns the code-side catalogue, authorization policy, role-scoped execution, and transport client.
 - `checkpointing/` owns bounded LangGraph state plus the PostgreSQL saver adapter.

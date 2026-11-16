@@ -156,7 +156,7 @@ class AgenticResearchRuntime:
             current = _outcome_if_available(session.session_id, snapshot.values)
             if current is not None:
                 return current
-            output = await graph.ainvoke(None, config)
+            output = await graph.ainvoke(None, config, durability="sync")
             self._emit_checkpoint(AgentEventName.CHECKPOINT_SAVED, output)
             return self._emit_outcome(
                 session,
@@ -171,13 +171,19 @@ class AgenticResearchRuntime:
             model_profile_id=session.model_profile_id,
             tool_catalog_id=self.tool_catalogue.catalogue_id,
         )
+        if session.purpose == "component_authoring":
+            from trader_agents.contracts.authoring import AuthoringCheckpoint
+            initial["authoring"] = AuthoringCheckpoint(
+                invocation=self.coordinator.authoring_execution.invocation
+            ).model_dump(mode="json")
+            validate_agent_checkpoint_state(initial)
         self.event_emitter.emit(
             name=AgentEventName.SESSION_STARTED,
             correlation=self._event_correlation(session),
             role=AgentRole.RESEARCH_COORDINATOR.value,
             fields={"lifecycle_operation": "start", "recovered": False},
         )
-        output = await graph.ainvoke(initial, config)
+        output = await graph.ainvoke(initial, config, durability="sync")
         self._emit_checkpoint(AgentEventName.CHECKPOINT_SAVED, output)
         return self._emit_outcome(session, _outcome(session.session_id, output))
 
@@ -236,14 +242,14 @@ class AgenticResearchRuntime:
                 # A Console pause persists the edge before LangGraph has run
                 # the interrupt node. Materialize it after a fresh-process
                 # recovery, then apply the normal typed resume command.
-                await graph.ainvoke(None, config)
+                await graph.ainvoke(None, config, durability="sync")
                 snapshot = await graph.aget_state(config)
             if not snapshot.interrupts:
                 raise ValueError("research session is not awaiting operator input")
         output = await graph.ainvoke(
             Command(resume=response.model_dump(mode="json")),
             config,
-        )
+        durability="sync")
         self._emit_checkpoint(AgentEventName.CHECKPOINT_SAVED, output)
         return self._emit_outcome(session, _outcome(session.session_id, output))
 
@@ -392,12 +398,17 @@ class AgenticResearchRuntime:
             if current.status == "cancelled":
                 return current
             raise ValueError("a terminal research session cannot be cancelled")
-        updates = await self.coordinator.cancel_state(
-            session=session,
-            state=snapshot.values,
-            cancellation=cancellation,
-        )
-        await graph.aupdate_state(config, updates, as_node="commit_decision")
+        retained = snapshot.values["operator_cancellation"]
+        command = cancellation.model_dump(mode="json")
+        if retained and retained != command:
+            raise ValueError("pending cancellation differs from its original operator command")
+        # Retire any uncertain allowance without refunding it. The existing
+        # writer has stopped before this explicit operator transition.
+        updates = {"operator_cancellation": command, "budget_reservation": {},
+                   "budget_retry": False, "budget_failure": {},
+                   "decision_usage": snapshot.values["decision_usage"] if retained else snapshot.values["budget_usage"]}
+        await graph.aupdate_state(config, updates, as_node="cancel_requested")
+        await graph.ainvoke(None, config, durability="sync")
         terminal_snapshot = await graph.aget_state(config)
         terminal = _outcome_if_available(
             session.session_id,
@@ -689,13 +700,13 @@ async def runtime_from_environment(
     values["TRADER_LOG_LEVEL"] = resolved_console_config.level
     values["TRADER_LOG_FORMAT"] = resolved_console_config.format
     catalogue = first_slice_tool_catalogue()
-    programs = first_slice_programs()
     profiles = development_model_profiles()
     profile_id = values.get(
         "TRADER_AGENTS_MODEL_PROFILE_ID",
         DEVELOPMENT_MODEL_PROFILE_ID,
     )
     profile = profiles.get(profile_id)
+    programs = first_slice_programs(model_profile_id=profile.profile_id)
     model_env = {**values, **profile_environment(profile)}
     llm_client = RuntimeConfiguredLlmClient(env=model_env)
     trace_sink = _trace_sink(values)
@@ -814,12 +825,26 @@ async def runtime_from_environment(
         )
 
 
-def runtime_manifest() -> dict[str, Any]:
-    """Return exact credential-free program, model, and tool identities."""
+def runtime_manifest(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Return the configured evaluation profile and consistently bound programs.
+
+    Args:
+        environ: Explicit selection environment, or the actual process environment.
+
+    Returns:
+        Credential-free identities; selectable candidates are not qualified models.
+    """
+    values = os.environ if environ is None else environ
+    profiles = development_model_profiles()
+    try:
+        profile = profiles.get(values.get("TRADER_AGENTS_MODEL_PROFILE_ID", DEVELOPMENT_MODEL_PROFILE_ID))
+    except KeyError as exc:
+        raise ValueError("selected agent model profile is not admitted for evaluation") from exc
     catalogue = first_slice_tool_catalogue()
     return {
-        "model_profiles": development_model_profiles().public_manifest(),
-        "agent_programs": first_slice_programs().public_manifest(),
+        "selected_model_profile_id": profile.profile_id,
+        "model_profiles": profiles.public_manifest(),
+        "agent_programs": first_slice_programs(model_profile_id=profile.profile_id).public_manifest(),
         "tool_catalogue": {
             "catalogue_id": catalogue.catalogue_id,
             **catalogue.public_manifest(),

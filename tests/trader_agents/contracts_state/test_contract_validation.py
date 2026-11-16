@@ -60,3 +60,15 @@ def test_parameter_contract_enforces_declared_type_and_bounds() -> None:
             tunable=True,
             semantics="Lookback bars.",
         )
+
+
+def test_component_session_cannot_be_extracted_as_a_strategy_build_contract() -> None:
+    """Idea-first authority cannot be reused as authorization to construct an order-producing strategy."""
+    from dataclasses import replace
+    from trader_agents.contracts.inputs import SessionInputError, strategy_build_contract_from_session
+    from tests.trader_agents.support.runtime_contracts import _session
+
+    session = replace(_session(), purpose="component_authoring", scope_envelope={},
+        implementation_specification=None, implementation_ref=None)
+    with pytest.raises(SessionInputError, match="strategy_research session"):
+        strategy_build_contract_from_session(session, branch_id="incorrect-capability")
