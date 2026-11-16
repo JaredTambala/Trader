@@ -1102,3 +1102,75 @@ computed 50% equal weights, capped each at 40%, and retained 20% cash. It also g
 one-positive, missing and full-investment constraint cases. None of these synthetic cases establishes expected
 profit. The next human decision is whether the exact declared meaning is what was intended. Code authoring and
 adoption require their own exact receipts; this service deliberately cannot turn its mathematical check into one.
+
+## Start an investigation with an idea
+
+The continuing conversation stores the researcher's public intent before an implementation exists. This example
+uses the real deterministic service and an in-memory adapter. Its resolver deliberately allows only idea-only context;
+a deployed resolver must read canonical artifacts and check their scope and payload digest. The example does not
+simulate a model response or launch research. It is checked by
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance.agentic import ConversationService, PublicIntent, TurnCommand
+>>> from trader_research.infrastructure.conversations import InMemoryConversationStore
+>>> def idea_context_only(context):
+...     if context.selected_ref is not None or context.evidence_refs:
+...         raise ValueError("This example has no canonical artifact resolver")
+>>> conversation_service = ConversationService(InMemoryConversationStore(), scope_id="example", requested_by="researcher", validate_context=idea_context_only)
+>>> idea = TurnCommand(operation_key="first-idea", expected_revision=0, intent=PublicIntent.PROPOSE, text="Combine momentum and reversal, then cap each allocation.")
+>>> investigation, first_receipt = conversation_service.start(idea)
+>>> investigation.context.selected_ref is None, investigation.attempts
+(True, ())
+>>> first_receipt.disposition, investigation.revision
+('ready', 1)
+>>> recovered, retry_receipt = conversation_service.start(idea)
+>>> retry_receipt == first_receipt, len(recovered.turns)
+(True, 1)
+>>> explanation = TurnCommand(operation_key="explain-idea", expected_revision=1, intent=PublicIntent.EXPLAIN, text="What have we established so far?")
+>>> explanation_receipt = conversation_service.submit(investigation.conversation_id, explanation)
+>>> explanation_receipt.disposition
+'snapshot'
+>>> page = conversation_service.history(investigation.conversation_id, limit=2)
+>>> page[-1].snapshot.revision, page[-1].snapshot.active_attempt_id
+(1, None)
+```
+
+The first acknowledgement means that the proposal is retained and ready for the Coordinator to interpret. It does not
+mean a signal exists or a method has been accepted. The explanation carries the revision it observed. Later agent
+integration must provide a real public response to that exact basis. A changed command using `first-idea` conflicts;
+a new command using revision zero also conflicts because the conversation has advanced. A fresh Postgres service can
+recover the same history and receipts after a restart, while this in-memory learning adapter cannot survive a process exit.
+
+## Start from an idea without a placeholder strategy
+
+A component-authoring session can precede any signal or allocation implementation. This example constructs and
+round-trips that contract only; its illustrative program/catalogue identities do not admit a runtime or manufacture
+human acceptance. A real caller supplies the actual pinned runtime identities and explicit bounded authority.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance import AgentBudget, ResearchSession
+>>> idea = ResearchSession(
+...     session_id="tutorial-component-idea", purpose="component_authoring",
+...     objective="Define a momentum and reversal composite.",
+...     success_definition="Return explicit meaning and unanswered material questions.",
+...     operator_id="human:tutorial", approval_policy={"component_definition_work": "approved"},
+...     scope_envelope={}, implementation_specification=None, implementation_ref=None,
+...     python_quality_guide="docs/python_code_quality.md", model_profile_id="illustrative-profile",
+...     agent_program_ids=("illustrative-coordinator", "illustrative-methods"),
+...     tool_catalog_id="illustrative-catalogue", budget=AgentBudget(4, 8, 4000, 120, 2, 1, 1),
+... )
+>>> idea.to_dict()["schema_version"], idea.purpose
+('2', 'component_authoring')
+>>> ResearchSession.from_dict(idea.to_dict()) == idea
+True
+>>> idea.implementation_specification is None and idea.implementation_ref is None and idea.scope_envelope == {}
+True
+```
+
+Methods can now receive a bounded idea-only session without inheriting a strategy or dataset. Engineering later receives
+an exact accepted component definition and work grant through its separate invocation contract. A strategy-research
+session still starts from one actual implementation input; the purpose discriminant prevents those entry requirements
+being mixed or silently relaxed.

@@ -29,6 +29,7 @@ def _session(*, session_id: str = "session-foundation") -> ResearchSession:
     catalogue = first_slice_tool_catalogue()
     programs = first_slice_programs()
     return ResearchSession(
+        purpose="strategy_research",
         session_id=session_id,
         objective="Prepare a multi-asset momentum candidate.",
         success_definition="Return exact Data and admission evidence.",

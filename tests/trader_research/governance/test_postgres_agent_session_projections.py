@@ -42,6 +42,7 @@ def test_agentic_session_and_receipt_have_typed_postgres_projections(
     """Persisted session evidence is queryable through stable typed Postgres projection columns."""
     store = postgres_research_artifact_store
     session = ResearchSession(
+        purpose="strategy_research",
         session_id="session-postgres-demo",
         objective="Prepare research inputs.",
         success_definition="Return canonical evidence.",

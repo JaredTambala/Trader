@@ -478,3 +478,39 @@ a display name. Changing a material rule creates a successor with a predecessor 
 meaning. Formal failures retain actionable blockers and unresolved field names. See
 [the executable tutorial](tutorial.md#retain-and-review-an-original-component-rule) and
 [the formal meaning contract](methodology.md#reusable-component-meaning).
+
+## Continue a public research conversation
+
+Import conversation values and `ConversationService` from `trader_research.governance.agentic`. Compose the service with
+an authenticated `requested_by`, trusted `scope_id`, an atomic store and a `validate_context` callback which resolves
+every canonical reference and checks its owner/scope and full `payload_sha256`. No default resolver silently accepts
+references. The Postgres adapter is exported from `trader_research.infrastructure.postgres`.
+
+| Operation | Contract |
+| --- | --- |
+| `start(TurnCommand)` | Proposal at revision zero; returns conversation plus receipt. No selected object is necessary for an idea. |
+| `submit(conversation_id, command)` | Explicit intent, operation key, expected revision, bounded public text and exact context; returns immutable receipt. |
+| `read(conversation_id)` | Owned committed public state, including all linked attempts. |
+| `history(conversation_id, after_sequence=0, limit=50)` | Ordered page, with a maximum of 100 turns. |
+| `reserve_attempt(...)` | Runtime-only writer reservation for one pending turn; revalidates original context and refuses competing/ambiguous work. |
+| `link_execution(...)` | Runtime-only association of actual session/job IDs; cannot replace an existing session. |
+| `record_reply(...)` | Runtime-only deliberate public output, with actual role/delegation and attempt or explanation snapshot basis. |
+| `resolve_attempt(...)` | Runtime-only observed outcome; ambiguity holds the fence, terminal resolution releases it without adoption. |
+
+The public human intents are `explain`, `propose`, `authorize`, `execute`, `answer`, `revise` and `stop`. They record
+intent and do not by themselves grant execution authority. An answer also supplies its exact `QuestionReference`.
+Human transports must expose only the human command/read methods; worker operations are trusted runtime integration.
+The [idea-first tutorial](tutorial.md#start-an-investigation-with-an-idea) demonstrates the service without a model.
+
+## Purpose-specific research sessions
+
+`ResearchSession` requires `purpose="component_authoring"` or `purpose="strategy_research"` at construction and on the
+wire. Component authoring begins with an idea: both implementation inputs must be `None`, and an empty scope is valid.
+Strategy research retains exactly one nonempty implementation specification or exact implementation reference. Purpose
+is part of the immutable session digest; the same session ID cannot be retargeted to another purpose.
+
+Canonical payloads now use schema version `2`. Old payloads without purpose or with version `1` are rejected; create a
+new explicit session instead of translating or resuming the obsolete shape. No placeholder strategy or inferred purpose
+is supplied by the service. This session authorizes only its declared bounded work: semantic acceptance, authoring
+budget and adoption still use their separate canonical human receipts. Public conversations remain distinct from these
+bounded attempts.

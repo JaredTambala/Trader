@@ -63,6 +63,12 @@ from .next_decisions import (
     get_next_research_decision,
 )
 from .agentic import (
+    ConversationContext,
+    ConversationService,
+    ConversationStore,
+    ConversationError,
+    PublicConversation, PublicTurn, QuestionReference, PublicIntent, AttemptStatus,
+    DispatchStatus, ConversationAttempt, TurnCommand, ConversationConflict, ConversationBusy, ConversationNotFound,
     AgentBudget,
     AgentBudgetUsage,
     AgentDecisionReceipt,
@@ -187,6 +193,9 @@ from .paper_admission import (
 from .studies import StudyDesign, StudyVariant, StudyPeriod, StudyBinding
 
 __all__ = [
+    "ConversationContext", "ConversationService", "ConversationStore", "ConversationError",
+    "PublicConversation", "PublicTurn", "QuestionReference", "PublicIntent", "AttemptStatus",
+    "DispatchStatus", "ConversationAttempt", "TurnCommand", "ConversationConflict", "ConversationBusy", "ConversationNotFound",
     "StudyDesign", "StudyVariant", "StudyPeriod", "StudyBinding",
     "AGENT_DECISION_RECEIPT",
     "AgentBudget",

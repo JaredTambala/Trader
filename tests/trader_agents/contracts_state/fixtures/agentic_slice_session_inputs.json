@@ -3,6 +3,7 @@
   "schema_version": "1",
   "scenario_dataset_id": "first-agentic-slice-evaluation-v1",
   "session_template": {
+    "purpose": "strategy_research",
     "objective": "Prepare an evidence-backed multi-asset momentum implementation candidate.",
     "success_definition": "Return exact canonical Data readiness and implementation admission evidence without claiming performance.",
     "operator_id": "agentic-qualification-operator",

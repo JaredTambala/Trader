@@ -1,5 +1,25 @@
 """Expose canonical public contracts for model-backed research sessions."""
 
+from .conversation import (
+    AttemptStatus,
+    ConversationAttempt,
+    ConversationBusy,
+    ConversationConflict,
+    ConversationContext,
+    ConversationError,
+    ConversationNotFound,
+    ConversationStore,
+    DispatchStatus,
+    PublicConversation,
+    PublicIntent,
+    PublicSnapshot,
+    PublicTurn,
+    TurnDispatch,
+    QuestionReference,
+    TurnCommand,
+    TurnReceipt,
+)
+from .conversation_services import ConversationService
 from .domain import (
     AgentBudget,
     AgentBudgetUsage,
@@ -22,6 +42,24 @@ from .services import (
 )
 
 __all__ = [
+    "AttemptStatus",
+    "ConversationAttempt",
+    "ConversationBusy",
+    "ConversationConflict",
+    "ConversationContext",
+    "ConversationError",
+    "ConversationNotFound",
+    "ConversationService",
+    "ConversationStore",
+    "DispatchStatus",
+    "PublicConversation",
+    "PublicIntent",
+    "PublicSnapshot",
+    "PublicTurn",
+    "TurnDispatch",
+    "QuestionReference",
+    "TurnCommand",
+    "TurnReceipt",
     "AgentBudget",
     "AgentBudgetUsage",
     "AgentDecisionReceipt",

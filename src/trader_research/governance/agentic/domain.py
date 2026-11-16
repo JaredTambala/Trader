@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from trader_research.foundation import json_payload_hash, jsonable, stable_research_id
 from trader_research.governance.handoffs import ArtifactReportRef, ResearchIssue
@@ -22,6 +22,7 @@ _SESSION_FIELDS = frozenset(
         "artifact_type",
         "schema_version",
         "session_id",
+        "purpose",
         "session_digest",
         "objective",
         "success_definition",
@@ -216,12 +217,19 @@ class ResearchSession:
     The natural-language objective and all external content are treated as data.
     Authority comes only from the structured policy, scope, build, model, tool,
     and budget fields captured here.
+
+    Attributes:
+        purpose: Explicit component_authoring or strategy_research capability.
+            Component sessions forbid strategy inputs and need no Data scope;
+            strategy sessions require exactly one nonempty implementation input.
+            Purpose is included in the immutable session digest.
     """
 
     artifact_type: ClassVar[str] = "research_session"
-    schema_version: ClassVar[str] = "1"
+    schema_version: ClassVar[str] = "2"
 
     session_id: str
+    purpose: Literal["component_authoring", "strategy_research"]
     objective: str
     success_definition: str
     operator_id: str
@@ -248,10 +256,22 @@ class ResearchSession:
             (self.tool_catalog_id, "tool_catalog_id"),
         ):
             _required_text(value, label)
-        if bool(self.implementation_specification) == bool(self.implementation_ref):
-            raise ValueError(
-                "exactly one implementation_specification or implementation_ref is required"
-            )
+        if type(self.purpose) is not str or self.purpose not in {"component_authoring", "strategy_research"}:
+            raise ValueError("purpose must explicitly be component_authoring or strategy_research")
+        if self.purpose == "component_authoring":
+            if self.implementation_specification is not None or self.implementation_ref is not None:
+                raise ValueError("component_authoring sessions cannot contain strategy implementation inputs")
+        else:
+            if (self.implementation_specification is None) == (self.implementation_ref is None):
+                raise ValueError("strategy_research requires exactly one implementation_specification or implementation_ref")
+            if self.implementation_specification is not None and (
+                not isinstance(self.implementation_specification, Mapping) or not self.implementation_specification
+            ):
+                raise ValueError("implementation_specification must be a non-empty mapping")
+            if self.implementation_ref is not None:
+                if not isinstance(self.implementation_ref, str) or not self.implementation_ref.strip():
+                    raise ValueError("implementation_ref must be non-empty text")
+                object.__setattr__(self, "implementation_ref", self.implementation_ref.strip())
         if not self.agent_program_ids:
             raise ValueError("agent_program_ids are required")
         if len(set(self.agent_program_ids)) != len(self.agent_program_ids):
@@ -285,6 +305,7 @@ class ResearchSession:
         """Return fields that determine immutable session identity."""
         return {
             "session_id": self.session_id,
+            "purpose": self.purpose,
             "objective": self.objective,
             "success_definition": self.success_definition,
             "operator_id": self.operator_id,
@@ -318,6 +339,7 @@ class ResearchSession:
         implementation = payload.get("implementation_specification")
         session = cls(
             session_id=str(payload.get("session_id") or ""),
+            purpose=payload.get("purpose"),
             objective=str(payload.get("objective") or ""),
             success_definition=str(payload.get("success_definition") or ""),
             operator_id=str(payload.get("operator_id") or ""),
@@ -326,7 +348,7 @@ class ResearchSession:
             implementation_specification=(
                 _mapping(implementation) if implementation is not None else None
             ),
-            implementation_ref=_optional_text(payload.get("implementation_ref")),
+            implementation_ref=payload.get("implementation_ref"),
             python_quality_guide=str(payload.get("python_quality_guide") or ""),
             model_profile_id=str(payload.get("model_profile_id") or ""),
             agent_program_ids=_text_tuple(payload.get("agent_program_ids")),

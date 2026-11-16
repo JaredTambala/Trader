@@ -238,3 +238,34 @@ is one active schema, not a compatibility reader. Repeat installation is idempot
 `ensure_schema=False`; deployment owns installation. The guarded Postgres tests in
 `tests/trader_research/methodology/test_postgres_components.py` cover concurrent insertion, fresh-process reopening,
 predecessor/report retention and rejection through the mutable writer. In-memory checks do not prove durability.
+
+## Continuing conversation storage
+
+A conversation is operational public state, separate from both immutable research artifacts and private runtime
+checkpoints. `PostgresConversationStore` receives a caller-owned connection and performs no DDL during construction.
+Deployment explicitly calls `ensure_schema()` or applies `CONVERSATION_SCHEMA_STATEMENTS`. There are three tables:
+`research_conversations` holds immutable ownership and the current revision/dispatch/attempt projection;
+`research_conversation_turns` holds ordered immutable public turns; `research_conversation_receipts` holds immutable
+operation acknowledgements. A receipt names its exact turn. Updating status does not rewrite earlier public text.
+
+One conversation row lock covers revision checks, context revalidation, ledger append, receipt insertion and projection
+update. An insert failure rolls back the entire mutation. Two writers cannot both reserve the same investigation.
+An identical request returns the original receipt before checking its now-old expected revision; changed content under
+the same key conflicts. History uses a stable sequence cursor with an SQL limit of at most 100 through the service.
+Ownership is checked independently of that page, without loading the complete history for authorization.
+
+Each attempt captures the original turn and exact context. Linking a real session or job retains its identity, and a
+terminal outcome cannot be overwritten. A newly constructed store reads committed state; it never launches or resumes
+work. If a process died after reserving an attempt, the next process must inspect the corresponding runtime/job receipts.
+Until that outcome is known, `ambiguous` retains the writer fence. Only a reconciled outcome releases it. Pending commands
+whose selected version changed become explicitly `stale` and require a new deliberate command.
+
+Human identity and scope come from trusted application composition. The public command does not accept an actor, raw
+provider messages or arbitrary metadata. Canonical references identify the artifact through their URI and retain only
+the payload hash in metadata; they do not duplicate the artifact ID or a version alias there.
+Text has a 12,000-character bound, with hidden reasoning blocks and recognizable credential values redacted before
+storage and receipt hashing. This is defense in depth: the runtime must supply a deliberate public summary, never an
+unrestricted transcript. Specialist questions retain their actual role/delegation and asked-against revision; answers
+bind that exact question and selected version. The deterministic tests are
+`tests/trader_research/governance/test_conversations.py`; real restart, concurrent writer and rollback contracts are
+`tests/trader_research/governance/test_postgres_conversations.py` and require the guarded Postgres fixture.

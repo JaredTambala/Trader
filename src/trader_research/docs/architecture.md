@@ -733,3 +733,26 @@ Postgres installer adds the `immutable` column to the existing base relation; bo
 one current reader and writer contract, with no fallback shape or dual-write representation. API/MCP adapters must
 use these services with trusted principal/scope and must not make direct SQL writes. Library projections and
 component authoring adapters consume these exact immutable references.
+
+### Continuing public conversations
+
+`governance.agentic.ConversationService` owns public human intent and its durable investigation context. A
+`PublicConversation` may start with an idea alone. Its bounded `ResearchSession` declares an explicit purpose:
+`component_authoring` needs no strategy input or market-data prerequisite, while `strategy_research` retains exactly
+one implementation specification or reference. The conversation links several bounded attempts, each with its original selected
+artifact, writer, real session/job identities and observed outcome. `trader_agents` still owns model reasoning and
+execution orchestration. The conversation service neither selects research actions nor launches them.
+
+Trusted application composition supplies the human requester, scope and a context resolver which checks canonical
+artifact ownership, URI and full payload hash. A `TurnCommand` contains an explicit intent, operation key, expected
+revision and exact refs. Under one store transaction, the service first checks ownership and an existing receipt, then
+checks the revision and references. It appends a public turn and its receipt together. Mutating commands queue while an
+attempt owns the writer. Explanation captures a bounded named snapshot; a later explanation reply retains that basis
+even if execution has since advanced. No whole provider message or tool payload enters this contract.
+
+The runtime reserves an attempt before external work and links actual execution identities as they become known.
+Reservation is an idempotent fence, not permission to replay an existing reservation after restart. Recovery reads the
+linked execution receipts. An ambiguous outcome keeps the fence until the runtime reconciles a real terminal outcome.
+Queued work keeps its original context and is revalidated before reservation. A stop cancels pending dispatches and
+requests active cancellation; a racing success stays a success and never adopts a component. The
+[persistence contract](artifacts_and_persistence.md#continuing-conversation-storage) describes the atomic ledger.
