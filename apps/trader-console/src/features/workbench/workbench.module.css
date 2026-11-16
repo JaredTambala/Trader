@@ -1,0 +1,46 @@
+.button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 36px; padding: 7px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-control); color: var(--text); background: var(--raised); font-weight: 500; cursor: pointer; }
+.button:hover:not(:disabled) { background: var(--selected); }
+.button:disabled { opacity: .5; }
+.primary { background: var(--text); color: var(--chrome); border-color: var(--text); font-weight: 600; }
+.primary:hover:not(:disabled) { background: #dcdcdc; }
+.subtle { border-color: transparent; background: transparent; }
+.default { color: var(--text); }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; background: var(--surface); }
+.paneHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); min-height: 52px; padding: 10px var(--space-4); border-bottom: 1px solid var(--border); }
+.paneHeader h2 { font-size: var(--text-heading); line-height: 1.4; font-weight: 600; margin: 0; }
+.actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 272px; min-height: 0; flex: 1; }
+.body { min-width: 0; min-height: 0; overflow: auto; padding: var(--space-5); flex: 1; }
+.inspector { min-width: 0; min-height: 0; overflow: auto; padding: var(--space-4); border-left: 1px solid var(--border); }
+.inspector h3 { font-size: var(--text-body); margin: 0 0 var(--space-4); }
+.paneFooter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
+.toolbar, .filters { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-3); }
+.toolbar { margin-bottom: var(--space-4); }
+.filters { padding: var(--space-3) 0; }
+.field { display: flex; flex-direction: column; min-width: 0; gap: var(--space-2); color: var(--text); }
+.field > label { font-weight: 500; }
+.field input, .field select, .field textarea { max-width: 100%; min-width: 0; min-height: 36px; border: 1px solid var(--control-border); border-radius: var(--radius-control); background: var(--surface); color: var(--text); padding: 7px 10px; }
+.field textarea { resize: vertical; min-height: 88px; }
+.status { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); }
+.status[data-tone="success"] { color: var(--success); }
+.status[data-tone="warning"] { color: var(--warning); }
+.status[data-tone="danger"], .error { color: var(--danger); }
+.collection { min-width: 0; }
+.tableScroll { max-width: 100%; max-height: min(56dvh, 560px); overflow: auto; scrollbar-gutter: stable; border-block: 1px solid var(--border); }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+.table th, .table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table thead th { position: sticky; top: 0; z-index: 1; background: var(--chrome); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.table tbody th { font-weight: 600; }
+.table tbody tr:hover > * { background: var(--raised); }
+.table tr[aria-selected="true"] > * { background: var(--selected); }
+.table [data-numeric] { text-align: right; }
+.table td { color: var(--text); }
+.table td code { overflow-wrap: anywhere; }
+.sort { display: inline-flex; align-items: center; gap: 8px; padding: 3px 0; border: 0; color: inherit; background: transparent; font-weight: inherit; cursor: pointer; }
+.sort span { color: var(--muted); }
+.pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { padding: var(--space-6) var(--space-3); color: var(--muted); }
+.error { margin: var(--space-3) 0; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; overflow: auto; } .split .body, .inspector { overflow: visible; } .inspector { border-left: 0; border-top: 1px solid var(--border); } .body { padding: var(--space-4); } .field { flex: 1 1 200px; } }
+@media (pointer: coarse) { .button, .field input, .field select, .sort { min-height: 44px; } .field input, .field select, .field textarea { font-size: 16px; } }

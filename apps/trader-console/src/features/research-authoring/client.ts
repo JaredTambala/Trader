@@ -1,0 +1,100 @@
+import { client } from "../connection/client";
+import type { components } from "../../generated/api";
+
+export type Schema = components["schemas"];
+export type ExactReference = Schema["ArtifactReference"];
+export type DefinitionDetail = Schema["ComponentLibraryDetail"];
+export type Working = Omit<Schema["ComponentWorkingView"], "definition_ref"> & { definition_ref: ExactReference };
+export type Conversation = Schema["ConversationView"];
+export type History = Schema["ConversationHistoryPage"];
+
+export class ResearchRequestError extends Error {
+  constructor(message: string, readonly status?: number) { super(message); }
+}
+
+/** Preserve transport uncertainty: a missing reply is not a rejected command. */
+function result<T>(response: { data?: T; error?: unknown; response: Response }): T {
+  if (response.data !== undefined) return response.data;
+  const error = response.error;
+  const message = error && typeof error === "object" && "message" in error && typeof error.message === "string"
+    ? error.message : response.response.status === 401 ? "Sign in through Connection to continue." : "Research could not be loaded. Refresh to try again.";
+  throw new ResearchRequestError(message, response.response.status);
+}
+
+export async function loadDefinition(definitionId: string, signal?: AbortSignal): Promise<DefinitionDetail> {
+  return result(await client.GET("/api/library/components/{definition_id}", { params: { path: { definition_id: definitionId } }, signal }));
+}
+export async function loadWorking(workingId: string, signal?: AbortSignal): Promise<Working | null> {
+  const response = await client.GET("/api/research/components/{working_id}", { params: { path: { working_id: workingId } }, signal });
+  if (response.response.status === 404) return null;
+  return working(result(response));
+}
+export async function loadConversation(conversationId: string, signal?: AbortSignal): Promise<Conversation> {
+  return result(await client.GET("/api/research/conversations/{conversation_id}", { params: { path: { conversation_id: conversationId } }, signal }));
+}
+export async function loadHistory(conversationId: string, after: number, signal?: AbortSignal): Promise<History> {
+  return result(await client.GET("/api/research/conversations/{conversation_id}/turns", { params: { path: { conversation_id: conversationId }, query: { after_sequence: after, limit: 20 } }, signal }));
+}
+
+export async function loadCheckEvidence(definitionId: string, reference: ExactReference, offset = 0, signal?: AbortSignal): Promise<Schema["ComponentEvidencePage"]> {
+  const kind = reference.artifact_type;
+  if (kind !== "component_formal_report" && kind !== "component_reference_cases" && kind !== "implementation_validation_report") throw new Error("This reference is not a component check.");
+  const page = result(await client.GET("/api/library/components/{definition_id}/evidence/{artifact_id}", { params: {
+    path: { definition_id: definitionId, artifact_id: referenceId(reference) }, query: { artifact_type: kind, offset, limit: 10 },
+  }, signal }));
+  if (!sameReference(page.artifact_ref, reference)) throw new Error("The returned check does not match the selected exact evidence.");
+  return page;
+}
+
+export type ResearchCommand =
+  | { kind: "conversation"; conversationId: string | null; body: Schema["TurnCommand"] }
+  | { kind: "create"; body: Schema["ComponentCreateRequest"] }
+  | { kind: "open"; body: Schema["ComponentOpenRequest"] }
+  | { kind: "revision"; workingId: string; body: Schema["ComponentRevisionRequest"] }
+  | { kind: "check"; workingId: string; body: Schema["ComponentCheckRequest"] }
+  | { kind: "decision"; workingId: string; body: Schema["ComponentDecisionCommand-Input"] };
+
+export type CommandResult =
+  | { kind: "conversation"; value: Schema["ConversationCommandResponse"] }
+  | { kind: "component"; value: Working };
+
+/** Each command is constructed once, then retried with the identical key and body. */
+export async function executeCommand(command: ResearchCommand): Promise<CommandResult> {
+  switch (command.kind) {
+    case "conversation": {
+      const value = command.conversationId
+        ? result(await client.POST("/api/research/conversations/{conversation_id}/turns", { params: { path: { conversation_id: command.conversationId } }, body: command.body }))
+        : result(await client.POST("/api/research/conversations", { body: command.body }));
+      return { kind: "conversation", value };
+    }
+    case "create": return { kind: "component", value: working(result(await client.POST("/api/research/components", { body: command.body }))) };
+    case "open": return { kind: "component", value: working(result(await client.POST("/api/research/components/open", { body: command.body }))) };
+    case "revision": return { kind: "component", value: working(result(await client.POST("/api/research/components/{working_id}/revisions", { params: { path: { working_id: command.workingId } }, body: command.body })).working) };
+    case "check": return { kind: "component", value: working(result(await client.POST("/api/research/components/{working_id}/formal-checks", { params: { path: { working_id: command.workingId } }, body: command.body })).working) };
+    case "decision": return { kind: "component", value: working(result(await client.POST("/api/research/components/{working_id}/decisions", { params: { path: { working_id: command.workingId } }, body: command.body })).working) };
+  }
+}
+
+export function referenceId(reference: ExactReference): string {
+  return reference.uri?.split("/").at(-1) ?? "";
+}
+export function sameReference(left?: ExactReference | null, right?: ExactReference | null): boolean {
+  return Boolean(left && right && left.uri === right.uri && left.metadata?.payload_sha256 === right.metadata?.payload_sha256);
+}
+
+/** Output schemas intentionally use plain dictionaries; validate the canonical pin at this boundary. */
+export function exactReference(value: unknown): ExactReference | null {
+  if (!value || typeof value !== "object") return null;
+  const ref = value as Record<string, unknown>;
+  const metadata = ref.metadata as Record<string, unknown> | undefined;
+  if (typeof ref.artifact_type !== "string" || typeof ref.uri !== "string" || ref.path != null
+    || !ref.uri.startsWith(`research://postgres/${ref.artifact_type}/`) || typeof metadata?.payload_sha256 !== "string"
+    || !/^[a-f0-9]{64}$/.test(metadata.payload_sha256)) return null;
+  return { artifact_type: ref.artifact_type, path: null, uri: ref.uri, metadata: { payload_sha256: metadata.payload_sha256 } };
+}
+
+function working(value: Schema["ComponentWorkingView"]): Working {
+  const reference = exactReference(value.definition_ref);
+  if (!reference) throw new Error("The saved definition did not include an exact reference.");
+  return { ...value, definition_ref: reference };
+}

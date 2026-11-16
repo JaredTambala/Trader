@@ -1,20 +1,29 @@
-export type WorkspaceStage = "data" | "build" | "run" | "review" | "compare";
+export const WORKSPACES = [
+  { key: "data", href: "/data", label: "Data" },
+  { key: "signals", href: "/signals", label: "Signal research" },
+  { key: "allocation", href: "/allocation", label: "Capital allocation" },
+  { key: "composition", href: "/backtests/new", label: "Strategy composition" },
+  { key: "backtesting", href: "/backtests", label: "Backtesting" },
+  { key: "comparison", href: "/comparisons", label: "Compare" },
+  { key: "library", href: "/library", label: "Library" },
+] as const;
 
-/**
- * The identifiers that let the Console move between panes without losing the
- * current work. These are the existing URL identifiers; the shell does not
- * fetch or reinterpret their domain records.
- */
+export type Workspace = typeof WORKSPACES[number]["key"];
+
+/** URL selection only. Scoped service reads resolve names, digests and command authority. */
 export type WorkspaceContext = {
+  conversationId: string | null;
+  definitionId: string | null;
   savedScopeId: string | null;
   experimentId: string | null;
   executionId: string | null;
   runId: string | null;
   comparisonViewId: string | null;
-  stage: WorkspaceStage;
 };
 
 const CONTEXT_KEYS = [
+  ["conversationId", "conversation_id"],
+  ["definitionId", "definition_id"],
   ["savedScopeId", "saved_scope_id"],
   ["experimentId", "experiment_id"],
   ["executionId", "execution_id"],
@@ -23,35 +32,26 @@ const CONTEXT_KEYS = [
 ] as const;
 
 function value(params: URLSearchParams, key: string): string | null {
-  const candidate = params.get(key)?.trim();
-  return candidate ? candidate : null;
+  const candidates = params.getAll(key);
+  // Ambiguous selection must not silently target the first of two different records.
+  if (candidates.length !== 1) return null;
+  const candidate = candidates[0]!.trim();
+  return candidate && candidate.length <= 256 && !/[\u0000-\u001f\u007f]/.test(candidate) ? candidate : null;
 }
 
-export function stageForPathname(pathname: string): WorkspaceStage {
-  if (pathname === "/data" || pathname.startsWith("/data/")) return "data";
-  if (pathname === "/comparisons" || pathname.startsWith("/comparisons/")) return "compare";
-  if (pathname === "/backtests" || pathname.startsWith("/backtests/")) {
-    return pathname.startsWith("/backtests/new") ? "build" : "review";
-  }
-  if (pathname === "/experiments" || pathname.startsWith("/experiments/")) return "build";
-  return "data";
+/** Each route has one workspace; submitting a run does not create a second navigation entry. */
+export function workspaceForPathname(pathname: string): Workspace | null {
+  if (pathname === "/experiments" || pathname.startsWith("/experiments/")) return "composition";
+  return WORKSPACES.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))?.key ?? null;
 }
 
-export function parseWorkspaceContext(search: string, pathname: string): WorkspaceContext {
+export function parseWorkspaceContext(search: string): WorkspaceContext {
   const params = new URLSearchParams(search);
-  const executionId = value(params, "execution_id");
-  return {
-    savedScopeId: value(params, "saved_scope_id"),
-    experimentId: value(params, "experiment_id"),
-    executionId,
-    runId: value(params, "run_id"),
-    comparisonViewId: value(params, "view_id"),
-    stage: stageForPathname(pathname) === "build" && executionId ? "run" : stageForPathname(pathname),
-  };
+  return Object.fromEntries(CONTEXT_KEYS.map(([property, key]) => [property, value(params, key)])) as WorkspaceContext;
 }
 
-/** Return only context parameters understood by the existing Console routes. */
-export function contextSearch(context: WorkspaceContext): string {
+/** Carry canonical selection across workspaces without copying names, authority or local filters. */
+export function contextSearch(context: Partial<WorkspaceContext>): string {
   const params = new URLSearchParams();
   for (const [property, key] of CONTEXT_KEYS) {
     const current = context[property];
@@ -59,6 +59,10 @@ export function contextSearch(context: WorkspaceContext): string {
   }
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+export function workspaceHref(workspace: Workspace, context: Partial<WorkspaceContext>): string {
+  return `${WORKSPACES.find(({ key }) => key === workspace)!.href}${contextSearch(context)}`;
 }
 
 export function hasContext(context: WorkspaceContext): boolean {

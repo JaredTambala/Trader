@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ProtocolReviewWorkspace } from "../src/features/protocol-review/protocol-review-workspace";
 import { decideProtocol, loadProtocolReview, ProtocolReviewError, type ProtocolReceipt, type ProtocolReview } from "../src/features/protocol-review/client";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/research/protocols/proposal-1" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/research/protocols/proposal-1", useSearchParams: () => new URLSearchParams() }));
 vi.mock("../src/features/protocol-review/client", async (original) => ({
   ...await original<typeof import("../src/features/protocol-review/client")>(), decideProtocol: vi.fn(), loadProtocolReview: vi.fn(),
 }));

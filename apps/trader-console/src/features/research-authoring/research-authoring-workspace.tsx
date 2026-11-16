@@ -1,0 +1,71 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, useState, type ReactNode } from "react";
+import { AuthoringWorkspaceFrame } from "../shell/authoring-workspace-frame";
+import { WorkbenchButton } from "../workbench/workbench";
+import { workspaceHref } from "../shell/workspace-context";
+import { ComponentReview } from "./component-review";
+import { CheckEvidence } from "./check-evidence";
+import { ConversationPane } from "./conversation-pane";
+import { useResearchWorkspace } from "./use-research-workspace";
+import { sameReference, type DefinitionDetail, type Working } from "./client";
+import styles from "./research-authoring.module.css";
+
+export type DefinitionWorkspaceContext = {
+  detail: DefinitionDetail | null;
+  working: Working | null;
+  editing: boolean;
+  busy: boolean;
+  saveDefinition(definition: Record<string, unknown>, rationale: string): Promise<void>;
+  cancelEdit(): void;
+};
+type Props = {
+  kind: "signal" | "allocation";
+  title: string;
+  renderDefinition?: (context: DefinitionWorkspaceContext) => ReactNode;
+};
+
+function Workspace({ kind, title, renderDefinition }: Props) {
+  const state = useResearchWorkspace();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const detail = state.detail ?? null;
+  const working = state.working ?? null;
+  const editing = Boolean(detail && editingId === detail.item.definition_id);
+  const matchingKind = !detail || (kind === "signal" ? detail.item.kind !== "allocation" : detail.item.kind === "allocation");
+  const disabled = state.busy || Boolean(state.pending) || !state.loaded || state.unavailable;
+  async function saveDefinition(definition: Record<string, unknown>, rationale: string) {
+    if (detail && (!working || !sameReference(working.definition_ref, detail.item.definition_ref))) throw new Error("Make this exact version current before editing.");
+    const saved = working && detail
+      ? await state.run({ kind: "revision", workingId: working.working_id, body: { operation_key: crypto.randomUUID(), expected_revision: working.revision, base_ref: detail.item.definition_ref, rationale, definition } })
+      : await state.run({ kind: "create", body: { definition } });
+    if (!saved) throw new Error("The definition has not been confirmed saved. Review the workspace message before retrying.");
+    setEditingId(null);
+  }
+  const selection = {
+    ...(state.conversation ? { conversation: { conversationId: state.conversation.conversation_id, title: "Research conversation" } } : {}),
+    ...(detail ? { definition: { definitionId: detail.item.definition_id, name: detail.item.name, kind: detail.item.kind } } : {}),
+  };
+  return <AuthoringWorkspaceFrame title={title} selection={selection}
+    actions={<Link className={styles.libraryLink} href={workspaceHref("library", state.context)}>Open Library</Link>}
+    conversation={<ConversationPane key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
+    <div className={styles.surface}>
+      {state.error && <div role="alert" className={styles.error}><p>{state.error}</p><WorkbenchButton disabled={state.busy} onClick={state.refresh}>Refresh saved state</WorkbenchButton></div>}
+      {state.pending && !state.busy && <div className={styles.recovery} role="status"><p>A saved command needs its original receipt. Retrying uses the same request.</p><WorkbenchButton variant="primary" onClick={() => void state.run(state.pending!, true)}>Retry saved command</WorkbenchButton></div>}
+      {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
+      {!state.loaded && !state.error && <p role="status">Opening research…</p>}
+      {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
+      {state.loaded && matchingKind && <>
+        {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })
+          : detail ? <section className={styles.meaning}><h2>{detail.item.name}</h2><p>{detail.item.purpose}</p></section>
+          : <section className={styles.start}><h2>Start with a research idea</h2><p>Use the conversation to develop {kind === "signal" ? "a signal" : "an allocation method"}. Review the proposed definition here before authorizing its implementation.</p></section>}
+        {detail && !editing && <ComponentReview key={detail.item.definition_id} detail={detail} working={working} busy={disabled} run={state.run} edit={renderDefinition ? () => setEditingId(detail.item.definition_id) : undefined} evidence={<CheckEvidence detail={detail} />} />}
+      </>}
+    </div>
+  </AuthoringWorkspaceFrame>;
+}
+
+/** Domain panes render canonical meaning; this shared surface owns dialogue, review and recovery. */
+export function ResearchAuthoringWorkspace(props: Props) {
+  return <Suspense fallback={<p role="status">Opening research…</p>}><Workspace {...props} /></Suspense>;
+}

@@ -1,0 +1,169 @@
+/**
+ * Shared human review and public dialogue interaction contracts.
+ * Typed retained-service fixtures isolate UI decisions; real API/browser checks cover persistence.
+ * These fixtures are not model outcomes, scientific evidence or production acceptance.
+ */
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ComponentReview } from "../src/features/research-authoring/component-review";
+import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
+import { loadHistory, type Conversation, type DefinitionDetail, type ExactReference, type History, type Working } from "../src/features/research-authoring/client";
+import { recoveryKey, restoreCommand, retainCommand } from "../src/features/research-authoring/recovery";
+
+vi.mock("../src/features/research-authoring/client", async importOriginal => ({ ...await importOriginal<object>(), loadHistory: vi.fn(), loadDefinition: vi.fn() }));
+const pin = (type: string, name: string): ExactReference => ({ artifact_type: type, path: null, uri: `research://postgres/${type}/${name}`, metadata: { payload_sha256: "a".repeat(64) } });
+const definition = pin("component_definition", "component_one");
+const formal = pin("component_formal_report", "formal_one");
+const implementation = pin("implementation_version", "implementation_one");
+const report = pin("implementation_validation_report", "validation_one");
+const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, formal_blockers: [], technical_blockers: [], item: {
+  definition_id: "component_one", lineage_root_id: "component_one", definition_ref: definition,
+  name: "Composite momentum", purpose: "Combine sector momentum and reversal", kind: "composite", created_at: "2026-11-15T10:00:00Z",
+  formal: "passed", formal_report_ref: formal, technical: "unchecked", human: "undecided", has_successor: false, scientific_status: "unassessed",
+} };
+const working: Working = { working_id: "component_one", revision: 2, definition_ref: definition, definition: detail.definition,
+  meaning_receipt_id: null, authorization_receipt_id: null, adoption_receipt_id: null, latest_attempt: null };
+const conversation: Conversation = { conversation_id: "conversation_one", revision: 3,
+  context: { selected_ref: definition }, snapshot: { revision: 3, active_attempt_id: null, attempt_status: null, selected: { selected_ref: definition }, last_turn_sequence: 2 }, active_attempt: null };
+const history: History = { next_after_sequence: null, items: [{ question_status: null, dispatch: { turn_id: "one", status: "ready" }, turn: {
+  turn_id: "one", sequence: 1, revision: 1, actor: "human:fixture", role: "human", text: "Investigate momentum and reversal.",
+  operation_key: "one", created_at: "2026-11-15T10:00:00Z", intent: "propose", context: { selected_ref: definition },
+} }, { question_status: "open", dispatch: null, turn: {
+  turn_id: "two", sequence: 2, revision: 3, actor: "fixture:methods", role: "quant_methods_agent", text: "How should a missing signal be handled?",
+  operation_key: "two", created_at: "2026-11-15T10:01:00Z", intent: null, context: { selected_ref: definition },
+  question: { question_id: "question_one", owner_role: "quant_methods_agent", delegation_id: "delegation_one", asked_against_revision: 2, unresolved_field: "missing_policy", alternatives: ["Abstain", "Renormalize available weights"] },
+} }] };
+
+describe("Shared exact component review", () => {
+  it("accepts meaning using the exact formal pin and observed revision, without adopting an implementation", async () => {
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ComponentReview detail={detail} working={working} busy={false} run={run} />);
+    expect(screen.queryByRole("button", { name: "Adopt checked version" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept meaning" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Decision note"), { target: { value: "The missing-signal behavior matches my intent." } });
+    fireEvent.click(screen.getByRole("button", { name: "Accept meaning" }));
+    expect(run).toHaveBeenCalledWith({ kind: "decision", workingId: working.working_id, body: expect.objectContaining({
+      action: "accept_meaning", definition_ref: definition, formal_report_ref: formal, expected_revision: 2,
+    }) });
+    await waitFor(() => expect(screen.getByLabelText("Decision note")).toHaveValue(""));
+  });
+
+  it("bounds authoring permission and describes execution as a subsequent request", () => {
+    const run = vi.fn();
+    render(<ComponentReview detail={detail} working={{ ...working, meaning_receipt_id: "meaning" }} busy={false} run={run} />);
+    fireEvent.change(screen.getByLabelText("Decision note"), { target: { value: "Check this rule." } });
+    fireEvent.change(screen.getByLabelText("Maximum attempts"), { target: { value: "33" } });
+    expect(screen.getByRole("button", { name: "Authorize checks" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Maximum attempts"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Seconds per attempt"), { target: { value: "120" } });
+    run.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Authorize checks" }));
+    expect(run.mock.calls[0]![0].body.budget).toEqual({ max_attempts: 2, max_wall_time_seconds: 120 });
+  });
+
+  it("joins adoption and rejection to the actual checked implementation rather than only a green status", () => {
+    const run = vi.fn().mockResolvedValue(false);
+    const checked = { ...detail, item: { ...detail.item, technical: "passed" as const, implementation_ref: implementation, technical_report_ref: report } };
+    render(<ComponentReview detail={checked} working={{ ...working, meaning_receipt_id: "meaning", authorization_receipt_id: "grant" }} busy={false} run={run} />);
+    fireEvent.change(screen.getByLabelText("Decision note"), { target: { value: "The actual outputs meet the agreed cases." } });
+    fireEvent.click(screen.getByRole("button", { name: "Adopt checked version" }));
+    expect(run.mock.calls[0]![0].body).toMatchObject({ action: "adopt", implementation_ref: implementation, report_ref: report });
+    fireEvent.click(screen.getByRole("button", { name: "Reject implementation" }));
+    expect(run.mock.calls[1]![0].body).toMatchObject({ action: "reject", implementation_ref: implementation, report_ref: report });
+  });
+
+  it("never carries current acceptance or edit authority onto a historical selection", () => {
+    render(<ComponentReview detail={detail} working={{ ...working, definition_ref: pin("component_definition", "successor"), meaning_receipt_id: "new-meaning" }} busy={false} run={vi.fn()} edit={vi.fn()} />);
+    expect(screen.getByText("Not accepted for current work")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Make this version current" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Edit definition" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept meaning" })).not.toBeInTheDocument();
+  });
+
+  it("shows blockers and forbids adoption of a failed check", () => {
+    render(<ComponentReview detail={{ ...detail, technical_blockers: ["Expected capped weights differ from actual outputs."], item: { ...detail.item, technical: "blocked", implementation_ref: implementation, technical_report_ref: report } }} working={{ ...working, meaning_receipt_id: "meaning", authorization_receipt_id: "grant" }} busy={false} run={vi.fn()} />);
+    expect(screen.getByText("Expected capped weights differ from actual outputs.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Adopt checked version" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reject implementation" })).toBeVisible();
+  });
+});
+
+describe("Actual public dialogue projections", () => {
+  beforeEach(() => vi.mocked(loadHistory).mockResolvedValue(history));
+
+  it("opens an exact Methods proposal from reply evidence while the conversation selection remains empty", async () => {
+    const reviewDefinition = vi.fn();
+    const run = vi.fn();
+    const proposed = pin("component_definition", "component_0123456789abcdef");
+    vi.mocked(loadHistory).mockResolvedValue({ next_after_sequence: null, items: [{
+      question_status: null, dispatch: null,
+      turn: { ...history.items[1]!.turn, question: null, text: "A retained definition is ready for your review.",
+        context: { selected_ref: null, evidence_refs: [proposed, formal] } },
+    }] });
+    render(<ConversationPane conversation={{ ...conversation, context: { selected_ref: null },
+      snapshot: { ...conversation.snapshot, selected: { selected_ref: null } } }} selection={null}
+      busy={false} refresh={vi.fn()} run={run} reviewDefinition={reviewDefinition} />);
+    expect(await screen.findByText("Quantitative Methods", { exact: true })).toBeVisible();
+    const open = screen.getByRole("button", { name: "Review definition" });
+    fireEvent.click(open);
+    expect(reviewDefinition).toHaveBeenCalledExactlyOnceWith("component_0123456789abcdef");
+    expect(run).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Review definition 2" })).not.toBeInTheDocument();
+  });
+
+  it("does not invent an assistant reply or claim execution for a saved intent", async () => {
+    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    expect(await screen.findByText("Saved · awaiting dispatch")).toBeVisible();
+    expect(screen.getByText("How should a missing signal be handled?")).toBeVisible();
+    expect(screen.queryByText("Research in progress")).not.toBeInTheDocument();
+  });
+
+  it("answers the actual attributed specialist question and returns keyboard focus to the composer", async () => {
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Abstain" }));
+    expect(screen.getByLabelText("Your answer")).toHaveFocus();
+    fireEvent.keyDown(screen.getByLabelText("Your answer"), { key: "Enter", ctrlKey: true });
+    expect(run.mock.calls[0]![0].body).toMatchObject({ intent: "answer", question: history.items[1]!.turn.question, context: { selected_ref: definition }, text: "Abstain", expected_revision: 3 });
+    await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
+  });
+
+  it("preserves a running attempt's original context and reports stop as a request", async () => {
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ConversationPane conversation={{ ...conversation, active_attempt: { attempt_id: "attempt", turn_id: "one", writer_id: "worker", context: { selected_ref: definition }, job_ids: [], status: "running", stop_requested: false } }} selection={pin("component_definition", "successor")} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    expect(screen.getByText("This attempt remains pinned to its original definition.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(run.mock.calls[0]![0].body.intent).toBe("stop");
+    expect(screen.getByText("Research in progress")).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Answer question" })).toBeDisabled();
+  });
+
+  it("uses the server's answered status when the answer itself lies outside this bounded page", async () => {
+    vi.mocked(loadHistory).mockResolvedValue({ next_after_sequence: 2, items: [{ ...history.items[1]!, question_status: "answered" }] });
+    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    expect(await screen.findByText("Answered", { exact: true })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Answer question" })).not.toBeInTheDocument();
+  });
+
+  it("starts with only a human idea and treats Enter as a newline", () => {
+    const run = vi.fn().mockResolvedValue(true);
+    render(<ConversationPane conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    expect(screen.queryByText("Research Supervisor")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Investigate sector momentum." } });
+    fireEvent.keyDown(screen.getByLabelText("Message"), { key: "Enter" });
+    expect(run).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(run.mock.calls[0]![0]).toMatchObject({ kind: "conversation", conversationId: null, body: { intent: "propose", expected_revision: 0, context: { selected_ref: null } } });
+  });
+});
+
+describe("Tab-scoped command recovery", () => {
+  it("retains the exact key, expected revision and content only for the authenticated owner and scope", () => {
+    sessionStorage.clear();
+    const command = { kind: "conversation" as const, conversationId: null, body: { operation_key: "original-key", expected_revision: 0, intent: "propose" as const, text: "An explicit public idea." } };
+    retainCommand(recoveryKey("human:one", "research"), command);
+    expect(restoreCommand(recoveryKey("human:one", "research"))).toEqual(command);
+    expect(restoreCommand(recoveryKey("human:two", "research"))).toBeNull();
+    expect(restoreCommand(recoveryKey("human:one", "another"))).toBeNull();
+  });
+});

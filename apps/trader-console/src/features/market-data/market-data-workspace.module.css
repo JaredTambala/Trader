@@ -96,14 +96,11 @@
 .qualificationReceipt summary { cursor: pointer; color: var(--accent); }
 
 
-.inventoryTable { width: 100%; border-collapse: collapse; font-size: 12px; }
-.inventoryTable th, .inventoryTable td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
-.inventoryTable td { white-space: nowrap; color: var(--muted); }
 .inventorySymbol { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.inventorySymbol small { display: block; color: var(--muted); font-weight: 400; margin-top: 4px; }
+.inventorySymbol small { display: block; color: var(--muted); font-size: var(--text-small); font-weight: 400; margin-top: 4px; }
+.inventorySymbol input { width: 16px; height: 16px; }
 .inventorySelection { margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: 8px; }
 .inventorySelection h3 { margin-top: 0; }
-.tableScroll { max-width: 100%; overflow-x: auto; margin-top: 16px; }
 
 .viewSwitcher { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 .viewSwitcher button { padding: 11px 16px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; }

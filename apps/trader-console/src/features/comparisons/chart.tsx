@@ -4,6 +4,7 @@ import type { EChartsOption } from "echarts";
 import type { ComparisonEvidence } from "./client";
 import { SERIES, type SeriesKey } from "./model";
 import { seriesData } from "../run-chart/model";
+import { chartPalette } from "../workbench/chart-palette";
 import { RangeControls } from "../run-chart/range-controls";
 import { ChartCoverage } from "../backtest-review/run-evidence-panels";
 import { loadRunChart, type ChartRange } from "../backtest-review/client";
@@ -15,13 +16,13 @@ export function buildComparisonChart(details: ComparisonEvidence[], keys: Series
   const max = timestamps.at(-1);
   const panes = ["growth", "drawdown"].filter((pane) => keys.some((key) => key.endsWith("drawdown") === (pane === "drawdown")));
   return {
-    animation: false, useUTC: true, backgroundColor: "transparent", textStyle: { color: "#a8b5c5" },
-    legend: { type: "scroll", top: 0, textStyle: { color: "#a8b5c5" } },
+    animation: false, useUTC: true, backgroundColor: "transparent", textStyle: { color: chartPalette.text, fontSize: 13 },
+    legend: { type: "scroll", top: 0, textStyle: { color: chartPalette.text, fontSize: 13 } },
     tooltip: { trigger: "axis", renderMode: "richText", axisPointer: { type: "cross" } },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
     grid: panes.map((_, index) => ({ left: 70, right: 25, top: panes.length === 1 ? 60 : index ? "58%" : 60, height: panes.length === 1 ? "66%" : "30%" })),
     xAxis: panes.map((_, gridIndex) => ({ type: "time", gridIndex, min, max, axisLabel: { hideOverlap: true } })),
-    yAxis: panes.map((pane, gridIndex) => ({ type: "value", gridIndex, name: pane === "growth" ? "Growth (×)" : "Drawdown (%)", scale: true, splitLine: { lineStyle: { color: "#303b49" } }, axisLabel: pane === "drawdown" ? { formatter: (value: number) => `${(value * 100).toFixed(1)}%` } : {} })),
+    yAxis: panes.map((pane, gridIndex) => ({ type: "value", gridIndex, name: pane === "growth" ? "Growth (×)" : "Drawdown (%)", scale: true, splitLine: { lineStyle: { color: chartPalette.grid } }, axisLabel: pane === "drawdown" ? { formatter: (value: number) => `${(value * 100).toFixed(1)}%` } : {} })),
     dataZoom: [{ type: "inside", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end }, { type: "slider", xAxisIndex: panes.map((_, i) => i), filterMode: "filter", start, end, height: 22, bottom: 5 }],
     series: details.flatMap((detail, runIndex) => {
       return keys.map((key) => ({
@@ -29,7 +30,7 @@ export function buildComparisonChart(details: ComparisonEvidence[], keys: Series
         xAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"), yAxisIndex: panes.indexOf(key.endsWith("drawdown") ? "drawdown" : "growth"),
         data: seriesData(detail.chart.points.filter((point) => point.run_id === detail.run.run_id), key),
         connectNulls: false, showSymbol: true, symbolSize: 4,
-        itemStyle: { color: ["#9bbaff", "#8cdbb3", "#f2c980", "#ffb1ab", "#c7a4f4"][runIndex % 5] },
+        itemStyle: { color: chartPalette.series[runIndex % chartPalette.series.length] },
         lineStyle: { width: 2, type: key.startsWith("benchmark") ? "dashed" as const : "solid" as const },
       }));
     }),
