@@ -16,6 +16,9 @@ SCHEMA_VERSION = "1"
 
 _READ_ONLY_OPERATIONS = frozenset(
     {
+        "research_get_conversation", "research_get_conversation_history",
+        "research_get_component", "research_get_component_brief", "research_get_component_work",
+        "research_get_component_attempt", "research_get_component_receipt",
         "mcp_health",
         "mcp_get_config",
         "data_discover_symbols",
@@ -44,7 +47,6 @@ _READ_ONLY_OPERATIONS = frozenset(
         "coding_read_repository_file",
         "coding_read_candidate_file",
         "coding_resolve_dependencies",
-        "coding_package_candidate",
         "research_get_optimizer_runtime",
         "research_get_parameter_optimization_results",
         "research_get_agent_session",

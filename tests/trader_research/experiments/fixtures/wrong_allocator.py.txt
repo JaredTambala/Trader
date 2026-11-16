@@ -1,0 +1,6 @@
+from trader_standard.strategies.allocation import CappedAllocationPolicy
+from decimal import Decimal
+
+
+def build_component(**parameters):
+    return CappedAllocationPolicy(max_positions=2, cap=Decimal("0.5"), sizing="equal", redistribute=False)

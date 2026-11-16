@@ -49,8 +49,10 @@ class ManagedProcess:
     This is not an aggregate process-tree memory or multi-tenant security service.
     """
 
-    def __init__(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any]) -> None:
+    def __init__(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any],
+                 *, deadline: float | None = None) -> None:
         """Start isolation before any researcher source or factory is evaluated."""
+        self._deadline = deadline
         self.attempt_id = str(uuid4())
         self._runtime_diagnostics = WorkerDiagnostics(self.attempt_id)
         self._runtime_diagnostics.emit("worker.launching", "Preparing isolated managed worker")
@@ -63,6 +65,7 @@ class ManagedProcess:
             raise
 
     def _start(self, implementation: Mapping[str, Any], arguments: Mapping[str, Any]) -> None:
+        self._remaining_budget(10)
         executable = shutil.which("bwrap")
         if sys.platform != "linux" or executable is None:
             self._runtime_diagnostics.failed("isolation_unavailable")
@@ -90,6 +93,7 @@ class ManagedProcess:
         # .env, Git configuration, docs, artifacts or future replay inputs.
         from ..bundles import runtime_python_sources
         for source in runtime_python_sources(root):
+            self._remaining_budget(10)
             target = snapshot_root / source.relative_to(root)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(source.read_bytes())
@@ -104,7 +108,7 @@ class ManagedProcess:
         extensions = sorted(Path(sys.base_prefix).glob("lib/python*/lib-dynload/*.so"))
         try:
             linked = subprocess.check_output(["/usr/bin/ldd", sys.executable, *map(str, extensions)],
-                text=True, stderr=subprocess.DEVNULL, env={"PATH": "/usr/bin:/bin"}, timeout=10)
+                text=True, stderr=subprocess.DEVNULL, env={"PATH": "/usr/bin:/bin"}, timeout=self._remaining_budget(10))
             libraries = set(re.findall(r"=> (/[^\n]+?) \(", linked))
             for library in sorted(libraries):
                 path = Path(library)
@@ -138,7 +142,7 @@ class ManagedProcess:
             instance = reference()
             if instance is not None:
                 instance.cancel(code="wall_time_exceeded")
-        self._timer = threading.Timer(self.limits.wall_time_seconds, expire)
+        self._timer = threading.Timer(self._remaining_budget(self.limits.wall_time_seconds), expire)
         self._timer.daemon = True
         self._timer.start()
         try:
@@ -153,6 +157,14 @@ class ManagedProcess:
             if exc.failure.code != "worker_lost":
                 raise
             raise IsolationUnavailable(f"Managed worker initialization failed: {exc}") from exc
+
+    def _remaining_budget(self, maximum: float) -> float:
+        if self._deadline is None:
+            return maximum
+        remaining = self._deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("authoring attempt wall budget exhausted; no further worker launch")
+        return min(maximum, remaining)
 
     def request(self, payload: Mapping[str, Any]) -> Any:
         """Execute once; a terminal attempt rejects all further work without retry."""
@@ -183,7 +195,7 @@ class ManagedProcess:
             self._fail("input_limit", "Managed worker input exceeds frame limit")
         output = bytearray()
         sent = 0
-        deadline = time.monotonic() + self._timeout
+        deadline = time.monotonic() + self._remaining_budget(self._timeout)
         with selectors.DefaultSelector() as selector:
             selector.register(self._input, selectors.EVENT_WRITE)
             selector.register(self._output, selectors.EVENT_READ)

@@ -7,6 +7,9 @@ from collections.abc import Callable
 from mcp.server.fastmcp import FastMCP
 from mcp.types import CallToolResult
 
+from trader_mcp.protocol.authoring import (
+    AuthoringContextProvider, AuthoringServiceProvider, AuthoringToolDenied, resolve_authoring_access,
+)
 from trader_mcp.protocol.adapters import result_to_mcp_result
 from trader_mcp.catalogue.definitions import CODING_TOOL_DESCRIPTIONS
 from trader_mcp.protocol.contracts import SideEffect, error_envelope
@@ -35,6 +38,8 @@ def register_coding_tools(
     environment: McpEnvironment,
     *,
     service_provider: CodingWorkspaceServiceProvider | None,
+    authoring_context_provider: AuthoringContextProvider | None = None,
+    authoring_service_provider: AuthoringServiceProvider | None = None,
 ) -> None:
     """Register bounded Coding Workspace tools on an MCP server.
 
@@ -49,8 +54,38 @@ def register_coding_tools(
     """
 
     def _service(
-        command: str, side_effect: SideEffect
+        command: str, side_effect: SideEffect, *, workspace_id: str | None = None,
+        attempt_id: str | None = None, build_contract_id: str | None = None,
     ) -> CodingWorkspaceService | CallToolResult:
+        if authoring_context_provider is not None or authoring_service_provider is not None:
+            try:
+                context, services = resolve_authoring_access(
+                    command, context_provider=authoring_context_provider, service_provider=authoring_service_provider,
+                )
+                if services.coding is None or context.definition_ref is None:
+                    raise AuthoringToolDenied("controlled coding requires a service and exact delegated meaning")
+                definition_id = context.definition_ref.uri.rsplit("/", 1)[-1]
+                if command == CODING_CREATE_WORKSPACE:
+                    if attempt_id != context.attempt_id or build_contract_id != definition_id:
+                        raise AuthoringToolDenied("workspace identity differs from the trusted delegation")
+                if workspace_id is not None:
+                    outcome = services.coding.get_workspace(workspace_id)
+                    workspace = outcome.data.get("workspace", {})
+                    if (not outcome.ok or workspace.get("attempt_id") != context.attempt_id
+                            or workspace.get("build_contract_id") != definition_id):
+                        raise AuthoringToolDenied("workspace is outside the exact delegated attempt")
+                if side_effect == SideEffect.LOCAL_MUTATING and command != CODING_DESTROY_WORKSPACE:
+                    if services.decisions is None:
+                        raise AuthoringToolDenied("coding requires the human decision service")
+                    receipt = services.decisions.get_authoring_authority(context.require_working(),
+                                                                        context.authorization_receipt_id)
+                    if receipt.pins.definition_ref != context.definition_ref:
+                        raise AuthoringToolDenied("coding meaning differs from the current human authorization")
+                if not environment.allow_coding_workspace:
+                    raise AuthoringToolDenied("Coding Workspace capability is disabled")
+                return services.coding
+            except (OSError, RuntimeError, ValueError) as exc:
+                return _blocked(command, side_effect, "authoring_access_denied", str(exc))
         if not environment.allow_coding_workspace:
             return _blocked(
                 command,
@@ -84,7 +119,8 @@ def register_coding_tools(
         build_contract_id: str,
     ) -> CallToolResult:
         """Create or reopen an exact candidate-attempt workspace."""
-        service = _service(CODING_CREATE_WORKSPACE, SideEffect.LOCAL_MUTATING)
+        service = _service(CODING_CREATE_WORKSPACE, SideEffect.LOCAL_MUTATING,
+                           attempt_id=attempt_id, build_contract_id=build_contract_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(
@@ -100,7 +136,7 @@ def register_coding_tools(
     )
     def coding_get_workspace(workspace_id: str) -> CallToolResult:
         """Return bounded status for one exact workspace."""
-        service = _service(CODING_GET_WORKSPACE, SideEffect.READ_ONLY)
+        service = _service(CODING_GET_WORKSPACE, SideEffect.READ_ONLY, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(service.get_workspace(workspace_id))
@@ -157,7 +193,7 @@ def register_coding_tools(
         operation_id: str | None = None,
     ) -> CallToolResult:
         """Idempotently write one complete bounded candidate file."""
-        service = _service(CODING_WRITE_CANDIDATE_FILE, SideEffect.LOCAL_MUTATING)
+        service = _service(CODING_WRITE_CANDIDATE_FILE, SideEffect.LOCAL_MUTATING, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(
@@ -178,7 +214,7 @@ def register_coding_tools(
         relative_path: str,
     ) -> CallToolResult:
         """Read one bounded candidate file."""
-        service = _service(CODING_READ_CANDIDATE_FILE, SideEffect.READ_ONLY)
+        service = _service(CODING_READ_CANDIDATE_FILE, SideEffect.READ_ONLY, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(service.read_candidate_file(workspace_id, relative_path))
@@ -192,7 +228,7 @@ def register_coding_tools(
         dependencies: list[str],
     ) -> CallToolResult:
         """Validate dependencies against the pinned image policy."""
-        service = _service(CODING_RESOLVE_DEPENDENCIES, SideEffect.READ_ONLY)
+        service = _service(CODING_RESOLVE_DEPENDENCIES, SideEffect.READ_ONLY, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(service.resolve_dependencies(workspace_id, dependencies))
@@ -207,7 +243,7 @@ def register_coding_tools(
         timeout_seconds: int | None = None,
     ) -> CallToolResult:
         """Run one allowlisted isolated candidate check."""
-        service = _service(CODING_RUN_CHECK, SideEffect.LOCAL_MUTATING)
+        service = _service(CODING_RUN_CHECK, SideEffect.LOCAL_MUTATING, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(
@@ -227,7 +263,7 @@ def register_coding_tools(
         implementation_path: str = "implementation.py",
     ) -> CallToolResult:
         """Package exact inert candidate source and file hashes."""
-        service = _service(CODING_PACKAGE_CANDIDATE, SideEffect.READ_ONLY)
+        service = _service(CODING_PACKAGE_CANDIDATE, SideEffect.LOCAL_MUTATING, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(
@@ -243,7 +279,7 @@ def register_coding_tools(
     )
     def coding_destroy_workspace(workspace_id: str) -> CallToolResult:
         """Destroy one exact disposable candidate workspace."""
-        service = _service(CODING_DESTROY_WORKSPACE, SideEffect.LOCAL_MUTATING)
+        service = _service(CODING_DESTROY_WORKSPACE, SideEffect.LOCAL_MUTATING, workspace_id=workspace_id)
         if isinstance(service, CallToolResult):
             return service
         return _result(service.destroy_workspace(workspace_id))

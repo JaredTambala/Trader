@@ -186,7 +186,7 @@ Approved execution admission is a separate supervisor-owned operation:
 | `coding_read_candidate_file` | `read_only` | Bounded candidate text. | Reads only supported files inside the exact workspace. |
 | `coding_resolve_dependencies` | `read_only` | Dependency-policy verdict. | Validates against the pinned image allowlist and never installs packages. |
 | `coding_run_check` | `local_mutating` | Bounded check receipt. | Runs only named compile, Ruff, or pytest commands in a networkless, resource-bounded container; no host fallback exists. |
-| `coding_package_candidate` | `read_only` | Inert candidate package identity, lineage, source hash, and file manifest. | Retains complete source in the immutable service-owned package without returning it through the model-facing envelope or importing/executing it. |
+| `coding_package_candidate` | `local_mutating` | Inert candidate package identity, lineage, source hash, and file manifest. | Retains complete source in the immutable service-owned package without returning it through the model-facing envelope or importing/executing it. |
 | `coding_destroy_workspace` | `local_mutating` | Destruction receipt and replay status. | Removes only the exact disposable workspace and retains a source-free tombstone so exact cleanup replay is safe. |
 | `research_register_strategy_implementation` | `local_mutating` | `implementation_version`. | General callers provide direct source or a candidate package ID. Strategy Engineering may provide only the exact package ID; MCP resolves source internally and returns a source-free result. |
 | `research_validate_strategy_implementation` | `local_mutating` | `implementation_validation_report`. | Static safety, interface, parameters, and deterministic fixture. |
@@ -344,3 +344,38 @@ The existing protocol-proposal tool can receive a canonical `session_ref` with f
 payload and immutable session digests. `requested_by` then names the session and its operator owns material approval.
 Registration, approved job admission and terminal-outcome tools preserve/revalidate this explicit association; the
 capability gates and role ownership are unchanged. See [contracts](contracts.md#canonical-experiment-session-association).
+
+## Scoped component authoring and public conversation
+
+These tools remain registered when trusted authoring context is absent and return an explicit denial. Registration is
+not runtime readiness. The embedding host injects `AuthoringToolContext` and canonical service providers; neither
+model arguments nor diagnostic `_meta` grant owner, role or delegation authority.
+
+| Tool | Steward | Side effect | Returned evidence and gate |
+| --- | --- | --- | --- |
+| `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
+| `research_validate_component` | Quantitative Methods Agent | `local_mutating` | Independent formal report and reference cases; no human acceptance. |
+| `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition, constrained by the delegated selection when present. |
+| `research_get_component_brief` | Strategy Engineering Agent | `read_only` | Exact definition, formal report and cases; Engineering requires current human work authority. |
+| `research_submit_python_revision` | Strategy Engineering Agent | `local_mutating` | Controlled source package admitted through the existing managed worker and reserved attempt; public result excludes retained source. |
+| `research_get_conversation` | Research Coordinator | `read_only` | Trusted conversation ID and bounded public snapshot, without its ledger. |
+| `research_get_conversation_history` | Research Coordinator | `read_only` | Public turns, maximum ten per cursor page and a 20 KB content budget. |
+| `research_get_component_work` | Research Coordinator | `read_only` | Current delegated working revision, pins and decision IDs, without growing arrays. |
+| `research_get_component_attempt` | Research Coordinator | `read_only` | One actual reservation and retained outcome; never relaunches it. |
+| `research_get_component_receipt` | Research Coordinator | `read_only` | One immutable human decision from the delegated working record. |
+
+Stewardship is distinct from allowed reads. Coordinator and Engineering may inspect scoped public conversation
+evidence. Methods receives only the six formal reads/writes listed below, with no conversation history. Only Methods
+may define or formally validate;
+only Engineering may use coding or submit code. Coordinator and Engineering can read the scoped implementation
+catalogue. The existing catalogue tools inject the actual decision service for component records; a known URI cannot
+cross the owner/scope boundary. A technical pass alone is never Library adoption.
+
+On a context-bound server, coding operations additionally resolve the actual workspace and match its attempt and
+build-contract identity to the trusted attempt and definition ID. Writes/checks/packaging require current human work
+authority; cleanup of the exact old workspace remains permitted after revocation. The separate strategy-only coding
+workflow remains supported. It does not supply an authority fallback for these component tools.
+
+The `quant_methods_agent` authoring context admits exactly the six formal Methods tools: define, validate, get
+component, get component brief, get component work and get component receipt. Broader component/conversation read
+sets are not inherited by this role. Direct-call denials are verified with the Methods specialist contract tests.

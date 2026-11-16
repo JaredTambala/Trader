@@ -34,6 +34,39 @@ high-water marks and reset when the position is flat.
 
 ## Effects and state
 
+### Pure cross-sectional components
+
+`predictions.cross_sectional` owns return/rank and weighted-score arithmetic over core `SessionCloseInput` and
+`ScoreSnapshot`. It first checks the required complete session window, then calculates under an owned decimal
+context, and finally returns complete scores with raw/ranked inspection stages. A composite checks all child
+universes, clocks and horizons before multiplying anything. Failure retains the attempted child digests without
+publishing partial values. No expression interpreter or inferred transformation converts scores into return forecasts.
+
+`strategies.allocation.CappedAllocationPolicy` consumes a complete score snapshot. Selection uses positive scores
+and stable instrument IDs; equal or proportional pre-cap weights are computed once. The implementation then makes
+the retained-cash policy explicit:
+
+<!-- verified: source-excerpt ../strategies/allocation.py -->
+```python
+                capped = min(pre_cap, self.cap)
+                weights[key] = canonical_score_decimal(capped, rounding=ROUND_DOWN)
+                reduction = pre_cap - capped
+```
+
+After calculating every declared instrument it assigns the exact residual to cash. A contradictory full-investment
+requirement returns an infeasible result with no targets. Core validates conservation and complete explanation shape;
+the maintained package owns the sizing rule. The result describes desired equity fractions, with no orders, holdings,
+pending reservations, cost estimate or hidden risk model. Execution composition remains an explicit later boundary.
+
+These functions retain no mutable state or external resources. Retry reconstructs the same typed input and explicit
+parameters; there is no rollback, checkpoint or shutdown behavior inside the calculation. The shared
+`ObservationProvenance` values retain portable source identities without importing Research. The
+[tutorial](tutorial.md#compose-momentum-and-reversal-before-allocation) and focused tests in
+`tests/trader_standard/predictions/test_cross_sectional_scores.py` and
+`tests/trader_standard/strategies/test_capped_allocation.py` exercise the arithmetic and failure contract.
+
+### Stateful runtime implementations
+
 Most indicator, signal, and policy calculations are deterministic. Bar fetching is host-owned. Signal and policy
 calculations return values and typed observations; `StrategyHost` records signal and indicator events after validating
 the complete `StrategyOutput`. The caller owns long-lived strategy instances; stateful policies therefore survive

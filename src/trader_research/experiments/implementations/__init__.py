@@ -7,6 +7,7 @@ the safety, interface, and bounded fixture checks required before execution.
 
 from .maintained import MAINTAINED_PROFILES, maintained_implementation, verify_maintained_implementation
 from .authoring import BehaviorCase, submit_python_revision
+from .component_binding import retained_component_submission_digest
 from .bundles import PythonSourceBundle, capture_python_environment
 from .function_adapter import FunctionStrategyAdapter, strategy_from_function
 from .domain import (
@@ -22,7 +23,7 @@ from .catalog import (
     get_implementation,
     search_implementations,
 )
-from .runtime import cancel_runtime_instance, close_runtime_instance, evaluate_objective, instantiate_risk_manager, instantiate_strategy
+from .runtime import cancel_runtime_instance, close_runtime_instance, evaluate_objective, instantiate_component, instantiate_risk_manager, instantiate_strategy
 from .services import (
     load_passed_implementation,
     register_optimization_objective,
@@ -45,6 +46,7 @@ from .templates import (
 __all__ = [
     "MAINTAINED_PROFILES", "maintained_implementation", "verify_maintained_implementation",
     "BehaviorCase", "submit_python_revision",
+    "retained_component_submission_digest", "instantiate_component",
     "PythonSourceBundle", "capture_python_environment",
     "FunctionStrategyAdapter", "strategy_from_function",
     "ImplementationVersion",

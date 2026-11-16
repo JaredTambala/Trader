@@ -114,6 +114,7 @@ def test_explicit_session_link_is_required_exact_and_digest_validated():
 
     store, decision, save = blocked_fixture()
     session = ResearchSession(
+        purpose="strategy_research",
         session_id="session-1", objective="Review bounded evidence", success_definition="Preserve blockers",
         operator_id="human:jared", approval_policy={}, scope_envelope={}, implementation_specification={"kind": "bounded-fixture"},
         implementation_ref=None, python_quality_guide="docs/python_code_quality.md", model_profile_id="model-1",

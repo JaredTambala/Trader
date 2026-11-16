@@ -1,0 +1,107 @@
+"""Real component meanings and explicit synthetic human authority for authoring tests."""
+
+import json
+from pathlib import Path
+
+from trader_research.experiments import PythonSourceBundle, capture_python_environment
+from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+from trader_research.governance import AuthoringBudget, ComponentDecisionCommand
+from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
+from trader_research.methodology import ComponentServices
+from tests.trader_research.methodology.component_fixtures import definition_payload
+from tests.trader_research.governance.support.component_decisions import decision_service
+
+
+FIXTURES = Path(__file__).parents[1] / "fixtures"
+OWNER = "human:component-authoring-test"
+SCOPE = "synthetic-component-authoring"
+
+SIGNAL = '''from trader_standard.predictions import ranked_session_return
+class Signal:
+    def __init__(self, parameters):
+        self.parameters = parameters
+    def evaluate(self, inputs):
+        return ranked_session_return(inputs, **self.parameters)
+def build_component(parameters):
+    return Signal(parameters)
+'''
+COMPOSITE = '''from trader_standard.predictions import weighted_score_sum
+from decimal import Decimal
+class Composite:
+    def __init__(self, parameters):
+        self.weights = tuple(Decimal(value) for value in parameters["weights"])
+    def evaluate(self, inputs):
+        return weighted_score_sum(inputs, weights=self.weights)
+def build_component(parameters):
+    return Composite(parameters)
+'''
+ALLOCATION = '''from trader_standard.strategies import CappedAllocationPolicy
+from decimal import Decimal
+def build_component(parameters):
+    return CappedAllocationPolicy(max_positions=parameters["max_positions"], cap=Decimal(parameters["cap"]),
+        sizing=parameters["sizing"], redistribute=parameters["redistribute"])
+'''
+
+
+def _setup(profile="composite", *, authorize=True, artifacts=None, decisions=None):
+    """Compose actual canonical evidence and distinct synthetic acceptance/work receipts."""
+    artifacts = artifacts or InMemoryResearchArtifactStore()
+    methods = ComponentServices(artifacts, requested_by=OWNER, scope_id=SCOPE, actor="quantitative_methods")
+    pins = {}
+    for name, lookback, negate in (("momentum", 63, False), ("reversal", 5, True)):
+        payload = definition_payload(name=name)
+        payload["parameters"] = {"lookback_sessions": lookback, "negate": negate}
+        payload["input_contract"]["history_sessions"] = lookback + 1
+        result = methods.define(payload)
+        assert result.ok, result.errors
+        pins[name] = ArtifactReference(**result.artifacts["definition"])
+    if profile in pins:
+        definition_ref = pins[profile]
+    else:
+        payload = definition_payload("allocation", name=profile)
+        if profile == "composite":
+            payload.update(kind="composite", operation="weighted_score_sum", parameters={"weights": ["0.6", "0.4"]},
+                           children=[pins[key].to_dict() for key in ("momentum", "reversal")],
+                           output_contract={"kind": "signed_score_snapshot", "units": "dimensionless"})
+        elif profile == "proportional":
+            payload["parameters"]["sizing"] = "proportional"
+        result = methods.define(payload)
+        assert result.ok, result.errors
+        definition_ref = ArtifactReference(**result.artifacts["definition"])
+    formal = methods.validate(definition_ref)
+    assert formal.ok, formal.errors
+    formal_ref = ArtifactReference(**formal.artifacts["formal_report"])
+    brief = methods.get_brief(definition_ref, formal_ref)
+    frozen = json.loads((FIXTURES / "component_reference_v1.json").read_text())["components"][profile]["reference_cases"]
+    assert brief.data["reference_cases"]["cases"] == frozen["cases"]
+    assert brief.data["reference_cases"]["rejections"] == frozen["rejections"]
+    decisions = decisions or InMemoryComponentDecisionStore()
+    human = decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor=OWNER)
+    state = human.create(definition_ref)
+    authorization = None
+    if authorize:
+        human.decide(state.working_id, ComponentDecisionCommand(operation_key="meaning", expected_revision=0,
+            action="accept_meaning", definition_ref=definition_ref, formal_report_ref=formal_ref,
+            rationale="Explicit synthetic test-operator review of the frozen engineering cases"))
+        authorization = human.decide(state.working_id, ComponentDecisionCommand(operation_key="authorize", expected_revision=1,
+            action="authorize_work", definition_ref=definition_ref,
+            budget=AuthoringBudget(max_attempts=4, max_wall_time_seconds=300),
+            rationale="Authorize bounded synthetic source checks, without human adoption"))
+    executor = decision_service(decisions, artifacts, requested_by=OWNER, scope_id=SCOPE, actor="strategy_engineering")
+    return {"artifacts": artifacts, "methods": methods, "human": human, "executor": executor,
+            "working_id": state.working_id, "definition": definition_ref, "formal": formal_ref,
+            "authorization": authorization, "brief": brief, "profile": profile}
+
+
+def _arguments(context, *, source=None, operation="attempt-1", previous=None, bounds=None):
+    """Bind one current source submission to its exact authorization and working revision."""
+    kind = context["brief"].data["definition"]["kind"]
+    source = source or {"signal": SIGNAL, "composite": COMPOSITE, "allocation": ALLOCATION}[kind]
+    return dict(name=context["profile"], version=operation, implementation_kind=kind,
+                bundle=PythonSourceBundle({"component": source}, "component", capture_python_environment(), {}),
+                factory_name="build_component", artifact_store=context["artifacts"],
+                component_authority=context["executor"], definition_ref=context["definition"], formal_report_ref=context["formal"],
+                working_id=context["working_id"], expected_revision=context["executor"].read(context["working_id"]).revision,
+                operation_key=operation, authorization_receipt_id=(context["authorization"].receipt_id
+                    if context["authorization"] is not None else "no-authority"),
+                timeout_seconds=300, previous_implementation_ref=previous, resource_bounds=bounds)

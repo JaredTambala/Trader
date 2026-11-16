@@ -7,6 +7,25 @@ records. It deliberately omits MCP transport, checkpoint storage, agent policy,
 and specialist implementations.
 """
 
+from .component_decisions import (
+    AuthoringBudget,
+    AuthoringReservation,
+    ComponentBrief,
+    ComponentDecisionCommand,
+    ComponentDecisionConflict,
+    ComponentDecisionDenied,
+    ComponentDecisionError,
+    ComponentDecisionNotFound,
+    ComponentDecisionReceipt,
+    ComponentDecisionStore,
+    ComponentEvidenceResolver,
+    ComponentMeaning,
+    ComponentPins,
+    ComponentWorkingState,
+    ReservationOutcome,
+)
+from .component_decision_services import ComponentDecisionService
+
 from .enums import (
     ApprovalStatus,
     ArtifactCardinality,
@@ -90,6 +109,23 @@ from .services import (
 )
 
 __all__ = [
+    "AuthoringBudget",
+    "AuthoringReservation",
+    "ComponentBrief",
+    "ComponentDecisionCommand",
+    "ComponentDecisionConflict",
+    "ComponentDecisionDenied",
+    "ComponentDecisionError",
+    "ComponentDecisionNotFound",
+    "ComponentDecisionReceipt",
+    "ComponentDecisionService",
+    "ComponentDecisionStore",
+    "ComponentEvidenceResolver",
+    "ComponentMeaning",
+    "ComponentPins",
+    "ComponentWorkingState",
+    "ReservationOutcome",
+
     "Approval",
     "DURABLE_OPERATION_KINDS",
     "ResearchJob",

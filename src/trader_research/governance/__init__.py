@@ -5,6 +5,25 @@ workflows, and actors. The package defines what agents may decide or exchange;
 it grants no execution, persistence, or live-trading authority by itself.
 """
 
+from .orchestration import (
+    AuthoringBudget,
+    AuthoringReservation,
+    ComponentBrief,
+    ComponentDecisionCommand,
+    ComponentDecisionConflict,
+    ComponentDecisionDenied,
+    ComponentDecisionError,
+    ComponentDecisionNotFound,
+    ComponentDecisionReceipt,
+    ComponentDecisionService,
+    ComponentDecisionStore,
+    ComponentEvidenceResolver,
+    ComponentMeaning,
+    ComponentPins,
+    ComponentWorkingState,
+    ReservationOutcome,
+)
+
 from .artifacts import (
     AGENT_DECISION_RECEIPT,
     APPROVAL_REQUEST,
@@ -63,6 +82,12 @@ from .next_decisions import (
     get_next_research_decision,
 )
 from .agentic import (
+    ConversationContext,
+    ConversationService,
+    ConversationStore,
+    ConversationError,
+    PublicConversation, PublicTurn, QuestionReference, PublicIntent, AttemptStatus,
+    DispatchStatus, ConversationAttempt, TurnCommand, ConversationConflict, ConversationBusy, ConversationNotFound,
     AgentBudget,
     AgentBudgetUsage,
     AgentDecisionReceipt,
@@ -186,7 +211,28 @@ from .paper_admission import (
 
 from .studies import StudyDesign, StudyVariant, StudyPeriod, StudyBinding
 
+
 __all__ = [
+    "ConversationContext", "ConversationService", "ConversationStore", "ConversationError",
+    "PublicConversation", "PublicTurn", "QuestionReference", "PublicIntent", "AttemptStatus",
+    "DispatchStatus", "ConversationAttempt", "TurnCommand", "ConversationConflict", "ConversationBusy", "ConversationNotFound",
+    "AuthoringBudget",
+    "AuthoringReservation",
+    "ComponentBrief",
+    "ComponentDecisionCommand",
+    "ComponentDecisionConflict",
+    "ComponentDecisionDenied",
+    "ComponentDecisionError",
+    "ComponentDecisionNotFound",
+    "ComponentDecisionReceipt",
+    "ComponentDecisionService",
+    "ComponentDecisionStore",
+    "ComponentEvidenceResolver",
+    "ComponentMeaning",
+    "ComponentPins",
+    "ComponentWorkingState",
+    "ReservationOutcome",
+
     "StudyDesign", "StudyVariant", "StudyPeriod", "StudyBinding",
     "AGENT_DECISION_RECEIPT",
     "AgentBudget",

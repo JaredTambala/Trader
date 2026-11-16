@@ -98,6 +98,8 @@ def strategy_build_contract_from_session(
     Raises:
         SessionInputError: If the route or contract is invalid.
     """
+    if session.purpose != "strategy_research":
+        raise SessionInputError("strategy build contracts require a strategy_research session")
     if session.implementation_specification is None:
         raise SessionInputError(
             "the first slice requires implementation_specification; "

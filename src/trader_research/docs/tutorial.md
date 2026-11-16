@@ -1056,3 +1056,262 @@ A no-go leaves dynamic allocation unstarted. A passing gate permits review of a 
 five-decision alternative. `tests/cross_package/documentation/test_signal_decay_notebook.py` checks both outcomes,
 proves that signal persistence alone cannot pass, and verifies incremental labels and development-cutoff isolation.
 The notebook exports the estimates, input identities and decision so the reason for stopping can be inspected.
+
+## Retain and review an original component rule
+
+Suppose you want to allocate equally to at most two positive scores, cap each at 40%, and leave excess cash.
+This is an original operator rule: no paper, implementation, historical dataset or backtest is needed to describe
+its meaning. First declare its input/output and origins. The small example uses an in-memory store to teach the
+service contract; durable applications inject the installed Postgres adapter instead.
+
+This example is checked by `tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.foundation import ArtifactReference
+>>> from trader_research.foundation.artifacts import InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> service = ComponentServices(InMemoryResearchArtifactStore(), requested_by="researcher", scope_id="example", actor="methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposal = service.define({
+...     "name": "Capped positive allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Original public research brief"} for key in material},
+... })
+>>> proposal.ok
+True
+>>> definition_ref = ArtifactReference(**proposal.artifacts["definition"])
+>>> validation = service.validate(definition_ref)
+>>> validation.ok
+True
+>>> report_ref = ArtifactReference(**validation.artifacts["formal_report"])
+>>> brief = service.get_brief(definition_ref, report_ref)
+>>> case = brief.data["reference_cases"]["cases"][0]
+>>> case["expected"]["weights"]
+{'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}
+>>> case["expected"]["cash"], brief.data["authoring_allowed"]
+('0.200000000000', False)
+```
+
+The reference case supplied signed scores 0.2, -0.6 and 0.4. The independent oracle selected the two positive scores,
+computed 50% equal weights, capped each at 40%, and retained 20% cash. It also generated tied, no-positive,
+one-positive, missing and full-investment constraint cases. None of these synthetic cases establishes expected
+profit. The next human decision is whether the exact declared meaning is what was intended. Code authoring and
+adoption require their own exact receipts; this service deliberately cannot turn its mathematical check into one.
+
+## Start an investigation with an idea
+
+The continuing conversation stores the researcher's public intent before an implementation exists. This example
+uses the real deterministic service and an in-memory adapter. Its resolver deliberately allows only idea-only context;
+a deployed resolver must read canonical artifacts and check their scope and payload digest. The example does not
+simulate a model response or launch research. It is checked by
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance.agentic import ConversationService, PublicIntent, TurnCommand
+>>> from trader_research.infrastructure.conversations import InMemoryConversationStore
+>>> def idea_context_only(context):
+...     if context.selected_ref is not None or context.evidence_refs:
+...         raise ValueError("This example has no canonical artifact resolver")
+>>> conversation_service = ConversationService(InMemoryConversationStore(), scope_id="example", requested_by="researcher", validate_context=idea_context_only)
+>>> idea = TurnCommand(operation_key="first-idea", expected_revision=0, intent=PublicIntent.PROPOSE, text="Combine momentum and reversal, then cap each allocation.")
+>>> investigation, first_receipt = conversation_service.start(idea)
+>>> investigation.context.selected_ref is None, investigation.attempts
+(True, ())
+>>> first_receipt.disposition, investigation.revision
+('ready', 1)
+>>> recovered, retry_receipt = conversation_service.start(idea)
+>>> retry_receipt == first_receipt, len(recovered.turns)
+(True, 1)
+>>> explanation = TurnCommand(operation_key="explain-idea", expected_revision=1, intent=PublicIntent.EXPLAIN, text="What have we established so far?")
+>>> explanation_receipt = conversation_service.submit(investigation.conversation_id, explanation)
+>>> explanation_receipt.disposition
+'snapshot'
+>>> page = conversation_service.history(investigation.conversation_id, limit=2)
+>>> page[-1].snapshot.revision, page[-1].snapshot.active_attempt_id
+(1, None)
+```
+
+The first acknowledgement means that the proposal is retained and ready for the Coordinator to interpret. It does not
+mean a signal exists or a method has been accepted. The explanation carries the revision it observed. Later agent
+integration must provide a real public response to that exact basis. A changed command using `first-idea` conflicts;
+a new command using revision zero also conflicts because the conversation has advanced. A fresh Postgres service can
+recover the same history and receipts after a restart, while this in-memory learning adapter cannot survive a process exit.
+
+## Start from an idea without a placeholder strategy
+
+A component-authoring session can precede any signal or allocation implementation. This example constructs and
+round-trips that contract only; its illustrative program/catalogue identities do not admit a runtime or manufacture
+human acceptance. A real caller supplies the actual pinned runtime identities and explicit bounded authority.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance import AgentBudget, ResearchSession
+>>> idea = ResearchSession(
+...     session_id="tutorial-component-idea", purpose="component_authoring",
+...     objective="Define a momentum and reversal composite.",
+...     success_definition="Return explicit meaning and unanswered material questions.",
+...     operator_id="human:tutorial", approval_policy={"component_definition_work": "approved"},
+...     scope_envelope={}, implementation_specification=None, implementation_ref=None,
+...     python_quality_guide="docs/python_code_quality.md", model_profile_id="illustrative-profile",
+...     agent_program_ids=("illustrative-coordinator", "illustrative-methods"),
+...     tool_catalog_id="illustrative-catalogue", budget=AgentBudget(4, 8, 4000, 120, 2, 1, 1),
+... )
+>>> idea.to_dict()["schema_version"], idea.purpose
+('2', 'component_authoring')
+>>> ResearchSession.from_dict(idea.to_dict()) == idea
+True
+>>> idea.implementation_specification is None and idea.implementation_ref is None and idea.scope_envelope == {}
+True
+```
+
+Methods can now receive a bounded idea-only session without inheriting a strategy or dataset. Engineering later receives
+an exact accepted component definition and work grant through its separate invocation contract. A strategy-research
+session still starts from one actual implementation input; the purpose discriminant prevents those entry requirements
+being mixed or silently relaxed.
+
+## Make an explicit human authoring decision
+
+The following synthetic operator example accepts a capped allocator's meaning and grants at most two source-checking
+attempts. It exercises the actual domain services, without a model or worker. A deployed application supplies the
+human identity and scope from authentication, not text submitted by the user or an agent. This example is checked by
+`tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.runtime.operator_control import is_human_operator_principal
+>>> from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> from trader_research.governance import AuthoringBudget, ComponentDecisionCommand, ComponentDecisionService
+>>> from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
+>>> from trader_research.infrastructure import CanonicalComponentEvidence
+>>> artifacts = InMemoryResearchArtifactStore()
+>>> owner, scope = "human:tutorial-operator", "synthetic-tutorial"
+>>> methods = ComponentServices(artifacts, requested_by=owner, scope_id=scope, actor="quantitative_methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposed = methods.define({
+...     "name": "Capped allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Synthetic tutorial brief"} for key in material},
+... })
+>>> definition_ref = ArtifactReference(**proposed.artifacts["definition"])
+>>> formal_ref = ArtifactReference(**methods.validate(definition_ref).artifacts["formal_report"])
+>>> evidence = CanonicalComponentEvidence(artifacts, requested_by=owner, scope_id=scope, actor=owner)
+>>> decisions = ComponentDecisionService(InMemoryComponentDecisionStore(), artifacts, requested_by=owner,
+...     scope_id=scope, actor=owner, evidence=evidence, is_human=is_human_operator_principal)
+>>> state = decisions.create(definition_ref)
+>>> acceptance = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="accept-meaning", expected_revision=0, action="accept_meaning",
+...     definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     rationale="Synthetic operator: the exact capped allocation rule expresses the intended meaning."))
+>>> authorization = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="authorize-source-checks", expected_revision=1, action="authorize_work",
+...     definition_ref=definition_ref, budget=AuthoringBudget(max_attempts=2, max_wall_time_seconds=120),
+...     rationale="Synthetic operator: run at most two bounded source checks against these exact cases."))
+>>> acceptance.command.action, authorization.command.action
+('accept_meaning', 'authorize_work')
+>>> reopened = decisions.read(state.working_id)
+>>> reopened.revision, reopened.attempts, reopened.adoption_receipt_id
+(2, (), None)
+>>> decisions.get_authoring_authority(state.working_id, authorization.receipt_id).pins == acceptance.pins
+True
+```
+
+The two acknowledgements establish different facts: the exact rule is accepted, and finite authoring work is allowed.
+There is still no implementation, technical result or adoption. The actual managed authoring path next reserves budget
+and checks complete outputs against the retained independent cases. After it succeeds, the human can separately adopt
+the exact implementation/report. Changing the definition before that decision clears applicability of the prior
+acceptance; the old result remains inspectable with its original meaning.
+
+## Check authored allocation code against the accepted rule
+
+The self-contained example repeats the explicit synthetic human decisions above, then submits code. Its factory uses the maintained
+allocator, but the checker uses Methodology's independently calculated cases. A generated implementation would enter
+the same service with its own source bundle. The bundle pins all modules, the current environment and seeds; code
+executes only in the Linux managed worker. This example requires Bubblewrap and is checked by
+`tests/cross_package/documentation/test_package_documentation.py::test_doctest_examples_execute`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader.runtime.operator_control import is_human_operator_principal
+>>> from trader_research.foundation import ArtifactReference, InMemoryResearchArtifactStore
+>>> from trader_research.methodology import ComponentServices
+>>> from trader_research.governance import AuthoringBudget, ComponentDecisionCommand, ComponentDecisionService
+>>> from trader_research.infrastructure.component_decisions import InMemoryComponentDecisionStore
+>>> from trader_research.infrastructure import CanonicalComponentEvidence
+>>> artifacts = InMemoryResearchArtifactStore()
+>>> owner, scope = "human:tutorial-operator", "synthetic-tutorial"
+>>> methods = ComponentServices(artifacts, requested_by=owner, scope_id=scope, actor="quantitative_methods")
+>>> material = ("operation", "parameters", "input_contract", "output_contract", "numeric_policy", "missing_policy", "children")
+>>> proposed = methods.define({
+...     "name": "Capped allocation", "purpose": "Equal positive positions with residual cash",
+...     "kind": "allocation", "operation": "capped_positive",
+...     "parameters": {"sizing": "equal", "max_positions": 2, "cap": "0.4", "redistribute": False},
+...     "input_contract": {"kind": "signed_score_snapshot", "universe": ["XLE", "XLP", "XLU"],
+...                        "horizon_sessions": 21, "clock": "completed_session_close", "history_sessions": 0},
+...     "output_contract": {"kind": "target_weights", "units": "fraction"},
+...     "field_origins": {key: {"origin": "operator_specified", "reference": "Synthetic tutorial brief"} for key in material},
+... })
+>>> definition_ref = ArtifactReference(**proposed.artifacts["definition"])
+>>> formal_ref = ArtifactReference(**methods.validate(definition_ref).artifacts["formal_report"])
+>>> evidence = CanonicalComponentEvidence(artifacts, requested_by=owner, scope_id=scope, actor=owner)
+>>> decisions = ComponentDecisionService(InMemoryComponentDecisionStore(), artifacts, requested_by=owner,
+...     scope_id=scope, actor=owner, evidence=evidence, is_human=is_human_operator_principal)
+>>> state = decisions.create(definition_ref)
+>>> acceptance = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="accept-meaning", expected_revision=0, action="accept_meaning",
+...     definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     rationale="Synthetic operator: the exact capped allocation rule expresses the intended meaning."))
+>>> authorization = decisions.decide(state.working_id, ComponentDecisionCommand(
+...     operation_key="authorize-source-checks", expected_revision=1, action="authorize_work",
+...     definition_ref=definition_ref, budget=AuthoringBudget(max_attempts=2, max_wall_time_seconds=120),
+...     rationale="Synthetic operator: run at most two bounded source checks against these exact cases."))
+>>> acceptance.command.action, authorization.command.action
+('accept_meaning', 'authorize_work')
+>>> reopened = decisions.read(state.working_id)
+>>> reopened.revision, reopened.attempts, reopened.adoption_receipt_id
+(2, (), None)
+>>> decisions.get_authoring_authority(state.working_id, authorization.receipt_id).pins == acceptance.pins
+True
+>>> from trader_research.experiments import PythonSourceBundle, capture_python_environment, submit_python_revision
+>>> component_source = '''from decimal import Decimal
+... from trader_standard.strategies import CappedAllocationPolicy
+... def build_component(parameters):
+...     return CappedAllocationPolicy(max_positions=parameters["max_positions"],
+...         cap=Decimal(parameters["cap"]), sizing=parameters["sizing"],
+...         redistribute=parameters["redistribute"])
+... '''
+>>> component_bundle = PythonSourceBundle({"allocator": component_source}, "allocator", capture_python_environment(), {})
+>>> executor = ComponentDecisionService(decisions.store, artifacts, requested_by=owner, scope_id=scope,
+...     actor="strategy_engineering", evidence=evidence, is_human=is_human_operator_principal)
+>>> checked = submit_python_revision(name="Capped allocation", version="1", implementation_kind="allocation",
+...     bundle=component_bundle, factory_name="build_component", artifact_store=artifacts,
+...     component_authority=executor, definition_ref=definition_ref, formal_report_ref=formal_ref,
+...     working_id=state.working_id, expected_revision=2, operation_key="check-source-1",
+...     authorization_receipt_id=authorization.receipt_id, timeout_seconds=120,
+...     resource_bounds={"wall_time_seconds": 60, "request_timeout_seconds": 30, "cpu_seconds": 60})
+>>> checked.ok, checked.data["implementation_validation_report"]["status"]
+(True, 'passed')
+>>> technical = checked.data["implementation_validation_report"]["fixture"]
+>>> all(case["status"] == "passed" for case in technical["case_results"])
+True
+>>> after_check = decisions.read(state.working_id)
+>>> after_check.attempts[0].status, after_check.adoption_receipt_id
+('completed', None)
+```
+
+The passed report means this exact code produced every expected complete allocation and rejected the required bad
+inputs within the authorized budget. The working item still has no adoption receipt. Human adoption uses the exact
+implementation and report references in `checked.artifacts`; a model cannot perform that decision on the user's behalf.
+If a candidate instead redistributes capped cash into a 50/50 book, this check retains a blocked report. Repairing it
+uses a new operation key and revision, with the failed implementation's exact reference as predecessor; the independent
+case set stays fixed. An interrupted or replayed attempt never silently runs a second copy.

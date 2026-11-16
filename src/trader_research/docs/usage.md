@@ -459,3 +459,116 @@ and scalar parameters, initializes the real managed factory to inspect scope/loo
 runner for execution. Browser source/import authority, trusted-local fallback and prediction-binding composition
 are excluded from this ordinary path. Governed Research specifications and independent scientific evidence retain
 their separate authority. Register a new exact version after source/helper/environment changes.
+
+## Define and formally review a reusable component
+
+Import `ComponentDefinition`, `ComponentServices` and `component_formal_blockers` from
+`trader_research.methodology`. Compose `ComponentServices(store, requested_by=..., scope_id=..., actor=...)` with
+trusted application identity and a canonical artifact store. The requester/scope are not accepted in proposal JSON.
+
+| Operation | Input | Retained result or failure |
+| --- | --- | --- |
+| `define(payload)` | Original kind/name/purpose and optional completed meaning, origins, child/predecessor pins | Exact proposed definition; malformed, inaccessible or cyclic pins fail before writing. |
+| `get(reference)` | Exact canonical definition reference and digest | Owned immutable definition; scope/content mismatch fails. |
+| `validate(reference)` | Retained exact definition | Immutable passed/blocked formal report; successful structure yields independent synthetic full-output cases. |
+| `get_brief(definition_ref, formal_report_ref)` | Matching exact passed report | Projection of meaning and case evidence; does not authorize code or imply human adoption. |
+
+All operations return `ApplicationResult`. Retain the returned canonical refs rather than reconstructing them from
+a display name. Changing a material rule creates a successor with a predecessor pin; it cannot update earlier
+meaning. Formal failures retain actionable blockers and unresolved field names. See
+[the executable tutorial](tutorial.md#retain-and-review-an-original-component-rule) and
+[the formal meaning contract](methodology.md#reusable-component-meaning).
+
+## Continue a public research conversation
+
+Import conversation values and `ConversationService` from `trader_research.governance.agentic`. Compose the service with
+an authenticated `requested_by`, trusted `scope_id`, an atomic store and a `validate_context` callback which resolves
+every canonical reference and checks its owner/scope and full `payload_sha256`. No default resolver silently accepts
+references. The Postgres adapter is exported from `trader_research.infrastructure.postgres`.
+
+| Operation | Contract |
+| --- | --- |
+| `start(TurnCommand)` | Proposal at revision zero; returns conversation plus receipt. No selected object is necessary for an idea. |
+| `submit(conversation_id, command)` | Explicit intent, operation key, expected revision, bounded public text and exact context; returns immutable receipt. |
+| `read(conversation_id)` | Owned committed public state, including all linked attempts. |
+| `history(conversation_id, after_sequence=0, limit=50)` | Ordered page, with a maximum of 100 turns. |
+| `reserve_attempt(...)` | Runtime-only writer reservation for one pending turn; revalidates original context and refuses competing/ambiguous work. |
+| `link_execution(...)` | Runtime-only association of actual session/job IDs; cannot replace an existing session. |
+| `record_reply(...)` | Runtime-only deliberate public output, with actual role/delegation and attempt or explanation snapshot basis. |
+| `resolve_attempt(...)` | Runtime-only observed outcome; ambiguity holds the fence, terminal resolution releases it without adoption. |
+
+The public human intents are `explain`, `propose`, `authorize`, `execute`, `answer`, `revise` and `stop`. They record
+intent and do not by themselves grant execution authority. An answer also supplies its exact `QuestionReference`.
+Human transports must expose only the human command/read methods; worker operations are trusted runtime integration.
+The [idea-first tutorial](tutorial.md#start-an-investigation-with-an-idea) demonstrates the service without a model.
+
+## Purpose-specific research sessions
+
+`ResearchSession` requires `purpose="component_authoring"` or `purpose="strategy_research"` at construction and on the
+wire. Component authoring begins with an idea: both implementation inputs must be `None`, and an empty scope is valid.
+Strategy research retains exactly one nonempty implementation specification or exact implementation reference. Purpose
+is part of the immutable session digest; the same session ID cannot be retargeted to another purpose.
+
+Canonical payloads now use schema version `2`. Old payloads without purpose or with version `1` are rejected; create a
+new explicit session instead of translating or resuming the obsolete shape. No placeholder strategy or inferred purpose
+is supplied by the service. This session authorizes only its declared bounded work: semantic acceptance, authoring
+budget and adoption still use their separate canonical human receipts. Public conversations remain distinct from these
+bounded attempts.
+
+### Pure signal, composite and allocation revisions
+
+The same `submit_python_revision` service, also exported by `trader_research.experiments`, accepts
+`implementation_kind="signal"`, `"composite"` or `"allocation"`. Their factories return respectively
+`SessionSignal.evaluate(SessionCloseInput)`, `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` or
+`AllocationPolicy.allocate(AllocationInput)`. The results are complete `ScoreSnapshot` or `AllocationResult`
+values. The scalar bar-based `trader.signals.Signal` remains a separate live-platform capability; it is not an
+admission contract for these research components.
+
+In addition to the named source bundle and factory, pass `definition_ref`, `formal_report_ref`, `working_id`,
+`expected_revision`, `operation_key`, `authorization_receipt_id`, `timeout_seconds`, and the trusted
+`component_authority` service. Application composition injects that service with authenticated owner/scope,
+the canonical evidence resolver and principal predicate. Model/user payloads cannot construct their own authority.
+The service resolves configuration and independent cases from the exact retained meaning. Callers cannot substitute
+`behavior_cases`, `fixture_parameters` or `parameter_schema` on this path.
+
+`timeout_seconds` is the aggregate source-check deadline authorized by the human receipt. Every per-worker request
+and wall limit in `resource_bounds` must fit within it. A fresh reservation consumes one attempt before execution;
+an exact `operation_key` retry returns the original result without another worker. Pending or ambiguous reservations
+require evidence-based reconciliation. A repair supplies the failed exact `previous_implementation_ref` and a new
+operation/revision while preserving the same meaning and case set. Changing meaning requires a separately accepted
+definition and authorization.
+
+The result carries exact digest-only `implementation_version` and `implementation_validation_report` references.
+Passed reports record every required normal and invalid-input case, twice in fresh workers. Failed output, import,
+timeout or isolation checks remain inspectable. `load_passed_implementation(..., component_authority=...)` rejoins
+the actual scoped reservation and complete independent evidence. Catalogue search/read/compare also require that
+authority to expose pure-component source; a passed check alone never sets `direct_reuse_eligible=True`.
+Follow the [managed component tutorial](tutorial.md#check-authored-allocation-code-against-the-accepted-rule).
+
+## Accept meaning, authorize bounded authoring and adopt checked code
+
+Compose `ComponentDecisionService` from `trader_research.governance` with a
+`ComponentDecisionStore`, the canonical artifact store, trusted `requested_by`, `scope_id` and `actor`, a required
+`CanonicalComponentEvidence` adapter from `trader_research.infrastructure`, and the existing
+`trader.runtime.operator_control.is_human_operator_principal` predicate as `is_human`. Production uses
+`PostgresComponentDecisionStore`; the in-memory adapter is for tests and learning. Actor/scope are never command fields.
+
+| Operation | Contract |
+| --- | --- |
+| `create(definition_ref)` | Open the initial immutable definition once. A successor must use the existing root, not a second working record. |
+| `read(working_id)` | Read the owned current selection, separate acceptance/authorization/adoption pointers and full retained receipts/attempts. |
+| `decide(working_id, ComponentDecisionCommand)` | Owning human only. Supply an operation key, expected revision, action, exact definition and rationale. |
+| `get_authoring_authority(working_id, authorization_receipt_id)` | Specialist read gate; revalidate the active grant and current exact accepted brief. Does not reserve work. |
+| `reserve_attempt(...)` | Trusted worker integration; pin exact meaning/formal/cases and full source-request digest, consume budget, return reservation plus replay flag. |
+| `get_attempt(working_id, reservation_id)` | Scoped read of the original attempt and its actual outcome. No dispatch authority. |
+| `finish_attempt(...)` | Reserved executor only; retain completed, failed or ambiguous evidence. Independent checks are joined again before completion. |
+
+The human actions are `select_version`, `accept_meaning`, `authorize_work`, `revoke_authority`, `adopt` and `reject`.
+Acceptance requires an exact passed formal report. Authorization requires `AuthoringBudget(max_attempts=...,
+max_wall_time_seconds=...)`. Adoption/rejection require exact implementation and technical report refs; adoption also
+requires the completed attempt and current accepted meaning. No success flag or model-authored approval can substitute
+for those facts. `ComponentDecisionConflict` means refresh/reconcile; `ComponentDecisionDenied` means authority or
+evidence is insufficient; `ComponentDecisionNotFound` deliberately does not disclose another owner's state.
+
+See [the executable human-decision tutorial](tutorial.md#make-an-explicit-human-authoring-decision) and
+[the interruption/recovery contract](artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).

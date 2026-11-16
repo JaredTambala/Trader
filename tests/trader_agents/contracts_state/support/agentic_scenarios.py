@@ -78,6 +78,7 @@ _ENVIRONMENT_FIELDS = frozenset(
 _VARIANT_FIELDS = frozenset({"variant_id", "patch"})
 _SESSION_TEMPLATE_FIELDS = frozenset(
     {
+        "purpose",
         "objective",
         "success_definition",
         "operator_id",
@@ -318,6 +319,7 @@ def _build_session(
     programs = first_slice_programs()
     catalogue = first_slice_tool_catalogue()
     session = ResearchSession(
+        purpose=payload["purpose"],
         session_id=session_id,
         objective=_required_text(payload["objective"], "objective"),
         success_definition=_required_text(

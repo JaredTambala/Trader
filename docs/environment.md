@@ -315,3 +315,76 @@ The workspace displays the missing-evidence reason and keeps **Record decision**
 invent a run, scientific review, approval or human decision. Full run-detail reads can still take substantially longer
 than bounded list or comparison reads. Whole-window chart navigation and the full scientific research journey require
 separate qualification.
+
+## Disposable Postgres for development tests
+
+Development persistence tests can use an explicitly owned local cluster without borrowing an operator database or
+claiming frozen-release qualification. The shared `development_postgres_settings` fixture selects only the private
+manifest named by `TRADER_DEVELOPMENT_PG_MANIFEST`. Missing selection skips; invalid selection fails. The existing
+`PG_TEST_*` release fixtures retain their separate guard.
+
+On Ubuntu 22.04, PostgreSQL 14 packages can be downloaded and extracted under ignored artifacts without a system
+installation. The following preparation was exercised with the Ubuntu 14.24 packages. Use the downloaded package
+set for this platform; the helper requires real `initdb`, `postgres` and `pg_ctl` executables and does not replace them
+with a simulated database. The runtime and guard are checked by
+`tests/cross_package/qualification/test_development_postgres.py`.
+
+<!-- verified: integration:development-postgres tests/cross_package/qualification/test_development_postgres.py -->
+```bash
+mkdir -p artifacts/m1/pgsql
+cd artifacts/m1/pgsql
+apt-get download postgresql-14 postgresql-client-14 libpq5
+for package in ./*.deb; do
+  dpkg-deb -x "$package" extracted
+done
+```
+
+From the repository root, provision a new run directory. Existing run directories are refused. Setup uses a random
+database/role, SCRAM credentials, a private Unix socket directory and TCP bound only to `127.0.0.1`. It records the
+actual cluster system identifier and process identity. Its JSON output contains no password; the private manifest is
+mode 0600 and must not be copied into chat or committed.
+
+<!-- verified: integration:development-postgres tests/cross_package/qualification/test_development_postgres.py -->
+```bash
+uv run python -m tests.cross_package.qualification.support.development_postgres provision \
+  --binary-directory "$PWD/artifacts/m1/pgsql/extracted/usr/lib/postgresql/14/bin" \
+  --root "$PWD/artifacts/m1/pgsql/run-example"
+export TRADER_DEVELOPMENT_PG_MANIFEST="$PWD/artifacts/m1/pgsql/run-example/runtime.json"
+uv run python -m tests.cross_package.qualification.support.development_postgres inspect \
+  --manifest "$TRADER_DEVELOPMENT_PG_MANIFEST"
+uv run pytest tests/cross_package/qualification/test_development_postgres.py \
+  tests/trader_research/governance/test_postgres_conversations.py \
+  tests/trader_research/methodology/test_postgres_components.py -q
+uv run python -m tests.cross_package.qualification.support.development_postgres stop \
+  --manifest "$TRADER_DEVELOPMENT_PG_MANIFEST"
+```
+
+The guard rejects another server, directory, role, database, process or marker, and rejects a frozen-release marker in
+this development cluster. Tests keep their own schema boundaries and recheck the selected connection before cleanup.
+Shutdown verifies the same identity and stops only the owned process. Stopped manifests cannot authorize later writes;
+provision a fresh run for a new test session. Downloaded binaries and stopped cluster files remain local ignored
+artifacts for inspection or explicit removal. This workflow does not change global services or the runtime `.env`.
+
+### Engineering's isolated coding workspace
+
+Engineering's candidate checks require a working Docker connection from the environment running Trader, plus an
+immutable image containing Python, pytest and Ruff. On Windows with Trader in WSL, starting Docker Desktop alone is
+insufficient: enable the actual distribution under Settings → Resources → WSL Integration. A Windows Docker client
+working successfully does not prove the Linux client can mount the Linux candidate directory. See the
+[Docker WSL setup reference](https://docs.docker.com/desktop/features/wsl/).
+
+The host explicitly sets `TRADER_MCP_ALLOW_CODING_WORKSPACE`, `TRADER_MCP_CODING_WORKSPACE_ROOT`,
+`TRADER_MCP_CODING_REPOSITORY_ROOT`, `TRADER_MCP_CODING_REPOSITORY_REVISION` and `TRADER_MCP_CODING_CONTAINER_IMAGE`.
+The repository root is the frozen, inspectable source snapshot; the separate workspace root contains disposable
+candidate files. The image must use `repository@sha256:<digest>`, not a mutable tag. Missing configuration leaves
+coding unavailable; there is no fallback to executing generated code on the host.
+
+Before real Engineering qualification, run `tests/cross_package/qualification/test_agentic_sandbox_qualification.py`
+with `TRADER_VERIFICATION_PROFILE=controlled_agentic_research_v1`, `TRADER_VERIFICATION_RETAIN_PHASE=AGENTIC_SANDBOX`
+and the explicit image setting. Its real-container checks verify compile/lint tool execution, unprivileged identity, absent host secrets,
+read-only files, no external network, resource bounds, cleanup after deadlines and excessive output, and refusal to
+fall back to host execution. This proves the coding boundary only; the subsequent independent component validator
+and actual model-driven authoring journey have their own acceptance gates. The deployed image digest and check
+results belong in the campaign evidence, rather than becoming a machine-specific repository default. Build the image
+from the frozen source revision: a successfully isolated older image can still lack the component interfaces that
+new source requires. Check the required imports in that exact image before model-driven Engineering work.

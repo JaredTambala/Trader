@@ -12,6 +12,10 @@ from mcp.types import CallToolResult
 from trader.config import Config
 from trader.event_store import EventStore
 from trader.predictions import PredictionRuntimeResolver
+from trader_research.governance import ComponentPins
+from trader_mcp.protocol.authoring import (
+    AuthoringContextProvider, AuthoringServiceProvider, resolve_authoring_access,
+)
 from trader_mcp.protocol.adapters import result_to_mcp_result
 from trader_mcp.protocol.contracts import SideEffect, ToolEnvelope, error_envelope
 from trader_mcp.catalogue.definitions import (
@@ -139,6 +143,8 @@ def register_research_tools(
     | None = None,
     coding_workspace_service_provider: CodingWorkspaceServiceProvider | None = None,
     strategy_validation_service: ImplementationValidationService | None = None,
+    authoring_context_provider: AuthoringContextProvider | None = None,
+    authoring_service_provider: AuthoringServiceProvider | None = None,
 ) -> None:
     """Register implementation, specification, backtest, and optimisation tools.
 
@@ -266,6 +272,16 @@ def register_research_tools(
         """
         return _result(list_risk_manager_templates(families=families))
 
+    def _catalogue_access(command):
+        if authoring_context_provider is None and authoring_service_provider is None:
+            return _store(), None
+        context, services = resolve_authoring_access(
+            command, context_provider=authoring_context_provider, service_provider=authoring_service_provider,
+        )
+        if services.decisions is None:
+            raise ValueError("scoped catalogue requires the human decision service")
+        return services.artifacts, services.decisions
+
     @server.tool(
         name=RESEARCH_SEARCH_IMPLEMENTATIONS_TOOL,
         description=RESEARCH_TOOL_DESCRIPTIONS[RESEARCH_SEARCH_IMPLEMENTATIONS_TOOL],
@@ -279,7 +295,11 @@ def register_research_tools(
         limit: int = 20,
     ) -> CallToolResult:
         """Search maintained and canonical implementation catalogue tiers."""
-        store = _store()
+        try:
+            store, component_authority = _catalogue_access(RESEARCH_SEARCH_IMPLEMENTATIONS_TOOL)
+        except ValueError as exc:
+            return _blocked(RESEARCH_SEARCH_IMPLEMENTATIONS_TOOL,
+                            "authoring_access_denied", str(exc), SideEffect.READ_ONLY)
         if store is None:
             return _blocked(
                 RESEARCH_SEARCH_IMPLEMENTATIONS_TOOL,
@@ -305,7 +325,7 @@ def register_research_tools(
                 str(exc),
                 SideEffect.READ_ONLY,
             )
-        return _result(search_implementations(store, search_request))
+        return _result(search_implementations(store, search_request, component_authority=component_authority))
 
     @server.tool(
         name=RESEARCH_GET_IMPLEMENTATION_TOOL,
@@ -316,7 +336,11 @@ def register_research_tools(
         include_source: bool = False,
     ) -> CallToolResult:
         """Resolve one exact implementation and its reuse eligibility."""
-        store = _store()
+        try:
+            store, component_authority = _catalogue_access(RESEARCH_GET_IMPLEMENTATION_TOOL)
+        except ValueError as exc:
+            return _blocked(RESEARCH_GET_IMPLEMENTATION_TOOL,
+                            "authoring_access_denied", str(exc), SideEffect.READ_ONLY)
         if store is None:
             return _blocked(
                 RESEARCH_GET_IMPLEMENTATION_TOOL,
@@ -329,6 +353,7 @@ def register_research_tools(
                 store,
                 implementation_ref,
                 include_source=include_source,
+                component_authority=component_authority,
             )
         )
 
@@ -338,10 +363,15 @@ def register_research_tools(
     )
     def research_compare_implementation(
         implementation_ref: str,
-        build_contract: dict[str, Any],
+        build_contract: dict[str, Any] | None = None,
+        component_pins: dict[str, Any] | None = None,
     ) -> CallToolResult:
         """Compare one exact version with a normalized build contract."""
-        store = _store()
+        try:
+            store, component_authority = _catalogue_access(RESEARCH_COMPARE_IMPLEMENTATION_TOOL)
+        except ValueError as exc:
+            return _blocked(RESEARCH_COMPARE_IMPLEMENTATION_TOOL,
+                            "authoring_access_denied", str(exc), SideEffect.READ_ONLY)
         if store is None:
             return _blocked(
                 RESEARCH_COMPARE_IMPLEMENTATION_TOOL,
@@ -353,6 +383,7 @@ def register_research_tools(
             comparison_request = ImplementationComparisonRequest(
                 implementation_ref=implementation_ref,
                 build_contract=build_contract,
+                component_pins=ComponentPins.model_validate(component_pins) if component_pins is not None else None,
             )
         except ValueError as exc:
             return _blocked(
@@ -361,7 +392,7 @@ def register_research_tools(
                 str(exc),
                 SideEffect.READ_ONLY,
             )
-        return _result(compare_implementation(store, comparison_request))
+        return _result(compare_implementation(store, comparison_request, component_authority=component_authority))
 
     def _register(
         service: Callable[..., ApplicationResult],

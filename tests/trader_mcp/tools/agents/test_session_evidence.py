@@ -85,6 +85,7 @@ def test_agentic_tools_persist_and_resolve_exact_session() -> None:
 
 def _session() -> ResearchSession:
     return ResearchSession(
+        purpose="strategy_research",
         session_id="session-mcp-demo",
         objective="Prepare bounded research inputs.",
         success_definition="Return exact evidence.",

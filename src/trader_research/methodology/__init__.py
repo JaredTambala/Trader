@@ -6,6 +6,9 @@ does not author code, execute trading experiments, or place code on a live path.
 """
 
 from .contracts import MethodContract, MethodRegistryEntry, MethodValidationReport, ParameterSpec
+from .components import ComponentDefinition, component_formal_blockers
+from .component_schema import component_definition_schema
+from .component_services import ComponentServices
 from .packaging import MethodPackageManifest, method_package_path, package_method_artifact
 from .registry import get_method, list_methods, maintained_method_contracts
 from .services import (
@@ -31,7 +34,12 @@ from .services import (
     math_validate_method_contract,
 )
 
+
 __all__ = [
+    "ComponentDefinition",
+    "ComponentServices",
+    "component_formal_blockers",
+    "component_definition_schema",
     "MATH_COMPILE_KERNEL",
     "MATH_GENERATE_CPP_KERNEL",
     "MATH_LIST_METHOD_CONTRACTS",

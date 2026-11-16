@@ -3,18 +3,20 @@
 The catalogue is a deterministic discovery boundary over maintained template
 metadata and canonical implementation/admission records. Search results are
 bounded navigation evidence: only an exact implementation version with a passed
-validation report is eligible for direct reuse.
+validation report is eligible for direct reuse. Pure components additionally
+require current human adoption of the same definition, formal report and cases.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 from typing import Any
 
 from trader_research.foundation import (
     ApplicationResult,
+    ResearchArtifactRecord,
     ResearchArtifactStore,
     ResearchArtifactStoreError,
     error_result,
@@ -27,8 +29,10 @@ from trader_research.governance.artifacts import (
     IMPLEMENTATION_VALIDATION_REPORT,
     IMPLEMENTATION_VERSION,
 )
+from trader_research.governance import ComponentDecisionError, ComponentDecisionService, ComponentPins
 
-from .domain import IMPLEMENTATION_KINDS, ImplementationVersion
+from .domain import IMPLEMENTATION_KINDS, PURE_COMPONENT_KINDS, ImplementationVersion
+from .component_binding import component_record_reference, load_component_record
 from .templates import list_risk_manager_templates, list_strategy_templates
 
 
@@ -36,7 +40,7 @@ RESEARCH_SEARCH_IMPLEMENTATIONS = "research_search_implementations"
 RESEARCH_GET_IMPLEMENTATION = "research_get_implementation"
 RESEARCH_COMPARE_IMPLEMENTATION = "research_compare_implementation"
 
-_SEARCHABLE_KINDS = frozenset({"strategy", "risk_manager"})
+_SEARCHABLE_KINDS = frozenset({"strategy", "risk_manager"}) | PURE_COMPONENT_KINDS
 _TOKEN_PATTERN = re.compile(r"[a-z0-9_]+")
 
 
@@ -101,27 +105,38 @@ class ImplementationComparisonRequest:
 
     Attributes:
         implementation_ref: Exact implementation-version ID or canonical URI.
-        build_contract: Normalized operator- or source-authorized build contract.
+        build_contract: Normalized strategy/risk build contract, exclusive with component pins.
+        component_pins: Exact reusable meaning/formal/case pins, never copied equations.
     """
 
     implementation_ref: str
-    build_contract: Mapping[str, Any]
+    build_contract: Mapping[str, Any] | None = None
+    component_pins: ComponentPins | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         """Require an exact reference and a minimally typed build contract."""
         reference = str(self.implementation_ref or "").strip()
         if not reference:
             raise ValueError("implementation_ref is required")
-        kind = str(self.build_contract.get("implementation_kind") or "").strip()
-        if kind not in IMPLEMENTATION_KINDS:
-            raise ValueError("build_contract.implementation_kind is unsupported")
+        if (self.build_contract is None) == (self.component_pins is None):
+            raise ValueError("comparison requires exactly one build contract or component pins")
         object.__setattr__(self, "implementation_ref", reference)
+        if self.component_pins is not None:
+            if not isinstance(self.component_pins, ComponentPins):
+                raise ValueError("component comparison requires canonical ComponentPins")
+            return
+        if not isinstance(self.build_contract, Mapping):
+            raise ValueError("build contract must be a mapping")
+        kind = str(self.build_contract.get("implementation_kind") or "").strip()
+        if kind not in IMPLEMENTATION_KINDS - PURE_COMPONENT_KINDS:
+            raise ValueError("build_contract.implementation_kind is unsupported")
         object.__setattr__(self, "build_contract", dict(self.build_contract))
 
 
 def search_implementations(
     artifact_store: ResearchArtifactStore,
     request: ImplementationSearchRequest,
+    *, component_authority=None,
 ) -> ApplicationResult:
     """Search maintained metadata and canonical implementation versions.
 
@@ -137,10 +152,10 @@ def search_implementations(
         Ranked catalogue rows and a reproducible catalogue/search identity.
     """
     try:
-        admitted = _passed_validation_by_implementation(artifact_store)
+        admitted = _passed_validation_by_implementation(artifact_store, component_authority)
         rows = [
             *_maintained_rows(request),
-            *_canonical_rows(artifact_store, request, admitted),
+            *_canonical_rows(artifact_store, request, admitted, component_authority),
         ]
     except ResearchArtifactStoreError as exc:
         return error_result(
@@ -182,6 +197,7 @@ def get_implementation(
     implementation_ref: str,
     *,
     include_source: bool = False,
+    component_authority=None,
 ) -> ApplicationResult:
     """Resolve one exact canonical implementation and its admission evidence.
 
@@ -202,7 +218,9 @@ def get_implementation(
             implementation_ref,
         )
         implementation = ImplementationVersion.from_dict(payload)
-        admitted = _passed_validation_by_implementation(artifact_store)
+        if implementation.implementation_kind in PURE_COMPONENT_KINDS:
+            _component_owner(artifact_store, implementation, component_authority)
+        admitted = _passed_validation_by_implementation(artifact_store, component_authority)
     except (ValueError, ResearchArtifactStoreError) as exc:
         return error_result(
             command=RESEARCH_GET_IMPLEMENTATION,
@@ -229,7 +247,8 @@ def get_implementation(
             validation_id,
         )
         artifacts["implementation_validation_report"] = (
-            validation_record.reference().to_dict()
+            (component_record_reference(validation_record) if implementation.implementation_kind in PURE_COMPONENT_KINDS
+             else validation_record.reference()).to_dict()
         )
     return success_result(
         command=RESEARCH_GET_IMPLEMENTATION,
@@ -241,6 +260,7 @@ def get_implementation(
 def compare_implementation(
     artifact_store: ResearchArtifactStore,
     request: ImplementationComparisonRequest,
+    *, component_authority=None,
 ) -> ApplicationResult:
     """Compare one exact implementation with typed build-contract fields.
 
@@ -259,6 +279,7 @@ def compare_implementation(
         artifact_store,
         request.implementation_ref,
         include_source=False,
+        component_authority=component_authority,
     )
     if not resolved.ok:
         return error_result(
@@ -267,6 +288,8 @@ def compare_implementation(
             message=str(resolved.errors[0].get("message") or "Implementation resolution failed."),
         )
     implementation = dict(resolved.data["implementation"])
+    if request.component_pins is not None:
+        return _compare_component(request, implementation, resolved.artifacts, component_authority)
     fields = _comparison_fields(request.build_contract, implementation)
     has_difference = any(field["status"] == "different" for field in fields)
     has_unknown = any(field["status"] == "unknown" for field in fields)
@@ -300,11 +323,21 @@ def compare_implementation(
 
 def _passed_validation_by_implementation(
     artifact_store: ResearchArtifactStore,
+    component_authority=None,
 ) -> dict[str, Mapping[str, Any]]:
     passed: dict[str, Mapping[str, Any]] = {}
     records = artifact_store.list_artifacts(artifact_type=IMPLEMENTATION_VALIDATION_REPORT)
     for record in sorted(records, key=lambda item: (item.updated_at, item.artifact_id)):
         payload = record.payload
+        if payload.get("implementation_kind") in PURE_COMPONENT_KINDS:
+            if component_authority is None:
+                continue
+            from .services import load_passed_implementation
+            try:
+                implementation, _ = load_passed_implementation(artifact_store, record.uri, expected_kind=payload["implementation_kind"],
+                                                               component_authority=component_authority)
+            except (ValueError, ComponentDecisionError, ResearchArtifactStoreError):
+                continue
         if (
             payload.get("status") == "passed"
             and payload.get("valid") is True
@@ -316,6 +349,8 @@ def _passed_validation_by_implementation(
                     "uri": record.uri,
                     "validation_id": record.artifact_id,
                     "source_hash": payload.get("source_hash"),
+                    **({"adoption_receipt_id": _component_adoption(implementation, record, component_authority)}
+                       if payload.get("implementation_kind") in PURE_COMPONENT_KINDS else {}),
                 }
     return passed
 
@@ -324,12 +359,15 @@ def _canonical_rows(
     artifact_store: ResearchArtifactStore,
     request: ImplementationSearchRequest,
     admitted: Mapping[str, Mapping[str, Any]],
+    component_authority=None,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for record in artifact_store.list_artifacts(artifact_type=IMPLEMENTATION_VERSION):
         try:
             implementation = ImplementationVersion.from_dict(record.payload)
-        except ValueError:
+            if implementation.implementation_kind in PURE_COMPONENT_KINDS:
+                _component_owner(artifact_store, implementation, component_authority)
+        except (ValueError, ResearchArtifactStoreError):
             continue
         validation = admitted.get(implementation.implementation_version_id)
         if validation is None and not request.include_unadmitted:
@@ -364,8 +402,73 @@ def _canonical_catalogue_row(
         "source_hash": implementation.source_hash,
         "validation_ref": validation.get("uri") if validation is not None else None,
         "trust_tier": "admitted" if validation is not None else "untrusted_reference",
-        "direct_reuse_eligible": validation is not None,
+        "direct_reuse_eligible": validation is not None and (
+            implementation.implementation_kind not in PURE_COMPONENT_KINDS or bool(validation.get("adoption_receipt_id"))),
+        **({"component_pins": _implementation_component_pins(implementation).model_dump(mode="json"),
+            "adoption_receipt_id": validation.get("adoption_receipt_id") if validation else None}
+           if implementation.implementation_kind in PURE_COMPONENT_KINDS else {}),
     }
+
+
+def _implementation_component_pins(implementation: ImplementationVersion) -> ComponentPins:
+    binding = implementation.runtime_requirements["component"]
+    return ComponentPins.model_validate({"definition_ref": binding["definition"],
+                                         "formal_report_ref": binding["formal_report"],
+                                         "case_set_ref": binding["reference_cases"]})
+
+
+def _component_adoption(
+    implementation: ImplementationVersion, report_record: ResearchArtifactRecord, authority: ComponentDecisionService,
+) -> str | None:
+    """Resolve current scoped human adoption against the actual checked version."""
+    state = authority.read(implementation.runtime_requirements["component"]["working_id"])
+    pins = _implementation_component_pins(implementation)
+    if state.definition_ref != pins.definition_ref or state.adoption_receipt_id is None:
+        return None
+    receipt = next(item for item in state.receipts if item.receipt_id == state.adoption_receipt_id)
+    implementation_record = authority.artifacts.load_artifact_record(IMPLEMENTATION_VERSION, implementation.implementation_version_id)
+    if (receipt.pins == pins and receipt.meaning_receipt_id == state.meaning_receipt_id
+            and receipt.command.implementation_ref == component_record_reference(implementation_record)
+            and receipt.command.report_ref == component_record_reference(report_record)):
+        return receipt.receipt_id
+    return None
+
+
+def _compare_component(
+    request: ImplementationComparisonRequest, implementation: Mapping[str, Any],
+    artifacts: Mapping[str, Any], authority: ComponentDecisionService | None,
+) -> ApplicationResult:
+    """Compare canonical meaning pins without reinterpreting semantic parameters."""
+    try:
+        pins = request.component_pins
+        if authority is None:
+            raise ValueError("component comparison requires a trusted owner/scope")
+        brief = authority.evidence.get_brief(pins.definition_ref, pins.formal_report_ref)
+        if pins != brief.pins:
+            raise ValueError("component comparison case set differs from the exact canonical brief")
+        actual = implementation.get("component_pins", {})
+        fields = [{"field": name, "required": value, "actual": actual.get(name),
+                   "status": "match" if value == actual.get(name) else "different"}
+                  for name, value in pins.model_dump(mode="json").items()]
+        exact = implementation["implementation_kind"] == brief.definition.kind and all(row["status"] == "match" for row in fields)
+        checked = exact and bool(implementation.get("validation_ref"))
+        direct = checked and implementation["direct_reuse_eligible"]
+        disposition = "direct_reuse" if direct else "human_review" if checked else "adapt_or_author"
+        return success_result(command=RESEARCH_COMPARE_IMPLEMENTATION, data={
+            "comparison_id": stable_research_id("implementation_compatibility", {
+                "implementation_version_id": implementation["implementation_version_id"],
+                "component_pins": pins.model_dump(mode="json"), "fields": fields,
+                "adoption_receipt_id": implementation.get("adoption_receipt_id"),
+            }),
+            "implementation_version_id": implementation["implementation_version_id"],
+            "validation_ref": implementation.get("validation_ref"), "fields": fields,
+            "direct_reuse_eligible": direct, "component_disposition": disposition,
+            "adoption_receipt_id": implementation.get("adoption_receipt_id"),
+            "decision_authority": "strategy_engineering_agent",
+            "limitations": ["Technical checking and human adoption do not establish scientific efficacy."],
+        }, artifacts=artifacts)
+    except (ValueError, ComponentDecisionError) as exc:
+        return error_result(command=RESEARCH_COMPARE_IMPLEMENTATION, code="component_comparison_invalid", message=str(exc))
 
 
 def _maintained_rows(request: ImplementationSearchRequest) -> list[dict[str, Any]]:
@@ -513,7 +616,17 @@ def _implementation_reference(
         IMPLEMENTATION_VERSION,
         implementation.implementation_version_id,
     )
-    return record.reference().to_dict()
+    return (component_record_reference(record) if implementation.implementation_kind in PURE_COMPONENT_KINDS
+            else record.reference()).to_dict()
+
+
+def _component_owner(artifact_store, implementation, authority) -> None:
+    from trader_research.governance.orchestration.component_decision_services import ComponentDecisionService
+    if not isinstance(authority, ComponentDecisionService) or authority.artifacts is not artifact_store:
+        raise ValueError("component catalogue access requires a trusted owner/scope")
+    record = artifact_store.load_artifact_record(IMPLEMENTATION_VERSION, implementation.implementation_version_id)
+    load_component_record(artifact_store, component_record_reference(record), expected_type=IMPLEMENTATION_VERSION,
+                           requested_by=authority.requested_by, scope_id=authority.scope_id)
 
 
 def _normalized_strings(values: Sequence[object]) -> tuple[str, ...]:

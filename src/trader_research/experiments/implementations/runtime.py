@@ -22,7 +22,7 @@ from trader.strategies import Strategy, StrategyHost
 from .loading import load_module_from_source, load_source_bundle
 from .bundles import PythonSourceBundle, NUMERICAL_PACKAGES
 
-from .domain import ImplementationVersion
+from .domain import ImplementationVersion, PURE_COMPONENT_KINDS
 
 
 _ALLOWED_IMPORT_ROOTS = frozenset(
@@ -212,6 +212,39 @@ def load_implementation(implementation: ImplementationVersion) -> object:
     if implementation.runtime_requirements["execution_profile"] != "trusted_local":
         raise ValueError("Managed implementation cannot be loaded on the host; use its strategy/risk factory")
     return _load_implementation_source(implementation)
+
+
+def instantiate_component(implementation: ImplementationVersion, *, parameters: Mapping[str, Any],
+                          deadline: float | None = None):
+    """Create a pure component inside the existing managed process boundary.
+
+    Args:
+        implementation: Exact content-revalidated signal/composite/allocation source.
+        parameters: Parameters already resolved against the pinned component meaning.
+        deadline: Optional host monotonic deadline covering the entire authorized attempt.
+
+    Returns:
+        A SessionSignal, CompositeSignal or AllocationPolicy proxy. The caller must
+        close it in finally and owns authorization plus exact admission resolution.
+
+    Raises:
+        ValueError: The kind/profile or static source policy is unsupported.
+    """
+    from .isolation.adapters import ManagedAllocationPolicy, ManagedCompositeSignal, ManagedSessionSignal
+    from .isolation.process import ManagedProcess
+
+    implementation = ImplementationVersion.from_dict(implementation.to_dict())
+    if implementation.implementation_kind not in PURE_COMPONENT_KINDS:
+        raise ValueError("pure component factory requires signal, composite or allocation")
+    if implementation.runtime_requirements["execution_profile"] != "linux_bwrap":
+        raise ValueError("pure component execution requires linux_bwrap; no host fallback")
+    blockers = source_safety_blockers(implementation)
+    if blockers:
+        raise ValueError("Managed component source blocked: " + "; ".join(blockers))
+    worker = ManagedProcess(implementation.to_dict(), {"parameters": dict(parameters)}, deadline=deadline)
+    proxy = {"signal": ManagedSessionSignal, "composite": ManagedCompositeSignal,
+             "allocation": ManagedAllocationPolicy}[implementation.implementation_kind]
+    return proxy(worker, implementation.implementation_kind, implementation.implementation_version_id)
 
 
 def _load_implementation_source(implementation: ImplementationVersion) -> object:
@@ -490,13 +523,13 @@ def _load_objective_module(module_name: str, source_code: str, *, filename: str)
 
 def close_runtime_instance(instance: object) -> None:
     """Release known managed resources without calling arbitrary user cleanup code."""
-    from .isolation.adapters import ManagedRiskManager
-    if isinstance(instance, (StrategyHost, ManagedRiskManager)):
+    from .isolation.adapters import ManagedRiskManager, _ManagedComponent
+    if isinstance(instance, (StrategyHost, ManagedRiskManager, _ManagedComponent)):
         instance.close()
 
 
 def cancel_runtime_instance(instance: object) -> None:
-    """Interrupt a managed strategy/risk worker; never invoke trusted user hooks."""
-    from .isolation.adapters import ManagedRiskManager
-    if isinstance(instance, (StrategyHost, ManagedRiskManager)):
+    """Interrupt a known managed worker; never invoke trusted user hooks."""
+    from .isolation.adapters import ManagedRiskManager, _ManagedComponent
+    if isinstance(instance, (StrategyHost, ManagedRiskManager, _ManagedComponent)):
         instance.cancel()

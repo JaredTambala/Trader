@@ -247,6 +247,27 @@ Generic CI runs `pytest -m 'not postgres'`. Postgres cases require the guarded `
 explicitly against package/workflow paths or through their controlled qualification profile; a convenience CI database
 with legacy `PG_*` variables is not a valid substitute.
 
+Development integration has a separate explicit fixture, `development_postgres_settings`. It reads only
+`TRADER_DEVELOPMENT_PG_MANIFEST`, never `PG_TEST_*`, legacy `PG_*` or operator credentials. The provisioning helper in
+`tests/cross_package/qualification/support/development_postgres.py` creates an owned disposable local cluster, unique
+database and non-superuser role, private random credentials and an admin-owned `development_control.runtime_identity`
+marker. This marker makes no claim about frozen product bytes or release qualification. Existing `postgres_settings`
+and frozen-release admission remain unchanged.
+
+Before connection admission, the helper checks the private manifest permissions, current Unix owner, exact live
+Postgres executable/PID and data directory. It then checks actual loopback address/port, database, role, UTC,
+data directory, cluster system identifier, server version and run marker. A missing opt-in skips the development tests;
+a supplied unsafe or stale identity fails. Tests write in UUID-named disposable schemas and call
+`assert_selected_development_connection(connection)` immediately before dropping them. It never silently reconnects to
+a different database. Guard failures have negative tests and the positive path uses a real server.
+
+The conversation and component persistence tests use this fixture to verify restart, concurrent writes, immutable
+history and rollback while the source tree is changing. They remain marked `postgres`. Results are development
+integration evidence, not frozen-release evidence. See the
+[local development database procedure](environment.md#disposable-postgres-for-development-tests) for provisioning,
+inspection and shutdown. The helper leaves its private cluster files after shutdown for explicit local cleanup; they
+are ignored artifacts, not committed credentials.
+
 The local multi-track development harness can provision one disposable PostgreSQL database per worktree with
 `tools/development_harness.py provision-db <track>`. A check that declares `requires_database: true` receives the
 derived `PG_TEST_DB` only after that database exists, so concurrent worktrees do not share runtime tables. The

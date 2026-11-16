@@ -383,6 +383,7 @@ def _save_immutable(
         or existing.actor != actor
         or existing.status != status
         or existing.source_hash != source_hash
+        or existing.schema_version != payload["schema_version"]
     ):
         raise ResearchArtifactStoreError(
             f"immutable {artifact_type} governance metadata drift: {artifact_id}"

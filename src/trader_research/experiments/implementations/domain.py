@@ -20,8 +20,9 @@ from trader_research.governance.artifacts import IMPLEMENTATION_VERSION
 
 
 IMPLEMENTATION_KINDS = frozenset(
-    {"indicator", "signal", "strategy", "risk_manager", "optimization_objective"}
+    {"indicator", "signal", "composite", "allocation", "strategy", "risk_manager", "optimization_objective"}
 )
+PURE_COMPONENT_KINDS = frozenset({"signal", "composite", "allocation"})
 PREDICTION_CONSUMER_KINDS = frozenset(
     {"directional", "ranking", "regime", "gating", "allocation"}
 )
@@ -29,7 +30,9 @@ PREDICTION_INFERENCE_SCOPES = frozenset({"per_symbol", "cross_sectional", "portf
 PREDICTION_OUTPUT_SHAPES = frozenset({"scalar", "structured"})
 RUNTIME_CONTRACT_BY_KIND = {
     "indicator": "trader.indicators.Indicator",
-    "signal": "trader.signals.Signal",
+    "signal": "trader.predictions.SessionSignal",
+    "composite": "trader.predictions.CompositeSignal",
+    "allocation": "trader.portfolio.AllocationPolicy",
     "strategy": "trader.strategies.Strategy",
     "risk_manager": "trader.risk.RiskManager",
     "optimization_objective": "trader_research.experiments.optimization.OptimizationObjective",
@@ -83,7 +86,7 @@ class ImplementationVersion:
             "provenance_refs": [dict(item) for item in self.provenance_refs],
             "metadata": dict(self.metadata),
             "policy": {
-                "backtest_only": True,
+                **({"research_only": True} if self.implementation_kind in PURE_COMPONENT_KINDS else {"backtest_only": True}),
                 "broker_mutation_allowed": False,
                 "live_trading_allowed": False,
                 "raw_sql_allowed": False,
@@ -115,6 +118,8 @@ class ImplementationVersion:
         entrypoint = _mapping(payload.get("entrypoint"), "entrypoint")
         if not str(entrypoint.get("factory_name") or "").strip():
             raise ValueError("implementation entrypoint.factory_name is required")
+        if entrypoint.get("runtime_contract") != RUNTIME_CONTRACT_BY_KIND[kind]:
+            raise ValueError("implementation runtime contract differs from the current kind contract")
         implementation_id = _required(payload, "implementation_version_id")
         dependencies = _strings(payload.get("dependencies"))
         capabilities = _strings(payload.get("capabilities"))
@@ -356,21 +361,28 @@ def _normalize_runtime_requirements(
     value: Mapping[str, Any],
 ) -> dict[str, Any]:
     payload = _mapping(value, "runtime_requirements")
-    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle", "execution_profile"}))
+    unknown = sorted(set(payload).difference({"prediction_requirements", "python_bundle", "execution_profile", "component"}))
     if unknown:
         raise ValueError(f"unknown runtime_requirements fields: {unknown}")
     profile = payload.setdefault("execution_profile", "trusted_local")
     if profile not in {"trusted_local", "linux_bwrap"}:
         raise ValueError("execution_profile must be trusted_local or linux_bwrap")
     if profile == "linux_bwrap":
-        if implementation_kind not in {"strategy", "risk_manager"}:
-            raise ValueError("linux_bwrap supports strategy and risk_manager only")
+        if implementation_kind not in {"strategy", "risk_manager"} | PURE_COMPONENT_KINDS:
+            raise ValueError("linux_bwrap supports strategy, risk_manager and pure components only")
         if payload.get("prediction_requirements"):
             raise ValueError("linux_bwrap does not accept host prediction binding objects; use closed strategy inputs")
     bundle = payload.get("python_bundle")
+    if implementation_kind in PURE_COMPONENT_KINDS:
+        from .component_binding import normalize_component_binding
+        if profile != "linux_bwrap" or bundle is None:
+            raise ValueError("pure components require managed execution and a pinned source/environment bundle")
+        payload["component"] = normalize_component_binding(payload.get("component"))
+    elif "component" in payload:
+        raise ValueError("component binding is valid only for signal, composite or allocation")
     if bundle is not None:
-        if implementation_kind not in {"strategy", "risk_manager"}:
-            raise ValueError("Python bundles are supported for strategy and risk_manager implementations")
+        if implementation_kind not in {"strategy", "risk_manager"} | PURE_COMPONENT_KINDS:
+            raise ValueError("Python bundles require strategy, risk_manager or a pure component")
         payload["python_bundle"] = PythonSourceBundle.from_dict(bundle).to_dict()
     raw_requirements = payload.get("prediction_requirements")
     if raw_requirements is None:

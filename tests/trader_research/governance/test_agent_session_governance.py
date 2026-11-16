@@ -230,6 +230,7 @@ def test_canonical_read_is_exact_governed_and_size_bounded() -> None:
 
 def _session() -> ResearchSession:
     return ResearchSession(
+        purpose="strategy_research",
         session_id="session-demo",
         objective="Prepare Data and one admitted trend implementation.",
         success_definition="Return exact canonical evidence or a blocker.",

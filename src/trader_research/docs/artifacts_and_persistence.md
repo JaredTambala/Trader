@@ -214,3 +214,122 @@ claimed. `get_backtest_results` returns retained canonical evidence; the tutoria
 checks that receipt against runtime PostgreSQL. Verification is in
 `tests/cross_package/workflows/test_python_research_journey_postgres.py`, including real isolated Python, synchronous
 and buffered evidence, idempotent reuse, publication failure and fresh-process reopening.
+
+## Insert-only component evidence
+
+`component_definition`, `component_formal_report` and `component_reference_cases` belong to Knowledge/Methodology.
+Definitions carry requester/scope and immutable predecessor/child pins; reports and cases bind the exact definition
+content. A pin uses the existing `ArtifactReference` with a canonical URI and full `payload_sha256`. The service
+recomputes the definition identity and payload digest when reading. Wrong owner/scope, changed content or wrong
+artifact kind fail before a reference can influence another record.
+
+The service supplies a normalized `ResearchArtifactRecord` to `save_immutable_artifact`. Postgres inserts the row
+with `immutable=TRUE`; concurrent identical attempts converge on the unique type/ID key. A loser reads and compares
+the retained payload, status, owner, producer and attribution. Identical retries return the original timestamps;
+conflicting retries fail without overwriting anything. The existing mutable `save_artifact` also refuses an
+immutable row; a database trigger rejects direct updates/deletes through other repository writers. Console readers
+select the canonical record columns explicitly, so the storage-only guard flag is not an extra record field.
+A transaction includes the winning row and any registered projection. Connection failure after a
+commit can therefore be resolved by retrying the exact content, rather than manufacturing a new version.
+
+The explicit artifact installer adds `immutable BOOLEAN NOT NULL DEFAULT FALSE` to an existing relation. Existing
+mutable lifecycle behavior keeps its ownership; new component evidence is insert-only from its first write. This
+is one active schema, not a compatibility reader. Repeat installation is idempotent. Normal API startup should use
+`ensure_schema=False`; deployment owns installation. The guarded Postgres tests in
+`tests/trader_research/methodology/test_postgres_components.py` cover concurrent insertion, fresh-process reopening,
+predecessor/report retention and rejection through the mutable writer. In-memory checks do not prove durability.
+
+## Continuing conversation storage
+
+A conversation is operational public state, separate from both immutable research artifacts and private runtime
+checkpoints. `PostgresConversationStore` receives a caller-owned connection and performs no DDL during construction.
+Deployment explicitly calls `ensure_schema()` or applies `CONVERSATION_SCHEMA_STATEMENTS`. There are three tables:
+`research_conversations` holds immutable ownership and the current revision/dispatch/attempt projection;
+`research_conversation_turns` holds ordered immutable public turns; `research_conversation_receipts` holds immutable
+operation acknowledgements. A receipt names its exact turn. Updating status does not rewrite earlier public text.
+
+One conversation row lock covers revision checks, context revalidation, ledger append, receipt insertion and projection
+update. An insert failure rolls back the entire mutation. Two writers cannot both reserve the same investigation.
+An identical request returns the original receipt before checking its now-old expected revision; changed content under
+the same key conflicts. History uses a stable sequence cursor with an SQL limit of at most 100 through the service.
+Ownership is checked independently of that page, without loading the complete history for authorization.
+
+Each attempt captures the original turn and exact context. Linking a real session or job retains its identity, and a
+terminal outcome cannot be overwritten. A newly constructed store reads committed state; it never launches or resumes
+work. If a process died after reserving an attempt, the next process must inspect the corresponding runtime/job receipts.
+Until that outcome is known, `ambiguous` retains the writer fence. Only a reconciled outcome releases it. Pending commands
+whose selected version changed become explicitly `stale` and require a new deliberate command.
+
+Human identity and scope come from trusted application composition. The public command does not accept an actor, raw
+provider messages or arbitrary metadata. Canonical references identify the artifact through their URI and retain only
+the payload hash in metadata; they do not duplicate the artifact ID or a version alias there.
+Text has a 12,000-character bound, with hidden reasoning blocks and recognizable credential values redacted before
+storage and receipt hashing. This is defense in depth: the runtime must supply a deliberate public summary, never an
+unrestricted transcript. Specialist questions retain their actual role/delegation and asked-against revision; answers
+bind that exact question and selected version. The deterministic tests are
+`tests/trader_research/governance/test_conversations.py`; real restart, concurrent writer and rollback contracts are
+`tests/trader_research/governance/test_postgres_conversations.py` and require the guarded Postgres fixture.
+
+## Component decision receipts and authoring recovery
+
+`PostgresComponentDecisionStore` uses a caller-owned connection and explicit `ensure_schema()` installation. Constructing
+or reopening it performs no DDL and dispatches no work. `research_component_working` retains immutable owner/scope/root
+identity and the revisioned current selection. `research_component_decision_receipts` is the append-only human ledger;
+`research_component_authoring_attempts` retains reserved exact meaning, source-request identity, timeout and actual
+outcome. Meaning remains in the existing immutable component artifacts, and technical reports remain Experiments-owned.
+
+One root row lock covers the ownership check, exact retry lookup, revision check, receipt or attempt insertion and
+projection update. The transaction commits before an acknowledgement returns. Receipts have a database update/delete
+guard, including their insertion transaction ID. The storage-only `recorded_txid` on receipts and attempts supports
+snapshot-consistent enumeration without putting SQL identities in user-facing references. Attempt status is a current
+operational fact; its insertion transaction is not a history of later status changes. Immutable technical reports and
+human receipts are the history used by the Library.
+
+A reservation consumes one attempt even if source validation fails. It pins the human grant and the accepted
+meaning/formal/case refs before any worker can start. The aggregate timeout must also fit the existing worker limits.
+A second request with the same operation key returns the original reservation and `replayed=True`, including after a
+process restart. It does not refund budget or launch another worker. A new request fails while a reserved or ambiguous
+attempt remains unresolved. Revocation prevents new reservations without claiming to cancel an already running worker.
+
+| Observed interruption | Retained state | Recovery |
+| --- | --- | --- |
+| Decision committed, response lost | Immutable receipt and advanced revision | Retry the identical command; receive the original receipt. |
+| Reservation committed, worker effect unknown | Reserved attempt and consumed budget | Inspect actual runtime/evidence; never launch from a replay. |
+| Implementation saved, report acknowledgement missing | Ambiguous attempt with the exact known implementation ref | Rejoin its scoped source/request identity and resolve the actual report when available. |
+| Failed independent checks | Failed attempt and immutable blocked report | Keep the failure; a separately reserved source successor uses the same accepted oracle. |
+| Manual edit while an old attempt runs | New selection, old attempt still pinned to old meaning | Retain the old result; it cannot be adopted into the new meaning. |
+| Completed attempt, user has not adopted | Completed exact report, no adoption receipt | Present for human review; completion never acts as acceptance. |
+
+Completion requires canonical independently passed evidence. An ambiguous attempt cannot be marked failed without
+canonical evidence simply to free the dispatch fence. Completed and failed outcomes are immutable; a contradictory
+later report conflicts. The tests in `tests/trader_research/governance/test_component_decisions.py` prove the authority
+rules, and `test_postgres_component_decisions.py` proves concurrent retries, CAS conflicts, direct ledger-mutation
+rejection, lost acknowledgements and fresh-process recovery against the guarded disposable database.
+
+### Shared application transactions and Library snapshots
+
+`PostgresResearchArtifactStore.from_connection` borrows a mapping-row connection supplied by trusted application
+composition. It opens no connection, changes no autocommit setting and installs no schema. Canonical immutable writes
+still use their normal validation, row guard and projection registry, but their nested transactions remain inside
+the caller's transaction. The application can therefore commit a new meaning and its human decision together before
+returning an acknowledgement. Failure rolls both back; closing the artifact adapter leaves the pool connection open.
+
+<!-- verified: source-excerpt ../infrastructure/postgres/artifact_store.py -->
+```python
+        instance = cls.__new__(cls)
+        instance._connection = connection
+        instance._owns_connection = False
+        instance._projection_registry = projection_registry or default_projection_registry()
+        return instance
+```
+
+Connection ownership remains explicit: normal constructor instances own their connection, while the borrowed form
+leaves checkout, commit, rollback, deadlines and close to its caller. The guarded test
+`tests/trader_research/methodology/test_postgres_components.py::test_borrowed_artifact_store_preserves_outer_transaction_and_connection`
+checks visibility before commit, outer rollback and subsequent reuse after adapter close.
+
+The artifact table also records insertion `recorded_txid`, guarded against later mutation for immutable rows. Console
+Library cursors retain a PostgreSQL visibility snapshot and select only insertion transactions visible at page one.
+This excludes both future inserts and previously active writers that commit later. Immutable receipt facts obey the
+same rule. SQL membership is storage metadata, not a component identity or extra user-facing evidence object. Mutable
+attempt status cannot be reconstructed from insertion IDs and is never used as historical Library page state.

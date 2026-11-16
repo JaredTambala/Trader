@@ -1,5 +1,58 @@
 # Trader Core Usage Reference
 
+## Pure score and allocation values
+
+`SessionCloseInput` carries a complete expected session calendar, positive total-return-index levels and explicit
+availability for every declared instrument. Each `SessionClose` supplies both its session date and actual close
+instant, including early closes. Missing cells are `None`; omitted instruments or short rows are malformed inputs.
+The producer must qualify the calendar and statistical price meaning before constructing this value.
+
+`SessionSignal.evaluate(SessionCloseInput)` and `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` are the
+runtime-checkable protocols for configured pure producers. Configuration belongs to the producer instance;
+evaluation receives only its declared inputs. The scalar bar `Signal.evaluate` remains a separate supported contract.
+
+`ScoreSnapshot` is a dimensionless signed preference over the exact ordered universe. It is neither an expected
+return nor a target weight. `ObservationProvenance` supplies the shared decision/availability clocks and opaque input
+identities; core never resolves a research artifact. This example consumes already calculated scores:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import date, datetime, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, ScoreSnapshot
+>>> from trader.portfolio import AllocationInput
+>>> clock = datetime(2026, 1, 2, 21, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:reviewed-scores",))
+>>> scores = ScoreSnapshot(provenance, date(2026, 1, 2), 21, "available",
+...     {"XLE": Decimal(".2"), "XLP": Decimal("-.6"), "XLU": Decimal(".4")})
+>>> inputs = AllocationInput(scores, require_full_investment=False)
+>>> restored = AllocationInput.from_dict(inputs.to_dict())
+>>> restored.scores.to_dict()["scores"]
+{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
+>>> restored.scores.digest == scores.digest
+True
+```
+
+The JSON boundaries are closed: unknown fields, floating JSON numbers, nonfinite or oversized decimal strings,
+boolean horizons and incomplete universes reject with `ValueError`. Output decimals have 12 fractional places;
+inputs retain their supplied finite decimal precision. Arrays/maps are detached and immutable after construction.
+Limits are 256 instruments, 4,096 session labels and 65,536 level cells per input. Calculations use an owned
+34-digit half-even decimal context; target weights explicitly floor to 12 places and cash absorbs the residual.
+
+An `available` score has a complete vector, including genuine zero scores. `unavailable` and `invalid` scores carry
+reason codes and no consumable vector. Raw/ranked stage maps retain inspection values; ordered constituent digests
+pin the attempted children even when a composite cannot produce scores. The full wire value determines its digest.
+
+`AllocationPolicy.allocate(AllocationInput)` returns an `AllocationResult`. An available result includes every
+instrument's desired equity fraction, cash, and one eligibility/selection/cap explanation in subject order. The
+fractions plus cash equal one exactly. Unavailable or infeasible results have no target book and `cash=None`; they
+cannot be interpreted as a request to liquidate. Inputs do not accept holdings, pending orders, capital, FX, risk
+models or costs. Those require an explicitly extended policy contract and the strategy/account execution boundary.
+The [maintained walkthrough](../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation)
+calculates these values from session levels. Executable contract checks are
+`tests/trader/predictions/test_score_contracts.py` and `tests/trader/portfolio/test_allocation_contracts.py`; this
+example is executed by `tests/cross_package/documentation/test_package_documentation.py`.
+
 ## Installation and imports
 
 Trader is one Python distribution containing several packages. From a checkout:

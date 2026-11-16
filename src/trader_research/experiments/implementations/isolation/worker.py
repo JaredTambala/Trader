@@ -8,10 +8,12 @@ import sys
 from trader.risk import RiskManager
 from trader.risk.history.serialization import requirement_payload
 from trader.strategies import StrategyOutput, Strategy
+from trader.predictions import CompositeSignal, ScoreSnapshot, SessionSignal
+from trader.portfolio import AllocationPolicy, AllocationResult
 from ..bundles import PythonSourceBundle
-from ..domain import ImplementationVersion
+from ..domain import ImplementationVersion, PURE_COMPONENT_KINDS
 from ..runtime import _call_supported, _factory, _load_implementation_source
-from .codec import json_default, risk_context
+from .codec import component_input, component_output, json_default, risk_context
 from .window_transport import WindowDecoder
 
 
@@ -28,14 +30,21 @@ def _initialize(request):
     if implementation.implementation_kind == "strategy":
         kwargs = {"symbols": arguments["symbols"], "asset_class": arguments["asset_class"],
                   "timeframe": arguments["timeframe"], **parameters, **arguments["sizing"]}
-    elif implementation.implementation_kind == "risk_manager":
+    elif implementation.implementation_kind in {"risk_manager"} | PURE_COMPONENT_KINDS:
         kwargs = {"parameters": parameters} if "parameters" in inspect.signature(factory).parameters else parameters
     else:
-        raise ValueError("Managed profile supports Strategy and RiskManager only")
+        raise ValueError("Managed profile does not support this implementation kind")
     bundle = implementation.runtime_requirements.get("python_bundle")
     if bundle is not None:
         kwargs["seeds"] = dict(PythonSourceBundle.from_dict(bundle).seeds)
     instance = _call_supported(factory, kwargs)
+    if implementation.implementation_kind in PURE_COMPONENT_KINDS:
+        interface = {"signal": SessionSignal, "composite": CompositeSignal, "allocation": AllocationPolicy}[
+            implementation.implementation_kind]
+        if not isinstance(instance, interface):
+            raise ValueError("Managed component factory does not implement its declared pure interface")
+        return instance, {"implementation_version_id": implementation.implementation_version_id,
+                          "implementation_kind": implementation.implementation_kind}
     if implementation.implementation_kind == "strategy":
         if not isinstance(instance, Strategy):
             raise ValueError("Managed strategy factory must return Strategy; host adapters are trusted_local only")
@@ -51,6 +60,7 @@ def main() -> None:
     """Dispatch JSON-only requests; never deserialize executable host objects."""
     incoming, outgoing = sys.stdin.buffer, sys.stdout
     instance = None
+    component_kind = None
     windows = WindowDecoder()
     while True:
         raw = incoming.readline(MAX_FRAME_BYTES + 1)
@@ -63,6 +73,14 @@ def main() -> None:
             with contextlib.redirect_stdout(sys.stderr):
                 if request["operation"] == "initialize" and instance is None:
                     instance, value = _initialize(request)
+                    component_kind = value.get("implementation_kind")
+                elif request["operation"] == "component" and component_kind in PURE_COMPONENT_KINDS:
+                    inputs = component_input(component_kind, request["input"])
+                    result = instance.allocate(inputs) if component_kind == "allocation" else instance.evaluate(inputs)
+                    expected = AllocationResult if component_kind == "allocation" else ScoreSnapshot
+                    if not isinstance(result, expected):
+                        raise ValueError("Managed component must return its complete typed core result")
+                    value = component_output(component_kind, result.to_dict()).to_dict()
                 elif request["operation"] == "evaluate" and isinstance(instance, Strategy):
                     result = instance.evaluate(windows.decode(request["context"]))
                     if not isinstance(result, StrategyOutput):

@@ -12,6 +12,14 @@ Packaging creates source evidence; it does not admit the implementation. Strateg
 registration belong to the Experiments context. A failed admission may be repaired within an allowed revision budget,
 but changing the research semantics requires a new brief or coordinator decision rather than a hidden patch.
 
+The same handoff applies to pure signal, composite and allocation source. Packaging does not mint acceptance or
+authorize execution. `experiments.submit_python_revision` requires the exact reviewed meaning, independent case
+manifest and a real bounded authoring receipt. It reserves budget before using the existing managed worker and
+retains complete score/allocation checks in the canonical implementation validation report. A candidate cannot
+replace the oracle with its own examples. Failed source can be repaired against the same oracle as a new immutable
+revision; changed semantics need a new human decision. See the
+[public component submission contract](usage.md#pure-signal-composite-and-allocation-revisions).
+
 The human Console receives only the resulting typed admission projection. Its authoring request includes the exact
 implementation/version, source digest, validation report, specification identity, and reuse/adaptation/authorship
 decision; it never accepts a module import path or opaque callable. The Console may use an application-composed
@@ -27,6 +35,13 @@ pinning, container-command isolation controls, output and deadline termination, 
 It uses temporary directories, an injected runner, and a fake Docker-compatible executable; it does not require or
 claim real container-runtime qualification. Catalogue search, comparison, maintained templates, and admission are
 verified under `tests/trader_research/experiments/`.
+
+The actual image/runtime boundary is checked by
+`tests/cross_package/qualification/test_agentic_sandbox_qualification.py`. In addition to isolation and cleanup, it
+executes compile and Ruff against the read-only candidate mount. Ruff runs with `--no-cache`: its default cache would
+otherwise try to write into that protected directory and fail before inspecting code. The source mount remains
+read-only, and no host execution fallback is introduced. Image identity and explicit opt-in settings are described
+in the [environment guide](../../../docs/environment.md#engineerings-isolated-coding-workspace).
 
 ## Custom Python performance investigations
 

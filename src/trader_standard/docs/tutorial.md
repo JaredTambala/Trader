@@ -1,5 +1,69 @@
 # Maintained Strategy Tutorial
 
+## Compose momentum and reversal before allocation
+
+This offline example isolates the reusable authoring calculation. It declares 64 synthetic daily session closes,
+not a qualified exchange calendar or a historical sample. Sixty-three return intervals need 64 levels; five need six.
+All cells include a completed-close availability instant. The source reference records that these are fixture inputs.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timedelta, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, SessionClose, SessionCloseInput
+>>> from trader.portfolio import AllocationInput
+>>> from trader_standard.predictions import ranked_session_return, weighted_score_sum
+>>> from trader_standard.strategies import CappedAllocationPolicy
+>>> last = datetime(2026, 1, 2, 21, tzinfo=timezone.utc)
+>>> grid = tuple(SessionClose((last - timedelta(days=63-i)).date(), last - timedelta(days=63-i)) for i in range(64))
+>>> clock = last + timedelta(minutes=1)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:synthetic-closes",))
+>>> levels = {key: [Decimal(100)] * 64 for key in provenance.subject}
+>>> levels["XLE"][-1] = Decimal(120)
+>>> levels["XLP"][-6:] = [Decimal(90)] * 6
+>>> levels["XLU"][-6], levels["XLU"][-1] = Decimal(125), Decimal(110)
+>>> inputs = SessionCloseInput(provenance, last.date(), grid, 21, levels,
+...     {key: tuple(item.close_at for item in grid) for key in provenance.subject})
+>>> momentum = ranked_session_return(inputs, lookback_sessions=63)
+>>> reversal = ranked_session_return(inputs, lookback_sessions=5, negate=True)
+>>> momentum.to_dict()["raw_values"]
+{'return': {'XLE': '0.200000000000', 'XLP': '-0.100000000000', 'XLU': '0.100000000000'}}
+>>> reversal.to_dict()["scores"]
+{'XLE': '-1.000000000000', 'XLP': '0.000000000000', 'XLU': '1.000000000000'}
+>>> combined = weighted_score_sum((momentum, reversal), weights=(Decimal(".6"), Decimal(".4")))
+>>> combined.to_dict()["scores"]
+{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
+>>> sorted(combined.raw_values)
+['0:return', '1:return']
+>>> combined.constituent_digests == (momentum.digest, reversal.digest)
+True
+>>> equal = CappedAllocationPolicy().allocate(AllocationInput(combined))
+>>> (equal.to_dict()["weights"], equal.to_dict()["cash"])
+({'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.200000000000')
+>>> proportional = CappedAllocationPolicy(sizing="proportional").allocate(AllocationInput(combined))
+>>> (proportional.to_dict()["weights"], proportional.to_dict()["cash"])
+({'XLE': '0.333333333333', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.266666666667')
+>>> [(item.security_id, item.reason) for item in proportional.decisions]
+[('XLE', 'selected'), ('XLP', 'not_positive'), ('XLU', 'capped')]
+>>> impossible = CappedAllocationPolicy().allocate(AllocationInput(combined, require_full_investment=True))
+>>> (impossible.status, impossible.reasons, impossible.cash, dict(impossible.weights))
+('infeasible', ('full_investment_infeasible',), None, {})
+```
+
+Momentum ranks the 63-session returns; reversal ranks the negative five-session returns. The 60/40 combination
+preserves their disagreement on XLE instead of treating either score as missing. The result's signed preferences
+are not expected returns. The allocator selects strictly positive scores, sizes them once, clips each at 40 percent
+and retains excess in cash. It never redistributes the excess, requests quantities or reads actual holdings.
+Full investment is a separate explicit requirement: the example reports the contradiction rather than relaxing a cap.
+
+Inspect `raw_values`, `ranked_values`, child digests and the allocator's per-asset decisions during review. A missing
+required child makes the composite unavailable even when that child's coefficient is zero; it does not renormalize
+the remaining weights. A valid zero score remains available. The [usage reference](usage.md#session-scores-and-capped-allocation)
+lists failure states and parameter bounds. This example runs in
+`tests/cross_package/documentation/test_package_documentation.py`; mathematical and failure cases run in
+`tests/trader_standard/predictions/test_cross_sectional_scores.py` and
+`tests/trader_standard/strategies/test_capped_allocation.py`.
+
 This offline tutorial shows how maintained pieces fit together before introducing Postgres-backed bar access.
 
 ## 1. Inspect a strategy policy decision

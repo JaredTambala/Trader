@@ -70,13 +70,13 @@ class StrategyCandidateRepository:
             )
             total = int((await cursor.fetchone())[0])
             cursor = await connection.execute(
-                "SELECT * FROM research_artifacts WHERE artifact_type = 'implementation_version' "
+                "SELECT artifact_type, artifact_id, domain_owner, producer_tool, requested_by, actor, status, schema_version, source_hash, metadata, payload, created_at, updated_at FROM research_artifacts WHERE artifact_type = 'implementation_version' "
                 "AND payload->>'implementation_kind' = %s ORDER BY artifact_id LIMIT %s OFFSET %s", [kind, limit, offset],
             )
             versions = [ResearchArtifactRecord(**row) for row in _row_dicts(cursor, await cursor.fetchall())]
             ids = tuple(item.artifact_id for item in versions)
             cursor = await connection.execute(
-                "SELECT * FROM research_artifacts WHERE artifact_type = 'implementation_validation_report' "
+                "SELECT artifact_type, artifact_id, domain_owner, producer_tool, requested_by, actor, status, schema_version, source_hash, metadata, payload, created_at, updated_at FROM research_artifacts WHERE artifact_type = 'implementation_validation_report' "
                 "AND payload->>'implementation_version_id' = ANY(%s) ORDER BY artifact_id LIMIT 501", [list(ids)],
             )
             reports = [ResearchArtifactRecord(**row) for row in _row_dicts(cursor, await cursor.fetchall())]

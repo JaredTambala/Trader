@@ -56,3 +56,6 @@ __all__ = [
 ]
 
 from .observations import ObservationProvenance
+from .scoring import CompositeSignal, ScoreSnapshot, SessionClose, SessionCloseInput, SessionSignal
+
+__all__ += ["CompositeSignal", "ScoreSnapshot", "SessionClose", "SessionCloseInput", "SessionSignal"]

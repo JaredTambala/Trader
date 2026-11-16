@@ -47,3 +47,49 @@ artifacts; signal diagnostics and multiple-testing suites protect statistical re
 only compiler-backed module and runs real local generation, successful compilation, missing-compiler, tamper, and
 compiler-error cases. Knowledge candidate interpretation and method-card lifecycle remain under
 `tests/trader_research/knowledge/`.
+
+## Reusable component meaning
+
+`ComponentDefinition` is the single immutable semantic/configured record for an original signal, composite or
+allocation method. `ComponentServices` binds the authenticated requester and authorized scope at composition;
+a request cannot supply its own owner or retained identity. Names and purposes explain the research intention.
+Operation, parameters, input/output units, completed-session timing, history, numerical/missingness rules and
+exact child references determine the meaning. Per-field origins distinguish operator rules and Trader proposals
+from claims about published sources. Unresolved fields are retained explicitly.
+
+The canonical `component_definition_schema()` describes the model-facing field contract. `ComponentFieldOrigin` is a closed object
+with `origin` (`operator_specified`, `source_supported` or `trader_proposed`) and `reference`. Field metadata explains
+the supported operation names, exact parameter keys, input/output shapes and admitted numerical/missingness policies.
+MCP derives this schema from the same type; it does not require a caller to infer these conventions from validation
+errors. Incomplete and unsupported proposals remain retainable but cannot pass the unchanged formal checks. These
+descriptions supply interface mechanics, not a chosen lookback, weights, cap or independent expected outputs. Schema
+guidance is separate from numerical validator source so explanatory changes do not invalidate the frozen oracle.
+
+For example, changing a momentum lookback from 63 to 5 intervals requires a new definition and a predecessor pin.
+The old definition is still readable, along with its original formal report. A composite pins ordered child
+versions, not names or a mutable latest pointer. Reads resolve each child under the same requester/scope, verify
+its full payload digest and reject cycles, excessive graph size, incompatible horizons, clocks or universes.
+A predecessor may have unresolved meaning; its successor must satisfy its own obligations.
+
+The initial supported operations are `ranked_session_return`, `weighted_score_sum` and `capped_positive`.
+Return leaves require lookback plus one completed total-return levels. Signed ranks are dimensionless, not expected
+returns. Composite weights are finite decimal strings, nonnegative and exactly sum to one. Allocators support
+capped equal or proportional sizing of strictly positive scores without redistributing capped excess. These
+formal checks do not interpret arbitrary mathematical prose. Unknown operations remain blocked. A source-supported
+field currently also remains blocked until a verified field binding exists; merely supplying a citation cannot
+turn an original operator rule into a sourced method.
+
+Formal validation creates a `component_formal_report` and, when structurally complete, a
+`component_reference_cases` manifest. The independent oracle uses rational arithmetic and pairwise comparisons;
+it does not call the candidate or the maintained implementation to manufacture expected answers. Complete synthetic
+outputs include raw/ranked values, signed scores, provenance, status, cash and allocation explanations. Missing,
+stale, insufficient-history, future-availability, tied, conflicting and incompatible inputs exercise explicit
+outcomes. Failed composites preserve the attempted child digests while returning no consumable scores.
+The manifest is reproducible engineering evidence, not a historical-data or predictive-quality claim.
+
+`get_brief` projects the definition and exact formal/case evidence. There is no second editable brief object.
+It returns `authoring_allowed=False`: formal validity is neither human meaning acceptance nor bounded work
+authorization, code conformance or adoption. Subsequent authoring services must enforce those distinct receipts.
+The examples in the tutorial execute under `test_package_documentation.py`; definition and full-output oracle
+checks are in `tests/trader_research/methodology/test_component_definitions.py` and
+`tests/trader_research/methodology/test_component_reference_cases.py`.

@@ -19,6 +19,7 @@ from .domain import (
 from .store import (
     ContextualResearchArtifactStore,
     InMemoryResearchArtifactStore,
+    ResearchArtifactConflict,
     ResearchArtifactNotFound,
     ResearchArtifactRecord,
     ResearchArtifactStore,
@@ -40,6 +41,7 @@ __all__ = [
     "ML_DOMAIN_OWNER",
     "ORCHESTRATION_DOMAIN_OWNER",
     "REVIEW_DOMAIN_OWNER",
+    "ResearchArtifactConflict",
     "ResearchArtifactNotFound",
     "ResearchArtifactRecord",
     "ResearchArtifactStore",

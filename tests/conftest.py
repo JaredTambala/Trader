@@ -160,6 +160,28 @@ def postgres_settings() -> dict[str, object]:
 
 
 @pytest.fixture
+def development_postgres_settings() -> dict[str, object]:
+    """Admit only an explicitly selected owned disposable development cluster.
+
+    This opt-in profile does not create or impersonate a frozen-release marker.
+    Missing selection skips; a supplied but unsafe/unknown runtime fails closed.
+    Package fixtures must keep writes in their own disposable schema.
+    """
+    from tests.cross_package.qualification.support.development_postgres import (
+        DevelopmentPostgresError,
+        development_settings,
+    )
+
+    try:
+        settings = development_settings()
+    except DevelopmentPostgresError as exc:
+        raise pytest.UsageError(str(exc)) from exc
+    if settings is None:
+        pytest.skip("TRADER_DEVELOPMENT_PG_MANIFEST is not selected; no database fallback")
+    return settings
+
+
+@pytest.fixture
 def postgres_event_store(
     postgres_settings: dict[str, object],
 ) -> Iterator[PostgresEventStore]:

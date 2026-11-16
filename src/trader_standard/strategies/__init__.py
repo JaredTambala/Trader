@@ -1,6 +1,7 @@
 """Standard strategy implementations."""
 
 from .baselines import PassiveTargets, cash_targets
+from .allocation import CappedAllocationPolicy
 from .target_rebalance import TargetContext, TargetRebalanceStrategy
 from .noop import NoOpStrategy
 from .model_prediction import PredictionDrivenStrategy, build_prediction_driven_strategy
@@ -29,6 +30,7 @@ from .simple import SimpleStrategy
 from .toggle import ToggleUnitStrategy
 
 __all__ = [
+    "CappedAllocationPolicy",
     "PassiveTargets", "cash_targets",
     "TargetContext",
     "TargetRebalanceStrategy",
