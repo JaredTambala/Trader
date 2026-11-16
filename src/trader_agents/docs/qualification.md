@@ -532,6 +532,15 @@ record its content digest; do not weaken the environment check or label a dirty 
 An evidence directory contains public assertions and exact identities, never credentials or hidden model reasoning.
 The full package documentation gate also executes real managed examples, so it needs the same stable source rule.
 
+The tracked setup helper is `tests.cross_package.qualification.support.source_identity`. From the isolated checkout,
+run `uv run python -m tests.cross_package.qualification.support.source_identity --root /absolute/isolated/checkout`
+before the component campaign's `setup` action. It writes `verification-source-identity.json` once, recording every
+Python source file and the dependency lock. The campaign rechecks those pins before each stage; changed source or
+lock files fail rather than silently refreshing the record. Start a new isolated checkout for a new version.
+This setup performs no model calls, database provisioning or credential copying, and does not grant release acceptance.
+`tests/cross_package/qualification/test_source_identity.py` verifies write-once provenance, complete file membership,
+source/lock drift rejection and refusal to create a record implicitly. No ignored local generator is required.
+
 ### Repeatable service and browser setup
 
 The composed harness uses the existing development Postgres helper, the real research API fixture and Playwright.

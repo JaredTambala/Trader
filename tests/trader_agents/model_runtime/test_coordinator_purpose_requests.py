@@ -42,7 +42,7 @@ def _public_context(request):
 
 
 def test_strategy_request_contains_its_exact_authority_and_no_authoring_instruction():
-    """Strategy interpretation advertises only executable Data/Engineering work."""
+    """Strategy interpretation advertises executable Data and Engineering work without component-authoring instructions."""
     payload = {"objective_summary": "Investigate existing data coverage.", "material_ambiguities": [],
                "tasks": [_task("data", "data_research").model_dump(mode="json")]}
     client = StaticJsonLlmClient((payload,))
