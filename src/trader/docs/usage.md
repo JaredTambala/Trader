@@ -1,5 +1,8 @@
 # Trader Core Usage Reference
 
+Market-data acquisition and broker order entry support equities. Console read contract 13 uses stock bars for charts, positions and backtest results. When upgrading an older installation, explicitly clear retired crypto market data first. The installer refuses to remove a table containing bars and refuses to cascade through unmanaged dependencies.
+
+
 ## Pure score and allocation values
 
 `SessionCloseInput` carries a complete expected session calendar, positive total-return-index levels and explicit

@@ -1473,10 +1473,7 @@
         "description": "Read-only data coverage evidence returned by preflight.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -1558,10 +1555,7 @@
         "description": "Exact saved Data evidence handed into backtest authoring.\n\nThe handoff repeats the immutable scope identity and evidence references so\na preflight can detect a stale client or a changed selection.  The server\nresolves ``saved_scope_id`` and never widens the selection to a new\ncatalogue or aggregate coverage query.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -1673,10 +1667,7 @@
         "description": "Exact saved Data evidence handed into backtest authoring.\n\nThe handoff repeats the immutable scope identity and evidence references so\na preflight can detect a stale client or a changed selection.  The server\nresolves ``saved_scope_id`` and never widens the selection to a new\ncatalogue or aggregate coverage query.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -1788,10 +1779,7 @@
         "description": "Normalized, content-addressed input to one future backtest execution.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -5291,10 +5279,7 @@
         "description": "Exact bounded scope used to resolve Data-owned evidence.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -5578,10 +5563,7 @@
             "type": "boolean"
           },
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -8201,10 +8183,7 @@
         "description": "One available symbol/timeframe/source data slice.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -8982,10 +8961,7 @@
             "title": "Age Seconds"
           },
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -11861,10 +11837,7 @@
         "description": "Immutable scope identity plus revalidated evidence state.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -12019,10 +11992,7 @@
         "description": "Request to persist one exact Data evidence handoff.",
         "properties": {
           "asset_class": {
-            "enum": [
-              "stock",
-              "crypto"
-            ],
+            "const": "stock",
             "title": "Asset Class",
             "type": "string"
           },
@@ -16078,11 +16048,8 @@
             "name": "asset_class",
             "required": false,
             "schema": {
+              "const": "stock",
               "default": "stock",
-              "enum": [
-                "stock",
-                "crypto"
-              ],
               "title": "Asset Class",
               "type": "string"
             }
@@ -16340,11 +16307,8 @@
             "name": "asset_class",
             "required": false,
             "schema": {
+              "const": "stock",
               "default": "stock",
-              "enum": [
-                "stock",
-                "crypto"
-              ],
               "title": "Asset Class",
               "type": "string"
             }

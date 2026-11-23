@@ -2141,9 +2141,9 @@ export interface components {
         BacktestCoverageCheck: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /** Available */
             available: boolean;
             /**
@@ -2186,9 +2186,9 @@ export interface components {
         "BacktestDataScopeHandoff-Input": {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /**
              * End
              * Format: date-time
@@ -2235,9 +2235,9 @@ export interface components {
         "BacktestDataScopeHandoff-Output": {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /**
              * End
              * Format: date-time
@@ -2279,9 +2279,9 @@ export interface components {
         BacktestDefinition: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             assumptions?: components["schemas"]["BacktestAssumptions"];
             /**
              * Benchmark Id
@@ -3671,9 +3671,9 @@ export interface components {
         DataEvidenceScope: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /** Bar Type */
             bar_type: string;
             /**
@@ -3790,9 +3790,9 @@ export interface components {
             accept_extended_hours: boolean;
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /**
              * End
              * Format: date-time
@@ -4819,9 +4819,9 @@ export interface components {
         MarketDataset: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /** Bar Count */
             bar_count: number;
             /** First Ts */
@@ -5110,9 +5110,9 @@ export interface components {
             age_seconds?: number | null;
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /** Latest Ts */
             latest_ts?: string | null;
             /** Stale */
@@ -6185,9 +6185,9 @@ export interface components {
         SavedDataScope: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /**
              * Created At
              * Format: date-time
@@ -6257,9 +6257,9 @@ export interface components {
         SavedDataScopeCreate: {
             /**
              * Asset Class
-             * @enum {string}
+             * @constant
              */
-            asset_class: "stock" | "crypto";
+            asset_class: "stock";
             /** Created By */
             created_by: string;
             /**
@@ -8814,7 +8814,7 @@ export interface operations {
         parameters: {
             query: {
                 symbol: string;
-                asset_class?: "stock" | "crypto";
+                asset_class?: "stock";
                 timeframe?: string;
                 source?: string | null;
                 start?: string | null;
@@ -8938,7 +8938,7 @@ export interface operations {
         parameters: {
             query: {
                 symbols: string;
-                asset_class?: "stock" | "crypto";
+                asset_class?: "stock";
                 timeframe?: string;
                 interval?: string | null;
                 bar_type?: string;

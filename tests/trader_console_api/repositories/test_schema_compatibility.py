@@ -47,7 +47,7 @@ class _RecordingConnection:
     async def execute(self, query: str, parameters: object | None = None) -> _Cursor:
         self.calls.append((query, parameters))
         if "contract_version" in query:
-            return _Cursor(row=(1, 1))
+            return _Cursor(row=(13, 13))
         return _Cursor(rows=_catalog_rows())
 
 
@@ -63,7 +63,7 @@ class _RecordingDatabase:
 def test_exact_catalog_and_compatible_metadata_are_ready() -> None:
     """Admit the installed schema when every stable relation has its exact projection."""
     inspection = assess_schema_compatibility(
-        version_row=(1, 1),
+        version_row=(13, 13),
         catalog_rows=_catalog_rows(),
     )
 
@@ -74,12 +74,12 @@ def test_exact_catalog_and_compatible_metadata_are_ready() -> None:
 def test_newer_additive_schema_can_admit_the_current_consumer() -> None:
     """Allow newer metadata when its minimum consumer remains compatible with this API."""
     inspection = assess_schema_compatibility(
-        version_row=(2, 1),
+        version_row=(14, 13),
         catalog_rows=_catalog_rows(),
     )
 
     assert inspection.ready
-    assert inspection.installed_version == 2
+    assert inspection.installed_version == 14
 
 
 def test_older_database_schema_fails_with_stable_issue_code() -> None:
@@ -97,7 +97,7 @@ def test_missing_allowlisted_column_fails_catalog_admission() -> None:
     """Reject silent producer drift before the API begins serving requests."""
     rows = [row for row in _catalog_rows() if row != ("sessions", "status")]
 
-    inspection = assess_schema_compatibility(version_row=(1, 1), catalog_rows=rows)
+    inspection = assess_schema_compatibility(version_row=(13, 13), catalog_rows=rows)
 
     assert "schema_catalog_mismatch:sessions" in inspection.issues
 

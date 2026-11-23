@@ -18,7 +18,7 @@ class DatabaseTransactionManager(Protocol):
 
 
 CONTRACT_NAME: Final = "trader_console"
-SUPPORTED_CONTRACT_VERSION: Final = 1
+SUPPORTED_CONTRACT_VERSION: Final = 13
 EXPECTED_CONTRACT_COLUMNS: Final[Mapping[str, tuple[str, ...]]] = {
     "contract_versions": (
         "contract_name",
@@ -65,20 +65,6 @@ EXPECTED_CONTRACT_COLUMNS: Final[Mapping[str, tuple[str, ...]]] = {
         "error_message",
     ),
     "stock_bars": (
-        "symbol",
-        "timeframe",
-        "ts",
-        "ingested_at",
-        "open",
-        "high",
-        "low",
-        "close",
-        "volume",
-        "trade_count",
-        "vwap",
-        "source",
-    ),
-    "crypto_bars": (
         "symbol",
         "timeframe",
         "ts",

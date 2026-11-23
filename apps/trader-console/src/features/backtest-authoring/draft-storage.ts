@@ -11,7 +11,7 @@ function lineage(value: unknown): boolean {
 function validDraft(value: unknown): value is Draft {
   if (!record(value) || !record(value.data_scope) || typeof value.data_scope.saved_scope_id !== "string" || typeof value.data_scope.fingerprint !== "string") return false;
   if (!["display_name", "strategy_profile_id", "strategy_catalogue_version", "risk_profile_id", "risk_catalogue_version", "symbols", "timeframe", "start", "end"].every((key) => typeof value[key] === "string")) return false;
-  if (!["stock", "crypto"].includes(String(value.asset_class)) || !["buy_hold", "none"].includes(String(value.benchmark_id)) || typeof value.initial_cash !== "number" || !Number.isFinite(value.initial_cash)) return false;
+  if (value.asset_class !== "stock" || !["buy_hold", "none"].includes(String(value.benchmark_id)) || typeof value.initial_cash !== "number" || !Number.isFinite(value.initial_cash)) return false;
   if (!record(value.strategy_parameters) || !record(value.risk_parameters) || !lineage(value.strategy_implementation_lineage) || !lineage(value.risk_implementation_lineage)) return false;
   const positions = value.initial_positions;
   if (!Array.isArray(positions) || !positions.every((position) => record(position) && typeof position.symbol === "string" && typeof position.qty === "number" && Number.isFinite(position.qty) && (position.avg_price == null || typeof position.avg_price === "number" && Number.isFinite(position.avg_price)))) return false;

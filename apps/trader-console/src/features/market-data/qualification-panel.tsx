@@ -24,7 +24,7 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Qu
 
 function validPending(value: unknown): value is DataQualificationRequest {
   const body = record(value);
-  return ["name", "timeframe", "provider", "idempotency_key", "start", "end"].every((key) => typeof body[key] === "string") && ["stock", "crypto"].includes(String(body.asset_class)) && Array.isArray(body.symbols) && body.symbols.length > 0 && body.symbols.length <= 20 && body.symbols.every((item) => typeof item === "string") && (body.source == null || typeof body.source === "string") && (body.equity_snapshot_id == null || typeof body.equity_snapshot_id === "string") && (body.equity_policy == null || validPendingPolicy(body.equity_policy)) && typeof body.accept_extended_hours === "boolean";
+  return ["name", "timeframe", "provider", "idempotency_key", "start", "end"].every((key) => typeof body[key] === "string") && body.asset_class === "stock" && Array.isArray(body.symbols) && body.symbols.length > 0 && body.symbols.length <= 20 && body.symbols.every((item) => typeof item === "string") && (body.source == null || typeof body.source === "string") && (body.equity_snapshot_id == null || typeof body.equity_snapshot_id === "string") && (body.equity_policy == null || validPendingPolicy(body.equity_policy)) && typeof body.accept_extended_hours === "boolean";
 }
 
 function validPendingPolicy(value: unknown): boolean {
@@ -92,7 +92,7 @@ function QualitySummary({ receipt }: { receipt: DataQualificationResponse }) {
 }
 
 export function DataQualificationPanel({ initialSymbols, dataset, datasets, discoveryComplete = true, provider, start, end, savedScopes, onSaved }: Props) {
-  const [assetClass, setAssetClass] = useState<"stock" | "crypto">(dataset?.asset_class ?? "stock");
+  const assetClass = "stock";
   const [timeframe, setTimeframe] = useState(dataset?.timeframe ?? "1Min");
   const [snapshots, setSnapshots] = useState<FrozenEquitySnapshot[]>([]);
   const [snapshotPage, setSnapshotPage] = useState<FrozenEquitySnapshotsResponse | null>(null);
@@ -135,7 +135,7 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
   const timeframes = [...new Set([...availableDatasets.filter((item) => item.asset_class === assetClass).map((item) => item.timeframe), ...(assetClass === "stock" ? snapshots.map((item) => item.timeframe) : [])])];
   const inventorySelection = !receipt && !legacyScope && !reopenTarget && !activeJobId && initialSymbols && dataset && assetClass === dataset.asset_class && timeframe === dataset.timeframe && symbols.length === initialSymbols.length && symbols.every((symbol) => initialSymbols.includes(symbol));
   const sources = qualificationSources(snapshots, availableDatasets, symbols, assetClass, timeframe).filter((item) => !inventorySelection || item.source === (dataset.source ?? null));
-  const discoveryReady = (sources.some((item) => item.snapshot) || discoveryComplete) && (assetClass === "crypto" || (!snapshotLoading && !snapshotError && (!snapshotPage || snapshots.length >= snapshotPage.total)));
+  const discoveryReady = (sources.some((item) => item.snapshot) || discoveryComplete) && (!snapshotLoading && !snapshotError && (!snapshotPage || snapshots.length >= snapshotPage.total));
   const from = utcDate(windowStart); const to = utcDate(windowEnd);
   const available = sources.filter((item) => from && to && Date.parse(from) >= Date.parse(item.start) && Date.parse(to) <= Date.parse(item.end));
   const compatible = available.some((item) => item.snapshot) ? available.filter((item) => item.snapshot) : available;
@@ -183,7 +183,6 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
   }, [snapshotRequest]);
 
   const restoreSelection = (scope: SavedDataScope, policy: DataQualificationResponse["policy"] = null) => {
-    setAssetClass(scope.asset_class);
     setSymbols([...scope.symbols]);
     setTimeframe(scope.timeframe);
     setWindowStart(inputDate(scope.start));
@@ -366,7 +365,6 @@ export function DataQualificationPanel({ initialSymbols, dataset, datasets, disc
     <p className={styles.selectionSummary}>{symbols.join(", ") || "Choose symbols"} · {timeframe}<br />{from || "Choose start"} → {to || "Choose end"}</p>
     <details className={styles.supportingDetail} open={!initialSymbols?.length}><summary>Edit symbols and dates</summary>
     <div className={styles.rangeRow}>
-      <label className={styles.field}><span>Asset class</span><select value={assetClass} onChange={(event) => { invalidate(); setAssetClass(event.target.value as "stock" | "crypto"); setAcceptExtendedHours(false); setUsePolicy(false); setSymbols([]); setSnapshotId(""); }}><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></label>
       <label className={styles.field}><span>Qualification timeframe</span><select value={timeframe} onChange={(event) => { invalidate(); setTimeframe(event.target.value); setSnapshotId(""); }}>{[...new Set([timeframe, ...timeframes])].map((item) => <option key={item}>{item}</option>)}</select></label>
     </div>
     <fieldset className={styles.scopeChoices}><legend>Symbols ({symbols.length} selected; maximum 20)</legend>{availableSymbols.map((symbol) => <label className={styles.scopeChoice} key={symbol}><input type="checkbox" checked={symbols.includes(symbol)} onChange={() => { invalidate(); setSnapshotId(""); setSymbols((previous) => previous.includes(symbol) ? previous.filter((item) => item !== symbol) : [...previous, symbol]); }} />{symbol}</label>)}</fieldset>

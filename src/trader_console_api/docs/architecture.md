@@ -713,7 +713,7 @@ and never mutate canonical backtest evidence.
 
 The individual review separates summary/ancillary evidence, chart exploration and exact fill pages. This lets the
 Product Owner inspect the end of a large experiment without transferring every retained event or rendering thousands
-of table rows. Stock study child runs and crypto runs share these contracts; no asset-specific review path is needed.
+of table rows. Stock study child runs use the same review contract as standalone equity runs.
 
 ```mermaid
 flowchart LR
@@ -842,7 +842,7 @@ The current resource mapping is deliberately field-oriented:
 
 | Resource | Producer projection | Identity and joins | Nullable/preserve rules | Ordering and bounds |
 | --- | --- | --- | --- | --- |
-| Dataset/bar | `stock_bars` or `crypto_bars` | `(symbol, timeframe, ts, source)`; no run join | OHLCV, volume, trade count, VWAP, source and ingestion timestamp are returned as published, including nulls | Dataset pages are grouped; bars are `ts ASC`, `limit` 1–50,000 with offset |
+| Dataset/bar | `stock_bars` | `(symbol, timeframe, ts, source)`; no run join | OHLCV, volume, trade count, VWAP, source and ingestion timestamp are returned as published, including nulls | Dataset pages are grouped; bars are `ts ASC`, `limit` 1–50,000 with offset |
 | Experiment | `backtest_runs` grouped by `experiment_id` | `experiment_id` groups experiment-linked runs; standalone runs use `standalone_backtests` | `status` values are preserved as an array; metadata availability is explicitly false | Latest `created_at` first, then ID; paged |
 | Run | `backtest_runs` plus `backtest_scope` | `experiment_run_id`, `experiment_id`, and canonical `run_id`; scope joins only on `run_id` | Failed, partial and zero-evidence runs remain rows; optional fields remain null | Latest `created_at` first; paged |
 | Run evidence | `backtest_performance`, `backtest_comparison_runs`, `backtest_exposure`, `backtest_equity_curve`, `backtest_comparison_curves`, `backtest_trades`, `backtest_positions`, `backtest_assumptions`, `backtest_warnings`, `backtest_provenance`, `backtest_evidence_coverage`, lifecycle views, `indicator_series`, `signal_markers`, `risk_composition`, `risk_summary`, and `risk_decisions` | Every section is selected by canonical `run_id` and retains producer IDs; risk rows retain manager order and composition fingerprint; marker timestamps join recorded cycle IDs; equity joins initial state, fills, fees and bars | Empty sections are empty arrays; scope, benchmark and unsupported accounting fields remain null; legacy risk evidence is explicitly unavailable; optional metrics snapshots are not required; no indicator is recomputed | Run detail sections use `section_limit` 1–5000; risk decisions also expose limit/offset pagination and manager/outcome/cycle/order filters |

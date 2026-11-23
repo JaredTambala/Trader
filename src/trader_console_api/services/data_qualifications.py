@@ -107,7 +107,7 @@ class DataQualificationService:
             rows, snapshot, calendar = await session.inputs(request)
             await progress("qualifying")
             store = InMemoryResearchArtifactStore()
-            fields = dict(symbols=request.symbols, asset_class="stocks" if request.asset_class == "stock" else "crypto",
+            fields = dict(symbols=request.symbols, asset_class="stocks",
                           timeframe=request.timeframe, start=request.start, end=request.end, source=request.source,
                           provider=request.provider, configured_provider=request.provider)
             policy = EquityQualityPolicy(**request.equity_policy.model_dump()) if request.equity_policy else None
@@ -127,13 +127,13 @@ class DataQualificationService:
             limitations = []
             if snapshot:
                 limitations.append("Raw execution bars only. Corporate-action completeness, total returns and historical universe membership remain unqualified.")
-            elif request.asset_class == "stock":
+            else:
                 limitations.append("Ingestion rows do not establish equity feed, adjustment, calendar or corporate-action identity; select a frozen source-aware capture for equity qualification.")
             if request.equity_policy is None:
                 limitations.append("No study-specific decision or whole-session eligibility policy was requested; qualified means exact stored coverage, not scientific suitability or permission to trade.")
             warnings = tuple(dict.fromkeys((*result.warnings, *quality.get("warnings", ()))))
             complete = bool(quality.get("complete")) and bool(rows)
-            if request.asset_class == "stock" and snapshot is None:
+            if snapshot is None:
                 complete = False
             accepted_extended_hours = bool(snapshot) and accepts_retained_extended_hours(request, quality)
             if accepted_extended_hours:
@@ -141,7 +141,7 @@ class DataQualificationService:
             status = DataScopeEvidenceStatus.ACTIVE if (complete and not quality.get("warnings")) or accepted_extended_hours else DataScopeEvidenceStatus.STALE
             reason = None if status is DataScopeEvidenceStatus.ACTIVE else (
                 "Selected Data evidence has incomplete coverage or quality warnings."
-                if snapshot or request.asset_class == "crypto" else limitations[0]
+                if snapshot else limitations[0]
             )
         await progress("retaining")
         async with self.repository.session(write=True) as session:
@@ -228,7 +228,7 @@ class DataQualificationService:
                 rows, snapshot, calendar = await session.inputs(request)
                 expected = receipt.manifest.get("replay_data_identity") or {}
                 actual = (await asyncio.to_thread(partial(build_replay_data_identity, rows, provider=request.provider,
-                    source_policy=request.source or "observed", asset_class="stocks" if request.asset_class == "stock" else "crypto",
+                    source_policy=request.source or "observed", asset_class="stocks",
                     symbols=request.symbols, timeframe=request.timeframe, bar_type="trade_bar",
                     inspected_at=datetime.fromisoformat(expected["inspected_at"])))).to_dict()
                 if actual != expected:

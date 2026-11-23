@@ -74,8 +74,8 @@ def test_preflight_route_returns_invalid_result_without_queueing() -> None:
         "/api/backtests/preflight",
         json={
             "strategy_profile_id": "unknown",
-            "asset_class": "crypto",
-            "symbols": ["BTC/USD"],
+            "asset_class": "stock",
+            "symbols": ["SPY"],
             "timeframe": "1Min",
             "start": "2026-01-01T00:00:00Z",
             "end": "2026-01-01T01:00:00Z",
@@ -93,8 +93,8 @@ def test_preflight_route_maps_database_outage_to_stable_503() -> None:
         "/api/backtests/preflight",
         json={
             "strategy_profile_id": "noop",
-            "asset_class": "crypto",
-            "symbols": ["BTC/USD"],
+            "asset_class": "stock",
+            "symbols": ["SPY"],
             "timeframe": "1Min",
             "start": "2026-01-01T00:00:00Z",
             "end": "2026-01-01T01:00:00Z",
@@ -114,7 +114,7 @@ def _scope_payload() -> dict[str, object]:
     """Return the exact saved-scope handoff required by authoring preflight."""
     return {
         "saved_scope_id": str(uuid4()), "fingerprint": "a" * 64,
-        "asset_class": "crypto", "symbols": ["BTC/USD"], "universe": None,
+        "asset_class": "stock", "symbols": ["SPY"], "universe": None,
         "timeframe": "1Min", "interval": "1Min",
         "start": "2026-01-01T00:00:00Z", "end": "2026-01-01T01:00:00Z",
         "source_policy": {"provider": "fixture", "source": "fixture", "allow_fallback": False},

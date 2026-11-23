@@ -24,8 +24,8 @@ except ImportError:  # pragma: no cover - psycopg is a core dependency in produc
 
 CONSOLE_READ_SCHEMA: Final = "console_read"
 CONSOLE_READ_CONTRACT: Final = "trader_console"
-CONSOLE_READ_CONTRACT_VERSION: Final = 12
-CONSOLE_READ_MINIMUM_CONSUMER_VERSION: Final = 1
+CONSOLE_READ_CONTRACT_VERSION: Final = 13
+CONSOLE_READ_MINIMUM_CONSUMER_VERSION: Final = 13
 
 # These are the complete columns exposed by the current contract. Variable configuration,
 # generic payload, prediction value, metrics payload, and decision-evidence fields
@@ -70,20 +70,6 @@ CONSOLE_READ_COLUMNS: Final[Mapping[str, tuple[str, ...]]] = {
         "error_message",
     ),
     "stock_bars": (
-        "symbol",
-        "timeframe",
-        "ts",
-        "ingested_at",
-        "open",
-        "high",
-        "low",
-        "close",
-        "volume",
-        "trade_count",
-        "vwap",
-        "source",
-    ),
-    "crypto_bars": (
         "symbol",
         "timeframe",
         "ts",
@@ -562,7 +548,6 @@ CONSOLE_READ_SOURCES: Final[Mapping[str, str]] = {
     "runs": "runs",
     "cycles": "run_events",
     "stock_bars": "stock_bar_events",
-    "crypto_bars": "crypto_bar_events",
     "data_scope_evidence": "research_artifacts",
     "signals": "signal_events",
     "signal_lifecycle": "signal_events",
@@ -595,7 +580,7 @@ CONSOLE_READ_SOURCES: Final[Mapping[str, str]] = {
 }
 
 _CONSOLE_READ_INSTALL_ORDER: Final[tuple[str, ...]] = (
-    "sessions", "runs", "cycles", "stock_bars", "crypto_bars", "signals",
+    "sessions", "runs", "cycles", "stock_bars", "signals",
     "signal_lifecycle", "signal_markers", "indicators", "predictions", "orders",
     "order_lifecycle", "fills", "fill_lifecycle", "positions", "backtest_runs",
     "backtest_scope", "indicator_series", "backtest_assumptions", "backtest_evidence_coverage",
@@ -1327,21 +1312,7 @@ _BACKTEST_DIRECT_EVIDENCE_CTE: Final[str] = _BACKTEST_DIRECT_RUN_META_CTE + """
           AND (meta.market_data_config->>'source' IS NULL OR source_bar.source = meta.market_data_config->>'source')
         OFFSET 0
     ) AS bar
-    UNION ALL
-    SELECT
-        meta.run_id, meta.asset_class, meta.timeframe,
-        bar.symbol, bar.ts, bar.close
-    FROM config AS meta
-    CROSS JOIN LATERAL (
-        SELECT source_bar.symbol, source_bar.ts, source_bar.close
-        FROM public.crypto_bar_events AS source_bar
-        WHERE meta.asset_class = 'crypto'
-          AND source_bar.symbol = ANY(meta.symbols)
-          AND source_bar.timeframe = meta.timeframe
-          AND source_bar.ts >= meta.start_ts AND source_bar.ts <= meta.end_ts
-          AND (meta.market_data_config->>'source' IS NULL OR source_bar.source = meta.market_data_config->>'source')
-        OFFSET 0
-    ) AS bar
+
 ), first_prices AS (
     SELECT DISTINCT ON (symbol) symbol, close
     FROM bars
@@ -1716,12 +1687,6 @@ LEFT JOIN LATERAL (
     SELECT bar.close, bar.ts
     FROM public.stock_bar_events AS bar
     WHERE config.asset_class = 'stock' AND bar.symbol = position.symbol
-      AND bar.timeframe = config.timeframe AND bar.ts <= position.asof_ts
-      AND (config.market_data_config->>'source' IS NULL OR bar.source = config.market_data_config->>'source')
-    UNION ALL
-    SELECT bar.close, bar.ts
-    FROM public.crypto_bar_events AS bar
-    WHERE config.asset_class = 'crypto' AND bar.symbol = position.symbol
       AND bar.timeframe = config.timeframe AND bar.ts <= position.asof_ts
       AND (config.market_data_config->>'source' IS NULL OR bar.source = config.market_data_config->>'source')
     ORDER BY ts DESC LIMIT 1
@@ -2480,6 +2445,14 @@ def install_console_read_contract(connection: Any) -> None:
                     sql.Identifier(source_table),
                 )
             )
+        # Existing installations can retire this relation only after an explicit data purge.
+        old_table = connection.execute("SELECT to_regclass('public.crypto_bar_events')").fetchone()
+        if old_table and old_table[0]:
+            connection.execute("LOCK TABLE public.crypto_bar_events IN ACCESS EXCLUSIVE MODE")
+            if connection.execute("SELECT 1 FROM public.crypto_bar_events LIMIT 1").fetchone():
+                raise RuntimeError("Empty the retired crypto dataset before installing the equity read contract")
+        connection.execute("DROP VIEW IF EXISTS console_read.crypto_bars RESTRICT")
+        connection.execute("DROP TABLE IF EXISTS public.crypto_bar_events RESTRICT")
         restore_view_access(connection, rebuilt_views)
         connection.execute(
             """

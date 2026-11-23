@@ -104,7 +104,7 @@ class _RecordingPool:
     def __init__(
         self,
         *,
-        version_row: tuple[int, int] | None = (1, 1),
+        version_row: tuple[int, int] | None = (13, 13),
         fail_open: bool = False,
         fail_connections_after: int | None = None,
     ) -> None:

@@ -36,11 +36,6 @@ class PaperRuntimeRepository:
                        max(ts) AS latest_ts
                 FROM console_read.stock_bars
                 GROUP BY symbol, timeframe
-                UNION ALL
-                SELECT 'crypto'::text AS asset_class, symbol, timeframe,
-                       max(ts) AS latest_ts
-                FROM console_read.crypto_bars
-                GROUP BY symbol, timeframe
                 ORDER BY asset_class, symbol, timeframe
                 """
             )

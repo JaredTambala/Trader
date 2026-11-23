@@ -259,11 +259,9 @@ it("discloses the optional study bound before a research-sized submission", asyn
   expect(screen.getByRole("button", { name: "Run checks and save" })).toBeEnabled();
 });
 
-it("retains the existing single-symbol crypto selection without a frozen source", async () => {
-  const cryptoDataset = { ...props.dataset, asset_class: "crypto" as const, symbol: "BTC/USD" };
-  const user = userEvent.setup(); render(<DataQualificationPanel {...props} dataset={cryptoDataset} />);
-  await user.click(screen.getByRole("button", { name: "Run checks and save" }));
-  await waitFor(() => expect(qualifyData).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ asset_class: "crypto", symbols: ["BTC/USD"], equity_snapshot_id: null })));
+it("offers stock qualification without a crypto choice", () => {
+  render(<DataQualificationPanel {...props} />);
+  expect(screen.queryByRole("option", { name: /crypto/i })).not.toBeInTheDocument();
 });
 
 it("publishes the durable identity immediately and resumes cheap polling after refresh", async () => {
@@ -306,15 +304,14 @@ it("keeps failed worker outcome distinct from a blocked data receipt", async () 
   expect(screen.queryByRole("link", { name: "Use in experiment" })).not.toBeInTheDocument();
 });
 
-it("restores the exact completed equity selection on a receipt URL while the chart browses crypto", async () => {
+it("restores the exact completed equity selection on a receipt URL while the chart browses a different stock", async () => {
   const result: DataQualificationResponse = { ...receipt, saved_scope: { ...saved, name: "SPY and QQQ full 2024", symbols: ["QQQ", "SPY"], start: researchProps.start, end: researchProps.end, source_policy: { ...saved.source_policy, equity_snapshot_id: researchCapture.snapshot_id, accept_extended_hours: true } }, policy: { decision_clock: "10:30", history_minutes: 45, maximum_age_seconds: 120, normal_sessions_only: false, require_positive_volume: false } };
   vi.mocked(loadQualificationStatus).mockResolvedValue(completed(result));
   vi.mocked(loadFrozenSnapshots).mockResolvedValue({ items: [researchCapture], total: 1, offset: 0, limit: 20, calendar_status: "available", calendar_id: "exchange-v1" });
   window.history.replaceState(null, "", `/data?qualification_id=${result.qualification_id}`);
-  const cryptoDataset = { ...props.dataset, asset_class: "crypto" as const, symbol: "AAVE/USD" };
-  render(<DataQualificationPanel {...props} dataset={cryptoDataset} />);
+  const otherDataset = { ...props.dataset, asset_class: "stock" as const, symbol: "AMD" };
+  render(<DataQualificationPanel {...props} dataset={otherDataset} />);
   await screen.findByRole("link", { name: "Use in experiment" });
-  expect(screen.getByLabelText("Asset class")).toHaveValue("stock");
   expect(screen.getByLabelText("QQQ")).toBeChecked();
   expect(screen.getByLabelText("SPY")).toBeChecked();
   expect(screen.getByLabelText("Qualification timeframe")).toHaveValue("1Min");

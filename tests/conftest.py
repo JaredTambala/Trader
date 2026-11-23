@@ -66,7 +66,6 @@ def _truncate_runtime_tables(
             indicator_events,
             signal_events,
             stock_bar_events,
-            crypto_bar_events,
             run_events,
             trading_sessions,
             runs,

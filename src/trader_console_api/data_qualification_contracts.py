@@ -35,7 +35,7 @@ class DataQualificationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str = Field(min_length=1, max_length=120)
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...] = Field(min_length=1, max_length=20)
     timeframe: str = Field(min_length=1, max_length=32)
     start: datetime

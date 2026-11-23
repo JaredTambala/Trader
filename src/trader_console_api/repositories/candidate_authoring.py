@@ -32,8 +32,6 @@ def _data_asset_class(value: object) -> str:
     """Compare declared Data vocabulary without changing its immutable payload."""
     if value in ("stock", "stocks", "equity", "equities"):
         return "stock"
-    if value == "crypto":
-        return "crypto"
     raise StrategyCandidateIncompatible("Data evidence has an unsupported asset class")
 
 

@@ -208,7 +208,7 @@ def maintained_catalogue() -> Catalogue:
                 name="No-op strategy",
                 description="Emit no candidate orders while preserving replay evidence.",
                 parameters=(),
-                supported_asset_classes=("stock", "crypto"),
+                supported_asset_classes=("stock",),
                 supported_timeframes=("1Min", "1Hour", "1Day"),
                 lookback_bars=0,
                 evidence_requirements=("signals", "orders", "fills", "positions"),
@@ -233,7 +233,7 @@ def maintained_catalogue() -> Catalogue:
                         description="Target quantity emitted for a long entry.",
                     ),
                 ),
-                supported_asset_classes=("stock", "crypto"),
+                supported_asset_classes=("stock",),
                 supported_timeframes=("1Min", "1Hour", "1Day"),
                 lookback_bars=21,
                 evidence_requirements=("signals", "indicators", "orders", "fills", "positions"),
@@ -247,7 +247,7 @@ def maintained_catalogue() -> Catalogue:
                 name="No-op risk",
                 description="Approve every candidate order without changing it.",
                 parameters=(),
-                supported_asset_classes=("stock", "crypto"),
+                supported_asset_classes=("stock",),
                 supported_timeframes=("1Min", "1Hour", "1Day"),
                 lookback_bars=0,
                 evidence_requirements=("orders", "risk_composition", "risk_decisions"),
@@ -266,7 +266,7 @@ def maintained_catalogue() -> Catalogue:
                         description="Maximum number of candidate orders allowed per evaluation.",
                     ),
                 ),
-                supported_asset_classes=("stock", "crypto"),
+                supported_asset_classes=("stock",),
                 supported_timeframes=("1Min", "1Hour", "1Day"),
                 lookback_bars=0,
                 evidence_requirements=("orders", "risk_composition", "risk_decisions"),
@@ -285,7 +285,7 @@ def maintained_catalogue() -> Catalogue:
                         description="Maximum absolute position value for one symbol.",
                     ),
                 ),
-                supported_asset_classes=("stock", "crypto"),
+                supported_asset_classes=("stock",),
                 supported_timeframes=("1Min", "1Hour", "1Day"),
                 lookback_bars=0,
                 evidence_requirements=("orders", "risk_composition", "risk_decisions"),
@@ -301,7 +301,7 @@ def normalize_symbols(symbols: Sequence[object]) -> tuple[str, ...]:
     normalized: list[str] = []
     for raw in symbols:
         symbol = str(raw).strip().upper()
-        if not symbol or not re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]{0,31}", symbol):
+        if not symbol or not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{0,31}", symbol):
             raise CatalogueValidationError(f"Invalid symbol: {raw!r}")
         if symbol not in normalized:
             normalized.append(symbol)
@@ -315,7 +315,7 @@ def normalize_symbols(symbols: Sequence[object]) -> tuple[str, ...]:
 def normalize_asset_class(value: str) -> str:
     """Normalize common asset-class spellings to the Console contract."""
     normalized = value.strip().lower()
-    aliases = {"stocks": "stock", "stock": "stock", "crypto": "crypto", "cryptocurrency": "crypto"}
+    aliases = {"stocks": "stock", "stock": "stock"}
     try:
         return aliases[normalized]
     except KeyError as exc:

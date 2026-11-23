@@ -97,7 +97,8 @@ def test_console_read_compatibility_fails_closed(
 
 def test_console_read_contract_version_includes_standalone_backtest_runs() -> None:
     """Anchor standalone runs alongside lifecycle and typed chart evidence."""
-    assert CONSOLE_READ_CONTRACT_VERSION == 12
+    assert CONSOLE_READ_CONTRACT_VERSION == 13
+    assert "crypto_bars" not in CONSOLE_READ_COLUMNS
     assert CONSOLE_READ_COLUMNS["signal_lifecycle"][0] == "signal_event_id"
     assert "signal_event_id" in CONSOLE_READ_COLUMNS["order_lifecycle"]
     assert CONSOLE_READ_COLUMNS["fill_lifecycle"][0] == "fill_event_id"
