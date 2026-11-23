@@ -25,12 +25,12 @@ coercion, symbol/timeframe normalization, and derived broker defaults.
 >>> from trader.config import build_config
 >>> value = build_config({
 ...     "strategy": {"id": "demo", "timeframe": "1h"},
-...     "market_data": {"symbols": "btc/usd, eth/usd", "asset_class": "crypto"},
+...     "market_data": {"symbols": "spy, qqq", "asset_class": "stocks"},
 ... })
 >>> value.strategy_timeframe
 '1Hour'
 >>> value.market_data_symbols
-('BTC/USD', 'ETH/USD')
+('SPY', 'QQQ')
 ```
 
 An empty mapping is valid and produces explicit defaults. That is useful for unit tests, but operators should provide

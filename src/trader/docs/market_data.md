@@ -85,6 +85,7 @@ def build_alpaca_bar_event(
     source: str = "alpaca",
 ) -> StockBarEvent | None:
     """Convert one Alpaca bar payload into a local market-data event."""
+    require_equity_asset_class(asset_class)
     ts_value = _bar_value(bar, "t", ("t", "timestamp", "time"))
     open_value = _bar_value(bar, "o", ("o", "open"))
     high_value = _bar_value(bar, "h", ("h", "high"))
