@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import os
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
@@ -48,6 +49,7 @@ class ConsoleApiSettings(BaseModel):
     statement_timeout_ms: int = Field(default=10_000, ge=100, le=60_000)
     research_code_identity: str | None = Field(default=None, min_length=1, max_length=500)
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
+    component_corpus_path: Path | None = None
     equity_calendar_path: str | None = Field(default=None, min_length=1, max_length=1000)
 
     @model_validator(mode="after")
@@ -111,6 +113,7 @@ class ConsoleApiSettings(BaseModel):
             scope=scope,
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
+            component_corpus_path=values.get("TRADER_MCP_COMPONENT_CORPUS_PATH") or None,
             equity_calendar_path=values.get("TRADER_CONSOLE_EQUITY_CALENDAR_PATH", "").strip() or None,
             pool_min_size=_integer(values, "TRADER_CONSOLE_POOL_MIN_SIZE", 1),
             pool_max_size=_integer(values, "TRADER_CONSOLE_POOL_MAX_SIZE", 4),

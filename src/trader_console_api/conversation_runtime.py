@@ -9,23 +9,30 @@ human meaning acceptance or implementation authority.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
+from langchain_core.language_models import BaseChatModel
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from trader_logging import resolve_config
 
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_agents import (
-    StructuredModelRunner, RuntimeConfiguredLlmClient, development_model_profiles,
-    first_slice_programs, first_slice_tool_catalogue, open_postgres_checkpointer,
-    profile_environment,
+    development_model_profiles, first_slice_programs, first_slice_tool_catalogue, open_postgres_checkpointer,
 )
 from trader_agents.contracts.authoring import AuthoringHostPolicy, AuthoringInvocation
-from trader_agents.mcp.client import McpToolClient, McpToolDescription, SessionMcpToolClient
+from trader_agents.contracts.domain import AgentRole
+from trader_agents.mcp.catalogue import ToolCatalogue
+from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.model_runtime.profiles import AgentProgramRegistry, ModelProfileRegistry
+from trader_agents.model_runtime.providers import open_chat_model
+from trader_agents.observability.console import CompositeObservabilityEventSink, ConsoleObservabilityEventSink
+from trader_agents.observability.emitter import AgentEventEmitter
+from trader_agents.observability.events import AgentEventName, AgentObservabilityEvent
 from trader_mcp.catalogue.policy import McpEnvironment
 from trader_mcp.protocol.authoring import AuthoringToolContext, AuthoringToolDenied
 from trader_mcp.runtime.authoring_transport import open_authoring_session
@@ -33,14 +40,80 @@ from trader_mcp.runtime.composition import build_authoring_service_provider, bui
 from trader_research.governance import AttemptStatus, ComponentDecisionService, ConversationService
 from trader_research.infrastructure import CanonicalComponentEvidence, validate_component_conversation_context
 from trader_research.infrastructure.postgres import (
-    PostgresComponentDecisionStore, PostgresConversationStore, PostgresResearchArtifactStore,
+    PostgresComponentDecisionStore, PostgresConversationStore, PostgresKnowledgeStore, PostgresResearchArtifactStore,
 )
+from trader_research.knowledge.component_evidence import configured_component_evidence
 from trader_research.methodology.component_reference import component_validator_digest
 
 from .configuration import ConsoleApiSettings
+from .diagnostics import emit
+from .research_authoring_contracts import ConversationActivity
 
 if TYPE_CHECKING:
     from trader_agents.application.conversation import ConversationAuthoringWorker
+
+
+_AUTHORING_MCP_READ_TIMEOUT_SECONDS = 60
+
+_TOOL_ACTIVITY = {
+    AgentEventName.TOOL_EXECUTION_STARTED: "tool_started",
+    AgentEventName.TOOL_EXECUTION_COMPLETED: "tool_completed",
+    AgentEventName.TOOL_EXECUTION_FAILED: "tool_failed",
+}
+
+
+@dataclass(frozen=True)
+class _ConversationActivitySink:
+    connection: psycopg.Connection
+    scope_id: str
+    owner: str
+    catalogue: ToolCatalogue
+
+    def emit(self, event: AgentObservabilityEvent) -> None:
+        """Keep one closed activity snapshot for the active exact session."""
+        if event.correlation.role not in {role.value for role in AgentRole}:
+            return
+        role = AgentRole(event.correlation.role)
+        tool_name = None
+        if event.name in _TOOL_ACTIVITY:
+            stage = _TOOL_ACTIVITY[event.name]
+            tool_name = event.fields.get("tool_name")
+            if not isinstance(tool_name, str) or tool_name not in self.catalogue.names_for_role(role):
+                return
+        elif event.name is AgentEventName.MODEL_CALL_STARTED:
+            stage = "working"
+        elif event.name is AgentEventName.SPECIALIST_RETURNED:
+            stage = "returned"
+        else:
+            return
+        activity = ConversationActivity(role=role.value, stage=stage, tool_name=tool_name)
+        try:
+            self._write(event.correlation.session_id, activity)
+        except psycopg.Error:
+            emit("console.conversation.activity_unavailable", "Current conversation activity could not be updated",
+                 level="WARNING")
+
+    def _write(self, session_id: str, activity: ConversationActivity) -> None:
+        scope_authoring = "session.payload->'scope_envelope'->'authoring'"
+        self.connection.execute(
+            "INSERT INTO console_app.agent_session_public_states AS stored "
+            "(scope_id, session_id, session_digest, operator_id, public_state) "
+            "SELECT c.scope_id, session.session_id, session.payload->>'session_digest', session.operator_id, %s "
+            "FROM research_agent_sessions session JOIN research_conversations c "
+            f"ON c.conversation_id = {scope_authoring}->>'conversation_id' "
+            "WHERE session.session_id = %s AND session.operator_id = %s AND c.requested_by = session.operator_id "
+            "AND session.payload->>'purpose' = 'component_authoring' AND c.scope_id = %s "
+            f"AND c.scope_id = {scope_authoring}->>'scope_id' "
+            f"AND c.projection->>'active_attempt_id' = {scope_authoring}->>'attempt_id' "
+            "AND EXISTS (SELECT FROM jsonb_array_elements(c.projection->'attempts') attempt "
+            "WHERE attempt->>'attempt_id' = c.projection->>'active_attempt_id' "
+            "AND attempt->>'session_id' = session.session_id AND attempt->>'status' = 'running') "
+            "ON CONFLICT (scope_id, session_id) DO UPDATE "
+            "SET public_state = stored.public_state || EXCLUDED.public_state, updated_at = transaction_timestamp() "
+            "WHERE stored.operator_id = EXCLUDED.operator_id AND stored.session_digest = EXCLUDED.session_digest",
+            [Jsonb({"conversation_activity": activity.model_dump(mode="json")}),
+             session_id, self.owner, self.scope_id],
+        )
 
 
 @dataclass(frozen=True)
@@ -69,6 +142,8 @@ class PostgresAuthoringHost:
                 or attempt.status not in {AttemptStatus.RESERVED, AttemptStatus.RUNNING}
                 and not (attempt.status is AttemptStatus.AMBIGUOUS and reconciled_revision is not None)):
             raise AuthoringToolDenied("The exact conversation attempt is no longer authorized to call tools")
+        if context.retained_candidate and state.context.selected_ref != invocation.context.selected_ref:
+            raise AuthoringToolDenied("The selected definition changed before the retained check")
         validate_component_conversation_context(decisions.artifacts, invocation.context,
             requested_by=self.requested_by, scope_id=self.settings.scope.scope_id)
         if invocation.working_id is not None:
@@ -87,7 +162,7 @@ class PostgresAuthoringHost:
 
     @asynccontextmanager
     async def open_mcp(self, context: AuthoringToolContext,
-                       invocation: AuthoringInvocation) -> AsyncIterator[McpToolClient]:
+                       invocation: AuthoringInvocation) -> AsyncIterator[McpSessionBinding]:
         """Open actual SDK transport with live host checks before every tool.
 
         The immutable parent invocation is separate from a specialist attempt
@@ -95,13 +170,21 @@ class PostgresAuthoringHost:
         Each channel owns its PostgreSQL connection, so concurrent role threads
         never share a connection's transaction boundary.
         """
+        role = {
+            "research_coordinator": AgentRole.RESEARCH_COORDINATOR,
+            "quant_methods_agent": AgentRole.QUANTITATIVE_METHODS,
+            "strategy_engineering_agent": AgentRole.STRATEGY_ENGINEERING,
+        }[context.role]
         async with _connection(self.settings) as connection:
             artifacts, decisions, conversations = _services(connection, self.settings, self.requested_by,
                                                             actor=context.actor)
             coding = build_coding_workspace_service_provider(self.environment)
             provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
                 component_decision_store=decisions.store, conversation_store=conversations.store,
-                coding_workspace_service_provider=coding)
+                coding_workspace_service_provider=coding,
+                component_evidence_provider=lambda active: configured_component_evidence(
+                    self.environment.component_corpus_path, PostgresKnowledgeStore.from_connection(connection),
+                    requested_by=active.requested_by, scope_id=active.scope_id))
             reconciled_revision = None
 
             async def guard() -> None:
@@ -123,32 +206,11 @@ class PostgresAuthoringHost:
                 async with open_authoring_session(environment=self.environment, context_provider=current_context,
                     service_provider=provider, artifact_store_provider=lambda: artifacts,
                     coding_workspace_service_provider=coding, timeout_seconds=self.timeout_seconds) as session:
-                    yield _GuardedMcpClient(SessionMcpToolClient(session, self.timeout_seconds), guard)
+                    yield McpSessionBinding(
+                        session=session, role=role, read_timeout_seconds=self.timeout_seconds, guard=guard,
+                    )
             finally:
                 artifacts.close()
-
-
-@dataclass(frozen=True)
-class _GuardedMcpClient:
-    """Apply the live host boundary to generic as well as authoring SDK calls."""
-
-    client: SessionMcpToolClient
-    guard: Callable[[], Awaitable[None]]
-
-    @property
-    def read_timeout_seconds(self) -> float:
-        """Forward the actual admitted SDK transport ceiling."""
-        return self.client.read_timeout_seconds
-
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Discover real schemas only while the original attempt retains authority."""
-        await self.guard()
-        return await self.client.list_tools()
-
-    async def call_tool(self, tool_name: str, arguments: Mapping[str, Any]) -> Mapping[str, Any]:
-        """Fence the actual SDK request without changing its arguments or result."""
-        await self.guard()
-        return await self.client.call_tool(tool_name, arguments)
 
 
 @asynccontextmanager
@@ -179,7 +241,7 @@ def _services(connection: psycopg.Connection, settings: ConsoleApiSettings, owne
 async def open_conversation_runtime(
     *, settings: ConsoleApiSettings, requested_by: str, environment: McpEnvironment,
     policy: AuthoringHostPolicy, checkpoint_dsn: str, model_environment: Mapping[str, str],
-    model_runner: StructuredModelRunner | None = None,
+    model: BaseChatModel | None = None,
     programs: AgentProgramRegistry | None = None, model_profiles: ModelProfileRegistry | None = None,
 ) -> AsyncIterator[ConversationAuthoringWorker]:
     """Compose the actual owner-scoped worker without schema or approval effects.
@@ -190,8 +252,8 @@ async def open_conversation_runtime(
         environment: Existing MCP capability and isolated coding configuration.
         policy: Explicit host budget, model identity, validator and quality guide.
         checkpoint_dsn: Dedicated explicit checkpoint connection, never inferred.
-        model_environment: Provider configuration; pinned profile values prevail.
-        model_runner: Explicit trusted verification composition, when supplied.
+        model_environment: Trusted host settings for the pinned provider.
+        model: Optional borrowed native model for controlled verification.
         programs: Explicit versioned registry for a controlled qualification.
         model_profiles: Explicit profile registry for a controlled qualification.
 
@@ -212,20 +274,28 @@ async def open_conversation_runtime(
     registry = programs if programs is not None else first_slice_programs(model_profile_id=profile.profile_id)
     if any(item["model_profile_id"] != profile.profile_id for item in registry.public_manifest()["programs"]):
         raise ValueError("Every conversation role must bind the selected model profile")
-    runner = model_runner if model_runner is not None else StructuredModelRunner(
-        RuntimeConfiguredLlmClient(env={**model_environment, **profile_environment(profile)}))
-    async with _connection(settings) as connection:
+    model_scope = open_chat_model(profile, environment=model_environment) if model is None else nullcontext(model)
+    async with model_scope as chat_model, _connection(settings) as connection:
         artifacts, decisions, conversations = _services(connection, settings, requested_by, actor="conversation_host")
         try:
             async with open_postgres_checkpointer(dsn=checkpoint_dsn, setup=False) as saver:
+                catalogue = first_slice_tool_catalogue()
+                event_emitter = AgentEventEmitter(sink=CompositeObservabilityEventSink(sinks=(
+                    ConsoleObservabilityEventSink(config=resolve_config(environ=model_environment)),
+                    _ConversationActivitySink(connection, settings.scope.scope_id, requested_by, catalogue),
+                )))
+
                 async def reconciliation_ready(invocation: AuthoringInvocation) -> bool:
                     return await worker.reconciliation_ready(invocation)
 
+                # The session ceiling covers accumulated work including replay after
+                # a lost acknowledgement. One unknown call retains its full charge.
                 host = PostgresAuthoringHost(settings, requested_by, environment, conversations, decisions,
-                    min(600, policy.budget.max_duration_seconds), reconciliation_ready)
+                    min(_AUTHORING_MCP_READ_TIMEOUT_SECONDS, policy.budget.max_duration_seconds), reconciliation_ready)
                 worker = ConversationAuthoringWorker(conversations=conversations, decisions=decisions,
-                    checkpointer=saver, model_runner=runner, tool_catalogue=first_slice_tool_catalogue(),
-                    programs=registry, model_profiles=profiles, policy=policy, open_mcp=host.open_mcp)
+                    checkpointer=saver, model=chat_model, tool_catalogue=catalogue,
+                    programs=registry, model_profiles=profiles, policy=policy, open_mcp=host.open_mcp,
+                    event_emitter=event_emitter)
                 yield worker
         finally:
             artifacts.close()

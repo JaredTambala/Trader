@@ -1201,25 +1201,44 @@ Console authentication composition.
 The HTTP commit is the handoff: a separate `conversation_worker_entrypoint` discovers actual pending ledger rows
 through `repositories.conversation_worker`, scoped to the configured owner. It scans keyset pages without claiming
 or copying commands. `conversation_runtime.open_conversation_runtime` composes canonical services, the existing
-PostgreSQL checkpoint/writer mechanism and the existing Coordinator purpose branch. The generic agent worker owns
-turn interpretation and specialist joins. Console owns connection lifetime, explicit provider selection and trusted
-scope. Normal runtime performs no DDL; explicit `--setup` uses the canonical installers.
+PostgreSQL checkpoint/writer mechanism and the Coordinator's native authoring graph. The worker gives the
+Coordinator the admitted turn, actual capabilities and specialist evidence. Console owns connection lifetime,
+explicit provider selection and trusted scope. Explicit `--setup` uses the canonical schema installers.
 
-The selected registry profile may use a local or hosted endpoint. All roles bind that one profile before connections
-open. Host credentials are combined with pinned profile settings only at model-client composition; they are absent
-from conversation state and public manifests. Direct OpenAI uses the same worker, human receipts, budget and recovery
-contracts. Removing the former loopback-only check grants no specialist tool or mutation authority. See the
-[model boundary](../../trader_agents/docs/model_runtime.md#direct-openai).
+The worker also projects native model-start and MCP tool events onto the existing
+`console_app.agent_session_public_states` row for the active authoring session. This projection stores one
+closed activity record with the role, stage and registered tool name. The write joins the immutable session's
+owner, scope and conversation attempt to the current active attempt. Each new activity replaces the last one.
+Conversation polling reads it only for an exact running session. The latest activity is presentation data.
+The conversation ledger and verified evidence remain authoritative for completed work and human decisions.
+
+The selected registry profile may use a local or hosted endpoint. The host first checks that every registered
+program pins that profile. It opens one native chat model from the exact profile and trusted host settings, then
+opens the service connection. The worker borrows that model for the whole conversation runtime. See the
+[model boundary](../../trader_agents/docs/model_runtime.md#provider-choices).
 
 Every role has a separate PostgreSQL connection and initialized SDK MCP channel. This prevents unrelated specialist
 transactions from sharing a borrowed connection. The host supplies `AuthoringToolContext`; the model cannot choose
 caller identity, scope, receipt or capabilities. Its immutable `AuthoringInvocation` names the original conversation
-attempt separately from a specialist attempt. The live guard reads that exact attempt again before each tool, then
+attempt separately from a specialist attempt. The initialized role binding applies the live guard before each
+discovery or tool request. The guard reads that exact attempt again, then
 checks canonical context and current human receipt identities. The normal conversation worker's own guard additionally
-attributes working revision progress to checkpointed Engineering delegations. Operational source reservations may
+attributes working revision progress to delegations in the exact native Supervisor state. After lost acknowledgement,
+the host joins the native Engineering checkpoint's sealed submission or settled submission history to terminal
+reservations with the original independent evidence. It can release a superseded attempt and report retained
+technical results without starting work under expired authority. Operational source reservations may
 advance the working revision; a changed human receipt always invalidates the older authority.
 
-The host lifetime in [conversation_runtime.py](../conversation_runtime.py) includes the retained checkpointer:
+The host lifetime in [conversation_runtime.py](../conversation_runtime.py) opens the model and service connection
+before constructing canonical services.
+
+<!-- verified: source-excerpt ../conversation_runtime.py -->
+```python
+    async with model_scope as chat_model, _connection(settings) as connection:
+        artifacts, decisions, conversations = _services(connection, settings, requested_by, actor="conversation_host")
+```
+
+The same lifetime includes the retained checkpointer.
 
 <!-- verified: source-excerpt ../conversation_runtime.py -->
 ```python
@@ -1229,12 +1248,19 @@ async with open_postgres_checkpointer(dsn=checkpoint_dsn, setup=False) as saver:
 This `setup=False` keeps ordinary reconnects free of schema effects. The worker recovers the exact admitted invocation
 before graph effects, uses the same database session writer through public reply publication, and releases the
 conversation attempt only after recording the observed outcome. A provider/transport failure is classified for public
-history without exposing raw diagnostics. A missing source acknowledgement must retain its reservation and cannot
-be inferred to mean no effect occurred. Shutdown closes channels, borrowed artifact wrappers and owned connections;
-it does not erase the durable turn, checkpoint or human decision ledger.
+history without exposing raw diagnostics. An MCP request has a 60-second read ceiling, further narrowed by the
+remaining work allowance. The cumulative conversation budget covers multiple operations and recovery. A lost reply
+keeps its full reserved charge. When the original allowance has time left, a fresh process can reconcile the same
+immutable Methods command. Lost source acknowledgements retain their separate source reservation for reconciliation.
+Shutdown closes channels, provider clients, borrowed artifact wrappers and owned connections.
+The durable turn, checkpoint and human decision ledger remain available on reopen.
 
 `validate_component_conversation_context` is Research's shared exact resolver. It checks every selected/cited URI,
 canonical domain ownership, human owner/scope and complete payload hash. MCP and HTTP use that same resolver instead
 of maintaining separate looser context checks. The Library remains a read projection; publication never adopts the
 new proposal or silently changes the human's selected meaning. Actual PostgreSQL/SDK tests cover these boundaries,
 while real-model judgment remains a separately reported release prerequisite.
+
+### Shared Console failure contracts
+
+Repository failures consumed by services and routers live in the corresponding Console contract modules. Repository implementations raise these shared types; HTTP adapters import the contracts directly. Moving a failure between persistence and transport does not introduce a second exception shape or a compatibility adapter.

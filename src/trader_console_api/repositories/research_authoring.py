@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TypeVar
 
 from psycopg import errors
@@ -12,7 +13,7 @@ from psycopg.rows import dict_row
 from trader.runtime.operator_control import is_human_operator_principal
 from trader_research.foundation import ArtifactReference
 from trader_research.governance import (
-    AuthoringReservation, ComponentDecisionNotFound, ComponentDecisionReceipt, ComponentDecisionService,
+    AttemptStatus, AuthoringReservation, ComponentDecisionNotFound, ComponentDecisionReceipt, ComponentDecisionService,
 )
 from trader_research.governance.agentic import (
     ConversationAttempt, ConversationContext, ConversationNotFound, ConversationService,
@@ -20,13 +21,14 @@ from trader_research.governance.agentic import (
 )
 from trader_research.infrastructure import CanonicalComponentEvidence, validate_component_conversation_context
 from trader_research.infrastructure.postgres import (
-    PostgresComponentDecisionStore, PostgresConversationStore, PostgresResearchArtifactStore,
+    PostgresComponentDecisionStore, PostgresConversationStore, PostgresKnowledgeStore, PostgresResearchArtifactStore,
 )
 from trader_research.methodology import ComponentServices
+from trader_research.knowledge.component_evidence import configured_component_evidence
 
 from ..research_authoring_contracts import (
     ComponentAttemptPage, ComponentReceiptPage, ComponentWorkingView,
-    ConversationHistoryItem, ConversationHistoryPage, ConversationView,
+    ConversationActivity, ConversationHistoryItem, ConversationHistoryPage, ConversationView,
 )
 from .database import ConsoleDatabase
 from ..contracts import ConsoleDatabaseUnavailable
@@ -61,10 +63,11 @@ class ResearchAuthoringRepository:
     lifetime and final commit remain entirely with ConsoleDatabase.
     """
 
-    def __init__(self, database: ConsoleDatabase, scope_id: str) -> None:
+    def __init__(self, database: ConsoleDatabase, scope_id: str, *, component_corpus_path: Path | None = None) -> None:
         """Bind server-owned scope and the existing process pool."""
         self._database = database
         self._scope_id = scope_id
+        self._component_corpus_path = component_corpus_path
 
     async def component(self, working_id: str, owner: str) -> ComponentWorkingView:
         """Read only current projection and latest selected-version attempt, without its ledgers."""
@@ -115,10 +118,22 @@ class ResearchAuthoringRepository:
             revision, selected, active_id, active_payload, last_sequence = row
             context = ConversationContext.model_validate(selected)
             active = ConversationAttempt.model_validate(active_payload) if active_payload is not None else None
+            activity = None
+            if active is not None and active.session_id is not None and active.status is AttemptStatus.RUNNING:
+                cursor = await connection.execute(
+                    "SELECT state.public_state->'conversation_activity' "
+                    "FROM console_app.agent_session_public_states state JOIN research_agent_sessions session "
+                    "ON session.session_id=state.session_id AND session.operator_id=state.operator_id "
+                    "AND session.payload->>'session_digest'=state.session_digest "
+                    "WHERE state.scope_id=%s AND state.operator_id=%s AND state.session_id=%s",
+                    [self._scope_id, owner, active.session_id])
+                observed = await cursor.fetchone()
+                if observed is not None and observed[0] is not None:
+                    activity = ConversationActivity.model_validate(observed[0])
             return ConversationView(conversation_id=conversation_id, revision=revision, context=context,
                 snapshot=PublicSnapshot(revision=revision, active_attempt_id=active_id,
                     attempt_status=active.status if active is not None else None,
-                    selected=context, last_turn_sequence=last_sequence), active_attempt=active)
+                    selected=context, last_turn_sequence=last_sequence), active_attempt=active, activity=activity)
 
     async def receipts(self, working_id: str, owner: str, after: int, limit: int) -> ComponentReceiptPage:
         """Authorize the root, then load at most one bounded immutable receipt page."""
@@ -211,7 +226,9 @@ class ResearchAuthoringRepository:
                             validate_context=lambda context: validate_component_conversation_context(artifacts, context, requested_by=owner, scope_id=self._scope_id))
                         try:
                             return operation(ResearchAuthoringSession(
-                                ComponentServices(artifacts, requested_by=owner, scope_id=self._scope_id, actor=owner),
+                                ComponentServices(artifacts, requested_by=owner, scope_id=self._scope_id, actor=owner,
+                                    evidence=configured_component_evidence(self._component_corpus_path,
+                                        PostgresKnowledgeStore.from_connection(bridge), requested_by=owner, scope_id=self._scope_id)),
                                 decisions, conversations))
                         finally:
                             artifacts.close()

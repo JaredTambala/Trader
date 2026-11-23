@@ -815,12 +815,16 @@ root. Open that initial root through `POST /api/research/components/open`; this 
 when absent. An original human rule may instead enter through `POST /api/research/components`, which delegates the
 proposal to Methodology. Run `/formal-checks` for the selected exact meaning. Inspect the actual formal blockers and
 synthetic reference cases. A blocked report stays blocked and cannot be accepted merely because the request succeeded.
+You can repeat this check on the proposal Methods just returned. When the result matches, Console returns the
+same report and case references; the original producer and working revision are preserved.
 
 If the exact rule expresses your intention, send an `accept_meaning` decision naming its formal report. Separately
 send `authorize_work` with a finite attempt count and deadline. Both acknowledgements are human facts; neither is an
 implementation or adopted result. The conversational worker can consume that grant for actual source/check work.
 Only its retained independent checked implementation/report can later enter a distinct `adopt` or `reject` decision.
 The HTTP boundary cannot launch source code, fabricate a check or turn a conversation reply into approval.
+
+If Engineering compiled the candidate but its check exceeded the transport deadline before dispatch, reopen that definition in the same conversation. Choose **Check saved candidate** and send the request. Trader verifies the previous build and the existing grant, then returns the new independent report in the dialogue. The Review panel lets you adopt or reject the checked version.
 
 For a manual edit, submit `/revisions` with the exact base reference, current working revision, complete successor
 meaning, rationale and a new operation key. The new definition and selection receipt commit together; a stale edit
@@ -835,6 +839,10 @@ attributed question or retain an original proposal, run the independent formal c
 The Supervisor rereads that evidence before publishing a review response. The selected component can still be empty:
 creating a proposal is not a human selection, acceptance or work grant. Open the actual proposal for review, then make
 those decisions explicitly. A later answer retains its real question, field, revision and original idea.
+
+Watch the active attempt's status while the worker runs. It shows the latest specialist or tool activity for this
+attempt. After completion, reopen the conversation to inspect the attributed turns and exact evidence. The history
+and available versions can be reviewed after a worker restart using the same conversation identity.
 
 The test `tests/trader_console_api/application/test_conversation_runtime_postgres.py` runs this complete host path
 against real PostgreSQL and initialized MCP streams with explicitly scripted model choices. It closes the first

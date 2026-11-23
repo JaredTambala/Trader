@@ -1269,7 +1269,7 @@ existing Console pool and the canonical Research services.
 | `POST /components/open` | Exact initial `definition_ref`; opens the existing lineage root without accepting or resetting it. |
 | `GET /components/{working_id}` | Bounded current meaning, revision, separate human receipt IDs and latest selected-version attempt. |
 | `POST /components/{working_id}/revisions` | `operation_key`, `expected_revision`, exact `base_ref`, complete successor `definition` and `rationale`; commits successor and selection together. |
-| `POST /components/{working_id}/formal-checks` | Exact recorded `definition_ref`; returns real passed/blocked formal report and independent-case reference when present. |
+| `POST /components/{working_id}/formal-checks` | Recheck an exact recorded `definition_ref`. Returns the recomputed passed or blocked outcome and its case reference when present. An identical result keeps the original evidence and producer, including when Methods ran the first check. |
 | `POST /components/{working_id}/decisions` | Canonical `ComponentDecisionCommand`; separate meaning acceptance, bounded work grant, revoke, exact checked adopt/reject or version selection. |
 | `GET /components/{working_id}/receipts` | `after_revision` and `limit` (1–100); immutable human decisions with `next_after_revision`. |
 | `GET /components/{working_id}/attempts` | Same page contract; original reservations and actual current completed/failed/ambiguous outcomes. |
@@ -1277,6 +1277,17 @@ existing Console pool and the canonical Research services.
 | `GET /conversations/{conversation_id}` | Actual current revision, exact context and active attempt; no complete-history arrays. |
 | `POST /conversations/{conversation_id}/turns` | Public intent, expected revision, stable operation key, public text and exact context; answers bind their actual question reference. |
 | `GET /conversations/{conversation_id}/turns` | `after_sequence` and `limit` (1–100); ordered public turns, actual dispatch dispositions, server-derived `question_status` and `next_after_sequence`. |
+
+Use the `check_retained` turn intent to check the saved package from the selected definition’s last failed build after a pre-dispatch deadline refusal. Send the current conversation revision and exact selected definition. The worker resolves the compiled package and existing human grant. Its public reply carries the independently checked version and report.
+
+A client can select this intent without supplying a package ID or source. Trader binds those from the closed attempt.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance import PublicIntent
+>>> PublicIntent.CHECK_RETAINED.value
+'check_retained'
+```
 
 The table's route paths follow `/api/research`. The human decision actions are `accept_meaning`, `authorize_work`,
 `adopt`, `reject`, `select_version` and `revoke_authority`. Acceptance requires an exact passed formal report; a grant
@@ -1310,8 +1321,9 @@ replies. It does not create a second queue or run inside the HTTP request. Norma
 Configure the same `TRADER_CONSOLE_DATABASE_URL`, `TRADER_CONSOLE_SCOPE_ID` and `TRADER_CONSOLE_SCOPE_ENVIRONMENT`
 as the API. `TRADER_CONVERSATION_OWNER` must be the actual authenticated human principal. Set the dedicated
 `TRADER_AGENTS_CHECKPOINT_DSN` explicitly; it is not inferred from the Console connection. Use `--setup` as an explicit
-deployment step to install canonical artifact, decision, conversation and checkpoint tables, then start execution
-separately. This idempotent installer neither submits research nor grants human decisions. Existing incompatible
+deployment step to install canonical artifact, decision, conversation and checkpoint tables, plus the Console's
+latest public activity store. Start execution separately.
+This idempotent installer neither submits research nor grants human decisions. Existing incompatible
 state is not silently translated.
 
 Execution requires `--policy PATH`, a JSON object with exactly `model_profile_id`, `validator_sha256`, `budget` and
@@ -1339,12 +1351,17 @@ attempt retains its actual evidence and cannot be treated as a successful new di
 `--log-format` use the existing redacted worker diagnostics. Interrupting the host closes its owned connections;
 restart uses the saved exact attempt and checkpoint rather than creating a replacement command.
 
+While an attempt is running, poll `GET /api/research/conversations/{conversation_id}` for the latest admitted
+specialist or tool activity. Its optional `activity` contains a `role`, `stage` and, for a tool event, `tool_name`.
+The Console shows this in the current attempt's status panel. Historical reads use the conversation and its paged
+turns to show attributed questions, replies and exact evidence. Opening that history does not start the runtime.
+
 `open_conversation_runtime` is the equivalent application composition boundary. It binds owner/scope and opens a
 separate initialized MCP connection for each role. Before every tool it checks the original active attempt, stop
 request, exact context and human receipts again. Selected and cited component references share one canonical resolver
 across HTTP and MCP; foreign or changed evidence cannot enter through an evidence-only context. Decision graphs
-receive service ports and MCP clients, never a PostgreSQL handle. A trusted scripted model runner can be injected for
-engineering verification; this is explicit test composition and cannot qualify a runtime model.
+receive service ports and MCP clients, never a PostgreSQL handle. Engineering verification can inject a scripted
+native chat model. The actual graph, MCP connection and source evidence checks still run in that composition.
 
 Startup parsing, hosted composition and consistent role/profile binding are exercised by
 `tests/trader_console_api/application/test_conversation_worker_configuration.py`. The real PostgreSQL/MCP walkthrough

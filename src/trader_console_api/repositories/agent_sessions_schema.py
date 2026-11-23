@@ -76,7 +76,7 @@ OR (table_schema = 'console_app' AND table_name = 'agent_session_public_states')
 ORDER BY table_schema, table_name, ordinal_position
 """
 
-INSTALL_SQL = """
+_INSTALL_COMMAND_SQL = """
 CREATE SCHEMA IF NOT EXISTS console_app;
 CREATE TABLE IF NOT EXISTS console_app.agent_session_commands (
     scope_id TEXT NOT NULL,
@@ -100,6 +100,10 @@ CREATE TABLE IF NOT EXISTS console_app.agent_session_commands (
     completed_at TIMESTAMPTZ,
     UNIQUE (scope_id, idempotency_key)
 );
+"""
+
+INSTALL_PUBLIC_STATE_SQL = """
+CREATE SCHEMA IF NOT EXISTS console_app;
 CREATE TABLE IF NOT EXISTS console_app.agent_session_public_states (
     scope_id TEXT NOT NULL,
     session_id TEXT NOT NULL,
@@ -112,13 +116,15 @@ CREATE TABLE IF NOT EXISTS console_app.agent_session_public_states (
 );
 """
 
+INSTALL_SQL = _INSTALL_COMMAND_SQL + INSTALL_PUBLIC_STATE_SQL
+
 
 class AgentSessionStorageUnavailable(RuntimeError):
     """Agent session evidence or command storage is absent/incompatible."""
 
 
 def install_agent_session_schema(connection: psycopg.Connection) -> None:
-    """Install only the additive Console command-intent table.
+    """Install the Console command-intent table and latest public-state store.
 
     The producer-owned ``research_agent_*`` relations are installed by the
     research artifact store and are never created or altered here.

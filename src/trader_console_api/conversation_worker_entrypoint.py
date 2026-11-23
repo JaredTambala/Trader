@@ -21,6 +21,7 @@ from trader_research.infrastructure.postgres import (
 from .configuration import ConsoleApiSettings
 from .conversation_runtime import _connection, open_conversation_runtime
 from .diagnostics import run_worker_command
+from .repositories.agent_sessions_schema import INSTALL_PUBLIC_STATE_SQL
 from .repositories.conversation_worker import ConversationWorkRepository
 
 
@@ -49,6 +50,7 @@ async def provision(*, settings: ConsoleApiSettings, checkpoint_dsn: str) -> Non
     async with _connection(settings) as connection:
         PostgresComponentDecisionStore(connection).ensure_schema()
         PostgresConversationStore(connection).ensure_schema()
+        connection.execute(INSTALL_PUBLIC_STATE_SQL)
     async with open_postgres_checkpointer(dsn=checkpoint_dsn, setup=True):
         pass
 
