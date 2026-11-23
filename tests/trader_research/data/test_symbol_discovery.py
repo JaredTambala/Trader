@@ -149,8 +149,8 @@ def test_symbol_discovery_validates_local_symbols_with_coverage(tmp_path: Path) 
     assert report["symbols"][0]["local_coverage"]["row_count"] == 12
 
 
-def test_symbol_discovery_validates_configured_crypto_symbols() -> None:
-    """Configured crypto discovery normalizes symbols and identifies absent requested assets."""
+def test_symbol_discovery_rejects_configured_crypto_symbols() -> None:
+    """Crypto cannot be requested even from a configured local universe."""
     envelope = data_discover_symbols(
         NoOpEventStore(),
         DataSymbolDiscoveryRequest(
@@ -163,13 +163,8 @@ def test_symbol_discovery_validates_configured_crypto_symbols() -> None:
         ),
     )
 
-    report = envelope.to_dict()["data"]["symbol_discovery_report"]
-    assert envelope.ok is True
-    assert report["instrument_type"] == "crypto"
-    assert report["legacy_asset_class"] == "crypto"
-    assert report["requested_symbols"] == ["BTC/USD", "ETH/USD"]
-    assert report["missing_symbols"] == ["ETH/USD"]
-    assert report["symbols"][0]["symbol"] == "BTC/USD"
+    assert not envelope.ok
+    assert "unsupported_instrument_type" in str(envelope.to_dict())
 
 
 def test_symbol_discovery_rejects_provider_source_without_policy() -> None:

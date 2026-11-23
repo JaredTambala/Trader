@@ -90,7 +90,9 @@ class AlpacaSymbolCatalogProvider:
         from alpaca.trading.enums import AssetClass, AssetStatus
         from alpaca.trading.requests import GetAssetsRequest
 
-        asset_class = AssetClass.CRYPTO if context.instrument_type == "crypto" else AssetClass.US_EQUITY
+        if context.instrument_type != "stock":
+            raise ValueError("Trader supports equity discovery only")
+        asset_class = AssetClass.US_EQUITY
         status = AssetStatus.ACTIVE if request.active_only else None
         return client.get_all_assets(GetAssetsRequest(asset_class=asset_class, status=status))
 

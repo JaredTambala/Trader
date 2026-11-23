@@ -41,7 +41,7 @@ _PROVIDER_CAPABILITIES: Mapping[str, DataProviderCapability] = {
     "alpaca": DataProviderCapability(
         provider_key="alpaca",
         provider_aliases=("alpaca", "alpaca_data"),
-        instrument_asset_classes={"stock": "stocks", "crypto": "crypto"},
+        instrument_asset_classes={"stock": "stocks"},
         canonical_bar_source="alpaca",
         supports_symbol_catalog=True,
         supports_data_loading=True,
