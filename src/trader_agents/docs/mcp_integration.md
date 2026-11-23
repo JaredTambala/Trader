@@ -1,46 +1,100 @@
 # Agent-To-MCP Integration
 
-The code-side boundary is the `trader_agents.mcp` package: `catalogue.py` describes admitted tools, `policy.py`
-authorizes proposals, `runtime.py` binds trusted context and normalizes observations, and `client.py` owns transport.
-These modules consume the lower `trader_mcp` catalogue/protocol contracts; `trader_mcp` never imports Agents.
+An agent receives the research tools registered by its MCP server that it can use in its current role and phase. Trader
+checks live authority before dispatch and interprets the returned evidence. LangChain converts the discovered tools and
+runs the model/tool exchange. The MCP server remains the execution boundary for Research operations.
 
-`RoleScopedMcpRuntime` is the sole capability execution route. Before the model sees tools, it intersects the code-owned
-catalogue with role policy, session approvals, phase, current lifecycle, and remaining budget. It also loads live MCP
-tool descriptions and requires exact compatible schemas.
+## Connect and discover
 
-Model-facing schemas also expose the active component scope. After Engineering verifies its canonical brief,
-`research_search_implementations` requires `implementation_kinds` to be the singleton kind from that brief. The
-transport retains its general catalogue schema, and authorization still rejects a missing or changed kind. A model
-may change text, capability and admission filters within that scope; it cannot broaden the component category.
+The application opens an initialized SDK `ClientSession` and gives Agents an `McpSessionBinding`. The stdio binding
+sets the server role in the process environment supplied by the host and preserves those environment values literally.
+Console authoring uses SDK memory streams. Each authoring connection retains the exact conversation and delegation
+authority supplied by its host, guarded during discovery and dispatch. The authoring server checks that authority again
+before selecting its services.
 
-A model emits `ToolCallProposal`; it never holds a callable tool object. Runtime code binds trusted values the model
-must not choose, including build-contract requirements, actor/requester attribution, and replay-safe operation IDs. The
-policy returns an `AuthorizedToolCall`, the persistent stdio client dispatches it, and the returned envelope becomes a
-bounded `ToolObservation`.
+`load_role_tools` calls the pinned LangChain MCP adapter's `load_mcp_tools` on the session. It checks the bounded
+discovery deadline, rejects duplicate registered names and filters native tools by the role's code-owned catalogue.
+`RoleTools.tools` registers the role's tools with the agent. For each model call, `RoleTools.for_context` projects the
+actual server schemas and filters them against the current phase, delegation and session approvals. A currently
+required tool missing from actual registration produces a blocker.
 
-For component Engineering, `coding_create_workspace` excludes `attempt_id` and `build_contract_id` from the model
-schema. Runtime binding uses the verified delegation and component request before normal policy and transport
-validation. Any supplied identity, including a matching one, fails with `runtime_owned_workspace_custody`. The direct
-MCP transport and general strategy-research contract retain their explicit fields. This projection changes custody
-metadata only; it neither supplies source nor authorizes construction without the current human grant.
+The host-only candidate-write status lookup is excluded from model planning and selection. Deterministic recovery
+still invokes that registered MCP tool under the exact role, custody and operation identity.
 
-For `data_create_research_snapshot`, the model-facing schema excludes `requested_by` and `actor` and rejects
-their presence. The model selects the scope and whether to retain evidence. `_bind_runtime_operation` adds
-`requested_by=session.session_id` and `actor="Data Research Agent"` from trusted context before the existing
-scope, delegation and mutation policy runs. The transport still requires both fields, so ordinary MCP clients
-keep their explicit attribution contract. Agent proposals supplying either field fail with
-`runtime_owned_attribution`, including values that happen to match; there is no second caller-owned mode.
-This is metadata binding, not a correction of model-selected research scope or action. The original proposal and
-cached transport schema remain unchanged. The model contract is pinned by Data-v8 and tool-policy-v8.
+The Coordinator uses `RoleTools.specialist_capabilities` as a planning view. It groups registered and absent tools by
+the specialists for the admitted purpose, with phases and approval facts. This view allows planning for later phases.
+A specialist's own session and current policy establish its actual authority.
 
-Tool observations retain command, owner, side effect, success, a bounded summary, canonical references, warnings, and
-errors. Oversized or sensitive fields do not enter model context or checkpoints. Provider secrets remain in the MCP
-server process.
+## Model choice to real MCP execution
 
-Transport loss after a mutation is an ambiguous state, not proof of failure. The specialist must use a permitted
-reconciliation read keyed by the runtime-bound operation ID. Accepted mutations are never replayed solely because a
-LangGraph node restarted.
+The provider produces a native tool call with the actual MCP operation name and public arguments. The tool middleware
+rechecks the current role, phase, scope, session identity, permitted effects and execution allowance. Required
+`_trader_mutation_reason` values record the public justification attached to a mutating request. Trader removes that
+field before dispatch. Deterministic host commands use `invoke_role_tool` with an approved justification where
+required, through the same `ToolNode`, middleware and SDK path.
 
-Diagnostic propagation uses the public `trader_mcp.protocol.diagnostics` contract, alongside the existing catalogue
-and envelope contracts. Per-call metadata is captured by both stdio clients and validated by the server; it is never
-part of a proposed tool argument or policy decision. See the MCP [metadata contract](../../trader_mcp/docs/contracts.md#diagnostic-request-metadata).
+The schema leaves custody and attribution out of the model's choice. For a Data snapshot, Trader binds
+`requested_by` to the actual session and sets the actor to the Data Research Agent. For component workspace
+creation, it uses the exact delegation attempt and approved component contract. In strategy research, it uses the
+approved candidate attempt and strategy contract. Engineering supplies the selected canonical component kind when
+looking for an implementation. For source submission, the model chooses only the version, factory name and timeout.
+The approved lifecycle state binds the exact pending submission. Supplied runtime fields are rejected even when the
+values match current authority.
+
+For a mutation that uses a durable operation ID, the role retains the ID before making the MCP request and binds it
+to the exact admitted command. The provider's call ID pairs the native response to its request. A compact correlation
+map travels in SDK request metadata for diagnostics. The SDK bridge runs the live host guard and writer/budget fence
+before marking the request as dispatched:
+
+<!-- verified: source-excerpt ../mcp/client.py -->
+```python
+        if self.guard is not None:
+            await self.guard()
+        await dispatch.check_authority()
+        dispatch.started = True
+        return await self.session.call_tool(
+            name,
+            arguments,
+            meta=diagnostic_meta(),
+            read_timeout_seconds=timedelta(seconds=self.read_timeout_seconds),
+            progress_callback=progress_callback,
+        )
+```
+
+The server uses the initialized channel's authority and registered tool schema. Diagnostic metadata correlates the
+call with its existing session, branch, delegation and operation. It grants no additional authority. See the MCP
+[metadata contract](../../trader_mcp/docs/contracts.md#diagnostic-request-metadata).
+
+## Observe and recover
+
+A repeated Engineering action also needs an unspent revision allowance before dispatch. The native adapter checks the
+admitted action fingerprint against prior observations and asks the same budget ledger to verify both the delegated
+limit and the checkpoint's reserved ceiling. A denied repeat performs no MCP call and consumes no revision. This
+keeps the terminal cleanup reservation usable and preserves the original `revision_budget_exhausted` result rather
+than discovering an overrun after a successful tool effect. The component Engineering regression repeats distinct
+repository reads until that allowance is spent, verifies no extra read, and reopens the terminal result without
+another model call or cleanup effect.
+If cleanup independently fails, Engineering retains the original blocker first and reports cleanup as an additional
+blocker; it never replaces the reason the authoring work stopped.
+Data already charges its repeats before dispatch; Methods uses its existing per-action loop limit. This fence does
+not add a second revision charge to either specialist.
+
+At the adapter's raw-result interceptor, Trader reads the structured MCP result and validates its version, matching
+command, stewardship label, effect, status and canonical references. The reference carries the exact artifact URI,
+registered domain owner and complete payload digest. A structured application error can still contain canonical
+evidence. Malformed results and transport interruption are separate public failure classes.
+
+The adapter emits an artifact-free native `ToolMessage` with the matching call ID, bounded public evidence and safe
+issue summaries. Role logic may consume bounded transient facts needed to advance the lifecycle. Checkpoints retain
+the projected message and admitted public state. Sensitive fields such as source and command output stay out of
+checkpoint history and public diagnostics.
+
+A cancellation, timeout or unusable response after dispatch consumes the tool allocation. For a mutating operation,
+that boundary means the effect may already have been accepted. Recovery rechecks authority and uses the exact
+operation or receipt to reconcile the effect. The model cannot substitute an invented success or ask the runtime to
+retry under a new operation identity.
+
+`tests/trader_agents/mcp/test_native_role_tools.py` verifies the actual SDK-to-adapter path, native tool binding and
+in-memory and stdio dispatch with scripted model selection. It checks role, phase and scope denial, runtime attribution,
+public evidence on success and application error, and possible effect accounting after cancellation or invalid results.
+Model judgment and production checkpoint recovery have separate qualification checks.

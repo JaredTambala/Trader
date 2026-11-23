@@ -45,7 +45,6 @@ from trader_agents.contracts.domain import (
 from trader_agents.coordination.coordinator import ResearchCoordinator
 from trader_agents.specialists.data_research import DataResearchAgent
 from trader_agents.contracts.inputs import validate_runtime_pins
-from trader_agents.model_runtime.client import RuntimeConfiguredLlmClient
 from trader_agents.observability.events import (
     AgentErrorCategory,
     AgentEventError,
@@ -64,12 +63,11 @@ from trader_agents.model_runtime.profiles import (
     AgentProgramRegistry,
     ModelProfileRegistry,
     development_model_profiles,
-    profile_environment,
 )
 from trader_agents.model_runtime.programs import first_slice_programs
 from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent
-from trader_agents.model_runtime.structured import StructuredModelRunner
-from trader_agents.mcp.client import McpToolClient, PersistentStdioMcpToolClient
+from trader_agents.model_runtime.providers import open_chat_model
+from trader_agents.mcp.client import McpSessionBinding, open_stdio_role_session
 from trader_agents.observability.tracing import (
     MlflowTraceSink,
     NoOpTraceSink,
@@ -86,8 +84,8 @@ _PROCESS_INSTANCE_ID = uuid4().hex
 AgentRunOutcome = AgenticSliceResult | OperatorInterrupt
 """Public result of starting or resuming an agentic research session."""
 
-McpClientDecorator = Callable[[AgentRole, McpToolClient], McpToolClient]
-"""Compose a role-labelled client without changing transport ownership."""
+McpBindingDecorator = Callable[[McpSessionBinding], McpSessionBinding]
+"""Decorate an initialized role binding within its existing transport lifetime."""
 
 
 @dataclass
@@ -308,6 +306,11 @@ class AgenticResearchRuntime:
                 if isinstance(existing, OperatorInterrupt):
                     return existing
                 raise RuntimeError("research session has an invalid pending interrupt")
+            reservation = snapshot.values.get("budget_reservation")
+            if reservation and reservation.get("operation") not in {"interpret_brief", "review_evidence"}:
+                raise ValueError("The current effect must be reconciled before pausing research.")
+            if snapshot.values.get("active_delegations"):
+                raise ValueError("The active specialist work must be reconciled before pausing research.")
             pending = {
                 "kind": "operator_pause",
                 "question": (
@@ -324,6 +327,10 @@ class AgenticResearchRuntime:
                 "pending_interrupt": pending,
                 "status": "awaiting_operator",
                 "phase": AgentPhase.AWAITING_OPERATOR.value,
+                # The cancelled read/model allowance remains fully charged.
+                # Resuming requires its own fresh reservation.
+                "budget_reservation": {},
+                "budget_retry": False,
             }
             await graph.aupdate_state(config, updates, as_node="commit_decision")
             paused = await graph.aget_state(config)
@@ -670,28 +677,26 @@ async def runtime_from_environment(
     environ: Mapping[str, str] | None = None,
     *,
     setup_checkpoint_schema: bool = False,
-    mcp_client_decorator: McpClientDecorator | None = None,
+    mcp_binding_decorator: McpBindingDecorator | None = None,
     console_config: LogConfig | None = None,
 ) -> AsyncIterator[AgenticResearchRuntime]:
     """Open the production model, MCP, trace, and Postgres runtime.
 
-    Three MCP stdio sessions isolate coordinator, Data, and Strategy transport
-    state. All use the same server configuration but separate client sessions.
+    One native chat model serves the pinned profile. Three initialized MCP SDK
+    sessions isolate the Coordinator, Data, and Strategy traffic.
 
     Args:
         environ: Environment overrides; defaults to the process environment.
         setup_checkpoint_schema: Whether to run idempotent LangGraph checkpoint
             schema setup. Use true during initial environment setup.
-        mcp_client_decorator: Optional trusted composition boundary applied to
-            each role-labelled client after its persistent transport opens.
-            Normal production callers omit it; controlled recovery tests may
-            use it to inject a process-ending transport fault.
+        mcp_binding_decorator: Optional trusted verification seam applied to
+            each initialized role binding after its persistent transport opens.
         console_config: Optional already-validated console override. Normal CLI
             composition supplies this after applying command-line precedence.
 
     Yields:
         Ready user-facing runtime. Closing the context stops MCP subprocesses
-        and releases the Postgres checkpointer connection.
+        and releases the provider clients and Postgres checkpointer connection.
     """
     values = dict(os.environ)
     if environ is not None:
@@ -707,8 +712,6 @@ async def runtime_from_environment(
     )
     profile = profiles.get(profile_id)
     programs = first_slice_programs(model_profile_id=profile.profile_id)
-    model_env = {**values, **profile_environment(profile)}
-    llm_client = RuntimeConfiguredLlmClient(env=model_env)
     trace_sink = _trace_sink(values)
     event_emitter = AgentEventEmitter(
         sink=ConsoleObservabilityEventSink(config=resolved_console_config),
@@ -726,84 +729,39 @@ async def runtime_from_environment(
     server_cwd = Path(values.get("TRADER_AGENTS_MCP_CWD", str(Path.cwd()))).resolve()
     read_timeout = int(values.get("TRADER_AGENTS_MCP_TIMEOUT_SECONDS", "180"))
 
+    mcp_environment = _mcp_process_environment(values)
     async with AsyncExitStack() as stack:
-        coordinator_transport = await stack.enter_async_context(
-            _mcp_client(
-                role=AgentRole.RESEARCH_COORDINATOR,
+        model = await stack.enter_async_context(open_chat_model(profile, environment=values))
+        bindings = {}
+        for role in (AgentRole.RESEARCH_COORDINATOR, AgentRole.DATA_RESEARCH, AgentRole.STRATEGY_ENGINEERING):
+            binding = await stack.enter_async_context(open_stdio_role_session(
+                role=role,
                 command=server_command,
                 args=server_args,
                 cwd=server_cwd,
-                environ=values,
-                timeout_seconds=read_timeout,
-            )
-        )
-        data_transport = await stack.enter_async_context(
-            _mcp_client(
-                role=AgentRole.DATA_RESEARCH,
-                command=server_command,
-                args=server_args,
-                cwd=server_cwd,
-                environ=values,
-                timeout_seconds=read_timeout,
-            )
-        )
-        strategy_transport = await stack.enter_async_context(
-            _mcp_client(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                command=server_command,
-                args=server_args,
-                cwd=server_cwd,
-                environ=values,
-                timeout_seconds=read_timeout,
-            )
-        )
-        coordinator_client: McpToolClient = coordinator_transport
-        data_client: McpToolClient = data_transport
-        strategy_client: McpToolClient = strategy_transport
-        if mcp_client_decorator is not None:
-            coordinator_client = mcp_client_decorator(
-                AgentRole.RESEARCH_COORDINATOR,
-                coordinator_transport,
-            )
-            data_client = mcp_client_decorator(
-                AgentRole.DATA_RESEARCH,
-                data_transport,
-            )
-            strategy_client = mcp_client_decorator(
-                AgentRole.STRATEGY_ENGINEERING,
-                strategy_transport,
-            )
-        checkpointer = await stack.enter_async_context(
-            open_postgres_checkpointer(
-                environ=values,
-                setup=setup_checkpoint_schema,
-            )
-        )
+                env=mcp_environment,
+                read_timeout_seconds=read_timeout,
+            ))
+            bindings[role] = mcp_binding_decorator(binding) if mcp_binding_decorator else binding
+            if bindings[role].role is not role:
+                raise ValueError("MCP binding role differs from its admitted composition.")
+        checkpointer = await stack.enter_async_context(open_postgres_checkpointer(
+            environ=values,
+            setup=setup_checkpoint_schema,
+        ))
         coordinator = ResearchCoordinator(
-            model_runner=StructuredModelRunner(
-                llm_client,
-                trace_sink=trace_sink,
-                event_emitter=event_emitter,
-            ),
-            mcp_client=coordinator_client,
+            model=model,
+            mcp_binding=bindings[AgentRole.RESEARCH_COORDINATOR],
             data_agent=DataResearchAgent(
-                model_runner=StructuredModelRunner(
-                    llm_client,
-                    trace_sink=trace_sink,
-                    event_emitter=event_emitter,
-                ),
-                mcp_client=data_client,
+                model=model,
+                mcp_binding=bindings[AgentRole.DATA_RESEARCH],
                 tool_catalogue=catalogue,
                 trace_sink=trace_sink,
                 event_emitter=event_emitter,
             ),
             strategy_agent=StrategyEngineeringAgent(
-                model_runner=StructuredModelRunner(
-                    llm_client,
-                    trace_sink=trace_sink,
-                    event_emitter=event_emitter,
-                ),
-                mcp_client=strategy_client,
+                model=model,
+                mcp_binding=bindings[AgentRole.STRATEGY_ENGINEERING],
                 tool_catalogue=catalogue,
                 trace_sink=trace_sink,
                 event_emitter=event_emitter,
@@ -852,25 +810,17 @@ def runtime_manifest(environ: Mapping[str, str] | None = None) -> dict[str, Any]
     }
 
 
-def _mcp_client(
-    *,
-    role: AgentRole,
-    command: str,
-    args: tuple[str, ...],
-    cwd: Path,
-    environ: Mapping[str, str],
-    timeout_seconds: int,
-) -> PersistentStdioMcpToolClient:
-    """Build one isolated persistent MCP transport client."""
-    client_environment = dict(environ)
-    client_environment["TRADER_MCP_SERVER_ROLE"] = role.value
-    return PersistentStdioMcpToolClient(
-        command=command,
-        args=args,
-        cwd=cwd,
-        env=client_environment,
-        read_timeout_seconds=timeout_seconds,
+def _mcp_process_environment(environ: Mapping[str, str]) -> dict[str, str]:
+    # The stdio subprocess only needs its own service settings. Provider and
+    # checkpoint credentials belong to the host processes that use them.
+    host_prefixes = (
+        "TRADER_AGENTS_", "TRADER_CHECKPOINT_", "PG_CHECKPOINT_", "TRADER_CONSOLE_",
+        "OPENAI_", "OPENROUTER_", "LANGSMITH_", "LANGCHAIN_",
     )
+    return {
+        name: value for name, value in environ.items()
+        if not name.startswith(host_prefixes) and name != "OLLAMA_API_KEY"
+    }
 
 
 def _outcome(

@@ -3,7 +3,7 @@
 Subject: Runtime start/resume/interrupt/cancel process exclusion and stale fencing.
 Level: PostgreSQL integration with independent operating-system processes.
 Collaborators: Real runtime graphs, PG advisory locks and LangGraph savers;
-static models and an MCP double that records accepted calls in real SQL.
+scripted native models and actual SDK MCP, recording accepted calls in real SQL.
 Guarantees: Competing commands cannot advance one session, unrelated sessions
 progress, dead writers release ownership, and a live obsolete process cannot
 write checkpoints or dispatch further tools after its backend is terminated.
@@ -36,14 +36,17 @@ _PROCESS = "tests.trader_agents.application_runtime.support.session_writer_proce
 
 
 @pytest.fixture
-def writer_dsn(postgres_settings) -> Iterator[str]:
+def writer_dsn(development_postgres_settings) -> Iterator[str]:
     """Isolate all checkpoints and accepted-call evidence in a disposable schema."""
     schema = f"writer_{uuid4().hex}"
-    with psycopg.connect(**postgres_settings, autocommit=True) as connection:
+    with psycopg.connect(**development_postgres_settings, autocommit=True) as connection:
         connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
-    dsn = make_conninfo(**postgres_settings, options=f"-csearch_path={schema}")
+    dsn = make_conninfo(**development_postgres_settings, options=f"-csearch_path={schema}")
 
     async def setup() -> None:
+        from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
+        artifacts = PostgresResearchArtifactStore(dsn=dsn)
+        artifacts.close()
         async with open_postgres_checkpointer(dsn=dsn, setup=True):
             pass
 
@@ -55,7 +58,7 @@ def writer_dsn(postgres_settings) -> Iterator[str]:
             )
         yield dsn
     finally:
-        with psycopg.connect(**postgres_settings, autocommit=True) as connection:
+        with psycopg.connect(**development_postgres_settings, autocommit=True) as connection:
             connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
@@ -188,15 +191,16 @@ def test_runtime_stopped_in_model_cannot_resume_after_writer_backend_loss(writer
 def test_runtime_rejects_an_unfenced_postgres_saver(writer_dsn) -> None:
     """A raw third-party saver cannot silently bypass runtime process ownership."""
     from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-    from tests.trader_agents.application_runtime.test_interrupt import _runtime
+    from tests.trader_agents.support.coordinator_runtime import CoordinatorTools, clarification_steps, lifecycle_session
 
     async def run() -> None:
         async with AsyncPostgresSaver.from_conn_string(writer_dsn) as saver:
-            runtime, session = _runtime(f"writer-unguarded-{uuid4().hex}")
-            runtime.checkpointer = saver
-            with pytest.raises(RuntimeError, match="requires open_postgres_checkpointer"):
-                await runtime.start(session)
-            assert runtime.coordinator.mcp_client.decision_payloads == []
-            assert runtime.coordinator.model_runner.client.requests == []
+            session = lifecycle_session(f"writer-unguarded-{uuid4().hex}")
+            tools = CoordinatorTools()
+            async with tools.runtime(session, clarification_steps(), checkpointer=saver) as runtime:
+                with pytest.raises(RuntimeError, match="requires open_postgres_checkpointer"):
+                    await runtime.start(session)
+                assert tools.decision_payloads == []
+                assert runtime.coordinator.model.requests == []
 
     anyio.run(run)

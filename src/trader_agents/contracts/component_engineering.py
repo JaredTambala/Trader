@@ -14,6 +14,9 @@ from trader_research.governance import ComponentPins
 from .domain import StrictPublicModel
 
 
+COMPONENT_SUBMISSION_MODEL_FIELDS = ("version", "factory_name", "timeout_seconds")
+
+
 class ComponentEngineeringRequest(StrictPublicModel):
     """Delegate one accepted component without copying its semantic definition.
 

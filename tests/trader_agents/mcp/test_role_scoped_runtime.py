@@ -7,6 +7,9 @@ Guarantees: Malformed results fail closed, primary failures survive cleanup, and
 Non-goals: Live stdio servers, tool-policy scope admission, specialist reasoning, and research persistence."""
 
 from __future__ import annotations
+
+from trader_agents.mcp.policy import ToolRequest
+from dataclasses import replace
 from contextlib import AsyncExitStack
 import json
 from pathlib import Path
@@ -18,14 +21,14 @@ from trader_agents import (
     AgentRole,
     BudgetLedger,
     PolicyContext,
-    PersistentStdioMcpToolClient,
     RecordingTraceSink,
-    RoleScopedMcpRuntime,
-    ToolCallProposal,
     build_delegation,
     composite_data_scope_from_session,
     first_slice_tool_catalogue,
+    ToolCatalogue,
 )
+from trader_agents.mcp.client import McpSessionBinding, open_stdio_role_session
+from trader_agents.mcp.runtime import load_role_tools, invoke_role_tool
 from trader_research.foundation import json_payload_hash
 from tests.trader_agents.support.runtime_contracts import _correlation, _session, _task
 from tests.trader_agents.support.runtime_faults import (
@@ -37,7 +40,8 @@ from tests.trader_agents.support.runtime_faults import (
 
 def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
     """Only the code-owned schema, owner, and side effect reach the model."""
-    session = _session()
+    catalogue = ToolCatalogue([first_slice_tool_catalogue().resolve(AgentRole.DATA_RESEARCH, "data_get_inventory")])
+    session = replace(_session(), tool_catalog_id=catalogue.catalogue_id)
     scope = composite_data_scope_from_session(session)
     delegation = build_delegation(
         session_id=session.session_id,
@@ -53,25 +57,19 @@ def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
     ledger = BudgetLedger(session.budget)
     client = _FakeMcpClient()
     traces = RecordingTraceSink()
-    runtime = RoleScopedMcpRuntime(
-        client=client,
-        catalogue=first_slice_tool_catalogue(),
-        ledger=ledger,
-        trace_sink=traces,
-    )
     context = PolicyContext(
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v8",
-        tool_catalogue=runtime.catalogue,
+        program_id="data-research-v15",
+        tool_catalogue=catalogue,
         usage=ledger.usage,
         runtime_state={},
         loop_fingerprints={},
         delegation=delegation,
         data_scope=scope,
     )
-    proposal = ToolCallProposal(
+    proposal = ToolRequest(
         call_id="inventory-1",
         tool_name="data_get_inventory",
         arguments={
@@ -81,15 +79,17 @@ def test_role_scoped_mcp_runtime_validates_transport_envelope() -> None:
             "start": "2024-01-01T00:00:00Z",
             "end": "2024-06-30T23:00:00Z",
         },
-        purpose="Inspect exact requested coverage.",
-        expected_evidence=["coverage gaps"],
     )
 
     async def _run() -> Any:
-        return await runtime.execute(
-            proposal,
+        tools = await load_role_tools(McpSessionBinding(client, AgentRole.DATA_RESEARCH, 60),
+                                      catalogue=catalogue, ledger=ledger)
+        return await invoke_role_tool(
+            tools, tool_name=proposal.tool_name, arguments=proposal.arguments, call_id=proposal.call_id,
+            ledger=ledger, trace_sink=traces,
             context=context,
-            correlation=_correlation("data-research-v8"),
+            correlation=replace(_correlation("data-research-v15"), branch_id=delegation.branch_id, tool_catalog_id=catalogue.catalogue_id,
+                                delegation_id=delegation.delegation_id, attempt_id=delegation.attempt_id),
         )
 
     result = anyio.run(_run)
@@ -112,11 +112,12 @@ def test_persistent_stdio_clients_preserve_primary_exception_on_close() -> None:
     """Close nested MCP task groups without masking the caller's failure."""
 
     async def _run() -> None:
-        with pytest.raises(ValueError, match="primary runtime failure"):
+        with pytest.raises(BaseExceptionGroup) as captured:
             async with AsyncExitStack() as stack:
                 clients = [
                     await stack.enter_async_context(
-                        PersistentStdioMcpToolClient(
+                        open_stdio_role_session(
+                            role=AgentRole.DATA_RESEARCH, read_timeout_seconds=30, env={},
                             command="uv",
                             args=(
                                 "run",
@@ -133,13 +134,16 @@ def test_persistent_stdio_clients_preserve_primary_exception_on_close() -> None:
                 ]
                 assert await clients[0].list_tools()
                 raise ValueError("primary runtime failure")
+        assert any(isinstance(item, ValueError) and str(item) == "primary runtime failure"
+                   for item in _leaves(captured.value))
 
     anyio.run(_run)
 
 
 def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
     """Pair an authorized call with a redacted result when its response is lost."""
-    session = _session()
+    catalogue = ToolCatalogue([first_slice_tool_catalogue().resolve(AgentRole.DATA_RESEARCH, "data_get_inventory")])
+    session = replace(_session(), tool_catalog_id=catalogue.catalogue_id)
     scope = composite_data_scope_from_session(session)
     delegation = build_delegation(
         session_id=session.session_id,
@@ -154,25 +158,20 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
     )
     ledger = BudgetLedger(session.budget)
     traces = RecordingTraceSink()
-    runtime = RoleScopedMcpRuntime(
-        client=_InterruptingMcpClient(),
-        catalogue=first_slice_tool_catalogue(),
-        ledger=ledger,
-        trace_sink=traces,
-    )
+    client = _InterruptingMcpClient()
     context = PolicyContext(
         session=session,
         role=AgentRole.DATA_RESEARCH,
         phase=AgentPhase.INVESTIGATE,
-        program_id="data-research-v8",
-        tool_catalogue=runtime.catalogue,
+        program_id="data-research-v15",
+        tool_catalogue=catalogue,
         usage=ledger.usage,
         runtime_state={},
         loop_fingerprints={},
         delegation=delegation,
         data_scope=scope,
     )
-    proposal = ToolCallProposal(
+    proposal = ToolRequest(
         call_id="lost-response",
         tool_name="data_get_inventory",
         arguments={
@@ -182,16 +181,18 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
             "start": "2024-01-01T00:00:00Z",
             "end": "2024-06-30T23:00:00Z",
         },
-        purpose="Exercise a lost transport response.",
-        expected_evidence=["terminal transport trace"],
     )
 
     async def _run() -> None:
+        tools = await load_role_tools(McpSessionBinding(client, AgentRole.DATA_RESEARCH, 60),
+                                      catalogue=catalogue, ledger=ledger)
         with pytest.raises(_TestProcessFault):
-            await runtime.execute(
-                proposal,
+            await invoke_role_tool(
+                tools, tool_name=proposal.tool_name, arguments=proposal.arguments, call_id=proposal.call_id,
+                ledger=ledger, trace_sink=traces,
                 context=context,
-                correlation=_correlation("data-research-v8"),
+                correlation=replace(_correlation("data-research-v15"), branch_id=delegation.branch_id, tool_catalog_id=catalogue.catalogue_id,
+                                delegation_id=delegation.delegation_id, attempt_id=delegation.attempt_id),
             )
 
     anyio.run(_run)
@@ -204,3 +205,9 @@ def test_role_scoped_runtime_traces_interrupted_transport_terminally() -> None:
     result = traces.spans[-1]["attributes"]
     assert result["trader.result_ok"] is False
     assert result["trader.error_codes"] == ["mcp_transport_interrupted"]
+
+
+def _leaves(error):
+    if isinstance(error, BaseExceptionGroup):
+        return [leaf for item in error.exceptions for leaf in _leaves(item)]
+    return [error]

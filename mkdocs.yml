@@ -137,6 +137,7 @@ nav:
           - Configuration: _packages/trader_mcp/configuration.md
       - Agents (trader_agents):
           - README: _packages/trader_agents/README.md
+          - Research vocabulary: _packages/trader_agents/glossary.md
           - Tutorial: _packages/trader_agents/tutorial.md
           - Usage: _packages/trader_agents/usage.md
           - Architecture: _packages/trader_agents/architecture.md

@@ -9,6 +9,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from pydantic import Field
+
 from trader_mcp.protocol.contracts import SideEffect
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
@@ -21,7 +23,7 @@ from trader_agents.contracts.domain import (
     CompositeDataScope,
     SpecialistDelegation,
     StrategyBuildContract,
-    ToolCallProposal,
+    StrictPublicModel,
 )
 from trader_agents.contracts.inputs import scope_timestamps_equal
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
@@ -41,6 +43,15 @@ class PolicyViolation(ValueError):
         super().__init__(message)
         self.code = code
         self.details = dict(details or {})
+
+
+class ToolRequest(StrictPublicModel):
+    """A normalized native tool command entering deterministic policy."""
+
+    call_id: str = Field(pattern=r"^[A-Za-z0-9_.:-]{1,128}$")
+    tool_name: str = Field(min_length=1, max_length=150)
+    arguments: dict[str, Any]
+    mutation_reason: str | None = Field(default=None, min_length=1, max_length=600)
 
 
 @dataclass(frozen=True)
@@ -78,7 +89,7 @@ class PolicyContext:
 class AuthorizedToolCall:
     """Deterministically admitted MCP call ready for transport."""
 
-    proposal: ToolCallProposal
+    proposal: ToolRequest
     definition: ToolDefinition
     fingerprint: str
 
@@ -88,7 +99,7 @@ class ToolPolicy:
 
     def authorize(
         self,
-        proposal: ToolCallProposal,
+        proposal: ToolRequest,
         context: PolicyContext,
     ) -> AuthorizedToolCall:
         """Authorize one exact model-proposed MCP call.
@@ -142,7 +153,7 @@ class ToolPolicy:
             }
         )
         prior_count = int(context.loop_fingerprints.get(fingerprint, 0))
-        if prior_count >= context.session.budget.max_revisions:
+        if prior_count >= max(1, context.session.budget.max_revisions):
             raise PolicyViolation(
                 "low_information_loop",
                 "materially equivalent action exceeded the revision limit",
@@ -237,7 +248,7 @@ class ToolPolicy:
 
     def _validate_role_scope(
         self,
-        proposal: ToolCallProposal,
+        proposal: ToolRequest,
         definition: ToolDefinition,
         context: PolicyContext,
     ) -> None:
@@ -251,7 +262,7 @@ class ToolPolicy:
 
     @staticmethod
     def _validate_data_scope(
-        proposal: ToolCallProposal,
+        proposal: ToolRequest,
         definition: ToolDefinition,
         context: PolicyContext,
     ) -> None:
@@ -338,7 +349,7 @@ class ToolPolicy:
 
     @staticmethod
     def _validate_strategy_lifecycle(
-        proposal: ToolCallProposal,
+        proposal: ToolRequest,
         context: PolicyContext,
     ) -> None:
         """Enforce catalogue-first, workspace, package, and admission ordering."""
@@ -393,6 +404,7 @@ class ToolPolicy:
             )
         workspace_operations = {
             "coding_get_workspace",
+            "coding_get_candidate_write_status",
             "coding_search_repository",
             "coding_read_repository_file",
             "coding_write_candidate_file",
@@ -499,7 +511,7 @@ class ToolPolicy:
 
     @staticmethod
     def _validate_coordinator_call(
-        proposal: ToolCallProposal,
+        proposal: ToolRequest,
         context: PolicyContext,
     ) -> None:
         """Keep coordinator persistence and reads bound to its own session."""
@@ -552,7 +564,7 @@ class ToolPolicy:
 
 
 def _validate_data_acquisition(
-    proposal: ToolCallProposal,
+    proposal: ToolRequest,
     context: PolicyContext,
     scope: CompositeDataScope,
 ) -> None:
@@ -697,6 +709,13 @@ class BudgetLedger:
             if self.usage.mutations >= mutations:
                 raise PolicyViolation("mutation_budget_exhausted", "live mutating-call allowance is exhausted")
 
+    def ensure_revision_available(self) -> None:
+        """Reject a repeated action before dispatch when its reserved revision is spent."""
+        execution = _execution_limit.get()
+        ceiling = min(self.budget.max_revisions, execution.ceiling.revisions) if execution else self.budget.max_revisions
+        if self.usage.revisions >= ceiling:
+            raise PolicyViolation("revision_budget_exhausted", "Repeated-action allowance is exhausted.")
+
     def record_model_call(
         self,
         *,
@@ -815,7 +834,7 @@ _COMPONENT_CATALOGUE = frozenset({
     "research_search_implementations", "research_get_implementation", "research_compare_implementation",
 })
 _COMPONENT_WORKSPACE = frozenset({
-    "coding_get_workspace", "coding_search_repository", "coding_read_repository_file",
+    "coding_get_workspace", "coding_get_candidate_write_status", "coding_search_repository", "coding_read_repository_file",
     "coding_write_candidate_file", "coding_read_candidate_file", "coding_resolve_dependencies",
     "coding_run_check", "coding_package_candidate", "coding_destroy_workspace",
 })
@@ -828,7 +847,7 @@ def component_tool_allowed(name: str) -> bool:
     })
 
 
-def _validate_component_lifecycle(proposal: ToolCallProposal, context: PolicyContext) -> None:
+def _validate_component_lifecycle(proposal: ToolRequest, context: PolicyContext) -> None:
     """Fence pure-component work to current canonical meaning and bounded human authority."""
     request = context.build_contract
     assert isinstance(request, ComponentEngineeringRequest)
@@ -838,7 +857,10 @@ def _validate_component_lifecycle(proposal: ToolCallProposal, context: PolicyCon
     if not component_tool_allowed(name):
         raise PolicyViolation("component_capability_forbidden", "component Engineering cannot change meaning, authority or use strategy admission")
     if name in {"research_get_component", "research_get_component_brief"}:
-        if args.get("definition_ref") != request.pins.definition_ref.to_dict():
+        readable = [request.pins.definition_ref.to_dict()]
+        if name == "research_get_component" and state.get("component_brief_verified"):
+            readable.extend(state.get("child_definition_refs", ()))
+        if args.get("definition_ref") not in readable:
             raise PolicyViolation("component_pin_mismatch", "component read must preserve the exact delegated meaning")
         if name == "research_get_component_brief" and args.get("formal_report_ref") != request.pins.formal_report_ref.to_dict():
             raise PolicyViolation("component_pin_mismatch", "component brief must preserve its independent formal report")
@@ -860,6 +882,9 @@ def _validate_component_lifecycle(proposal: ToolCallProposal, context: PolicyCon
             raise PolicyViolation("workspace_cleanup_required", "destroy the previous workspace before constructing another")
         _require_argument(args, "build_contract_id", request.contract_id)
         _require_argument(args, "attempt_id", context.delegation.attempt_id)
+        revision = args.get("candidate_revision")
+        if type(revision) is not int or revision != state.get("repair_count", 0):
+            raise PolicyViolation("candidate_revision_mismatch", "Workspace creation must preserve the exact authorized revision.")
     if name in _COMPONENT_WORKSPACE - {"coding_search_repository", "coding_read_repository_file"}:
         _require_argument(args, "workspace_id", str(state.get("workspace_id") or ""))
     if name == "coding_package_candidate" and not state.get("checks_passed"):

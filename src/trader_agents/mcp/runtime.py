@@ -3,31 +3,52 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from contextvars import ContextVar
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace
 import json
+import re
 import time
+from typing import Any, Literal, cast
+
+from langchain_core.messages import ToolCall, ToolMessage
+from langchain_core.tools import BaseTool
+from langchain_mcp_adapters.interceptors import MCPToolCallRequest, MCPToolCallResult
+from langchain_mcp_adapters.tools import load_mcp_tools
+from langgraph.prebuilt import ToolNode
+from langgraph.prebuilt.tool_node import ToolCallRequest
+from langgraph.runtime import Runtime
+from mcp import ClientSession
+from mcp.types import CallToolResult
+
 from trader_logging import bind_context
+from trader_mcp.catalogue.definitions import COMPONENT_TOOL_NAMES
+from trader_mcp.protocol.contracts import SCHEMA_VERSION, SideEffect
 from trader_mcp.protocol.diagnostics import diagnostic_context
-from typing import Any, Literal
 
 from trader_research.foundation import (
     json_payload_hash, stable_research_id, parse_research_artifact_uri, research_artifact_uri,
 )
 from trader_research.governance import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 
-from trader_agents.checkpointing.session_writer import check_session_writer
+from trader_agents.checkpointing.session_writer import SessionWriterLostError, check_session_writer
+from trader_agents.checkpointing.specialist import checkpoint_safe_observation
+from trader_agents.contracts.responsibilities import responsibilities_for
 
 from .catalogue import ToolCatalogue, ToolDefinition
 from trader_agents.contracts.domain import (
+    AgentPhase,
+    AgentRole,
     CanonicalEvidenceRef,
     PublicIssue,
     StrategyBuildContract,
-    ToolCallProposal,
     ToolObservation,
 )
-from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
+from trader_agents.contracts.component_engineering import (
+    COMPONENT_SUBMISSION_MODEL_FIELDS,
+    ComponentEngineeringRequest,
+)
 from trader_agents.observability.events import (
     AgentErrorCategory,
     AgentEventError,
@@ -36,8 +57,6 @@ from trader_agents.observability.events import (
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.projections import (
     project_budget_usage,
-    project_policy_result,
-    project_tool_call_proposal,
     project_tool_observation,
 )
 from .policy import (
@@ -46,9 +65,10 @@ from .policy import (
     PolicyContext,
     PolicyViolation,
     ToolPolicy,
+    ToolRequest,
     component_tool_allowed,
 )
-from .client import McpToolClient, McpToolDescription
+from .client import McpSessionBinding, _Dispatch, _active_dispatch
 from trader_agents.observability.tracing import (
     NoOpTraceSink,
     TraceCorrelation,
@@ -74,317 +94,593 @@ class McpExecutionResult:
     authorized_call: AuthorizedToolCall
     observation: ToolObservation
     duration_ms: int
+    message: ToolMessage | None = None
+
+
+MUTATION_REASON_FIELD = "_trader_mutation_reason"
+ToolHandler = Callable[[ToolCallRequest], Awaitable[object]]
+
+
+class McpDispatchError(RuntimeError):
+    """A public tool failure carrying whether the SDK request may have reached the server."""
+
+    def __init__(self, code: str, *, dispatched: bool, side_effect: SideEffect) -> None:
+        """Record an error class and the admitted effect's delivery status."""
+        super().__init__({
+            "mcp_envelope_invalid": "The MCP response violated its public result contract.",
+            "mcp_dispatch_unavailable": "The MCP request could not be sent.",
+            "mcp_transport_interrupted": "The MCP request did not return a usable response.",
+            "mcp_dispatch_budget_exhausted": "The MCP call exhausted its reserved tool allowance.",
+        }[code])
+        self.code = code
+        self.dispatched = dispatched
+        self.side_effect = side_effect
+
+    @property
+    def uncertain_effect(self) -> bool:
+        """State whether a mutation needs reconciliation before any new dispatch."""
+        return self.dispatched and self.side_effect is not SideEffect.READ_ONLY
+
+
+class _InvalidMcpEnvelope(ValueError):
+    """A raw result failed the structured MCP envelope validation."""
 
 
 @dataclass
-class RoleScopedMcpRuntime:
-    """Execute model proposals only through a narrowed verified MCP catalogue.
+class _NativeCall:
+    """Transient result slot shared by the governed call and its adapter interceptor."""
 
-    Attributes:
-        client: MCP transport client.
-        catalogue: Code-owned role, phase, side-effect, and owner catalogue.
-        ledger: Mutable session resource ledger.
-        policy: Deterministic proposal authorizer.
-        trace_sink: Optional redacted trace backend.
-        event_emitter: Process-scoped semantic event stream.
-        max_observation_bytes: Maximum public data returned to a model.
-    """
+    admitted: AuthorizedToolCall
+    observation: ToolObservation | None = None
 
-    client: McpToolClient
+
+_native_call: ContextVar[_NativeCall | None] = ContextVar("trader_mcp_native_call", default=None)
+
+
+@dataclass(frozen=True)
+class RoleTools:
+    """Actual native tool descriptors attached to one SDK role connection."""
+
+    binding: McpSessionBinding
     catalogue: ToolCatalogue
-    ledger: BudgetLedger
-    policy: ToolPolicy = ToolPolicy()
-    trace_sink: TraceSink = NoOpTraceSink()
-    event_emitter: AgentEventEmitter = field(default_factory=AgentEventEmitter)
-    max_observation_bytes: int = 32_000
+    tools: tuple[BaseTool, ...]
+    registered_names: frozenset[str]
 
-    def __post_init__(self) -> None:
-        """Initialize the transport-schema cache and validate bounds."""
-        if not 1_000 <= self.max_observation_bytes <= 128_000:
-            raise ValueError("max_observation_bytes must be between 1000 and 128000")
-        self._transport_tools: dict[str, McpToolDescription] = {}
-
-    async def available_tools(
-        self,
-        context: PolicyContext,
-    ) -> tuple[dict[str, Any], ...]:
-        """Return the current model-facing role/phase-narrowed tool schemas.
-
-        Args:
-            context: Trusted active policy context.
-
-        Returns:
-            Sorted descriptions whose code-owned and transport identities agree.
-        """
-        await self._ensure_transport_catalogue()
-        definitions = self.catalogue.available(
-            role=context.role,
-            phase=context.phase,
-            approval_policy=context.session.approval_policy,
+    def for_context(self, context: PolicyContext) -> tuple[BaseTool, ...]:
+        """Return MCP tools visible under the current phase and approved grants."""
+        return tuple(
+            tool.model_copy(update={
+                "args_schema": _native_input_schema(
+                    tool.name, cast(Mapping[str, Any], tool.args_schema), context, definition.side_effect,
+                ),
+            })
+            for definition, tool in self._available(context)
         )
-        model_tools = []
-        for definition in definitions:
-            if isinstance(context.build_contract, ComponentEngineeringRequest) and not component_tool_allowed(definition.name):
+
+    def _available(self, context: PolicyContext) -> tuple[tuple[ToolDefinition, BaseTool], ...]:
+        if context.role is not self.binding.role or context.tool_catalogue.catalogue_id != self.catalogue.catalogue_id:
+            raise PolicyViolation("mcp_binding_mismatch", "The MCP connection does not match the role or tool catalogue.")
+        found = {tool.name: tool for tool in self.tools}
+        visible = []
+        for definition in self.catalogue.available(
+            role=context.role, phase=context.phase, approval_policy=context.session.approval_policy,
+        ):
+            if not _within_tool_grants(definition, context):
                 continue
-            transport = self._transport_tools.get(definition.name)
-            if transport is None:
-                raise RuntimeError(
-                    f"required MCP tool is not registered: {definition.name}"
-                )
-            model_tools.append(
-                {
-                    "name": definition.name,
-                    "description": definition.description,
-                    "side_effect": definition.side_effect.value,
-                    "input_schema": _model_input_schema(transport, context),
-                }
+            tool = found.get(definition.name)
+            if tool is None:
+                raise PolicyViolation("mcp_tool_not_registered", f"Required MCP tool is absent: {definition.name}.")
+            visible.append((definition, tool))
+        return tuple(visible)
+
+    def specialist_capabilities(
+        self, *, purpose: str, approval_policy: Mapping[str, Any],
+    ) -> tuple[dict[str, Any], ...]:
+        """Project the current MCP registrations for planning without granting authority."""
+        return _specialist_capabilities(self.catalogue, self.registered_names,
+                                        purpose=purpose, approval_policy=approval_policy)
+
+
+async def load_role_tools(
+    binding: McpSessionBinding, *, catalogue: ToolCatalogue, ledger: BudgetLedger | None = None,
+) -> RoleTools:
+    """Discover and convert MCP tools with the maintained adapter on the role's live session."""
+    timeout = binding.read_timeout_seconds
+    if ledger is not None:
+        timeout = min(timeout, ledger.remaining_duration_ms / 1000)
+    if timeout <= 0:
+        raise PolicyViolation("duration_budget_exhausted", "No time remains for MCP tool discovery.")
+    started = time.perf_counter()
+    try:
+        async with asyncio.timeout(timeout):
+            tools = await load_mcp_tools(
+                # The pinned adapter uses only the public SDK list_tools and call_tool methods.
+                cast(ClientSession, binding),
+                server_name=binding.role.value,
+                tool_interceptors=[_project_mcp_result],
+                handle_tool_errors=False,
             )
-        return tuple(model_tools)
+    except (TimeoutError, OSError, RuntimeError):
+        raise RuntimeError("MCP tool discovery failed or timed out.") from None
+    finally:
+        if ledger is not None:
+            ledger.record_external_duration(_elapsed_ms(started))
+    names = frozenset(tool.name for tool in tools)
+    if len(names) != len(tools):
+        raise RuntimeError("MCP server returned duplicate tool names.")
+    allowed = catalogue.names_for_role(binding.role)
+    role_tools = tuple(tool for tool in tools if tool.name in allowed)
+    if any(not isinstance(tool.args_schema, dict) or tool.args_schema.get("type") != "object" for tool in role_tools):
+        raise RuntimeError("MCP server returned an invalid tool argument schema.")
+    return RoleTools(binding=binding, catalogue=catalogue, tools=role_tools, registered_names=names)
 
-    async def execute(
-        self,
-        proposal: ToolCallProposal,
-        *,
-        context: PolicyContext,
-        correlation: TraceCorrelation,
-    ) -> McpExecutionResult:
-        """Authorize, execute, validate, normalize, and meter one MCP call.
 
-        Args:
-            proposal: Strict model-produced tool proposal.
-            context: Trusted role/session/lifecycle policy state.
-            correlation: Redacted session/delegation trace identities.
-
-        Returns:
-            Authorized call plus a bounded public observation.
-        """
-        self.ledger.ensure_tool_call_available()
-        await self._ensure_transport_catalogue()
-        self.ledger.ensure_tool_call_available()
-        proposal = _bind_runtime_operation(proposal, context)
-        if proposal.tool_name == "research_submit_python_revision":
+async def authorize_tool_call(
+    request: ToolCallRequest,
+    handler: ToolHandler,
+    *,
+    context: PolicyContext,
+    ledger: BudgetLedger,
+    correlation: TraceCorrelation,
+    role_tools: RoleTools,
+    policy: ToolPolicy = ToolPolicy(),
+    mutation_reason: str | None = None,
+    trace_sink: TraceSink = NoOpTraceSink(),
+    event_emitter: AgentEventEmitter | None = None,
+) -> McpExecutionResult:
+    """Bind, authorize and execute the current native request exactly once through MCP."""
+    context = replace(context, usage=ledger.usage)
+    call = request.tool_call
+    tool_name = call["name"]
+    call_id = call.get("id") or ""
+    try:
+        ledger.ensure_tool_call_available()
+        _check_correlation(context, correlation)
+        available = {definition.name: tool for definition, tool in role_tools._available(context)}
+        tool = available.get(tool_name)
+        if tool is None:
+            raise PolicyViolation("tool_not_available", "The MCP tool is outside the current phase or grants.")
+        proposal = _native_tool_request(call, context=context, mutation_reason=mutation_reason)
+        _validate_shallow_arguments(proposal.arguments, cast(Mapping[str, Any], tool.args_schema))
+        admitted = policy.authorize(proposal, context)
+        # Engineering charges repeats when observing the result. Data charges
+        # before dispatch; Methods uses its per-action loop limit without this charge.
+        if context.role is AgentRole.STRATEGY_ENGINEERING and context.loop_fingerprints.get(admitted.fingerprint, 0):
+            ledger.ensure_revision_available()
+        ledger.ensure_tool_call_available(side_effect=admitted.definition.side_effect)
+        if tool_name == "research_submit_python_revision":
             requested = proposal.arguments.get("timeout_seconds")
-            available = min(self.client.read_timeout_seconds, self.ledger.remaining_duration_ms / 1000)
-            if isinstance(requested, (int, float)) and requested > available:
+            permitted = min(role_tools.binding.read_timeout_seconds, ledger.remaining_duration_ms / 1000)
+            if not isinstance(requested, (int, float)) or isinstance(requested, bool) or requested > permitted:
                 raise PolicyViolation("component_deadline_unavailable",
-                    "the requested source-check deadline exceeds remaining transport or delegated time")
-        try:
-            authorized = self.policy.authorize(proposal, context)
-        except PolicyViolation as exc:
-            self.event_emitter.emit(
-                name=AgentEventName.TOOL_POLICY_DENIED,
-                correlation=correlation,
-                role=context.role.value,
-                call_id=proposal.call_id,
-                fields=project_policy_result(
-                    proposal,
-                    authorized=False,
-                    denial_code=exc.code,
-                    denial_message=str(exc),
-                ),
-                error=AgentEventError(
-                    code=exc.code,
-                    category=AgentErrorCategory.POLICY,
-                    message=str(exc),
-                ),
-            )
-            raise
-        self.event_emitter.emit(
-            name=AgentEventName.TOOL_POLICY_AUTHORIZED,
-            correlation=correlation,
-            role=context.role.value,
-            call_id=proposal.call_id,
-            fields=project_policy_result(
-                proposal,
-                authorized=True,
-                side_effect=authorized.definition.side_effect.value,
-                fingerprint=authorized.fingerprint,
-            ),
+                                      "Source check requires a deadline within remaining transport and delegated time.")
+    except PolicyViolation as exc:
+        _emit_denial(event_emitter, correlation, context.role, call_id, exc.code)
+        raise PolicyViolation(exc.code, f"MCP tool authorization rejected ({exc.code}).") from None
+    except (ValueError, TypeError, KeyError):
+        _emit_denial(event_emitter, correlation, context.role, call_id, "invalid_tool_arguments")
+        raise PolicyViolation("invalid_tool_arguments", "The native MCP arguments violate the tool schema.") from None
+
+    effect = admitted.definition.side_effect
+    public_call = _native_call_fields(proposal)
+    if event_emitter is not None:
+        event_emitter.emit(
+            name=AgentEventName.TOOL_POLICY_AUTHORIZED, correlation=correlation, role=context.role.value,
+            call_id=proposal.call_id, fields={**public_call, "authorized": True,
+                                             "side_effect": effect.value, "fingerprint": admitted.fingerprint},
         )
-        transport_tool = self._transport_tools.get(proposal.tool_name)
-        if transport_tool is None:
-            raise RuntimeError(
-                f"MCP tool disappeared after catalogue refresh: {proposal.tool_name}"
-            )
-        self.event_emitter.emit(
-            name=AgentEventName.TOOL_EXECUTION_STARTED,
-            correlation=correlation,
-            role=context.role.value,
-            call_id=proposal.call_id,
-            fields={
-                **project_tool_call_proposal(proposal),
-                "side_effect": authorized.definition.side_effect.value,
-            },
+        event_emitter.emit(
+            name=AgentEventName.TOOL_EXECUTION_STARTED, correlation=correlation, role=context.role.value,
+            call_id=proposal.call_id, fields={**public_call, "side_effect": effect.value},
         )
-        started = time.perf_counter()
-        deadline = asyncio.get_running_loop().time() + min(
-            self.client.read_timeout_seconds, self.ledger.remaining_duration_ms / 1000)
-        stage = "arguments"
-        dispatched = False
+
+    async def fence() -> None:
+        await check_session_writer(context.session.session_id)
+        ledger.ensure_tool_call_available(side_effect=effect)
+
+    dispatch = _Dispatch(role_tools.binding, tool_name, fence)
+    operation = _NativeCall(admitted)
+    dispatch_token = _active_dispatch.set(dispatch)
+    native_token = _native_call.set(operation)
+    started = time.perf_counter()
+    message = None
+    failure: BaseException | None = None
+    try:
+        with trace_sink.span(
+            f"agent.mcp.{tool_name}", span_type="TOOL",
+            attributes=correlated_attributes(correlation, **{
+                "trader.tool_name": tool_name, "trader.call_id": proposal.call_id,
+                "trader.side_effect": effect.value, **_trace_identity_attributes(proposal.arguments),
+            }),
+        ):
+            timeout = min(role_tools.binding.read_timeout_seconds, ledger.remaining_duration_ms / 1000)
+            async with asyncio.timeout(timeout):
+                with bind_context(_diagnostic_ids(proposal, correlation), replace=True):
+                    message = await handler(request.override(
+                        tool=tool, tool_call={**call, "args": proposal.arguments},
+                    ))
+                await check_session_writer(context.session.session_id)
+        if not isinstance(message, ToolMessage) or message.tool_call_id != call_id or operation.observation is None:
+            raise _InvalidMcpEnvelope
+    except BaseException as exc:
+        failure = exc
+    finally:
+        _native_call.reset(native_token)
+        _active_dispatch.reset(dispatch_token)
+        duration_ms = _elapsed_ms(started)
         try:
-            _validate_shallow_arguments(proposal.arguments, transport_tool.input_schema)
-            stage = "transport"
-            with self.trace_sink.span(
-                f"agent.mcp.{proposal.tool_name}",
-                span_type="TOOL",
-                attributes=correlated_attributes(
-                    correlation,
-                    **{
-                        "trader.tool_name": proposal.tool_name,
-                        "trader.call_id": proposal.call_id,
-                        "trader.side_effect": (authorized.definition.side_effect.value),
-                        **_trace_identity_attributes(proposal.arguments),
-                    },
-                ),
-            ):
-                async with asyncio.timeout_at(deadline):
-                    await check_session_writer(context.session.session_id)
-                    self.ledger.ensure_tool_call_available(side_effect=authorized.definition.side_effect)
-                    if asyncio.get_running_loop().time() >= deadline:
-                        raise TimeoutError("tool deadline expired before dispatch")
-                    identities = {
-                        'operation_id': proposal.call_id, 'call_id': proposal.call_id,
-                        'session_id': correlation.session_id, 'branch_id': correlation.branch_id,
-                    }
-                    if correlation.delegation_id is not None:
-                        identities['delegation_id'] = correlation.delegation_id
-                    if correlation.attempt_id is not None:
-                        identities['attempt_id'] = correlation.attempt_id
-                    with bind_context(diagnostic_context(identities), replace=True):
-                        dispatched = True
-                        response = await self.client.call_tool(
-                            proposal.tool_name,
-                            proposal.arguments,
-                        )
-                    await check_session_writer(context.session.session_id)
-            stage = "envelope"
-            observation = _normalize_response(
-                response,
-                proposal=proposal,
-                definition=authorized.definition,
-                max_observation_bytes=self.max_observation_bytes,
-            )
-        except BaseException:
-            _trace_result(
-                self.trace_sink,
-                correlation=correlation,
-                proposal=proposal,
-                observation=None,
-            )
-            is_transport_failure = stage == "transport"
-            self.event_emitter.emit(
-                name=AgentEventName.TOOL_EXECUTION_FAILED,
-                correlation=correlation,
-                role=context.role.value,
-                call_id=proposal.call_id,
-                fields={
-                    **project_tool_call_proposal(proposal),
-                    "side_effect": authorized.definition.side_effect.value,
-                },
-                error=AgentEventError(
-                    code=(
-                        "mcp_transport_interrupted"
-                        if is_transport_failure
-                        else "mcp_envelope_invalid"
-                    ),
-                    category=(
-                        AgentErrorCategory.MCP_TRANSPORT
-                        if is_transport_failure
-                        else AgentErrorCategory.MCP_APPLICATION
-                    ),
-                    message=(
-                        "The MCP transport did not return a usable response."
-                        if is_transport_failure
-                        else "The MCP request or response violated its public contract."
-                    ),
-                    retryable=is_transport_failure,
-                ),
-            )
-            raise
-        finally:
-            duration_ms = max(
-                0,
-                round((time.perf_counter() - started) * 1_000),
-            )
-            if dispatched:
-                self.ledger.record_tool_call(
-                    side_effect=authorized.definition.side_effect,
-                    duration_ms=duration_ms,
-                )
+            if dispatch.started:
+                ledger.record_tool_call(side_effect=effect, duration_ms=duration_ms)
             else:
-                self.ledger.record_external_duration(duration_ms)
-            self.event_emitter.emit(
-                name=AgentEventName.BUDGET_UPDATED,
-                correlation=correlation,
-                role=context.role.value,
-                call_id=proposal.call_id,
-                fields=project_budget_usage(self.ledger.usage),
-            )
-        _trace_result(
-            self.trace_sink,
-            correlation=correlation,
-            proposal=proposal,
-            observation=observation,
+                ledger.record_external_duration(duration_ms)
+        except PolicyViolation as exc:
+            if failure is None:
+                failure = exc
+    if event_emitter is not None:
+        event_emitter.emit(
+            name=AgentEventName.BUDGET_UPDATED, correlation=correlation, role=context.role.value,
+            call_id=proposal.call_id, fields=project_budget_usage(ledger.usage),
         )
-        if observation.ok:
-            self.event_emitter.emit(
-                name=AgentEventName.TOOL_EXECUTION_COMPLETED,
-                correlation=correlation,
-                role=context.role.value,
-                call_id=proposal.call_id,
-                fields={
-                    **project_tool_observation(observation),
-                    "duration_ms": duration_ms,
-                },
-            )
-        else:
-            self.event_emitter.emit(
-                name=AgentEventName.TOOL_EXECUTION_FAILED,
-                correlation=correlation,
-                role=context.role.value,
-                call_id=proposal.call_id,
-                fields={
-                    **project_tool_observation(observation),
-                    "duration_ms": duration_ms,
-                },
-                error=AgentEventError(
-                    code="mcp_application_failed",
-                    category=AgentErrorCategory.MCP_APPLICATION,
-                    message="The MCP tool returned a failed public envelope.",
-                ),
-            )
-        return McpExecutionResult(
-            authorized_call=authorized,
-            observation=observation,
-            duration_ms=duration_ms,
+    observation = operation.observation if failure is None else None
+    _trace_result(trace_sink, correlation=correlation, proposal=proposal, observation=observation)
+    if failure is not None:
+        code = _dispatch_failure_code(failure, dispatched=dispatch.started)
+        _emit_execution(event_emitter, correlation, context.role, proposal, observation, duration_ms, code=code)
+        if isinstance(failure, (SessionWriterLostError, asyncio.CancelledError)) or not isinstance(failure, Exception):
+            raise failure
+        raise McpDispatchError(code, dispatched=dispatch.started, side_effect=effect) from None
+    assert observation is not None and isinstance(message, ToolMessage)
+    _emit_execution(event_emitter, correlation, context.role, proposal, observation, duration_ms)
+    return McpExecutionResult(admitted, observation, duration_ms, message)
+
+
+async def invoke_role_tool(
+    role_tools: RoleTools,
+    *,
+    tool_name: str,
+    arguments: Mapping[str, Any],
+    call_id: str,
+    context: PolicyContext,
+    ledger: BudgetLedger,
+    correlation: TraceCorrelation,
+    policy: ToolPolicy = ToolPolicy(),
+    mutation_reason: str | None = None,
+    trace_sink: TraceSink = NoOpTraceSink(),
+    event_emitter: AgentEventEmitter | None = None,
+) -> McpExecutionResult:
+    """Run one deterministic host command through the same native ToolNode and MCP policy."""
+    result: McpExecutionResult | None = None
+
+    async def invoke(request: ToolCallRequest, handler: ToolHandler) -> ToolMessage:
+        nonlocal result
+        result = await authorize_tool_call(
+            request, handler, context=context, ledger=ledger, correlation=correlation,
+            role_tools=role_tools, policy=policy, mutation_reason=mutation_reason,
+            trace_sink=trace_sink, event_emitter=event_emitter,
         )
+        assert result.message is not None
+        return result.message
 
-    async def refresh_transport_catalogue(self) -> None:
-        """Reload and validate exact MCP transport schemas."""
-        if self.ledger.remaining_duration_ms <= 0:
-            raise PolicyViolation("duration_budget_exhausted", "no time remains for MCP schema discovery")
-        started = time.perf_counter()
-        try:
-            async with asyncio.timeout(min(self.client.read_timeout_seconds,
-                                           self.ledger.remaining_duration_ms / 1000)):
-                descriptions = tuple(await self.client.list_tools())
-        finally:
-            self.ledger.record_external_duration(max(0, round((time.perf_counter() - started) * 1000)))
-        indexed = {item.name: item for item in descriptions}
-        if len(indexed) != len(descriptions):
-            raise RuntimeError("MCP server returned duplicate tool names")
-        self._transport_tools = indexed
-
-    async def _ensure_transport_catalogue(self) -> None:
-        """Load MCP schemas lazily before first exposure or execution."""
-        if not self._transport_tools:
-            await self.refresh_transport_catalogue()
+    node = ToolNode(role_tools.tools, awrap_tool_call=invoke, handle_tool_errors=False)
+    native_call: ToolCall = {"name": tool_name, "id": call_id, "args": dict(arguments), "type": "tool_call"}
+    await node.ainvoke([native_call], runtime=Runtime(context=context))
+    if result is None:
+        raise RuntimeError("The native tool node returned before its MCP call.")
+    return result
 
 
-def _model_input_schema(transport: McpToolDescription, context: PolicyContext) -> dict[str, Any]:
-    """Expose runtime attribution and component-scope constraints to the model."""
-    schema = deepcopy(dict(transport.input_schema))
-    if (transport.name == "research_search_implementations"
+def _specialist_capabilities(
+    catalogue: ToolCatalogue, registered_names: frozenset[str], *, purpose: str, approval_policy: Mapping[str, Any],
+) -> tuple[dict[str, Any], ...]:
+    responsibilities = responsibilities_for(purpose)
+    groups = []
+    for responsibility in responsibilities:
+        role = AgentRole(responsibility.role)
+        approved = {
+            definition.name
+            for phase in AgentPhase
+            for definition in catalogue.available(
+                role=role, phase=phase, approval_policy=approval_policy)
+        }
+        entries = []
+        for definition in catalogue.public_manifest()["tools"]:
+            name = definition["name"]
+            if definition["role"] != role.value or name == "coding_get_candidate_write_status":
+                continue
+            if purpose == "component_authoring" and role is AgentRole.STRATEGY_ENGINEERING:
+                if not component_tool_allowed(name):
+                    continue
+            if purpose == "strategy_research" and name in COMPONENT_TOOL_NAMES:
+                continue
+            entries.append({
+                "name": name,
+                "description": definition["description"],
+                "side_effect": definition["side_effect"],
+                "phases": definition["phases"],
+                "registered": name in registered_names,
+                "approval_key": definition["approval_key"],
+                "session_approval_satisfied": name in approved,
+            })
+        groups.append({**responsibility.to_dict(), "tools": entries})
+    return tuple(groups)
+
+
+def _within_tool_grants(definition: ToolDefinition, context: PolicyContext) -> bool:
+    if isinstance(context.build_contract, ComponentEngineeringRequest) and not component_tool_allowed(definition.name):
+        return False
+    return context.delegation is None or definition.side_effect.value in context.delegation.permitted_side_effects
+
+
+def _runtime_owned_fields(tool_name: str, context: PolicyContext) -> frozenset[str]:
+    fields = {
+        "coding_create_workspace": {"attempt_id", "build_contract_id", "candidate_revision"},
+        "coding_write_candidate_file": {"operation_id"},
+        "data_create_research_snapshot": {"requested_by", "actor"},
+        "data_ensure_loaded": {"requested_by", "actor", "operation_id"},
+        "research_compare_implementation": {"build_contract", "component_pins"},
+    }.get(tool_name, set())
+    if tool_name in _STRATEGY_ATTRIBUTED_MUTATIONS:
+        fields = {"requested_by", "actor"}
+    if tool_name == "research_submit_python_revision" and isinstance(context.build_contract, ComponentEngineeringRequest):
+        pending = context.runtime_state.get("pending_submission")
+        if isinstance(pending, Mapping):
+            fields = set(pending) - set(COMPONENT_SUBMISSION_MODEL_FIELDS)
+    return frozenset(fields | {"runtime"})
+
+
+def _native_input_schema(
+    tool_name: str, schema: Mapping[str, Any], context: PolicyContext, side_effect: SideEffect,
+) -> dict[str, Any]:
+    public = _component_model_schema(tool_name, schema, context)
+    owned = _runtime_owned_fields(tool_name, context)
+    properties = public.setdefault("properties", {})
+    for name in owned:
+        properties.pop(name, None)
+    required = [key for key in public.get("required", ()) if key not in owned]
+    if side_effect is not SideEffect.READ_ONLY:
+        properties[MUTATION_REASON_FIELD] = {
+            "type": "string", "minLength": 1, "maxLength": 600,
+            "description": "State the public research reason for this requested effect.",
+        }
+        required.append(MUTATION_REASON_FIELD)
+    if required:
+        public["required"] = required
+    else:
+        public.pop("required", None)
+    public["additionalProperties"] = False
+    return public
+
+
+def _native_tool_request(
+    call: ToolCall, *, context: PolicyContext, mutation_reason: str | None,
+) -> ToolRequest:
+    arguments = dict(call["args"])
+    named_reason = arguments.pop(MUTATION_REASON_FIELD, None)
+    if named_reason is not None:
+        if mutation_reason is not None:
+            raise PolicyViolation("mutation_reason_ambiguous", "The tool call supplied two mutation reasons.")
+        mutation_reason = named_reason
+    tool_name = call["name"]
+    if _runtime_owned_fields(tool_name, context).intersection(arguments):
+        code = {
+            "coding_create_workspace": "runtime_owned_workspace_custody",
+            "data_create_research_snapshot": "runtime_owned_attribution",
+            "research_submit_python_revision": "component_submission_shape",
+        }.get(tool_name, "runtime_owned_argument")
+        raise PolicyViolation(code, "Trader supplies the MCP tool's custody and attribution fields.")
+    _validate_shallow_arguments(arguments, {})
+    proposal = ToolRequest(call_id=call.get("id"), tool_name=tool_name, arguments=arguments,
+                           mutation_reason=mutation_reason)
+    return _bind_native_operation(proposal, context)
+
+
+def preflight_native_tool(
+    name: str, call_id: str, arguments: Mapping[str, Any], context: PolicyContext,
+) -> ToolRequest:
+    """Validate a current native choice before retaining its public intent."""
+    proposal = _native_tool_request({"name": name, "id": call_id, "args": dict(arguments)},
+                                    context=context, mutation_reason=None)
+    ToolPolicy().authorize(proposal, context)
+    return proposal
+
+
+def _engineering_definitions(context: PolicyContext) -> dict[str, dict[str, Any]]:
+    """Resolve model-facing choices to full pins from the trusted assignment and verified brief."""
+    assert isinstance(context.build_contract, ComponentEngineeringRequest)
+    pins = [context.build_contract.pins.definition_ref.to_dict()]
+    if context.runtime_state.get("component_brief_verified"):
+        pins.extend(context.runtime_state.get("child_definition_refs", ()))
+    return {pin["uri"]: pin for pin in pins}
+
+
+def _bind_native_operation(proposal: ToolRequest, context: PolicyContext) -> ToolRequest:
+    if proposal.tool_name == "research_get_component" and isinstance(context.build_contract, ComponentEngineeringRequest):
+        uri = proposal.arguments.get("definition_uri")
+        pins = _engineering_definitions(context)
+        if set(proposal.arguments) != {"definition_uri"} or not isinstance(uri, str) or uri not in pins:
+            raise PolicyViolation("component_pin_mismatch", "Choose the assigned definition or an exact direct child.")
+        proposal = proposal.model_copy(update={"arguments": {"definition_ref": pins[uri]}})
+    if proposal.tool_name == "coding_create_workspace" and isinstance(context.build_contract, StrategyBuildContract):
+        candidate = context.runtime_state.get("candidate_attempt_id")
+        if not isinstance(candidate, str) or not candidate:
+            raise PolicyViolation("workspace_attempt_required", "Workspace creation requires an admitted candidate attempt.")
+        proposal = proposal.model_copy(update={"arguments": {
+            **proposal.arguments, "attempt_id": candidate, "build_contract_id": context.build_contract.contract_id,
+        }})
+    if proposal.tool_name == "research_submit_python_revision" and isinstance(context.build_contract, ComponentEngineeringRequest):
+        pending = context.runtime_state.get("pending_submission")
+        if not isinstance(pending, Mapping):
+            raise PolicyViolation("component_submission_unprepared", "An exact source submission must be prepared before execution.")
+        if set(proposal.arguments) != set(COMPONENT_SUBMISSION_MODEL_FIELDS):
+            raise PolicyViolation("component_submission_shape", "Source submission requires only its exact model fields.")
+        if any(proposal.arguments.get(key) != pending.get(key) for key in COMPONENT_SUBMISSION_MODEL_FIELDS):
+            raise PolicyViolation("component_submission_changed", "The requested source submission changed after preparation.")
+        proposal = proposal.model_copy(update={"arguments": dict(pending)})
+    return _bind_runtime_operation(proposal, context)
+
+
+def _check_correlation(context: PolicyContext, correlation: TraceCorrelation) -> None:
+    if (
+        correlation.session_id != context.session.session_id
+        or correlation.program_id != context.program_id
+        or correlation.model_profile_id != context.session.model_profile_id
+        or correlation.tool_catalog_id != context.session.tool_catalog_id
+    ):
+        raise PolicyViolation("mcp_correlation_mismatch", "The tool correlation does not match this admitted session.")
+    record = context.delegation
+    if record is not None and (correlation.delegation_id, correlation.attempt_id, correlation.branch_id) != (
+        record.delegation_id, record.attempt_id, record.branch_id,
+    ):
+        raise PolicyViolation("mcp_correlation_mismatch", "The tool correlation does not match this admitted delegation.")
+
+
+def _diagnostic_ids(proposal: ToolRequest, correlation: TraceCorrelation) -> dict[str, str]:
+    identities = {
+        "operation_id": proposal.arguments.get("operation_id", proposal.call_id),
+        "call_id": proposal.call_id, "session_id": correlation.session_id, "branch_id": correlation.branch_id,
+    }
+    if correlation.delegation_id is not None:
+        identities["delegation_id"] = correlation.delegation_id
+    if correlation.attempt_id is not None:
+        identities["attempt_id"] = correlation.attempt_id
+    return diagnostic_context(identities)
+
+
+async def _project_mcp_result(
+    request: MCPToolCallRequest,
+    handler: Callable[[MCPToolCallRequest], Awaitable[MCPToolCallResult]],
+) -> ToolMessage:
+    operation = _native_call.get()
+    runtime = request.runtime
+    if operation is None or runtime is None:
+        raise RuntimeError("MCP result conversion requires an admitted native tool call.")
+    proposal = operation.admitted.proposal
+    if request.name != proposal.tool_name or getattr(runtime, "tool_call_id", None) != proposal.call_id:
+        raise RuntimeError("MCP conversion has a mismatched request.")
+    response = await handler(request)
+    try:
+        if not isinstance(response, CallToolResult):
+            raise _InvalidMcpEnvelope
+        structured = response.structuredContent
+        if (
+            structured is None or structured.get("schema_version") != SCHEMA_VERSION
+            or not isinstance(structured.get("ok"), bool) or structured["ok"] is response.isError
+            or not isinstance(structured.get("data"), Mapping)
+            or not isinstance(structured.get("artifacts"), Mapping)
+        ):
+            raise _InvalidMcpEnvelope
+        observation = _normalize_response(
+            {"structuredContent": structured, "isError": response.isError},
+            proposal=proposal, definition=operation.admitted.definition, max_observation_bytes=32_000,
+        )
+    except (ValueError, TypeError, RuntimeError):
+        raise _InvalidMcpEnvelope from None
+    operation.observation = observation
+    public = checkpoint_safe_observation(observation).model_dump(mode="json")
+    public["warnings"] = [
+        {"code": _public_issue_code(issue.code, "mcp_warning"), "message": "The MCP tool returned a warning."}
+        for issue in observation.warnings
+    ]
+    public["errors"] = [
+        {"code": _public_issue_code(issue.code, "mcp_tool_failed"), "message": "The MCP tool reported an application error."}
+        for issue in observation.errors
+    ]
+    return ToolMessage(
+        name=proposal.tool_name, tool_call_id=proposal.call_id,
+        content=json.dumps(public, separators=(",", ":"), allow_nan=False),
+        status="success" if observation.ok else "error",
+    )
+
+
+def _dispatch_failure_code(failure: BaseException, *, dispatched: bool) -> str:
+    if isinstance(failure, _InvalidMcpEnvelope):
+        return "mcp_envelope_invalid"
+    if isinstance(failure, PolicyViolation) and ("budget" in failure.code or "allowance" in failure.code):
+        return "mcp_dispatch_budget_exhausted"
+    return "mcp_transport_interrupted" if dispatched else "mcp_dispatch_unavailable"
+
+
+def _public_issue_code(code: str, fallback: str) -> str:
+    return code if re.fullmatch(r"[a-z0-9_]{1,100}", code) else fallback
+
+
+def _native_call_fields(proposal: ToolRequest) -> dict[str, Any]:
+    return {"call_id": proposal.call_id, "tool_name": proposal.tool_name,
+            "mutation_requested": proposal.mutation_reason is not None}
+
+
+def _emit_denial(
+    emitter: AgentEventEmitter | None, correlation: TraceCorrelation, role: AgentRole,
+    call_id: str, code: str,
+) -> None:
+    if emitter is None:
+        return
+    identities = diagnostic_context({"call_id": call_id})
+    emitter.emit(
+        name=AgentEventName.TOOL_POLICY_DENIED, correlation=correlation, role=role.value,
+        call_id=identities.get("call_id"), fields={"authorized": False, "denial_code": code},
+        error=AgentEventError(code=code, category=AgentErrorCategory.POLICY,
+                              message="A native MCP tool call crossed its current policy boundary."),
+    )
+
+
+def _emit_execution(
+    emitter: AgentEventEmitter | None, correlation: TraceCorrelation, role: AgentRole,
+    proposal: ToolRequest, observation: ToolObservation | None, duration_ms: int, *, code: str | None = None,
+) -> None:
+    if emitter is None:
+        return
+    ok = observation is not None and observation.ok
+    fields = _native_call_fields(proposal) if observation is None else project_tool_observation(observation)
+    error = None if ok else AgentEventError(
+        code=code or "mcp_application_failed",
+        category=(AgentErrorCategory.MCP_TRANSPORT if code == "mcp_transport_interrupted"
+                  else AgentErrorCategory.MCP_APPLICATION),
+        message="The MCP tool did not return a successful public observation.",
+    )
+    emitter.emit(
+        name=AgentEventName.TOOL_EXECUTION_COMPLETED if ok else AgentEventName.TOOL_EXECUTION_FAILED,
+        correlation=correlation, role=role.value, call_id=proposal.call_id,
+        fields={**fields, "duration_ms": duration_ms}, error=error,
+    )
+
+
+def _elapsed_ms(started: float) -> int:
+    return max(0, round((time.perf_counter() - started) * 1000))
+
+
+def _component_model_schema(tool_name: str, input_schema: Mapping[str, Any], context: PolicyContext) -> dict[str, Any]:
+    """Narrow component fields against verified brief facts."""
+    schema = deepcopy(dict(input_schema))
+    if tool_name == "research_get_component" and isinstance(context.build_contract, ComponentEngineeringRequest):
+        return {"type": "object", "properties": {"definition_uri": {
+            "type": "string", "enum": list(_engineering_definitions(context)),
+            "description": "Choose the assigned definition or one of its directly referenced input signals.",
+        }}, "required": ["definition_uri"], "additionalProperties": False}
+    if tool_name == "research_define_component" and context.role is AgentRole.QUANTITATIVE_METHODS:
+        definition = schema["properties"]["definition"]
+        definition["properties"].pop("evidence_notes")
+        definition["properties"]["field_origins"]["description"] = (
+            "Attribute material fields except host_attributed_fields. Omit the host-attributed keys; "
+            "Trader supplies their verified source attribution. For remaining fields use only "
+            "operator_specified or trader_proposed with the reference supplied in definition_origin_policy."
+        )
+        origin = definition["properties"]["field_origins"]["additionalProperties"]
+        origin["description"] = "One operator-specified or Trader-proposed field attribution."
+        origin["properties"]["origin"]["enum"] = ["operator_specified", "trader_proposed"]
+
+    if (tool_name == "research_submit_python_revision"
+            and isinstance(context.build_contract, ComponentEngineeringRequest)):
+        return {
+            "type": "object",
+            "properties": {
+                name: schema["properties"][name]
+                for name in COMPONENT_SUBMISSION_MODEL_FIELDS
+            },
+            "required": list(COMPONENT_SUBMISSION_MODEL_FIELDS),
+            "additionalProperties": False,
+        }
+    if (tool_name == "research_search_implementations"
             and isinstance(context.build_contract, ComponentEngineeringRequest)
             and context.runtime_state.get("component_brief_verified")):
         kind = context.runtime_state["component_kind"]
@@ -393,30 +689,13 @@ def _model_input_schema(transport: McpToolDescription, context: PolicyContext) -
             "description": "Required canonical component kind; other query filters may change within this scope.",
         }
         schema["required"] = list(dict.fromkeys([*schema.get("required", []), "implementation_kinds"]))
-    if (transport.name == "coding_create_workspace"
-            and isinstance(context.build_contract, ComponentEngineeringRequest)):
-        owned_fields = ("attempt_id", "build_contract_id")
-    elif transport.name == "data_create_research_snapshot":
-        owned_fields = ("requested_by", "actor")
-    else:
-        return schema
-    properties = schema.get("properties", {})
-    for name in owned_fields:
-        properties.pop(name, None)
-    if "required" in schema:
-        schema["required"] = [
-            name for name in schema["required"] if name not in owned_fields
-        ]
-    schema.setdefault("allOf", []).append(
-        {"not": {"anyOf": [{"required": [name]} for name in owned_fields]}}
-    )
     return schema
 
 
 def _bind_runtime_operation(
-    proposal: ToolCallProposal,
+    proposal: ToolRequest,
     context: PolicyContext,
-) -> ToolCallProposal:
+) -> ToolRequest:
     """Bind trusted contract and mutation identities before authorization.
 
     The model chooses which implementation to compare and whether and what to
@@ -428,13 +707,14 @@ def _bind_runtime_operation(
     changed = False
     if (proposal.tool_name == "coding_create_workspace"
             and isinstance(context.build_contract, ComponentEngineeringRequest)):
-        if {"attempt_id", "build_contract_id"}.intersection(bound_arguments):
+        if {"attempt_id", "build_contract_id", "candidate_revision"}.intersection(bound_arguments):
             raise PolicyViolation("runtime_owned_workspace_custody",
                 "component workspace custody is supplied by Trader, not tool arguments")
         if context.delegation is None:
             raise ValueError("component workspace requires an exact delegation")
         bound_arguments.update(attempt_id=context.delegation.attempt_id,
-                               build_contract_id=context.build_contract.contract_id)
+                               build_contract_id=context.build_contract.contract_id,
+                               candidate_revision=context.runtime_state.get("repair_count", 0))
         changed = True
     if proposal.tool_name == "data_create_research_snapshot":
         if {"requested_by", "actor"}.intersection(bound_arguments):
@@ -469,21 +749,7 @@ def _bind_runtime_operation(
         delegation = context.delegation
         if delegation is None:
             raise ValueError("runtime-bound operation requires a delegation")
-        sequence = context.runtime_state.get("step_sequence")
-        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
-            raise ValueError(
-                "runtime-bound operation requires a positive step sequence"
-            )
-        bound_arguments["operation_id"] = stable_research_id(
-            "agent_tool_operation",
-            {
-                "session_id": context.session.session_id,
-                "delegation_id": delegation.delegation_id,
-                "attempt_id": delegation.attempt_id,
-                "step_sequence": sequence,
-                "tool_name": proposal.tool_name,
-            },
-        )
+        bound_arguments["operation_id"] = _operation_id(proposal, context)
         if proposal.tool_name == "data_ensure_loaded":
             bound_arguments.update(
                 {
@@ -495,6 +761,26 @@ def _bind_runtime_operation(
     if not changed:
         return proposal
     return proposal.model_copy(update={"arguments": bound_arguments})
+
+
+def _operation_id(proposal: ToolRequest, context: PolicyContext) -> str:
+    retained = context.runtime_state.get("tool_operation_id")
+    if retained is not None:
+        if not isinstance(retained, str) or not diagnostic_context({"operation_id": retained}):
+            raise ValueError("runtime-bound operation requires a valid retained identity")
+        return retained
+    sequence = context.runtime_state.get("step_sequence")
+    if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
+        raise ValueError("runtime-bound operation requires a positive step sequence")
+    delegation = context.delegation
+    assert delegation is not None
+    return stable_research_id("agent_tool_operation", {
+        "session_id": context.session.session_id,
+        "delegation_id": delegation.delegation_id,
+        "attempt_id": delegation.attempt_id,
+        "step_sequence": sequence,
+        "tool_name": proposal.tool_name,
+    })
 
 
 def _comparison_contract(contract: StrategyBuildContract) -> dict[str, Any]:
@@ -517,7 +803,7 @@ def _comparison_contract(contract: StrategyBuildContract) -> dict[str, Any]:
     }
 
 
-def _requires_runtime_operation(proposal: ToolCallProposal) -> bool:
+def _requires_runtime_operation(proposal: ToolRequest) -> bool:
     """Return whether one proposal performs a runtime-bound local mutation."""
     if proposal.tool_name == "coding_write_candidate_file":
         return True
@@ -574,7 +860,7 @@ def _trace_result(
     trace_sink: TraceSink,
     *,
     correlation: TraceCorrelation,
-    proposal: ToolCallProposal,
+    proposal: ToolRequest,
     observation: ToolObservation | None,
 ) -> None:
     """Emit one terminal result span for every authorized MCP dispatch.
@@ -617,7 +903,7 @@ def _trace_result(
 def _normalize_response(
     response: Mapping[str, Any],
     *,
-    proposal: ToolCallProposal,
+    proposal: ToolRequest,
     definition: ToolDefinition,
     max_observation_bytes: int,
 ) -> ToolObservation:

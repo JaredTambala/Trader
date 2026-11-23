@@ -21,12 +21,17 @@ PACKAGE_NAMES = (
     "trader_console_api",
 )
 REPO_ROOT = Path(__file__).resolve().parents[4]
+_DEFINITION_REVIEW = "trader_agents/skills/definition-review/SKILL.md"
 
 
 def verify_wheel(wheel_path: Path) -> None:
     """Raise when required package-owned documents are absent from a wheel."""
     with ZipFile(wheel_path) as wheel:
         names = set(wheel.namelist())
+        if _DEFINITION_REVIEW not in names:
+            raise SystemExit(f"Wheel is missing the reviewed Supervisor skill: {_DEFINITION_REVIEW}")
+        if wheel.read(_DEFINITION_REVIEW) != (REPO_ROOT / "src" / _DEFINITION_REVIEW).read_bytes():
+            raise SystemExit(f"Wheel contains differing Supervisor skill bytes: {_DEFINITION_REVIEW}")
     stale = sorted(name for name in names if name.endswith('.py')
                    and name.split('/')[0] in PACKAGE_NAMES
                    and not (REPO_ROOT / 'src' / name).is_file())

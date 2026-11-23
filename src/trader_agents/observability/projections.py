@@ -21,12 +21,9 @@ from trader_agents.contracts.domain import (
     CanonicalEvidenceRef,
     CoordinatorAgenda,
     CoordinatorDecision,
-    DataAgentTurn,
     PublicIssue,
     SpecialistConclusion,
     SpecialistReturn,
-    StrategyAgentTurn,
-    ToolCallProposal,
     ToolObservation,
 )
 from .events import (
@@ -37,32 +34,6 @@ from .events import (
 )
 
 
-_SAFE_ARGUMENT_IDENTITIES = frozenset(
-    {
-        "acquisition_plan_id",
-        "artifact_ref",
-        "attempt_id",
-        "build_contract_id",
-        "candidate_attempt_id",
-        "candidate_package_id",
-        "implementation_ref",
-        "operation_id",
-        "workspace_id",
-    }
-)
-_SCOPE_ARGUMENTS = frozenset(
-    {
-        "asset_class",
-        "build_contract_id",
-        "end",
-        "fields",
-        "implementation_kinds",
-        "query",
-        "start",
-        "symbols",
-        "timeframe",
-    }
-)
 _SAFE_OBSERVATION_SCALARS = frozenset(
     {
         "bar_count",
@@ -77,7 +48,6 @@ _SAFE_OBSERVATION_SCALARS = frozenset(
         "valid",
     }
 )
-_SIDE_EFFECTS = frozenset({"read_only", "local_mutating", "external_research_mutating"})
 
 
 def project_coordinator_agenda(
@@ -125,92 +95,6 @@ def project_coordinator_agenda(
     }
     if agenda.material_ambiguities:
         debug["material_ambiguities_digest"] = _json_hash(agenda.material_ambiguities)
-    return _projection(info, debug, detail)
-
-
-def project_agent_turn(
-    turn: DataAgentTurn | StrategyAgentTurn,
-    *,
-    detail: ProjectionDetail = ProjectionDetail.INFO,
-) -> dict[str, Any]:
-    """Project one schema-valid specialist action without hidden reasoning.
-
-    Args:
-        turn: Accepted Data or Strategy specialist action.
-        detail: INFO summary or additional bounded DEBUG diagnostics.
-
-    Returns:
-        JSON-native fields safe to attach to an action event.
-    """
-    info: dict[str, Any] = {
-        "action": turn.action,
-        "public_rationale": turn.public_rationale,
-    }
-    debug: dict[str, Any] = {}
-    if turn.tool_call is not None:
-        info["tool_call"] = project_tool_call_proposal(turn.tool_call)
-        debug["tool_call"] = project_tool_call_proposal(
-            turn.tool_call,
-            detail=ProjectionDetail.DEBUG,
-        )
-    if turn.next_phase is not None:
-        info["next_phase"] = turn.next_phase
-    if isinstance(turn, StrategyAgentTurn) and turn.build_decision is not None:
-        info["build_decision"] = turn.build_decision
-    if turn.final_conclusion is not None:
-        info["conclusion"] = _project_specialist_conclusion(
-            turn.final_conclusion,
-            detail=ProjectionDetail.INFO,
-        )
-        debug["conclusion"] = _project_specialist_conclusion(
-            turn.final_conclusion,
-            detail=ProjectionDetail.DEBUG,
-        )
-    return _projection(info, debug, detail)
-
-
-def project_tool_call_proposal(
-    proposal: ToolCallProposal,
-    *,
-    detail: ProjectionDetail = ProjectionDetail.INFO,
-) -> dict[str, Any]:
-    """Project a tool proposal without exposing arbitrary argument values.
-
-    Args:
-        proposal: Schema-valid MCP tool call proposed by a model.
-        detail: INFO summary or additional bounded DEBUG diagnostics.
-
-    Returns:
-        JSON-native fields safe to attach to policy and execution events.
-    """
-    info = {
-        "call_id": proposal.call_id,
-        "tool_name": proposal.tool_name,
-        "purpose": proposal.purpose,
-        "expected_evidence": _bounded_texts(proposal.expected_evidence),
-        "mutation_requested": proposal.mutation_reason is not None,
-    }
-    if proposal.mutation_reason is not None:
-        info["mutation_reason"] = proposal.mutation_reason
-    safe_argument_names = sorted(
-        key for key in proposal.arguments if not _field_is_forbidden(key)
-    )
-    debug: dict[str, Any] = {
-        "argument_count": len(proposal.arguments),
-        "argument_names": safe_argument_names,
-        "argument_digest": json_payload_hash(proposal.arguments),
-        "argument_identities": _selected_scalars(
-            proposal.arguments,
-            allowed=_SAFE_ARGUMENT_IDENTITIES,
-        ),
-    }
-    scope = {
-        key: proposal.arguments[key]
-        for key in sorted(_SCOPE_ARGUMENTS)
-        if key in proposal.arguments
-    }
-    if scope:
-        debug["scope_digest"] = json_payload_hash(scope)
     return _projection(info, debug, detail)
 
 
@@ -338,76 +222,6 @@ def project_coordinator_decision(
         debug["expected_information_gain"] = decision.expected_information_gain
     if decision.operator_question is not None:
         debug["operator_question"] = decision.operator_question
-    return _projection(info, debug, detail)
-
-
-def project_policy_result(
-    proposal: ToolCallProposal,
-    *,
-    authorized: bool,
-    detail: ProjectionDetail = ProjectionDetail.INFO,
-    side_effect: str | None = None,
-    fingerprint: str | None = None,
-    denial_code: str | None = None,
-    denial_message: str | None = None,
-) -> dict[str, Any]:
-    """Project deterministic tool-policy admission or denial.
-
-    Denials require a stable public code and message. Authorized projections
-    reject denial fields so one event cannot describe contradictory policy state.
-
-    Args:
-        proposal: Schema-valid MCP proposal evaluated by policy.
-        authorized: Whether deterministic policy admitted the proposal.
-        detail: INFO summary or additional bounded DEBUG diagnostics.
-        side_effect: Catalogue side-effect class when known.
-        fingerprint: Deterministic action fingerprint when computed.
-        denial_code: Stable public failure code for a denied proposal.
-        denial_message: Bounded public explanation for a denied proposal.
-
-    Returns:
-        JSON-native fields safe to attach to a policy event.
-
-    Raises:
-        ValueError: If admission state and denial fields contradict each other.
-    """
-    if authorized and (denial_code is not None or denial_message is not None):
-        raise ValueError("authorized policy results cannot carry denial fields")
-    if not authorized and (not denial_code or not denial_message):
-        raise ValueError("denied policy results require a code and message")
-    if fingerprint is not None and not _is_sha256(fingerprint):
-        raise ValueError("policy fingerprint must be a lowercase SHA-256 value")
-    if side_effect is not None and side_effect not in _SIDE_EFFECTS:
-        raise ValueError("policy side_effect is not recognized")
-    if denial_code is not None and (
-        len(denial_code) > 100
-        or not denial_code[0].isalpha()
-        or not all(
-            character.islower() or character.isdigit() or character == "_"
-            for character in denial_code
-        )
-    ):
-        raise ValueError("policy denial code must be a stable snake-case value")
-    if denial_message is not None and len(denial_message) > 1_000:
-        raise ValueError("policy denial message exceeds 1000 characters")
-    info: dict[str, Any] = {
-        "authorized": authorized,
-        "call_id": proposal.call_id,
-        "tool_name": proposal.tool_name,
-    }
-    if denial_code is not None:
-        info["denial_code"] = denial_code
-        info["denial_message"] = denial_message
-    debug: dict[str, Any] = {
-        "proposal": project_tool_call_proposal(
-            proposal,
-            detail=ProjectionDetail.DEBUG,
-        )
-    }
-    if side_effect is not None:
-        debug["side_effect"] = side_effect
-    if fingerprint is not None:
-        debug["fingerprint"] = fingerprint
     return _projection(info, debug, detail)
 
 

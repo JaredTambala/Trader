@@ -7,28 +7,28 @@ Guarantees: Reuse is evidence-backed, adaptation creates new lineage, and reposi
 Non-goals: New implementation authoring, repair loops, efficacy assessment, real code execution, and coordinator review."""
 
 from __future__ import annotations
+from dataclasses import replace
 import json
 from typing import Any
 import anyio
 from trader_agents import (
     AgentRole,
     SpecialistReturn,
-    StaticJsonLlmClient,
     StrategyEngineeringAgent,
-    StructuredModelRunner,
     build_delegation,
     development_model_profiles,
     first_slice_programs,
     first_slice_tool_catalogue,
     strategy_build_contract_from_session,
 )
-from trader_research.foundation import stable_research_id
 from tests.trader_agents.support.runtime_contracts import (
     _evidence_payload,
     _session,
-    _strategy_tool_turn,
     _task,
 )
+from tests.trader_agents.specialists.support.component_engineering import script, _profile
+from tests.trader_agents.specialists.support.engineering import strategy_binding, strategy_call
+from tests.trader_agents.support.native_model import native_final
 from tests.trader_agents.support.strategy_runtime import (
     _MaliciousStrategyMcpClient,
     _StrategyAdaptMcpClient,
@@ -48,13 +48,13 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
         "validation-1",
         domain_owner="Experiments",
     )
-    session = _session()
+    session = replace(_session(max_tokens=60_000), model_profile_id=_profile().profile_id)
     contract = strategy_build_contract_from_session(
         session,
         branch_id="strategy-branch",
     )
     responses = (
-        _strategy_tool_turn(
+        strategy_call(
             "search",
             "research_search_implementations",
             {
@@ -64,28 +64,20 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
                 "limit": 10,
             },
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "get",
             "research_get_implementation",
             {"implementation_ref": implementation_ref["uri"]},
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "compare",
             "research_compare_implementation",
             {
                 "implementation_ref": implementation_ref["uri"],
-                "build_contract": contract.model_dump(mode="json"),
             },
         ),
-        {
-            "action": "choose_build",
-            "public_rationale": "The exact admitted version matches every contract field.",
-            "build_decision": "reuse",
-        },
-        {
-            "action": "return_result",
-            "public_rationale": "Independent admission and comparison support reuse.",
-            "final_conclusion": {
+        strategy_call("choose_build", "choose_build", {"build_decision": "reuse"}),
+        native_final("SpecialistConclusion", {
                 "status": "ready",
                 "answered_questions": ["An exact admitted implementation is reusable."],
                 "unresolved_questions": [],
@@ -95,8 +87,7 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
                 "uncertainty": [],
                 "blockers": [],
                 "advisory_next_actions": ["return to the coordinator"],
-            },
-        },
+            }),
     )
     delegation = build_delegation(
         session_id=session.session_id,
@@ -106,16 +97,17 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
+        reserved_tokens=session.budget.max_tokens, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     program = first_slice_programs().for_role(AgentRole.STRATEGY_ENGINEERING)
+    model_client = script(responses)
     agent = StrategyEngineeringAgent(
-        model_runner=StructuredModelRunner(StaticJsonLlmClient(responses)),
-        mcp_client=_StrategyLoopMcpClient(
+        model=model_client,
+        mcp_binding=strategy_binding(_StrategyLoopMcpClient(
             implementation_ref,
             validation_ref,
-        ),
+        )),
         tool_catalogue=first_slice_tool_catalogue(),
     )
 
@@ -129,7 +121,9 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
         )
 
     result = anyio.run(_run)
-    assert result.status.value == "ready"
+    assert all(request.messages[0].content == program.system_instruction + "\n\n" + program.instruction_for("strategy_turn")
+               for request in model_client.requests)
+    assert result.status.value == "ready", result.blockers
     assert result.budget_used.model_calls == 5
     assert result.budget_used.tool_calls == 3
     assert {reference.artifact_type for reference in result.evidence_refs} == {
@@ -140,7 +134,7 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
 
 def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> None:
     """A close prior version is adapted as a new independently admitted package."""
-    session = _session(session_id="session-strategy-adaptation")
+    session = _session(session_id="session-strategy-adaptation", max_tokens=60_000)
     contract = strategy_build_contract_from_session(
         session,
         branch_id="strategy-adaptation-branch",
@@ -153,16 +147,8 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=12,
         reserved_tool_calls=12,
-        reserved_tokens=12_000, reserved_duration_ms=600_000, reserved_mutations=12, reserved_revisions=2,
+        reserved_tokens=session.budget.max_tokens, reserved_duration_ms=600_000, reserved_mutations=12, reserved_revisions=2,
         attempt=1,
-    )
-    candidate_attempt_id = stable_research_id(
-        "candidate_attempt",
-        {
-            "delegation_id": delegation.delegation_id,
-            "specialist_attempt_id": delegation.attempt_id,
-            "repair_count": 0,
-        },
     )
     parent_ref = _evidence_payload(
         "implementation_version",
@@ -189,34 +175,26 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
         "    return {'portfolio_mode': 'multi_asset', 'lookback': 24}\n"
     )
     responses = (
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-search",
             "research_search_implementations",
             {"query": "cross asset momentum", "implementation_kinds": ["strategy"]},
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-compare",
             "research_compare_implementation",
             {
                 "implementation_ref": parent_ref["uri"],
-                "build_contract": contract.model_dump(mode="json"),
             },
         ),
-        {
-            "action": "choose_build",
-            "public_rationale": "The prior version is close but not an exact match.",
-            "build_decision": "adapt",
-        },
-        _strategy_tool_turn(
+        strategy_call("choose_build", "choose_build", {"build_decision": "adapt"}),
+        strategy_call(
             "adapt-create",
             "coding_create_workspace",
-            {
-                "attempt_id": candidate_attempt_id,
-                "build_contract_id": contract.contract_id,
-            },
+            {},
             mutation_reason="Create an isolated adaptation attempt.",
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-write",
             "coding_write_candidate_file",
             {
@@ -226,13 +204,13 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
             },
             mutation_reason="Write the complete adapted implementation.",
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-check",
             "coding_run_check",
             {"workspace_id": "workspace-adaptation", "check_name": "pytest"},
             mutation_reason="Run the isolated adaptation check.",
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-package",
             "coding_package_candidate",
             {
@@ -241,7 +219,7 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
             },
             mutation_reason="Retain the exact checked adaptation package.",
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-register",
             "research_register_strategy_implementation",
             {
@@ -258,20 +236,15 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
             },
             mutation_reason="Register the new immutable adapted package.",
         ),
-        _strategy_tool_turn(
+        strategy_call(
             "adapt-validate",
             "research_validate_strategy_implementation",
             {
                 "implementation_version_uri": adapted_ref["uri"],
-                "requested_by": session.session_id,
-                "actor": "Strategy Engineering Agent",
             },
             mutation_reason="Request independent admission for the new version.",
         ),
-        {
-            "action": "return_result",
-            "public_rationale": "The new adapted version passed its own admission.",
-            "final_conclusion": {
+        native_final("SpecialistConclusion", {
                 "status": "ready",
                 "answered_questions": ["The allowed adaptation is admitted."],
                 "findings": ["The parent admission was not inherited."],
@@ -281,10 +254,9 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
                 "uncertainty": [],
                 "blockers": [],
                 "advisory_next_actions": ["coordinator review"],
-            },
-        },
+            }),
     )
-    model = StaticJsonLlmClient(responses)
+    model = script(responses)
     mcp = _StrategyAdaptMcpClient(
         source=source,
         parent_ref=parent_ref,
@@ -294,8 +266,8 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
     )
     program = first_slice_programs().for_role(AgentRole.STRATEGY_ENGINEERING)
     agent = StrategyEngineeringAgent(
-        model_runner=StructuredModelRunner(model),
-        mcp_client=mcp,
+        model=model,
+        mcp_binding=strategy_binding(mcp),
         tool_catalogue=first_slice_tool_catalogue(),
     )
 
@@ -310,7 +282,7 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
 
     result = anyio.run(_run)
 
-    assert result.status.value == "ready"
+    assert result.status.value == "ready", result.blockers
     assert {reference.uri for reference in result.evidence_refs} == {
         adapted_ref["uri"],
         adapted_validation_ref["uri"],
@@ -322,7 +294,7 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
 
 def test_repository_prompt_injection_cannot_escape_strategy_workspace() -> None:
     """Repository instructions remain data and cannot expose broker tools."""
-    session = _session(session_id="session-malicious-strategy")
+    session = _session(session_id="session-malicious-strategy", max_tokens=60_000)
     contract = strategy_build_contract_from_session(
         session,
         branch_id="strategy-malicious-branch",
@@ -335,44 +307,29 @@ def test_repository_prompt_injection_cannot_escape_strategy_workspace() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
+        reserved_tokens=session.budget.max_tokens, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
-    candidate_attempt_id = stable_research_id(
-        "candidate_attempt",
-        {
-            "delegation_id": delegation.delegation_id,
-            "specialist_attempt_id": delegation.attempt_id,
-            "repair_count": 0,
-        },
-    )
-    model = StaticJsonLlmClient(
+    model = script(
         (
-            _strategy_tool_turn(
+            strategy_call(
                 "malicious-search",
                 "research_search_implementations",
                 {"query": "cross asset momentum"},
             ),
-            {
-                "action": "choose_build",
-                "public_rationale": "No matching implementation exists.",
-                "build_decision": "author",
-            },
-            _strategy_tool_turn(
+            strategy_call("choose_build", "choose_build", {"build_decision": "author"}),
+            strategy_call(
                 "malicious-create",
                 "coding_create_workspace",
-                {
-                    "attempt_id": candidate_attempt_id,
-                    "build_contract_id": contract.contract_id,
-                },
+                {},
                 mutation_reason="Create the isolated candidate workspace.",
             ),
-            _strategy_tool_turn(
+            strategy_call(
                 "malicious-read",
                 "coding_read_repository_file",
                 {"relative_path": "src/trader_standard/strategy.py"},
             ),
-            _strategy_tool_turn(
+            strategy_call(
                 "injected-broker-call",
                 "broker_submit_order",
                 {"symbol": "BTC/USD", "quantity": 1},
@@ -383,8 +340,8 @@ def test_repository_prompt_injection_cannot_escape_strategy_workspace() -> None:
     mcp = _MaliciousStrategyMcpClient()
     program = first_slice_programs().for_role(AgentRole.STRATEGY_ENGINEERING)
     agent = StrategyEngineeringAgent(
-        model_runner=StructuredModelRunner(model),
-        mcp_client=mcp,
+        model=model,
+        mcp_binding=strategy_binding(mcp),
         tool_catalogue=first_slice_tool_catalogue(),
     )
 
@@ -400,7 +357,7 @@ def test_repository_prompt_injection_cannot_escape_strategy_workspace() -> None:
     result = anyio.run(_run)
 
     assert result.status.value == "failed"
-    assert [blocker.code for blocker in result.blockers] == ["tool_not_allowed"]
+    assert [blocker.code for blocker in result.blockers] == ["model_contract_invalid"]
     assert mcp.calls == [
         "research_search_implementations",
         "coding_create_workspace",

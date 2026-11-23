@@ -7,57 +7,58 @@ SDK MCP connection and the existing Methods or Engineering graph.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
 from trader_mcp.protocol.authoring import AuthoringToolContext, ROLE_TOOL_POLICY
 from trader_mcp.protocol.contracts import SideEffect
-from trader_research.foundation import ArtifactReference, json_payload_hash, stable_research_id
+from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.governance import (
-    AgentBudget, AuthoringReservation, ComponentDecisionService, ConversationContext, ConversationService,
-    DOMAIN_OWNER_BY_ARTIFACT_TYPE, ResearchSession,
+    AgentBudget, AuthoringReservation, ComponentDecisionReceipt, ComponentDecisionService, ComponentWorkingState,
+    ConversationContext, ConversationService, DOMAIN_OWNER_BY_ARTIFACT_TYPE, ResearchSession,
 )
 
-from trader_agents.checkpointing import coordinator_thread_config, specialist_thread_config
+from trader_agents.checkpointing import specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
-from trader_agents.contracts.authoring import AuthoringDelegationChoice, AuthoringInvocation
+from trader_agents.contracts.authoring import AuthoringDelegationChoice, AuthoringInvocation, MethodsAuthoringTask
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
 from trader_agents.contracts.domain import AgentRole, CanonicalEvidenceRef, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import (
-    METHODS_ARTIFACT_TYPES, MethodsAuthority, MethodsInterface, MethodsLimits, MethodsRequest, OperatorDefinedEntry,
+    METHODS_ARTIFACT_TYPES, MethodsAuthority, MethodsInterface, MethodsLimits, MethodsRequest, ComponentResearchEntry,
 )
-from trader_agents.mcp.client import McpToolClient
+from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.mcp.policy import PolicyViolation
+from trader_agents.model_runtime.middleware import validate_pending_command
+from trader_agents.model_runtime.native_state import AgentInvocationPins, NATIVE_CHECKPOINT_VERSION
 from trader_agents.specialists.quantitative_methods import QuantitativeMethodsAgent
-from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent
+from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent, engineering_invocation_id
 from trader_agents.specialists.component_engineering import component_operation_key
+
+if TYPE_CHECKING:
+    from .conversation import ConversationAuthoringWorker
 
 
 OpenAuthoringMcp = Callable[
-    [AuthoringToolContext, AuthoringInvocation], AbstractAsyncContextManager[McpToolClient]
+    [AuthoringToolContext, AuthoringInvocation], AbstractAsyncContextManager[McpSessionBinding]
 ]
 
 COMPONENT_EVIDENCE_TYPES = METHODS_ARTIFACT_TYPES | {"implementation_version", "implementation_validation_report"}
 
 
-async def authoring_reconciliation_ready(invocation: AuthoringInvocation, decisions: ComponentDecisionService,
-                                         checkpointer: BaseCheckpointSaver[Any]) -> bool:
-    """Prove an uncertain source effect is terminal under its exact retained operation.
-
-    Absence is not completion. Only existing checkpointed Engineering actors and
-    operation keys can satisfy this read; it grants neither a new turn nor a new
-    source attempt. The host separately rechecks the active conversation fence.
-    """
+async def authoring_reconciliation_ready(
+    invocation: AuthoringInvocation, worker: ConversationAuthoringWorker,
+) -> bool:
+    """Admit review recovery only for the exact terminal source reservations."""
     if invocation.working_id is None:
         return False
-    terminal = await terminal_authoring_reservations(invocation, decisions, checkpointer)
+    terminal = await terminal_authoring_reservations(invocation, worker)
     if not terminal:
         return False
-    current = decisions.read(invocation.working_id)
+    current = worker.decisions.read(invocation.working_id)
     if (current.definition_ref != invocation.context.selected_ref
             or current.meaning_receipt_id != invocation.meaning_receipt_id
             or current.authorization_receipt_id != invocation.authorization_receipt_id
@@ -68,68 +69,104 @@ async def authoring_reconciliation_ready(invocation: AuthoringInvocation, decisi
             and {item.reservation_id for item in progress} == {item.reservation_id for item in terminal})
 
 
-async def terminal_authoring_reservations(invocation: AuthoringInvocation, decisions: ComponentDecisionService,
-                                           checkpointer: BaseCheckpointSaver[Any]) -> tuple[AuthoringReservation, ...]:
-    """Resolve historical source outcomes without conferring current execution authority.
-
-    Stop or newer human meaning may invalidate continuation while the original
-    source check remains a valid historical fact. This read proves only exact
-    checkpointed actors/operations and their actual terminal evidence; it never
-    approves a new call, source attempt, selection or adoption.
-    """
+async def terminal_authoring_reservations(
+    invocation: AuthoringInvocation, worker: ConversationAuthoringWorker,
+) -> tuple[AuthoringReservation, ...]:
+    """Join source outcomes to native Engineering commands for historical closure."""
     if invocation.working_id is None:
         return ()
+    decisions = worker.decisions
     current = decisions.read(invocation.working_id)
-    session_id = stable_research_id("research_session", {"conversation_attempt_id": invocation.attempt_id})
-    saved = await checkpointer.aget_tuple(coordinator_thread_config(session_id))
-    if saved is None:
+    authority = next((item for item in current.receipts
+        if item.receipt_id == invocation.authorization_receipt_id
+        and item.command.action == "authorize_work" and item.meaning_receipt_id == invocation.meaning_receipt_id
+        and item.pins is not None and item.pins.definition_ref == invocation.context.selected_ref), None)
+    if authority is None:
         return ()
-    parent = saved.checkpoint["channel_values"]
-    if parent.get("authoring", {}).get("invocation") != invocation.model_dump(mode="json"):
-        return ()
-    operations, pending_operations = {}, set()
-    for delegation in parent.get("delegations", ()):
-        if delegation["task"]["role"] != "strategy_engineering":
+    session = worker._session(invocation)
+    program = worker.programs.for_role(AgentRole.STRATEGY_ENGINEERING)
+    profile = worker.model_profiles.get(session.model_profile_id)
+    terminal: list[AuthoringReservation] = []
+    for delegation in await worker.authoring_delegations(invocation):
+        saved = await worker.checkpointer.aget_tuple(specialist_thread_config(
+            session_id=session.session_id, delegation_id=delegation.delegation_id))
+        if saved is None:
             continue
-        saved_specialist = await checkpointer.aget_tuple(specialist_thread_config(
-            session_id=session_id, delegation_id=delegation["delegation_id"]))
-        if saved_specialist is None:
-            continue
-        lifecycle = saved_specialist.checkpoint["channel_values"].get("lifecycle", {})
-        key = lifecycle.get("submission_operation_key")
-        if key:
-            actor = "agent:" + delegation["attempt_id"]
-            retained = SpecialistDelegation.model_validate(delegation)
-            repairs = lifecycle.get("repair_count", 0)
-            if type(repairs) is not int or not 0 <= repairs <= 2:
-                return ()
-            for repair in range(repairs + 1):
-                operations[(actor, component_operation_key(retained, repair))] = lifecycle
-            if lifecycle.get("pending_submission"):
-                pending_operations.add((actor, key))
-    progress = [item for item in current.attempts if (item.actor, item.operation_key) in operations]
-    if not progress:
-        return ()
-    if not pending_operations <= {(item.actor, item.operation_key) for item in progress}:
-        return ()
-    for item in progress:
-        lifecycle = operations.get((item.actor, item.operation_key))
-        if (lifecycle is None or item.status not in {"completed", "failed"}
-                or item.revision <= invocation.working_revision
-                or item.authorization_receipt_id != invocation.authorization_receipt_id
-                or item.pins.definition_ref != invocation.context.selected_ref):
+        request = _engineering_request(invocation, delegation, authority)
+        pins = AgentInvocationPins(
+            session_id=session.session_id, session_digest=session.session_digest,
+            invocation_id=engineering_invocation_id(delegation, request), role=AgentRole.STRATEGY_ENGINEERING,
+            program_id=program.program_id, program_digest=program.program_digest,
+            model_profile_id=profile.profile_id, model_profile_digest=profile.profile_digest,
+            tool_catalog_id=worker.tool_catalogue.catalogue_id,
+        )
+        state = saved.checkpoint["channel_values"]
+        if (type(state.get("checkpoint_version")) is not int
+                or state["checkpoint_version"] != NATIVE_CHECKPOINT_VERSION):
             return ()
-        pending = lifecycle.get("pending_submission")
-        if pending and item.operation_key == lifecycle["submission_operation_key"]:
-            if (pending.get("operation_key") != item.operation_key
-                    or pending.get("definition_ref") != item.pins.definition_ref.to_dict()
-                    or pending.get("formal_report_ref") != item.pins.formal_report_ref.to_dict()
-                    or pending.get("expected_revision") != item.revision - 1
-                    or pending.get("timeout_seconds") != item.timeout_seconds):
-                return ()
-        if item.implementation_ref and item.report_ref:
-            decisions.evidence.check(current, item.implementation_ref, item.report_ref, passed=item.status == "completed")
-    return tuple(progress)
+        if (state.get("pins") != pins.model_dump(mode="json")
+                or state.get("role_state", {}).get("invocation_id") != pins.invocation_id):
+            return ()
+        try:
+            matched = _native_submission_outcomes(state, current, request, delegation)
+        except (KeyError, TypeError, ValueError):
+            return ()
+        terminal.extend(matched)
+    return tuple(sorted(terminal, key=lambda item: item.revision))
+
+
+def _engineering_request(
+    invocation: AuthoringInvocation, delegation: SpecialistDelegation, authority: ComponentDecisionReceipt,
+) -> ComponentEngineeringRequest:
+    if invocation.working_id is None or authority.pins is None or authority.command.budget is None:
+        raise ValueError("Engineering needs the retained working record and exact authority")
+    return ComponentEngineeringRequest(
+        session_id=delegation.session_id, branch_id=delegation.branch_id,
+        conversation_id=invocation.conversation_id, working_id=invocation.working_id,
+        pins=authority.pins, expected_revision=invocation.working_revision,
+        authorization_receipt_id=authority.receipt_id,
+        max_repairs=min(2, delegation.reserved_revisions, authority.command.budget.max_attempts - 1),
+    )
+
+
+def _native_submission_outcomes(
+    state: Mapping[str, Any], current: ComponentWorkingState, request: ComponentEngineeringRequest,
+    delegation: SpecialistDelegation,
+) -> tuple[AuthoringReservation, ...]:
+    lifecycle = state["role_state"]["lifecycle"]
+    if lifecycle["component_request_digest"] != json_payload_hash(request.model_dump(mode="json")):
+        raise ValueError("checkpointed source history belongs to a different Engineering request")
+    commands = list(lifecycle["submission_history"])
+    if any(not isinstance(item["attempt_digest"], str) or len(item["attempt_digest"]) != 64
+           for item in commands):
+        raise ValueError("settled source history must identify the exact terminal attempt")
+    command = validate_pending_command(state)
+    if command is not None and command.tool_name == "research_submit_python_revision":
+        if command.recovery != "reconcile":
+            raise ValueError("source submission is not reconciliation-only")
+        commands.append({"arguments": command.arguments, "attempt_digest": None})
+    if len(commands) > request.max_repairs + 1:
+        raise ValueError("more submission outcomes than admitted source operations")
+    actor = "agent:" + delegation.attempt_id
+    attempts = {item.operation_key: item for item in current.attempts if item.actor == actor}
+    matched = []
+    for repair, retained in enumerate(commands):
+        operation = component_operation_key(delegation, repair)
+        item = attempts.get(operation)
+        arguments = retained["arguments"]
+        if (item is None or item.status not in {"completed", "failed"}
+                or item.authorization_receipt_id != request.authorization_receipt_id
+                or item.pins != request.pins or item.revision <= request.expected_revision
+                or arguments["operation_key"] != operation
+                or arguments["definition_ref"] != item.pins.definition_ref.to_dict()
+                or arguments["formal_report_ref"] != item.pins.formal_report_ref.to_dict()
+                or type(arguments["expected_revision"]) is not int or arguments["expected_revision"] != item.revision - 1
+                or type(arguments["timeout_seconds"]) is not int or arguments["timeout_seconds"] != item.timeout_seconds
+                or retained["attempt_digest"] is not None
+                and retained["attempt_digest"] != json_payload_hash(item.model_dump(mode="json"))):
+            raise ValueError("checkpointed source submission differs from the terminal reservation")
+        matched.append(item)
+    return tuple(matched)
 
 
 def evidence_reference(reference: ArtifactReference) -> CanonicalEvidenceRef:
@@ -251,55 +288,64 @@ class BoundAuthoringExecution:
         program = self.worker.programs.for_role(role)
         profile = self.worker.model_profiles.get(session.model_profile_id)
         async with self.worker.open_mcp(context, self.invocation) as client:
-            if role is AgentRole.QUANTITATIVE_METHODS:
-                request = self._methods_request(choice, delegation, remaining)
+            if isinstance(choice.task, MethodsAuthoringTask):
+                request = self._methods_request(choice.task, delegation, remaining)
 
                 async def guard(request_value: MethodsRequest) -> None:
                     if request_value != request:
                         raise ValueError("Methods changed its exact host-bound request")
                     await self.guard()
 
-                specialist = QuantitativeMethodsAgent(self.worker.model_runner, client,
-                    self.worker.tool_catalogue, request_guard=guard)
+                specialist = QuantitativeMethodsAgent(self.worker.model, client,
+                    self.worker.tool_catalogue, request_guard=guard, event_emitter=self.worker.event_emitter)
                 return await specialist.run(session=session, request=request, program=program,
                                             profile=profile, checkpointer=checkpointer)
             if role is not AgentRole.STRATEGY_ENGINEERING:
                 raise PolicyViolation("authoring_specialist_unavailable", "This turn has no qualified Data scope for that responsibility.")
             invocation = self.invocation
             authority = self.decisions.get_authoring_authority(invocation.working_id, invocation.authorization_receipt_id)
-            request = ComponentEngineeringRequest(session_id=session.session_id, branch_id=delegation.branch_id,
-                conversation_id=invocation.conversation_id, working_id=invocation.working_id,
-                pins=authority.pins, expected_revision=invocation.working_revision,
-                authorization_receipt_id=authority.receipt_id,
-                max_repairs=min(2, remaining.max_revisions, authority.command.budget.max_attempts - 1))
-            specialist = StrategyEngineeringAgent(self.worker.model_runner, client, self.worker.tool_catalogue)
+            request = _engineering_request(invocation, delegation, authority)
+
+            async def guard(request_value: ComponentEngineeringRequest) -> None:
+                if request_value != request:
+                    raise ValueError("Engineering changed its exact host-bound request")
+                await self.guard()
+
+            specialist = StrategyEngineeringAgent(self.worker.model, client, self.worker.tool_catalogue,
+                request_guard=guard, event_emitter=self.worker.event_emitter)
             return await specialist.run(session=session, delegation=delegation, build_contract=request,
                                         program=program, profile=profile, checkpointer=checkpointer)
 
-    def _methods_request(self, choice: AuthoringDelegationChoice, delegation: SpecialistDelegation,
+    def _methods_request(self, task: MethodsAuthoringTask, delegation: SpecialistDelegation,
                          remaining: AgentBudget) -> MethodsRequest:
         invocation = self.invocation
-        kind = choice.component_kind
-        purpose = choice.task.question
+        kind = task.component_kind
+        purpose = task.question
         interface = MethodsInterface(input_kind="session_total_return_index" if kind == "signal" else "signed_score_snapshot",
             output_kind="target_weights" if kind == "allocation" else "signed_score_snapshot",
             validator_sha256=invocation.validator_sha256)
         human_text = "\n".join(value for value in (
             "Human request: " + invocation.text,
             ("Original idea: " + invocation.original_idea) if invocation.original_idea else None,
+            *(f"Earlier question ({item.reply.field_path}): {item.question_text}\nHuman answer: {item.reply.answer}"
+              for item in invocation.prior_clarifications),
             ("Actual question: " + invocation.question_text) if invocation.question_text else None,
         ) if value)
         constraints = tuple(human_text[offset:offset + 800] for offset in range(0, len(human_text), 800))
         if len(constraints) > 16:
             raise PolicyViolation("methods_context_budget", "The complete human context exceeds this bounded Methods request; clarify a smaller question.")
+        answers = tuple(item.reply for item in invocation.prior_clarifications)
+        if invocation.answer:
+            answers += (invocation.answer,)
         return MethodsRequest(delegation=delegation, working_revision=invocation.turn_revision,
             component_kind=kind, purpose=purpose,
-            entry=OperatorDefinedEntry(public_event_id=invocation.turn_id, constraints=constraints,
-                unresolved_fields=choice.unresolved_fields,
+            entry=ComponentResearchEntry(public_event_id=invocation.turn_id, constraints=constraints,
+                known_rules=task.source_rules, evidence_notes=task.evidence_notes,
+                unresolved_fields=task.unresolved_fields,
                 ingredient_refs=tuple(ref for ref in delegation.required_input_refs
                     if ref.artifact_type == "component_definition" and ref.uri != (
                         invocation.context.selected_ref.uri if invocation.context.selected_ref else None))),
-            interface_contract=interface, question_answers=(invocation.answer,) if invocation.answer else (),
+            interface_contract=interface, question_answers=answers,
             authority=MethodsAuthority(requested_by=self.conversations.requested_by, scope_id=invocation.scope_id,
                 conversation_id=invocation.conversation_id, working_id=invocation.working_id,
                 definition_work_authorized=invocation.definition_work_authorized,

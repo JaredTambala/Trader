@@ -1,267 +1,203 @@
-"""Engineering graph through actual MCP component admission and lost-reply recovery.
+"""Native Engineering across actual MCP custody, admission and reply-loss recovery.
 
-Subject: One exact accepted component from inert source to checked handoff.
-Level: Specialist integration through real MCP adapters and managed Linux workers.
-Collaborators: Real canonical definitions, explicit synthetic human receipts,
-    actual Coding Workspace files, actual immutable checks and in-memory checkpoint;
-    scripted model choices and an explicitly non-executing candidate-check runner.
-Guarantees: Trusted delegation custody, whole-output oracle checks, no repeated
-    source execution after lost acknowledgement, exact reviewable evidence.
-Non-goals: Docker candidate-check isolation, actual model competence, database
-    durability and production human approval; their qualifications are separate.
+Subject: An accepted component from inert workspace source to checked handoff.
+Level: Native agent integration through actual SDK and managed Linux workers.
+Collaborators: Canonical Research services, real connected MCP sessions, real files
+    and independent source admission. The model and candidate-check runner are scripted.
+Guarantees: Exact byte recovery, one source admission, independent case pins,
+    workspace cleanup and no self-adoption.
+Non-goals: Docker candidate-check isolation, real-model judgment and production approval.
 """
 
 from dataclasses import replace
-import json
 import sys
 
 import anyio
-from jsonschema import Draft202012Validator
 from langgraph.checkpoint.memory import InMemorySaver
+from mcp.shared.memory import create_connected_server_and_client_session
 import pytest
 
-from trader_agents import (
-    AgentRole,
-    McpToolDescription,
-    StaticJsonLlmClient,
-    StrategyEngineeringAgent,
-    StructuredModelRunner,
-    build_delegation,
-    first_slice_tool_catalogue,
-)
+from trader_agents import AgentRole, StrategyEngineeringAgent, build_delegation, first_slice_tool_catalogue
+from trader_agents.checkpointing import specialist_thread_config
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
-from trader_agents.specialists.component_engineering import ComponentSubmissionUncertain
+from trader_agents.mcp.runtime import McpSessionBinding, MUTATION_REASON_FIELD
+from trader_agents.model_runtime.middleware import NativeEffectUncertain
+from trader_agents.model_runtime.profiles import development_model_profiles
+from trader_agents.model_runtime.programs import first_slice_programs
 from trader_research.coding import ContainerExecution
 from trader_research.governance import AgentBudget, ComponentPins
-from tests.trader_agents.specialists.support.component_engineering import (
-    conclusion,
-    turn,
-)
-from tests.trader_agents.specialists.test_component_engineering import agent_run
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_tool_call
 from tests.trader_agents.support.runtime_contracts import _session, _task
 from tests.trader_mcp.tools.experiments.test_authoring_tools import _setup
 from tests.trader_research.experiments.support.component_authoring import SIGNAL
 
 
-pytestmark = pytest.mark.skipif(
-    sys.platform != "linux", reason="actual managed worker requires Linux"
-)
+pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="actual managed worker requires Linux")
+_ROLE = AgentRole.STRATEGY_ENGINEERING
+_WRITE = "coding_write_candidate_file"
+_STATUS = "coding_get_candidate_write_status"
+_SUBMIT = "research_submit_python_revision"
+_SOURCE_SENTINEL = "from trader_standard.predictions import ranked_session_return"
 
 
 class _CandidateCheckDouble:
-    """Do not execute candidate source; independent managed checks below are real."""
+    """Keep workspace-check output inert while independent managed admission runs real source."""
 
     def run(self, **kwargs):
-        """Return an explicit non-executing candidate-check fixture result."""
-        return ContainerExecution(0, "Explicit candidate-check fixture only", "")
+        """Return an explicit in-process fixture result."""
+        return ContainerExecution(0, "Candidate-check fixture", "")
 
 
-class _ActualMcpClient:
-    """Call the real server, retaining only returned facts to script the test model."""
+class _RecoverableSdk:
+    """Lose one selected acknowledgement after the real SDK completes dispatch."""
 
-    read_timeout_seconds = 120.0
-
-    def __init__(self, server):
-        self.server = server
-        self.data = {}
+    def __init__(self, lose):
+        self.lose = lose
         self.calls = []
-        self.implementation_pin = self.report_pin = None
+        self.outputs = {}
+        self.session = None
 
-    async def list_tools(self):
-        """Expose actual server schemas without a test-only tool catalogue."""
-        return tuple(
-            McpToolDescription(tool.name, tool.description, tool.inputSchema)
-            for tool in await self.server.list_tools()
-        )
+    async def list_tools(self, **kwargs):
+        return await self.session.list_tools(**kwargs)
 
-    async def call_tool(self, name, arguments):
-        """Dispatch real tools and lose only the first successful source acknowledgement."""
+    async def call_tool(self, name, arguments, **kwargs):
         self.calls.append(name)
-        result = await self.server.call_tool(name, arguments)
-        value = result.structuredContent
-        assert value is not None
-        self.data[name] = value["data"]
-        if name == "research_submit_python_revision":
-            assert value["ok"], value
-            self.implementation_pin = value["artifacts"]["implementation_version"]
-            self.report_pin = value["artifacts"]["implementation_validation_report"]
-            raise ConnectionError(
-                "synthetic lost response after real managed check completed"
-            )
-        return result.model_dump(mode="json")
+        result = await self.session.call_tool(name, arguments, **kwargs)
+        assert result.structuredContent is not None
+        self.outputs[name] = result.structuredContent
+        if name == self.lose and self.calls.count(name) == 1:
+            assert result.structuredContent["ok"] or result.structuredContent.get("data", {}).get("implementation_validation_report"), result.structuredContent
+            raise ConnectionError("test-only loss after the actual tool returned")
+        return result
 
 
-class _ScriptedAuthor:
-    """Choose fixed source/actions using IDs from actual preceding MCP responses."""
+def _steps(sdk, request, delegation, *, source=SIGNAL, version="1"):
+    def command(name, arguments=None, *, effect=False):
+        payload = dict(arguments or {})
+        if effect:
+            payload[MUTATION_REASON_FIELD] = "Perform the exact bounded candidate work."
+        return native_tool_call(name, payload, call_id=name)
 
-    def __init__(self, client, request, delegation):
-        self.client, self.request, self.delegation = client, request, delegation
-        self.step = 0
+    def use_workspace(name, args=None):
+        def step(public):
+            workspace = sdk.outputs["coding_create_workspace"]["data"]["workspace"]
+            assert workspace["attempt_id"] == delegation.attempt_id
+            assert workspace["build_contract_id"] == request.contract_id
+            assert _STATUS not in public.tool_names
+            proposal = command(name, {"workspace_id": workspace["workspace_id"], **(args or {})}, effect=True)
+            if name == _WRITE:
+                omitted = command(name, {"workspace_id": workspace["workspace_id"],
+                    "relative_path": "omitted.py", "content": "omitted-source-must-never-execute"}, effect=True)
+                proposal.tool_calls.extend(omitted.tool_calls)
+            return proposal
+        return step
 
-    async def complete_json(self, request):
-        """Emit the next scripted model choice, using previously observed tool identities."""
-        self.step += 1
-        pins = self.request.pins
-        if self.step == 1:
-            return turn("research_get_component_work")
-        if self.step == 2:
-            return turn(
-                "research_get_component_brief",
-                {
-                    "definition_ref": pins.definition_ref.to_dict(),
-                    "formal_report_ref": pins.formal_report_ref.to_dict(),
-                },
-            )
-        if self.step == 3:
-            public = json.loads(request.messages[1].content.split("Public context:\n", 1)[1]
-                                .split("\n\nReturn only JSON", 1)[0])
-            schema = next(tool["input_schema"] for tool in public["available_tools"]
-                          if tool["name"] == "research_search_implementations")
-            validator = Draft202012Validator(schema)
-            assert validator.is_valid({"implementation_kinds": ["signal"], "include_unadmitted": True})
-            for arguments in ({}, {"implementation_kinds": []}, {"implementation_kinds": ["allocation"]}):
-                assert not validator.is_valid(arguments)
-            return turn(
-                "research_search_implementations", {"implementation_kinds": ["signal"]}
-            )
-        if self.step == 4:
-            return {
-                "action": "choose_build",
-                "public_rationale": "No exact implementation exists.",
-                "build_decision": "author",
-            }
-        if self.step == 5:
-            public = json.loads(request.messages[1].content.split("Public context:\n", 1)[1]
-                                .split("\n\nReturn only JSON", 1)[0])
-            assert public["phase"] == "construct"
-            assert "research_submit_python_revision" not in {tool["name"] for tool in public["available_tools"]}
-            schema = next(tool["input_schema"] for tool in public["available_tools"]
-                          if tool["name"] == "coding_create_workspace")
-            validator = Draft202012Validator(schema)
-            assert validator.is_valid({})
-            for key in ("attempt_id", "build_contract_id"):
-                assert key not in schema["properties"]
-                assert not validator.is_valid({key: "model-chosen"})
-            return turn("coding_create_workspace")
-        workspace = self.client.data["coding_create_workspace"]["workspace"][
-            "workspace_id"
-        ]
-        if self.step == 6:
-            created = self.client.data["coding_create_workspace"]["workspace"]
-            assert created["attempt_id"] == self.delegation.attempt_id
-            assert created["build_contract_id"] == self.request.contract_id
-            return turn(
-                "coding_write_candidate_file",
-                {
-                    "workspace_id": workspace,
-                    "relative_path": "implementation.py",
-                    "content": SIGNAL,
-                },
-            )
-        if self.step == 7:
-            return turn(
-                "coding_run_check", {"workspace_id": workspace, "check_name": "pytest"}
-            )
-        if self.step == 8:
-            return turn("coding_package_candidate", {"workspace_id": workspace})
-        assert self.step == 9
-        public = json.loads(request.messages[1].content.split("Public context:\n", 1)[1]
-                            .split("\n\nReturn only JSON", 1)[0])
-        assert public["phase"] == "admit"
-        assert "research_submit_python_revision" in {tool["name"] for tool in public["available_tools"]}
-        package = self.client.data["coding_package_candidate"]["candidate_package"][
-            "package_id"
-        ]
-        return turn(
-            "research_submit_python_revision",
-            {
-                "candidate_package_id": package,
-                "factory_name": "build_component",
-                "version": "1",
-                "timeout_seconds": 120,
-            },
-        )
+    def handoff(public):
+        assert "ready_to_check" in public.tool_names
+        return command("ready_to_check", {"implementation_path": "implementation.py", "version": version,
+                       "factory_name": "build_component", "timeout_seconds": 120})
+
+    return [
+        command("choose_build", {"build_decision": "author"}),
+        use_workspace(_WRITE, {"relative_path": "implementation.py", "content": source}),
+        handoff,
+    ]
 
 
-def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_path):
-    """A fresh specialist graph resolves real admitted evidence after transport loss, then cleans up."""
-    ctx, server, trusted, _, _, coding = _setup(
-        tmp_path,
-        "strategy_engineering_agent",
-        accepted=True,
-        selected=True,
-        timeout=120,
-    )
+@pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss"])
+def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_path, loss):
+    """Recover exact effects or admit a fresh revision against the original managed checks."""
+    ctx, server, trusted, _, _, coding = _setup(tmp_path, "strategy_engineering_agent", accepted=True, selected=True, timeout=120)
     coding.runner = _CandidateCheckDouble()
     catalogue = first_slice_tool_catalogue()
-    session = replace(
-        _session(),
-        purpose="component_authoring",
-        implementation_specification=None, implementation_ref=None, scope_envelope={},
-        tool_catalog_id=catalogue.catalogue_id,
-        budget=AgentBudget(
-            max_model_calls=24,
-            max_tool_calls=24,
-            max_tokens=60_000,
-            max_duration_seconds=600,
-            max_mutations=20,
-            max_revisions=2,
-            concurrency_limit=1,
-        ),
-    )
-    delegation = build_delegation(
-        session_id=session.session_id,
-        branch_id="actual-component",
-        task=_task(
-            "component", AgentRole.STRATEGY_ENGINEERING.value, mutation_requested=True
-        ),
-        required_input_refs=[],
-        permitted_side_effects=["read_only", "local_mutating"],
-        reserved_model_calls=24,
-        reserved_tool_calls=24,
-        reserved_tokens=60_000, reserved_duration_ms=600_000, reserved_mutations=24, reserved_revisions=2,
-        attempt=1,
-    )
-    trusted[0] = replace(
-        trusted[0],
-        delegation_id=delegation.delegation_id,
-        attempt_id=delegation.attempt_id,
-    )
-    accepted = ctx["human"].read(ctx["working_id"])
-    authorization = accepted.receipts[-1]
-    request = ComponentEngineeringRequest(
-        session_id=session.session_id,
-        branch_id=delegation.branch_id,
-        conversation_id=trusted[0].conversation_id,
-        working_id=ctx["working_id"],
-        pins=ComponentPins.model_validate(authorization.pins.model_dump(mode="json")),
-        expected_revision=2,
-        authorization_receipt_id=authorization.receipt_id,
-        max_repairs=1,
-    )
-    client = _ActualMcpClient(server)
-    model = _ScriptedAuthor(client, request, delegation)
-    first = StrategyEngineeringAgent(StructuredModelRunner(model), client, catalogue)
-    saver = InMemorySaver()
+    program = first_slice_programs().for_role(_ROLE)
+    profile = development_model_profiles().get(program.model_profile_id)
+    session = replace(_session(), purpose="component_authoring", implementation_specification=None,
+                      implementation_ref=None, scope_envelope={}, tool_catalog_id=catalogue.catalogue_id, model_profile_id=profile.profile_id,
+                      budget=AgentBudget(24, 24, 150_000, 600, 20, 2, 1))
+    delegation = build_delegation(session_id=session.session_id, branch_id="actual-component",
+        task=_task("component", _ROLE.value, mutation_requested=True), required_input_refs=[],
+        permitted_side_effects=["read_only", "local_mutating"], reserved_model_calls=24, reserved_tool_calls=24,
+        reserved_tokens=session.budget.max_tokens, reserved_duration_ms=600_000, reserved_mutations=20, reserved_revisions=2, attempt=1)
+    trusted[0] = replace(trusted[0], delegation_id=delegation.delegation_id, attempt_id=delegation.attempt_id,
+                         actor="agent:" + delegation.attempt_id)
+    grant = ctx["human"].read(ctx["working_id"]).receipts[-1]
+    request = ComponentEngineeringRequest(session_id=session.session_id, branch_id=delegation.branch_id,
+        conversation_id=trusted[0].conversation_id, working_id=ctx["working_id"], pins=ComponentPins.model_validate(grant.pins.model_dump(mode="json")),
+        expected_revision=2, authorization_receipt_id=grant.receipt_id, max_repairs=1)
+    sdk, saver = _RecoverableSdk(_SUBMIT if loss == "rejected_reply_loss" else loss), InMemorySaver()
+
+    async def reopen(steps):
+        async with create_connected_server_and_client_session(server) as connection:
+            sdk.session = connection
+            model = ScriptedChatModel(steps=steps, model_name=profile.model)
+            agent = StrategyEngineeringAgent(model, McpSessionBinding(sdk, _ROLE, 120), catalogue)
+            try:
+                return await agent.run(session=session, delegation=delegation, build_contract=request,
+                                       program=program, profile=profile, checkpointer=saver)
+            except NativeEffectUncertain as error:
+                return error
 
     async def run():
-        with pytest.raises(ComponentSubmissionUncertain):
-            await agent_run(first, session, delegation, request, checkpointer=saver)
-        second = StrategyEngineeringAgent(
-            StructuredModelRunner(StaticJsonLlmClient([conclusion(client)])),
-            client,
-            catalogue,
-        )
-        return await agent_run(second, session, delegation, request, checkpointer=saver)
+        steps = _steps(sdk, request, delegation)
+        if loss in {"repair", "rejected_reply_loss"}:
+            broken = SIGNAL.replace("return ranked_session_return(inputs, **self.parameters)",
+                                    'return ranked_session_return(inputs, **{**self.parameters, "negate": True})')
+            bad = _steps(sdk, request, delegation, source=broken)
+            successor = _steps(sdk, request, delegation, version="2")
+            def repair(public):
+                evidence = [item["summary"]["implementation_validation_report"]
+                    for item in public.public_context["observations"]
+                    if "implementation_validation_report" in item.get("summary", {})]
+                assert evidence, public.public_context
+                cases = evidence[-1]["cases"]
+                failed = [row for row in cases if row["status"] != "passed"]
+                assert failed and failed[0]["actual"] and failed[0]["blockers"]
+                assert "change_phase" in public.tool_names
+                assert "validation report" in public.public_context["assignment"]["continuation"]
+                assert public.public_context["lifecycle"]["workspace_destroyed"]
+                # A source change must remain the model's choice, not an automatic resubmission.
+                assert sdk.calls.count(_SUBMIT) == 1
+                return native_tool_call("change_phase", {"next_phase": "construct"}, call_id="repair")
+            if loss == "rejected_reply_loss":
+                interrupted = await reopen(bad)
+                assert isinstance(interrupted, NativeEffectUncertain), interrupted
+                assert _SOURCE_SENTINEL not in repr((saver.storage, saver.blobs, saver.writes))
+                result = await reopen([repair, *successor[1:]])
+                calls = list(sdk.calls)
+                assert await reopen([]) == result
+                assert sdk.calls == calls
+                return result
+            return await reopen([*bad, repair, *successor[1:]])
+        stop = 2 if loss == _WRITE else 3
+        interrupted = await reopen(steps[:stop])
+        assert isinstance(interrupted, NativeEffectUncertain), (interrupted, sdk.calls)
+        config = specialist_thread_config(session_id=session.session_id, delegation_id=delegation.delegation_id)
+        retained = await saver.aget_tuple(config)
+        pending = retained.checkpoint["channel_values"]["pending_command"]
+        assert pending["tool_name"] == loss
+        assert "content" not in pending["arguments"]
+        assert _SOURCE_SENTINEL in SIGNAL
+        assert _SOURCE_SENTINEL not in repr((saver.storage, saver.blobs, saver.writes))
+        assert "omitted-source-must-never-execute" not in repr((saver.storage, saver.blobs, saver.writes))
+        return await reopen(steps[stop:])
 
     result = anyio.run(run)
-    assert result.status.value == "ready", result.blockers
-    assert client.calls.count("research_submit_python_revision") == 1
+    repaired = loss in {"repair", "rejected_reply_loss"}
+    assert result.status.value == "ready", (result.blockers, sdk.outputs.get(_SUBMIT, {}).get("errors"),
+                                             sdk.outputs.get(_SUBMIT, {}).get("data", {}).get("validation_report"))
+    assert sdk.calls.count(_WRITE) == sdk.calls.count(_SUBMIT) == (2 if repaired else 1)
+    assert sdk.calls.count(_STATUS) == int(loss == _WRITE)
     state = ctx["human"].read(ctx["working_id"])
-    assert len(state.attempts) == 1 and state.attempts[0].status == "completed"
+    assert [attempt.status for attempt in state.attempts] == (
+        ["failed", "completed"] if repaired else ["completed"])
+    assert all(attempt.pins == grant.pins for attempt in state.attempts)
+    if repaired:
+        assert sdk.outputs["coding_create_workspace"]["data"]["workspace"]["candidate_revision"] == 1
+        assert sdk.calls.count("coding_destroy_workspace") == 2
     assert state.adoption_receipt_id is None
-    assert client.calls[-1] == "coding_destroy_workspace"
-    assert {ref.uri for ref in result.evidence_refs} == {
-        state.attempts[0].implementation_ref.uri,
-        state.attempts[0].report_ref.uri,
-    }
+    assert sdk.calls[-1] == "coding_destroy_workspace"
+    assert result.budget_used.tool_calls <= delegation.reserved_tool_calls == 24
+    assert "research_get_implementation" not in sdk.calls
+    print(f"{loss}: charged {result.budget_used.tool_calls}/24 tools; {len(sdk.calls)} MCP dispatches")
+    assert {ref.uri for ref in result.evidence_refs} == {state.attempts[-1].implementation_ref.uri, state.attempts[-1].report_ref.uri}

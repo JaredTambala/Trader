@@ -2,7 +2,7 @@
 
 Subject: Coordinator admission of model-proposed task graphs and computation of bounded executable work.
 Level: In-process coordination contract.
-Collaborators: Real agenda policy, scheduler, structured runner with static output, and shared public fixtures.
+Collaborators: Real agenda policy, scheduler, native framework agent with scripted provider output, and shared public fixtures.
 Guarantees: Only valid scoped DAGs schedule; joins, conflicts, ambiguity, specialist selection, and loops fail closed.
 Non-goals: Full graph execution, specialist tool loops, Postgres recovery, and real model behavior."""
 
@@ -18,14 +18,10 @@ from trader_agents import (
     BudgetUsage,
     CoordinatorAction,
     CoordinatorAgenda,
-    StrategyResearchAgenda,
     CoordinatorDecision,
     PublicIssue,
     SpecialistReturn,
     SpecialistStatus,
-    StaticJsonLlmClient,
-    StructuredModelRunner,
-    TraceCorrelation,
     build_delegation,
     composite_data_scope_from_session,
     compute_ready_set,
@@ -38,6 +34,13 @@ from trader_agents.coordination.coordinator import (
     _validate_first_slice_agenda,
 )
 from trader_research.governance import ResearchSession
+from mcp.shared.memory import create_connected_server_and_client_session
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.coordination.agenda import propose_coordinator_agenda
+from trader_agents import first_slice_tool_catalogue
+from trader_mcp.catalogue.policy import load_local_environment
+from trader_mcp.runtime.server import create_server
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final
 from tests.trader_agents.support.runtime_contracts import _budget, _session, _task
 
 
@@ -106,7 +109,7 @@ def test_coordinator_semantic_loop_guard_ignores_paraphrase_and_new_attempt_id()
             branch_id=delegation.branch_id,
             attempt_id=delegation.attempt_id,
             role="data_research",
-            program_id="data-research-v8",
+            program_id="data-research-v15",
             model_profile_id=session.model_profile_id,
             tool_catalog_id=session.tool_catalog_id,
             status=SpecialistStatus.BLOCKED,
@@ -303,9 +306,9 @@ def test_ambiguous_agenda_rejects_executable_tasks() -> None:
 
 def test_distinct_briefs_produce_distinct_valid_agendas_under_same_policy() -> None:
     """Material ambiguity changes the model agenda without changing authority."""
-    ready_session = _session(session_id="session-distinct-ready")
+    ready_session = _session(session_id="session-distinct-ready", max_tokens=72_000)
     ambiguous_session = replace(
-        _session(session_id="session-distinct-ambiguous"),
+        _session(session_id="session-distinct-ambiguous", max_tokens=72_000),
         objective=(
             "Prepare the candidate, but the operator has not specified how "
             "equal-ranked assets should be allocated."
@@ -339,26 +342,14 @@ def test_distinct_briefs_produce_distinct_valid_agendas_under_same_policy() -> N
         session: ResearchSession,
         payload: Mapping[str, Any],
     ) -> CoordinatorAgenda:
-        invocation = await StructuredModelRunner(
-            StaticJsonLlmClient((payload,))
-        ).invoke(
-            program=program,
-            profile=profile,
-            output_type=StrategyResearchAgenda,
-            instruction="Interpret the brief into one bounded first-slice agenda.",
-            public_context={
-                "objective": session.objective,
-                "approval_policy": session.approval_policy,
-            },
-            ledger=BudgetLedger(session.budget),
-            correlation=TraceCorrelation(
-                session_id=session.session_id,
-                branch_id="root",
-                program_id=program.program_id,
-                model_profile_id=profile.profile_id,
-                tool_catalog_id=session.tool_catalog_id,
-            ),
-        )
+        model = ScriptedChatModel(model_name=profile.model, steps=[native_final("StrategyResearchAgenda", payload)])
+        server = create_server(load_local_environment("env.template"))
+        async with create_connected_server_and_client_session(server) as mcp:
+            invocation = await propose_coordinator_agenda(
+                model=model, mcp_binding=McpSessionBinding(mcp, AgentRole.RESEARCH_COORDINATOR, 60),
+                program=program, profile=profile, session=session,
+                catalogue=first_slice_tool_catalogue(), ledger=BudgetLedger(session.budget), branch_id="root",
+            )
         return invocation.output
 
     async def _run() -> tuple[CoordinatorAgenda, CoordinatorAgenda]:

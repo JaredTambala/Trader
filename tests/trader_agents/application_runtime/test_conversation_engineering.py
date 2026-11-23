@@ -19,28 +19,30 @@ Cohesion: The four-read, recovery and stop cases share the same real source
 
 from contextlib import asynccontextmanager
 from dataclasses import replace
-import json
 import sys
 
 import anyio
 import pytest
 
-from trader_agents import SpecialistDelegation, StructuredModelRunner
+from trader_agents import AgentRole, SpecialistDelegation
 from trader_agents.checkpointing import specialist_thread_config
 from trader_agents.contracts.authoring import AuthoringCheckpoint
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
-from trader_agents.mcp.client import SessionMcpToolClient
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.model_runtime.native_state import NATIVE_CHECKPOINT_VERSION, PendingCommand
+from trader_agents.observability.emitter import AgentEventEmitter
+from trader_agents.observability.events import RecordingObservabilityEventSink
 from trader_mcp.catalogue.policy import load_local_environment
 from trader_mcp.runtime.authoring_transport import open_authoring_session
 from trader_mcp.runtime.composition import build_authoring_service_provider
 from trader_research.coding import CodingWorkspacePolicy, CodingWorkspaceService
 from trader_research.governance import AgentBudget, AttemptStatus, ConversationContext, PublicIntent, TurnCommand
 from tests.trader_agents.application_runtime.support.conversation import delegate, setup, start
-from tests.trader_agents.specialists.support.component_engineering import conclusion
 from tests.trader_agents.specialists.test_managed_component_engineering import (
     _CandidateCheckDouble,
-    _ScriptedAuthor,
+    _steps,
 )
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final, native_tool_call
 from tests.trader_research.governance.support.component_decisions import authorize
 
 
@@ -51,19 +53,20 @@ class _ObservedAdmission:
     """Record real MCP facts and inject one lost acknowledgement after completion."""
 
     def __init__(self):
-        self.data = {}
+        self.outputs = {}
         self.calls = []
         self.contexts = []
         self.implementation_pin = None
         self.report_pin = None
         self.lost_reply = False
 
-    async def call(self, client, trusted, name, arguments):
+    async def call(self, sdk_call, trusted, name, arguments, **kwargs):
         """Execute the real tool before hiding only its first successful source reply."""
-        result = await client.call_tool(name, arguments)
-        value = result["structuredContent"]
+        result = await sdk_call(name, arguments, **kwargs)
+        value = result.structuredContent
+        assert value is not None
         self.calls.append((trusted.role, name, arguments, value))
-        self.data[name] = value["data"]
+        self.outputs[name] = value
         if name == "research_submit_python_revision":
             assert value["ok"], value
             self.implementation_pin = value["artifacts"]["implementation_version"]
@@ -84,28 +87,26 @@ class _ConversationScript:
         self.author = None
         self.contexts = []
 
-    async def complete_json(self, request):
-        """Drive deterministic engineering verification without a language-model call."""
-        content = request.messages[1].content
-        public = json.loads(content.split("Public context:\n", 1)[1].split("\n\nReturn only JSON", 1)[0])
+    def choose(self, request):
+        """Drive actual native tools and use only facts from their observed results."""
+        public = request.public_context
         self.contexts.append(public)
         if "build_contract" in public:
-            if self.recovery:
-                pins = {ref["uri"] for observation in public["observations"]
-                        for ref in observation["evidence_refs"]}
-                assert self.observed.implementation_pin["uri"] in pins
-                assert self.observed.report_pin["uri"] in pins
-                return conclusion(self.observed)
             if self.author is None:
-                self.author = _ScriptedAuthor(self.observed,
+                self.author = _steps(self.observed,
                     ComponentEngineeringRequest.model_validate(public["build_contract"]),
                     SpecialistDelegation.model_validate(public["delegation"]))
-            return await self.author.complete_json(request)
+            assert not self.recovery, "a retained independent admission needs no Engineering inference"
+            step = self.author.pop(0)
+            choice = step(request) if callable(step) else step
+            if choice.tool_calls[0]["name"] == "ready_to_check":
+                choice.tool_calls[0]["args"]["timeout_seconds"] = 60
+            return choice
         if not public["specialist_returns"]:
             assert not self.recovery, "recovery must retain the original delegation"
             if self.read_authority:
                 invocation = public["turn"]
-                receipt = self.observed.data.get("research_get_component_receipt", {}).get("receipt")
+                receipt = self.observed.outputs.get("research_get_component_receipt", {}).get("data", {}).get("receipt")
                 reads = [
                     ("research_get_component_receipt", {"receipt_id": invocation["authorization_receipt_id"]}),
                     ("research_get_component_receipt", {"receipt_id": invocation["meaning_receipt_id"]}),
@@ -113,35 +114,32 @@ class _ConversationScript:
                         "formal_report_ref": receipt["pins"]["formal_report_ref"] if receipt else None}),
                     ("research_get_component_work", {}),
                 ]
-                count = len(self.observed.calls)
-                completed = [call for call in self.observed.calls
-                             if call[1] in {name for name, _ in reads}]
+                completed = [call for call in self.observed.calls if call[1] in {name for name, _ in reads}]
                 if len(completed) < len(reads):
                     name, arguments = reads[len(completed)]
-                    return {"invocation_id": public["invocation_id"],
-                        "explanation": "Read actual authority and independently pinned meaning before delegating.",
-                        "action": "call_tool", "tool_call": {"call_id": f"authority-read-{count}",
-                            "tool_name": name, "arguments": arguments,
-                            "purpose": "Verify the current authorization and exact independent evidence.",
-                            "expected_evidence": ["Actual scoped authority and canonical evidence"]}}
+                    return native_tool_call(name, arguments, call_id=f"authority-read-{len(completed)}")
                 assert [item["tool_name"] for item in public["observations"]] == [name for name, _ in reads]
                 assert all(item["ok"] for item in public["observations"])
                 assert public["observations"][0]["summary"]["receipt"]["receipt_id"] == invocation["authorization_receipt_id"]
                 assert public["observations"][1]["summary"]["receipt"]["receipt_id"] == invocation["meaning_receipt_id"]
             choice = delegate(public, role="strategy_engineering", kind=None, mutation=True)
-            choice["explanation"] = "Engineering implements the actual accepted meaning under its bounded work receipt."
-            choice["delegation"]["task"].update(task_id="author-accepted-signal",
-                question="Implement this accepted signal and return its actual independent source checks.",
+            arguments = choice.tool_calls[0]["args"]
+            brief = arguments
+            brief["task"].update(task_id="author-accepted-signal",
                 required_evidence=["implementation_version", "implementation_validation_report"])
             return choice
         assert all(item["status"] == "ready" for item in public["specialist_returns"])
-        return {"invocation_id": public["invocation_id"], "explanation": "The original source attempt has real checked evidence.",
-            "action": "return_result", "decision": {"action": "ask_operator",
-                "summary": "The checked signal is available for your review; it has not been adopted.",
-                "reviewed_delegation_ids": [item["delegation_id"] for item in public["specialist_returns"]],
-                "cited_evidence_refs": public["evidence_refs"][-24:],
-                "criteria_applied": ["Independent full-output checks and exact source identity"],
-                "operator_question": "Would you like to adopt this checked signal?"}}
+        return native_final("AuthoringDecision", {"action": "ask_operator",
+            "summary": "The checked signal is available for your review.",
+            "reviewed_delegation_ids": [item["delegation_id"] for item in public["specialist_returns"]],
+            "cited_evidence_refs": public["evidence_refs"][-24:],
+            "criteria_applied": ["Independent full-output checks and exact source identity"],
+            "operator_question": "Would you like to adopt this checked signal?"})
+
+    def model(self, worker):
+        """Lend the worker a provider-only stand-in with bounded planned choices."""
+        profile = worker.model_profiles.get(worker.policy.model_profile_id)
+        return ScriptedChatModel(model_name=profile.model, steps=[self.choose] * 24)
 
 
 def _coding_transport(worker, canonical, coding, observed):
@@ -156,28 +154,27 @@ def _coding_transport(worker, canonical, coding, observed):
         observed.contexts.append((trusted, invocation))
         async with open_authoring_session(environment=environment, context_provider=lambda: trusted,
             service_provider=provider, artifact_store_provider=lambda: canonical["artifacts"],
-            coding_workspace_service_provider=lambda: coding, timeout_seconds=150) as session:
-            client = SessionMcpToolClient(session, 150)
+            coding_workspace_service_provider=lambda: coding, timeout_seconds=60) as session:
+            sdk_call = session.call_tool
 
-            class RecordedClient:
+            async def record(name, arguments=None, **kwargs):
+                return await observed.call(sdk_call, trusted, name, arguments, **kwargs)
 
-                read_timeout_seconds = client.read_timeout_seconds
-                async def list_tools(self):
-                    return await client.list_tools()
+            session.call_tool = record
+            role = (AgentRole.STRATEGY_ENGINEERING if trusted.role == "strategy_engineering_agent"
+                    else AgentRole.RESEARCH_COORDINATOR)
+            yield McpSessionBinding(session, role, 60)
 
-                async def call_tool(self, name, arguments):
-                    return await observed.call(client, trusted, name, arguments)
-
-            yield RecordedClient()
 
     return open_mcp
 
 
-@pytest.mark.parametrize("stop_after_completion,read_authority", [(False, False), (True, False), (False, True)],
-                         ids=["recover", "stop_after_check", "four_authority_reads"])
-def test_conversation_recovers_actual_checked_source_without_second_execution(tmp_path, stop_after_completion, read_authority):
+@pytest.mark.parametrize("stop_after_completion,read_authority,restated_question",
+    [(False, False, False), (True, False, False), (False, True, False), (False, False, True)],
+    ids=["recover", "stop_after_check", "four_authority_reads", "overlong-engineering-question"])
+def test_conversation_recovers_actual_checked_source_without_second_execution(tmp_path, stop_after_completion, read_authority, restated_question):
     """Recovery joins checked evidence, or an owner stop closes it without more agent calls."""
-    canonical, service, worker, _, _, _ = setup([])
+    canonical, service, worker, _, _, _ = setup([], duration_seconds=1_100)
     if read_authority:
         worker.policy = replace(worker.policy, budget=AgentBudget(**{
             **worker.policy.budget.to_dict(), "max_tokens": 300_000}))
@@ -189,8 +186,17 @@ def test_conversation_recovers_actual_checked_source_without_second_execution(tm
         container_image="test@sha256:" + "a" * 64))
     coding.runner = _CandidateCheckDouble()
     observed = _ObservedAdmission()
+    events = RecordingObservabilityEventSink()
+    worker.event_emitter = AgentEventEmitter(sink=events)
     first_script = _ConversationScript(observed, read_authority=read_authority)
-    worker.model_runner = StructuredModelRunner(first_script)
+    worker.model = first_script.model(worker)
+    redundant_text = "Unaccepted replacement for the component definition. " * 32
+    if restated_question:
+        def restate_brief(request):
+            assignment = first_script.choose(request)
+            assignment.tool_calls[0]["args"]["task"]["question"] = redundant_text
+            return assignment
+        worker.model.steps.insert(0, restate_brief)
     worker.open_mcp = _coding_transport(worker, canonical, coding, observed)
     text = "Implement this accepted momentum signal within my existing work authorization, then show me its checks."
     if read_authority:
@@ -204,22 +210,35 @@ def test_conversation_recovers_actual_checked_source_without_second_execution(tm
     async def exercise():
         uncertain = await worker.run_turn(initial.conversation_id, initial.turns[0].turn_id)
         attempt = uncertain.attempts[0]
-        assert attempt.status is AttemptStatus.AMBIGUOUS, uncertain
+        assert attempt.status is AttemptStatus.AMBIGUOUS, str((
+            [name for _, name, _, _ in observed.calls],
+            [(event.name.value, event.error.code, event.fields.get("tool_name"))
+             for event in events.events if event.error],
+        ))
         assert uncertain.active_attempt_id == attempt.attempt_id
         parent = await worker._checkpoint(attempt.session_id)
         invocation = AuthoringCheckpoint.model_validate(parent["authoring"]).invocation
-        delegation = SpecialistDelegation.model_validate(parent["active_delegations"][0])
+        delegation, = await worker.authoring_delegations(invocation)
+        if restated_question:
+            assert len(redundant_text) > 800
+            correction = worker.model.requests[1].messages[0].content
+            assert "Omit task.question for Engineering" in correction
+            assert redundant_text not in str(worker.model.requests[1:]) + str(parent)
+            build = next(ctx["build_contract"] for ctx in first_script.contexts if "build_contract" in ctx)
+            assert build["pins"] == authority.pins.model_dump(mode="json")
+            assert build["authorization_receipt_id"] == authority.receipt_id
         if read_authority:
             assert delegation.reserved_tokens > 60_000
         retained = await worker.checkpointer.aget_tuple(specialist_thread_config(
             session_id=attempt.session_id, delegation_id=delegation.delegation_id))
-        lifecycle = retained.checkpoint["channel_values"]["lifecycle"]
-        pending = lifecycle["pending_submission"]
+        native = retained.checkpoint["channel_values"]
+        assert native["checkpoint_version"] == NATIVE_CHECKPOINT_VERSION
+        pending = PendingCommand.model_validate(native["pending_command"]).arguments
         assert pending["definition_ref"] == canonical["definition"].to_dict()
         assert "source" not in pending and "source_code" not in pending
         assert "authorization_receipt_id" not in pending
         completed = canonical["human"].read(canonical["working_id"]).attempts[0]
-        assert completed.status == "completed"
+        assert completed.status == "completed", completed.reason
         assert completed.operation_key == pending["operation_key"]
         assert completed.authorization_receipt_id == invocation.authorization_receipt_id
         assert completed.actor == "agent:" + delegation.attempt_id
@@ -231,7 +250,7 @@ def test_conversation_recovers_actual_checked_source_without_second_execution(tm
                 expected_revision=uncertain.revision, intent=PublicIntent.STOP,
                 text="Stop this attempt now; retain any completed source checks.", context=uncertain.context))
         recovered_script = _ConversationScript(observed, recovery=True)
-        replacement = replace(worker, model_runner=StructuredModelRunner(recovered_script))
+        replacement = replace(worker, model=recovered_script.model(worker))
         recovered = await replacement.run_pending(initial.conversation_id)
         if stop_after_completion:
             assert len(observed.contexts) == first_connections
@@ -265,7 +284,7 @@ def test_conversation_recovers_actual_checked_source_without_second_execution(tm
         assert [turn.role for turn in result.turns] == ["human", "strategy_engineering", "research_coordinator"]
         assert {pin.uri for pin in result.turns[1].context.evidence_refs} == {
             working.attempts[0].implementation_ref.uri, working.attempts[0].report_ref.uri}
-        assert len(recovered_script.contexts) == 2
+        assert len(recovered_script.contexts) == 1
     assert all(trusted.role != "quant_methods_agent" for trusted, _ in observed.contexts)
     before = len(observed.calls)
     replay = anyio.run(replacement.run_turn, initial.conversation_id, initial.turns[0].turn_id)

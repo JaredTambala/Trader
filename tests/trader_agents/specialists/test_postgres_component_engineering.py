@@ -18,12 +18,12 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 import pytest
 
-from trader_agents import StaticJsonLlmClient, StrategyEngineeringAgent, StructuredModelRunner, open_postgres_checkpointer
+from trader_agents import StrategyEngineeringAgent, open_postgres_checkpointer
 from trader_agents.checkpointing import specialist_thread_config
-from trader_agents.specialists.component_engineering import ComponentSubmissionUncertain
+from trader_agents.model_runtime.middleware import NativeEffectUncertain
 from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 from tests.trader_agents.specialists.support.component_engineering import (
-    ComponentClient, conclusion, construction, context, investigation,
+    ComponentClient, binding, construction, context, script, turn,
 )
 from tests.trader_agents.specialists.test_component_engineering import agent_run
 
@@ -48,25 +48,24 @@ def test_pending_component_command_recovers_with_fresh_postgres_saver(component_
     """Fresh writer ownership reopens exact pending source state and rejects a changed work request."""
     canonical, catalogue, session, delegation, request = context()
     client = ComponentClient(canonical, catalogue, request, lose_reply=True)
-    choices = [*investigation(request), {"action": "choose_build", "public_rationale": "Author the accepted meaning.",
-        "build_decision": "author"}, *construction(request, delegation, 1)]
-    first = StrategyEngineeringAgent(StructuredModelRunner(StaticJsonLlmClient(choices)), client, catalogue)
-    second = StrategyEngineeringAgent(StructuredModelRunner(StaticJsonLlmClient([conclusion(client)])), client, catalogue)
+    choices = [turn("choose_build", {"build_decision": "author"}), *construction(1)]
+    first = StrategyEngineeringAgent(script(choices), binding(client), catalogue)
+    second = StrategyEngineeringAgent(script([]), binding(client), catalogue)
 
     async def run():
         async with open_postgres_checkpointer(dsn=component_checkpoint_dsn, setup=True) as saver:
             async with saver.session_writer(session.session_id):
-                with pytest.raises(ComponentSubmissionUncertain):
+                with pytest.raises(NativeEffectUncertain):
                     await agent_run(first, session, delegation, request, checkpointer=saver)
         async with open_postgres_checkpointer(dsn=component_checkpoint_dsn) as saver:
             async with saver.session_writer(session.session_id):
                 config = specialist_thread_config(session_id=session.session_id, delegation_id=delegation.delegation_id)
                 retained = await saver.aget_tuple(config)
-                lifecycle = retained.checkpoint["channel_values"]["lifecycle"]
-                assert lifecycle["pending_submission"]["candidate_package_id"] == "package-1"
-                assert lifecycle["pending_submission"]["definition_ref"] == request.pins.definition_ref.to_dict()
+                pending = retained.checkpoint["channel_values"]["pending_command"]["arguments"]
+                assert pending["candidate_package_id"] == "package-1"
+                assert pending["definition_ref"] == request.pins.definition_ref.to_dict()
                 assert "candidate_source_1" not in str(retained.checkpoint)
-                with pytest.raises(ValueError, match="differs from its retained invocation"):
+                with pytest.raises(ValueError, match="differs from its exact invocation pins"):
                     await agent_run(second, session, delegation,
                         request.model_copy(update={"authorization_receipt_id": "different-grant"}), checkpointer=saver)
                 return await agent_run(second, session, delegation, request, checkpointer=saver)

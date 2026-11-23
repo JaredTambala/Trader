@@ -4,6 +4,10 @@ For Data readiness, the Supervisor reviews the saved manifest and quality conten
 Oversized or absent content blocks review; metadata identity alone cannot establish unseen findings. Review inputs
 are transient. A completed session can be reopened from retained state without another model or tool execution.
 
+For component builds, the first Engineering decision receives a comparison when the catalogue has a single
+candidate. With several candidates Engineering selects which to compare. A verified Engineering blocker goes
+back to the Supervisor for a public explanation in the same conversation.
+
 ## Public Python lifecycle
 
 `runtime_from_environment()` builds the exact configured system. `AgenticResearchRuntime` provides asynchronous
@@ -14,8 +18,31 @@ reference rather than constructed ad hoc.
 
 Application callers should import stable public types and lifecycle functions from `trader_agents`. Contributors who
 need an internal extension seam should use its canonical responsibility path—for example,
-`trader_agents.model_runtime.client.LlmClient` or `trader_agents.mcp.client.McpToolClient`. Flat implementation-module
+`trader_agents.model_runtime.providers.open_chat_model` or `trader_agents.mcp.client.open_stdio_role_session`. Flat implementation-module
 imports are intentionally unsupported; source moves do not leave aliases behind.
+
+### Inspect a component handoff
+
+When the Supervisor asks you to review a proposed meaning, open **Review definition** and inspect the reference
+cases. If final review failed after Methods saved the proposal, select that definition, choose **Explain this**,
+and request its review again. The reply cites that version. Accepting its meaning and authorizing implementation
+are separate human actions.
+
+The Supervisor selects the specialist in `task.role`. On an Engineering assignment it selects the work kind and
+names the evidence it needs. Trader attaches the accepted definition and current authorisation. On a
+Methods assignment the Supervisor can also specify the component kind and rules that still need clarification.
+Trader attaches the question and its saved human answer to the Methods request. If the answer turn failed, choose
+**Propose a change** on the same selection and ask to continue. The earlier answer keeps its original event and revision.
+The following check reads the tool declaration used before any verified source field is available.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents.contracts.authoring import UnsourcedDelegationChoice
+>>> schema = UnsourcedDelegationChoice.model_json_schema()
+>>> branches = [schema["$defs"][item["$ref"].split("/")[-1]] for item in schema["properties"]["task"]["oneOf"]]
+>>> {branch["properties"]["role"]["const"]: "question" in branch["properties"] for branch in branches}
+{'quant_methods_agent': True, 'strategy_engineering': False}
+```
 
 ### Explicit model selection
 
@@ -56,11 +83,11 @@ Inspect the candidate without making a request (verified by the package document
 
 <!-- verified: doctest -->
 ```pycon
->>> from trader_agents import OPENAI_MODEL_PROFILE_ID, profile_environment, development_model_profiles
+>>> from trader_agents import OPENAI_MODEL_PROFILE_ID, development_model_profiles
 >>> hosted = development_model_profiles().get(OPENAI_MODEL_PROFILE_ID)
 >>> (hosted.provider, hosted.model, hosted.reasoning_effort, hosted.temperature)
 ('openai', 'gpt-6.1-sol', 'medium', None)
->>> 'TRADER_AGENTS_LLM_API_KEY' in profile_environment(hosted)
+>>> 'api_key' in hosted.to_dict()
 False
 ```
 
@@ -69,6 +96,23 @@ an absent key fails without a provider request. Invalid credentials, unavailable
 remain explicit provider failures. There is no fallback or automatic promotion. Session/delegation budgets must
 admit the intended workflow independently; selecting this profile does not enlarge them.
 
+### OpenRouter authoring candidates
+
+Use the same host credential setting, `TRADER_AGENTS_LLM_API_KEY`, with an OpenRouter key. Select
+`openrouter-gpt54-mini-medium-native-v1` as `TRADER_AGENTS_MODEL_PROFILE_ID` for the CLI or
+`model_profile_id` in the conversation worker policy. Use a fresh session with matching program pins.
+For GPT-5.5, select `openrouter-gpt55-medium-native-v1` in the same setting.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID, development_model_profiles
+>>> candidate = development_model_profiles().get(OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID)
+>>> (candidate.provider, candidate.model, candidate.reasoning_effort, candidate.temperature)
+('openrouter', 'openai/gpt-5.4-mini', 'medium', None)
+>>> (candidate.openrouter_route.endpoint, candidate.response_strategy)
+('openai', 'tool_strategy')
+```
+
 ### Data observation window
 
 When supplying a Data scope, include the entire approved observation window in `start` and `end`. A nonzero
@@ -76,8 +120,10 @@ When supplying a Data scope, include the entire approved observation window in `
 requires history before its first decision; approve the needed earlier observations explicitly in the latter case.
 The Data specialist reports a blocker when the requested use cannot be served within its approved scope.
 
-When embedding a Data model or scripted collaborator, omit `requested_by` and `actor` from snapshot proposals.
-Trader supplies both from the owning runtime. Direct MCP clients still provide those required transport fields.
+When embedding Data, supply a native chat model and an initialized role-scoped `McpSessionBinding`. The model calls
+the bound MCP operations, uses `data_change_phase` to enter remediation or review, and finishes with a typed
+`SpecialistConclusion`. Snapshot calls omit `requested_by` and `actor` because Trader binds both from the session
+and role. Direct MCP clients supply those transport fields themselves.
 
 ### Competing workers and connection loss
 
@@ -231,7 +277,7 @@ See the root [environment guide](../../../docs/environment.md) and [research ope
 
 ## Safe embedding
 
-Tests may inject a `StaticJsonLlmClient`, fake MCP client, in-memory checkpointer, and recording trace sink. Those are
+Tests may inject a scripted native chat model, an MCP SDK test session, in-memory checkpointer, and recording trace sink. Those are
 explicit test compositions and never substitute for required production dependencies. Use them to prove contracts and
 graph behavior, not provider behavior or controlled qualification.
 
@@ -265,7 +311,7 @@ calls old strategy admission nor executes generated code in the agent host.
 
 `ready` with an exact checked candidate means it can go to human review. Only an actual current adoption receipt makes
 an existing candidate eligible for direct reuse. For a lost response, resume the same invocation/checkpoint instead
-of creating a fresh attempt. `ComponentSubmissionUncertain` requests that recovery; a returned reconciliation blocker
+of creating a fresh attempt. `NativeEffectUncertain` with source reconciliation required requests that recovery. A returned reconciliation blocker
 means the owning operation has an unresolved effect. Source failures consume the authorized attempt and can only be
 repaired within the remaining grant. The graph's final current-work check rejects manual revision drift.
 
@@ -275,22 +321,47 @@ do not omit the kind or substitute another category after an empty result. A suc
 capability restrictions establishes that no candidate matches that kind and admission filter, allowing a justified
 authoring decision. It does not authorize source work without the separate human grant.
 
-When calling `coding_create_workspace` from component Engineering, omit `attempt_id` and `build_contract_id`.
-Trader supplies both from the admitted delegation and request; even matching copied values are rejected. The
-verified lifecycle brief and authority are already available in context. Use `src/trader_standard/docs/usage.md`
+Engineering receives the initial catalogue result alongside the verified brief and work authority. Compare relevant
+candidates before choosing reuse, adaptation or authorship. Choosing adaptation or authorship opens the workspace
+through a separately metered MCP command using the admitted delegation and build contract. Use `src/trader_standard/docs/usage.md`
 for the pure component interfaces, then inspect a relevant maintained implementation when needed. The factory takes
 `parameters` and returns an object with `evaluate(inputs)` for signals or composites, or `allocate(inputs)` for
 allocators. The approved `trader` distribution includes the `trader_standard` package.
 
-Engineering-v10 makes the phase ordering explicit: construct source, run an isolated check, then package it.
-Successful packaging advances to admission and exposes `research_submit_python_revision`. Do not treat the tool's
-absence during construction as missing configuration. It must remain unavailable until those prerequisites pass.
+Inspect the repository references you need before writing the entry file. After a nonempty write you can read or
+edit the candidate, report a blocker, or call `ready_to_check` with `implementation_path="implementation.py"`, version, factory
+and bounded timeout. The compile check targets that entry file. Trader records the workspace, candidate revision and
+content hashes of the acknowledged files before running the check.
+Trader checks the current candidate, packages it on success, and submits its exact package for independent admission.
+The package's `declared_functions` records parsed entry-module names. The independent checker executes the factory
+and compares the resulting outputs with the accepted cases. A completed admission returns the checked implementation
+and report for Supervisor review without another Engineering model call. The final Console reply cites both. A stopped Methods definition
+assignment can instead return a saved draft with a failed formal check. Its reply cites the exact draft
+and matching report, gives the check’s reason and preserves the budget stop. An assignment returning only a
+supplied component reports that no new draft was verified.
+If that review fails, its blocked reply keeps Engineering’s verified finding. Open the selected definition to inspect the report and make your adoption decision.
+Earlier attempts remain visible in the history, including failures. Once the checked build for that work arrives,
+the Supervisor can report its result without accessing a research corpus. A failed check returns the observed outcome
+for diagnosis and any permitted repair. The underlying submission uses the following fields.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents.contracts.component_engineering import COMPONENT_SUBMISSION_MODEL_FIELDS
+>>> COMPONENT_SUBMISSION_MODEL_FIELDS
+('version', 'factory_name', 'timeout_seconds')
+```
+
+Trader binds the current package, name/kind, meaning pins, revision, predecessor and operation key before retaining
+the pending command. A supplied owned field is rejected rather than silently overwritten. Admission context keeps
+the latest successful brief within bounded retained history, uses source-free older construction observations and
+allows a latest explicit source read to remain transiently complete. Reopening does not restore source excerpts.
 
 ## Embedding the Methods specialist
 
-Compose `QuantitativeMethodsAgent` with a `StructuredModelRunner`, the actual scoped MCP client/catalogue and a required
-async `request_guard(request)`. Call `run(session=..., request=..., program=..., profile=..., checkpointer=...)` using an
-explicit component-authoring session and `quantitative-methods-v4`. The host must construct the request from actual
+Compose `QuantitativeMethodsAgent` with a native `BaseChatModel`, an initialized role-bound `McpSessionBinding`, the
+catalogue and a required async `request_guard(request)`. Call
+`run(session=..., request=..., program=..., profile=..., checkpointer=...)` using an explicit component-authoring session
+and `quantitative-methods-v12`. The host must construct the request from actual
 public conversation/working state. Check owner, scope, revision, cancellation, writer ownership and the frozen
 `interface_contract.validator_sha256` inside the guard. If the request claims previously accepted ingredients, also
 verify their actual receipt evidence. Ordinary proposed children do not require invented extra acceptance steps.
@@ -301,9 +372,9 @@ the predecessor and permitted ingredients, then admits only actually returned su
 receipt reads remain bound to the trusted working identity. Never give Methods full conversation/outcome reads to
 work around missing context.
 
-For `ask_question`, supply only `MethodsQuestionContent`: question ID, semantic field, wording, reason and optional
+For `MethodsFinal.question`, supply only `MethodsQuestionContent`: question ID, semantic field, wording, reason and optional
 proposed choices. Trader constructs the public `MethodsQuestion` with request ID, delegation ID and asked-against
-revision from the admitted request after validating the outer turn. Those three duplicated attribution fields are
+revision from the admitted request after validating the typed final answer. Those three duplicated attribution fields are
 not accepted in model question payloads. The retained question and subsequent human-answer contract are unchanged.
 
 The model receives a transient `definition_origin_policy` derived from the exact request. It supplies the current
@@ -319,9 +390,10 @@ it does not need another recovery read. Repeated equivalent calls still stop at 
 
 A `methods_needs_human` issue carries a strict attributed question for Coordinator. A
 `methods_awaiting_acceptance` issue carries real reviewable proposal refs. Construct a new exact invocation after a
-human answer or acceptance; do not mutate an old checkpoint or promote its historical return. Sourced entry currently
-ends with a named missing-dossier-capability blocker. An unavailable real-model qualification remains a separate
-runtime readiness blocker, not a reason to replace model choices with deterministic semantic answers.
+human answer or acceptance. For a source-backed field, ask the Supervisor to search the approved corpus and read
+the matching chunk. The Supervisor selects the supported field names in `task.source_fields`. When notes disagree, the Methods assignment carries the alternatives and their passage references for human review. Methods receives the observed field, exact value and binding through `ComponentResearchEntry`.
+The proposed definition retains the source origin alongside original rules and evidence notes. Check its formal
+report and resolve any material gaps before accepting an exact definition. Hosted-model qualification is separate.
 
 A component request must run inside a schema-2 `ResearchSession` with explicit `purpose="component_authoring"`, both
 implementation inputs absent, and no invented Data scope. A `StrategyBuildContract` instead requires
@@ -329,8 +401,13 @@ implementation inputs absent, and no invented Data scope. A `StrategyBuildContra
 new explicitly scoped sessions; none of the lifecycle methods infers a purpose or migrates the old checkpoint shape.
 
 The Supervisor's provider choices follow that declared purpose. Strategy agendas use `StrategyResearchAgenda` for
-Data/Engineering work or a material human question. Component turns use `AuthoringCoordinatorTurn` with
-Methods/Engineering delegations. Both retain existing canonical task fields, and neither authorizes changing purpose.
+Data/Engineering work or a material human question. Component turns call the Deep Agents `task` tool for
+Methods/Engineering and finish with `AuthoringDecision`. Both retain existing canonical task fields, and neither authorizes changing purpose.
+
+If a Supervisor handoff fails before Engineering starts, the saved Console turn explains the field Trader rejected.
+For example, `task.required_evidence — expected array, received string` means the Supervisor supplied
+text where Trader requires a list of evidence names. Reopening the conversation shows the same explanation.
+A field error at this stage leaves the accepted definition available and produces no candidate implementation.
 The isolated strategy agenda boundary rejects a component session before a model call. Consumers must use the current
 programme/contract identities; old programme pins are not translated. See the
 [runtime instruction contract](model_runtime.md#profiles-and-programs) for the single Supervisor's named operations.
@@ -339,10 +416,11 @@ programme/contract identities; old programme pins are not translated. See the
 ## Running the continuing conversation
 
 Compose `ConversationAuthoringWorker` with the authenticated `ConversationService`, canonical component decision
-service, existing session-writer-aware checkpointer, structured model runner and exact programme/profile/tool registries.
-`AuthoringHostPolicy` supplies the local profile, independent validator digest, Python guide and hard execution budget.
-The required `open_mcp(context, invocation)` callback opens the actual SDK transport. Its trusted context never comes
-from model fields; the separate invocation proves which parent conversation attempt owns a specialist connection.
+service, existing session-writer-aware checkpointer, native chat model and exact programme/profile/tool registries.
+`AuthoringHostPolicy` supplies the admitted profile, independent validator digest, Python guide and hard execution budget.
+The required `open_mcp(context, invocation)` callback opens the initialized SDK role binding. The immutable
+invocation identifies the parent attempt that owns each specialist connection. The host supplies context and
+checks the attempt again before discovery or a tool dispatch.
 The concrete Postgres host and explicit provisioning/worker entry point are described in the Console API package.
 
 `await worker.run_turn(conversation_id, turn_id)` consumes one actually admitted human turn. `run_pending` first serves
@@ -355,3 +433,34 @@ Use the separate human command API to accept meaning, authorize bounded source w
 Writing "accept" or selecting an `AUTHORIZE` conversational intent is not a substitute for the real receipt. New proposals
 can open a root working item for review, but successors are not automatically selected. Replies include exact evidence
 refs so the Console can open the appropriate review without retargeting the currently selected object.
+
+### Review proposed component meaning
+
+When a signal or sizing rule still needs your decision, the Supervisor can open its reviewed guide to check
+how timing, missing observations, or a sizing constraint changes the result. It uses the actual proposal and
+verified checks to explain what needs agreement. Your acceptance remains tied to the exact saved definition.
+See [reviewed definition guidance](model_runtime.md#reviewed-definition-guidance) for the tool and budget behavior.
+
+### Prepared implementation assignments
+
+After the user accepts an exact definition and authorizes bounded implementation work, Trader retrieves the matching
+brief and current work record before asking Engineering to act. These are real MCP reads with the same remaining
+budget and recovery rules. Engineering starts from that verified evidence, searches for reuse, and authors or adapts
+code when needed. It returns actual independent checks for review. An uncreated workspace is a next step; a missing
+mathematical decision, unavailable capability or observed failure may require the user's attention. Passing checks
+still requires the separate human adoption decision. If preparation is interrupted, reopen the same work rather than
+creating a replacement grant. The qualification guide explains how to inspect captured model inputs in an explicitly
+instrumented diagnostic; this feature does not add transcript persistence to normal research conversations.
+
+### When an implementation check cannot run
+
+A returned `coding_check_unavailable` is an infrastructure failure. Engineering stops without another model call,
+and the Supervisor cannot spend a fresh delegation on the same failure within the turn. Restore and verify the
+isolated runner before authorizing more work. An actual failed numerical or source-admission check is different:
+its result can guide a repair within the accepted meaning and remaining grant. A successful compile alone does not
+make an implementation available for adoption; independent admission is still required.
+
+The bounded retained-source qualification described in [qualification](qualification.md) demonstrates one repair
+through actual MCP tools. It is an operator diagnostic, not a new public resume command or proof of Console recovery.
+
+For an already sealed candidate whose check exceeded the transport deadline before dispatch, the Console worker accepts a `check_retained` turn. Use the same conversation and selected definition. Trader verifies the closed Engineering handoff and current grant, and checks the retained bytes without asking a model to generate source. An unresolved dispatch holds the conversation for receipt reconciliation.

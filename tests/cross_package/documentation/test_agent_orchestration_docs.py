@@ -17,7 +17,7 @@ def test_docs_define_cross_cutting_agent_orchestration() -> None:
     """Require documentation to explain orchestration across bounded specialist contexts."""
     architecture = ' '.join(_read_doc('architecture.md').split())
     agents = _read_doc('agents.md')
-    for phrase in ('# Multi-Agent Architecture', '## What constitutes an agent', '## Coordinator graph', '## Specialist graphs', '## Parallelism and joins', '## Trust transitions', '`AgentCheckpointState`', '`SpecialistCheckpointState`', 'The Coordinator remains the single writer', 'Models decide interpretations and next actions', 'An agent checkpoint is not research evidence'):
+    for phrase in ('# Multi-Agent Architecture', '## What constitutes an agent', '## Coordinator graph', '## Specialist graphs', '## Parallelism and joins', '## Trust transitions', '`AgentCheckpointState`', '`ResearchAgentState`', 'The Coordinator remains the single writer', 'Models decide interpretations and next actions', 'An agent checkpoint is not research evidence'):
         assert phrase in architecture
     assert 'Ownership definitions do not imply that every named agent has an operational graph' in agents
     assert 'Product State' in agents

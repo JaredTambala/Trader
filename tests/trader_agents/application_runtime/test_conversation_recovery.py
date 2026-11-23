@@ -13,16 +13,18 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import anyio
+import httpx
 import pytest
 
 from trader_agents.specialists.quantitative_methods import QuantitativeMethodsAgent
 from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent
-from trader_agents.specialists.component_engineering import ComponentSubmissionUncertain
+from trader_agents.model_runtime.middleware import NativeEffectUncertain
 from trader_agents.contracts.authoring import AuthoringCheckpoint
 from trader_research.governance import AttemptStatus, PublicIntent, TurnCommand
 from tests.trader_agents.application_runtime.support.conversation import (
     ask_operator, delegate, question, setup, start, proposal_sequence,
 )
+from tests.trader_agents.support.native_model import native_final, native_tool_call
 
 
 class ProcessInterrupted(BaseException):
@@ -41,16 +43,16 @@ def test_committed_semantic_write_recovers_through_real_transport():
         if name == "research_define_component":
             assert result["structuredContent"]["ok"]
             raise ProcessInterrupted()
-    # The actual SDK ceiling is180s. Fund its discovery+write360s crash
-    # reservation upfront, plus bounded recovery; resuming never raises it.
-    canonical, service, worker, _, _, calls = setup(proposal_sequence()[:2], after_call=interrupt, duration_seconds=600)
+    # Exercise a 180-second SDK ceiling. Fund the original crash reservation
+    # and bounded recovery upfront; resuming never increases the grant.
+    canonical, service, worker, _, _, calls = setup(proposal_sequence()[:2], after_call=interrupt, duration_seconds=600, read_timeout_seconds=180)
     state = start(service)
     with pytest.raises(BaseException) as caught:
         anyio.run(worker.run_pending, state.conversation_id)
     assert contains_interruption(caught.value)
     assert service.read(state.conversation_id).active_attempt_id is not None
     _, _, recovered, script, _, replay_calls = setup(proposal_sequence()[2:], canonical=canonical,
-        conversations=service.store, checkpointer=worker.checkpointer, duration_seconds=600)
+        conversations=service.store, checkpointer=worker.checkpointer, duration_seconds=600, read_timeout_seconds=180)
     result = anyio.run(recovered.run_pending, state.conversation_id)
     assert result.attempts[0].status is AttemptStatus.SUCCEEDED, result.attempts
     original = next(item[2]["structuredContent"] for item in calls if item[1] == "research_define_component")
@@ -61,25 +63,33 @@ def test_committed_semantic_write_recovers_through_real_transport():
 
 
 def test_committed_semantic_write_cannot_replay_an_exhausted_crash_allowance():
-    """A300-second session keeps its unknown write charge and makes no recovery calls."""
+    """An exhausted Methods grant admits neither new research nor another model choice."""
     def interrupt(role, name, result):
         if name == "research_define_component":
             assert result["structuredContent"]["ok"]
             raise ProcessInterrupted()
+    # Preserve enough time for the required Supervisor review while capping
+    # the Methods grant below one full 180-second MCP command reservation.
+    duration_seconds = 480
     canonical, service, worker, _, _, calls = setup(proposal_sequence()[:2], after_call=interrupt,
-        duration_seconds=300)
+        duration_seconds=duration_seconds, read_timeout_seconds=180)
     state = start(service)
     with pytest.raises(BaseException) as caught:
         anyio.run(worker.run_pending, state.conversation_id)
     assert contains_interruption(caught.value)
     _, _, recovered, script, _, replay_calls = setup([], canonical=canonical,
-        conversations=service.store, checkpointer=worker.checkpointer, duration_seconds=300)
+        conversations=service.store, checkpointer=worker.checkpointer, duration_seconds=duration_seconds, read_timeout_seconds=180)
     result = anyio.run(recovered.run_pending, state.conversation_id)
     assert result.attempts[0].status is AttemptStatus.FAILED
-    assert not script.requests and not replay_calls
+    assert not script.requests
+    assert [name for _, name, _ in replay_calls] == ["research_record_agent_decision"]
     assert sum(name == "research_define_component" for _, name, _ in calls) == 1
     checkpoint = anyio.run(recovered._checkpoint, result.attempts[0].session_id)
-    assert checkpoint["budget_usage"]["duration_ms"] == 300_000
+    specialist, = checkpoint["specialist_returns"]
+    delegation, = checkpoint["delegations"]
+    assert specialist["budget_used"]["duration_ms"] == delegation["reserved_duration_ms"]
+    assert specialist["blockers"][0]["code"] == "execution_budget_exhausted"
+    assert checkpoint["budget_usage"]["duration_ms"] <= duration_seconds * 1_000
 
 
 def test_lost_public_reply_reopens_terminal_graph_without_model_calls(monkeypatch):
@@ -129,14 +139,13 @@ def test_answer_queued_during_publication_starts_after_original_attempt(monkeypa
 
 def test_stop_after_thinking_prevents_semantic_write():
     """The actual owner stop flag is rechecked before a proposed semantic effect."""
-    _, service, worker, _, _, calls = setup([])
-    state = start(service)
     def stop(public):
         current = service.read(state.conversation_id)
         service.submit(state.conversation_id, TurnCommand(operation_key="stop", expected_revision=current.revision,
             intent=PublicIntent.STOP, text="Stop this attempt."))
         return question(public)
-    worker.model_runner.client.responses[:] = [delegate, stop]
+    _, service, worker, _, _, calls = setup([delegate, stop])
+    state = start(service)
     result = anyio.run(worker.run_pending, state.conversation_id)
     assert result.attempts[0].status is AttemptStatus.CANCELLED
     assert [name for _, name, _ in calls] == ["research_create_agent_session"]
@@ -146,10 +155,8 @@ def test_stop_after_thinking_prevents_semantic_write():
 @pytest.mark.parametrize("pin", [None, "not-a-reference", [], {"uri": "bad", "metadata": []}])
 def test_malformed_model_read_stops_without_stranding_attempt(pin):
     """Malformed tool arguments become an actionable policy failure before transport dispatch."""
-    def malformed(public):
-        return {"invocation_id": public["invocation_id"], "explanation": "Read selected meaning.",
-            "action": "call_tool", "tool_call": {"call_id": "read", "tool_name": "research_get_component",
-                "arguments": {"definition_ref": pin}, "purpose": "Read meaning", "expected_evidence": ["definition"]}}
+    def malformed(_public):
+        return native_tool_call("research_get_component", {"definition_ref": pin}, call_id="read")
     _, service, worker, _, _, calls = setup([malformed])
     state = start(service)
     result = anyio.run(worker.run_pending, state.conversation_id)
@@ -182,9 +189,8 @@ def test_wrong_specialist_pin_is_retained_as_failure_but_never_cited(monkeypatch
 def test_competing_explanations_share_one_checkpoint():
     """Competing hosts share one model answer without taking the research attempt fence."""
     def explain(public):
-        return {"invocation_id": public["invocation_id"], "explanation": "Explain the exact snapshot.",
-            "action": "explain_snapshot", "snapshot_explanation": {"snapshot_revision": public["snapshot"]["revision"],
-                "text": "The saved idea was waiting for research."}}
+        return native_final("SnapshotExplanation", {"snapshot_revision": public["snapshot"]["revision"],
+            "text": "The saved idea was waiting for research."})
     canonical, service, worker, script, _, _ = setup([explain])
     state = start(service)
     receipt = service.submit(state.conversation_id, TurnCommand(operation_key="explain", expected_revision=state.revision,
@@ -223,9 +229,8 @@ def test_host_open_failure_is_resolved_under_the_existing_writer(stopped):
 def test_explanation_publication_loss_recovers_the_retained_answer(monkeypatch):
     """An answer already checkpointed before publication never spends another model call."""
     def explain(public):
-        return {"invocation_id": public["invocation_id"], "explanation": "Explain the saved revision.",
-            "action": "explain_snapshot", "snapshot_explanation": {"snapshot_revision": public["snapshot"]["revision"],
-                "text": "At that point, the idea was waiting for research."}}
+        return native_final("SnapshotExplanation", {"snapshot_revision": public["snapshot"]["revision"],
+            "text": "At that point, the idea was waiting for research."})
     canonical, service, worker, script, _, _ = setup([explain])
     state = start(service)
     receipt = service.submit(state.conversation_id, TurnCommand(operation_key="explain", expected_revision=state.revision,
@@ -251,7 +256,7 @@ def test_unknown_source_outcome_keeps_fence_without_automatic_research(monkeypat
     authorize(canonical)
     state = start(service, selected=canonical["definition"])
     async def uncertain(self, **kwargs):
-        raise ComponentSubmissionUncertain("deliberate unknown transport outcome")
+        raise NativeEffectUncertain(requires_source_reconciliation=True)
     monkeypatch.setattr(StrategyEngineeringAgent, "run", uncertain)
     first = anyio.run(worker.run_turn, state.conversation_id, state.turns[0].turn_id)
     assert first.attempts[0].status is AttemptStatus.AMBIGUOUS and first.active_attempt_id
@@ -266,14 +271,27 @@ def test_unknown_source_outcome_keeps_fence_without_automatic_research(monkeypat
 def test_failed_explanation_is_a_system_reply_and_does_not_starve_research():
     """Provider failure retains charged usage while a fresh worker advances the queued idea."""
     from trader_agents.checkpointing import coordinator_thread_config
+    from trader_agents.model_runtime.providers import open_chat_model
     from trader_research.foundation import stable_research_id
-    def unavailable(public):
-        raise OSError("private provider diagnostic must not enter public history")
-    canonical, service, worker, script, _, _ = setup([unavailable])
+    canonical, service, worker, _, _, _ = setup([])
+    profile = worker.model_profiles.get(worker.policy.model_profile_id)
+    generations = []
+
+    def unavailable(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [{"name": profile.model, "digest": profile.model_revision}]})
+        generations.append(request.url.path)
+        raise httpx.ReadError("private provider diagnostic must not enter public history")
+
     state = start(service)
     receipt = service.submit(state.conversation_id, TurnCommand(operation_key="explain", expected_revision=state.revision,
         intent=PublicIntent.EXPLAIN, text="Explain the saved progress."))
-    failed = anyio.run(worker.run_turn, state.conversation_id, receipt.turn_id)
+    async def run_failed_request():
+        async with open_chat_model(profile, environment={}, transport=httpx.MockTransport(unavailable)) as model:
+            worker.model = model
+            return await worker.run_turn(state.conversation_id, receipt.turn_id)
+
+    failed = anyio.run(run_failed_request)
     notice = failed.turns[-1]
     assert notice.role == "system" and "explanation_provider_failed" in notice.text
     assert "private provider" not in str(failed)
@@ -281,10 +299,10 @@ def test_failed_explanation_is_a_system_reply_and_does_not_starve_research():
     identity = stable_research_id("explanation", {"conversation_id": state.conversation_id, "turn_id": receipt.turn_id})
     saved = anyio.run(worker.checkpointer.aget_tuple, coordinator_thread_config(identity))
     assert saved.checkpoint["channel_values"]["budget_usage"]["model_calls"] >= 1
-    assert saved.checkpoint["channel_values"]["error"] == "explanation_provider_failed"
+    assert saved.checkpoint["channel_values"]["failure"]["code"] == "model_call_failed"
     _, _, recovered, successor, _, _ = setup([delegate, question, ask_operator], canonical=canonical,
         conversations=service.store, checkpointer=worker.checkpointer)
     result = anyio.run(recovered.run_pending, state.conversation_id)
     assert result.attempts[0].status is AttemptStatus.SUCCEEDED
-    assert len(script.requests) == 1 and len(successor.requests) == 3
+    assert generations == ["/api/chat"] and len(successor.requests) == 3
     assert sum(item.in_reply_to_turn_id == receipt.turn_id for item in result.turns) == 1

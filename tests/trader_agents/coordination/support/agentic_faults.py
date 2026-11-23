@@ -1,6 +1,6 @@
 """Controlled transport faults for fresh-process agentic qualification.
 
-Faults wrap an already opened production MCP client. They never alter tool
+Faults wrap the session inside an already opened production MCP binding. They never alter tool
 arguments, responses, or canonical stores; they interrupt the owning agent
 process immediately before or after one reviewed boundary so the next process
 must recover from Postgres state.
@@ -8,13 +8,15 @@ must recover from Postgres state.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from typing import Any
 
 from trader_agents.contracts.domain import AgentRole
-from trader_agents.application.runtime import McpClientDecorator
-from trader_agents.mcp.client import McpToolClient, McpToolDescription
+from mcp import ClientSession
+from mcp.types import CallToolResult, ListToolsResult
+
+from trader_agents.mcp.client import McpSessionBinding
 
 
 NO_FAULT = "none"
@@ -68,12 +70,10 @@ class InjectedProcessFault(BaseException):
 
 
 @dataclass
-class FaultInjectingMcpClient:
-    """Wrap one role client and fire its configured fault at most once."""
+class FaultInjectingMcpSession:
+    """Wrap one SDK session and fire its role-scoped fault at most once."""
 
-    read_timeout_seconds = 60.0
-
-    client: McpToolClient
+    session: ClientSession
     role: AgentRole
     mode: str
     _triggered: bool = False
@@ -84,26 +84,25 @@ class FaultInjectingMcpClient:
         if self.mode not in RECOVERY_FAULT_MODES:
             raise ValueError(f"unknown agentic recovery fault mode: {self.mode}")
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Delegate exact transport schema discovery without faulting."""
-        return await self.client.list_tools()
+    async def list_tools(self, **kwargs) -> ListToolsResult:
+        """Delegate exact SDK discovery without faulting."""
+        return await self.session.list_tools(**kwargs)
 
     async def call_tool(
-        self,
-        tool_name: str,
-        arguments: Mapping[str, Any],
-    ) -> Mapping[str, Any]:
-        """Interrupt before or after the configured accepted tool boundary."""
-        if self._matches_before(tool_name, arguments):
+        self, tool_name: str, arguments: dict[str, Any] | None = None, **kwargs,
+    ) -> CallToolResult:
+        """Interrupt before or after the exact SDK boundary without changing data."""
+        fault_arguments = arguments or {}
+        if self._matches_before(tool_name, fault_arguments):
             self._raise_fault(tool_name)
-        result = await self.client.call_tool(tool_name, arguments)
+        result = await self.session.call_tool(tool_name, arguments, **kwargs)
         if (
             self.role is AgentRole.STRATEGY_ENGINEERING
             and tool_name == "research_validate_strategy_implementation"
             and _structured_result_ok(result) is False
         ):
             self._admission_failure_observed = True
-        if self._matches_after(tool_name, arguments, result):
+        if self._matches_after(tool_name, fault_arguments, result):
             self._raise_fault(tool_name)
         return result
 
@@ -142,7 +141,7 @@ class FaultInjectingMcpClient:
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
-        result: Mapping[str, Any],
+        result: CallToolResult,
     ) -> bool:
         """Return whether this accepted response is the post-mutation boundary."""
         if self._triggered:
@@ -185,8 +184,8 @@ class FaultInjectingMcpClient:
         )
 
 
-def recovery_mcp_client_decorator(mode: str) -> McpClientDecorator:
-    """Build a role-aware client decorator for one process attempt.
+def recovery_mcp_binding_decorator(mode: str) -> Callable[[McpSessionBinding], McpSessionBinding]:
+    """Build a role-aware binding decorator for one process attempt.
 
     Args:
         mode: One exact member of :data:`RECOVERY_FAULT_MODES`.
@@ -200,8 +199,8 @@ def recovery_mcp_client_decorator(mode: str) -> McpClientDecorator:
     if mode not in RECOVERY_FAULT_MODES:
         raise ValueError(f"unknown agentic recovery fault mode: {mode}")
 
-    def _decorate(role: AgentRole, client: McpToolClient) -> McpToolClient:
-        return FaultInjectingMcpClient(client=client, role=role, mode=mode)
+    def _decorate(binding: McpSessionBinding) -> McpSessionBinding:
+        return replace(binding, session=FaultInjectingMcpSession(binding.session, binding.role, mode))
 
     return _decorate
 
@@ -219,9 +218,9 @@ def _is_data_mutation(
     )
 
 
-def _structured_result_ok(result: Mapping[str, Any]) -> bool | None:
+def _structured_result_ok(result: CallToolResult) -> bool | None:
     """Return the strict MCP success verdict when one is present."""
-    structured = result.get("structuredContent")
+    structured = result.structuredContent
     if not isinstance(structured, Mapping):
         return None
     value = structured.get("ok")

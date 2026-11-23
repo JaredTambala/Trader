@@ -1,565 +1,459 @@
-"""Model/tool control loop for the first-slice Data Research specialist."""
+"""Native Data delegation with exact scope, evidence and acquisition lineage."""
 
 from __future__ import annotations
 
-from trader_agents.checkpointing.budget import ReservedNode
-
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, cast
+import json
+from typing import Any, Literal
 
+from langchain_core.language_models import BaseChatModel
+from langchain_core.tools import StructuredTool
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.graph import END, START, StateGraph
 
+from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
+from trader_agents.checkpointing.session_writer import check_session_writer
+from trader_agents.contracts.domain import (
+    AgentPhase, AgentRole, BudgetUsage, CanonicalEvidenceRef, CompositeDataScope, DataScopeItem,
+    PublicIssue, SpecialistConclusion, SpecialistDelegation, SpecialistReturn, SpecialistStatus,
+    ToolObservation, build_specialist_return,
+)
+from trader_agents.contracts.inputs import composite_data_scope_from_session, scope_timestamps_equal, scope_timeframes_equal
+from trader_agents.mcp.catalogue import ToolCatalogue
+from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation, ToolPolicy
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.mcp.runtime import (
+    McpDispatchError, RoleTools, _native_tool_request, authorize_tool_call, load_role_tools,
+)
+from trader_agents.model_runtime.middleware import (
+    AgentLifecycle, ModelTurn, NativeEffectUncertain, ResearchAgentMiddleware, create_research_agent,
+)
+from trader_agents.model_runtime.native_state import (
+    AgentInvocationPins, PendingCommand, ToolOutcome, initial_agent_state,
+)
+from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
+from trader_agents.model_runtime.providers import capture_model_response
+from trader_agents.observability.emitter import AgentEventEmitter
+from trader_agents.observability.events import AgentEventName
+from trader_agents.observability.projections import project_checkpoint, project_specialist_return
+from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ResearchSession
 
-from trader_agents.mcp.catalogue import ToolCatalogue
-from trader_agents.checkpointing import (
-    SpecialistCheckpointState,
-    build_specialist_checkpoint_state,
-    checkpoint_safe_observation,
-    checkpoint_step,
-    specialist_checkpoint_digest,
-    specialist_thread_config,
-    validate_specialist_checkpoint_state,
-)
-from trader_agents.contracts.domain import (
-    AgentPhase,
-    AgentRole,
-    BudgetUsage,
-    CanonicalEvidenceRef,
-    CompositeDataScope,
-    DataAgentTurn,
-    PublicIssue,
-    SpecialistConclusion,
-    SpecialistDelegation,
-    SpecialistReturn,
-    SpecialistStatus,
-    ToolCallProposal,
-    ToolObservation,
-    build_specialist_return,
-)
-from trader_agents.contracts.inputs import scope_timestamps_equal
-from trader_agents.mcp.runtime import RoleScopedMcpRuntime
-from trader_agents.observability.events import (
-    AgentErrorCategory,
-    AgentEventError,
-    AgentEventName,
-)
-from trader_agents.observability.emitter import AgentEventEmitter
-from trader_agents.observability.projections import (
-    project_agent_turn,
-    project_checkpoint,
-    project_specialist_return,
-)
-from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation
-from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
-from trader_agents.model_runtime.structured import (
-    StructuredModelRunner,
-    StructuredOutputError,
-)
-from trader_agents.mcp.client import McpToolClient
-from trader_agents.observability.tracing import (
-    NoOpTraceSink,
-    TraceCorrelation,
-    TraceSink,
-)
+
+_PHASE_TOOL = "data_change_phase"
+_LOAD = "data_ensure_loaded"
+_SNAPSHOT = "data_create_research_snapshot"
+_INVENTORY = "data_get_inventory"
+_QUALITY = "data_summarize_quality"
+_CHECKS = frozenset({_INVENTORY, _QUALITY})
+_SCOPE_TOOLS = _CHECKS | {_LOAD, _SNAPSHOT}
+_SNAPSHOT_TYPES = frozenset({"dataset_manifest", "data_quality_report"})
+
+
+def _phase_choice(next_phase: Literal["remediate", "review"]) -> str:
+    """Enter remediation or review after inventory and quality cover every approved item."""
+    return next_phase
+
+
+_PHASE_CHANGE = StructuredTool.from_function(_phase_choice, name=_PHASE_TOOL)
 
 
 @dataclass
 class DataResearchAgent:
-    """Run evidence-responsive Data investigation over role-scoped MCP.
+    """Run one bounded Data delegation using the pinned native model and MCP binding."""
 
-    Attributes:
-        model_runner: Strict model invocation boundary.
-        mcp_client: Transport used only through ``RoleScopedMcpRuntime``.
-        tool_catalogue: Code-owned first-slice operation catalogue.
-        trace_sink: Optional redacted trace backend.
-        event_emitter: Process-scoped semantic event stream.
-    """
-
-    model_runner: StructuredModelRunner
-    mcp_client: McpToolClient
+    model: BaseChatModel
+    mcp_binding: McpSessionBinding
     tool_catalogue: ToolCatalogue
     trace_sink: TraceSink = NoOpTraceSink()
     event_emitter: AgentEventEmitter = field(default_factory=AgentEventEmitter)
 
-    async def run(
-        self,
-        *,
-        session: ResearchSession,
-        delegation: SpecialistDelegation,
-        scope: CompositeDataScope,
-        program: AgentProgram,
-        profile: ModelProfile,
-        checkpointer: BaseCheckpointSaver[Any] | None = None,
-    ) -> SpecialistReturn:
-        """Execute or recover one bounded Data specialist invocation.
-
-        Args:
-            session: Immutable operator authority and global ceilings.
-            delegation: Exact task, branch, side effects, and reservation.
-            scope: Complete role-labelled approved Data requirement.
-            program: Exact Data Research model program.
-            profile: Exact admitted model profile.
-            checkpointer: Optional isolated operational checkpoint backend.
-
-        Returns:
-            Trusted specialist return with measured usage and observed refs.
-        """
-        _validate_entry(session, delegation, scope, program, profile)
-        correlation = _specialist_correlation(
-            session=session,
-            delegation=delegation,
-            program=program,
-            profile=profile,
-            catalogue=self.tool_catalogue,
-        )
-        graph = self._build_graph(
-            session=session,
-            delegation=delegation,
-            scope=scope,
-            program=program,
-            profile=profile,
-            checkpointer=checkpointer,
-        )
-        initial = build_specialist_checkpoint_state(
-            session_id=session.session_id,
-            session_digest=session.session_digest,
-            delegation=delegation,
-            role=AgentRole.DATA_RESEARCH,
-            phase=AgentPhase.INVESTIGATE.value,
-            program_id=program.program_id,
-            model_profile_id=profile.profile_id,
+    async def run(self, *, session: ResearchSession, delegation: SpecialistDelegation,
+                  scope: CompositeDataScope, program: AgentProgram, profile: ModelProfile,
+                  checkpointer: BaseCheckpointSaver[Any] | None = None) -> SpecialistReturn:
+        """Run or reopen this exact Data invocation and return observed readiness evidence."""
+        self._validate_entry(session, delegation, scope, program, profile)
+        role = AgentRole.DATA_RESEARCH
+        pins = AgentInvocationPins(
+            session_id=session.session_id, session_digest=session.session_digest,
+            invocation_id=json_payload_hash({"scope": scope.model_dump(mode="json"),
+                                             "delegation": delegation.model_dump(mode="json")}),
+            role=role, program_id=program.program_id, program_digest=program.program_digest,
+            model_profile_id=profile.profile_id, model_profile_digest=profile.profile_digest,
             tool_catalog_id=self.tool_catalogue.catalogue_id,
-            lifecycle={"acquisition_plan": None},
         )
+        correlation = TraceCorrelation(
+            session_id=session.session_id, branch_id=delegation.branch_id,
+            delegation_id=delegation.delegation_id, attempt_id=delegation.attempt_id, program_id=program.program_id,
+            model_profile_id=profile.profile_id, tool_catalog_id=self.tool_catalogue.catalogue_id,
+        )
+        invocation = _DataInvocation(self, session, delegation, scope, program, pins, correlation)
+        middleware = ResearchAgentMiddleware(
+            pins=pins, profile=profile, program=program, budget=_delegation_budget(session, delegation),
+            lifecycle=AgentLifecycle(invocation.prepare_model, invocation.seal_tool, invocation.execute_tool,
+                                     invocation.validate_final, invocation.tool_allowance, invocation.guard),
+            duration_limit_ms=delegation.reserved_duration_ms, model_support_duration_ms=invocation.transport_ms,
+            capture_model_response=capture_model_response, correlation=correlation, event_emitter=self.event_emitter,
+        )
+        config = specialist_thread_config(session_id=session.session_id, delegation_id=delegation.delegation_id)
+        # Each physical call expands to several native nodes and grant checkpoints.
+        config["recursion_limit"] = 10 * delegation.reserved_model_calls + 10
+        saved = await checkpointer.aget_tuple(config) if checkpointer is not None else None
+        checkpoint = saved.checkpoint["channel_values"] if saved is not None else None
+        if checkpoint is not None:
+            await middleware.validate_checkpoint(checkpoint)
+            self._emit_checkpoint(AgentEventName.CHECKPOINT_RECOVERED, checkpoint, correlation)
+            if checkpoint.get("structured_response") is not None or checkpoint.get("failure") is not None:
+                return self._emit_return(invocation.result(checkpoint), correlation)
+        graph = create_research_agent(
+            model=self.model, tools=(), final_schema=SpecialistConclusion,
+            middleware=middleware, checkpointer=checkpointer, name="data_research",
+        )
+        initial = initial_agent_state(pins, invocation.initial_state())
+        await invocation.guard(initial["role_state"])
         if checkpointer is None:
-            output = await graph.ainvoke(initial)
+            output = await graph.ainvoke(initial, config)
         else:
-            config = specialist_thread_config(
-                session_id=session.session_id,
-                delegation_id=delegation.delegation_id,
-            )
-            snapshot = await graph.aget_state(config)
-            if snapshot.values:
-                _validate_checkpoint_identity(
-                    snapshot.values,
-                    session=session,
-                    delegation=delegation,
-                    program=program,
-                    profile=profile,
-                    catalogue=self.tool_catalogue,
-                )
-                self.event_emitter.emit(
-                    name=AgentEventName.CHECKPOINT_RECOVERED,
-                    correlation=correlation,
-                    role=AgentRole.DATA_RESEARCH.value,
-                    transition_sequence=_checkpoint_sequence(snapshot.values),
-                    fields=_checkpoint_fields(snapshot.values),
-                )
-                terminal = _terminal_return(snapshot.values)
-                if terminal is not None:
-                    return self._emit_return(terminal, correlation=correlation)
-                output = await graph.ainvoke(None, config, durability="sync")
-            else:
-                output = await graph.ainvoke(initial, config, durability="sync")
-            self.event_emitter.emit(
-                name=AgentEventName.CHECKPOINT_SAVED,
-                correlation=correlation,
-                role=AgentRole.DATA_RESEARCH.value,
-                transition_sequence=_checkpoint_sequence(output),
-                fields=_checkpoint_fields(output),
-            )
-        terminal = _terminal_return(output)
-        if terminal is None:
-            raise RuntimeError("Data specialist graph returned no terminal result")
-        return self._emit_return(terminal, correlation=correlation)
-
-    def _emit_return(
-        self,
-        result: SpecialistReturn,
-        *,
-        correlation: TraceCorrelation,
-    ) -> SpecialistReturn:
-        """Emit and return one bounded Data specialist result."""
-        self.event_emitter.emit(
-            name=AgentEventName.SPECIALIST_RETURNED,
-            correlation=correlation,
-            role=AgentRole.DATA_RESEARCH.value,
-            fields=project_specialist_return(result),
+            output = await graph.ainvoke(None if checkpoint is not None else initial, config, durability="sync")
+            self._emit_checkpoint(AgentEventName.CHECKPOINT_SAVED, output, correlation)
+        result = invocation.result(output)
+        role_state = output["role_state"]
+        self.event_emitter.emit_phase_change(
+            correlation=correlation, role=role.value, previous_phase=role_state["phase"],
+            next_phase=AgentPhase.TERMINAL.value, transition_sequence=role_state["step_sequence"] + 1,
+            reason="specialist_returned",
         )
+        return self._emit_return(result, correlation)
+
+    def _validate_entry(self, session, delegation, scope, program, profile) -> None:
+        role = AgentRole.DATA_RESEARCH
+        if (delegation.task.role != role.value or delegation.session_id != session.session_id
+                or session.purpose != "strategy_research"
+                or scope.session_id != session.session_id or program.role is not role
+                or self.mcp_binding.role is not role or program.program_id not in session.agent_program_ids
+                or profile.profile_id != session.model_profile_id
+                or session.tool_catalog_id != self.tool_catalogue.catalogue_id):
+            raise ValueError("Data invocation has mismatched session, delegation, program, model or catalogue pins")
+        approved = composite_data_scope_from_session(session)
+        approved_items = {item.item_id: item for item in approved.items}
+        selected = set(delegation.task.scope_item_ids) or set(approved_items)
+        if delegation.task.work_kind in {"complete", "reconcile"}:
+            selected = set(approved_items)
+        if ({item.item_id for item in scope.items} != selected
+                or any(approved_items.get(item.item_id) != item for item in scope.items)
+                or scope.loading_approved != approved.loading_approved
+                or scope.max_loading_cost != approved.max_loading_cost):
+            raise ValueError("Data delegation does not match the exact approved session scope")
+
+    def _emit_checkpoint(self, name, state, correlation) -> None:
+        role = state["role_state"]
+        sequence = role["step_sequence"]
+        terminal = state.get("structured_response") is not None or state.get("failure") is not None
+        self.event_emitter.emit(
+            name=name, correlation=correlation, role=AgentRole.DATA_RESEARCH.value,
+            transition_sequence=sequence,
+            fields=project_checkpoint(
+                checkpoint_digest=json_payload_hash({
+                    "pins": state["pins"], "role_state": role,
+                    "budget_usage": state["budget_usage"], "pending_command": state["pending_command"],
+                }),
+                transition_sequence=sequence, status="completed" if terminal else "running", phase=role["phase"],
+            ),
+        )
+
+    def _emit_return(self, result: SpecialistReturn, correlation: TraceCorrelation) -> SpecialistReturn:
+        self.event_emitter.emit(name=AgentEventName.SPECIALIST_RETURNED, correlation=correlation,
+                                role=AgentRole.DATA_RESEARCH.value, fields=project_specialist_return(result))
         return result
 
-    def _build_graph(
-        self,
-        *,
-        session: ResearchSession,
-        delegation: SpecialistDelegation,
-        scope: CompositeDataScope,
-        program: AgentProgram,
-        profile: ModelProfile,
-        checkpointer: BaseCheckpointSaver[Any] | None,
-    ) -> Any:
-        """Compile one isolated checkpointed Data model/tool loop.
 
-        Raw MCP observations are held only in the current process. The durable
-        state receives a redacted projection, so a recovered model may need to
-        re-read source-like content through MCP before making its next choice.
-        """
-        transient_observations: dict[str, ToolObservation] = {}
-        correlation = TraceCorrelation(
-            session_id=session.session_id,
-            branch_id=delegation.branch_id,
-            delegation_id=delegation.delegation_id,
-            attempt_id=delegation.attempt_id,
-            program_id=program.program_id,
-            model_profile_id=profile.profile_id,
-            tool_catalog_id=self.tool_catalogue.catalogue_id,
+@dataclass
+class _DataInvocation:
+    agent: DataResearchAgent
+    session: ResearchSession
+    delegation: SpecialistDelegation
+    scope: CompositeDataScope
+    program: AgentProgram
+    pins: AgentInvocationPins
+    correlation: TraceCorrelation
+    tools: RoleTools | None = None
+
+    @property
+    def transport_ms(self) -> int:
+        return round(self.agent.mcp_binding.read_timeout_seconds * 1000)
+
+    def initial_state(self) -> dict[str, Any]:
+        return {
+            "invocation_id": self.pins.invocation_id, "phase": AgentPhase.INVESTIGATE.value, "step_sequence": 1,
+            "observations": [], "evidence_refs": [], "loop_fingerprints": {}, "checks": {},
+            "snapshots": {}, "acquisition_plan": None, "load_issue": None,
+        }
+
+    async def guard(self, state: Mapping[str, Any]) -> None:
+        if state["invocation_id"] != self.pins.invocation_id:
+            raise PolicyViolation("data_invocation_changed", "The exact Data invocation changed.")
+        await check_session_writer(self.session.session_id)
+        if self.agent.mcp_binding.guard is not None:
+            await self.agent.mcp_binding.guard()
+
+    def _context(self, state: Mapping[str, Any], ledger: BudgetLedger) -> PolicyContext:
+        return PolicyContext(
+            session=self.session, role=self.pins.role, phase=AgentPhase(state["phase"]), program_id=self.pins.program_id,
+            tool_catalogue=self.agent.tool_catalogue, usage=ledger.usage, delegation=self.delegation,
+            data_scope=self.scope, loop_fingerprints=state["loop_fingerprints"],
+            runtime_state={"step_sequence": state["step_sequence"], "acquisition_plan": state["acquisition_plan"]},
         )
 
-        async def step_node(
-            state: SpecialistCheckpointState,
-        ) -> SpecialistCheckpointState:
-            """Run one model choice and at most one authorized MCP operation."""
-            _validate_checkpoint_identity(
-                state,
-                session=session,
-                delegation=delegation,
-                program=program,
-                profile=profile,
-                catalogue=self.tool_catalogue,
-            )
-            ledger = BudgetLedger(
-                _delegation_budget(session, delegation),
-                usage=BudgetUsage.model_validate(state.get("budget_usage", {})),
-                duration_limit_ms=delegation.reserved_duration_ms,
-            )
-            observations = [
-                ToolObservation.model_validate(item)
-                for item in state.get("observations", [])
-            ]
-            observed_refs = {
-                reference.uri: reference
-                for reference in (
-                    CanonicalEvidenceRef.model_validate(item)
-                    for item in state.get("evidence_refs", [])
-                )
-            }
-            loop_fingerprints = dict(state.get("loop_fingerprints", {}))
-            lifecycle = dict(state.get("lifecycle", {}))
-            successful_step_records = list(state.get("successful_steps", []))
-            successful_steps: list[tuple[str, Mapping[str, Any]]] = [
-                (str(item["tool_name"]), dict(item["arguments"]))
-                for item in successful_step_records
-            ]
-            phase = AgentPhase(str(state["phase"]))
-            runtime = RoleScopedMcpRuntime(
-                client=self.mcp_client,
-                catalogue=self.tool_catalogue,
-                ledger=ledger,
-                trace_sink=self.trace_sink,
-                event_emitter=self.event_emitter,
-            )
-            try:
-                if ledger.usage.model_calls >= delegation.reserved_model_calls:
-                    raise PolicyViolation(
-                        "delegation_model_budget_exhausted",
-                        "Data Research did not reach a conclusion inside its model reservation",
-                    )
-                context = _policy_context(
-                    session=session,
-                    delegation=delegation,
-                    scope=scope,
-                    program=program,
-                    catalogue=self.tool_catalogue,
-                    phase=phase,
-                    usage=ledger.usage,
-                    loop_fingerprints=loop_fingerprints,
-                    successful_steps=successful_steps,
-                    lifecycle=lifecycle,
-                    step_sequence=int(state["step_sequence"]),
-                )
-                tools = await runtime.available_tools(context)
-                invocation = await self.model_runner.invoke(
-                    program=program,
-                    profile=profile,
-                    output_type=DataAgentTurn,
-                    instruction=(
-                        "Choose one next action. Use call_tool for one currently "
-                        "listed operation, change_phase when evidence justifies "
-                        "remediation/review, or return_result with a grounded "
-                        "conclusion. Never cite a ref absent from observations."
-                    ),
-                    public_context={
-                        "delegation": delegation.model_dump(mode="json"),
-                        "composite_data_scope": scope.model_dump(mode="json"),
-                        "phase": phase.value,
-                        "available_tools": list(tools),
-                        "observations": _model_observations(
-                            observations,
-                            transient_observations,
-                        ),
-                        "recovery_note": (
-                            "Source-like payloads are not checkpointed. Re-read "
-                            "an authorized resource when a recovered summary is insufficient."
-                        ),
-                        "successful_tool_sequence": [
-                            name for name, _ in successful_steps
-                        ],
-                        "budget_used": ledger.usage.model_dump(mode="json"),
-                    },
-                    ledger=ledger,
-                    correlation=correlation,
-                )
-                turn = invocation.output
-                try:
-                    _validate_data_turn(
-                        turn,
-                        scope=scope,
-                        successful_steps=successful_steps,
-                    )
-                except ValueError:
-                    self.event_emitter.emit(
-                        name=AgentEventName.ACTION_DOMAIN_REJECTED,
-                        correlation=correlation,
-                        role=AgentRole.DATA_RESEARCH.value,
-                        call_id=invocation.call_id,
-                        fields=project_agent_turn(turn),
-                        error=AgentEventError(
-                            code="data_action_rejected",
-                            category=AgentErrorCategory.DOMAIN_VALIDATION,
-                            message="The Data action violated its public domain constraints.",
-                        ),
-                    )
-                    raise
-                self.event_emitter.emit(
-                    name=AgentEventName.ACTION_DOMAIN_ACCEPTED,
-                    correlation=correlation,
-                    role=AgentRole.DATA_RESEARCH.value,
-                    call_id=invocation.call_id,
-                    fields=project_agent_turn(turn),
-                )
-                if turn.action == "return_result":
-                    conclusion = _required_conclusion(turn)
-                    _validate_data_conclusion(
-                        conclusion,
-                        scope=scope,
-                        successful_steps=successful_steps,
-                    )
-                    specialist_result = build_specialist_return(
-                        delegation=delegation,
-                        role=AgentRole.DATA_RESEARCH.value,
-                        program_id=program.program_id,
-                        model_profile_id=profile.profile_id,
-                        tool_catalog_id=self.tool_catalogue.catalogue_id,
-                        conclusion=conclusion,
-                        budget_used=ledger.usage,
-                        available_evidence_refs=list(observed_refs.values()),
-                    )
-                    self.event_emitter.emit_phase_change(
-                        correlation=correlation,
-                        role=AgentRole.DATA_RESEARCH.value,
-                        previous_phase=phase.value,
-                        next_phase=AgentPhase.TERMINAL.value,
-                        transition_sequence=int(state["step_sequence"]) + 1,
-                        reason="specialist_returned",
-                    )
-                    return _validated_update(
-                        state,
-                        {
-                            "status": "completed",
-                            "phase": AgentPhase.TERMINAL.value,
-                            "budget_usage": ledger.usage.model_dump(mode="json"),
-                            "terminal_return": specialist_result.model_dump(
-                                mode="json"
-                            ),
-                            "step_sequence": int(state["step_sequence"]) + 1,
-                        },
-                    )
-                if turn.action == "change_phase":
-                    previous_phase = phase
-                    phase = _next_data_phase(phase, turn.next_phase)
-                    self.event_emitter.emit_phase_change(
-                        correlation=correlation,
-                        role=AgentRole.DATA_RESEARCH.value,
-                        previous_phase=previous_phase.value,
-                        next_phase=phase.value,
-                        transition_sequence=int(state["step_sequence"]) + 1,
-                        reason="model_phase_change",
-                    )
-                    return _validated_update(
-                        state,
-                        {
-                            "phase": phase.value,
-                            "budget_usage": ledger.usage.model_dump(mode="json"),
-                            "step_sequence": int(state["step_sequence"]) + 1,
-                        },
-                    )
-                proposal = turn.tool_call
-                if proposal is None:
-                    raise ValueError("call_tool turn is missing a tool proposal")
-                execution = await runtime.execute(
-                    proposal,
-                    context=context,
-                    correlation=correlation,
-                )
-                fingerprint = execution.authorized_call.fingerprint
-                prior = loop_fingerprints.get(fingerprint, 0)
-                if prior:
-                    ledger.record_revision()
-                loop_fingerprints[fingerprint] = prior + 1
-                transient_observations[execution.observation.call_id] = (
-                    execution.observation
-                )
-                observations.append(checkpoint_safe_observation(execution.observation))
-                observations = observations[-24:]
-                for reference in execution.observation.evidence_refs:
-                    observed_refs[reference.uri] = reference
-                _update_data_lifecycle(
-                    lifecycle,
-                    proposal=proposal,
-                    observation=execution.observation,
-                )
-                if execution.observation.ok:
-                    successful_step_records.append(
-                        checkpoint_step(
-                            tool_name=proposal.tool_name,
-                            arguments=proposal.arguments,
-                        )
-                    )
-                return _validated_update(
-                    state,
-                    {
-                        "observations": [
-                            item.model_dump(mode="json") for item in observations
-                        ],
-                        "successful_steps": successful_step_records[-32:],
-                        "evidence_refs": [
-                            item.model_dump(mode="json")
-                            for item in observed_refs.values()
-                        ],
-                        "loop_fingerprints": loop_fingerprints,
-                        "lifecycle": lifecycle,
-                        "budget_usage": ledger.usage.model_dump(mode="json"),
-                        "step_sequence": int(state["step_sequence"]) + 1,
-                    },
-                )
-            except (
-                PolicyViolation,
-                StructuredOutputError,
-                RuntimeError,
-                ValueError,
-            ) as exc:
-                specialist_result = _failed_return(
-                    session=session,
-                    delegation=delegation,
-                    program=program,
-                    profile=profile,
-                    catalogue=self.tool_catalogue,
-                    ledger=ledger,
-                    observed_refs=list(observed_refs.values()),
-                    error=exc,
-                )
-                self.event_emitter.emit_phase_change(
-                    correlation=correlation,
-                    role=AgentRole.DATA_RESEARCH.value,
-                    previous_phase=phase.value,
-                    next_phase=AgentPhase.TERMINAL.value,
-                    transition_sequence=int(state["step_sequence"]) + 1,
-                    reason="specialist_failed",
-                )
-                return _validated_update(
-                    state,
-                    {
-                        "status": "failed",
-                        "phase": AgentPhase.TERMINAL.value,
-                        "budget_usage": ledger.usage.model_dump(mode="json"),
-                        "terminal_return": specialist_result.model_dump(mode="json"),
-                        "step_sequence": int(state["step_sequence"]) + 1,
-                    },
-                )
+    async def _discover(self, ledger: BudgetLedger) -> RoleTools:
+        if self.tools is None:
+            self.tools = await load_role_tools(self.agent.mcp_binding, catalogue=self.agent.tool_catalogue, ledger=ledger)
+        return self.tools
 
-        graph = StateGraph(SpecialistCheckpointState)
-        reserved = ReservedNode("data_step", _delegation_budget(session, delegation), step_node,
-            model_calls=program.max_schema_repairs + 1, tool_calls=1,
-            token_ceiling=profile.context_window_tokens * (program.max_schema_repairs + 1),
-            duration_ms=round((profile.timeout_seconds + 2 * self.mcp_client.read_timeout_seconds) * 1000),
-            duration_limit_ms=delegation.reserved_duration_ms)
-        graph.add_node("reserve_step", reserved.reserve)
-        graph.add_node("model_tool_step", reserved.execute)
-        graph.add_edge(START, "reserve_step")
-        graph.add_edge("reserve_step", "model_tool_step")
-        graph.add_conditional_edges(
-            "model_tool_step",
-            lambda state: "continue" if state["budget_retry"] else _route_specialist_step(state),
-            {"continue": "reserve_step", "end": END},
+    async def prepare_model(self, state: Mapping[str, Any], ledger: BudgetLedger) -> ModelTurn:
+        if state["load_issue"] is not None:
+            issue = PublicIssue.model_validate(state["load_issue"])
+            raise PolicyViolation(issue.code, issue.message)
+        tools = await self._discover(ledger)
+        visible = [
+            tool for tool in tools.for_context(self._context(state, ledger))
+            if tool.name != _LOAD or self.scope.loading_approved
+        ]
+        if state["phase"] != AgentPhase.REVIEW.value and self._full_checks(state):
+            visible.append(_PHASE_CHANGE)
+        public = {
+            "delegation": self.delegation.model_dump(mode="json"), "composite_data_scope": self.scope.model_dump(mode="json"),
+            "phase": state["phase"], "observations": state["observations"], "evidence_refs": state["evidence_refs"],
+            "scope_checks": state["checks"], "retained_snapshots": state["snapshots"],
+            "acquisition_plan": state["acquisition_plan"], "budget_used": ledger.usage.model_dump(mode="json"),
+        }
+        return ModelTurn(public, visible, self.program.instruction_for("data_turn"))
+
+    def _full_checks(self, state: Mapping[str, Any]) -> bool:
+        return all(_CHECKS <= set(state["checks"].get(item.item_id, ())) for item in self.scope.items)
+
+    def seal_tool(self, name: str, call_id: str, arguments: Mapping[str, Any], state: Mapping[str, Any],
+                  ledger: BudgetLedger) -> PendingCommand:
+        if name == _PHASE_TOOL:
+            _next_data_phase(AgentPhase(state["phase"]), arguments.get("next_phase"))
+            if not self._full_checks(state):
+                raise PolicyViolation("data_review_evidence_required",
+                                      "Data requires exact inventory and quality for every approved item before changing phase.")
+        else:
+            if name in _SCOPE_TOOLS and not any(_arguments_within_item(arguments, item) for item in self.scope.items):
+                raise PolicyViolation("data_scope_mismatch", "Data arguments must remain inside one approved scope item.")
+            if name == _SNAPSHOT and not self._full_checks(state):
+                raise PolicyViolation("data_review_evidence_required", "Recheck exact inventory and quality before retention.")
+            context = self._context(state, ledger)
+            request = _native_tool_request({"name": name, "id": call_id, "args": dict(arguments)},
+                                           context=context, mutation_reason=None)
+            ToolPolicy().authorize(request, context)
+        # Snapshot writes are content addressed. Loads use the unchanged step
+        # identity and consult the service journal before any provider mutation.
+        return PendingCommand.seal(name, call_id, arguments, recovery="replay")
+
+    def tool_allowance(self, command: PendingCommand, state: Mapping[str, Any]) -> BudgetUsage:
+        if command.tool_name == _PHASE_TOOL:
+            return BudgetUsage(duration_ms=1)
+        definition = self.agent.tool_catalogue.resolve(self.pins.role, command.tool_name)
+        return BudgetUsage(tool_calls=1, duration_ms=self.transport_ms * (2 if self.tools is None else 1),
+                           mutations=int(definition.side_effect.value != "read_only"),
+                           revisions=int(bool(state["loop_fingerprints"])))
+
+    async def execute_tool(self, request, handler, command: PendingCommand, state: Mapping[str, Any],
+                           ledger: BudgetLedger) -> ToolOutcome:
+        sequence = state["step_sequence"] + 1
+        if command.tool_name == _PHASE_TOOL:
+            previous = AgentPhase(state["phase"])
+            phase = _next_data_phase(previous, command.arguments.get("next_phase"))
+            self.agent.event_emitter.emit_phase_change(
+                correlation=self.correlation, role=self.pins.role.value, previous_phase=previous.value,
+                next_phase=phase.value, transition_sequence=sequence, reason="model_phase_change",
+            )
+            return ToolOutcome({"phase": phase.value}, {**state, "phase": phase.value, "step_sequence": sequence})
+        role_tools = await self._discover(ledger)
+        context = self._context(state, ledger)
+        proposal = _native_tool_request(request.tool_call, context=context, mutation_reason=None)
+        admitted = ToolPolicy().authorize(proposal, context)
+        fingerprint = admitted.fingerprint
+        prior = state["loop_fingerprints"].get(fingerprint, 0)
+        if prior and not command.recovering:
+            ledger.record_revision()
+        try:
+            execution = await authorize_tool_call(
+                request, handler, role_tools=role_tools, context=context, ledger=ledger,
+                correlation=self.correlation, trace_sink=self.agent.trace_sink, event_emitter=self.agent.event_emitter,
+            )
+        except McpDispatchError as error:
+            if error.uncertain_effect:
+                raise NativeEffectUncertain() from None
+            raise PolicyViolation(error.code, str(error)) from None
+        observation = execution.observation
+        refs = {ref.uri: ref for ref in _refs(state)}
+        for ref in observation.evidence_refs:
+            if ref.uri in refs and refs[ref.uri] != ref:
+                raise PolicyViolation("data_evidence_pin_changed", "An observed Data evidence reference changed.")
+            refs[ref.uri] = ref
+        assert execution.message is not None
+        issues = json.loads(execution.message.content)
+        retained = checkpoint_safe_observation(observation).model_copy(update={
+            "warnings": [PublicIssue.model_validate(item) for item in issues["warnings"]],
+            "errors": [PublicIssue.model_validate(item) for item in issues["errors"]],
+        }).model_dump(mode="json")
+        next_state = {
+            **state, "step_sequence": sequence,
+            "loop_fingerprints": {**state["loop_fingerprints"], fingerprint: prior + 1},
+            "observations": _bounded_observations(state["observations"], retained),
+            "evidence_refs": [ref.model_dump(mode="json") for ref in refs.values()],
+        }
+        self._record_evidence(next_state, command, observation)
+        _update_data_lifecycle(next_state, command=command, observation=observation)
+        return ToolOutcome(next_state["observations"][-1], next_state, ok=observation.ok,
+                           share_interaction=admitted.definition.side_effect.value == "read_only")
+
+    def _record_evidence(self, state, command, observation) -> None:
+        name, arguments = command.tool_name, command.arguments
+        if name == _LOAD and (arguments.get("mode") == "sample" or arguments.get("dry_run") is False):
+            state.update(checks={}, snapshots={}, acquisition_plan=None)
+            for issue in observation.errors:
+                if issue.code in {"data_load_reconciliation_required", "data_load_journal_conflict",
+                                  "data_load_journal_failed", "data_load_evidence_persistence_failed"}:
+                    state["load_issue"] = PublicIssue(
+                        code=issue.code, message="The exact Data load requires reconciliation before new work.",
+                    ).model_dump(mode="json")
+                    break
+        if not observation.ok:
+            return
+        for item in self.scope.items:
+            if not _arguments_cover_item(arguments, item):
+                continue
+            if name in _CHECKS:
+                state["checks"] = {**state["checks"], item.item_id: sorted(
+                    set(state["checks"].get(item.item_id, ())) | {name})}
+            if name == _SNAPSHOT:
+                pair = _snapshot_pair(observation, item, self.session.session_id)
+                state["snapshots"] = {**state["snapshots"], item.item_id: pair}
+
+    def validate_final(self, final: SpecialistConclusion, state: Mapping[str, Any]) -> None:
+        if not isinstance(final, SpecialistConclusion):
+            raise ValueError("Data requires the typed specialist conclusion")
+        if state["load_issue"] is not None:
+            raise ValueError("Data cannot complete while load reconciliation is required")
+        if final.status is SpecialistStatus.READY:
+            cited = set(ref.uri for ref in final.evidence_refs)
+            if not self._full_checks(state) or any(
+                not (pair := state["snapshots"].get(item.item_id))
+                or not pair["complete"] or not set(pair["uris"]) <= cited for item in self.scope.items
+            ):
+                raise PolicyViolation("data_ready_evidence_required",
+                                      "Ready requires exact post-load checks and matching complete snapshot evidence for every item.")
+        self._return(final, state, BudgetUsage())
+
+    def result(self, output: Mapping[str, Any]) -> SpecialistReturn:
+        state, usage = output["role_state"], BudgetUsage.model_validate(output["budget_usage"])
+        if output.get("failure") is not None:
+            final = SpecialistConclusion(status=SpecialistStatus.BLOCKED,
+                                         blockers=[PublicIssue.model_validate(output["failure"])], evidence_refs=_refs(state)[-24:])
+        else:
+            final = SpecialistConclusion.model_validate(output["structured_response"])
+        return self._return(final, state, usage)
+
+    def _return(self, final: SpecialistConclusion, state: Mapping[str, Any], usage: BudgetUsage) -> SpecialistReturn:
+        return build_specialist_return(
+            delegation=self.delegation, role=self.pins.role.value, program_id=self.pins.program_id,
+            model_profile_id=self.pins.model_profile_id, tool_catalog_id=self.pins.tool_catalog_id,
+            conclusion=final, budget_used=usage, available_evidence_refs=_refs(state),
         )
-        return graph.compile(checkpointer=checkpointer)
 
 
-def _specialist_correlation(
-    *,
-    session: ResearchSession,
-    delegation: SpecialistDelegation,
-    program: AgentProgram,
-    profile: ModelProfile,
-    catalogue: ToolCatalogue,
-) -> TraceCorrelation:
-    """Build the stable public correlation for one Data invocation."""
-    return TraceCorrelation(
-        session_id=session.session_id,
-        branch_id=delegation.branch_id,
-        delegation_id=delegation.delegation_id,
-        attempt_id=delegation.attempt_id,
-        program_id=program.program_id,
-        model_profile_id=profile.profile_id,
-        tool_catalog_id=catalogue.catalogue_id,
+def _refs(state: Mapping[str, Any]) -> list[CanonicalEvidenceRef]:
+    return [CanonicalEvidenceRef.model_validate(item) for item in state["evidence_refs"]]
+
+
+def _bounded_observations(existing: list[dict], retained: dict) -> list[dict]:
+    # Preserve evidence IDs and public errors if an unusually large service
+    # explanation would otherwise prevent checkpointing the acknowledged work.
+    if len(json.dumps(retained).encode()) > 20_000:
+        retained = {**retained, "summary": {"details_omitted": True}}
+    recent = [*existing, retained][-12:]
+    while len(recent) > 1 and len(json.dumps(recent).encode()) > 36_000:
+        recent.pop(0)
+    return recent
+
+
+def _snapshot_pair(observation: ToolObservation, item: DataScopeItem, session_id: str) -> dict[str, Any] | None:
+    refs = {ref.artifact_type: ref for ref in observation.evidence_refs}
+    if len(observation.evidence_refs) != 2 or set(refs) != _SNAPSHOT_TYPES:
+        return None
+    manifest = observation.summary.get("dataset_manifest")
+    quality = observation.summary.get("data_quality_report")
+    if not isinstance(manifest, Mapping) or not isinstance(quality, Mapping):
+        return None
+    for artifact_type, payload in (("dataset_manifest", manifest), ("data_quality_report", quality)):
+        window = payload.get("requested_window")
+        timeframe = payload.get("timeframe")
+        if (not isinstance(window, Mapping) or not isinstance(timeframe, str)
+                or not scope_timeframes_equal(timeframe, item.timeframe)
+                or not _arguments_cover_item({**payload, **window, "timeframe": item.timeframe}, item)
+                or payload.get("snapshot_request_id") != session_id or payload.get("snapshot_actor") != "Data Research Agent"
+                or json_payload_hash(dict(payload)) != refs[artifact_type].payload_sha256):
+            return None
+    provider = manifest.get("resolved_provider")
+    fields = manifest.get("fields")
+    if (not manifest.get("dataset_id") or manifest["dataset_id"] != quality.get("dataset_id")
+            or not isinstance(fields, list) or not set(item.fields) <= set(fields)
+            or provider not in item.permitted_providers or provider != quality.get("resolved_provider")):
+        return None
+    return {"uris": sorted(ref.uri for ref in refs.values()),
+            "complete": manifest.get("complete") is True and quality.get("complete") is True}
+
+
+def _arguments_within_item(arguments: Mapping[str, Any], item: DataScopeItem) -> bool:
+    symbols = set(arguments.get("symbols") or ())
+    if symbols and not symbols.issubset(item.symbols):
+        return False
+    if arguments.get("provider") is not None and arguments["provider"] not in item.permitted_providers:
+        return False
+    for key in ("asset_class", "timeframe", "start", "end"):
+        value = arguments.get(key)
+        if value is None:
+            continue
+        if key in {"start", "end"}:
+            if not scope_timestamps_equal(value, getattr(item, key)):
+                return False
+        elif str(value) != getattr(item, key):
+            return False
+    return True
+
+
+def _arguments_cover_item(arguments: Mapping[str, Any], item: DataScopeItem) -> bool:
+    return bool(item.symbols) and set(arguments.get("symbols") or ()) == set(item.symbols) and (
+        str(arguments.get("asset_class") or "") == item.asset_class
+        and str(arguments.get("timeframe") or "") == item.timeframe
+        and scope_timestamps_equal(arguments.get("start"), item.start)
+        and scope_timestamps_equal(arguments.get("end"), item.end)
     )
 
 
-def _checkpoint_sequence(state: Mapping[str, Any]) -> int:
-    """Return the positive specialist transition represented by a checkpoint."""
-    value = state.get("step_sequence", 1)
-    return (
-        value
-        if isinstance(value, int) and not isinstance(value, bool) and value > 0
-        else 1
-    )
-
-
-def _checkpoint_fields(state: Mapping[str, Any]) -> dict[str, Any]:
-    """Project Data checkpoint identity without copying recoverable state."""
-    sequence = _checkpoint_sequence(state)
-    return project_checkpoint(
-        checkpoint_digest=specialist_checkpoint_digest(state),
-        transition_sequence=sequence,
-        status=str(state.get("status") or "running"),
-        phase=str(state.get("phase") or AgentPhase.INVESTIGATE.value),
-    )
-
-
-def _validate_entry(
-    session: ResearchSession,
-    delegation: SpecialistDelegation,
-    scope: CompositeDataScope,
-    program: AgentProgram,
-    profile: ModelProfile,
-) -> None:
-    """Validate exact role, session, program, profile, and scope pins."""
-    if delegation.task.role != AgentRole.DATA_RESEARCH.value:
-        raise ValueError("Data Research received a delegation for another role")
-    if delegation.session_id != session.session_id:
-        raise ValueError("Data delegation belongs to another session")
-    if scope.session_id != session.session_id:
-        raise ValueError("composite Data scope belongs to another session")
-    if program.role is not AgentRole.DATA_RESEARCH:
-        raise ValueError("Data Research requires the Data program")
-    if program.program_id not in session.agent_program_ids:
-        raise ValueError("Data program is not admitted by the session")
-    if profile.profile_id != session.model_profile_id:
-        raise ValueError("Data model profile does not match the session")
+def _next_data_phase(
+    current: AgentPhase,
+    proposed: str | None,
+) -> AgentPhase:
+    """Validate forward-only model-owned Data phase transitions."""
+    if proposed is None:
+        raise ValueError("change_phase requires next_phase")
+    target = AgentPhase(proposed)
+    allowed = {
+        AgentPhase.INVESTIGATE: {AgentPhase.REMEDIATE, AgentPhase.REVIEW},
+        AgentPhase.REMEDIATE: {AgentPhase.REVIEW},
+        AgentPhase.REVIEW: set(),
+    }
+    if target not in allowed.get(current, set()):
+        raise PolicyViolation(
+            "invalid_data_phase_transition",
+            f"Data phase cannot move from {current.value} to {target.value}",
+        )
+    return target
 
 
 def _delegation_budget(
@@ -568,9 +462,9 @@ def _delegation_budget(
 ) -> AgentBudget:
     """Build hard local ceilings from a prior scheduler reservation."""
     return AgentBudget(
-        max_model_calls=delegation.reserved_model_calls,
-        max_tool_calls=delegation.reserved_tool_calls,
-        max_tokens=delegation.reserved_tokens,
+        max_model_calls=min(session.budget.max_model_calls, delegation.reserved_model_calls),
+        max_tool_calls=min(session.budget.max_tool_calls, delegation.reserved_tool_calls),
+        max_tokens=min(session.budget.max_tokens, delegation.reserved_tokens),
         max_duration_seconds=min(session.budget.max_duration_seconds, (delegation.reserved_duration_ms + 999) // 1000),
         max_mutations=min(
             session.budget.max_mutations,
@@ -581,47 +475,14 @@ def _delegation_budget(
     )
 
 
-def _policy_context(
-    *,
-    session: ResearchSession,
-    delegation: SpecialistDelegation,
-    scope: CompositeDataScope,
-    program: AgentProgram,
-    catalogue: ToolCatalogue,
-    phase: AgentPhase,
-    usage: BudgetUsage,
-    loop_fingerprints: Mapping[str, int],
-    successful_steps: Sequence[tuple[str, Mapping[str, Any]]],
-    lifecycle: Mapping[str, Any],
-    step_sequence: int,
-) -> PolicyContext:
-    """Build fresh trusted policy context after every accepted transition."""
-    return PolicyContext(
-        session=session,
-        role=AgentRole.DATA_RESEARCH,
-        phase=phase,
-        program_id=program.program_id,
-        tool_catalogue=catalogue,
-        usage=usage,
-        runtime_state={
-            "successful_tool_sequence": [name for name, _ in successful_steps],
-            **dict(lifecycle),
-            "step_sequence": step_sequence,
-        },
-        loop_fingerprints=loop_fingerprints,
-        delegation=delegation,
-        data_scope=scope,
-    )
-
-
 def _update_data_lifecycle(
     state: dict[str, Any],
     *,
-    proposal: ToolCallProposal,
+    command: PendingCommand,
     observation: ToolObservation,
 ) -> None:
     """Retain bounded acquisition-plan and execution lineage."""
-    if proposal.tool_name != "data_ensure_loaded" or not observation.ok:
+    if command.tool_name != "data_ensure_loaded" or not observation.ok:
         return
     load_result = observation.summary.get("load_result")
     if not isinstance(load_result, Mapping):
@@ -651,298 +512,3 @@ def _update_data_lifecycle(
     elif load_result.get("dry_run") is False:
         state["executed_acquisition_plan"] = bounded_plan
         state["data_operation_id"] = str(load_result.get("operation_id") or "")
-
-
-def _validate_checkpoint_identity(
-    state: Mapping[str, Any],
-    *,
-    session: ResearchSession,
-    delegation: SpecialistDelegation,
-    program: AgentProgram,
-    profile: ModelProfile,
-    catalogue: ToolCatalogue,
-) -> None:
-    """Require recovered state to match every immutable invocation pin."""
-    validate_specialist_checkpoint_state(state)
-    expected = {
-        "session_id": session.session_id,
-        "session_digest": session.session_digest,
-        "delegation_id": delegation.delegation_id,
-        "delegation_digest": json_payload_hash(delegation.model_dump(mode="json")),
-        "branch_id": delegation.branch_id,
-        "attempt_id": delegation.attempt_id,
-        "role": AgentRole.DATA_RESEARCH.value,
-        "program_id": program.program_id,
-        "model_profile_id": profile.profile_id,
-        "tool_catalog_id": catalogue.catalogue_id,
-    }
-    mismatched = [
-        key
-        for key, expected_value in expected.items()
-        if state.get(key) != expected_value
-    ]
-    if mismatched:
-        raise ValueError(
-            "Data specialist checkpoint identity drift: " + ", ".join(mismatched)
-        )
-
-
-def _validated_update(
-    state: Mapping[str, Any],
-    update: Mapping[str, Any],
-) -> SpecialistCheckpointState:
-    """Validate the complete next state before returning a graph update."""
-    candidate = {**dict(state), **dict(update)}
-    validate_specialist_checkpoint_state(candidate)
-    return cast(SpecialistCheckpointState, dict(update))
-
-
-def _route_specialist_step(
-    state: SpecialistCheckpointState,
-) -> str:
-    """Continue until a strict terminal specialist return is checkpointed."""
-    return "end" if state.get("terminal_return") else "continue"
-
-
-def _terminal_return(
-    state: Mapping[str, Any],
-) -> SpecialistReturn | None:
-    """Parse a checkpointed terminal return when one is present."""
-    payload = state.get("terminal_return")
-    if not isinstance(payload, Mapping) or not payload:
-        return None
-    return SpecialistReturn.model_validate(payload)
-
-
-def _model_observations(
-    observations: list[ToolObservation],
-    transient: Mapping[str, ToolObservation],
-) -> list[dict[str, Any]]:
-    """Overlay transient raw observations onto persisted safe projections."""
-    projected = []
-    for observation in observations[-12:]:
-        selected = transient.get(observation.call_id, observation)
-        projected.append(selected.model_dump(mode="json"))
-    return projected
-
-
-def _next_data_phase(
-    current: AgentPhase,
-    proposed: str | None,
-) -> AgentPhase:
-    """Validate forward-only model-owned Data phase transitions."""
-    if proposed is None:
-        raise ValueError("change_phase requires next_phase")
-    target = AgentPhase(proposed)
-    allowed = {
-        AgentPhase.INVESTIGATE: {AgentPhase.REMEDIATE, AgentPhase.REVIEW},
-        AgentPhase.REMEDIATE: {AgentPhase.REVIEW},
-        AgentPhase.REVIEW: set(),
-    }
-    if target not in allowed.get(current, set()):
-        raise PolicyViolation(
-            "invalid_data_phase_transition",
-            f"Data phase cannot move from {current.value} to {target.value}",
-        )
-    return target
-
-
-def _validate_data_turn(
-    turn: DataAgentTurn,
-    *,
-    scope: CompositeDataScope,
-    successful_steps: Sequence[tuple[str, Mapping[str, Any]]],
-) -> None:
-    """Validate a model turn against completed full-scope Data obligations.
-
-    Args:
-        turn: Schema-valid proposed Data action.
-        scope: Exact composite scope owned by the delegation.
-        successful_steps: Accepted MCP calls in lifecycle order.
-    Raises:
-        ValueError: If review or a ready conclusion is proposed before the
-            required exact-scope evidence exists.
-    """
-    if turn.action == "call_tool" and turn.tool_call is not None:
-        _validate_data_tool_scope(turn.tool_call, scope)
-    if turn.action == "change_phase" and turn.next_phase == AgentPhase.REMEDIATE.value:
-        _validate_data_review_evidence(scope, successful_steps)
-    if turn.action == "change_phase" and turn.next_phase == AgentPhase.REVIEW.value:
-        _validate_data_review_evidence(scope, successful_steps)
-
-
-def _validate_data_tool_scope(
-    proposal: ToolCallProposal,
-    scope: CompositeDataScope,
-) -> None:
-    """Require scoped Data proposals to stay inside one approved item.
-
-    The policy layer still performs the final authoritative scope check before
-    any MCP dispatch.
-
-    Args:
-        proposal: Schema-valid model-proposed Data tool call.
-        scope: Exact composite scope delegated to Data Research.
-
-    Raises:
-        ValueError: If a scope-bearing proposal expands symbols, time, asset
-            class, or timeframe beyond every approved scope item.
-    """
-    scoped_tools = {
-        "data_get_inventory",
-        "data_summarize_quality",
-        "data_ensure_loaded",
-        "data_create_research_snapshot",
-    }
-    if proposal.tool_name not in scoped_tools:
-        return
-    if not any(
-        _arguments_within_item(proposal.arguments, item) for item in scope.items
-    ):
-        raise ValueError(
-            f"{proposal.tool_name} arguments must remain inside one exact "
-            "approved scope item"
-        )
-
-
-def _arguments_within_item(arguments: Mapping[str, Any], item: Any) -> bool:
-    """Return whether present scope arguments stay inside one fixed item."""
-    requested_symbols = set(arguments.get("symbols") or ())
-    if requested_symbols and not requested_symbols.issubset(item.symbols):
-        return False
-    for key in ("asset_class", "timeframe", "start", "end"):
-        value = arguments.get(key)
-        if value is None:
-            continue
-        if key in {"start", "end"}:
-            if not scope_timestamps_equal(value, getattr(item, key)):
-                return False
-        elif str(value) != str(getattr(item, key)):
-            return False
-    return True
-
-
-def _validate_data_review_evidence(
-    scope: CompositeDataScope,
-    successful_steps: Sequence[tuple[str, Mapping[str, Any]]],
-) -> None:
-    """Require full-scope inventory and quality after the latest actual load."""
-    last_load_index = max(
-        (
-            index
-            for index, (name, arguments) in enumerate(successful_steps)
-            if name == "data_ensure_loaded" and arguments.get("dry_run") is False
-        ),
-        default=-1,
-    )
-    relevant_steps = successful_steps[last_load_index + 1 :]
-    missing = []
-    for item in scope.items:
-        for tool_name in ("data_get_inventory", "data_summarize_quality"):
-            if not any(
-                name == tool_name and _arguments_cover_item(arguments, item)
-                for name, arguments in relevant_steps
-            ):
-                missing.append(f"{item.item_id}:{tool_name}")
-    if missing:
-        raise ValueError(
-            "Data review requires matching full-scope evidence: " + ", ".join(missing)
-        )
-
-
-def _required_conclusion(turn: DataAgentTurn) -> SpecialistConclusion:
-    """Return the selected conclusion or reject an inconsistent turn."""
-    if turn.final_conclusion is None:
-        raise ValueError("return_result turn is missing final_conclusion")
-    return turn.final_conclusion
-
-
-def _validate_data_conclusion(
-    conclusion: SpecialistConclusion,
-    *,
-    scope: CompositeDataScope,
-    successful_steps: Sequence[tuple[str, Mapping[str, Any]]],
-) -> None:
-    """Require exact post-remediation snapshots for ready Data verdicts."""
-    if conclusion.status is not SpecialistStatus.READY:
-        return
-    snapshot_arguments = [
-        arguments
-        for name, arguments in successful_steps
-        if name == "data_create_research_snapshot"
-    ]
-    missing = [
-        item.item_id
-        for item in scope.items
-        if not any(
-            _arguments_cover_item(arguments, item) for arguments in snapshot_arguments
-        )
-    ]
-    if missing:
-        raise ValueError(
-            "ready Data conclusion lacks exact snapshots for: " + ", ".join(missing)
-        )
-    for index, (name, arguments) in enumerate(successful_steps):
-        if name != "data_ensure_loaded" or arguments.get("dry_run") is not False:
-            continue
-        later_names = [step_name for step_name, _ in successful_steps[index + 1 :]]
-        required = {
-            "data_get_inventory",
-            "data_summarize_quality",
-            "data_create_research_snapshot",
-        }
-        if not required.issubset(later_names):
-            raise ValueError(
-                "ready Data conclusion requires post-load inventory, quality, and snapshot"
-            )
-
-
-def _arguments_cover_item(arguments: Mapping[str, Any], item: Any) -> bool:
-    """Return whether exact snapshot arguments cover one fixed scope item."""
-    if not item.symbols:
-        return False
-    return (
-        set(arguments.get("symbols") or ()) == set(item.symbols)
-        and str(arguments.get("asset_class") or "") == item.asset_class
-        and str(arguments.get("timeframe") or "") == item.timeframe
-        and scope_timestamps_equal(arguments.get("start"), item.start)
-        and scope_timestamps_equal(arguments.get("end"), item.end)
-    )
-
-
-def _failed_return(
-    *,
-    session: ResearchSession,
-    delegation: SpecialistDelegation,
-    program: AgentProgram,
-    profile: ModelProfile,
-    catalogue: ToolCatalogue,
-    ledger: BudgetLedger,
-    observed_refs: list[CanonicalEvidenceRef],
-    error: Exception,
-) -> SpecialistReturn:
-    """Build a bounded fail-closed return for runtime/policy failures."""
-    code = error.code if isinstance(error, PolicyViolation) else "data_agent_failed"
-    details = (
-        {"validation_errors": error.validation_errors}
-        if isinstance(error, StructuredOutputError)
-        else {}
-    )
-    conclusion = SpecialistConclusion(
-        status=SpecialistStatus.FAILED,
-        unresolved_questions=[delegation.task.question],
-        findings=["Data investigation did not reach a validated readiness verdict."],
-        evidence_refs=observed_refs,
-        blockers=[PublicIssue(code=code, message=str(error)[:1_000], details=details)],
-        advisory_next_actions=["review the blocker before any new delegation"],
-    )
-    return build_specialist_return(
-        delegation=delegation,
-        role=AgentRole.DATA_RESEARCH.value,
-        program_id=program.program_id,
-        model_profile_id=profile.profile_id,
-        tool_catalog_id=catalogue.catalogue_id,
-        conclusion=conclusion,
-        budget_used=ledger.usage,
-        available_evidence_refs=observed_refs,
-    )

@@ -16,6 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from trader_agents import (
+    AgentRole,
     BudgetUsage,
     CanonicalEvidenceRef,
     CoordinatorAgenda,
@@ -26,6 +27,7 @@ from trader_agents import (
     build_delegation,
     build_agent_checkpoint_state,
     build_specialist_return,
+    first_slice_programs,
 )
 from trader_research.governance import ResearchSession
 from trader_research.foundation import json_payload_hash
@@ -189,13 +191,15 @@ def build_joined_checkpoint(
     fixture: SpecialistQualificationFixture,
 ) -> dict[str, object]:
     """Retain the exact public two-branch coordinator join for replay tests."""
+    profile_id = fixture.branches[0].result.model_profile_id
+    program = first_slice_programs(model_profile_id=profile_id).for_role(AgentRole.RESEARCH_COORDINATOR)
     state: dict[str, object] = dict(
         build_agent_checkpoint_state(
             session_id=fixture.session_id,
             session_digest="a" * 64,
             branch_id="root",
-            coordinator_program_id="research-coordinator-v6",
-            model_profile_id=fixture.branches[0].result.model_profile_id,
+            coordinator_program_id=program.program_id,
+            model_profile_id=profile_id,
             tool_catalog_id=fixture.branches[0].result.tool_catalog_id,
         )
     )
@@ -288,9 +292,7 @@ def _build_branch(
     result = build_specialist_return(
         delegation=delegation,
         role=role,
-        program_id=(
-            "data-research-v8" if role == "data_research" else "strategy-engineering-v10"
-        ),
+        program_id=first_slice_programs(model_profile_id=session.model_profile_id).for_role(AgentRole(role)).program_id,
         model_profile_id=session.model_profile_id,
         tool_catalog_id=session.tool_catalog_id,
         conclusion=conclusion,

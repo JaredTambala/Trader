@@ -18,12 +18,14 @@ import subprocess
 import tempfile
 import tomllib
 from urllib.parse import unquote
+from zipfile import ZipFile
 
 import nbformat
 import pytest
 
 from trader import build_config, load_yaml_config
 from tests.cross_package.documentation.source_excerpt_support import assert_source_excerpt_matches
+from tests.cross_package.documentation.support.verify_wheel_documentation import verify_wheel
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -51,6 +53,17 @@ CONFIG_LANGUAGES = frozenset({"yaml", "yml"})
 FENCE_PATTERN = re.compile(r"^```([^\s`]*)\s*$")
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 VERIFIER_PATTERN = re.compile(r"^<!-- verified: (.+) -->$")
+
+
+@pytest.mark.parametrize("contents", [None, b"Unreviewed guide.\n"], ids=["missing", "changed"])
+def test_wheel_requires_reviewed_supervisor_skill_bytes(tmp_path: Path, contents: bytes | None) -> None:
+    """A missing or rewritten runtime guide fails the wheel check explicitly."""
+    path = tmp_path / "trader.whl"
+    with ZipFile(path, "w") as wheel:
+        if contents is not None:
+            wheel.writestr("trader_agents/skills/definition-review/SKILL.md", contents)
+    with pytest.raises(SystemExit, match="Supervisor skill"):
+        verify_wheel(path)
 
 
 def test_every_package_owns_required_learning_documents() -> None:

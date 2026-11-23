@@ -7,29 +7,34 @@ replies. Human component decisions remain separate authenticated commands.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langchain_core.language_models import BaseChatModel
 
 from trader_research.foundation import stable_research_id
 from trader_research.governance import (
-    AttemptStatus, ComponentDecisionService, ConversationContext, ConversationConflict,
+    AttemptStatus, ComponentDecisionDenied, ComponentDecisionService, ConversationAttempt, ConversationContext, ConversationConflict,
     ConversationService, DispatchStatus, PublicConversation, PublicIntent, PublicTurn,
     QuestionReference, ResearchSession,
 )
 
 from trader_agents.checkpointing import coordinator_thread_config
 from trader_agents.checkpointing.session_writer import SessionWriterBusyError, SessionWriterLostError
-from trader_agents.contracts.authoring import AuthoringCheckpoint, AuthoringHostPolicy, AuthoringInvocation
-from trader_agents.contracts.domain import AgentRole, AgenticSliceResult, SpecialistReturn
+from trader_agents.contracts.authoring import (
+    AuthoringCheckpoint, AuthoringDelegationChoice, AuthoringHostPolicy, AuthoringInvocation, PriorClarification,
+)
+from trader_agents.contracts.domain import AgentRole, AgenticSliceResult, SpecialistDelegation, SpecialistReturn
 from trader_agents.contracts.methods import MethodsQuestion, MethodsQuestionAnswer
 from trader_agents.coordination.coordinator import ResearchCoordinator
+from trader_agents.coordination.proposal_review import ProposalReview
 from trader_agents.mcp.catalogue import ToolCatalogue
 from trader_agents.mcp.policy import PolicyViolation
+from trader_agents.model_runtime.middleware import NativeEffectUncertain, validate_pending_command
+from trader_agents.model_runtime.native_state import AgentInvocationPins, NATIVE_CHECKPOINT_VERSION
 from trader_agents.model_runtime.profiles import AgentProgramRegistry, ModelProfileRegistry
-from trader_agents.model_runtime.structured import StructuredModelRunner
-from trader_agents.specialists.component_engineering import ComponentSubmissionUncertain
+from trader_agents.observability.emitter import AgentEventEmitter
 
 from .authoring_binding import (
     BoundAuthoringExecution, COMPONENT_EVIDENCE_TYPES, OpenAuthoringMcp, artifact_reference, tool_context,
@@ -38,6 +43,43 @@ from .authoring_binding import (
 )
 from .runtime import AgenticResearchRuntime
 from .ownership import hold_execution_writer
+
+
+def _clarification_history(state: PublicConversation, turn: PublicTurn) -> tuple[PublicTurn, list[PriorClarification]]:
+    """Follow only this reply chain, newest answer first, to its opening human turn."""
+    clarifications: list[PriorClarification] = []
+    basis = turn
+    by_id = {item.turn_id: item for item in state.turns}
+    questions = {item.question.question_id: item for item in state.turns
+                 if item.question and item.role == AgentRole.QUANTITATIVE_METHODS.value}
+    while True:
+        if basis.intent is PublicIntent.REVISE:
+            previous = next((item for item in reversed(state.turns)
+                             if item.role == "human" and item.sequence < basis.sequence), None)
+            if (previous is not None and previous.intent is PublicIntent.ANSWER and previous.context == basis.context
+                    and any(attempt.turn_id == previous.turn_id and attempt.status is AttemptStatus.FAILED
+                            for attempt in state.attempts)):
+                basis = previous
+        if basis.intent is not PublicIntent.ANSWER:
+            break
+        asked = questions.get(basis.question.question_id) if basis.question else None
+        if (asked is None or asked.question != basis.question
+                or asked.context.selected_ref != basis.context.selected_ref
+                or asked.question.owner_role != AgentRole.QUANTITATIVE_METHODS.value
+                or asked.delegation_id != basis.question.delegation_id
+                or asked.revision >= basis.revision):
+            raise ConversationConflict("answer lacks its actual earlier Methods question and exact context")
+        original = by_id.get(asked.in_reply_to_turn_id)
+        if (original is None or original.role != "human"
+                or original.revision != asked.question.asked_against_revision
+                or original.revision >= asked.revision):
+            raise ConversationConflict("question lost its original admitted human basis")
+        reply = MethodsQuestionAnswer(question_id=asked.question.question_id,
+            field_path=asked.question.unresolved_field, asked_against_revision=original.revision,
+            answer_event_id=basis.turn_id, resulting_revision=basis.revision, answer=basis.text)
+        clarifications.append(PriorClarification(question_text=asked.text, reply=reply))
+        basis = original
+    return basis, clarifications
 
 
 @dataclass(kw_only=True)
@@ -55,12 +97,13 @@ class ConversationAuthoringWorker:
     conversations: ConversationService
     decisions: ComponentDecisionService
     checkpointer: BaseCheckpointSaver[Any]
-    model_runner: StructuredModelRunner
+    model: BaseChatModel
     tool_catalogue: ToolCatalogue
     programs: AgentProgramRegistry
     model_profiles: ModelProfileRegistry
     policy: AuthoringHostPolicy
     open_mcp: OpenAuthoringMcp
+    event_emitter: AgentEventEmitter = field(default_factory=AgentEventEmitter)
 
     @staticmethod
     def session_id(attempt_id: str) -> str:
@@ -124,6 +167,9 @@ class ConversationAuthoringWorker:
     async def _run_owned_turn(self, state, turn, attempt, writer, session_id) -> PublicConversation:
         """Capture/recover context and classify failures only under the actual writer."""
         conversation_id, turn_id = state.conversation_id, turn.turn_id
+        if turn.intent is PublicIntent.CHECK_RETAINED:
+            from .retained_check import check_saved_candidate
+            return await check_saved_candidate(self, state, turn, attempt, writer)
         saved = await self._checkpoint(session_id)
         if saved:
             invocation = AuthoringCheckpoint.model_validate(saved["authoring"]).invocation
@@ -151,11 +197,16 @@ class ConversationAuthoringWorker:
                                role=AgentRole.RESEARCH_COORDINATOR)
         try:
             await binding.guard()
-            async with self.open_mcp(context, invocation) as client:
-                coordinator = ResearchCoordinator(self.model_runner, client, None, None, self.tool_catalogue,
-                    self.programs, self.model_profiles, authoring_execution=binding)
-                runtime = AgenticResearchRuntime(coordinator, self.checkpointer, self.tool_catalogue,
-                                                 self.programs, self.model_profiles)
+            async with self.open_mcp(context, invocation) as mcp_binding:
+                coordinator = ResearchCoordinator(
+                    model=self.model, mcp_binding=mcp_binding, data_agent=None, strategy_agent=None,
+                    tool_catalogue=self.tool_catalogue, programs=self.programs, model_profiles=self.model_profiles,
+                    event_emitter=self.event_emitter, authoring_execution=binding,
+                )
+                runtime = AgenticResearchRuntime(
+                    coordinator, self.checkpointer, self.tool_catalogue, self.programs, self.model_profiles,
+                    event_emitter=self.event_emitter,
+                )
                 runtime._validate_session(session)
                 await binding.guard()
                 if not reconciling:
@@ -175,22 +226,42 @@ class ConversationAuthoringWorker:
                              if pending else result.summary))
         except (SessionWriterBusyError, SessionWriterLostError):
             raise
-        except ComponentSubmissionUncertain:
-            self.conversations.resolve_attempt(conversation_id, attempt_id=attempt.attempt_id,
-                writer_id=writer, status=AttemptStatus.AMBIGUOUS,
-                outcome="Source acknowledgement was interrupted. Its exact reservation must be reconciled before any new work.")
+        except NativeEffectUncertain as exc:
+            await self._retain_native_uncertainty(invocation, exc)
         except ExceptionGroup as exc:
             cause = exc
             while isinstance(cause, ExceptionGroup) and len(cause.exceptions) == 1:
                 cause = cause.exceptions[0]
             if isinstance(cause, (SessionWriterBusyError, SessionWriterLostError)):
                 raise cause
-            if not isinstance(cause, (ComponentSubmissionUncertain, PolicyViolation, ValueError, RuntimeError, OSError)):
+            if isinstance(cause, NativeEffectUncertain):
+                await self._retain_native_uncertainty(invocation, cause)
+            elif isinstance(cause, (PolicyViolation, ValueError, RuntimeError, OSError)):
+                await self._resolve_failure(invocation, cause)
+            else:
                 raise
-            await self._resolve_failure(invocation, cause)
         except (PolicyViolation, ValueError, RuntimeError, OSError) as exc:
             await self._resolve_failure(invocation, exc)
         return self.conversations.read(conversation_id)
+
+    async def _retain_native_uncertainty(self, invocation: AuthoringInvocation, error: NativeEffectUncertain) -> None:
+        source_pending = error.requires_source_reconciliation
+        if not source_pending and invocation.working_id is not None:
+            working = self.decisions.read(invocation.working_id)
+            actors = await self.authoring_actors(invocation)
+            source_pending = any(
+                item.actor in actors and item.authorization_receipt_id == invocation.authorization_receipt_id
+                and item.revision > invocation.working_revision and item.status in {"reserved", "ambiguous"}
+                for item in working.attempts
+            )
+        if source_pending:
+            self.conversations.resolve_attempt(
+                invocation.conversation_id, attempt_id=invocation.attempt_id, writer_id=invocation.writer_id,
+                status=AttemptStatus.AMBIGUOUS,
+                outcome="Source execution remains unresolved; inspect its retained reservation before continuing.",
+            )
+        # Without a source reservation, keep the same active conversation
+        # attempt so its durable native command can be reopened and reconciled.
 
     async def _resolve_failure(self, invocation: AuthoringInvocation, error: Exception) -> None:
         """Classify actual retained effects without copying transport/provider details."""
@@ -200,7 +271,7 @@ class ConversationAuthoringWorker:
             return
         if await self._close_superseded_terminal(invocation):
             return
-        pending = self._unresolved_authoring(invocation) or isinstance(error, ComponentSubmissionUncertain)
+        pending = self._unresolved_authoring(invocation)
         code = error.code if isinstance(error, PolicyViolation) else "authoring_execution_interrupted"
         status = (AttemptStatus.AMBIGUOUS if pending else AttemptStatus.CANCELLED
             if code == "authoring_stop_requested" or actual.stop_requested else AttemptStatus.FAILED)
@@ -214,16 +285,25 @@ class ConversationAuthoringWorker:
         state = self.conversations.read(invocation.conversation_id)
         attempt = next(item for item in state.attempts if item.attempt_id == invocation.attempt_id)
         stale = state.context.selected_ref != invocation.context.selected_ref
+        working = None
         if invocation.working_id:
             working = self.decisions.read(invocation.working_id)
             stale = stale or (working.definition_ref != invocation.context.selected_ref
                 or working.meaning_receipt_id != invocation.meaning_receipt_id
                 or working.authorization_receipt_id != invocation.authorization_receipt_id
                 or any(item.revision > invocation.working_revision for item in working.receipts))
-        if not attempt.stop_requested and not stale:
+        if working is None or not attempt.stop_requested and not stale:
             return False
-        terminal = await terminal_authoring_reservations(invocation, self.decisions, self.checkpointer)
+        terminal = await terminal_authoring_reservations(invocation, self)
         if not terminal:
+            return False
+        try:
+            for item in terminal:
+                if item.implementation_ref and item.report_ref and self.decisions.evidence.check(
+                    working, item.implementation_ref, item.report_ref, passed=item.status == "completed",
+                ) != item:
+                    return False
+        except ComponentDecisionDenied:
             return False
         completed = sum(item.status == "completed" for item in terminal)
         failed = sum(item.status == "failed" for item in terminal)
@@ -243,13 +323,56 @@ class ConversationAuthoringWorker:
 
     async def reconciliation_ready(self, invocation: AuthoringInvocation) -> bool:
         """Admit only a terminal exact source reservation to owned review recovery."""
-        return await authoring_reconciliation_ready(invocation, self.decisions, self.checkpointer)
+        return await authoring_reconciliation_ready(invocation, self)
 
     async def authoring_actors(self, invocation: AuthoringInvocation) -> frozenset[str]:
-        """Read exact checkpointed Engineering actors allowed to advance this attempt."""
-        state = await self._checkpoint(self.session_id(invocation.attempt_id))
-        return frozenset("agent:" + item["attempt_id"] for item in state.get("delegations", ())
-            if item["task"]["role"] == AgentRole.STRATEGY_ENGINEERING.value)
+        """Read only Engineering actors sealed by this exact native Supervisor."""
+        return frozenset("agent:" + item.attempt_id for item in await self.authoring_delegations(invocation))
+
+    async def authoring_delegations(self, invocation: AuthoringInvocation) -> tuple[SpecialistDelegation, ...]:
+        """Read exact Engineering delegations from the current native Supervisor."""
+        session = self._session(invocation)
+        program = self.programs.for_role(AgentRole.RESEARCH_COORDINATOR)
+        profile = self.model_profiles.get(session.model_profile_id)
+        pins = AgentInvocationPins(
+            session_id=session.session_id, session_digest=session.session_digest,
+            invocation_id=invocation.invocation_id, role=AgentRole.RESEARCH_COORDINATOR,
+            program_id=program.program_id, program_digest=program.program_digest,
+            model_profile_id=profile.profile_id, model_profile_digest=profile.profile_digest,
+            tool_catalog_id=self.tool_catalogue.catalogue_id,
+        )
+        thread_id = f"{session.session_id}:supervisor:{invocation.invocation_id}"
+        saved = await self.checkpointer.aget_tuple({"configurable": {"thread_id": thread_id}})
+        if saved is None:
+            return ()
+        try:
+            state = saved.checkpoint["channel_values"]
+            role = state["role_state"]
+            if (type(state.get("checkpoint_version")) is not int
+                    or state["checkpoint_version"] != NATIVE_CHECKPOINT_VERSION
+                    or state["pins"] != pins.model_dump(mode="json") or role["session_id"] != session.session_id
+                    or AuthoringCheckpoint.model_validate(role["authoring"]).invocation != invocation):
+                raise ValueError("different native authoring identity")
+            delegations = [SpecialistDelegation.model_validate(item) for item in role["delegations"]]
+            command = validate_pending_command(state)
+            if command is not None and command.recovery == "reconcile":
+                if set(command.arguments) != {"choice", "delegation", "support_duration_ms", "review_request_tokens"}:
+                    raise ValueError("pending Supervisor command lacks its exact specialist grant")
+                choice = AuthoringDelegationChoice.model_validate(command.arguments["choice"])
+                delegation = SpecialistDelegation.model_validate(command.arguments["delegation"])
+                if choice.agenda_task().model_dump(mode="json") != delegation.task.model_dump(mode="json"):
+                    raise ValueError("pending specialist differs from its sealed choice")
+                delegations.append(delegation)
+            if any(item.session_id != session.session_id for item in delegations):
+                raise ValueError("different specialist session")
+        except (KeyError, TypeError, ValueError):
+            raise ConversationConflict("saved Supervisor does not match the exact authoring actor scope") from None
+        engineering = {item.delegation_id: item for item in delegations
+            if item.task.role == AgentRole.STRATEGY_ENGINEERING.value}
+        if any(item.task.role == AgentRole.STRATEGY_ENGINEERING.value and engineering[item.delegation_id] != item
+               for item in delegations):
+            raise ConversationConflict("saved Supervisor retained conflicting Engineering delegations")
+        return tuple(engineering.values())
 
     async def _checkpoint(self, session_id: str) -> dict[str, Any]:
         saved = await self.checkpointer.aget_tuple(coordinator_thread_config(session_id))
@@ -267,11 +390,11 @@ class ConversationAuthoringWorker:
             agent_program_ids=tuple(self.programs.for_role(role).program_id for role in AgentRole),
             tool_catalog_id=self.tool_catalogue.catalogue_id, budget=self.policy.budget)
 
-    def _invocation(self, state: PublicConversation, turn: PublicTurn, attempt_id: str, writer: str) -> AuthoringInvocation:
-        self.conversations.validate_context(turn.context)
+    def selected_work(self, reference):
+        """Resolve a selected immutable definition and its owner-scoped working lineage."""
         selected, current = None, None
-        if turn.context.selected_ref is not None:
-            selected = self.decisions.evidence.get_definition(turn.context.selected_ref)
+        if reference is not None:
+            selected = self.decisions.evidence.get_definition(reference)
             root = selected
             seen = set()
             while root.predecessor is not None:
@@ -280,27 +403,22 @@ class ConversationAuthoringWorker:
                 seen.add(root.definition_id)
                 root = self.decisions.evidence.get_definition(root.predecessor)
             current = self.decisions.read(root.definition_id)
-            if current.definition_ref != turn.context.selected_ref:
-                raise ConversationConflict("selected immutable definition is not the current human working selection")
-        answer, question_text, original_idea = None, None, None
-        if turn.intent is PublicIntent.ANSWER:
-            asked = next((item for item in state.turns if item.role != "human" and item.question == turn.question), None)
-            if (asked is None or asked.context.selected_ref != turn.context.selected_ref
-                    or asked.question.owner_role != AgentRole.QUANTITATIVE_METHODS.value
-                    or asked.delegation_id != turn.question.delegation_id
-                    or asked.revision >= turn.revision or asked.question.asked_against_revision >= turn.revision):
-                raise ConversationConflict("answer lacks its actual earlier Methods question and exact context")
-            original = next((item for item in state.turns if item.turn_id == asked.in_reply_to_turn_id), None)
-            if original is None or original.role != "human":
-                raise ConversationConflict("question lost its original admitted human basis")
-            answer = MethodsQuestionAnswer(question_id=asked.question.question_id,
-                field_path=asked.question.unresolved_field, asked_against_revision=asked.question.asked_against_revision,
-                answer_event_id=turn.turn_id, resulting_revision=turn.revision, answer=turn.text)
-            question_text, original_idea = asked.text, original.text
+        return selected, current
+
+    def _invocation(self, state: PublicConversation, turn: PublicTurn, attempt_id: str, writer: str) -> AuthoringInvocation:
+        self.conversations.validate_context(turn.context)
+        selected, current = self.selected_work(turn.context.selected_ref)
+        if current and current.definition_ref != turn.context.selected_ref:
+            raise ConversationConflict("selected immutable definition is not the current human working selection")
+        basis, clarifications = _clarification_history(state, turn)
+        original_idea = basis.text if clarifications else None
+        current_answer = clarifications.pop(0) if turn.intent is PublicIntent.ANSWER else None
         return AuthoringInvocation(conversation_id=state.conversation_id, scope_id=state.scope_id,
             turn_id=turn.turn_id, turn_revision=turn.revision, attempt_id=attempt_id, writer_id=writer,
-            intent=turn.intent, text=turn.text, context=turn.context, question=turn.question, answer=answer,
-            question_text=question_text, original_idea=original_idea,
+            intent=turn.intent, text=turn.text, context=turn.context, question=turn.question,
+            answer=current_answer.reply if current_answer else None,
+            question_text=current_answer.question_text if current_answer else None,
+            original_idea=original_idea, prior_clarifications=tuple(reversed(clarifications)),
             working_id=current.working_id if current else None, working_revision=current.revision if current else None,
             selected_kind=selected.kind if selected else None,
             meaning_receipt_id=current.meaning_receipt_id if current else None,
@@ -318,7 +436,8 @@ class ConversationAuthoringWorker:
     async def _publish(self, binding: BoundAuthoringExecution, turn: PublicTurn,
                        result: AgenticSliceResult, checkpoint: dict[str, Any]) -> None:
         invocation = binding.invocation
-        verified = set(AuthoringCheckpoint.model_validate(checkpoint["authoring"]).verified_delegation_ids)
+        lifecycle = AuthoringCheckpoint.model_validate(checkpoint["authoring"])
+        verified = set(lifecycle.verified_delegation_ids)
         for payload in checkpoint["specialist_returns"]:
             returned = SpecialistReturn.model_validate(payload)
             if returned.delegation_id not in verified:
@@ -327,6 +446,10 @@ class ConversationAuthoringWorker:
             refs = tuple(artifact_reference(ref) for ref in returned.evidence_refs if ref.artifact_type in COMPONENT_EVIDENCE_TYPES)
             question = None
             text = "\n".join([*returned.findings, *returned.unresolved_questions]) or returned.status.value
+            stopped = lifecycle.methods_stop_review
+            if stopped and returned.delegation_id == stopped.delegation_id:
+                text = stopped.finding
+                refs = tuple(artifact_reference(ref) for ref in stopped.evidence_refs)
             questions = [MethodsQuestion.model_validate(issue.details["question"]) for issue in returned.blockers
                          if issue.code == "methods_needs_human" and "question" in issue.details]
             if questions:
@@ -349,11 +472,12 @@ class ConversationAuthoringWorker:
                      if ref.artifact_type in COMPONENT_EVIDENCE_TYPES)
         await binding.guard(publishing=True)
         self._reply(invocation.conversation_id, turn, operation_key="coordinator-public-" + invocation.attempt_id,
-            role=AgentRole.RESEARCH_COORDINATOR.value, text=result.summary,
+            role=AgentRole.RESEARCH_COORDINATOR.value,
+            text=proposal.public_reply(result.decision) if (proposal := ProposalReview.from_checkpoint(checkpoint)) else result.summary,
             context=ConversationContext(selected_ref=turn.context.selected_ref, evidence_refs=refs), invocation=invocation)
 
     def _reply(self, conversation_id: str, turn: PublicTurn, *, operation_key: str, role: str, text: str,
-               context: ConversationContext, invocation: AuthoringInvocation | None = None,
+               context: ConversationContext, invocation: AuthoringInvocation | ConversationAttempt | None = None,
                delegation_id: str | None = None, question: QuestionReference | None = None) -> None:
         for _ in range(8):
             state = self.conversations.read(conversation_id)

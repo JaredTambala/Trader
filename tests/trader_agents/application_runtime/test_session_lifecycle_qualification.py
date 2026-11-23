@@ -3,7 +3,7 @@
 Subject: Runtime checkpoint admission, command transitions, replay, and session isolation.
 Level: In-process application workflow qualification.
 Collaborators: Real Coordinator graph and shared in-memory LangGraph saver with
-static models and MCP doubles; fresh runtime objects simulate worker replacement.
+scripted native models and real MCP; fresh SDK/runtime connections simulate worker replacement.
 Guarantees: Commands fail closed before creation, recovery validates exact pins,
 terminal replay does not duplicate public terminal events or canonical receipts,
 and concurrent sessions retain separate checkpoint, budget, and terminal lineage.
@@ -21,8 +21,10 @@ import anyio
 from langgraph.checkpoint.memory import InMemorySaver
 import pytest
 
-from tests.trader_agents.application_runtime.test_interrupt import _runtime
+from tests.trader_agents.support.coordinator_runtime import CoordinatorTools, clarification_steps, lifecycle_session
+from tests.trader_agents.support.native_model import native_final
 from trader_agents import (
+    coordinator_thread_config,
     AgentEventEmitter,
     AgentEventName,
     OperatorCancellation,
@@ -34,51 +36,64 @@ from trader_agents import (
 
 def test_commands_require_a_created_checkpoint_and_owner() -> None:
     """Uncreated sessions and foreign operators cannot acquire lifecycle authority."""
-    runtime, session = _runtime("session-lifecycle-uncreated")
+    session = lifecycle_session("session-lifecycle-uncreated")
 
     async def _run() -> None:
-        with pytest.raises(ValueError, match="no operational checkpoint"):
-            await runtime.inspect(session)
-        with pytest.raises(ValueError, match="no operational checkpoint"):
-            await runtime.resume(session, _response(session.operator_id))
-        with pytest.raises(ValueError, match="no operational checkpoint"):
-            await runtime.interrupt(session, _interruption(session.operator_id))
-        with pytest.raises(ValueError, match="no operational checkpoint"):
-            await runtime.cancel(session, _cancellation(session.operator_id))
-        with pytest.raises(ValueError, match="operator response identity"):
-            await runtime.resume(session, _response("foreign-operator"))
-        with pytest.raises(ValueError, match="operator interruption identity"):
-            await runtime.interrupt(session, _interruption("foreign-operator"))
-        with pytest.raises(ValueError, match="operator cancellation identity"):
-            await runtime.cancel(session, _cancellation("foreign-operator"))
+        async with CoordinatorTools().runtime(session, ()) as runtime:
+            with pytest.raises(ValueError, match="no operational checkpoint"):
+                await runtime.inspect(session)
+            with pytest.raises(ValueError, match="no operational checkpoint"):
+                await runtime.resume(session, _response(session.operator_id))
+            with pytest.raises(ValueError, match="no operational checkpoint"):
+                await runtime.interrupt(session, _interruption(session.operator_id))
+            with pytest.raises(ValueError, match="no operational checkpoint"):
+                await runtime.cancel(session, _cancellation(session.operator_id))
+            with pytest.raises(ValueError, match="operator response identity"):
+                await runtime.resume(session, _response("foreign-operator"))
+            with pytest.raises(ValueError, match="operator interruption identity"):
+                await runtime.interrupt(session, _interruption("foreign-operator"))
+            with pytest.raises(ValueError, match="operator cancellation identity"):
+                await runtime.cancel(session, _cancellation("foreign-operator"))
 
     anyio.run(_run)
 
 
+def test_resume_rejects_retired_program_before_checkpoint_or_dispatch() -> None:
+    """A session pinned to the previous runtime cannot reopen on the current registry."""
+    session = lifecycle_session("session-before-framework-cutover")
+    retired = replace(session, agent_program_ids=(
+        "research-coordinator-v14", "data-research-v8",
+        "strategy-engineering-v10", "quantitative-methods-v4",
+    ))
+    tools = CoordinatorTools()
+
+    async def _run() -> None:
+        async with tools.runtime(session, ()) as runtime:
+            with pytest.raises(ValueError, match="agent_program_ids must exactly match"):
+                await runtime.resume(retired, _response(session.operator_id))
+
+    anyio.run(_run)
+    assert tools.tool_calls == []
+
+
 def test_lost_terminal_response_recovers_without_duplicate_event_or_receipt() -> None:
     """Fresh runtime inspection and replay expose one persisted cancellation."""
-    runtime, session = _runtime("session-lifecycle-lost-response")
+    session = lifecycle_session("session-lifecycle-lost-response")
     sink = RecordingObservabilityEventSink()
-    runtime.event_emitter = AgentEventEmitter(sink=sink, process_instance_id="first-worker")
-    mcp = runtime.coordinator.mcp_client
+    tools = CoordinatorTools()
 
     async def _run() -> tuple[dict[str, Any], object, object]:
-        await runtime.start(session)
-        await runtime.cancel(session, _cancellation(session.operator_id))
-        # The caller loses the cancellation response after the checkpoint and
-        # canonical receipt have committed; a new worker opens the same saver.
-        recovered = replace(
-            runtime,
-            event_emitter=AgentEventEmitter(
-                sink=sink, process_instance_id="replacement-worker"
-            ),
-        )
-        state = await recovered.inspect(session)
-        replay = await recovered.start(session)
-        cancel_retry = await recovered.cancel(
-            session, _cancellation(session.operator_id)
-        )
-        return state, replay, cancel_retry
+        first = AgentEventEmitter(sink=sink, process_instance_id="first-worker")
+        async with tools.runtime(session, clarification_steps(), emitter=first) as runtime:
+            await runtime.start(session)
+            await runtime.cancel(session, _cancellation(session.operator_id))
+            saver = runtime.checkpointer
+        replacement = AgentEventEmitter(sink=sink, process_instance_id="replacement-worker")
+        async with tools.runtime(session, (), checkpointer=saver, emitter=replacement) as recovered:
+            state = await recovered.inspect(session)
+            replay = await recovered.start(session)
+            cancel_retry = await recovered.cancel(session, _cancellation(session.operator_id))
+            return state, replay, cancel_retry
 
     state, replay, cancel_retry = anyio.run(_run)
     assert state["status"] == "cancelled"
@@ -87,53 +102,51 @@ def test_lost_terminal_response_recovers_without_duplicate_event_or_receipt() ->
     assert state["decision_receipt_ref"]["uri"]
     assert replay == cancel_retry
     assert replay.status == "cancelled"
-    assert len(mcp.decision_payloads) == 2  # interrupt plus cancellation
+    assert len(tools.decision_payloads) == 2  # interrupt plus cancellation
     assert sum(event.name is AgentEventName.SESSION_CANCELLED for event in sink.events) == 1
 
 
 def test_recovered_checkpoint_rejects_changed_session_and_foreign_root() -> None:
     """Terminal replay and inspection validate identity before returning data."""
-    runtime, session = _runtime("session-lifecycle-exact-pins")
+    session = lifecycle_session("session-lifecycle-exact-pins")
 
     async def _run() -> None:
-        await runtime.start(session)
-        changed_authority = replace(session, operator_id="different-operator")
-        for operation in (runtime.inspect, runtime.start):
-            with pytest.raises(ValueError, match="checkpoint session_digest"):
-                await operation(changed_authority)
+        async with CoordinatorTools().runtime(session, clarification_steps()) as runtime:
+            await runtime.start(session)
+            changed_authority = replace(session, operator_id="different-operator")
+            for operation in (runtime.inspect, runtime.start):
+                with pytest.raises(ValueError, match="checkpoint session_digest"):
+                    await operation(changed_authority)
 
-        graph = runtime.coordinator.build_graph(
-            session=session, checkpointer=runtime.checkpointer
-        )
-        config = {
-            "configurable": {
-                "thread_id": f"agent-session:{session.session_id}:coordinator"
-            }
-        }
-        await graph.aupdate_state(
-            config,
-            {"branch_id": "foreign-root-branch"},
-            as_node="commit_decision",
-        )
-        with pytest.raises(ValueError, match="checkpoint branch_id"):
-            await runtime.inspect(session)
+            graph = runtime.coordinator.build_graph(
+                session=session, checkpointer=runtime.checkpointer
+            )
+            config = coordinator_thread_config(session.session_id)
+            await graph.aupdate_state(
+                config,
+                {"branch_id": "foreign-root-branch"},
+                as_node="commit_decision",
+            )
+            with pytest.raises(ValueError, match="checkpoint branch_id"):
+                await runtime.inspect(session)
 
     anyio.run(_run)
 
 
 def test_resume_requires_pending_interrupt_and_preserves_operator_boundary() -> None:
     """An owned response advances a real interrupt; repeats remain bounded."""
-    runtime, session = _runtime("session-lifecycle-resume")
+    session = lifecycle_session("session-lifecycle-resume")
+    tools = CoordinatorTools()
 
     async def _run() -> tuple[object, object, dict[str, Any]]:
-        first = await runtime.start(session)
-        with pytest.raises(ValueError, match="operator response identity"):
-            await runtime.resume(session, _response("foreign-operator"))
-        resumed = await replace(runtime).resume(
-            session, _response(session.operator_id)
-        )
-        state = await runtime.inspect(session)
-        return first, resumed, state
+        async with tools.runtime(session, clarification_steps()) as runtime:
+            first = await runtime.start(session)
+            with pytest.raises(ValueError, match="operator response identity"):
+                await runtime.resume(session, _response("foreign-operator"))
+            saver = runtime.checkpointer
+        async with tools.runtime(session, _stopping_steps(), checkpointer=saver) as recovered:
+            resumed = await recovered.resume(session, _response(session.operator_id))
+            return first, resumed, await recovered.inspect(session)
 
     first, resumed, state = anyio.run(_run)
     assert first.kind == "operator_clarification_required"
@@ -146,51 +159,47 @@ def test_resume_requires_pending_interrupt_and_preserves_operator_boundary() -> 
 
 def test_foreign_terminal_lineage_is_rejected_before_public_read() -> None:
     """A top-level matching checkpoint cannot expose another session's result."""
-    runtime, session = _runtime("session-lifecycle-terminal-lineage")
+    session = lifecycle_session("session-lifecycle-terminal-lineage")
 
     async def _run() -> None:
-        await runtime.start(session)
-        await runtime.cancel(session, _cancellation(session.operator_id))
-        graph = runtime.coordinator.build_graph(
-            session=session, checkpointer=runtime.checkpointer
-        )
-        config = {
-            "configurable": {
-                "thread_id": f"agent-session:{session.session_id}:coordinator"
-            }
-        }
-        snapshot = await graph.aget_state(config)
-        terminal = dict(snapshot.values["terminal_result"])
-        terminal["session_id"] = "foreign-session"
-        await graph.aupdate_state(
-            config, {"terminal_result": terminal}, as_node="commit_decision"
-        )
-        with pytest.raises(ValueError, match="terminal result belongs to another"):
-            await runtime.inspect(session)
-        with pytest.raises(ValueError, match="terminal result belongs to another"):
+        async with CoordinatorTools().runtime(session, clarification_steps()) as runtime:
             await runtime.start(session)
+            await runtime.cancel(session, _cancellation(session.operator_id))
+            graph = runtime.coordinator.build_graph(
+                session=session, checkpointer=runtime.checkpointer
+            )
+            config = coordinator_thread_config(session.session_id)
+            snapshot = await graph.aget_state(config)
+            terminal = dict(snapshot.values["terminal_result"])
+            terminal["session_id"] = "foreign-session"
+            await graph.aupdate_state(
+                config, {"terminal_result": terminal}, as_node="commit_decision"
+            )
+            with pytest.raises(ValueError, match="terminal result belongs to another"):
+                await runtime.inspect(session)
+            with pytest.raises(ValueError, match="terminal result belongs to another"):
+                await runtime.start(session)
 
     anyio.run(_run)
 
 
 def test_concurrent_sessions_keep_checkpoint_budget_and_terminal_lineage() -> None:
     """Two sessions sharing one saver cannot inherit each other's state."""
-    first, session_a = _runtime("session-lifecycle-a")
-    second, session_b = _runtime("session-lifecycle-b")
+    session_a = lifecycle_session("session-lifecycle-a")
+    session_b = lifecycle_session("session-lifecycle-b")
     shared = InMemorySaver()
-    first.checkpointer = shared
-    second.checkpointer = shared
+    tools = CoordinatorTools()
 
     async def _run() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
-        await asyncio.gather(first.start(session_a), second.start(session_b))
-        await first.cancel(session_a, _cancellation(session_a.operator_id))
-        state_a, state_b = await asyncio.gather(
-            first.inspect(session_a), second.inspect(session_b)
-        )
-        await second.resume(session_b, _response(session_b.operator_id))
-        state_b_after = await second.inspect(session_b)
-        state_a_after = await first.inspect(session_a)
-        return state_a, state_b, state_b_after, state_a_after
+        async with (
+            tools.runtime(session_a, clarification_steps(), checkpointer=shared) as first,
+            tools.runtime(session_b, (*clarification_steps(), *_stopping_steps()), checkpointer=shared) as second,
+        ):
+            await asyncio.gather(first.start(session_a), second.start(session_b))
+            await first.cancel(session_a, _cancellation(session_a.operator_id))
+            state_a, state_b = await asyncio.gather(first.inspect(session_a), second.inspect(session_b))
+            await second.resume(session_b, _response(session_b.operator_id))
+            return state_a, state_b, await second.inspect(session_b), await first.inspect(session_a)
 
     state_a, state_b, state_b_after, state_a_after = anyio.run(_run)
     assert state_a["session_id"] == session_a.session_id
@@ -205,6 +214,18 @@ def test_concurrent_sessions_keep_checkpoint_budget_and_terminal_lineage() -> No
     assert state_b_after["pending_interrupt"] == {}
     assert state_a_after == state_a
     assert state_a["terminal_result"] != state_b_after["terminal_result"]
+
+
+def _stopping_steps():
+    """Provide a native review decision that honors an actual stop response."""
+    agenda, _ = clarification_steps()
+    decision = native_final("CoordinatorDecision", {
+        "action": "stop_fail_closed", "summary": "The operator declined more research.",
+        "reviewed_delegation_ids": [], "cited_evidence_refs": [],
+        "criteria_applied": ["honor the owning operator's stop"], "affected_task_ids": [],
+        "blockers": [{"code": "operator_declined", "message": "The owning operator stopped research."}],
+    })
+    return agenda, decision
 
 
 def _response(operator_id: str) -> OperatorResponse:

@@ -10,6 +10,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast, TYPE_CHECKING
 
+from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -39,14 +40,12 @@ from trader_agents.contracts.domain import (
     CoordinatorAction,
     CoordinatorAgenda,
     CoordinatorDecision,
-    StrategyResearchAgenda,
     CompositeDataScope,
     OperatorCancellation,
     PublicIssue,
     SpecialistDelegation,
     SpecialistReturn,
     SpecialistStatus,
-    ToolCallProposal,
     ToolObservation,
     build_delegation,
 )
@@ -56,7 +55,7 @@ from trader_agents.contracts.inputs import (
     strategy_build_contract_from_session,
 )
 from trader_agents.contracts.responsibilities import responsibilities_for, validate_task_responsibility
-from trader_agents.mcp.runtime import RoleScopedMcpRuntime
+from trader_agents.mcp.runtime import RoleTools, load_role_tools, invoke_role_tool
 from trader_agents.observability.events import (
     AgentErrorCategory,
     AgentEventError,
@@ -70,19 +69,14 @@ from trader_agents.observability.projections import (
 )
 from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation
 from trader_agents.model_runtime.profiles import (
-    AgentProgram,
     AgentProgramRegistry,
-    ModelProfile,
     ModelProfileRegistry,
 )
 from .scheduler import SchedulingError, compute_ready_set
+from .strategy_tasks import strategy_task_dispatcher
+from .agenda import judge_coordinator_evidence, propose_coordinator_agenda
 from trader_agents.specialists.strategy_engineering import StrategyEngineeringAgent
-from trader_agents.model_runtime.structured import (
-    ModelInvocationResult,
-    StructuredModelRunner,
-    StructuredOutputError,
-)
-from trader_agents.mcp.client import McpToolClient
+from trader_agents.mcp.client import McpSessionBinding
 from trader_agents.observability.tracing import (
     NoOpTraceSink,
     TraceCorrelation,
@@ -98,8 +92,8 @@ class ResearchCoordinator:
     """Build the single-writer coordinator graph over isolated specialists.
 
     Attributes:
-        model_runner: Strict coordinator model invocation boundary.
-        mcp_client: Coordinator-owned MCP transport.
+        model: Native chat model used by the framework agent.
+        mcp_binding: Coordinator-owned live SDK connection.
         data_agent: Isolated Data Research specialist runtime.
         strategy_agent: Isolated Strategy Engineering specialist runtime.
         tool_catalogue: Exact code-owned MCP catalogue.
@@ -109,8 +103,8 @@ class ResearchCoordinator:
         event_emitter: Process-scoped semantic event stream.
     """
 
-    model_runner: StructuredModelRunner
-    mcp_client: McpToolClient
+    model: BaseChatModel
+    mcp_binding: McpSessionBinding
     data_agent: DataResearchAgent | None
     strategy_agent: StrategyEngineeringAgent | None
     tool_catalogue: ToolCatalogue
@@ -119,6 +113,7 @@ class ResearchCoordinator:
     trace_sink: TraceSink = NoOpTraceSink()
     event_emitter: AgentEventEmitter = field(default_factory=AgentEventEmitter)
     authoring_execution: AuthoringExecution | None = None
+    _tools: RoleTools | None = field(default=None, init=False, repr=False)
 
     def build_graph(
         self,
@@ -153,7 +148,7 @@ class ResearchCoordinator:
             """Idempotently persist the immutable session through MCP."""
             _validate_state_session(state, session)
             ledger = _ledger(session, state)
-            runtime = self._coordinator_runtime(ledger)
+            tools = await self._native_tools(ledger)
             context = _coordinator_policy_context(
                 session=session,
                 state=state,
@@ -162,16 +157,12 @@ class ResearchCoordinator:
                 phase=AgentPhase.INTERPRET,
                 usage=ledger.usage,
             )
-            proposal = ToolCallProposal(
-                call_id=f"create-session-{session.session_id}",
-                tool_name="research_create_agent_session",
+            result = await invoke_role_tool(
+                tools, tool_name="research_create_agent_session",
                 arguments={"session": session.to_dict()},
-                purpose="Persist the exact operator-approved research boundary.",
-                expected_evidence=["canonical research session ref"],
-                mutation_reason="Create or idempotently confirm the immutable session.",
-            )
-            result = await runtime.execute(
-                proposal,
+                call_id=f"create-session-{session.session_id}",
+                mutation_reason="Create or idempotently confirm the immutable session.", ledger=ledger,
+                trace_sink=self.trace_sink, event_emitter=self.event_emitter,
                 context=context,
                 correlation=_correlation(
                     session=session,
@@ -199,8 +190,9 @@ class ResearchCoordinator:
             """Ask the model for a visible bounded agenda."""
             _validate_state_session(state, session)
             ledger = _ledger(session, state)
-            invocation = await _propose_coordinator_agenda(
-                model_runner=self.model_runner,
+            invocation = await propose_coordinator_agenda(
+                model=self.model,
+                mcp_binding=self.mcp_binding,
                 program=coordinator_program,
                 profile=profile,
                 session=session,
@@ -373,16 +365,13 @@ class ResearchCoordinator:
                     return {"phase": AgentPhase.REVIEW.value}
                 raise SchedulingError("agenda has pending work but no legal ready task")
 
+            dispatch = strategy_task_dispatcher(
+                active, lambda grant: self._run_specialist(session=session, delegation=grant, checkpointer=checkpointer),
+            )
             running = [
                 (
                     delegation,
-                    asyncio.create_task(
-                        self._run_specialist(
-                            session=session,
-                            delegation=delegation,
-                            checkpointer=checkpointer,
-                        )
-                    ),
+                    asyncio.create_task(dispatch(delegation)),
                 )
                 for delegation in active
             ]
@@ -586,13 +575,30 @@ class ResearchCoordinator:
             agenda = CoordinatorAgenda.model_validate(state.get("agenda", {}))
             expected_reviewed_ids = [item.delegation_id for item in new_returns]
             verified_references = [item["reference"] for item in verified]
-            decision_call_id: str | None = None
+            def validate_review(final, _role_state):
+                if not isinstance(final, CoordinatorDecision):
+                    raise ValueError("Supervisor review requires a typed decision")
+                _validate_coordinator_decision(
+                    final,
+                    agenda=agenda,
+                    delegations=[
+                        SpecialistDelegation.model_validate(item)
+                        for item in state.get("delegations", [])
+                    ],
+                    new_returns=new_returns,
+                    all_returns=returns,
+                    verified_refs=verified_references,
+                    completed_task_ids=list(state.get("completed_task_ids", [])),
+                )
             try:
-                invocation = await self.model_runner.invoke(
+                invocation = await judge_coordinator_evidence(
+                    model=self.model, mcp_binding=self.mcp_binding, session=session,
+                    catalogue=self.tool_catalogue, branch_id=str(state["branch_id"]),
+                    operation="strategy_review", event_emitter=self.event_emitter,
+                    validate_final=validate_review,
                     program=coordinator_program,
                     profile=profile,
-                    output_type=CoordinatorDecision,
-                    instruction=coordinator_program.instruction_for("strategy_review"),
+                    final_schema=CoordinatorDecision,
                     public_context={
                         "purpose": session.purpose,
                         "allowed_responsibilities": [item.to_dict() for item in responsibilities_for(session.purpose)],
@@ -630,53 +636,12 @@ class ResearchCoordinator:
                         "budget_used": ledger.usage.model_dump(mode="json"),
                     },
                     ledger=ledger,
-                    correlation=_correlation(
-                        session=session,
-                        branch_id=str(state["branch_id"]),
-                        program_id=coordinator_program.program_id,
-                        tool_catalog_id=self.tool_catalogue.catalogue_id,
-                    ),
                 )
                 decision = invocation.output
-                decision_call_id = invocation.call_id
-                _validate_coordinator_decision(
-                    decision,
-                    agenda=agenda,
-                    delegations=[
-                        SpecialistDelegation.model_validate(item)
-                        for item in state.get("delegations", [])
-                    ],
-                    new_returns=new_returns,
-                    all_returns=returns,
-                    verified_refs=verified_references,
-                    completed_task_ids=list(state.get("completed_task_ids", [])),
-                )
-            except (StructuredOutputError, ValueError) as exc:
-                if decision_call_id is not None:
-                    self.event_emitter.emit(
-                        name=AgentEventName.ACTION_DOMAIN_REJECTED,
-                        correlation=coordinator_correlation,
-                        role=AgentRole.RESEARCH_COORDINATOR.value,
-                        call_id=decision_call_id,
-                        fields=project_coordinator_decision(decision),
-                        error=AgentEventError(
-                            code="coordinator_decision_rejected",
-                            category=AgentErrorCategory.DOMAIN_VALIDATION,
-                            message="The coordinator decision violated its public domain constraints.",
-                        ),
-                    )
+            except (PolicyViolation, ValueError) as exc:
                 decision = _fail_closed_decision(
-                    code="invalid_coordinator_decision",
-                    message=str(exc),
+                    code="invalid_coordinator_decision", message=str(exc),
                     reviewed_delegation_ids=expected_reviewed_ids,
-                )
-            else:
-                self.event_emitter.emit(
-                    name=AgentEventName.ACTION_DOMAIN_ACCEPTED,
-                    correlation=coordinator_correlation,
-                    role=AgentRole.RESEARCH_COORDINATOR.value,
-                    call_id=decision_call_id,
-                    fields=project_coordinator_decision(decision),
                 )
             loop_fingerprints = dict(state.get("loop_fingerprints", {}))
             decision = _apply_coordinator_loop_policy(
@@ -814,16 +779,17 @@ class ResearchCoordinator:
             graph.add_node(name, reserved.execute)
             graph.add_edge("reserve_" + name, name)
 
-        tool_time = round(self.mcp_client.read_timeout_seconds * 1000)
+        tool_time = round(self.mcp_binding.read_timeout_seconds * 1000)
         model_time = round(profile.timeout_seconds * 1000)
+        judgment_time = (coordinator_program.max_schema_repairs + 1) * (model_time + tool_time)
         add_reserved("ensure_session", ensure_session_node, tools=1, duration=2 * tool_time)
-        add_reserved("interpret_brief", interpret_node, models=coordinator_program.max_schema_repairs + 1, duration=model_time)
+        add_reserved("interpret_brief", interpret_node, models=coordinator_program.max_schema_repairs + 1, duration=judgment_time)
         graph.add_node("dispatch_ready_specialists", dispatch_node)
         def review_reads(state):
             returns = [SpecialistReturn.model_validate(item) for item in state.get("specialist_returns", [])]
             return len(_merge_refs((), *(item.evidence_refs for item in returns[int(state.get("review_cursor", 0)):])))
         add_reserved("review_evidence", review_node, models=coordinator_program.max_schema_repairs + 1,
-            tools=review_reads, duration=lambda state: model_time + (review_reads(state) + 1) * tool_time)
+            tools=review_reads, duration=lambda state: judgment_time + review_reads(state) * tool_time)
         add_reserved("commit_decision", commit_decision_node, tools=1, duration=2 * tool_time)
         graph.add_node("await_operator", operator_interrupt_node)
         graph.add_edge(START, "reserve_ensure_session")
@@ -861,7 +827,7 @@ class ResearchCoordinator:
                 cancellation=OperatorCancellation.model_validate(state["operator_cancellation"]), record_receipt=True)
 
         reserved = ReservedNode("cancellation_receipt", session.budget, execute, model_calls=0,
-            tool_calls=1, token_ceiling=0, duration_ms=round(2 * self.mcp_client.read_timeout_seconds * 1000))
+            tool_calls=1, token_ceiling=0, duration_ms=round(2 * self.mcp_binding.read_timeout_seconds * 1000))
 
         async def prepare(state):
             ledger = _ledger(session, state)
@@ -1011,15 +977,11 @@ class ResearchCoordinator:
             )
         raise ValueError(f"unsupported specialist role: {delegation.task.role}")
 
-    def _coordinator_runtime(self, ledger: BudgetLedger) -> RoleScopedMcpRuntime:
-        """Build a coordinator-scoped MCP runtime over the shared transport."""
-        return RoleScopedMcpRuntime(
-            client=self.mcp_client,
-            catalogue=self.tool_catalogue,
-            ledger=ledger,
-            trace_sink=self.trace_sink,
-            event_emitter=self.event_emitter,
-        )
+    async def _native_tools(self, ledger: BudgetLedger | None = None) -> RoleTools:
+        """Discover the actual SDK tools once during this connection's lifetime."""
+        if self._tools is None:
+            self._tools = await load_role_tools(self.mcp_binding, catalogue=self.tool_catalogue, ledger=ledger)
+        return self._tools
 
     async def _verify_evidence(
         self,
@@ -1029,9 +991,10 @@ class ResearchCoordinator:
         program_id: str,
         ledger: BudgetLedger,
         references: Sequence[CanonicalEvidenceRef],
+        review_methods_stop: bool = False,
     ) -> list[dict[str, Any]]:
         """Dereference every material specialist ref through coordinator MCP."""
-        runtime = self._coordinator_runtime(ledger)
+        tools = await self._native_tools(ledger)
         verified = []
         for reference in references:
             context = _coordinator_policy_context(
@@ -1042,20 +1005,18 @@ class ResearchCoordinator:
                 phase=AgentPhase.REVIEW,
                 usage=ledger.usage,
             )
-            proposal = ToolCallProposal(
-                call_id=f"verify-{json_payload_hash(reference.model_dump(mode='json'))[:20]}",
-                tool_name="research_read_artifact",
+            read_formal = review_methods_stop and reference.artifact_type == "component_formal_report"
+            result = await invoke_role_tool(
+                tools, tool_name="research_read_artifact",
                 arguments={
                     "artifact_ref": reference.uri,
                     "expected_artifact_type": reference.artifact_type,
                     "max_payload_bytes": 64_000,
-                    "include_payload": reference.artifact_type in _DATA_REVIEW_TYPES,
+                    "include_payload": read_formal or reference.artifact_type in _DATA_REVIEW_TYPES,
                 },
-                purpose="Independently verify specialist canonical evidence.",
-                expected_evidence=["exact canonical identity and payload hash"],
-            )
-            result = await runtime.execute(
-                proposal,
+                call_id=f"verify-{json_payload_hash(reference.model_dump(mode='json'))[:20]}",
+                mutation_reason=None, ledger=ledger,
+                trace_sink=self.trace_sink, event_emitter=self.event_emitter,
                 context=context,
                 correlation=_correlation(
                     session=session,
@@ -1064,7 +1025,10 @@ class ResearchCoordinator:
                     tool_catalog_id=self.tool_catalogue.catalogue_id,
                 ),
             )
-            verified.append(_verified_canonical_read(reference, result.observation))
+            record = _verified_canonical_read(reference, result.observation, include_formal=read_formal)
+            if review_methods_stop:
+                record["actor"] = result.observation.summary["record"].get("actor")
+            verified.append(record)
         return verified
 
     async def _record_decision(
@@ -1110,7 +1074,7 @@ class ResearchCoordinator:
                 **dict(metadata or {}),
             },
         )
-        runtime = self._coordinator_runtime(ledger)
+        tools = await self._native_tools(ledger)
         context = _coordinator_policy_context(
             session=session,
             state=state,
@@ -1128,14 +1092,6 @@ class ResearchCoordinator:
                 else AgentPhase.REVIEW
             ),
             usage=ledger.usage,
-        )
-        proposal = ToolCallProposal(
-            call_id=f"decision-{receipt.receipt_id}",
-            tool_name="research_record_agent_decision",
-            arguments={"receipt": receipt.to_dict()},
-            purpose="Persist the accepted public coordinator transition.",
-            expected_evidence=["canonical decision receipt"],
-            mutation_reason="Append the coordinator's public evidence decision.",
         )
         correlation = _correlation(
             session=session,
@@ -1155,8 +1111,12 @@ class ResearchCoordinator:
                 "trader.evidence_count": len(receipt.evidence_refs),
             },
         ):
-            result = await runtime.execute(
-                proposal,
+            result = await invoke_role_tool(
+                tools, tool_name="research_record_agent_decision",
+                arguments={"receipt": receipt.to_dict()},
+                call_id=f"decision-{receipt.receipt_id}",
+                mutation_reason="Append the coordinator's public evidence decision.", ledger=ledger,
+                trace_sink=self.trace_sink, event_emitter=self.event_emitter,
                 context=context,
                 correlation=correlation,
             )
@@ -1207,106 +1167,6 @@ def _ledger(
         session.budget,
         usage=BudgetUsage.model_validate(state.get("budget_usage", {})),
     )
-
-
-async def _propose_coordinator_agenda(
-    *,
-    model_runner: StructuredModelRunner,
-    program: AgentProgram,
-    profile: ModelProfile,
-    session: ResearchSession,
-    catalogue: ToolCatalogue,
-    ledger: BudgetLedger,
-    branch_id: str,
-    prior_agenda: Mapping[str, Any] | None = None,
-    accepted_specialist_returns: Sequence[Mapping[str, Any]] = (),
-    operator_response: Mapping[str, Any] | None = None,
-    event_emitter: AgentEventEmitter | None = None,
-) -> ModelInvocationResult[StrategyResearchAgenda]:
-    """Invoke the production Coordinator agenda boundary in isolation.
-
-    This seam deliberately stops before specialist dispatch. It lets focused
-    model-choice contracts exercise the exact instruction, trusted context,
-    and semantic validation used by the full graph without
-    introducing MCP, persistence, or specialist uncertainty.
-
-    Args:
-        model_runner: Strict structured model invocation boundary.
-        program: Exact Coordinator program selected for the session.
-        profile: Exact admitted model profile.
-        session: Immutable operator-approved research boundary.
-        catalogue: Code-owned role and phase capability catalogue.
-        ledger: Session budget ledger charged for provider calls.
-        branch_id: Stable Coordinator branch identity for tracing.
-        prior_agenda: Optional previously visible agenda on resumed work.
-        accepted_specialist_returns: Public specialist returns already accepted.
-        operator_response: Optional public response to an earlier interrupt.
-        event_emitter: Optional semantic event stream for this isolated boundary.
-
-    Returns:
-        Validated agenda and bounded model-call measurements.
-    """
-    if session.purpose != "strategy_research":
-        raise ValueError("strategy agenda invocation requires strategy_research purpose")
-    responsibilities = responsibilities_for(session.purpose)
-    data_scope = composite_data_scope_from_session(session)
-    authority_facts = _coordinator_authority_facts(
-        session,
-        catalogue=catalogue,
-    )
-    correlation = _correlation(
-        session=session,
-        branch_id=branch_id,
-        program_id=program.program_id,
-        tool_catalog_id=catalogue.catalogue_id,
-    )
-    invocation = await model_runner.invoke(
-        program=program,
-        profile=profile,
-        output_type=StrategyResearchAgenda,
-        instruction=program.instruction_for("strategy_agenda"),
-        public_context={
-            "session": _public_session(session),
-            "authority_facts": authority_facts,
-            "allowed_responsibilities": [item.to_dict() for item in responsibilities],
-            "prior_agenda": dict(prior_agenda or {}),
-            "accepted_specialist_returns": list(accepted_specialist_returns),
-            "operator_response": dict(operator_response or {}),
-            "scope_contracts": {
-                "data_scope": data_scope.model_dump(mode="json"),
-                "implementation_specification_present": (
-                    session.implementation_specification is not None
-                ),
-            },
-        },
-        ledger=ledger,
-        correlation=correlation,
-    )
-    emitter = event_emitter or AgentEventEmitter()
-    try:
-        _validate_first_slice_agenda(invocation.output, data_scope=data_scope)
-    except ValueError:
-        emitter.emit(
-            name=AgentEventName.ACTION_DOMAIN_REJECTED,
-            correlation=correlation,
-            role=AgentRole.RESEARCH_COORDINATOR.value,
-            call_id=invocation.call_id,
-            fields=project_coordinator_agenda(invocation.output),
-            error=AgentEventError(
-                code="coordinator_agenda_rejected",
-                category=AgentErrorCategory.DOMAIN_VALIDATION,
-                message="The coordinator agenda violated its public domain constraints.",
-            ),
-        )
-        raise
-    emitter.emit(
-        name=AgentEventName.ACTION_DOMAIN_ACCEPTED,
-        correlation=correlation,
-        role=AgentRole.RESEARCH_COORDINATOR.value,
-        call_id=invocation.call_id,
-        fields=project_coordinator_agenda(invocation.output),
-    )
-    return invocation
 
 
 def _coordinator_policy_context(
@@ -1536,6 +1396,7 @@ _DATA_REVIEW_TYPES = frozenset({"dataset_manifest", "data_quality_report"})
 def _verified_canonical_read(
     reference: CanonicalEvidenceRef,
     observation: ToolObservation,
+    *, include_formal: bool = False,
 ) -> dict[str, Any]:
     """Match a coordinator reread to the specialist's exact artifact revision."""
     if not observation.ok:
@@ -1564,12 +1425,12 @@ def _verified_canonical_read(
         "payload_hash": record.get("payload_hash"),
         "source_hash": record.get("source_hash"),
     }
-    if reference.artifact_type in _DATA_REVIEW_TYPES:
+    if include_formal or reference.artifact_type in _DATA_REVIEW_TYPES:
         payload = record.get("payload")
         if not isinstance(payload, Mapping):
-            raise RuntimeError("canonical Data read returned no bounded payload")
+            raise RuntimeError("canonical evidence read returned no bounded payload")
         if json_payload_hash(payload) != reference.payload_sha256:
-            raise RuntimeError("canonical Data payload digest does not match specialist ref")
+            raise RuntimeError("canonical evidence payload digest does not match specialist ref")
         verified["payload"] = dict(payload)
     return verified
 

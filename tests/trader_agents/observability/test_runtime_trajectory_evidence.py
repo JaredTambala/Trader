@@ -190,7 +190,7 @@ def test_public_span_rejects_raw_secret_and_credential_uri_attributes() -> None:
     """Fail before unsafe MLflow attributes enter qualification evidence."""
     base = {
         "trader.session_id": "session",
-        "trader.program_id": "research-coordinator-v14",
+        "trader.program_id": "research-coordinator-v25",
     }
     with pytest.raises(ValueError, match="forbidden"):
         PublicTraceSpan(
@@ -251,7 +251,7 @@ def test_real_mlflow_loader_returns_only_requested_redacted_lifecycle_trace(
             attributes={
                 "trader.session_id": "session-observed",
                 "trader.branch_id": "root",
-                "trader.program_id": "research-coordinator-v14",
+                "trader.program_id": "research-coordinator-v25",
                 "trader.lifecycle_operation": "start",
             },
         ):
@@ -261,7 +261,7 @@ def test_real_mlflow_loader_returns_only_requested_redacted_lifecycle_trace(
                 attributes={
                     "trader.session_id": "session-observed",
                     "trader.branch_id": "root",
-                    "trader.program_id": "research-coordinator-v14",
+                    "trader.program_id": "research-coordinator-v25",
                     "trader.output_contract": "StrategyResearchAgenda",
                 },
             ):
@@ -272,7 +272,7 @@ def test_real_mlflow_loader_returns_only_requested_redacted_lifecycle_trace(
             attributes={
                 "trader.session_id": "another-session",
                 "trader.branch_id": "root",
-                "trader.program_id": "research-coordinator-v14",
+                "trader.program_id": "research-coordinator-v25",
                 "trader.lifecycle_operation": "inspect",
             },
         ):

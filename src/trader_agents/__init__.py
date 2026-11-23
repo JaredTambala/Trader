@@ -18,33 +18,27 @@ from trader_agents.checkpointing.session_writer import (
 
 from .mcp.catalogue import ToolCatalogue, ToolDefinition, first_slice_tool_catalogue
 from .contracts.component_engineering import ComponentEngineeringRequest
-from .contracts.authoring import AuthoringCoordinatorTurn, AuthoringHostPolicy, AuthoringInvocation, SnapshotExplanation
+from .contracts.authoring import AuthoringDecision, AuthoringHostPolicy, AuthoringInvocation, SnapshotExplanation
 from .application.conversation import ConversationAuthoringWorker
-from .specialists.component_engineering import ComponentSubmissionUncertain
 from .contracts.methods import (
-    MethodsRequest, MethodsTurn, MethodsQuestion, MethodsQuestionAnswer, MethodsRule,
-    OperatorDefinedEntry, SourcedMethodsEntry, MethodsInterface, MethodsAuthority, MethodsLimits,
+    MethodsRequest, MethodsFinal, MethodsQuestion, MethodsQuestionAnswer, MethodsRule,
+    ComponentResearchEntry, MethodsInterface, MethodsAuthority, MethodsLimits,
 )
 from .specialists.quantitative_methods import QuantitativeMethodsAgent
 from .checkpointing import (
     CHECKPOINT_DSN_ENV,
     AgentCheckpointState,
     CheckpointConfigurationError,
-    SpecialistCheckpointState,
     agent_checkpoint_digest,
     agent_public_state,
     build_agent_checkpoint_state,
-    build_specialist_checkpoint_state,
     checkpoint_safe_observation,
-    checkpoint_step,
     checkpoint_dsn_from_env,
     checkpoint_runtime_summary,
     coordinator_thread_config,
     open_postgres_checkpointer,
     specialist_thread_config,
-    specialist_checkpoint_digest,
     validate_agent_checkpoint_state,
-    validate_specialist_checkpoint_state,
 )
 from .contracts.domain import (
     AgentPhase,
@@ -58,7 +52,6 @@ from .contracts.domain import (
     CoordinatorAgenda,
     StrategyResearchAgenda,
     CoordinatorDecision,
-    DataAgentTurn,
     DataInputRole,
     DataScopeItem,
     ParameterContract,
@@ -72,23 +65,12 @@ from .contracts.domain import (
     SpecialistReturn,
     SpecialistStatus,
     StrategyBuildContract,
-    StrategyAgentTurn,
-    ToolCallProposal,
     ToolObservation,
     build_delegation,
     build_specialist_return,
 )
 from .coordination.coordinator import ResearchCoordinator
-from .model_runtime.client import (
-    LlmClient,
-    LlmConfigurationError,
-    LlmJsonCompletion,
-    LlmRequestError,
-    LlmTokenUsage,
-    RuntimeConfiguredLlmClient,
-    StaticJsonLlmClient,
-    UsageAwareLlmClient,
-)
+
 from .contracts.inputs import (
     SessionInputError,
     composite_data_scope_from_session,
@@ -96,7 +78,7 @@ from .contracts.inputs import (
     validate_runtime_pins,
 )
 from .specialists.data_research import DataResearchAgent
-from .mcp.runtime import McpExecutionResult, RoleScopedMcpRuntime
+from .mcp.runtime import McpExecutionResult
 from .observability.events import (
     OBSERVABILITY_SCHEMA_VERSION,
     AgentErrorCategory,
@@ -143,15 +125,12 @@ from .observability.evidence_resolution import (
     resolve_session_review_evidence,
 )
 from .observability.projections import (
-    project_agent_turn,
     project_budget_usage,
     project_checkpoint,
     project_coordinator_agenda,
     project_coordinator_decision,
-    project_policy_result,
     project_specialist_return,
     project_terminal_result,
-    project_tool_call_proposal,
     project_tool_observation,
 )
 from .mcp.policy import (
@@ -163,6 +142,8 @@ from .mcp.policy import (
 )
 from .model_runtime.profiles import (
     OPENAI_MODEL_PROFILE_ID,
+    OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID,
+    OPENROUTER_GPT55_MODEL_PROFILE_ID,
     QWEN27_EVALUATION_MODEL_PROFILE_ID,
     OllamaRuntimeOptions,
     AgentProgram,
@@ -170,7 +151,6 @@ from .model_runtime.profiles import (
     ModelProfile,
     ModelProfileRegistry,
     development_model_profiles,
-    profile_environment,
 )
 from .model_runtime.programs import first_slice_programs
 from .coordination.scheduler import (
@@ -185,18 +165,9 @@ from .application.runtime import (
     runtime_from_environment,
     runtime_manifest,
 )
-from .model_runtime.structured import (
-    ModelInvocationResult,
-    StructuredModelRunner,
-    StructuredOutputError,
-)
+
 from .specialists.strategy_engineering import StrategyEngineeringAgent
-from .mcp.client import (
-    McpToolClient,
-    McpToolDescription,
-    PersistentStdioMcpToolClient,
-    StdioMcpToolClient,
-)
+from .mcp.client import McpSessionBinding, open_stdio_role_session
 from .observability.tracing import (
     MlflowTraceSink,
     NoOpTraceSink,
@@ -209,16 +180,17 @@ __all__ = [
     "ConversationAuthoringWorker",
     "AuthoringHostPolicy",
     "AuthoringInvocation",
-    "AuthoringCoordinatorTurn",
+    "AuthoringDecision",
+    "open_chat_model",
+    "response_format_for",
     "SnapshotExplanation",
     "QuantitativeMethodsAgent",
     "MethodsRequest",
-    "MethodsTurn",
+    "MethodsFinal",
     "MethodsQuestion",
     "MethodsQuestionAnswer",
     "MethodsRule",
-    "OperatorDefinedEntry",
-    "SourcedMethodsEntry",
+    "ComponentResearchEntry",
     "MethodsInterface",
     "MethodsAuthority",
     "MethodsLimits",
@@ -256,25 +228,20 @@ __all__ = [
     "CoordinatorAgenda",
     "StrategyResearchAgenda",
     "CoordinatorDecision",
-    "DataAgentTurn",
     "DataInputRole",
     "DataResearchAgent",
     "DataScopeItem",
     "EventClock",
-    "LlmClient",
-    "LlmConfigurationError",
-    "LlmJsonCompletion",
-    "LlmRequestError",
-    "LlmTokenUsage",
     "McpExecutionResult",
-    "McpToolClient",
-    "McpToolDescription",
+    "McpSessionBinding",
+    "open_stdio_role_session",
     "MlflowTraceSink",
-    "ModelInvocationResult",
     "ModelProfile",
     "OllamaRuntimeOptions",
     "QWEN27_EVALUATION_MODEL_PROFILE_ID",
     "OPENAI_MODEL_PROFILE_ID",
+    "OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID",
+    "OPENROUTER_GPT55_MODEL_PROFILE_ID",
     "ModelProfileRegistry",
     "NoOpTraceSink",
     "NoOpObservabilityEventSink",
@@ -285,7 +252,6 @@ __all__ = [
     "OperatorResponse",
     "ObservabilityEventSink",
     "ParameterContract",
-    "PersistentStdioMcpToolClient",
     "PolicyContext",
     "PolicyViolation",
     "PublicIssue",
@@ -308,44 +274,31 @@ __all__ = [
     "resolve_session_review_evidence",
     "RecordingTraceSink",
     "ResearchCoordinator",
-    "RoleScopedMcpRuntime",
-    "RuntimeConfiguredLlmClient",
     "ScheduledTask",
     "SchedulingError",
     "SessionInputError",
     "SpecialistDelegation",
-    "SpecialistCheckpointState",
     "SpecialistConclusion",
     "SpecialistReturn",
     "SpecialistStatus",
-    "StaticJsonLlmClient",
-    "StdioMcpToolClient",
     "StrategyBuildContract",
     "ComponentEngineeringRequest",
-    "ComponentSubmissionUncertain",
     "StrategyEngineeringAgent",
-    "StrategyAgentTurn",
-    "StructuredModelRunner",
-    "StructuredOutputError",
-    "ToolCallProposal",
     "ToolCatalogue",
     "ToolDefinition",
     "ToolObservation",
     "ToolPolicy",
     "TraceCorrelation",
     "TraceSink",
-    "UsageAwareLlmClient",
     "agent_checkpoint_digest",
     "agent_public_state",
     "build_agent_checkpoint_state",
     "build_agent_observability_event",
-    "build_specialist_checkpoint_state",
     "build_delegation",
     "build_specialist_return",
     "checkpoint_dsn_from_env",
     "checkpoint_runtime_summary",
     "checkpoint_safe_observation",
-    "checkpoint_step",
     "composite_data_scope_from_session",
     "compute_ready_set",
     "coordinator_thread_config",
@@ -353,21 +306,16 @@ __all__ = [
     "first_slice_programs",
     "first_slice_tool_catalogue",
     "open_postgres_checkpointer",
-    "profile_environment",
-    "project_agent_turn",
     "project_budget_usage",
     "project_checkpoint",
     "project_coordinator_agenda",
     "project_coordinator_decision",
-    "project_policy_result",
     "project_specialist_return",
     "project_terminal_result",
-    "project_tool_call_proposal",
     "project_tool_observation",
     "runtime_from_environment",
     "runtime_manifest",
     "specialist_thread_config",
-    "specialist_checkpoint_digest",
     "validate_agent_event_stream",
     "validate_observability_fields",
     "verify_retained_trajectory",
@@ -375,5 +323,6 @@ __all__ = [
     "strategy_build_contract_from_session",
     "validate_runtime_pins",
     "validate_agent_checkpoint_state",
-    "validate_specialist_checkpoint_state",
 ]
+
+from .model_runtime.providers import open_chat_model, response_format_for

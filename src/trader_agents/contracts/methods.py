@@ -1,4 +1,4 @@
-"""Attributed semantic requests and strict public actions for Methods.
+"""Attributed semantic requests and structured public results for Methods.
 
 These values carry a bounded research question, provenance and exact references.
 The editable mathematical proposal is the existing MCP/Methodology definition
@@ -8,19 +8,15 @@ request, not another persisted meaning or implementation contract.
 from __future__ import annotations
 
 import json
-from copy import deepcopy
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, GetJsonSchemaHandler, JsonValue, model_validator
-from pydantic.json_schema import JsonSchemaValue
-from pydantic_core import CoreSchema
+from pydantic import Field, JsonValue, model_validator
 
-from trader_mcp.protocol.authoring import DefinitionPayload
 from trader_research.foundation import json_payload_hash
 
 from .domain import (
     CanonicalEvidenceRef, SpecialistConclusion, SpecialistDelegation,
-    StrictPublicModel, ToolCallProposal,
+    StrictPublicModel,
 )
 
 
@@ -28,6 +24,11 @@ SEMANTIC_FIELDS = frozenset({
     "name", "purpose", "operation", "parameters", "input_contract", "output_contract",
     "numeric_policy", "missing_policy", "children", "constraints",
 })
+_SEMANTIC_FIELD_DESCRIPTION = (
+    "Dot-separated field path. Start with one of: " + ", ".join(sorted(SEMANTIC_FIELDS)) +
+    ". Each segment uses letters, numbers or underscores and has at least one letter or number. "
+    "Example: parameters.lookback_sessions."
+)
 METHODS_ARTIFACT_TYPES = frozenset({
     "component_definition", "component_formal_report", "component_reference_cases",
 })
@@ -49,7 +50,7 @@ class MethodsRule(StrictPublicModel):
     value: JsonValue
     origin: Literal["operator_specified", "source_supported", "trader_proposed"]
     public_event_id: str | None = Field(default=None, min_length=1, max_length=200)
-    claim_ref: CanonicalEvidenceRef | None = None
+    source_binding: str | None = Field(default=None, min_length=1, max_length=2048)
 
     @model_validator(mode="after")
     def validate_origin(self) -> "MethodsRule":
@@ -58,17 +59,17 @@ class MethodsRule(StrictPublicModel):
         if len(json.dumps(self.value).encode()) > 4000:
             raise ValueError("one known rule exceeds its public byte budget")
         if self.origin == "source_supported":
-            if self.claim_ref is None or self.public_event_id is not None:
-                raise ValueError("source-supported rules require exactly an admitted claim ref")
-        elif self.claim_ref is not None or self.public_event_id is None:
+            if self.source_binding is None or self.public_event_id is not None:
+                raise ValueError("source-supported rules require exactly an observed component field binding")
+        elif self.source_binding is not None or self.public_event_id is None:
             raise ValueError("original rules require their attributed public event, not a source badge")
         return self
 
 
-class OperatorDefinedEntry(StrictPublicModel):
-    """Idea-first original rules with explicit material gaps and pinned ingredients."""
+class ComponentResearchEntry(StrictPublicModel):
+    """Component-attached rules, evidence notes, material gaps and exact ingredients."""
 
-    kind: Literal["operator_defined"] = "operator_defined"
+    kind: Literal["component_research"] = "component_research"
     public_event_id: str = Field(min_length=1, max_length=200)
     known_rules: tuple[MethodsRule, ...] = Field(default=(), max_length=32)
     constraints: tuple[str, ...] = Field(default=(), max_length=16)
@@ -76,32 +77,21 @@ class OperatorDefinedEntry(StrictPublicModel):
     ingredient_refs: tuple[CanonicalEvidenceRef, ...] = Field(default=(), max_length=16)
     require_accepted_ingredients: bool = False
     example_scope_id: str | None = Field(default=None, min_length=1, max_length=200)
+    evidence_notes: tuple[str, ...] = Field(default=(), max_length=16)
 
     @model_validator(mode="after")
-    def validate_rules(self) -> "OperatorDefinedEntry":
+    def validate_rules(self) -> "ComponentResearchEntry":
         """Reject duplicate fields, unbounded text and outcome-shaped ingredient refs."""
         fields = [rule.field_path for rule in self.known_rules]
         if len(set(fields)) != len(fields) or len(set(self.unresolved_fields)) != len(self.unresolved_fields):
             raise ValueError("known rules and unresolved fields must be individually unique")
         for name in self.unresolved_fields:
             semantic_field(name)
-        if any(len(value) > 800 for value in self.constraints):
+        if any(len(value) > 800 for value in (*self.constraints, *self.evidence_notes)):
             raise ValueError("semantic constraints must be bounded public text")
         if any(ref.artifact_type != "component_definition" for ref in self.ingredient_refs):
             raise ValueError("Methods ingredients must be exact component definitions, never outcomes")
-        if any(rule.origin == "source_supported" for rule in self.known_rules):
-            raise ValueError("source-supported claims require the sourced entry and verified dossier")
         return self
-
-
-class SourcedMethodsEntry(StrictPublicModel):
-    """Explicit source-backed route; unavailable dossier resolution stays a blocker."""
-
-    kind: Literal["sourced"] = "sourced"
-    dossier_ref: CanonicalEvidenceRef
-    validator_ref: CanonicalEvidenceRef
-    claim_refs: tuple[CanonicalEvidenceRef, ...] = Field(min_length=1, max_length=16)
-    adaptations: tuple[MethodsRule, ...] = Field(default=(), max_length=16)
 
 
 class MethodsInterface(StrictPublicModel):
@@ -159,7 +149,7 @@ class MethodsRequest(StrictPublicModel):
     working_revision: int = Field(strict=True, ge=0)
     component_kind: Literal["signal", "composite", "allocation"]
     purpose: str = Field(min_length=1, max_length=2000)
-    entry: Annotated[OperatorDefinedEntry | SourcedMethodsEntry, Field(discriminator="kind")]
+    entry: ComponentResearchEntry
     interface_contract: MethodsInterface
     question_answers: tuple[MethodsQuestionAnswer, ...] = Field(default=(), max_length=24)
     authority: MethodsAuthority
@@ -182,9 +172,9 @@ class MethodsRequest(StrictPublicModel):
             raise ValueError("pinned interface is incompatible with the requested component kind")
         if self.predecessor_ref is not None and self.predecessor_ref.artifact_type != "component_definition":
             raise ValueError("a semantic predecessor must be a component definition")
-        for answer in self.question_answers:
-            if answer.resulting_revision != self.working_revision:
-                raise ValueError("answer does not belong to this exact successor request revision")
+        revisions = [answer.resulting_revision for answer in self.question_answers]
+        if revisions != sorted(set(revisions)) or any(revision > self.working_revision for revision in revisions):
+            raise ValueError("human answers must be in conversation order and precede or match this request")
         if len(json.dumps(self.model_dump(mode="json")).encode()) > 24_000:
             raise ValueError("Methods request exceeds its bounded public context")
         return self
@@ -202,7 +192,7 @@ class MethodsQuestionContent(StrictPublicModel):
     """Model-proposed question content, without runtime-owned request attribution."""
 
     question_id: str = Field(min_length=1, max_length=200)
-    field_path: str = Field(min_length=1, max_length=160)
+    field_path: str = Field(min_length=1, max_length=160, description=_SEMANTIC_FIELD_DESCRIPTION)
     question: str = Field(min_length=1, max_length=1000)
     reason: str = Field(min_length=1, max_length=600)
     options: tuple[MethodsOption, ...] = Field(default=(), max_length=3)
@@ -222,47 +212,24 @@ class MethodsQuestion(MethodsQuestionContent):
     asked_against_revision: int = Field(strict=True, ge=0)
 
 
-class MethodsTurn(StrictPublicModel):
-    """Exactly one model-chosen public action with immutable request attribution."""
+class MethodsFinal(StrictPublicModel):
+    """Supply exactly one result: a human question or a specialist conclusion."""
 
-    request_id: str = Field(min_length=1, max_length=200)
-    delegation_id: str = Field(min_length=1, max_length=200)
-    working_revision: int = Field(strict=True, ge=0)
-    explanation: str = Field(min_length=1, max_length=600)
-    action: Literal["call_tool", "ask_question", "propose_definition", "return_result"]
-    tool_call: ToolCallProposal | None = None
-    question: MethodsQuestionContent | None = None
-    definition: DefinitionPayload | None = None
-    conclusion: SpecialistConclusion | None = None
-
-    @classmethod
-    def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        """Publish complete action alternatives, including identity and payload exclusivity."""
-        base = handler.resolve_ref_schema(handler(core_schema))
-        payloads = {"call_tool": "tool_call", "ask_question": "question",
-                    "propose_definition": "definition", "return_result": "conclusion"}
-        alternatives = []
-        for action, selected in payloads.items():
-            branch = deepcopy(base)
-            branch["properties"]["action"] = {"type": "string", "const": action}
-            for name in payloads.values():
-                if name == selected:
-                    choices = branch["properties"][name]["anyOf"]
-                    branch["properties"][name] = next(choice for choice in choices if choice.get("type") != "null")
-                else:
-                    branch["properties"][name] = {"type": "null"}
-            branch["required"] = [*base.get("required", []), selected]
-            alternatives.append(branch)
-        return {"title": base.get("title", cls.__name__), "description": base.get("description", ""), "oneOf": alternatives}
+    question: MethodsQuestionContent | None = Field(
+        default=None, description="The human question when no conclusion is supplied.",
+    )
+    conclusion: SpecialistConclusion | None = Field(
+        default=None,
+        description="The exact observed conclusion when no question is supplied. Use status=partial for a complete, "
+        "validated proposal awaiting human meaning acceptance. Cite its definition, formal report and independent "
+        "reference cases. Use status=ready only with an actual current human meaning acceptance receipt verified "
+        "for that exact brief, canonical evidence and zero blockers. Blocked or failed requires at least one "
+        "blocker. Use each evidence URI only once.",
+    )
 
     @model_validator(mode="after")
-    def validate_action(self) -> "MethodsTurn":
-        """Reject omitted or mixed action payloads instead of repairing semantic choices."""
-        fields = {"call_tool": "tool_call", "ask_question": "question",
-                  "propose_definition": "definition", "return_result": "conclusion"}
-        for action, name in fields.items():
-            if (getattr(self, name) is not None) != (self.action == action):
-                raise ValueError("Methods action requires exactly its corresponding payload")
-        if self.definition is not None and len(json.dumps(self.definition).encode()) > 16_000:
-            raise ValueError("semantic proposal exceeds its bounded argument budget")
+    def exactly_one_result(self) -> MethodsFinal:
+        """Reject simultaneous or missing outcomes before the agent can finish."""
+        if (self.question is None) == (self.conclusion is None):
+            raise ValueError("Methods final requires exactly one question or conclusion")
         return self

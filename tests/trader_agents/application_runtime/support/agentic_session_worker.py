@@ -19,7 +19,7 @@ from tests.trader_agents.coordination.support.agentic_faults import (
     InjectedProcessFault,
     NO_FAULT,
     RECOVERY_FAULT_MODES,
-    recovery_mcp_client_decorator,
+    recovery_mcp_binding_decorator,
 )
 from trader_agents.contracts.domain import OperatorCancellation
 from trader_agents.application.runtime import runtime_from_environment
@@ -42,7 +42,7 @@ async def _run(
     async with runtime_from_environment(
         os.environ,
         setup_checkpoint_schema=setup_checkpoint_schema,
-        mcp_client_decorator=recovery_mcp_client_decorator(fault_mode),
+        mcp_binding_decorator=recovery_mcp_binding_decorator(fault_mode),
     ) as runtime:
         if action == "start":
             await runtime.start(session)

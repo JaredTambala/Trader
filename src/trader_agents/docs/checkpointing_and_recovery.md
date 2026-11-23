@@ -41,20 +41,137 @@ retry and the original grant still has room. Source submission retains its separ
 rules below. Budget recovery is never permission to repeat an uncertain source execution.
 
 Focused checks are `tests/trader_agents/checkpointing/test_budget_reservations.py`,
-`tests/trader_agents/model_runtime/test_deadline_accounting.py` and the conversation/Methods recovery tests.
+`tests/trader_agents/model_runtime/test_native_provider_models.py` and the native agent and conversation recovery tests.
 These deterministic checks do not establish model judgment or complete cross-process qualification.
 
 The Data recovery walkthrough distinguishes funding from replay safety. Inventory succeeds, the next model call is
-interrupted, and a new graph loads the same session and delegation. Its lost two-call allowance remains charged.
+interrupted, and a new graph loads the same session and delegation. The unobserved call's allowance remains charged.
 With an original 24,000-token grant the graph can complete quality and snapshot work without repeating inventory;
 with an original 6,000-token grant it stops before a new model or MCP call. Neither variant changes its grant during
-recovery. `test_state_projection.py` proves both cases with an in-memory saver, and `test_postgres_recovery.py` proves
-them across fresh database connections and writer ownership. The latter also proves exact Coordinator receipt replay
-without another model call. These are scripted-model durability checks, not real-model behavioral qualification.
+recovery. `test_state_projection.py` proves both token cases. The guarded PostgreSQL tests exercise lost load
+acknowledgement with a terminal receipt, a prepared operation that remains uncertain, and an exhausted original
+tool grant. They also prove exact Coordinator receipt replay without another model call.
 
 The database module now requires the verified `TRADER_DEVELOPMENT_PG_MANIFEST` fixture and creates its own disposable
 checkpoint schema. It no longer accepts an arbitrary operational checkpoint DSN. The schema is dropped only after
 rechecking the owned database identity; no production or release database fallback is allowed.
+
+## Native agent checkpoints
+
+The native LangChain role graph stores an invocation version, exact session/program/profile/catalogue pins, the bounded
+public role state, a pending command, and accumulated budget use. The separate role thread can reopen independently
+under the parent session writer. The host validates its checkpoint and current authority before it accepts an existing
+terminal response or resumes external work.
+
+For component definition review, the selected guide's version and SHA-256 are the only skill fields retained.
+The pending read can reopen under its original grant because it identifies the same reviewed package file and
+has no external mutation. Once settled, the Supervisor checks the retained identity against the package before
+resuming and prepares the guide from those exact bytes for an applicable model request. Missing or changed
+bytes fail closed with a specific blocker. See [reviewed definition guidance](model_runtime.md#reviewed-definition-guidance).
+
+<!-- verified: source-excerpt ../model_runtime/definition_review_skill.py -->
+```python
+        if pin is not None:
+            self._validate_pin(invocation, pin)
+            _package_bytes()
+```
+
+The saved pin binds the guide to that turn. The first check verifies the current turn can still use the skill and
+the pin names the reviewed version. The package read verifies the installed bytes before preparation or recovery.
+
+Native choices use LangChain's model and tool nodes. Trader middleware reserves work in the preceding hook and the
+caller invokes the graph with synchronous LangGraph durability. The tool message retained by the model transition
+carries the command digest and a host-generated identity. The middleware checks the retained hash and uses its
+public command arguments to rehydrate the call. The role decides whether a command can be replayed exactly or requires
+reconciliation with the effect owner. After validation and funding, rehydration passes the arguments to the native tool
+through the existing scoped boundary.
+
+<!-- verified: source-excerpt ../model_runtime/middleware.py -->
+```python
+    def _reserve_tool(self, state: ResearchAgentState, command: PendingCommand) -> dict[str, Any]:
+        requested = self.lifecycle.tool_allowance(command, state["role_state"])
+        return self._reserve(state, command.call_id, requested)
+```
+
+Context preparation runs first under a saved duration-only allowance: it may discover scoped MCP tools, but
+cannot call a model. It renders the exact role input transiently, including the accepted meaning and actual tool
+schemas. The next native model transition saves an input-plus-output allowance for that prepared request before
+calling the provider. No prompt, generated source or raw message is added to checkpoint state. If preparation is
+interrupted, its uncertain time remains charged and a new process prepares the context again. If a physical model
+call is interrupted, its complete saved token allowance remains charged until an acknowledged settlement exists.
+
+The physical HTTP hook checks the actual serialized request against that saved allowance and verifies that the
+request carries a finite output limit. Oversized requests fail before dispatch. A provider rejection before submission
+costs no model call; a submitted request with unknown usage retains its full allowance. Native provider retries remain
+disabled, and each permitted schema correction requires its own newly prepared and checkpointed allowance.
+
+Only the process that issued a reservation may consume it. A replacement graph keeps the old allowance charged and
+uses a fresh grant from the original budget. For a pending tool, it returns through the native tool node before another
+model call. If no grant remains, the attempt stops with the pending identity available for reconciliation. Once a tool
+acknowledges, the graph retains the projected result and measured use and clears the pending command.
+
+A Supervisor delegation binds an independent specialist grant before the child runs. If the Supervisor loses the
+return, it reopens the child against that original allowance and reserves only its own remaining verification work.
+The exact specialist return settles the held funding once. An exhausted child returns its retained blocker, and the
+Supervisor can record that outcome using its own receipt budget without asking either model to reconsider the work.
+
+Provider responses and raw MCP envelopes stay transient. A completed role-approved read can replace its scheduler
+marker with one native assistant call and its matching tool result. The saved pair uses the exact approved
+model-facing arguments and the role's bounded checkpoint observation. The next turn can move its current observation
+into that tool result after verifying that it projects to the saved observation. A fresh process uses the retained
+projection and can reread immutable evidence if it needs additional detail. Reopening a completed interaction does
+not dispatch it again. Raw messages, hidden reasoning, tool attachments and raw errors are excluded from checkpoint
+channels and pending writes.
+
+Native checkpoint version 3 distinguishes the digest marker for a pending command from a completed message pair.
+An unavailable native tool selection uses the existing tool-schema correction before any dispatch. The checkpoint retains a count and a closed correction reason, `tool_schema` or `final_schema`.
+When an offered tool or native final fails shape validation, the native agent can enter its model node again
+if the program and remaining budget permit. The role's advertised MCP schema is checked before tool sealing or
+dispatch, including declared field types, required fields and length bounds. The running middleware can give the
+next request the schema field names and fixed error types from the rejection event. A replacement process builds a
+fixed instruction from the saved reason. The invalid response never creates a pending tool command. The correction
+consumes a fresh model allowance and increments the count before dispatch. A replacement process can complete a
+correction that was scheduled but
+unfunded. If the correction's funded call was interrupted, its full allowance remains charged and recovery stops
+without sending another correction. Authority failures and ambiguous multiple choices terminate the invocation.
+The host rejects earlier native checkpoint versions.
+
+`tests/trader_agents/checkpointing/test_native_agent_recovery.py` covers unknown model usage with an in-memory saver
+and reopens committed semantic effects on independent PostgreSQL connections. It also verifies writer exclusion,
+writer backend termination, and the contents of checkpoint, blob, and pending-write rows. The tests use scripted
+provider choices and an inert effect owner.
+
+## Cross-role failure matrix
+
+Run recovery and authority checks from one frozen source and test inventory. Retain the dependency lock digest,
+test selectors, result log and JUnit report with the run. The matrix covers interruption before dispatch, lost
+acknowledgement, restart before result persistence, stale and duplicate returns, human revisions and rejection,
+provider and tool failures, context and output limits, cancellation, exhaustion, and concurrent writer loss.
+
+LangGraph supplies durable state and interrupted graph position. Trader supplies exact authority pins, charge
+settlement, role admission, atomic Data operation claims, semantic artifact replay, source reconciliation, and
+writer fencing. The matrix uses scripted model responses, controlled effects, actual MCP and guarded PostgreSQL
+where the case requires them. Hosted model judgment and release acceptance remain separate checks.
+
+## Release cutover
+
+1. Pause new research admissions and queued worker consumption on the outgoing runtime. Take a read-only inventory of
+   interrupted sessions, outstanding Console writer attempts and unresolved Data or source operations. Record their exact
+   session, attempt, operation and available receipt identities in the release evidence.
+2. Before changing the running release, let each admitted attempt settle or have its owning operator stop it through the
+   outgoing release. Reconcile each uncertain effect using its original operation and the canonical service receipt.
+   Keep unresolved attempts fenced and defer the switch while any remain. A stopped worker alone leaves uncertainty
+   about writes whose acknowledgements were lost.
+3. Verify terminal outcomes, conversation history, human receipts and Library artifacts through the public readers.
+   Preserve canonical storage and identities. Activate the new dependency lock, program registry, model profile and
+   tool catalogue together. The runtime checks immutable session pins before loading a strategy checkpoint, and the
+   native agent checks its checkpoint version and exact invocation pins before reopening role work. Start new work
+   with a fresh session and invocation. Historic conversations and artifacts remain available through their canonical
+   readers, independently of the retired execution checkpoints.
+4. Record the final old-attempt inventory, clean deployment identity, successful readback and a new-session smoke
+   result. Keep research admissions paused until the release's model and Console qualification evidence has passed.
+
+## Operator lifecycle
 
 `inspect` exposes a redacted projection. `resume` requires an actual pending interrupt and the owning operator identity.
 `cancel` stops an in-flight task owned by the runtime, records a terminal cancelled decision, and leaves ambiguous
@@ -64,6 +181,11 @@ The runtime also exposes `interrupt`, which cancels only the active in-process t
 checkpoint and persists a synthetic `operator_pause` boundary. A fresh runtime process materializes the normal
 LangGraph `await_operator` edge before applying a typed `OperatorResponse`; the pause therefore remains resumable
 without replaying provider work. An expired Console worker lease becomes ambiguous and is never retried automatically.
+
+A pause during planning or evidence review retires the interrupted allowance and keeps its full charge. Resuming
+reserves the next authorized step from the remaining budget. A pending canonical write or active specialist dispatch
+must be reconciled before the host can record this pause. An exact already committed decision receipt, including a
+cancellation receipt, can be recovered without creating a second canonical transition.
 
 The human Console workspace reads the public session and decision projections rather than checkpoint blobs. Its
 operator actions are durable command intents, scoped to the session owner and idempotency key; runtime composition
@@ -102,14 +224,46 @@ On reopen, the same graph validates the complete invocation digest and resolves 
 the model another question. Explicit absence permits dispatch of the retained command. A completed or failed operation
 supplies its actual retained results, followed by an implementation reread that checks source hash and pins. An
 unavailable read, mismatched identity or reserved/ambiguous operation never becomes permission to repeat execution.
-A lost transport response raises `ComponentSubmissionUncertain`, leaving the pending checkpoint resumable. Cancellation
+A lost source-submission response raises `NativeEffectUncertain` with source reconciliation required, leaving the
+pending checkpoint resumable. Cancellation
 or process loss before acknowledgement likewise leaves the service's reservation as the effect authority.
 
 A recovered failed source may be repaired only through a new bounded operation after cleanup, with the original
 meaning and cases unchanged. An ambiguous effect must first be reconciled outside that retry path. A terminal graph
-return is historical evidence; the Coordinator and subsequent adoption service must still validate current authority
-and meaning. Usage includes acknowledged model/tool observations; a lost network acknowledgement cannot reconstruct
-unreported remote elapsed time. Durable source-attempt limits are enforced by the owning service independently.
+return is historical evidence. The Coordinator and subsequent adoption service validate current authority and meaning.
+An unacknowledged grant remains charged. Durable source-attempt limits are enforced by the owning service independently.
+
+While an authoring specialist is running, its result has yet to enter the Supervisor's list of joined delegations.
+The conversation worker reads the Supervisor checkpoint for the exact session and turn. It verifies the program,
+model and catalogue pins, the authoring invocation, and the argument digest of the pending command. A command
+marked for reconciliation must contain the admitted choice, matching delegation and reserved review allowances.
+That sealed grant identifies Engineering even while its native task is still waiting for an acknowledgement.
+The worker can use the retained attempt ID to look up that child's checkpoint and match its submission to the human
+authorization, working revision, operation and evidence pins. A mismatched grant fails before it can identify a writer.
+
+The saved scheduler message carries a second copy of the digest. The native checkpoint reader checks its command
+name and call ID alongside that digest before returning any pending assignment.
+
+<!-- verified: source-excerpt ../model_runtime/middleware.py -->
+```python
+    if pending is not None and (assistant.id == _COMPLETED_MESSAGE or
+            (call["name"], call["id"], call["args"]) != (
+                pending.tool_name, pending.call_id, {"digest": pending.argument_hash},
+            )):
+        raise ValueError("native agent checkpoint tool message differs from the pending command")
+```
+
+For candidate-file writes the native checkpoint contains workspace, operation, path and content digest. The fresh
+process asks `coding_get_candidate_write_status` for that exact identity. Accepted or materialized bytes let the agent
+continue with the retained workspace. Missing, conflicting or still-prepared status blocks further candidate work.
+The status query does not modify the journal. A check without a durable result is unavailable on recovery and its
+allowance remains charged, so the agent cannot silently repeat isolated execution.
+
+The offline PostgreSQL qualification in `tests/cross_package/qualification/test_postgres_supervisor_task_recovery.py`
+kills the worker before child dispatch, after a candidate write, and after the decision service commits its receipt.
+Separate cases replace the file, revoke the grant or stop the conversation while the worker is down. Each replacement
+process opens the same conversation through the actual Console host and compares model and MCP calls, child identity
+and resulting receipts.
 
 ## Methods semantic-write recovery
 
@@ -154,21 +308,36 @@ when the same checkpointed Engineering actor/operation has terminal actual evide
 attributable, and human meaning/authority remain unchanged. That same session can then read the retained outcome,
 clean up its workspace and publish verified results; it cannot launch a new delegation or a new source attempt.
 
-Explanation checkpoints use their own deterministic writer identity and exact saved snapshot. Calls, context tokens
-and deadline are conservatively reserved before invoking the provider. An uncertain invocation is charged again on
-retry rather than silently resetting the ledger; exhaustion requires a new deliberate request. An already retained
-public answer is reused without another provider call. Hidden reasoning, provider messages and source text are absent
-from these checkpoints.
+An explanation uses its own deterministic writer identity. `explain_snapshot` normally asks for a
+`SnapshotExplanation`. When the researcher selects a saved Methods proposal after a failed review,
+Trader finds the verified returns behind that turn and checks the definition, formal report and reference cases
+against the selection. The Supervisor receives the attempt history and returns a `ProposalAssessment`;
+Trader supplies the evidence references and the accept-or-revise question. Both paths use an empty research
+tool set. The checkpoint pins a digest of
+the immutable public turn, its saved revision and the original budget. The worker reconstructs model context from
+that turn on reopen. Calls, context tokens and deadline are reserved before invoking the provider. An uncertain
+invocation keeps its charge, and a new call requires a fresh grant from the remaining budget. A retained final
+answer can be published after a lost acknowledgement using the existing exact reply operation key.
+
+<!-- verified: source-excerpt ../application/explanation.py -->
+```python
+    graph = create_supervisor_agent(
+        model=worker.model, tools=(), final_schema=ProposalAssessment if review else SnapshotExplanation,
+        middleware=middleware, checkpointer=worker.checkpointer, name="snapshot_explanation",
+    )
+```
+
+The agent checks the exact revision and public answer before retaining the typed final. It never starts specialist
+work. Framework middleware removes provider messages and hidden reasoning before checkpointing.
 
 `test_conversation_recovery.py` exercises committed semantic reply loss, public reply loss, queued answers, stop,
 malformed reads, corrupt returned pins and competing explanation workers over actual SDK transport. Its model choices
 are scripted and do not qualify the local model's judgment.
 
 
-Provider, structure or budget failure in an explanation produces a checkpointed `system` reply with a safe named
-failure and the original snapshot. It is explicitly not a Supervisor answer. Charged usage remains retained; a fresh
-worker sees that the failed explanation has been handled and can continue queued research without repeatedly calling
-the provider.
+Provider, structure or budget failure retains a bounded code under the same explanation identity. The worker
+publishes a `system` reply that preserves the original snapshot. A fresh worker sees the retained failure and
+can continue queued research without calling the provider for that explanation again.
 
 `test_conversation_engineering.py` additionally follows the genuine Engineering graph through actual SDK transport and
 managed source checking, loses a successful source acknowledgement, and recovers its exact retained result through a
