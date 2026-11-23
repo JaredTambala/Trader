@@ -9,7 +9,7 @@ from psycopg.errors import QueryCanceled
 
 from trader.event_store import EventStore
 from trader.market_data.availability import fixed_bar_duration
-from trader.symbols import normalize_asset_class
+from trader.market_data.queries.runtime import bar_table_name
 from .models import PaperRecoveryError, PaperRecoverySettings
 
 
@@ -117,7 +117,7 @@ class RecoveryRepository:
     def marks(self, symbols: Sequence[str], *, asset_class: str, timeframe: str,
               as_of: datetime, max_age_seconds: float) -> tuple[Mapping[str, float], datetime]:
         """Read one recent persisted completed bar per required symbol."""
-        table = "crypto_bar_events" if normalize_asset_class(asset_class) == "crypto" else "stock_bar_events"
+        table = bar_table_name(asset_class)
         prices: dict[str, float] = {}
         marked_at = as_of
         duration = fixed_bar_duration(timeframe)

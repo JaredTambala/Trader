@@ -76,72 +76,13 @@ class StockBarEvent:
         }
 
 
-@dataclass(frozen=True)
-class CryptoBarEvent:
-    """Normalized crypto OHLCV bar ready for event-store persistence.
-
-    Attributes mirror the `crypto_bar_events` schema. Crypto symbols keep the
-    project's market-data spelling, which may differ from trading endpoints.
-    """
-
-    symbol: str
-    timeframe: str
-    ts: datetime
-    ingested_at: datetime
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float
-    trade_count: float | None
-    vwap: float | None
-    source: str
-    timing: BarTiming | None = None
-
-    @property
-    def table_name(self) -> str:
-        """Return the event-store table used for normalized crypto bar persistence writes."""
-        return "crypto_bar_events"
-
-    def to_payload(self) -> dict[str, object]:
-        """Convert the event to an event-store payload mapping.
-
-        Returns:
-            Dictionary with event fields suitable for insertion.
-
-        Raises:
-            None.
-        """
-        if self.timing is not None:
-            start = utc_timestamp(self.ts)
-            expected = BarTiming(start, start + fixed_bar_duration(self.timeframe),
-                                 start + fixed_bar_duration(self.timeframe))
-            if self.timing != expected:
-                raise ValueError("Nonstandard event timing requires retained replay inputs; "
-                                 "mutable bar tables store interval-start labels")
-        return {
-            "symbol": self.symbol,
-            "timeframe": self.timeframe,
-            "ts": self.ts,
-            "ingested_at": self.ingested_at,
-            "open": self.open,
-            "high": self.high,
-            "low": self.low,
-            "close": self.close,
-            "volume": self.volume,
-            "trade_count": self.trade_count,
-            "vwap": self.vwap,
-            "source": self.source,
-        }
-
-
-MarketDataEvent = StockBarEvent | CryptoBarEvent
+MarketDataEvent = StockBarEvent
 
 
 class MarketDataSource(ABC):
     """Contract for polling or streaming normalized market-data events.
 
-    Implementations should return `StockBarEvent` or `CryptoBarEvent` objects
+    Implementations should return `StockBarEvent` objects
     that can be persisted without additional provider-specific translation.
     """
 

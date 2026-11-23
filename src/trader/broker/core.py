@@ -434,10 +434,7 @@ class AlpacaPaperBroker(Broker):
     def _build_order_request(self, order: Mapping[str, object]) -> object:
         """Translate a canonical order mapping into an alpaca-py request.
 
-        Crypto symbols are converted from market-data spelling (`BTC/USD`) to
-        trading spelling (`BTCUSD`), unsupported crypto day orders are promoted
-        to `gtc`, and a plain mapping fallback is returned when tests inject a
-        lightweight client without alpaca-py request classes.
+        Validate the equity order before constructing an Alpaca request.
         """
         fields = normalize_alpaca_order_request_fields(order)
         market_order_request: _RequestFactory = _MarketOrderRequest

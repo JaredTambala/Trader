@@ -28,7 +28,7 @@ from trader.cycle.market_data import (
     _market_data_event_table_name,
     _row_to_market_event,
 )
-from trader.market_data import CryptoBarEvent, StockBarEvent
+from trader.market_data import StockBarEvent
 
 
 def test_assess_market_data_readiness_blocks_missing_market_data() -> None:
@@ -175,8 +175,9 @@ def test_market_data_event_table_name_selects_asset_class_table() -> None:
     """Map stock and crypto asset aliases onto canonical event tables."""
     assert _market_data_event_table_name("stocks") == "stock_bar_events"
     assert _market_data_event_table_name("stock") == "stock_bar_events"
-    assert _market_data_event_table_name("crypto") == "crypto_bar_events"
-    assert _market_data_event_table_name("cryptocurrency") == "crypto_bar_events"
+    for value in ("crypto", "cryptocurrency"):
+        with pytest.raises(ValueError, match="equities only"):
+            _market_data_event_table_name(value)
 
 
 def test_build_recent_market_data_query_shapes_sql_and_params() -> None:
@@ -190,7 +191,7 @@ def test_build_recent_market_data_query_shapes_sql_and_params() -> None:
         as_of_ts=None,
     )
     bounded = _build_recent_market_data_query(
-        table="crypto_bar_events",
+        table="stock_bar_events",
         symbol="btc/usd",
         timeframe="5Min",
         as_of_ts=as_of_ts,
@@ -199,7 +200,7 @@ def test_build_recent_market_data_query_shapes_sql_and_params() -> None:
     assert "FROM stock_bar_events" in latest.sql
     assert "ts <= %s" not in latest.sql
     assert latest.params == ("AAPL", "1Min")
-    assert "FROM crypto_bar_events" in bounded.sql
+    assert "FROM stock_bar_events" in bounded.sql
     assert "ts <= %s" in bounded.sql
     assert bounded.params == ("BTC/USD", "5Min", as_of_ts - timedelta(minutes=5))
 
@@ -210,11 +211,9 @@ def test_row_to_market_event_selects_stock_or_crypto_event() -> None:
     row = (ts, ts, 100.0, 101.0, 99.0, 100.5, 10.0, None, None, "event_store")
 
     stock = _row_to_market_event("stocks", "AAPL", "1Min", row)
-    crypto = _row_to_market_event("crypto", "BTC/USD", "1Min", row)
+    with pytest.raises(ValueError, match="equities only"):
+        _row_to_market_event("crypto", "BTC/USD", "1Min", row)
 
     assert isinstance(stock, StockBarEvent)
     assert stock.symbol == "AAPL"
     assert stock.close == 100.5
-    assert isinstance(crypto, CryptoBarEvent)
-    assert crypto.symbol == "BTC/USD"
-    assert crypto.close == 100.5

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from trader.event_store import EventStore
 from trader.market_data.diagnostics import emit, observed
-from trader.symbols import normalize_asset_class
+from trader.symbols import require_equity_asset_class
 from trader.timeframes import normalize_timeframe
 
 SAMPLE_BAR_COLUMNS = (
@@ -39,11 +39,10 @@ def load_sample_market_data_csv(event_store: EventStore, path: str | Path) -> in
                 f"Sample CSV columns must be {SAMPLE_BAR_COLUMNS}; got {tuple(reader.fieldnames or [])}"
             )
         for row in reader:
-            asset_class = normalize_asset_class(str(row["asset_class"]).strip())
-            event_type = "crypto_bar_events" if asset_class in {"crypto", "cryptocurrency"} else "stock_bar_events"
+            require_equity_asset_class(row["asset_class"])
             timestamp = _parse_ts(row["ts"])
             event_store.record_event(
-                event_type,
+                "stock_bar_events",
                 {
                     "symbol": str(row["symbol"]).strip().upper(),
                     "timeframe": normalize_timeframe(str(row["timeframe"]).strip()),

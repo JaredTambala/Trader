@@ -41,7 +41,7 @@ def _build_market_data_source(config: Config) -> MarketDataSource:
             )
             return NoOpMarketDataSource()
         asset_class = config.market_data_asset_class.lower()
-        if asset_class not in {"stocks", "stock", "crypto", "cryptocurrency"}:
+        if asset_class not in {"stocks", "stock"}:
             operational_event(
                 'trader.cycle.adapters.unknown_market_data_asset_class_skipping_market_data_ingestion',
                 'Unknown MARKET_DATA_ASSET_CLASS; skipping market data ingestion',

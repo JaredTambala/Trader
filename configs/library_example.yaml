@@ -53,10 +53,10 @@ alpaca:
 
 market_data:
   source: alpaca
-  asset_class: crypto
+  asset_class: stocks
   stock_feed: iex
   symbols:
-    - BTC/USD
+    - SPY
   max_age_seconds: 604800
 
 database:
@@ -78,14 +78,14 @@ backfill:
   since: 40d
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   limit: null
 
 stream:
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   timeframe: 1Min
 
 trader_service:
@@ -101,13 +101,13 @@ trader_service:
   portfolio_source: alpaca
   initial_cash: 100000
   initial_positions:
-    - symbol: BTC/USD
+    - symbol: SPY
       qty: 0
 
 replay:
-  asset_class: crypto
+  asset_class: stocks
   symbols:
-    - BTC/USD
+    - SPY
   timeframe: 1Min
   start: "2026-01-20T00:00:00Z"
   end: "2026-01-21T00:00:00Z"
@@ -125,11 +125,11 @@ backtest:
   end: "2026-01-21T00:00:00Z"
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   max_runs: null
   log_cycle_details: true
   initial_cash: 1000000
   initial_positions:
-    - symbol: BTC/USD
+    - symbol: SPY
       qty: 0

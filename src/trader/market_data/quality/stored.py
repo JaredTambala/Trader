@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.market_data.queries.runtime import bar_table_name
+
 from datetime import datetime
 import json
 from pathlib import Path
@@ -202,7 +204,7 @@ def _fetch_observations(
     end: datetime | None,
 ) -> list[BarObservation]:
     """Fetch stored bar facts for one symbol/timeframe in ascending order."""
-    table = "crypto_bar_events" if asset_class in {"crypto", "cryptocurrency"} else "stock_bar_events"
+    table = bar_table_name(asset_class)
     connection = getattr(event_store, "connection", lambda: None)()
     if connection is None or not hasattr(connection, "cursor"):
         emit("data.quality.unavailable", "Quality query requires a store connection", level="WARNING", reason="connection_unavailable")

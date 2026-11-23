@@ -11,6 +11,8 @@ adapters at the boundary, and inject those objects into `BacktestRunner` or `Tra
 runtime source of truth. In-memory and no-op implementations exist for deterministic tests and deliberately bounded
 examples.
 
+Market-data acquisition, research scope selection and Alpaca order entry support equities. Use the SPY Bollinger example to follow the same instrument from data selection to a backtest.
+
 ## Public surface
 
 The package root exposes the stable, commonly composed contracts:

@@ -18,7 +18,6 @@ MAX_SYMBOL_DISCOVERY_LIMIT = 500
 
 BAR_TABLE_BY_ASSET_CLASS = {
     "stocks": "stock_bar_events",
-    "crypto": "crypto_bar_events",
 }
 
 _SYMBOL_RE = re.compile(r"^[A-Z0-9][A-Z0-9./_-]{0,31}$")

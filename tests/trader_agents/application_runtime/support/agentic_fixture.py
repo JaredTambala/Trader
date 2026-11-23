@@ -22,7 +22,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from trader.event_store import EventStore, PostgresEventStore
-from trader.market_data.domain import CryptoBarEvent, StockBarEvent
+from trader.market_data.domain import StockBarEvent
 from trader.market_data.queries.stored import BarQuery, fetch_bar_timestamps
 from trader.timeframes import parse_timeframe
 from trader_agents.contracts.inputs import composite_data_scope_from_session
@@ -1037,16 +1037,12 @@ def _bar_event(
     timeframe: str,
     timestamp: datetime,
     source: str,
-) -> CryptoBarEvent | StockBarEvent:
+) -> StockBarEvent:
     """Build one deterministic valid OHLCV fixture event."""
     position = int(timestamp.timestamp()) % 10_000
     close = 100.0 + position / 1_000.0
-    event_type = (
-        CryptoBarEvent
-        if asset_class.lower() in {"crypto", "cryptocurrency"}
-        else StockBarEvent
-    )
-    return event_type(
+    _bar_table(asset_class)
+    return StockBarEvent(
         symbol=symbol,
         timeframe=timeframe,
         ts=timestamp,
@@ -1131,8 +1127,6 @@ def _data_load_receipt_count(
 def _bar_table(asset_class: str) -> str:
     """Return the whitelisted event table for one fixture asset class."""
     normalized = asset_class.lower()
-    if normalized in {"crypto", "cryptocurrency"}:
-        return "crypto_bar_events"
     if normalized in {"stock", "stocks", "equity", "equities"}:
         return "stock_bar_events"
     raise ValueError(f"unsupported qualification asset class: {asset_class}")

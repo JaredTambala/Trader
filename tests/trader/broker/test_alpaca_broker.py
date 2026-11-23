@@ -295,41 +295,12 @@ def test_plan_alpaca_reconciliation_event_handles_missing_and_unchanged_orders()
     assert unchanged_plan is None
 
 
-def test_normalize_alpaca_order_request_fields_converts_crypto_order_for_trading_api() -> (
-    None
-):
-    """Convert crypto symbols and time-in-force values to Alpaca request semantics."""
-    order = {
-        "symbol": "btc/usd",
-        "side": " BUY ",
-        "qty": "0.25",
-        "time_in_force": "day",
-        "asset_class": "crypto",
-        "order_type": "limit",
-        "client_order_id": "cid_crypto",
-        "price": "65000.5",
-    }
-    original = dict(order)
+def test_crypto_orders_are_refused_before_request_construction() -> None:
+    import pytest
 
-    fields = normalize_alpaca_order_request_fields(order)
-
-    assert order == original
-    assert fields.symbol == "BTCUSD"
-    assert fields.side == "buy"
-    assert fields.qty == 0.25
-    assert fields.time_in_force == "gtc"
-    assert fields.order_type == "limit"
-    assert fields.client_order_id == "cid_crypto"
-    assert fields.limit_price == "65000.5"
-    assert fields.to_fallback_mapping() == {
-        "symbol": "BTCUSD",
-        "qty": 0.25,
-        "side": "buy",
-        "time_in_force": "gtc",
-        "type": "limit",
-        "client_order_id": "cid_crypto",
-        "limit_price": "65000.5",
-    }
+    for symbol, asset_class in [("BTC/USD", "crypto"), ("ETH/USD", "stock"), ("BTCUSD", "")]:
+        with pytest.raises(ValueError, match="equity orders"):
+            normalize_alpaca_order_request_fields({"symbol": symbol, "asset_class": asset_class})
 
 
 def test_normalize_alpaca_order_request_fields_preserves_stock_day_order() -> None:

@@ -28,7 +28,7 @@ def _events(bar, asset_class):
     )
 
 
-@pytest.mark.parametrize('asset_class', ['stocks', 'crypto'])
+@pytest.mark.parametrize('asset_class', ['stocks', 'stock'])
 @pytest.mark.parametrize('objects', [False, True])
 @pytest.mark.parametrize('stamp', ['2026-01-01T02:00:00+02:00', '2026-01-01T00:00:00Z', datetime(2026, 1, 1)])
 def test_acquisition_modes_preserve_normalized_bar_fields(asset_class, objects, stamp):
@@ -67,3 +67,11 @@ def test_missing_required_fields_remain_incomplete():
     assert streaming is None
     with pytest.raises(ValueError, match='timeframe is required'):
         backfill_event('stocks', 'X', bar, datetime.now(timezone.utc), 'source')
+
+
+def test_polling_request_rejects_crypto_before_provider_access():
+    from trader.market_data.ingestion.alpaca_payloads import _default_request_spec
+
+    with pytest.raises(ValueError, match="equities only"):
+        _default_request_spec("crypto")
+    assert _default_request_spec("stock").method == "latest_bar"

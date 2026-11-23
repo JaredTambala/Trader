@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
-from alpaca.data.historical import CryptoHistoricalDataClient, StockHistoricalDataClient
-from alpaca.data.requests import CryptoBarsRequest, StockBarsRequest
+from alpaca.data.historical import StockHistoricalDataClient
+from alpaca.data.requests import StockBarsRequest
 from alpaca.data.timeframe import TimeFrame
 from trader.config import Config
 from trader.event_store import EventStore, PostgresEventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
-from trader.market_data.domain import CryptoBarEvent, StockBarEvent
+from trader.market_data.domain import StockBarEvent
 from trader.market_data.ingestion.backfill_payloads import (
     _build_bar_event as _build_bar_event,
     _normalize_bars as _normalize_bars,
@@ -74,7 +76,7 @@ class MarketDataBackfillRunner:
         """
         self._config = config
         self._spec = spec
-        self._asset_class = (asset_class or config.market_data_asset_class).lower()
+        self._asset_class = require_equity_asset_class(asset_class or config.market_data_asset_class)
         self._symbols = list(symbols) if symbols else list(config.market_data_symbols)
         self._event_store = event_store or build_event_store(config)
         self._owns_event_store = event_store is None
@@ -112,7 +114,7 @@ class MarketDataBackfillRunner:
         ingested_at = datetime.now(timezone.utc)
 
         count = excluded = 0
-        events_by_table: dict[str, list[StockBarEvent | CryptoBarEvent]] = {}
+        events_by_table: dict[str, list[StockBarEvent]] = {}
         for symbol, bars in data.items():
             symbol_count = 0
             for bar in _normalize_bars(bars):
@@ -157,7 +159,7 @@ class MarketDataBackfillRunner:
 
     def _notify_backfill(
         self,
-        events_by_table: Mapping[str, Sequence[StockBarEvent | CryptoBarEvent]],
+        events_by_table: Mapping[str, Sequence[StockBarEvent]],
     ) -> None:
         """Send a notification for the latest bar per symbol."""
         latest_by_symbol: dict[str, datetime] = {}
@@ -190,9 +192,7 @@ class MarketDataBackfillRunner:
 
 def _build_client(asset_class: str, config: Config) -> object:
     """Construct the Alpaca historical data client."""
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoHistoricalDataClient(url_override=config.alpaca_data_base_url)
+    asset_class = require_equity_asset_class(asset_class)
     if asset_class in {"stocks", "stock"}:
         if not config.alpaca_api_key or not config.alpaca_secret_key:
             raise ValueError("Alpaca API key and secret are required for stock backfill")
@@ -211,15 +211,7 @@ def _build_request(
     stock_feed: str,
 ) -> object:
     """Build the Alpaca bars request."""
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoBarsRequest(
-            symbol_or_symbols=list(symbols),
-            timeframe=spec.timeframe,
-            start=spec.start,
-            end=spec.end,
-            limit=spec.limit,
-        )
+    require_equity_asset_class(asset_class)
     feed = _normalize_stock_feed(stock_feed)
     return StockBarsRequest(
         symbol_or_symbols=list(symbols),
@@ -233,9 +225,7 @@ def _build_request(
 
 def _fetch_bars(client: object, asset_class: str, request: object) -> object:
     """Fetch historical bars from Alpaca."""
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return client.get_crypto_bars(request)
+    require_equity_asset_class(asset_class)
     return client.get_stock_bars(request)
 
 
@@ -251,7 +241,7 @@ def _extract_bar_data(response: object) -> Mapping[str, Sequence[object]]:
 def _upsert_events_postgres(
     connection: object,
     table_name: str,
-    events: Sequence[StockBarEvent | CryptoBarEvent],
+    events: Sequence[StockBarEvent],
 ) -> None:
     """Insert events into Postgres with ON CONFLICT DO NOTHING."""
     if not events:

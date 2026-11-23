@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Mapping, Sequence
 
-from ..market_data import CryptoBarEvent, MarketDataEvent, StockBarEvent
+from ..market_data import MarketDataEvent, StockBarEvent
+from ..symbols import require_equity_asset_class
 from ..market_data.availability import fixed_bar_duration
 from .readiness import _normalize_timestamp
 
@@ -50,7 +51,8 @@ def _build_price_lookup(events: Sequence[MarketDataEvent]) -> Mapping[str, float
 
 def _market_data_event_table_name(asset_class: str) -> str:
     """Return the persisted market-data table for an asset class."""
-    return "crypto_bar_events" if asset_class.lower() in {"crypto", "cryptocurrency"} else "stock_bar_events"
+    require_equity_asset_class(asset_class)
+    return "stock_bar_events"
 
 
 def _build_recent_market_data_query(
@@ -82,7 +84,7 @@ def _row_to_market_event(
     timeframe: str,
     row: Sequence[object],
 ) -> MarketDataEvent:
-    """Convert a stored stock/crypto bar row into the matching event object."""
+    """Convert a stored stock bar row into the matching event object."""
     common = dict(
         symbol=symbol,
         timeframe=timeframe,
@@ -97,8 +99,7 @@ def _row_to_market_event(
         vwap=float(row[8]) if row[8] is not None else None,
         source=str(row[9]) if row[9] is not None else "event_store",
     )
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoBarEvent(**common)
+    require_equity_asset_class(asset_class)
     return StockBarEvent(**common)
 
 

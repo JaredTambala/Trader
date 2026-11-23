@@ -8,6 +8,8 @@ code.
 
 from __future__ import annotations
 
+from trader.market_data.queries.runtime import bar_table_name
+
 from datetime import datetime, timezone
 from typing import Any, Sequence, cast
 
@@ -141,12 +143,12 @@ def latest_cycle_status(event_store: EventStore) -> dict[str, Any] | None:
 def latest_market_data_status(event_store: EventStore, config: Config, *, now: datetime | None = None) -> dict[str, Any]:
     """Summarize latest bar recency for the configured trading universe.
 
-    The function chooses the stock or crypto event table from config, checks one
+    The function checks the configured equity event table, checks one
     latest timestamp per configured symbol/timeframe, and reports both missing
     symbols and symbols older than `market_data_max_age_seconds`.
     """
     now = utc(now or datetime.now(timezone.utc))
-    table = "crypto_bar_events" if config.market_data_asset_class.lower() in {"crypto", "cryptocurrency"} else "stock_bar_events"
+    table = bar_table_name(config.market_data_asset_class)
     symbols = normalize_symbols(config.market_data_symbols)
     if not symbols:
         return build_market_data_status(

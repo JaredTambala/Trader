@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from trader.market_data.domain import CryptoBarEvent
+from trader.market_data.domain import StockBarEvent
 from trader_agents import (
     AgentRole, DataResearchAgent, build_delegation, composite_data_scope_from_session,
     development_model_profiles, first_slice_programs, first_slice_tool_catalogue,
@@ -19,10 +19,10 @@ from tests.trader_agents.support.native_model import ScriptedChatModel, native_f
 from tests.trader_agents.support.runtime_contracts import _session, _task
 
 SCOPE = {
-    "symbols": ["BTC/USD", "ETH/USD"], "asset_class": "crypto", "timeframe": "1h",
-    "start": "2025-01-01T00:00:00+00:00", "end": "2025-01-01T02:00:00+00:00",
+    "symbols": ["SPY", "QQQ"], "asset_class": "stocks", "timeframe": "1h",
+    "start": "2025-01-02T15:00:00+00:00", "end": "2025-01-02T17:00:00+00:00",
 }
-START = datetime(2025, 1, 1, tzinfo=timezone.utc)
+START = datetime(2025, 1, 2, 15, tzinfo=timezone.utc)
 LOAD = "data_ensure_loaded"
 INVENTORY = "data_get_inventory"
 QUALITY = "data_summarize_quality"
@@ -33,18 +33,18 @@ def seed_bars(events, *, variant="complete", source="native_data_fixture"):
     """Populate the controlled interval with explicit fixture observations."""
     for symbol in SCOPE["symbols"]:
         for index in range(3):
-            if variant == "absent" or variant == "incomplete" and (symbol, index) == ("ETH/USD", 1):
+            if variant == "absent" or variant == "incomplete" and (symbol, index) == ("QQQ", 1):
                 continue
             ts = START + timedelta(hours=index)
-            if variant == "nonfinite" and symbol == "ETH/USD" and index == 1:
+            if variant == "nonfinite" and symbol == "QQQ" and index == 1:
                 close = float("nan")
             else:
                 close = 101.0
-            event = CryptoBarEvent(symbol=symbol, timeframe="1Hour", ts=ts, ingested_at=ts, open=100.0,
+            event = StockBarEvent(symbol=symbol, timeframe="1Hour", ts=ts, ingested_at=ts, open=100.0,
                                    high=102.0, low=99.0, close=close, volume=10.0, trade_count=1,
                                    vwap=100.0, source=source)
             events.record_event(event.table_name, event.to_payload())
-            if variant == "duplicate" and symbol == "ETH/USD" and index == 1:
+            if variant == "duplicate" and symbol == "QQQ" and index == 1:
                 duplicate = replace(event, source="native_data_duplicate", ingested_at=ts + timedelta(seconds=1))
                 events.record_event(duplicate.table_name, duplicate.to_payload())
 

@@ -290,10 +290,10 @@ def normalize_alpaca_order_request_fields(order: Mapping[str, object]) -> Alpaca
     qty = _coerce_float(order.get("qty", 0.0))
     time_in_force = str(order.get("time_in_force", "day")).lower()
     asset_class = str(order.get("asset_class", "")).lower()
-    if asset_class in {"crypto", "cryptocurrency"} and "/" in symbol:
-        symbol = symbol.replace("/", "")
-    if asset_class in {"crypto", "cryptocurrency"} and time_in_force in {"day", "daytime"}:
-        time_in_force = "gtc"
+    if asset_class and normalize_asset_class(asset_class) != "stocks":
+        raise ValueError("Trader accepts equity orders only")
+    if "/" in symbol or symbol.endswith(("USD", "USDT", "USDC")) and len(symbol) > 4:
+        raise ValueError("Currency pairs cannot be submitted as equity orders")
     order_type = str(order.get("order_type", "market")).lower()
     return AlpacaOrderRequestFields(
         symbol=symbol,

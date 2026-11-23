@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -26,7 +28,7 @@ class ReplayConfig:
     """Query and pacing options for database-backed market-data replay.
 
     Attributes:
-        asset_class: Stock or crypto event table family to replay.
+        asset_class: Equity asset class to replay.
         symbols: Symbol universe to query and notify.
         timeframe: Timeframe label matched against stored bars.
         start: Optional inclusive lower timestamp bound.
@@ -48,9 +50,7 @@ class ReplayConfig:
 
 def _table_name(asset_class: str) -> str:
     """Resolve the event table name for the asset class."""
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return "crypto_bar_events"
+    require_equity_asset_class(asset_class)
     return "stock_bar_events"
 
 

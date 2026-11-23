@@ -31,7 +31,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--json", action="store_true", help="Emit a stable tool JSON envelope.")
     parser.add_argument("--dry-run", action="store_true", help="Plan the backfill without fetching or writing bars.")
     parser.add_argument("--symbols", help="Comma-separated symbol override.")
-    parser.add_argument("--asset-class", help="Asset-class override, e.g. stocks or crypto.")
+    parser.add_argument("--asset-class", help="Asset-class override, e.g. stocks.")
     parser.add_argument("--timeframe", help="Timeframe override, e.g. 1Min.")
     parser.add_argument("--since", help="Relative window override, e.g. 30d.")
     parser.add_argument("--start", help="Explicit UTC start timestamp override.")
