@@ -53,3 +53,11 @@ class CandidateExecutionResponse(BaseModel):
     blockers: tuple[CandidateJobIssue, ...] = ()
     retryable: bool
     idempotent_replay: bool = False
+
+
+class BacktestExecutionConflict(RuntimeError):
+    """A scoped key changed its definition, revision, experiment or source intent."""
+
+
+class BacktestExecutionStorageUnavailable(RuntimeError):
+    """Execution storage is absent or incompatible; install it explicitly."""

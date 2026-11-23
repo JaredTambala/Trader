@@ -15,7 +15,7 @@ from ..protocol_review_contracts import (
     ProtocolDecisionReceipt, ProtocolDecisionRequest, ProtocolReviewPins, ProtocolReviewResponse,
 )
 from ..repositories.protocol_reviews import ProtocolReviewConflict, ProtocolReviewRepository, ProtocolReviewSession, ProtocolReviewNotFound
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.protocol_reviews_schema import ProtocolReviewStorageUnavailable
 
 __all__ = ["ProtocolReviewService", "ProtocolReviewAuthorityError", "ProtocolReviewConflict",

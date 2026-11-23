@@ -1,57 +1,56 @@
-"""Model-directed semantic clarification over the scoped Methods MCP boundary.
-
-A model chooses questions, proposals and tools. The host validates exact request
-authority, provenance, resources and observed evidence. A separate checkpointed
-dispatch node records a bounded public semantic command before its immutable
-effect; neither a generated answer nor a checkpoint grants human acceptance.
-"""
+"""Native Quantitative Methods authoring over scoped MCP tools and public evidence."""
 
 from __future__ import annotations
-
-from trader_agents.checkpointing.budget import ReservedNode
 
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 import json
 from typing import Any
 
+from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.graph import END, START, StateGraph
 
-from trader_research.foundation import json_payload_hash
-from trader_research.governance import AgentBudget, ResearchSession
-
-from trader_agents.checkpointing import (
-    SpecialistCheckpointState, build_specialist_checkpoint_state, checkpoint_safe_observation,
-    specialist_thread_config, validate_specialist_checkpoint_state,
-)
+from trader_agents.checkpointing import checkpoint_safe_observation, specialist_thread_config
 from trader_agents.checkpointing.session_writer import check_session_writer
 from trader_agents.contracts.domain import (
-    AgentPhase, AgentRole, BudgetUsage, CanonicalEvidenceRef, PublicIssue,
-    SpecialistConclusion, SpecialistReturn, SpecialistStatus, ToolCallProposal, ToolObservation,
-    build_specialist_return,
+    AgentPhase, AgentRole, BudgetUsage, CanonicalEvidenceRef, PublicIssue, SpecialistConclusion,
+    SpecialistReturn, SpecialistStatus, ToolObservation, build_specialist_return,
 )
-from trader_agents.contracts.methods import (
-    METHODS_ARTIFACT_TYPES, MethodsQuestion, MethodsRequest, MethodsTurn, SourcedMethodsEntry,
-)
+from trader_agents.contracts.methods import METHODS_ARTIFACT_TYPES, MethodsFinal, MethodsQuestion, MethodsRequest
 from trader_agents.mcp.catalogue import ToolCatalogue
-from trader_agents.mcp.client import McpToolClient
-from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation
-from trader_agents.mcp.runtime import RoleScopedMcpRuntime
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.mcp.policy import BudgetLedger, PolicyContext, PolicyViolation, ToolRequest
+from trader_agents.mcp.runtime import MUTATION_REASON_FIELD, McpDispatchError, RoleTools, authorize_tool_call, load_role_tools
+from trader_agents.model_runtime.middleware import (
+    AgentLifecycle, ModelTurn, NativeEffectUncertain, ResearchAgentMiddleware, create_research_agent,
+)
+from trader_agents.model_runtime.native_state import (
+    AgentInvocationPins, PendingCommand, ToolOutcome, initial_agent_state, native_agent_step_limit,
+)
 from trader_agents.model_runtime.profiles import AgentProgram, ModelProfile
-from trader_agents.model_runtime.structured import StructuredModelRunner, StructuredOutputError
+from trader_agents.model_runtime.providers import capture_model_response
 from trader_agents.observability.emitter import AgentEventEmitter
 from trader_agents.observability.tracing import NoOpTraceSink, TraceCorrelation, TraceSink
+from trader_research.governance import AgentBudget, ResearchSession
 
 from .methods_policy import MethodsToolPolicy, request_references, tool_reference
 
 
 MethodsRequestGuard = Callable[[MethodsRequest], Awaitable[None]]
+_DEFINITION = "research_define_component"
+_FORMAL = "research_validate_component"
+_READ_DEFINITION = "research_get_component"
+_BRIEF = "research_get_component_brief"
+_WORKING_READS = frozenset({"research_get_component_work", "research_get_component_receipt"})
+_METHODS_PHASES = (AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.REVIEW)
 
 
 def _phase(tool: str) -> AgentPhase:
-    return AgentPhase.CONSTRUCT if tool == "research_define_component" else (
-        AgentPhase.INVESTIGATE if tool == "research_get_component" else AgentPhase.REVIEW)
+    if tool == _DEFINITION:
+        return AgentPhase.CONSTRUCT
+    if tool == _READ_DEFINITION:
+        return AgentPhase.INVESTIGATE
+    return AgentPhase.REVIEW
 
 
 def _safe_observation(observation: ToolObservation) -> ToolObservation:
@@ -68,18 +67,50 @@ def _safe_observation(observation: ToolObservation) -> ToolObservation:
     return safe.model_copy(update={"summary": summary})
 
 
+def _refs(state: Mapping[str, Any]) -> list[CanonicalEvidenceRef]:
+    return [CanonicalEvidenceRef.model_validate(value) for value in state["evidence_refs"]]
+
+
+def _checkpoint_observation(value: Mapping[str, Any]) -> Mapping[str, Any]:
+    return _safe_observation(ToolObservation.model_validate(value)).model_dump(mode="json")
+
+
+def _model_observations(
+    observations: list[dict[str, Any]], transient: Mapping[str, ToolObservation],
+) -> list[dict[str, Any]]:
+    """Supply the latest relevant reads once without silently discarding accepted meaning."""
+    selected = []
+    seen_tools: set[tuple[str, bool]] = set()
+    definitions: set[str] = set()
+    for item in reversed(observations):
+        observation_kind = (item["tool_name"], item["ok"])
+        if observation_kind in seen_tools:
+            continue
+        seen_tools.add(observation_kind)
+        value = transient.get(item["call_id"])
+        projected = value.model_dump(mode="json") if value is not None else item
+        if isinstance(definition := projected["summary"].get("definition"), Mapping):
+            identity = json.dumps(definition, sort_keys=True, separators=(",", ":"))
+            if identity in definitions:
+                projected = _safe_observation(ToolObservation.model_validate(projected)).model_dump(mode="json")
+            definitions.add(identity)
+        selected.append(projected)
+    return list(reversed(selected))
+
+
 @dataclass
 class QuantitativeMethodsAgent:
-    """Run one bounded Methods delegation behind a mandatory trusted request guard.
+    """Run one exact Methods delegation over native research tools.
 
     Attributes:
-        request_guard: Host check of current owner, request revision, writer,
-            validator and explicitly claimed accepted ingredients. It raises
-            on cancellation or stale authority; it is not a model callback.
+        model: Admitted native model for the request's pinned profile.
+        mcp_binding: Initialized SDK connection bound by the embedding host.
+        tool_catalogue: Code-owned role grants pinned by the research session.
+        request_guard: Live owner, writer, request and accepted-ingredient check.
     """
 
-    model_runner: StructuredModelRunner
-    mcp_client: McpToolClient
+    model: BaseChatModel
+    mcp_binding: McpSessionBinding
     tool_catalogue: ToolCatalogue
     request_guard: MethodsRequestGuard
     trace_sink: TraceSink = NoOpTraceSink()
@@ -87,238 +118,80 @@ class QuantitativeMethodsAgent:
 
     async def run(self, *, session: ResearchSession, request: MethodsRequest, program: AgentProgram,
                   profile: ModelProfile, checkpointer: BaseCheckpointSaver[Any] | None = None) -> SpecialistReturn:
-        """Execute or reopen the exact public invocation without replacing its meaning."""
+        """Execute or reopen the exact request under its admitted authority and budget.
+
+        Only admitted tool intents and bounded role state enter native checkpoint
+        channels. A terminal reopen validates the original pins before returning
+        the measured public outcome without rediscovering or dispatching tools.
+        """
         self._entry(session, request, program, profile)
         await self._guard(request)
-        graph = self._graph(session, request, program, profile, checkpointer)
-        initial = build_specialist_checkpoint_state(
-            session_id=session.session_id, session_digest=session.session_digest, delegation=request.delegation,
-            role=AgentRole.QUANTITATIVE_METHODS, phase=AgentPhase.INVESTIGATE.value, program_id=program.program_id,
-            model_profile_id=profile.profile_id, tool_catalog_id=self.tool_catalogue.catalogue_id,
-            lifecycle={"methods_request_id": request.request_id, "pending": None},
+        delegation = request.delegation
+        pins = AgentInvocationPins(
+            session_id=session.session_id, session_digest=session.session_digest, invocation_id=request.request_id,
+            role=AgentRole.QUANTITATIVE_METHODS, program_id=program.program_id, program_digest=program.program_digest,
+            model_profile_id=profile.profile_id, model_profile_digest=profile.profile_digest,
+            tool_catalog_id=self.tool_catalogue.catalogue_id,
         )
+        correlation = TraceCorrelation(
+            session_id=session.session_id, branch_id=delegation.branch_id, delegation_id=delegation.delegation_id,
+            attempt_id=delegation.attempt_id, program_id=program.program_id, model_profile_id=profile.profile_id,
+            tool_catalog_id=pins.tool_catalog_id,
+        )
+        budget = self._budget(session, request)
+        invocation = _MethodsInvocation(self, session, request, pins, correlation, program)
+        middleware = ResearchAgentMiddleware(
+            pins=pins, profile=profile, program=program, budget=budget, lifecycle=invocation.lifecycle(),
+            duration_limit_ms=delegation.reserved_duration_ms,
+            model_support_duration_ms=invocation.transport_ms,
+            capture_model_response=capture_model_response, correlation=correlation, event_emitter=self.event_emitter,
+        )
+        config = specialist_thread_config(session_id=session.session_id, delegation_id=delegation.delegation_id)
+        config["recursion_limit"] = native_agent_step_limit(budget)
+        saved = await checkpointer.aget_tuple(config) if checkpointer is not None else None
+        checkpoint = saved.checkpoint["channel_values"] if saved is not None else None
+        if checkpoint is not None:
+            await middleware.validate_checkpoint(checkpoint)
+            if checkpoint.get("structured_response") is not None or checkpoint.get("failure") is not None:
+                return invocation.result(checkpoint)
+
+        graph = create_research_agent(
+            model=self.model, tools=(), final_schema=MethodsFinal,
+            middleware=middleware, checkpointer=checkpointer, name="quantitative_methods",
+        )
+        initial = initial_agent_state(pins, invocation.initial_state())
         if checkpointer is None:
-            output = await graph.ainvoke(initial, {"recursion_limit": 100})
+            output = await graph.ainvoke(initial, config)
         else:
-            config = specialist_thread_config(session_id=session.session_id, delegation_id=request.delegation.delegation_id)
-            config["recursion_limit"] = 100
-            snapshot = await graph.aget_state(config)
-            if snapshot.values:
-                state = dict(snapshot.values)
-                validate_specialist_checkpoint_state(state)
-                for key in ("session_id", "session_digest", "delegation_id", "delegation_digest", "branch_id",
-                            "attempt_id", "role", "program_id", "model_profile_id", "tool_catalog_id"):
-                    if state[key] != initial[key]:
-                        raise ValueError(f"recovered Methods {key} differs from its exact invocation")
-                if state["lifecycle"]["methods_request_id"] != request.request_id:
-                    raise ValueError("recovered Methods request revision differs")
-                if state.get("terminal_return"):
-                    return SpecialistReturn.model_validate(state["terminal_return"])
-                if state["lifecycle"].get("pending"):
-                    pending = state["lifecycle"]["pending"]
-                    operation = self.tool_catalogue.resolve(AgentRole.QUANTITATIVE_METHODS, pending["proposal"]["tool_name"])
-                    if operation.side_effect.value != pending["side_effect"]:
-                        raise ValueError("pending semantic effect differs from the pinned catalogue")
-                output = await graph.ainvoke(None, config, durability="sync")
-            else:
-                output = await graph.ainvoke(initial, config, durability="sync")
-        return SpecialistReturn.model_validate(output["terminal_return"])
+            output = await graph.ainvoke(None if checkpoint is not None else initial, config, durability="sync")
+        return invocation.result(output)
 
     async def _guard(self, request: MethodsRequest) -> None:
         await check_session_writer(request.delegation.session_id)
         await self.request_guard(request)
         await check_session_writer(request.delegation.session_id)
 
-    def _entry(self, session, request, program, profile) -> None:
-        if (session.purpose != "component_authoring" or request.authority.requested_by != session.operator_id or
-                request.delegation.session_id != session.session_id or program.role is not AgentRole.QUANTITATIVE_METHODS
-                or program.program_id not in session.agent_program_ids or profile.profile_id != session.model_profile_id
-                or session.tool_catalog_id != self.tool_catalogue.catalogue_id):
+    def _entry(self, session: ResearchSession, request: MethodsRequest, program: AgentProgram, profile: ModelProfile) -> None:
+        if (session.purpose != "component_authoring" or request.authority.requested_by != session.operator_id
+                or request.delegation.session_id != session.session_id or program.role is not AgentRole.QUANTITATIVE_METHODS
+                or self.mcp_binding.role is not program.role or program.program_id not in session.agent_program_ids
+                or profile.profile_id != session.model_profile_id or session.tool_catalog_id != self.tool_catalogue.catalogue_id):
             raise ValueError("Methods invocation has mismatched session purpose, owner, program, model or catalogue pins")
-        refs = (*request.delegation.required_input_refs, *request_references(request))
-        if any(reference.artifact_type not in METHODS_ARTIFACT_TYPES for reference in refs):
+        if any(reference.artifact_type not in METHODS_ARTIFACT_TYPES for reference in request_references(request)):
             raise ValueError("Methods input contains outcome, source or executable evidence outside its resource boundary")
 
-    def _ledger(self, session, request, state) -> BudgetLedger:
+    @staticmethod
+    def _budget(session: ResearchSession, request: MethodsRequest) -> AgentBudget:
         delegated = request.delegation
-        budget = AgentBudget(
+        return AgentBudget(
             max_model_calls=min(session.budget.max_model_calls, delegated.reserved_model_calls),
             max_tool_calls=min(session.budget.max_tool_calls, delegated.reserved_tool_calls),
             max_tokens=min(session.budget.max_tokens, delegated.reserved_tokens),
             max_duration_seconds=min(session.budget.max_duration_seconds, request.budget.max_duration_seconds),
             max_mutations=min(session.budget.max_mutations, delegated.reserved_mutations),
-            max_revisions=min(session.budget.max_revisions, request.budget.max_revisions, delegated.reserved_revisions), concurrency_limit=1,
+            max_revisions=min(session.budget.max_revisions, request.budget.max_revisions, delegated.reserved_revisions),
+            concurrency_limit=1,
         )
-        return BudgetLedger(budget, BudgetUsage.model_validate(state["budget_usage"]),
-                            duration_limit_ms=delegated.reserved_duration_ms)
-
-    def _graph(self, session, request, program, profile, checkpointer):
-        transient: dict[str, ToolObservation] = {}
-        request_id = request.request_id
-        correlation = TraceCorrelation(session_id=session.session_id, branch_id=request.delegation.branch_id,
-            delegation_id=request.delegation.delegation_id, attempt_id=request.delegation.attempt_id,
-            program_id=program.program_id, model_profile_id=profile.profile_id, tool_catalog_id=self.tool_catalogue.catalogue_id)
-
-        def runtime(ledger):
-            return RoleScopedMcpRuntime(client=self.mcp_client, catalogue=self.tool_catalogue, ledger=ledger,
-                policy=MethodsToolPolicy(request), trace_sink=self.trace_sink, event_emitter=self.event_emitter)
-
-        def context(state, ledger, phase):
-            if request.request_id != request_id or state["lifecycle"]["methods_request_id"] != request_id:
-                raise PolicyViolation("methods_request_changed", "active semantic request changed after delegation")
-            refs = [*request_references(request), *(CanonicalEvidenceRef.model_validate(item) for item in state["evidence_refs"])]
-            return PolicyContext(session=session, role=AgentRole.QUANTITATIVE_METHODS, phase=phase,
-                program_id=program.program_id, tool_catalogue=self.tool_catalogue, usage=ledger.usage,
-                runtime_state={"methods_request_id": request.request_id, "methods_allowed_refs": [tool_reference(ref) for ref in refs]},
-                loop_fingerprints=state["loop_fingerprints"], delegation=request.delegation)
-
-        def finish(state, ledger, conclusion):
-            result = build_specialist_return(delegation=request.delegation, role="quant_methods_agent",
-                program_id=program.program_id, model_profile_id=profile.profile_id, tool_catalog_id=self.tool_catalogue.catalogue_id,
-                conclusion=conclusion, budget_used=ledger.usage,
-                available_evidence_refs=[CanonicalEvidenceRef.model_validate(item) for item in state["evidence_refs"]])
-            return self._update(state, {"status": "completed", "phase": AgentPhase.TERMINAL.value,
-                "terminal_return": result.model_dump(mode="json"), "budget_usage": ledger.usage.model_dump(mode="json")})
-
-        def blocked(state, ledger, error):
-            code = error.code if isinstance(error, PolicyViolation) else "methods_runtime_failed"
-            return finish(state, ledger, SpecialistConclusion(status=SpecialistStatus.BLOCKED,
-                blockers=[PublicIssue(code=code, message=str(error)[:1000])],
-                evidence_refs=[CanonicalEvidenceRef.model_validate(item) for item in state["evidence_refs"]]))
-
-        async def choose(state):
-            ledger = self._ledger(session, request, state)
-            try:
-                await self._guard(request)
-                if isinstance(request.entry, SourcedMethodsEntry):
-                    raise PolicyViolation("methods_source_capability_unavailable",
-                        "This runtime has no admitted passed-dossier resolver; source investigation must return through Coordinator")
-                tools = {}
-                active = runtime(ledger)
-                for phase in (AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.REVIEW):
-                    for tool in await active.available_tools(context(state, ledger, phase)):
-                        tools[tool["name"]] = tool
-                public_request = request.model_dump(mode="json", exclude={"delegation"})
-                public_context = {"request_id": request_id, "delegation_id": request.delegation.delegation_id,
-                    "request": public_request, "available_tools": list(tools.values()), "observations": [],
-                    "definition_origin_policy": {
-                        "trader_proposed": {"origin": "trader_proposed", "reference": request_id},
-                        "operator_specified": {rule.field_path: {
-                            "value": rule.value, "origin": "operator_specified", "reference": rule.public_event_id}
-                            for rule in request.entry.known_rules if rule.origin == "operator_specified"},
-                        "free_text_interpretation_is_proposed": True,
-                        "source_supported_available": False,
-                    },
-                    "evidence_refs": state["evidence_refs"], "budget_used": ledger.usage.model_dump(mode="json")}
-                # The newest real observations take precedence over history.
-                # Older details remain retrievable through their exact refs.
-                for item in reversed(state["observations"][-3:]):
-                    candidate = transient.get(item["call_id"], ToolObservation.model_validate(item)).model_dump(mode="json")
-                    proposed = [candidate, *public_context["observations"]]
-                    if len(json.dumps({**public_context, "observations": proposed}).encode()) <= 88_000:
-                        public_context["observations"] = proposed
-                invocation = await self.model_runner.invoke(program=program, profile=profile, output_type=MethodsTurn,
-                    instruction="Choose one exact Methods action. Ask about missing meaning, propose labelled original rules, "
-                        "or use an available formal tool. A valid proposal without human acceptance is not ready. "
-                        "summary.definition is complete canonical content; definition_summary alone is a recovered "
-                        "projection requiring a pinned reread. Do not reread complete content as if it were missing.",
-                    public_context=public_context, ledger=ledger, correlation=correlation)
-                turn = invocation.output
-                if (turn.request_id != request.request_id or turn.delegation_id != request.delegation.delegation_id
-                        or turn.working_revision != request.working_revision):
-                    raise PolicyViolation("methods_stale_turn", "model action does not match the exact request revision")
-                await self._guard(request)
-                if turn.action == "ask_question":
-                    question = MethodsQuestion(**turn.question.model_dump(mode="json"),
-                        request_id=request.request_id, delegation_id=request.delegation.delegation_id,
-                        asked_against_revision=request.working_revision)
-                    return finish(state, ledger, SpecialistConclusion(status=SpecialistStatus.BLOCKED,
-                        evidence_refs=[CanonicalEvidenceRef.model_validate(item) for item in state["evidence_refs"]],
-                        unresolved_questions=[question.question], blockers=[PublicIssue(code="methods_needs_human",
-                            message=question.reason, details={"question": question.model_dump(mode="json")})]))
-                if turn.action == "return_result":
-                    conclusion = self._conclusion(turn.conclusion, state, request)
-                    return finish(state, ledger, conclusion)
-                proposal = turn.tool_call
-                if turn.action == "propose_definition":
-                    proposal = ToolCallProposal(call_id="methods_define_" + json_payload_hash(turn.definition)[:24],
-                        tool_name="research_define_component", arguments={"definition": turn.definition},
-                        purpose=turn.explanation, expected_evidence=["component_definition"], mutation_reason=turn.explanation)
-                if proposal.tool_name == "research_define_component":
-                    ledger.record_revision()
-                phase = _phase(proposal.tool_name)
-                authorized = active.policy.authorize(proposal, context(state, ledger, phase))
-                pending = {"proposal": proposal.model_dump(mode="json"), "argument_hash": json_payload_hash(proposal.arguments),
-                           "side_effect": authorized.definition.side_effect.value}
-                return self._update(state, {"phase": phase.value, "lifecycle": {**state["lifecycle"], "pending": pending},
-                                           "budget_usage": ledger.usage.model_dump(mode="json")})
-            except (PolicyViolation, StructuredOutputError, RuntimeError, ValueError) as exc:
-                return blocked(state, ledger, exc)
-
-        async def dispatch(state):
-            ledger = self._ledger(session, request, state)
-            pending = state["lifecycle"]["pending"]
-            retained_state = state
-            try:
-                await self._guard(request)
-                proposal = ToolCallProposal.model_validate(pending["proposal"])
-                if json_payload_hash(proposal.arguments) != pending["argument_hash"]:
-                    raise ValueError("pending semantic command content changed")
-                execution = await runtime(ledger).execute(proposal, context=context(state, ledger, _phase(proposal.tool_name)),
-                                                         correlation=correlation)
-                observation = execution.observation
-                transient[observation.call_id] = observation
-                refs = {item["uri"]: item for item in state["evidence_refs"]}
-                for reference in observation.evidence_refs:
-                    if reference.artifact_type not in METHODS_ARTIFACT_TYPES:
-                        raise PolicyViolation("methods_outcome_evidence_forbidden", "tool returned evidence outside the formal Methods boundary")
-                    refs[reference.uri] = reference.model_dump(mode="json")
-                fingerprints = dict(state["loop_fingerprints"])
-                fingerprints[execution.authorized_call.fingerprint] = fingerprints.get(execution.authorized_call.fingerprint, 0) + 1
-                updated = {**state, "evidence_refs": list(refs.values()),
-                           "observations": [*state["observations"], _safe_observation(observation).model_dump(mode="json")][-12:]}
-                retained_state = updated
-                if observation.ok and proposal.tool_name in {"research_validate_component", "research_get_component_brief"}:
-                    formal = observation.summary.get("formal_report", {})
-                    if formal.get("validator_sha256") != request.interface_contract.validator_sha256:
-                        raise PolicyViolation("methods_validator_changed", "formal evidence belongs to a different pinned validator")
-                await self._guard(request)
-                return self._update(state, {"phase": AgentPhase.INVESTIGATE.value,
-                    "evidence_refs": updated["evidence_refs"], "observations": updated["observations"],
-                    "loop_fingerprints": fingerprints, "lifecycle": {**state["lifecycle"], "pending": None},
-                    "budget_usage": ledger.usage.model_dump(mode="json")})
-            except (PolicyViolation, RuntimeError, ValueError) as exc:
-                return blocked(retained_state, ledger, exc)
-
-        graph = StateGraph(SpecialistCheckpointState)
-        budget = self._ledger(session, request, {"budget_usage": BudgetUsage().model_dump()}).budget
-        choose_budget = ReservedNode("methods_choice", budget, choose,
-            model_calls=program.max_schema_repairs + 1, tool_calls=0,
-            token_ceiling=profile.context_window_tokens * (program.max_schema_repairs + 1),
-            duration_ms=round((profile.timeout_seconds + self.mcp_client.read_timeout_seconds) * 1000),
-            duration_limit_ms=request.delegation.reserved_duration_ms)
-        dispatch_budget = ReservedNode("methods_dispatch", budget, dispatch,
-            model_calls=0, tool_calls=1, token_ceiling=0,
-            duration_ms=round(2 * self.mcp_client.read_timeout_seconds * 1000),
-            duration_limit_ms=request.delegation.reserved_duration_ms)
-        graph.add_node("reserve_choice", choose_budget.reserve)
-        graph.add_node("choose", choose_budget.execute)
-        graph.add_node("reserve_dispatch", dispatch_budget.reserve)
-        graph.add_node("dispatch", dispatch_budget.execute)
-        graph.add_edge(START, "reserve_choice")
-        graph.add_edge("reserve_choice", "choose")
-        graph.add_edge("reserve_dispatch", "dispatch")
-        graph.add_conditional_edges("choose", lambda state: "reserve_choice" if state["budget_retry"] else
-                                    (END if state.get("terminal_return") else "reserve_dispatch"))
-        graph.add_conditional_edges("dispatch", lambda state: "reserve_dispatch" if state["budget_retry"] else
-                                    (END if state.get("terminal_return") else "reserve_choice"))
-        return graph.compile(checkpointer=checkpointer)
-
-    @staticmethod
-    def _update(state, update):
-        update = {**update, "step_sequence": state["step_sequence"] + 1}
-        validate_specialist_checkpoint_state({**state, **update})
-        return update
 
     @staticmethod
     def _conclusion(conclusion, state, request):
@@ -362,3 +235,240 @@ class QuantitativeMethodsAgent:
         expected = {"definition_ref": pins["component_definition"], "formal_report_ref": pins["component_formal_report"],
                     "case_set_ref": pins["component_reference_cases"]}
         return receipt.get("pins") == expected and receipt.get("command", {}).get("action") == "accept_meaning"
+
+
+@dataclass
+class _MethodsInvocation:
+    agent: QuantitativeMethodsAgent
+    session: ResearchSession
+    request: MethodsRequest
+    pins: AgentInvocationPins
+    correlation: TraceCorrelation
+    program: AgentProgram
+    tools: RoleTools | None = None
+    transient: dict[str, ToolObservation] = field(default_factory=dict)
+
+    @property
+    def transport_ms(self) -> int:
+        return round(self.agent.mcp_binding.read_timeout_seconds * 1000)
+
+    def lifecycle(self) -> AgentLifecycle:
+        return AgentLifecycle(
+            prepare_model=self.prepare_model, seal_tool=self.seal_tool, execute_tool=self.execute_tool,
+            validate_final=self.validate_final, tool_allowance=self.tool_allowance, guard=self.guard,
+            prepare_tool=self.prerequisite,
+        )
+
+    def initial_state(self) -> dict[str, Any]:
+        return {"methods_request_id": self.pins.invocation_id, "evidence_refs": [], "observations": [],
+                "loop_fingerprints": {}, "methods_failure": None}
+
+    def _context(self, state: Mapping[str, Any], ledger: BudgetLedger, phase: AgentPhase) -> PolicyContext:
+        available_refs = (*request_references(self.request), *_refs(state))
+        return PolicyContext(
+            session=self.session, role=self.pins.role, phase=phase, program_id=self.pins.program_id,
+            tool_catalogue=self.agent.tool_catalogue, usage=ledger.usage,
+            runtime_state={"methods_request_id": self.pins.invocation_id,
+                           "methods_allowed_refs": [tool_reference(ref) for ref in available_refs]},
+            loop_fingerprints=state["loop_fingerprints"], delegation=self.request.delegation,
+        )
+
+    async def guard(self, state: Mapping[str, Any]) -> None:
+        if self.request.request_id != self.pins.invocation_id or state["methods_request_id"] != self.pins.invocation_id:
+            raise PolicyViolation("methods_request_changed", "The exact attributed Methods request changed.")
+        await self.agent._guard(self.request)
+
+    async def _discover(self, ledger: BudgetLedger) -> RoleTools:
+        if self.tools is None:
+            try:
+                self.tools = await load_role_tools(
+                    self.agent.mcp_binding, catalogue=self.agent.tool_catalogue, ledger=ledger,
+                )
+            except RuntimeError:
+                raise PolicyViolation("methods_mcp_discovery_failed", "Methods could not discover its admitted MCP tools.") from None
+        return self.tools
+
+    def prerequisite(self, state: Mapping[str, Any]) -> tuple[str, dict[str, Any]] | None:
+        """Restore the exact current meaning behind a source-free recovery projection."""
+        for value in reversed(state["observations"]):
+            if not value["ok"] or "definition_summary" not in value["summary"]:
+                continue
+            if value["call_id"] in self.transient:
+                return None
+            observation = ToolObservation.model_validate(value)
+            references = {ref.artifact_type: tool_reference(ref) for ref in observation.evidence_refs}
+            if "component_definition" not in references:
+                raise PolicyViolation("methods_required_context_unavailable",
+                                      "The retained definition has no exact reference to restore.")
+            arguments = {"definition_ref": references["component_definition"]}
+            if observation.tool_name == _BRIEF and "component_formal_report" in references:
+                return _BRIEF, {**arguments, "formal_report_ref": references["component_formal_report"]}
+            return _READ_DEFINITION, arguments
+        return None
+
+    async def prepare_model(self, state: Mapping[str, Any], ledger: BudgetLedger) -> ModelTurn:
+        if state["methods_failure"] is not None:
+            issue = PublicIssue.model_validate(state["methods_failure"])
+            raise PolicyViolation(issue.code, issue.message)
+        entry = self.request.entry
+        tools = await self._discover(ledger)
+        authority = self.request.authority
+        unavailable = set()
+        if not authority.definition_work_authorized:
+            unavailable.update((_DEFINITION, _FORMAL))
+        if authority.working_id is None:
+            unavailable.update(_WORKING_READS)
+        available_types = {ref.artifact_type for ref in (*request_references(self.request), *_refs(state))}
+        if "component_definition" not in available_types:
+            unavailable.update((_READ_DEFINITION, _FORMAL, _BRIEF))
+        if "component_formal_report" not in available_types:
+            unavailable.add(_BRIEF)
+        visible = {}
+        for phase in _METHODS_PHASES:
+            for tool in tools.for_context(self._context(state, ledger, phase)):
+                if tool.name not in unavailable:
+                    visible[tool.name] = tool
+        public_context = {
+            "request_id": self.pins.invocation_id,
+            "delegation_id": self.request.delegation.delegation_id,
+            "request": self.request.model_dump(mode="json", exclude={"delegation"}),
+            "observations": [],
+            "evidence_refs": state["evidence_refs"],
+            "budget_used": ledger.usage.model_dump(mode="json"),
+            "definition_origin_policy": {
+                "trader_proposed": {"origin": "trader_proposed", "reference": self.pins.invocation_id},
+                "operator_specified": {rule.field_path: {
+                    "value": rule.value, "origin": "operator_specified", "reference": rule.public_event_id,
+                } for rule in entry.known_rules if rule.origin == "operator_specified"},
+                "free_text_interpretation_is_proposed": True,
+                "host_attributed_fields": [rule.field_path for rule in entry.known_rules
+                                           if rule.origin == "source_supported"],
+            },
+        }
+        public_context["observations"] = _model_observations(state["observations"], self.transient)
+        if len(json.dumps(public_context).encode()) > 88_000:
+            raise PolicyViolation("methods_required_context_exceeded",
+                                  "The exact request, definition and current evidence exceed model context capacity.")
+        return ModelTurn(public_context, tuple(visible.values()), self.program.instruction_for("methods_turn"),
+                         checkpoint_observation=_checkpoint_observation,
+                         system_instruction=self.program.system_instruction_for("methods_turn"))
+
+    def seal_tool(self, name: str, call_id: str, arguments: Mapping[str, Any],
+                  state: Mapping[str, Any], ledger: BudgetLedger) -> PendingCommand:
+        if name == _DEFINITION and ledger.usage.revisions >= ledger.budget.max_revisions:
+            raise PolicyViolation("session_budget_exceeded", "No delegated semantic revisions remain.")
+        if name == _DEFINITION:
+            # Source attribution comes from the sealed assignment. Policy still checks each exact value.
+            origins = dict(arguments["definition"].get("field_origins", {}))
+            for rule in self.request.entry.known_rules:
+                if rule.origin == "source_supported":
+                    origins[rule.field_path] = {"origin": rule.origin, "reference": rule.source_binding}
+            arguments = {**arguments, "definition": {
+                **arguments["definition"], "field_origins": origins, "evidence_notes": list(self.request.entry.evidence_notes),
+            }}
+        proposal = ToolRequest(
+            tool_name=name, call_id=call_id, mutation_reason=arguments.get(MUTATION_REASON_FIELD),
+            arguments={key: value for key, value in arguments.items() if key != MUTATION_REASON_FIELD},
+        )
+        MethodsToolPolicy(self.request).authorize(proposal, self._context(state, ledger, _phase(name)))
+        # The definition and formal validation services retain immutable
+        # content-addressed records. Recovery can replay only this exact command.
+        return PendingCommand.seal(name, call_id, arguments, recovery="replay")
+
+    def tool_allowance(self, command: PendingCommand, _state: Mapping[str, Any]) -> BudgetUsage:
+        definition = self.agent.tool_catalogue.resolve(self.pins.role, command.tool_name)
+        return BudgetUsage(tool_calls=1, duration_ms=self.transport_ms * (2 if self.tools is None else 1),
+                           mutations=int(definition.side_effect.value != "read_only"),
+                           revisions=int(command.tool_name == _DEFINITION and not command.recovering))
+
+    async def execute_tool(self, request, handler, command, state, ledger) -> ToolOutcome:
+        tools = await self._discover(ledger)
+        if command.tool_name == _DEFINITION and not command.recovering:
+            ledger.record_revision()
+        try:
+            execution = await authorize_tool_call(
+                request, handler, context=self._context(state, ledger, _phase(command.tool_name)), ledger=ledger,
+                correlation=self.correlation, role_tools=tools, policy=MethodsToolPolicy(self.request),
+                trace_sink=self.agent.trace_sink, event_emitter=self.agent.event_emitter,
+            )
+        except McpDispatchError as error:
+            if error.uncertain_effect:
+                raise NativeEffectUncertain() from None
+            raise PolicyViolation(error.code, str(error)) from None
+        actual = execution.observation
+        if (not command.model_arguments_match and command.tool_name in {_READ_DEFINITION, _BRIEF}
+                and (not actual.ok or not isinstance(actual.summary.get("definition"), Mapping))):
+            raise PolicyViolation("methods_required_context_unavailable",
+                                  "Methods could not restore the exact retained definition.")
+        assert execution.message is not None
+        projected_issues = json.loads(execution.message.content)
+        sanitized = checkpoint_safe_observation(actual).model_copy(update={
+            "warnings": [PublicIssue.model_validate(value) for value in projected_issues["warnings"]],
+            "errors": [PublicIssue.model_validate(value) for value in projected_issues["errors"]],
+        })
+        refs = {ref.uri: ref for ref in _refs(state)}
+        for reference in actual.evidence_refs:
+            if reference.artifact_type not in METHODS_ARTIFACT_TYPES:
+                raise PolicyViolation("methods_outcome_evidence_forbidden", "The result contains evidence outside Methods authority.")
+            if reference.uri in refs and refs[reference.uri] != reference:
+                raise PolicyViolation("methods_evidence_pin_changed", "The exact observed evidence pin changed.")
+            refs[reference.uri] = reference
+        retained = _safe_observation(sanitized).model_dump(mode="json")
+        fingerprints = dict(state["loop_fingerprints"])
+        fingerprint = execution.authorized_call.fingerprint
+        fingerprints[fingerprint] = fingerprints.get(fingerprint, 0) + 1
+        self.transient[actual.call_id] = sanitized
+        observations = [*state["observations"], retained][-12:]
+        while len(observations) > 1 and len(json.dumps(observations).encode()) > 72_000:
+            observations = observations[1:]
+        updated = {
+            **state, "observations": observations, "loop_fingerprints": fingerprints,
+            "evidence_refs": [ref.model_dump(mode="json") for ref in refs.values()],
+        }
+        if actual.ok and command.tool_name in {_FORMAL, _BRIEF}:
+            report = actual.summary.get("formal_report", {})
+            if report.get("validator_sha256") != self.request.interface_contract.validator_sha256:
+                issue = PublicIssue(code="methods_validator_changed", message="Formal evidence uses a different pinned validator.")
+                updated["methods_failure"] = issue.model_dump(mode="json")
+                return ToolOutcome({"failure": updated["methods_failure"]}, updated, ok=False)
+        return ToolOutcome(retained, updated, ok=actual.ok,
+                           share_interaction=command.tool_name not in {_DEFINITION, _FORMAL})
+
+    def validate_final(self, final: MethodsFinal, state: Mapping[str, Any]) -> None:
+        if not isinstance(final, MethodsFinal):
+            raise ValueError("native Methods requires its exact final response contract")
+        self._return(self._conclusion(final, state), state, BudgetUsage())
+
+    def result(self, state: Mapping[str, Any]) -> SpecialistReturn:
+        usage = BudgetUsage.model_validate(state["budget_usage"])
+        role_state = state["role_state"]
+        if state.get("failure") is not None:
+            return self.blocked(PublicIssue.model_validate(state["failure"]), role_state, usage)
+        final = MethodsFinal.model_validate(state["structured_response"])
+        return self._return(self._conclusion(final, role_state), role_state, usage)
+
+    def blocked(self, issue: PublicIssue, state: Mapping[str, Any], usage: BudgetUsage) -> SpecialistReturn:
+        conclusion = SpecialistConclusion(status=SpecialistStatus.BLOCKED, blockers=[issue], evidence_refs=_refs(state))
+        return self._return(conclusion, state, usage)
+
+    def _conclusion(self, final: MethodsFinal, state: Mapping[str, Any]) -> SpecialistConclusion:
+        if final.question is None:
+            assert final.conclusion is not None
+            return self.agent._conclusion(final.conclusion, state, self.request)
+        question = MethodsQuestion(
+            **final.question.model_dump(mode="json"), request_id=self.pins.invocation_id,
+            delegation_id=self.request.delegation.delegation_id, asked_against_revision=self.request.working_revision,
+        )
+        return SpecialistConclusion(
+            status=SpecialistStatus.BLOCKED, evidence_refs=_refs(state), unresolved_questions=[question.question],
+            blockers=[PublicIssue(code="methods_needs_human", message=question.reason,
+                                  details={"question": question.model_dump(mode="json")})],
+        )
+
+    def _return(self, conclusion: SpecialistConclusion, state: Mapping[str, Any], usage: BudgetUsage) -> SpecialistReturn:
+        return build_specialist_return(
+            delegation=self.request.delegation, role="quant_methods_agent",
+            program_id=self.pins.program_id, model_profile_id=self.pins.model_profile_id,
+            tool_catalog_id=self.pins.tool_catalog_id, conclusion=conclusion, budget_used=usage,
+            available_evidence_refs=_refs(state),
+        )

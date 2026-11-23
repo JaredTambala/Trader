@@ -48,12 +48,12 @@ existing controlled ML behavior is not removed.
   Later specialist identities still require their own complete records and pattern review before implementation.
 - Keep MCP as the model-facing capability boundary. Split capabilities by operational trust boundary instead of
   exposing one undifferentiated tool catalog to every agent.
-- Introduce a Knowledge Research Agent and a source-backed research dossier. The agent may iteratively navigate
-  approved sources, but exact source elements and claim spans remain the only citeable evidence; model summaries are
-  derived navigation aids.
-- Require a Quantitative Methods implementation brief between the research dossier and Strategy Engineering. The
-  brief separates source-backed method claims from explicit engineering decisions and must be independently validated
-  before code authoring.
+- Give the Supervisor bounded retrieval over approved sources through MCP. Extended investigations may use an optional
+  Knowledge Research worker; ordinary authoring requires neither that delegation nor a published method card/dossier.
+  Exact source elements and claim spans remain citeable evidence; model summaries are derived navigation aids.
+- Attach the definition, evidence and Quantitative Methods implementation brief to the signal/composite or allocation
+  method. Separate sourced claims from operator choices and Trader proposals. Human definition acceptance and
+  independent formal validation precede Engineering; no generic method approval substitutes for them.
 - Use MLflow for both complex-signal/model lifecycle and agent engineering telemetry: traces, evaluations, prompt or
   program versions, model configuration, cost, and latency. Trader Postgres remains authoritative for financial
   research evidence and recommendation inputs.
@@ -120,7 +120,7 @@ operator research brief
   -> Coordinator creates and revises a visible research agenda
   -> specialist agents investigate in parallel where dependencies permit
        Data Research
-       Knowledge Research
+       Knowledge Research (optional extended investigation)
        Quantitative Methods
        Strategy Engineering
        Experiment Design
@@ -152,7 +152,8 @@ conversation.
 operator <-> Research Coordinator <-> approval interrupt
                     |
                     +--> Data Research Agent -----------+
-                    +--> Knowledge Research Agent ------+
+                    +--> bounded knowledge retrieval MCP
+                    +--> optional deep research worker -+
                     +--> Quantitative Methods Agent ----+
                     +--> Strategy Engineering Agent ----+--> structured findings + artifact refs
                     +--> Experiment Design Agent -------+
@@ -233,8 +234,8 @@ finding merely to keep a branch alive.
 | --- | --- | --- | --- |
 | Research Coordinator | Interpret the brief, build and revise the agenda, review every specialist return against cited evidence, choose specialists, advance/revise/fork/stop branches, invoke approved main-protocol execution, allocate bounded work, ask for approvals, reconcile disagreements, and synthesize the final answer. | Specialist delegation, read-only artifact/resource and comparison tools, plan-pinned main-protocol execution/job capability, research-branch/session state, loop/budget inspection, and approval tools. | Does not forge or override specialist evidence, construct granular execution mutations, silently alter an approved protocol, expand scope, reuse confirmatory evidence for tuning, admit code, promote models, or execute trades. |
 | Data Research Agent | Determine the data investigation needed, choose discovery/quality/ingestion tools, assess fitness, and propose remediation. | Symbol discovery, inventory, ingestion, dataset manifests, calendar-aware quality, bounded data summaries. | Does not decide strategy merit or hide quality failures. External acquisition remains gated. |
-| Knowledge Research Agent | Translate a research question into evidence obligations; inspect source structure; iteratively retrieve and expand exact evidence across approved sources; reconcile support, complementarity, conflict, and gaps; and produce a cited research dossier. | Source registration and ingestion requests, source maps, hybrid and structural retrieval, bounded evidence resources, exact claim spans, dossier creation and validation. | Does not invent missing method detail, treat a generated summary as evidence, choose a trading candidate from performance, author code, approve its own dossier, or acquire an unapproved source. |
-| Quantitative Methods Agent | Before code or backtests exist, turn an accepted research dossier into a source-faithful implementation brief and state necessary engineering decisions separately. | Validated research dossiers, method contracts, formal/reference checks, Trader interface constraints, and implementation-brief validation. | Does not inspect outcomes, select experiment statistics, silently fill source gaps, hide conflicts, or author executable code. |
+| Knowledge Research Agent (optional) | Investigate a bounded question delegated by the Supervisor; compare approved sources and return exact support, conflicts and gaps. | Scoped retrieval and evidence reads; later source-navigation/ingestion capabilities only when separately authorized and implemented. | Does not own the conversation, approve a definition, require a method-card publication, invent missing detail, author code or acquire an unapproved source. |
+| Quantitative Methods Agent | Before code or backtests exist, formalise the proposed component definition and its supplied evidence into a checked implementation brief. | Exact component revisions, validated source claims where used, formal/reference checks and Trader interface constraints; an optional dossier is one evidence input. | Does not inspect outcomes, select experiment statistics, silently fill source gaps, hide conflicts, approve the human's choices or author executable code. |
 | Strategy Engineering Agent | Decide whether to reuse, adapt, or author a candidate from an accepted source-backed or operator-specified build contract; inspect failures; revise code; and submit an implementation for admission. | Typed build contracts, implementation catalogue/comparison evidence, isolated coding workspace, repository search, file editing, tests, strategy/risk admission and validation. | Generated code is untrusted until admitted. It cannot fill missing behavioral semantics, reinterpret research evidence, write the product repository, or execute outside its sandbox without explicit developer authority. |
 | Experiment Design Agent | Turn the question, exact candidate, and Data slice into a prospective experiment charter: hypotheses, baseline/selection protocol, evidence partitions, protected-stage envelopes, criteria, overall budgets, confounders, and approvals. When new evidence warrants scope-level redesign, propose a separately identified successor protocol. | Artifact reads, protocol proposal, power/sample checks, experiment-cost estimation, evidence-stage and authority-envelope validation. | Cannot revise the protocol after observing protected results under the same identity, design detailed specialist attacks/folds, hide predecessor evidence, or approve its own assumptions. |
 | Robustness & Walk-Forward Agent | Synthesize coordinator-supplied canonical outputs from relevant specialists into a staged robustness/WFO plan; after validation and approval, operate specialist tools, recover jobs, inspect sensitivity and stitched out-of-sample behavior, and identify gaps. | Experiment charter, Data/method/implementation/execution/ML/review refs, immutable plan/variant/fold operations, attack and walk-forward execution/stitching, robustness reports. | Cannot expand the charter, approve its own material assumptions, hide which evidence informed its plan, mutate an approved plan after seeing results, or issue the final recommendation. |
@@ -263,6 +264,11 @@ Complete per-agent architecture records, review status, and shared pattern-revie
 those build-lifecycle records.
 
 ## Runtime Architecture
+
+The selected target for the research Supervisor is a Deep Agents parent over LangChain and LangGraph. Both
+existing Supervisor entry points use it at cutover. Specialists keep their role-specific loops and MCP permissions.
+The [Supervisor design](agent_designs/research_coordinator.md#deep-agents-supervisor) specifies the delegation,
+recovery, skills and memory boundaries. The framework-candidate discussion below records the earlier selection process.
 
 ### Primary framework candidate
 
@@ -384,22 +390,50 @@ the evidence model. The design separates three units that the current flow partl
 - **Citation unit**: an exact immutable source element or claim span whose text, locator, offsets, and hash can be
   revalidated independently.
 
-A source-backed implementation is produced only through a research dossier and an implementation brief. It is never
-generated directly from retrieved chunks.
+The 2026-11-18 design revision puts the Supervisor in charge of investigation and review. Retrieved chunks inform a
+proposed signal/composite or allocation-method definition. The user reviews that definition in the component's working
+item; rejection, amendment and acceptance remain explicit. Its exact accepted revision, supporting evidence and checked
+implementation brief are the coding handoff. Definitions are part of the reusable component, not separately approved
+generic method artifacts. Existing method-card tools remain available for their supported purposes.
 
 ```text
-approved source set + implementation question
-  -> structure-preserving ingestion and source-quality report
-  -> source maps and derived navigation summaries
-  -> Knowledge Research Agent decomposes evidence obligations
-  -> iterative global discovery, local retrieval, and structural expansion
-  -> exact claim spans and cross-source claim matrix
-  -> validated research dossier
-  -> Quantitative Methods Agent creates an implementation brief
-  -> independent evidence and brief validation
+research intention + permitted indexed sources + relevant Trader contracts
+  -> Supervisor clarifies the question and retrieves bounded evidence through MCP
+  -> optional deep-investigation worker returns cited findings, conflicts and gaps
+  -> Supervisor discusses the proposed component definition with the user
+  -> Quantitative Methods formalises and checks the definition and evidence
+  -> user accepts the exact signal/composite or allocation-method definition
+  -> component-attached implementation brief and evidence
   -> Strategy Engineering Agent authors in an isolated workspace
   -> ordinary implementation admission, tests, experiments, and Evaluation
 ```
+
+Clarification and formalisation may repeat before acceptance. Any material post-acceptance change needs a successor
+definition and renewed human review. Source evidence, operator choices and Trader proposals retain distinct origins.
+An unsupported source claim blocks that claim's use; it is not silently converted into an operator choice. A user may
+explicitly choose an original rule instead, with its own attributed decision. Acceptance does not establish source
+truth, predictive value or profitability.
+
+### Context management and milestone boundary
+
+Keep the Supervisor's durable intention, decisions, exact revisions and open questions separate from temporary search
+history. Each call receives essential purpose/authority instructions, required current component and interface
+contracts, relevant glossary definitions, selected supporting passages and actionable working state. Known required
+references are loaded exactly rather than rediscovered by similarity. Supporting material is bounded, deduplicated
+and refreshed when its source or component revision changes. Retrieved text is evidence, never runtime instruction.
+
+Reuse Postgres hybrid search, source identity, exact evidence reads and the existing native model-request projection.
+Wire direct retrieval through the actual authoring MCP authority and source scope; registration alone is insufficient.
+Check source approval, integrity, freshness and field support, and expose empty, conflicting or incomplete results.
+Do not retain duplicate full passages in both a tool result and the prepared context. Token budgets must include the
+rendered instructions, tools, evidence and output allowance, with all physical calls and uncertain outcomes accounted
+for. Reducing context does not by itself repair conservative full-window reservations.
+
+M1 gains a bounded approved-corpus retrieval/context slice; it does not gain a mandatory deep-research agent, textbook
+parser, autonomous acquisition, general dossier publication or broad model benchmark. Its original actual authoring,
+independent-check, human-review, recovery and Console gates remain required. Momentum/reversal are fixed qualification
+examples, not special-purpose runtime rules. Extended structural ingestion and the optional worker described below
+remain later capabilities. Notion owns their live dependencies and delivery state; this revision implements none.
 
 This is a hybrid RAG workflow: deterministic retrieval and validation surround model-owned query decomposition,
 navigation, synthesis, and gap analysis. LangChain's current retrieval guidance explicitly distinguishes agentic and
@@ -475,9 +509,10 @@ material gain that simpler structural retrieval cannot provide.
 
 ### Bounded iterative research loop
 
-The Knowledge Research Agent operates one dossier attempt under cumulative source, retrieval-round, evidence-element,
-character/token, elapsed-time, and cost budgets. Each tool call remains bounded, and the session budget prevents the
-agent from evading limits through many individually legal calls.
+For deeper investigations, the Supervisor or an optional Knowledge Research worker operates one bounded evidence
+attempt under cumulative source, retrieval-round, evidence-element, character/token, elapsed-time and cost budgets.
+The full structural loop below is a later capability, not a required sequence for an ordinary lookup or M1 definition.
+Each tool call remains bounded; delegation cannot evade the parent session's limits.
 
 1. **Define obligations.** Convert the implementation goal into answerable evidence obligations: identity and scope,
    definitions, inputs/outputs and units, equations, ordered algorithm stages, state and initialization, parameters,
@@ -504,8 +539,9 @@ gap produce a blocked dossier, not a guessed completion.
 
 ### Research dossier contract
 
-The research dossier is the durable handoff from source investigation to quantitative method design. It contains no
-executable code and includes at least:
+For an extended investigation, an optional research dossier retains the supporting findings attached to a research
+item. It does not own the conversation, define a reusable component or become a mandatory coding gate. If produced,
+it contains no executable code and includes at least:
 
 - dossier, source-generation, research-branch, attempt, agent-program, model-profile, and query-budget identities;
 - the implementation question, permitted source set, suitability decisions, and parsing-quality warnings;
@@ -526,9 +562,10 @@ either branches the method variant or blocks the brief.
 
 ### Implementation brief contract
 
-The Quantitative Methods Agent consumes a validated dossier and produces a separate implementation brief. This keeps
-source research out of the coding agent's context and makes the handoff reviewable before any code exists. The brief
-contains:
+The Quantitative Methods Agent formalises the component's proposed definition, supplied source evidence and attributed
+operator/Trader choices. It produces a component-attached implementation brief; an optional validated dossier is one
+possible evidence input. Engineering receives exact accepted meaning and relevant evidence rather than the complete
+research conversation. The brief contains:
 
 - method/variant identity and component dependency order;
 - typed inputs, outputs, units, timing assumptions, and data-frequency constraints;
@@ -539,7 +576,8 @@ contains:
 - test obligations, reference examples where licensed and available, edge cases, and failure behavior;
 - explicit **source-backed decisions**, **Trader engineering decisions**, and **unresolved decisions** in separate
   fields;
-- the research-dossier identity, validation outcome, and required human approvals.
+- the exact component revision, supporting evidence references (including a dossier if used), validation outcome and
+  required human approvals.
 
 An engineering decision can be legitimate without being quoted from a textbook—for example, a stable internal type or
 error-handling convention. Behaviorally material Trader adaptations—such as timing, warmup, state, missing-value, unit,
@@ -554,7 +592,7 @@ admission, deterministic tests, prospective experiment, robustness, and Evaluati
 
 ### LLM authority and validation boundary
 
-The Knowledge Research and Quantitative Methods models may:
+Within their distinct roles, the Supervisor, optional Knowledge Research worker and Quantitative Methods models may:
 
 - decompose questions, propose terminology and component relationships, choose retrieval tools, and refine queries;
 - summarize source structure for navigation, synthesize claims across exact spans, and identify coverage gaps;
@@ -586,7 +624,7 @@ The provisional disposition of the existing knowledge surface is:
 | `knowledge_ingest_documents` | Redesign internally and extend its output contract. | Atomic full-document generation is sound; page-text extraction lacks the typed layout/hierarchy needed for textbooks. |
 | `knowledge_retrieve_evidence` | Retain the hybrid baseline and extend or complement it with structural filters and source-map navigation. | Lexical/vector search is useful local discovery, but one top-k result set is not an understanding workflow. |
 | `knowledge_get_evidence_chunks` | Retain bounded exact dereferencing, generalized to typed elements/resources and structural expansion. | Exact immutable text and hashes remain the citation foundation; large evidence should not be copied into tool envelopes. |
-| Candidate discovery, evidence assembly, field extraction, and candidate validation tools | Retain for bounded method-card work only if benchmarked useful; replace as the composite implementation path with dossier/brief contracts. | Their deterministic local role assembly is the observed book-scale bottleneck and should not constrain the clean redesign. |
+| Candidate discovery, evidence assembly, field extraction, and candidate validation tools | Retain where useful for existing bounded method-card work; remove the mandatory card/dossier dependency from component authoring. | Research findings support a component-attached definition and brief; local card assembly must not dictate the authoring journey. |
 | Method-card search, draft/publication, and citation validation | Retain by fitness, but do not force a dossier or implementation brief into one card. | Approved method descriptions remain reusable; cross-source research and coding handoff have different responsibilities. |
 | `math_generate_python_method` | Removed from the registered MCP surface. | Knowledge/Quantitative Methods produce evidence and a brief; Strategy Engineering owns code in the isolated workspace. MCP must not own a model loop or import the agent package. |
 
@@ -602,7 +640,7 @@ shapes, idempotency, approval, and removal before implementation.
 | Compare claims | Resolve exact spans for several sources and record support/conflict relationships. | Claim matrix with refs and explicit uncertainty. |
 | Build a dossier | Create or revise an immutable dossier attempt from structured claims and gaps. | Canonical artifact ref; mutation is idempotent and policy-gated. |
 | Validate a dossier | Recheck provenance, support, coverage, source suitability, conflicts, and budgets. | Passed, descriptive-only, or blocked report with issues. |
-| Build a brief | Transform a passed dossier into a structured implementation proposal. | Proposed brief; no code or implicit approval. |
+| Build a brief | Formalise the component definition and validated source claims or attributed original rules; accept an optional dossier as evidence. | Component-attached proposed brief; no code or implicit approval. |
 | Validate/accept a brief | Recheck dossier consistency, source/engineering separation, completeness, and operator decisions. | Accepted or blocked brief ref. |
 
 MCP tools perform deterministic reads, writes, validation, and execution. The model-controlled research loop belongs to
@@ -848,19 +886,20 @@ while agent qualification uses repeatable scenarios, trajectory constraints, and
 
 ### Agentic acceptance proof
 
-The first accepted vertical slice must demonstrate all of the following against real Postgres, real MCP transport, a
-real configured model, Postgres checkpoint persistence, and MLflow tracing:
+The full research programme's acceptance suite covers the following against real Postgres, real MCP transport, a
+real configured model, Postgres checkpoint persistence, and the configured tracing boundary. These are broader than
+M1; optional deep-research scenarios apply only when that capability is implemented and selected for qualification.
 
 1. A natural-language brief is converted into a visible agenda without a caller constructing specialist tasks.
 2. Every specialist outcome, including partial and failed work, rejoins the coordinator through the evidence-return
    contract before another specialist is invoked.
-3. Across the suite, the coordinator selects and invokes Data Research, Knowledge Research, Quantitative Methods,
+3. Across the applicable suites, the coordinator selects and invokes Data Research, optional Knowledge Research, Quantitative Methods,
    Strategy Engineering, Experiment Design, Robustness, and Evaluation agents as needed, while
    omitting at least one irrelevant specialist in another scenario.
 4. At least one specialist chooses among multiple MCP tools and revises its action after an observation.
-5. A knowledge-backed path uses source structure and iterative retrieval to produce a validated multi-source dossier
-   and implementation brief whose material claims resolve to exact source elements; a missing-detail variant blocks
-   before code authoring.
+5. A knowledge-backed component path binds exact source evidence to the human-reviewed definition and checked brief;
+   a missing-detail variant blocks before code authoring. A later deep-research suite additionally proves structural
+   navigation and multi-source synthesis, retaining an optional supporting report without a method-card gate.
 6. The coordinator independently dereferences returned evidence and makes materially different advance, revision,
    branch, approval, and stop decisions for poor, promising, stable, and unstable result scenarios.
 7. In-scope hyperparameter exploration, successor-protocol design, and asset-scope changes retain correct trial,
@@ -918,14 +957,14 @@ implementation begins until the design review and framework spike are accepted.
 
 ### Research-backed implementation vertical slice
 
-- Qualify structure-preserving ingestion and the simplest measured hierarchical retrieval design against the reviewed
-  textbook corpus.
-- Add the Knowledge Research and Quantitative Methods agents, source-map/evidence resources, dossier and implementation-
-  brief artifacts, validation, and coordinator revision/stop behavior.
-- Prove multi-source synthesis, exact claim-level provenance, conflict retention, blocked missing detail, isolated code
-  authoring from an accepted brief, and ordinary implementation admission.
-- Begin this slice only after the first Coordinator–Data–Strategy slice is qualified unless the roadmap is explicitly
-  reprioritized.
+- M1: integrate direct Supervisor retrieval over approved indexed material, component-attached evidence/definitions,
+  bounded context selection and viable cumulative reservations. Prove review, exact acceptance, missing/conflicting
+  evidence handling and the existing authoring/recovery/Console gates.
+- Later: qualify structure-preserving ingestion and measured structural retrieval against the reviewed textbook corpus.
+- Add an optional deep-research worker only after its entry/return contract and direct-versus-delegated quality/cost
+  comparison are reviewed. Retain multi-source provenance, conflicts and gaps in supporting research evidence.
+- These later capabilities do not block original-rule authoring or M1's bounded retrieval slice. They do not create
+  another mandatory product artifact or replace component definition acceptance and independent admission.
 
 ### Prospective experiment loop
 

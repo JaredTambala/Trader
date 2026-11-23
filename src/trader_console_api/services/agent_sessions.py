@@ -37,7 +37,7 @@ from ..repositories.agent_sessions import (
     AgentSessionSource,
 )
 from ..repositories.agent_sessions_schema import AgentSessionStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 
 
 class AgentSessionAuthorityError(RuntimeError):

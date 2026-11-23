@@ -97,6 +97,14 @@ class ComponentAttemptPage(_Closed):
     next_after_revision: int | None
 
 
+class ConversationActivity(_Closed):
+    """Latest observed activity from the currently admitted research session."""
+
+    role: Literal["research_coordinator", "quant_methods_agent", "data_research", "strategy_engineering"]
+    stage: Literal["working", "tool_started", "tool_completed", "tool_failed", "returned"]
+    tool_name: str | None = Field(default=None, min_length=1, max_length=150)
+
+
 class ConversationView(_Closed):
     """Bounded current public context; history and statuses have separate pages."""
 
@@ -105,6 +113,7 @@ class ConversationView(_Closed):
     context: ConversationContext
     snapshot: PublicSnapshot
     active_attempt: ConversationAttempt | None
+    activity: ConversationActivity | None = None
 
 
 class ConversationCommandResponse(_Closed):

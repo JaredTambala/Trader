@@ -2,49 +2,35 @@
 
 Subject: Public checkpoint projection, thread isolation, redaction, digest stability, and replay-safe specialist continuation.
 Level: In-process checkpoint contract.
-Collaborators: Real checkpoint schemas and Data graph with in-memory savers, static models, and an MCP double.
+Collaborators: Real checkpoint schemas, native Data and MCP, in-memory saver, and scripted model.
 Guarantees: Stored state excludes raw content and fresh graph instances resume without repeating an accepted tool call.
 Non-goals: PostgreSQL connections, coordinator decision recovery, live providers, and release qualification."""
 
 from __future__ import annotations
-import asyncio
-from dataclasses import replace
 import json
 import anyio
 from langgraph.checkpoint.memory import InMemorySaver
 import pytest
 from trader_agents import (
-    AgentPhase,
     AgentRole,
-    DataResearchAgent,
-    SpecialistReturn,
-    StaticJsonLlmClient,
-    StructuredModelRunner,
     ToolObservation,
     agent_checkpoint_digest,
     build_agent_checkpoint_state,
-    build_specialist_checkpoint_state,
-    build_delegation,
-    composite_data_scope_from_session,
     coordinator_thread_config,
     checkpoint_safe_observation,
-    development_model_profiles,
-    first_slice_programs,
-    first_slice_tool_catalogue,
     specialist_thread_config,
-    specialist_checkpoint_digest,
     validate_agent_checkpoint_state,
-    validate_specialist_checkpoint_state,
 )
-from tests.trader_agents.support.data_runtime import _DataLoopMcpClient
-from tests.trader_agents.support.runtime_contracts import (
-    _data_tool_turn,
-    _evidence_payload,
-    _session,
-    _task,
+from trader_agents.contracts.domain import BudgetUsage
+from trader_agents.model_runtime.native_state import AgentInvocationPins, initial_agent_state
+from tests.trader_agents.support.runtime_contracts import _session
+
+from trader_research.foundation import InMemoryResearchArtifactStore
+from tests.support.duckdb_store import DuckDBEventStore
+from tests.trader_agents.support.native_model import ScriptedChatModel
+from tests.trader_agents.support.native_data import (
+    INVENTORY, QUALITY, SNAPSHOT, conclusion, data_agent, data_request, inventory, phase, quality, seed_bars, snapshot,
 )
-from tests.trader_agents.support.runtime_faults import _InterruptingJsonLlmClient
-from trader_agents.mcp.policy import PolicyViolation
 
 
 def test_checkpoint_state_is_bounded_redacted_and_thread_isolated() -> None:
@@ -54,7 +40,7 @@ def test_checkpoint_state_is_bounded_redacted_and_thread_isolated() -> None:
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v14",
+        coordinator_program_id="research-coordinator-v25",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=session.tool_catalog_id,
     )
@@ -77,17 +63,6 @@ def test_checkpoint_state_is_bounded_redacted_and_thread_isolated() -> None:
 def test_specialist_checkpoint_redacts_source_and_raw_command_output() -> None:
     """Specialist recovery stores hashes and refs, never complete source text."""
     session = _session()
-    delegation = build_delegation(
-        session_id=session.session_id,
-        branch_id="strategy-redaction",
-        task=_task("strategy-redaction", "strategy_engineering"),
-        required_input_refs=[],
-        permitted_side_effects=["read_only", "local_mutating"],
-        reserved_model_calls=4,
-        reserved_tool_calls=8,
-        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
-        attempt=1,
-    )
     raw = ToolObservation(
         call_id="package-1",
         tool_name="coding_package_candidate",
@@ -109,149 +84,86 @@ def test_specialist_checkpoint_redacts_source_and_raw_command_output() -> None:
     package = safe.summary["candidate_package"]
     assert package == {"package_id": "package-1", "source_hash": "a" * 64}
 
-    state = build_specialist_checkpoint_state(
-        session_id=session.session_id,
-        session_digest=session.session_digest,
-        delegation=delegation,
-        role=AgentRole.STRATEGY_ENGINEERING,
-        phase=AgentPhase.ADMIT.value,
-        program_id="strategy-engineering-v10",
-        model_profile_id=session.model_profile_id,
+    pins = AgentInvocationPins(
+        session_id=session.session_id, session_digest=session.session_digest,
+        invocation_id="strategy-redaction", role=AgentRole.STRATEGY_ENGINEERING,
+        program_id="strategy-engineering-v28", program_digest="b" * 64,
+        model_profile_id=session.model_profile_id, model_profile_digest="c" * 64,
         tool_catalog_id=session.tool_catalog_id,
     )
-    state["observations"] = [safe.model_dump(mode="json")]
-    validate_specialist_checkpoint_state(state)
-    assert len(specialist_checkpoint_digest(state)) == 64
+    state = initial_agent_state(pins, {"observations": [safe.model_dump(mode="json")]})
+    assert state["pins"] == pins.model_dump(mode="json")
     encoded = json.dumps(state)
     assert "must not persist" not in encoded
     assert "private candidate content" not in encoded
     assert "raw command output" not in encoded
 
-    unsafe = dict(state)
-    unsafe["observations"] = [raw.model_dump(mode="json")]
-    with pytest.raises(ValueError, match="forbidden"):
-        validate_specialist_checkpoint_state(unsafe)
+    with pytest.raises(ValueError, match="inadmissible field"):
+        initial_agent_state(pins, {"observations": [raw.model_dump(mode="json")]})
+    for key in ("content", "excerpt", "raw_tool_payload", "public_rationale", "provider_credential"):
+        with pytest.raises(ValueError, match="inadmissible field"):
+            initial_agent_state(pins, {"observations": [{"summary": {key: "private"}}]})
 
 
-@pytest.mark.parametrize("reserved_tokens", [24_000, 6_000], ids=["funded", "exhausted"])
-def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool(reserved_tokens: int) -> None:
-    """Recovery preserves the original grant and stops before effects if it is exhausted."""
-    session = _session()
-    session = replace(session, budget=replace(session.budget, max_tokens=reserved_tokens))
-    scope = composite_data_scope_from_session(session)
-    task = _task("data-recovery", "data_research")
-    delegation = build_delegation(
-        session_id=session.session_id,
-        branch_id="data-recovery-branch",
-        task=task,
-        required_input_refs=[],
-        permitted_side_effects=["read_only", "local_mutating"],
-        reserved_model_calls=8,
-        reserved_tool_calls=10,
-        reserved_tokens=reserved_tokens, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
-        attempt=1,
-    )
-    scope_arguments = {
-        "symbols": ["BTC/USD", "ETH/USD"],
-        "asset_class": "crypto",
-        "timeframe": "1h",
-        "start": "2024-01-01T00:00:00Z",
-        "end": "2024-06-30T23:00:00Z",
-    }
-    manifest_ref = _evidence_payload("dataset_manifest", "recovery-manifest")
-    quality_ref = _evidence_payload("data_quality_report", "recovery-quality")
-    first_model = _InterruptingJsonLlmClient(
-        (_data_tool_turn("inventory", "data_get_inventory", scope_arguments),)
-    )
-    remaining = (
-        _data_tool_turn("quality", "data_summarize_quality", scope_arguments),
-        {
-            "action": "change_phase",
-            "public_rationale": "The exact scope can now be captured.",
-            "next_phase": "review",
-        },
-        _data_tool_turn(
-            "snapshot",
-            "data_create_research_snapshot",
-            {
-                **scope_arguments,
-            },
-            mutation_reason="Capture recovered exact Data evidence.",
-        ),
-        {
-            "action": "return_result",
-            "public_rationale": "Recovered evidence covers the exact scope.",
-            "final_conclusion": {
-                "status": "ready",
-                "answered_questions": ["The requested Data is ready."],
-                "findings": ["Recovery retained the completed inventory step."],
-                "evidence_refs": [manifest_ref, quality_ref],
-                "unresolved_questions": [],
-                "assumptions": [],
-                "uncertainty": [],
-                "blockers": [],
-                "advisory_next_actions": ["coordinator review"],
-            },
-        },
-    )
-    mcp = _DataLoopMcpClient(manifest_ref, quality_ref)
-    catalogue = first_slice_tool_catalogue()
-    program = first_slice_programs().for_role(AgentRole.DATA_RESEARCH)
-    profile = development_model_profiles().get(program.model_profile_id)
-    saver = InMemorySaver()
+@pytest.mark.parametrize(("reserved_tokens", "funded"), [(140_000, True), (65_000, False)],
+                         ids=["funded", "exhausted"])
+def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool(tmp_path, reserved_tokens, funded) -> None:
+    """Recovery keeps a completed inventory and the original charge for unobserved inference."""
+    payload = data_request(reserved_tokens=reserved_tokens)
+    config = specialist_thread_config(session_id=payload["session"].session_id,
+                                      delegation_id=payload["delegation"].delegation_id)
+    recorder = InMemorySaver()
+    events = DuckDBEventStore(str(tmp_path / "recovery.duckdb"))
+    artifacts = InMemoryResearchArtifactStore()
+    seed_bars(events)
+    first_calls, recovered_calls = [], []
 
-    async def _run() -> SpecialistReturn | None:
-        interrupted_agent = DataResearchAgent(
-            model_runner=StructuredModelRunner(first_model),
-            mcp_client=mcp,
-            tool_catalogue=catalogue,
-        )
-        with pytest.raises(asyncio.CancelledError):
-            await interrupted_agent.run(
-                session=session,
-                delegation=delegation,
-                scope=scope,
-                program=program,
-                profile=profile,
-                checkpointer=saver,
-            )
-        recovered_model = StaticJsonLlmClient(remaining)
-        recovered_agent = DataResearchAgent(
-            model_runner=StructuredModelRunner(recovered_model),
-            mcp_client=mcp,
-            tool_catalogue=catalogue,
-        )
-        if reserved_tokens == 6_000:
-            with pytest.raises(PolicyViolation, match="no remaining authority"):
-                await recovered_agent.run(session=session, delegation=delegation, scope=scope,
-                    program=program, profile=profile, checkpointer=saver)
-            assert not recovered_model.requests
-            saved = await saver.aget(specialist_thread_config(session_id=session.session_id,
-                delegation_id=delegation.delegation_id))
-            assert saved["channel_values"]["budget_usage"]["input_tokens"] == reserved_tokens
-            assert mcp.calls == ["data_get_inventory"]
-            return None
-        result = await recovered_agent.run(
-            session=session,
-            delegation=delegation,
-            scope=scope,
-            program=program,
-            profile=profile,
-            checkpointer=saver,
-        )
-        assert result.budget_used.model_calls == 7
-        assert result.budget_used.input_tokens == profile.context_window_tokens * 2
-        assert 240_000 <= result.budget_used.duration_ms <= delegation.reserved_duration_ms
-        return result
+    class ModelInterrupted(BaseException):
+        pass
 
-    result = anyio.run(_run)
-    if reserved_tokens == 6_000:
-        assert result is None
-        return
-    assert result.status.value == "ready"
-    assert mcp.calls.count("data_get_inventory") == 1
-    assert mcp.calls == [
-        "data_get_inventory",
-        "data_summarize_quality",
-        "data_create_research_snapshot",
-    ]
+    class InterruptedModel(ScriptedChatModel):
+        """Simulate process loss at the tool-bound model invocation boundary."""
+
+        async def ainvoke(self, input, config=None, **kwargs):
+            return self._generate(input, **kwargs).generations[0].message
+
+    def interrupt(_):
+        raise ModelInterrupted("private provider cancellation sentinel")
+
+    async def exercise():
+        with pytest.raises(BaseExceptionGroup) as caught:
+            async with data_agent(events, artifacts, payload, [], first_calls) as (agent, _):
+                model = InterruptedModel(model_name=payload["profile"].model, steps=[inventory(), interrupt])
+                agent.model = model
+                unexpected = await agent.run(**payload, checkpointer=recorder)
+                pytest.fail(f"Data returned before the simulated provider interruption: {unexpected.blockers}")
+        assert caught.value.subgroup(ModelInterrupted) is not None
+        assert len(model.requests) == 2
+        saved = (await recorder.aget_tuple(config)).checkpoint["channel_values"]
+        assert saved["pending_command"] is None
+        assert saved["budget_reservation"]["operation"] == "model"
+        assert saved["role_state"]["checks"] == {"prices": [INVENTORY]}
+        assert "private provider cancellation sentinel" not in repr(saved)
+        charged = BudgetUsage.model_validate(saved["budget_usage"])
+
+        steps = [quality(), phase("review"), snapshot(), conclusion("ready")] if funded else []
+        async with data_agent(events, artifacts, payload, steps, recovered_calls) as (agent, model):
+            result = await agent.run(**payload, checkpointer=recorder)
+            assert len(model.requests) == len(steps)
+        return result, charged
+
+    try:
+        result, charged = anyio.run(exercise)
+    finally:
+        events.close()
+    assert [name for name, _, _ in first_calls] == [INVENTORY]
+    if not funded:
+        assert result.status.value == "blocked"
+        assert result.blockers[0].code == "request_budget_exhausted"
+        assert result.budget_used.total_tokens == charged.total_tokens
+        assert not recovered_calls
+    else:
+        assert result.status.value == "ready", result.blockers
+        assert [name for name, _, _ in recovered_calls] == [QUALITY, SNAPSHOT]
+        assert result.budget_used.model_calls == 6
+        assert result.budget_used.total_tokens > charged.total_tokens

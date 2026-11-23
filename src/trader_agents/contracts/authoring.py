@@ -7,20 +7,18 @@ than treating free text as authority or introducing another Coordinator identity
 
 from __future__ import annotations
 
-from copy import deepcopy
 from dataclasses import dataclass
 import json
 from typing import Literal
 
-from pydantic import Field, GetJsonSchemaHandler, model_validator
-from pydantic.json_schema import JsonSchemaValue
-from pydantic_core import CoreSchema
+from pydantic import Field, model_validator
 
 from trader_research.foundation import json_payload_hash
 from trader_research.governance import AgentBudget, ConversationContext, PublicIntent, QuestionReference
 
-from .domain import ComponentAuthoringTask, CoordinatorDecision, StrictPublicModel, ToolCallProposal, ToolObservation
-from .methods import MethodsQuestionAnswer, semantic_field
+from .domain import CanonicalEvidenceRef, ComponentAuthoringTask, CoordinatorAction, CoordinatorDecision, PublicIssue, ResearchQuestionTask, ResearchTaskFields, StrictPublicModel, ToolObservation
+from .responsibilities import EngineeringWork, MethodsWork
+from .methods import MethodsQuestionAnswer, MethodsRule, SEMANTIC_FIELDS, semantic_field
 
 
 @dataclass(frozen=True)
@@ -38,6 +36,13 @@ class AuthoringHostPolicy:
         if (not self.model_profile_id.strip() or not self.python_quality_guide.strip()
                 or not re.fullmatch(r"[0-9a-f]{64}", self.validator_sha256)):
             raise ValueError("authoring policy requires exact model/validator/quality-guide identities")
+
+
+class PriorClarification(StrictPublicModel):
+    """An earlier public question and attributed human reply on this idea."""
+
+    question_text: str = Field(min_length=1, max_length=2000)
+    reply: MethodsQuestionAnswer
 
 
 class AuthoringInvocation(StrictPublicModel):
@@ -60,6 +65,7 @@ class AuthoringInvocation(StrictPublicModel):
     question: QuestionReference | None = None
     answer: MethodsQuestionAnswer | None = None
     question_text: str | None = Field(default=None, max_length=2000)
+    prior_clarifications: tuple[PriorClarification, ...] = Field(default=(), max_length=24)
     original_idea: str | None = Field(default=None, max_length=12_000)
     working_id: str | None = Field(default=None, min_length=1, max_length=200)
     working_revision: int | None = Field(default=None, strict=True, ge=0)
@@ -89,44 +95,103 @@ class AuthoringInvocation(StrictPublicModel):
         return self
 
 
-class AuthoringDelegationChoice(StrictPublicModel):
-    """One model-selected responsibility, with the question still owned by its role."""
+class EngineeringAuthoringTask(ResearchTaskFields):
+    """Implement or inspect the accepted component under the existing work grant."""
 
-    task: ComponentAuthoringTask
-    component_kind: Literal["signal", "composite", "allocation"] | None = None
-    unresolved_fields: tuple[str, ...] = Field(default=(), max_length=16)
+    role: Literal["strategy_engineering"]
+    work_kind: EngineeringWork = Field(description=(
+        "Choose catalogue for read-only inspection, or construct or complete for implementation and "
+        "independent checking under the user's current work grant."
+    ))
 
-    @classmethod
-    def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        """Publish complete role branches with the same semantic inputs as admission."""
-        base = handler.resolve_ref_schema(handler(core_schema))
-        task_schema = handler.resolve_ref_schema(base["properties"]["task"])
-        alternatives = []
-        for task in task_schema["oneOf"]:
-            branch = deepcopy(base)
-            branch["properties"]["task"] = deepcopy(task)
-            if task["properties"]["role"]["const"] == "quant_methods_agent":
-                branch["properties"]["component_kind"] = next(
-                    option for option in branch["properties"]["component_kind"]["anyOf"]
-                    if option.get("type") != "null")
-                branch["required"] = [*base.get("required", []), "component_kind"]
-            else:
-                branch["properties"]["component_kind"] = {"type": "null"}
-                branch["properties"]["unresolved_fields"]["maxItems"] = 0
-            alternatives.append(branch)
-        return {"title": cls.__name__, "description": base.get("description", ""), "oneOf": alternatives}
+    @property
+    def mutation_requested(self) -> bool:
+        """Bind build effects to the explicitly selected Engineering work."""
+        return self.work_kind in {"complete", "construct"}
+
+
+class MethodsDiscussionTask(ResearchQuestionTask):
+    """Clarify or define the component and its supporting evidence."""
+
+    role: Literal["quant_methods_agent"]
+    work_kind: MethodsWork = "complete"
+    question: str = Field(min_length=1, max_length=800, description=(
+        "Ask Methods one focused research question. Trader separately supplies the complete human request, "
+        "clarifications and selected evidence. Do not repeat them here."
+    ))
+    component_kind: Literal["signal", "composite", "allocation"]
+    evidence_notes: tuple[str, ...] = Field(default=(), max_length=16,
+        description="Bounded source conflicts, limits or gaps to preserve with this component proposal.")
+    unresolved_fields: tuple[str, ...] = Field(
+        default=(), max_length=16,
+        description="Decisions still needed to define the component. Exclude values the researcher supplied and defaults they asked Methods to propose. Use evidence_notes for source gaps. Dot-separated paths rooted at: " + ", ".join(sorted(SEMANTIC_FIELDS)) + ".",
+    )
 
     @model_validator(mode="after")
-    def validate_role_input(self) -> "AuthoringDelegationChoice":
-        """Only Methods selects semantic gaps; Engineering consumes actual accepted pins."""
-        if self.task.role == "quant_methods_agent":
-            if self.component_kind is None:
-                raise ValueError("Methods delegation requires an explicit component kind")
-            for path in self.unresolved_fields:
-                semantic_field(path)
-        elif self.component_kind is not None or self.unresolved_fields:
-            raise ValueError("semantic request fields belong only to a Methods delegation")
+    def validate_semantics(self) -> "MethodsDiscussionTask":
+        """Admit only documented semantic paths and bounded source-supported rules."""
+        for path in self.unresolved_fields:
+            semantic_field(path)
+        if any(len(note) > 800 for note in self.evidence_notes):
+            raise ValueError("Source evidence notes must be bounded")
         return self
+
+
+class ObservedMethodsRule(MethodsRule):
+    """An exact sourced value, with its provenance fixed by Trader."""
+
+    origin: Literal["source_supported"] = "source_supported"
+    source_binding: str = Field(min_length=1, max_length=2048)
+    public_event_id: None = None
+
+
+class MethodsAuthoringTask(MethodsDiscussionTask):
+    """Include external rules only after a verified evidence read."""
+
+    source_rules: tuple[ObservedMethodsRule, ...] = Field(default=(), max_length=16,
+        description="Exact values and bindings from the observed component evidence.")
+
+
+def _inline_role_schema(schema: dict) -> None:
+    # LangChain inlines the oneOf branches and removes $defs before sending the tool.
+    # The role constants remain sufficient; a discriminator mapping would point at deleted definitions.
+    schema.pop("discriminator", None)
+    schema["type"] = "object"
+
+
+class AuthoringDelegationChoice(StrictPublicModel):
+    """Select one closed task shape using its specialist role."""
+
+    task: MethodsAuthoringTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
+
+    def agenda_task(self) -> ComponentAuthoringTask:
+        """Bind the shared agenda fields and Trader-owned scope and join defaults."""
+        fields = self.task.model_dump(include=set(ComponentAuthoringTask.model_fields))
+        if isinstance(self.task, EngineeringAuthoringTask):
+            # The agenda needs a short description. Engineering resolves the actual brief from its grant.
+            fields["mutation_requested"] = self.task.mutation_requested
+            fields["question"] = "Carry out the selected Engineering work on the accepted component."
+        return ComponentAuthoringTask.model_validate(fields)
+
+
+class UnsourcedDelegationChoice(AuthoringDelegationChoice):
+    """Delegate before any external component field is available to cite."""
+
+    task: MethodsDiscussionTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
+
+
+class SourceSelectionTask(MethodsDiscussionTask):
+    """Select fields from the passages the Supervisor actually read."""
+
+    source_fields: tuple[str, ...] = Field(default=(), max_length=16,
+        description="Names of supported fields to carry into Methods, for example parameters. "
+                    "Trader binds their exact values and citations. Leave disputed fields unresolved.")
+
+
+class SourceSelectionChoice(AuthoringDelegationChoice):
+    """Model-facing choice when read passages contain verifiable field assertions."""
+
+    task: SourceSelectionTask | EngineeringAuthoringTask = Field(discriminator="role", json_schema_extra=_inline_role_schema)
 
 
 class SnapshotExplanation(StrictPublicModel):
@@ -136,53 +201,49 @@ class SnapshotExplanation(StrictPublicModel):
     text: str = Field(min_length=1, max_length=1500)
 
 
-class AuthoringCoordinatorTurn(StrictPublicModel):
-    """One public choice by the existing Coordinator for this exact admitted turn."""
+class AuthoringDecision(CoordinatorDecision):
+    """Final public review of the exact admitted component-authoring turn."""
 
-    invocation_id: str = Field(min_length=1, max_length=200)
-    explanation: str = Field(min_length=1, max_length=800)
-    action: Literal["call_tool", "delegate", "return_result", "explain_snapshot"]
-    tool_call: ToolCallProposal | None = None
-    delegation: AuthoringDelegationChoice | None = None
-    decision: CoordinatorDecision | None = None
-    snapshot_explanation: SnapshotExplanation | None = None
+    action: Literal[CoordinatorAction.CONCLUDE, CoordinatorAction.ASK_OPERATOR, CoordinatorAction.STOP_FAIL_CLOSED] = Field(
+        description="Use ask_operator to return a specialist question or present a formally validated proposal "
+        "awaiting human meaning acceptance. Use conclude only when all required specialist work is ready. "
+        "Use stop_fail_closed when a blocker prevents further work or review.",
+    )
 
-    @classmethod
-    def __get_pydantic_json_schema__(cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler) -> JsonSchemaValue:
-        """Expose complete mutually exclusive actions to structured-output providers."""
-        base = handler.resolve_ref_schema(handler(core_schema))
-        payloads = {"call_tool": "tool_call", "delegate": "delegation", "return_result": "decision",
-                    "explain_snapshot": "snapshot_explanation"}
-        alternatives = []
-        for action, selected in payloads.items():
-            branch = deepcopy(base)
-            branch["properties"]["action"] = {"type": "string", "const": action}
-            for name in payloads.values():
-                branch["properties"][name] = (next(choice for choice in branch["properties"][name]["anyOf"]
-                    if choice.get("type") != "null") if name == selected else {"type": "null"})
-            branch["required"] = [*base.get("required", []), selected]
-            alternatives.append(branch)
-        return {"title": cls.__name__, "description": base.get("description", ""), "oneOf": alternatives}
 
-    @model_validator(mode="after")
-    def validate_action(self) -> "AuthoringCoordinatorTurn":
-        """Reject mixed choices; no runtime repair chooses an action for the model."""
-        fields = {"call_tool": self.tool_call, "delegate": self.delegation, "return_result": self.decision,
-                  "explain_snapshot": self.snapshot_explanation}
-        if fields[self.action] is None or sum(value is not None for value in fields.values()) != 1:
-            raise ValueError("authoring turn requires exactly its matching action payload")
-        if self.decision is not None and self.decision.action.value not in {"conclude", "ask_operator", "stop_fail_closed"}:
-            raise ValueError("a follow-up or semantic revision requires a new admitted public turn")
-        return self
+class DefinitionReviewPin(StrictPublicModel):
+    """Version and exact content identity of the selected reviewed guide."""
+
+    version: str = Field(pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class MethodsStopReview(StrictPublicModel):
+    """Verified public finding for one stopped Methods definition assignment."""
+
+    delegation_id: str
+    finding: str = Field(min_length=1, max_length=1050)
+    evidence_refs: tuple[CanonicalEvidenceRef, ...] = Field(max_length=24)
+
+    @property
+    def summary(self) -> str:
+        """Combine the artifact finding, stopping reason and available human action."""
+        message = self.finding + " Methods reached its research budget before completing the proposal."
+        if self.evidence_refs:
+            message += " Open the saved definition to review or revise it."
+        return message
 
 
 class AuthoringCheckpoint(StrictPublicModel):
     """Bounded public control state for the existing Coordinator purpose branch."""
 
     invocation: AuthoringInvocation
-    pending: AuthoringCoordinatorTurn | None = None
     observations: tuple[ToolObservation, ...] = Field(default=(), max_length=8)
     verified_delegation_ids: tuple[str, ...] = Field(default=(), max_length=16)
+    verification_issue: PublicIssue | None = None
+    methods_stop_review: MethodsStopReview | None = None
+    review_request_tokens: int | None = Field(default=None, gt=0)
+    definition_review_skill: DefinitionReviewPin | None = None
 
     @property
     def invocation_id(self) -> str:

@@ -1,27 +1,33 @@
 # Current Specialist Agents
 
+The current Data-v14, Engineering-v17 and Methods-v12 instructions explain purpose, inputs, ordered work, decisions,
+checking and return conditions in plain English. Their per-turn instructions come from the same versioned programme
+as their system prompts. Read both in [programs.py](../model_runtime/programs.py); the
+[model-runtime guide](model_runtime.md#reading-and-maintaining-agent-instructions) explains how they reach the model.
+The rewrite preserves the tool, scope, approval and independent-checking boundaries described below.
+
 ## Data Research Agent
 
-The Data specialist works against a typed composite scope that may contain multiple assets, pairs, timeframes, date
-ranges, sources, and dataset roles. The model selects among discovery, inventory, quality, bounded loading, operation
-reconciliation, snapshot, and canonical-read tools. Code validates every call against the delegated scope.
+The Data specialist works against a typed composite scope that may contain multiple assets, timeframes, date ranges,
+sources and dataset roles. LangChain binds the actual scoped MCP discovery, inventory and quality tools. Data calls
+`data_change_phase` to enter remediation or review after exact inventory and quality checks cover each item. Approved
+remediation can price and run a bounded load. It then rechecks the same scope before retaining fresh snapshots.
 
-It returns readiness per scope item, canonical dataset/quality/loading references, limitations, blockers, and a
-recommended next step. It cannot change the research question, choose strategy semantics, accept partial scope as
-complete, or call a provider outside configured capability and cost policy.
+The typed `SpecialistConclusion` cites observed artifacts and reports any missing coverage or quality blocker. A ready
+result must cite both complete, matching evidence artifacts for each item. Trader checks the scope and digests, and
+binds snapshot requester and actor from the session and Data role. Readiness describes the approved research use.
+It does not establish profitability.
 
-The Data program makes the observation-window boundary explicit: `warmup_bars` never authorizes an
-earlier inventory start. Initial observations may supply warmup before downstream outputs become eligible. If the
-declared use requires earlier history, the specialist reports a scope blocker. Inventory, quality and snapshot
-calls still use the exact approved window; no deterministic code rewrites a model's proposed dates.
-
-`data-research-v8` also removes snapshot attribution from model choices. The model omits `requested_by` and `actor`;
-Trader binds them from the current session and Data role. A proposal that supplies either field is rejected before
-MCP. The specialist still needs delegated retention authority and exact-scope evidence.
+The approved observation window includes any history for warmup. `warmup_bars` leaves that window unchanged.
+If the declared use needs earlier observations, Data reports the scope gap. Loading after a lost response uses
+the original operation ID and remaining grant. The canonical Data journal can return a terminal receipt without
+running the provider again. If a prepared operation remains uncertain, Data returns a reconciliation blocker.
 
 ## Strategy Engineering Agent
 
-The Strategy specialist receives a typed build contract and required input references, but no protected outcome data.
+The Strategy specialist runs through LangChain’s native agent with a typed build contract and required input references.
+It receives the scoped real MCP tools for its current phase and local `choose_build` and `change_phase` tools.
+Its final `SpecialistConclusion` must cite actual observed evidence. Protected outcome data stays outside model context.
 It must search and compare the implementation catalogue before choosing exact reuse, adaptation, or new authoring.
 When code work is required, it uses only the isolated Coding Workspace tools, packages the candidate, and sends the
 exact source through normal validation and immutable registration.
@@ -46,38 +52,71 @@ revision and implementation brief, derives the component's name and kind, then s
 
 An exact checked component with current human adoption can be reused. An exact checked component awaiting adoption can
 be returned for human review without producing another source version. Otherwise the model chooses adaptation or new
-source, writes inside its delegated Coding Workspace, runs the named candidate checks and retains an inert package.
+source and writes inside its delegated Coding Workspace. Once the entry file has content, the specialist can read
+it back, edit it, report a blocker or select `ready_to_check`. Trader runs the candidate check
+and packages the selected entry on success.
 `research_submit_python_revision` binds that package to the actual canonical meaning and independent cases. It consumes
 human-authorized source budget and executes the existing managed checker; the model cannot replace expected answers.
 
 A failing candidate may receive a source-only repair. The old implementation remains evidence, the new package names
 that predecessor, and the definition/formal/case pins remain unchanged. The graph reduces its requested repair limit
 to the actual remaining human budget, requires cleanup before another workspace, and keeps workspace custody under the
-original delegation attempt. Material ambiguity goes back through the Coordinator to Methods. Source success cannot
+original delegation attempt. A positive candidate revision identifies a fresh workspace and requires that actor’s
+retained failed attempt under the same authorization. Material ambiguity goes back through the Coordinator to Methods. Source success cannot
 accept meaning, increase authority, adopt a component, establish profitability or make it ready for live trading.
 
-Before returning `ready`, Engineering rereads current work and requires exact observed implementation and report pins.
+Before returning `ready`, Engineering rereads current work under a separately checkpointed close allowance and
+requires exact observed implementation and report pins. The same close stage releases the disposable workspace.
 A manual successor, revoked grant or unresolved earlier source operation stops that return. This is a reviewable code
 handoff: the independent formal report, independent technical check and human adoption remain distinct records.
 
+Engineering names the implementation path, version, factory and bounded timeout in its handoff. Trader supplies
+the exact package and authority identities. Packaging returns `declared_functions`, parsed from the inert entry
+module; these are source declarations, not validation or approved factory signatures. Engineering still selects its
+factory and the independent checker decides whether it satisfies the accepted interface and complete cases.
+
+The model's twelve-observation window keeps the latest successful canonical brief while it is present in the bounded
+checkpoint history. During investigation and construction, authorized repository excerpts stay in the invocation's
+memory when the model reads another file or performs an unrelated operation such as creating a workspace. Repeated
+reads of one path make only its latest excerpt visible. The existing context-byte ceiling and observation window
+bound this memory. Candidate file and check details stay visible for the immediate next decision.
+
+During component admission, older construction observations use their source-free projections. A fresh authorized
+read or diagnostic can still inform the immediate next decision. Fresh-process recovery has only safe projections
+and can reread source when necessary under the remaining allowance. Checkpoints retain repository path and digest.
+
 ## Quantitative Methods Agent
 
-`QuantitativeMethodsAgent` handles a bounded original-rule discussion before code or economic outcomes. Coordinator
-supplies `MethodsRequest`: exact owner/conversation/request revision, requested signal/composite/allocator kind,
-attributed known rules and unresolved fields, immutable ingredient pins, supported interfaces, numerical/validator
-identity and budgets. Empty known rules are valid. A trusted host guard rechecks current authority before model work,
-after each model result, before dispatch and before accepting tool evidence.
+`QuantitativeMethodsAgent` handles a bounded original-rule discussion before implementation or economic evaluation.
+The Coordinator supplies a `MethodsRequest` with the exact owner, conversation and request revision, component kind,
+attributed known rules, unresolved fields, immutable ingredient pins, interface and validator identities, and budgets.
+A live host guard rechecks current authority around model work, dispatch and returned evidence.
 
-The real structured model selects one action: ask an attributed question, propose a canonical definition, call an
-admitted formal tool, or return its evidence. Code never supplies momentum weights or lookbacks from phrase matching.
-Methods can read definitions, briefs, current work and human receipts, or retain definitions and independent formal
-validation. The actual server and Agent catalogue deny conversation history, implementation/source, data acquisition
-and outcome tools. Proposed fields cite their Methods request; operator fields must match the exact known rule/event.
-Original-rule requests cannot invent source support. The distinct sourced entry reports
-`methods_source_capability_unavailable` because the current host has no passed-dossier resolver.
+The native LangChain agent discovers real MCP tools under its model or recovery allowance. Work and receipt reads
+appear only when the request carries a selected working record. Saving a new definition leaves the request's working
+selection unchanged. A delegated or observed definition reference makes definition reads and authorized formal
+validation available. A brief read also requires a formal report reference. The tool menu updates after each
+retained result, and execution still checks the exact references and their relationships. The live MCP and role
+policies exclude conversation, implementation, source, data acquisition and outcome tools.
+The model writes a mathematical proposal directly to
+`research_define_component`. The tool policy requires exact operator rules and their event references. New proposed
+fields cite the Methods request. The model supplies these choices. The original-rule path cannot assert external
+source support. A sourced request returns `methods_source_capability_unavailable` until the host admits a
+passed-dossier resolver.
 
-A question returns `methods_needs_human` with a strict `MethodsQuestion` in the shared public issue. Validated proposals
-return their exact definition, formal report and case manifest with `methods_awaiting_acceptance`. Only an actual
-current human meaning receipt binding all three pins can support `ready`. That status is a semantic handoff, not a
-work authorization, candidate admission, adoption or profitability claim. Required accepted ingredients are checked by
-the host guard; ordinary exact draft children may be proposed for human review without individual leaf approvals.
+The model ends with a typed `MethodsFinal` containing one question or conclusion. The runtime attaches the admitted
+request, delegation and working revision to a question, and surfaces it as `methods_needs_human`. An explicit human
+answer enters the exact successor request with its question identity and answer event. A validated proposal returns
+with status `partial` while human meaning acceptance is pending. The conclusion cites the
+exact definition, formal-report and independent case-manifest pins for human review. `methods_awaiting_acceptance`
+identifies a proposal still awaiting the human meaning decision. For a `ready` semantic handoff, Methods reads the
+current working record and its exact acceptance receipt and matches all three pins to the latest verified brief.
+Source execution and adoption use their own separate authorizations.
+
+Before an MCP effect, native middleware checkpoints the normalized command and its budget allowance. The semantic
+write and formal validation services retain immutable, content-addressed records. After an interrupted response a new
+instance can replay the exact saved command under the remaining original allowance. The unresolved attempt remains
+charged, and the replay does not count as a new semantic revision. Durable observations contain bounded summaries and
+exact pins. The live model can inspect the full admitted semantic definition while the invocation remains active. A
+new process can read it again through exact MCP reference. Completed native state reopens with the same public
+conclusion and measured usage, with no model request or MCP discovery.

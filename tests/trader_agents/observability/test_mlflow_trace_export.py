@@ -33,15 +33,15 @@ def test_mlflow_trace_sink_persists_only_public_correlation(
     public_attributes = {
         "trader.session_id": "session-trace",
         "trader.branch_id": "branch-trace",
-        "trader.program_id": "data-research-v8",
+        "trader.program_id": "data-research-v15",
         "trader.tool_name": "data_get_inventory",
         "trader.result_ok": True,
     }
     root_attributes = {
         "trader.session_id": "session-trace",
         "trader.branch_id": "branch-trace",
-        "trader.program_id": "research-coordinator-v14",
-        "trader.model_profile_id": "ollama-lfm25-8b-json-v1",
+        "trader.program_id": "research-coordinator-v25",
+        "trader.model_profile_id": "ollama-lfm25-8b-native-v1",
         "trader.tool_catalog_id": first_slice_tool_catalogue().catalogue_id,
         "trader.lifecycle_operation": "start",
     }

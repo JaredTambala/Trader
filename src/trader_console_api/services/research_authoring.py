@@ -26,7 +26,7 @@ from ..repositories.research_authoring import (
 )
 from ..repositories.research_authoring import ResearchAuthoringConflict as ResearchAuthoringConflict
 from ..repositories.research_authoring import ResearchAuthoringStorageUnavailable as ResearchAuthoringStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable as ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable as ConsoleDatabaseUnavailable
 
 
 class ResearchAuthoringAuthorityError(RuntimeError):

@@ -4,6 +4,33 @@ The Coding context provides an ephemeral, policy-bounded workspace for comparing
 candidates. It exposes a pinned repository read-only and a separate candidate write area. Search, reads, writes,
 dependency resolution, allowed checks, packaging, and destruction are explicit operations.
 
+A candidate write records its operation ID, workspace, normalized path, and content digest before replacing the
+file. An exact retry can recover a prepared receipt when the destination already holds those bytes. If the file has
+yet to be replaced, the exact retry can finish the write. Reusing the operation ID for a different path conflicts
+even when that other file contains identical bytes, and the original receipt stays unchanged.
+`get_candidate_write_status` checks the same workspace, operation, path and digest after an acknowledgement is lost.
+It can report `accepted`, `materialized`, `prepared`, `missing` or `conflict`. A `materialized` result means the
+prepared receipt matches bytes currently at that destination. The read leaves the receipt prepared and returns only
+metadata. An accepted receipt whose destination bytes changed returns a conflict.
+
+A bounded positive candidate revision derives a fresh workspace under the same delegated attempt and build contract.
+For component work the server admits the successor only after that actor’s earlier source attempts failed under the
+same human authorization. A destroyed workspace cannot be reopened.
+
+In [`CodingWorkspaceService.write_candidate_file`](../coding/workspace.py), the request hash is checked first.
+Only a receipt whose destination and content match can enter recovery:
+
+<!-- verified: source-excerpt ../coding/workspace.py -->
+```python
+                if prior.get("relative_path") != normalized_path or prior.get("content_sha256") != content_hash:
+                    raise ValueError("workspace operation receipt does not match the request")
+                prior = self._recover_write_operation(prior, path=path, candidate_root=candidate_root)
+```
+
+Recovery then checks the matching destination's bytes. It can mark the prepared receipt accepted without writing
+the source again. A conflicting request returns before that inspection or receipt update, so it cannot convert an
+unfinished write into a false success by pointing at another file.
+
 Checks execute in a digest-pinned container with network, privilege, filesystem, process, memory, CPU, deadline,
 output, and cleanup limits. There is no host-execution fallback. The workspace receives no broker, Postgres, provider,
 or model-service credentials.
@@ -11,6 +38,15 @@ or model-service credentials.
 Packaging creates source evidence; it does not admit the implementation. Strategy/risk validation and immutable
 registration belong to the Experiments context. A failed admission may be repaired within an allowed revision budget,
 but changing the research semantics requires a new brief or coordinator decision rather than a hidden patch.
+
+`package_candidate` also returns `candidate_package.declared_functions`: a sorted list of unique top-level synchronous
+or asynchronous function names parsed from the exact entry module. Nested functions and class methods are excluded.
+Parsing never imports or executes that source. The list lets an author select an entrypoint without recovering its
+name from another repository read; it does not prove a callable signature, valid factory or numerical conformance.
+The projection is derived from the same bytes as `source_hash`; stored packages still retain their exact source and
+existing identity. Repackaging identical files returns identical metadata, including after a fresh service instance.
+`tests/trader_research/coding/test_workspace_lifecycle_and_isolation.py` verifies these properties with source that
+would raise immediately if executed.
 
 The same handoff applies to pure signal, composite and allocation source. Packaging does not mint acceptance or
 authorize execution. `experiments.submit_python_revision` requires the exact reviewed meaning, independent case

@@ -102,23 +102,6 @@ class BudgetUsage(StrictPublicModel):
         return self.input_tokens + self.output_tokens
 
 
-class ToolCallProposal(StrictPublicModel):
-    """One model-proposed MCP call awaiting deterministic authorization."""
-
-    call_id: str = Field(min_length=1, max_length=200)
-    tool_name: str = Field(min_length=1, max_length=150)
-    arguments: dict[str, Any]
-    purpose: str = Field(min_length=1, max_length=600)
-    expected_evidence: list[str] = Field(min_length=1, max_length=8)
-    mutation_reason: str | None = Field(default=None, max_length=600)
-
-    @model_validator(mode="after")
-    def validate_arguments(self) -> "ToolCallProposal":
-        """Require bounded JSON-native arguments and mutation explanation."""
-        _validate_json_mapping(self.arguments, "tool arguments", max_bytes=64_000)
-        return self
-
-
 class ToolObservation(StrictPublicModel):
     """Bounded normalized observation returned to a model after an MCP call."""
 
@@ -148,20 +131,30 @@ class ToolObservation(StrictPublicModel):
         return self
 
 
-class AgendaTaskProposal(StrictPublicModel):
+class ResearchTaskFields(StrictPublicModel):
+    """Evidence and dependencies shared by specialist assignments."""
+
+    task_id: str = Field(min_length=1, max_length=200)
+    required_evidence: list[str] = Field(min_length=1, max_length=12)
+    dependencies: list[str] = Field(default_factory=list, max_length=12)
+    expected_information_gain: str = Field(min_length=1, max_length=600)
+
+
+class ResearchQuestionTask(ResearchTaskFields):
+    """A specialist assignment with a bounded question for the research agenda."""
+
+    mutation_requested: bool = False
+    question: str = Field(min_length=1, max_length=800)
+
+
+class AgendaTaskProposal(ResearchQuestionTask):
     """One model-proposed specialist task on the visible research agenda."""
 
     task_purpose: ClassVar[str | None] = None
-    task_id: str = Field(min_length=1, max_length=200)
     role: TaskRole
     work_kind: TaskWorkKind = "complete"
     join_mode: Literal["soft", "hard"] = "hard"
     scope_item_ids: list[str] = Field(default_factory=list, max_length=12)
-    question: str = Field(min_length=1, max_length=800)
-    required_evidence: list[str] = Field(min_length=1, max_length=12)
-    dependencies: list[str] = Field(default_factory=list, max_length=12)
-    expected_information_gain: str = Field(min_length=1, max_length=600)
-    mutation_requested: bool = False
 
     @classmethod
     def __get_pydantic_json_schema__(
@@ -170,14 +163,19 @@ class AgendaTaskProposal(StrictPublicModel):
         """Advertise complete legal role/work alternatives from the authority map."""
         base = handler.resolve_ref_schema(handler(core_schema))
         alternatives = []
-        for role, work_kinds in task_work_kinds(cls.task_purpose).items():
+        work_by_role = task_work_kinds(cls.task_purpose)
+        for role, work_kinds in work_by_role.items():
             alternative = deepcopy(base)
             alternative["properties"]["role"] = {"type": "string", "const": role}
             alternative["properties"]["work_kind"]["enum"] = list(work_kinds)
             if role != "data_research":
                 alternative["properties"]["scope_item_ids"]["maxItems"] = 0
             alternatives.append(alternative)
-        return {"title": cls.__name__, "description": base.get("description", ""), "oneOf": alternatives}
+        base["properties"]["role"]["enum"] = list(work_by_role)
+        base["properties"]["work_kind"]["enum"] = list(
+            dict.fromkeys(kind for kinds in work_by_role.values() for kind in kinds)
+        )
+        return {**base, "oneOf": alternatives}
 
     @model_validator(mode="after")
     def validate_role_work(self) -> "AgendaTaskProposal":
@@ -233,11 +231,7 @@ class CoordinatorAgenda(StrictPublicModel):
             alternative["properties"][excluded]["maxItems"] = 0
             alternative["required"] = [*base.get("required", []), selected]
             alternatives.append(alternative)
-        return {
-            "title": base.get("title", cls.__name__),
-            "description": base.get("description", ""),
-            "oneOf": alternatives,
-        }
+        return {**base, "oneOf": alternatives}
 
     @model_validator(mode="after")
     def validate_task_graph(self) -> "CoordinatorAgenda":
@@ -435,74 +429,6 @@ class CoordinatorDecision(StrictPublicModel):
             raise ValueError("stop_fail_closed requires blockers")
         if self.action is CoordinatorAction.CONCLUDE and not self.cited_evidence_refs:
             raise ValueError("conclude requires canonical evidence")
-        return self
-
-
-class DataAgentTurn(StrictPublicModel):
-    """One model-owned Data Research control-loop decision."""
-
-    action: Literal["call_tool", "change_phase", "return_result"]
-    public_rationale: str = Field(min_length=1, max_length=800)
-    tool_call: ToolCallProposal | None = None
-    next_phase: Literal["remediate", "review"] | None = None
-    final_conclusion: SpecialistConclusion | None = None
-
-    @model_validator(mode="after")
-    def validate_action_payload(self) -> "DataAgentTurn":
-        """Require exactly the payload belonging to the selected action."""
-        expected = {
-            "call_tool": (self.tool_call is not None),
-            "change_phase": (self.next_phase is not None),
-            "return_result": (self.final_conclusion is not None),
-        }
-        if not expected[self.action]:
-            raise ValueError(f"{self.action} requires its matching payload")
-        populated = sum(
-            value is not None
-            for value in (self.tool_call, self.next_phase, self.final_conclusion)
-        )
-        if populated != 1:
-            raise ValueError("Data turn must contain exactly one action payload")
-        return self
-
-
-class StrategyAgentTurn(StrictPublicModel):
-    """One model-owned Strategy Engineering control-loop decision."""
-
-    action: Literal[
-        "call_tool",
-        "choose_build",
-        "change_phase",
-        "return_result",
-    ]
-    public_rationale: str = Field(min_length=1, max_length=800)
-    tool_call: ToolCallProposal | None = None
-    build_decision: Literal["reuse", "adapt", "author"] | None = None
-    next_phase: Literal["construct", "admit"] | None = None
-    final_conclusion: SpecialistConclusion | None = None
-
-    @model_validator(mode="after")
-    def validate_action_payload(self) -> "StrategyAgentTurn":
-        """Require exactly the payload belonging to the selected action."""
-        expected = {
-            "call_tool": self.tool_call is not None,
-            "choose_build": self.build_decision is not None,
-            "change_phase": self.next_phase is not None,
-            "return_result": self.final_conclusion is not None,
-        }
-        if not expected[self.action]:
-            raise ValueError(f"{self.action} requires its matching payload")
-        populated = sum(
-            value is not None
-            for value in (
-                self.tool_call,
-                self.build_decision,
-                self.next_phase,
-                self.final_conclusion,
-            )
-        )
-        if populated != 1:
-            raise ValueError("Strategy turn must contain exactly one action payload")
         return self
 
 

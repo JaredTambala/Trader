@@ -22,7 +22,7 @@ from trader_research.foundation.artifacts import (
 )
 
 
-COMPONENT_SCHEMA = "1"
+COMPONENT_SCHEMA = "2"
 NUMERIC_POLICY = "decimal34_half_even_12"
 MISSING_POLICY = "whole_snapshot_unavailable"
 COMPONENT_KINDS = frozenset({"signal", "composite", "allocation"})
@@ -38,7 +38,7 @@ MATERIAL_FIELDS = frozenset({
 _REQUEST_FIELDS = frozenset({
     "name", "purpose", "kind", "operation", "parameters", "input_contract",
     "output_contract", "numeric_policy", "missing_policy", "children",
-    "field_origins", "unresolved_fields", "predecessor",
+    "field_origins", "unresolved_fields", "predecessor", "evidence_notes",
 })
 _RETAINED_FIELDS = _REQUEST_FIELDS | {"schema_version", "definition_id", "requested_by", "scope_id"}
 
@@ -133,6 +133,7 @@ class ComponentDefinition:
     children: tuple[ArtifactReference, ...] = ()
     field_origins: Mapping[str, Any] = field(default_factory=dict)
     unresolved_fields: tuple[str, ...] = ()
+    evidence_notes: tuple[str, ...] = ()
     predecessor: ArtifactReference | None = None
 
     def __post_init__(self) -> None:
@@ -164,6 +165,9 @@ class ComponentDefinition:
         if len(fields) != len(set(fields)):
             raise ValueError("unresolved field paths must be unique")
         object.__setattr__(self, "unresolved_fields", fields)
+        if not isinstance(self.evidence_notes, (list, tuple)) or len(self.evidence_notes) > 16:
+            raise ValueError("evidence notes must be a bounded sequence")
+        object.__setattr__(self, "evidence_notes", tuple(_text(note, "evidence note", 800) for note in self.evidence_notes))
         for path, origin in self.field_origins.items():
             _text(path, "origin field path", 200)
             if not isinstance(origin, Mapping) or set(origin) != {"origin", "reference"}:
@@ -196,6 +200,7 @@ class ComponentDefinition:
             "numeric_policy": self.numeric_policy, "missing_policy": self.missing_policy,
             "children": [v.to_dict() for v in self.children], "field_origins": _plain(self.field_origins),
             "unresolved_fields": list(self.unresolved_fields),
+            "evidence_notes": list(self.evidence_notes),
             "predecessor": self.predecessor.to_dict() if self.predecessor else None,
         }
 

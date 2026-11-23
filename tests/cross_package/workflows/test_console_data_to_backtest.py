@@ -269,7 +269,9 @@ class _ExecutionSession:
         """Represent explicitly installed execution storage."""
 
     async def submit(
-        self, definition_id: UUID, *, idempotency_key: str
+        self, definition_id: UUID, *, idempotency_key: str,
+        experiment_id: UUID | None = None, owner: str | None = None,
+        definition_revision: int | None = None, source_execution_id: UUID | None = None,
     ) -> BacktestExecutionRecord:
         """Create one queued command, replaying an identical idempotency key."""
         definition = self._store._definitions.revision

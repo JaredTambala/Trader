@@ -12,7 +12,7 @@ Non-goals: Model qualification, transport deadlines, database persistence and
 
 from contextlib import asynccontextmanager
 from dataclasses import replace
-import json
+from types import SimpleNamespace
 
 import anyio
 import pytest
@@ -21,14 +21,13 @@ from trader_agents import (
     AgentRole, OllamaRuntimeOptions, QWEN27_EVALUATION_MODEL_PROFILE_ID, OPENAI_MODEL_PROFILE_ID,
     development_model_profiles, first_slice_programs, first_slice_tool_catalogue,
     runtime_manifest, validate_runtime_pins,
-    BudgetLedger, DataAgentTurn, RuntimeConfiguredLlmClient, StructuredModelRunner,
-    profile_environment,
 )
 from trader_agents.application import runtime as runtime_module
 from trader_agents.application.cli import _validate_session
 from trader_agents.contracts.inputs import SessionInputError
-from trader_agents.model_runtime.profiles import DEVELOPMENT_MODEL_PROFILE_ID
-from tests.trader_agents.support.runtime_contracts import _budget, _correlation, _session
+from trader_agents.model_runtime.profiles import DEVELOPMENT_MODEL_PROFILE_ID, NEMOTRON_ULTRA_MODEL_PROFILE_ID
+from trader_agents.mcp.client import McpSessionBinding
+from tests.trader_agents.support.runtime_contracts import _session
 
 
 @pytest.mark.parametrize("options", [
@@ -52,10 +51,19 @@ def test_candidate_options_are_part_of_immutable_public_identity():
     assert profile.profile_digest != changed.profile_digest
     with pytest.raises(ValueError, match="typed"):
         replace(profile, ollama_options={"num_gpu": 16})
-    with pytest.raises(ValueError, match="require the ollama"):
+    with pytest.raises(ValueError, match="must choose openai"):
         replace(profile, provider="openai_compatible")
     with pytest.raises(TypeError):
         OllamaRuntimeOptions(arbitrary_provider_setting=1)
+
+
+def test_nemotron_automatic_tool_choice_is_a_hard_profile_cutover():
+    """Old forced-tool sessions cannot silently acquire the corrected response strategy."""
+    profile = development_model_profiles().get(NEMOTRON_ULTRA_MODEL_PROFILE_ID)
+    assert profile.response_strategy == "tool_strategy_auto"
+    assert profile.profile_digest != replace(profile, response_strategy="tool_strategy").profile_digest
+    with pytest.raises(ValueError, match="not admitted"):
+        runtime_manifest({"TRADER_AGENTS_MODEL_PROFILE_ID": "openrouter-nemotron3-ultra-free-medium-native-v2"})
 
 
 def test_manifest_and_program_factory_bind_selected_profile_without_promotion():
@@ -88,66 +96,56 @@ def test_candidate_session_requires_matching_roles_before_execution():
     (OPENAI_MODEL_PROFILE_ID, "gpt-6.1-sol"),
 ])
 def test_production_runtime_factory_uses_selected_profile_for_every_role(monkeypatch, profile_id, model):
-    """Actual composition binds its client and all roles before any graph executes."""
+    """Actual composition owns one native model and isolated role bindings without passing secrets to MCP."""
     from langgraph.checkpoint.memory import InMemorySaver
 
+    opened = []
+    closed = []
+
     @asynccontextmanager
-    async def resource(**kwargs):
+    async def role_session(*, role, env, read_timeout_seconds, **kwargs):
+        assert "TRADER_AGENTS_LLM_API_KEY" not in env
+        assert "TRADER_AGENTS_CHECKPOINT_DSN" not in env
+        assert "OPENAI_API_KEY" not in env
+        assert env["TRADER_MCP_TRANSPORT"] == "stdio"
+        opened.append(role)
+        try:
+            yield McpSessionBinding(SimpleNamespace(), role, read_timeout_seconds)
+        finally:
+            closed.append(role)
+
+    @asynccontextmanager
+    async def checkpoint(**kwargs):
+        assert kwargs["environ"]["TRADER_AGENTS_CHECKPOINT_DSN"] == "fixture-dsn"
         yield InMemorySaver()
 
-    monkeypatch.setattr(runtime_module, "_mcp_client", resource)
-    monkeypatch.setattr(runtime_module, "open_postgres_checkpointer", resource)
+    monkeypatch.setattr(runtime_module, "open_stdio_role_session", role_session)
+    monkeypatch.setattr(runtime_module, "open_postgres_checkpointer", checkpoint)
+    # Isolate resource composition from role execution and each role's own admission checks.
+    monkeypatch.setattr(runtime_module, "ResearchCoordinator", SimpleNamespace)
+    monkeypatch.setattr(runtime_module, "DataResearchAgent", SimpleNamespace)
+    monkeypatch.setattr(runtime_module, "StrategyEngineeringAgent", SimpleNamespace)
 
     async def inspect():
         async with runtime_module.runtime_from_environment({
             "TRADER_AGENTS_MODEL_PROFILE_ID": profile_id,
             "TRADER_AGENTS_LLM_API_KEY": "test-secret",
+            "TRADER_AGENTS_CHECKPOINT_DSN": "fixture-dsn",
+            "OPENAI_API_KEY": "ambient-test-secret",
+            "TRADER_MCP_TRANSPORT": "stdio",
             "TRADER_AGENTS_MLFLOW_TRACE_ENABLED": "false",
         }) as runtime:
             assert {runtime.programs.for_role(role).model_profile_id for role in AgentRole} == {profile_id}
-            assert runtime.coordinator.model_runner.client.env["TRADER_AGENTS_LLM_MODEL"] == model
-            assert runtime.coordinator.model_runner.client.env["TRADER_AGENTS_LLM_API_KEY"] == "test-secret"
-            assert runtime.coordinator.data_agent.model_runner.client is runtime.coordinator.model_runner.client
+            coordinator = runtime.coordinator
+            chat = coordinator.model
+            assert (getattr(chat, "model_name", None) or chat.model) == model
+            for agent, role in (
+                (coordinator, AgentRole.RESEARCH_COORDINATOR),
+                (coordinator.data_agent, AgentRole.DATA_RESEARCH),
+                (coordinator.strategy_agent, AgentRole.STRATEGY_ENGINEERING),
+            ):
+                assert agent.model is chat
+                assert agent.mcp_binding.role is role
     anyio.run(inspect)
-
-
-@pytest.mark.parametrize("profile_id", [DEVELOPMENT_MODEL_PROFILE_ID, QWEN27_EVALUATION_MODEL_PROFILE_ID])
-def test_production_runner_and_client_forward_only_the_selected_typed_settings(profile_id):
-    """The ordinary provider adapter emits profile settings without payload injection."""
-    profile = development_model_profiles().get(profile_id)
-    program = first_slice_programs(model_profile_id=profile_id).for_role(AgentRole.DATA_RESEARCH)
-    calls = []
-
-    class RecordingTransport:
-        async def get_json(self, url, **kwargs):
-            calls.append(("GET", url, None))
-            return {"models": [{"name": profile.model, "digest": profile.model_revision}]}
-
-        async def post_json(self, url, payload, **kwargs):
-            calls.append(("POST", url, payload))
-            return {"message": {"content": json.dumps({"action": "change_phase",
-                "public_rationale": "The available evidence can be reviewed.", "next_phase": "review"})},
-                "prompt_eval_count": 10, "eval_count": 5}
-
-    runner = StructuredModelRunner(RuntimeConfiguredLlmClient(
-        env=profile_environment(profile), transport=RecordingTransport()))
-
-    async def invoke():
-        return await runner.invoke(program=program, profile=profile, output_type=DataAgentTurn,
-            instruction="Choose the next evidence-producing action.", public_context={"observations": []},
-            ledger=BudgetLedger(_budget()), correlation=replace(_correlation(program.program_id), model_profile_id=profile_id))
-
-    result = anyio.run(invoke)
-    assert result.output.next_phase == "review"
-    assert [item[0] for item in calls] == ["GET", "POST"]
-    payload = calls[1][2]
-    expected = {"temperature": 0.0, "num_ctx": 8192, "num_predict": 2048}
-    if profile_id == QWEN27_EVALUATION_MODEL_PROFILE_ID:
-        expected["num_gpu"] = 22
-        assert payload["keep_alive"] == 60
-    else:
-        assert "keep_alive" not in payload
-    assert payload["options"] == expected
-    assert payload["model"] == profile.model
-    assert payload["think"] is False
-    assert payload["format"]["title"] == "DataAgentTurn"
+    assert opened == [AgentRole.RESEARCH_COORDINATOR, AgentRole.DATA_RESEARCH, AgentRole.STRATEGY_ENGINEERING]
+    assert closed == list(reversed(opened))

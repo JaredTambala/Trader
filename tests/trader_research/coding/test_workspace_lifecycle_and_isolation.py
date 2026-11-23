@@ -10,6 +10,8 @@ Non-goals: Real container execution, package installation, strategy admission, P
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -89,6 +91,7 @@ def test_workspace_is_idempotent_and_packages_inert_source(tmp_path: Path) -> No
     assert package["status"] == "packaged_inert_candidate"
     assert package["source_hash"] == written.data["content_sha256"]
     assert "source_code" not in package
+    assert package["declared_functions"] == ["build_strategy"]
     assert package["files"] == [
         {
             "relative_path": "implementation.py",
@@ -100,6 +103,79 @@ def test_workspace_is_idempotent_and_packages_inert_source(tmp_path: Path) -> No
     assert retained["source_code"] == (
         "def build_strategy(**kwargs):\n    return kwargs\n"
     )
+
+
+def test_packaging_lists_declarations_without_executing_or_claiming_a_valid_factory(tmp_path: Path) -> None:
+    """Inert packaging reports module declarations, excluding class methods and nested functions."""
+    service = _service(tmp_path)
+    workspace = service.create_workspace(attempt_id="names", build_contract_id="contract").data["workspace"]
+    source = (
+        "raise RuntimeError('packaging must never execute this')\n"
+        "class Candidate:\n    def method(self): pass\n"
+        "def factory(parameters):\n    def nested(): pass\n    return Candidate()\n"
+        "async def async_function(): pass\n"
+    )
+    assert service.write_candidate_file(workspace["workspace_id"], "implementation.py", source).ok
+    result = service.package_candidate(workspace["workspace_id"])
+    assert result.ok
+    package = result.data["candidate_package"]
+    assert package["declared_functions"] == ["async_function", "factory"]
+    assert package["status"] == "packaged_inert_candidate"
+    assert "source_code" not in package
+    assert _service(tmp_path).package_candidate(workspace["workspace_id"]).data == result.data
+
+
+@pytest.mark.parametrize("replaced", [False, True], ids=["before-replace", "after-replace"])
+def test_prepared_write_recovery_requires_the_exact_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, replaced: bool,
+) -> None:
+    """Only an exact retry can complete a prepared write, with no replacement once materialized."""
+    service = _service(tmp_path)
+    workspace = service.create_workspace(attempt_id="interrupted-write", build_contract_id="contract")
+    workspace_id = workspace.data["workspace"]["workspace_id"]
+    operation_id = "write-original"
+    source = "def build_strategy():\n    pass\n"
+    assert service.write_candidate_file(workspace_id, "other.py", source).ok
+    replace = service._write_bytes_atomic
+
+    def interrupt(path: Path, content: bytes, *, operation_id: str) -> None:
+        if replaced:
+            replace(path, content, operation_id=operation_id)
+        raise OSError("simulated interruption around candidate replacement")
+
+    monkeypatch.setattr(service, "_write_bytes_atomic", interrupt)
+    interrupted = service.write_candidate_file(workspace_id, "original.py", source, operation_id=operation_id)
+    assert interrupted.errors[0]["code"] == "candidate_write_failed"
+    receipt = service._operation_path(workspace_id, operation_id)
+    prepared = receipt.read_bytes()
+    assert json.loads(prepared)["status"] == "prepared"
+
+    reopened = _service(tmp_path)
+    digest = sha256(source.encode()).hexdigest()
+    for name, status in (("original.py", "materialized" if replaced else "prepared"), ("other.py", "conflict")):
+        observed = reopened.get_candidate_write_status(workspace_id, operation_id, name, digest)
+        assert observed.ok and observed.data == {"workspace_id": workspace_id, "operation_id": operation_id,
+            "relative_path": name, "content_sha256": digest, "status": status}
+        assert receipt.read_bytes() == prepared
+    replacements = []
+
+    def record_replacement(path: Path, content: bytes, *, operation_id: str) -> None:
+        replacements.append(path.name)
+        replace(path, content, operation_id=operation_id)
+
+    monkeypatch.setattr(reopened, "_write_bytes_atomic", record_replacement)
+    conflict = reopened.write_candidate_file(workspace_id, "other.py", source, operation_id=operation_id)
+    assert conflict.errors[0]["code"] == "coding_operation_conflict"
+    assert receipt.read_bytes() == prepared
+    assert reopened.read_candidate_file(workspace_id, "original.py").ok is replaced
+
+    recovered = reopened.write_candidate_file(workspace_id, "original.py", source, operation_id=operation_id)
+    assert recovered.ok
+    assert recovered.data["idempotent_replay"] is replaced
+    assert replacements == ([] if replaced else ["original.py"])
+    assert json.loads(receipt.read_bytes())["status"] == "accepted"
+    assert reopened.get_candidate_write_status(workspace_id, operation_id, "original.py", digest).data["status"] == "accepted"
+    assert reopened.read_candidate_file(workspace_id, "original.py").data["content"] == source
 
 
 def test_workspace_rejects_path_escape_and_unsupported_files(tmp_path: Path) -> None:

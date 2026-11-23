@@ -99,6 +99,10 @@ class ToolCatalogue:
                 f"tool {tool_name!r} is not registered for role {role.value}"
             ) from exc
 
+    def names_for_role(self, role: AgentRole) -> frozenset[str]:
+        """Return the role's code-owned tool identities across all phases."""
+        return frozenset(definition.name for definition in self._definitions if definition.role is role)
+
     def available(
         self,
         *,
@@ -237,6 +241,7 @@ def _strategy_definitions() -> list[ToolDefinition]:
         "research_compare_implementation": (AgentPhase.INVESTIGATE,),
         "coding_create_workspace": (AgentPhase.CONSTRUCT,),
         "coding_get_workspace": (AgentPhase.CONSTRUCT, AgentPhase.ADMIT),
+        "coding_get_candidate_write_status": (AgentPhase.CONSTRUCT,),
         "coding_search_repository": (AgentPhase.CONSTRUCT,),
         "coding_read_repository_file": (AgentPhase.CONSTRUCT,),
         "coding_write_candidate_file": (AgentPhase.CONSTRUCT,),
@@ -275,7 +280,8 @@ def _authoring_read_definitions(role: AgentRole) -> list[ToolDefinition]:
     names = {"research_get_component", "research_get_component_brief", "research_get_component_work",
              "research_get_component_attempt", "research_get_component_receipt"}
     if role == AgentRole.RESEARCH_COORDINATOR:
-        names |= {"research_get_conversation", "research_get_conversation_history"}
+        names |= {"research_get_conversation", "research_get_conversation_history",
+                  "research_search_component_evidence", "research_get_component_evidence"}
     phases = tuple(AgentPhase) if role == AgentRole.RESEARCH_COORDINATOR else (
         AgentPhase.INVESTIGATE, AgentPhase.CONSTRUCT, AgentPhase.ADMIT, AgentPhase.TERMINAL)
     return [ToolDefinition(name=name, role=role, expected_owner=agent_owner_for_tool(name),

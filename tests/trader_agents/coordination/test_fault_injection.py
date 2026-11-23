@@ -9,11 +9,11 @@ Non-goals: Fresh-process recovery, real MCP transport, canonical persistence, an
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 import anyio
+from mcp.types import CallToolResult, ListToolsResult
 import pytest
 
 from tests.trader_agents.coordination.support.agentic_faults import (
@@ -30,50 +30,46 @@ from tests.trader_agents.coordination.support.agentic_faults import (
     BEFORE_STRATEGY_REPAIR_WRITE,
     InjectedProcessFault,
     NO_FAULT,
-    recovery_mcp_client_decorator,
+    recovery_mcp_binding_decorator,
 )
 from trader_agents.contracts.domain import AgentRole
-from trader_agents.mcp.client import McpToolDescription
+from trader_agents.mcp.client import McpSessionBinding
 
 
 @dataclass
 class _Client:
     """Record bounded calls and return successful MCP envelopes."""
 
-    read_timeout_seconds = 60.0
-
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     next_ok: bool = True
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Return an empty schema catalogue for wrapper tests."""
-        return ()
+    async def list_tools(self, **kwargs) -> ListToolsResult:
+        """Return an empty SDK schema catalogue for wrapper tests."""
+        return ListToolsResult(tools=[])
 
-    async def call_tool(
-        self,
-        tool_name: str,
-        arguments: Mapping[str, Any],
-    ) -> Mapping[str, Any]:
-        """Record one call and report a successful accepted result."""
-        self.calls.append((tool_name, dict(arguments)))
-        return {
-            "structuredContent": {"ok": self.next_ok},
-            "isError": not self.next_ok,
-        }
+    async def call_tool(self, tool_name: str, arguments=None, **kwargs) -> CallToolResult:
+        """Record one call and report its exact SDK result."""
+        self.calls.append((tool_name, dict(arguments or {})))
+        return CallToolResult(content=[], structuredContent={"ok": self.next_ok}, isError=not self.next_ok)
+
+
+def _decorate(mode, role, client):
+    async def guard():
+        pass
+
+    original = McpSessionBinding(client, role, 43, guard)
+    decorated = recovery_mcp_binding_decorator(mode)(original)
+    assert type(decorated) is McpSessionBinding
+    assert decorated.role is role and decorated.guard is guard and decorated.read_timeout_seconds == 43
+    return decorated.session
 
 
 def test_faults_fire_before_and_after_only_the_actual_data_mutation() -> None:
     """Leave dry runs intact and distinguish unaccepted from accepted work."""
     before_client = _Client()
-    before = recovery_mcp_client_decorator(BEFORE_DATA_MUTATION)(
-        AgentRole.DATA_RESEARCH,
-        before_client,
-    )
+    before = _decorate(BEFORE_DATA_MUTATION, AgentRole.DATA_RESEARCH, before_client)
     after_client = _Client()
-    after = recovery_mcp_client_decorator(AFTER_DATA_MUTATION)(
-        AgentRole.DATA_RESEARCH,
-        after_client,
-    )
+    after = _decorate(AFTER_DATA_MUTATION, AgentRole.DATA_RESEARCH, after_client)
     dry_run = {"mode": "backfill", "dry_run": True}
     mutation = {"mode": "backfill", "dry_run": False}
 
@@ -97,20 +93,11 @@ def test_faults_fire_before_and_after_only_the_actual_data_mutation() -> None:
 def test_reconciliation_fault_is_coordinator_scoped_and_none_is_transparent() -> None:
     """Interrupt canonical review only on the coordinator-labelled client."""
     data_client = _Client()
-    data = recovery_mcp_client_decorator(BEFORE_RETURN_RECONCILIATION)(
-        AgentRole.DATA_RESEARCH,
-        data_client,
-    )
+    data = _decorate(BEFORE_RETURN_RECONCILIATION, AgentRole.DATA_RESEARCH, data_client)
     coordinator_client = _Client()
-    coordinator = recovery_mcp_client_decorator(BEFORE_RETURN_RECONCILIATION)(
-        AgentRole.RESEARCH_COORDINATOR,
-        coordinator_client,
-    )
+    coordinator = _decorate(BEFORE_RETURN_RECONCILIATION, AgentRole.RESEARCH_COORDINATOR, coordinator_client)
     transparent_client = _Client()
-    transparent = recovery_mcp_client_decorator(NO_FAULT)(
-        AgentRole.RESEARCH_COORDINATOR,
-        transparent_client,
-    )
+    transparent = _decorate(NO_FAULT, AgentRole.RESEARCH_COORDINATOR, transparent_client)
 
     async def _run() -> None:
         await data.call_tool("research_read_artifact", {})
@@ -118,9 +105,7 @@ def test_reconciliation_fault_is_coordinator_scoped_and_none_is_transparent() ->
             await coordinator.call_tool("research_read_artifact", {})
         assert fault.value.role is AgentRole.RESEARCH_COORDINATOR
         result = await transparent.call_tool("research_read_artifact", {})
-        structured = result["structuredContent"]
-        assert isinstance(structured, Mapping)
-        assert structured["ok"] is True
+        assert isinstance(result, CallToolResult) and result.structuredContent == {"ok": True}
 
     anyio.run(_run)
 
@@ -168,10 +153,7 @@ def test_strategy_faults_fire_at_exact_package_registration_and_admission_edges(
 ) -> None:
     """Inject each Strategy fault at its exact pre-dispatch or observed-result boundary."""
     client = _Client(next_ok=result_ok)
-    wrapped = recovery_mcp_client_decorator(mode)(
-        AgentRole.STRATEGY_ENGINEERING,
-        client,
-    )
+    wrapped = _decorate(mode, AgentRole.STRATEGY_ENGINEERING, client)
 
     async def _run() -> None:
         with pytest.raises(InjectedProcessFault) as fault:
@@ -188,10 +170,7 @@ def test_strategy_faults_fire_at_exact_package_registration_and_admission_edges(
 def test_strategy_repair_fault_requires_an_observed_failed_admission() -> None:
     """Fire a repair-write fault only after actionable admission failure."""
     client = _Client(next_ok=False)
-    wrapped = recovery_mcp_client_decorator(BEFORE_STRATEGY_REPAIR_WRITE)(
-        AgentRole.STRATEGY_ENGINEERING,
-        client,
-    )
+    wrapped = _decorate(BEFORE_STRATEGY_REPAIR_WRITE, AgentRole.STRATEGY_ENGINEERING, client)
 
     async def _run() -> None:
         await wrapped.call_tool("coding_write_candidate_file", {})

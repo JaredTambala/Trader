@@ -342,6 +342,7 @@ def test_agent_source_modules_follow_the_control_responsibility_taxonomy() -> No
         "model_runtime",
         "observability",
         "specialists",
+        "skills",
     }
     required_modules = {
         "application/__init__.py",
@@ -363,10 +364,10 @@ def test_agent_source_modules_follow_the_control_responsibility_taxonomy() -> No
         "mcp/policy.py",
         "mcp/runtime.py",
         "model_runtime/__init__.py",
-        "model_runtime/client.py",
+        "model_runtime/providers.py",
         "model_runtime/profiles.py",
         "model_runtime/programs.py",
-        "model_runtime/structured.py",
+        "model_runtime/native_state.py",
         "observability/__init__.py",
         "observability/console.py",
         "observability/emitter.py",

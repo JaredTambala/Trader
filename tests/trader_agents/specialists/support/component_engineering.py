@@ -11,17 +11,23 @@ from hashlib import sha256
 from trader_agents import (
     AgentPhase,
     AgentRole,
-    McpToolDescription,
     ToolCatalogue,
     ToolDefinition,
     build_delegation,
     first_slice_tool_catalogue,
 )
+from mcp.types import CallToolResult, ListToolsResult, Tool
+
 from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
+from trader_agents.mcp.runtime import McpSessionBinding, MUTATION_REASON_FIELD
+from trader_agents.model_runtime.profiles import development_model_profiles
+from trader_agents.model_runtime.programs import first_slice_programs
 from trader_mcp.catalogue.definitions import COMPONENT_TOOL_DESCRIPTIONS
-from trader_mcp.protocol.contracts import side_effect_for_operation
+from trader_mcp.protocol.contracts import SCHEMA_VERSION, side_effect_for_operation
+from trader_mcp.protocol.diagnostics import CORRELATION_META_KEY
 from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.governance import AgentBudget, ComponentPins, agent_owner_for_tool
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final, native_tool_call
 from tests.trader_agents.support.runtime_contracts import _session, _task
 from tests.trader_research.experiments.support.component_authoring import _setup
 
@@ -45,6 +51,7 @@ def context():
     }
     for name, description in COMPONENT_TOOL_DESCRIPTIONS.items():
         if name in {
+            "research_search_component_evidence", "research_get_component_evidence",
             "research_define_component",
             "research_validate_component",
             "research_get_conversation",
@@ -71,6 +78,7 @@ def context():
         purpose="component_authoring",
         implementation_specification=None, implementation_ref=None, scope_envelope={},
         tool_catalog_id=catalogue.catalogue_id,
+        model_profile_id=_profile().profile_id,
         budget=AgentBudget(
             max_model_calls=24,
             max_tool_calls=24,
@@ -137,67 +145,44 @@ def evidence(pin):
     }
 
 
+def _profile():
+    program = first_slice_programs().for_role(AgentRole.STRATEGY_ENGINEERING)
+    return development_model_profiles().get(program.model_profile_id)
+
+
+def script(steps):
+    """Construct a native model for the Engineering test profile."""
+    return ScriptedChatModel(steps=steps, model_name=_profile().model)
+
+
+def binding(client):
+    """Provide the actual adapter with one explicitly synthetic SDK fixture."""
+    return McpSessionBinding(client, AgentRole.STRATEGY_ENGINEERING, client.read_timeout_seconds)
+
+
 def turn(name, arguments=None):
-    """Ask for one genuine model-selected operation with an explicit purpose."""
-    return {
-        "action": "call_tool",
-        "public_rationale": "Resolve the current component evidence.",
-        "tool_call": {
-            "call_id": name,
-            "tool_name": name,
-            "arguments": arguments or {},
-            "purpose": "Inspect or construct the accepted component.",
-            "expected_evidence": ["exact result"],
-            "mutation_reason": "Perform the authorized bounded component work.",
-        },
-    }
+    """Prescribe a native tool call without simulating its result."""
+    payload = dict(arguments or {})
+    if name not in {"choose_build", "change_phase", "ready_to_check"} and side_effect_for_operation(name).value != "read_only":
+        payload[MUTATION_REASON_FIELD] = "Perform the authorized bounded component work."
+    return native_tool_call(name, payload, call_id=name)
 
 
 def conclusion(client, *, status="ready"):
-    """Return observed exact source/report pins without granting human adoption."""
-    return {
-        "action": "return_result",
-        "public_rationale": "Return the actual checked candidate for review.",
-        "final_conclusion": {
-            "status": status,
-            "answered_questions": ["The exact candidate is checked."],
-            "findings": [
-                "Independent technical evidence is available; human adoption remains separate."
-            ],
-            "evidence_refs": [
-                evidence(client.implementation_pin),
-                evidence(client.report_pin),
-            ],
-            "unresolved_questions": [],
-            "assumptions": [],
-            "uncertainty": [],
-            "blockers": [],
-            "advisory_next_actions": ["human review"],
-        },
-    }
+    """Return the exact checked synthetic pins without granting human adoption."""
+    return native_final("SpecialistConclusion", {
+        "status": status,
+        "answered_questions": ["The exact candidate is checked."],
+        "findings": ["Independent technical evidence is available; human adoption remains separate."],
+        "evidence_refs": [evidence(client.implementation_pin), evidence(client.report_pin)] if status == "ready" else [],
+        "blockers": [] if status == "ready" else [{"code": "test_blocked", "message": "Candidate not requested."}],
+        "advisory_next_actions": ["human review"],
+    })
 
 
-def investigation(request):
-    """Read actual authority and canonical meaning before catalogue investigation."""
-    return [
-        turn("research_get_component_work"),
-        turn(
-            "research_get_component_brief",
-            {
-                "definition_ref": request.pins.definition_ref.to_dict(),
-                "formal_report_ref": request.pins.formal_report_ref.to_dict(),
-            },
-        ),
-        turn(
-            "research_search_implementations", {"implementation_kinds": ["allocation"]}
-        ),
-    ]
-
-
-def construction(request, delegation, number):
+def construction(number):
     """Choose actual candidate source and submit its controlled package identity."""
     return [
-        turn("coding_create_workspace"),
         turn(
             "coding_write_candidate_file",
             {
@@ -207,28 +192,11 @@ def construction(request, delegation, number):
             },
         ),
         turn(
-            "coding_run_check",
-            {"workspace_id": f"workspace-{number}", "check_name": "pytest"},
-        ),
-        turn(
-            "coding_package_candidate",
+            "ready_to_check",
             {
-                "workspace_id": f"workspace-{number}",
                 "implementation_path": "implementation.py",
-            },
-        ),
-        turn(
-            "research_submit_python_revision",
-            {
-                "name": "model label is not authority",
                 "version": str(number),
-                "implementation_kind": "allocation",
-                "candidate_package_id": f"package-{number}",
                 "factory_name": "build_component",
-                "definition_ref": request.pins.definition_ref.to_dict(),
-                "formal_report_ref": request.pins.formal_report_ref.to_dict(),
-                "expected_revision": 0,
-                "operation_key": "model-key-is-not-authority",
                 "timeout_seconds": 30,
             },
         ),
@@ -268,24 +236,32 @@ class ComponentClient:
         self.report_pin = reference(
             "implementation_validation_report", "2" if fail_first else "1"
         )
+        self.catalogue_rows = [{"implementation_uri": self.implementation_pin["uri"]}] if disposition else []
         self.sources = {}
+        self.repository_files = {}
         self.remaining_override = None
         self.recovery_status = None
         self.change_on_final_read = False
 
-    async def list_tools(self):
-        """Expose the exact test catalogue with explicit open test schemas."""
-        return tuple(
-            McpToolDescription(
-                item["name"],
-                item["description"],
-                {"type": "object", "additionalProperties": True},
-            )
-            for item in self.catalogue.public_manifest()["tools"]
-            if item["role"] == "strategy_engineering"
-        )
+    async def list_tools(self, **kwargs):
+        """Expose explicit test MCP descriptors for the adapter to bind."""
+        fields = {
+            "research_get_component_brief": ("definition_ref", "formal_report_ref"),
+            "research_search_implementations": ("implementation_kinds", "query"),
+            "research_compare_implementation": ("implementation_ref",),
+            "coding_read_repository_file": ("relative_path", "max_bytes"),
+            "coding_create_workspace": ("attempt_id", "build_contract_id"),
+            "coding_write_candidate_file": ("workspace_id", "relative_path", "content", "operation_id"),
+            "coding_run_check": ("workspace_id", "check_name"),
+            "coding_package_candidate": ("workspace_id", "implementation_path"),
+            "coding_destroy_workspace": ("workspace_id",),
+            "research_submit_python_revision": ("version", "factory_name", "timeout_seconds"),
+        }
+        return ListToolsResult(tools=[Tool(name=item["name"], description=item["description"],
+            inputSchema={"type": "object", "properties": {key: {} for key in fields.get(item["name"], ())}})
+            for item in self.catalogue.public_manifest()["tools"] if item["role"] == "strategy_engineering"])
 
-    async def call_tool(self, name, arguments):
+    async def call_tool(self, name, arguments, **kwargs):
         """Return controlled domain-shaped outcomes, retaining each source operation once."""
         self.calls.append((name, dict(arguments)))
         data, artifacts, errors = {}, {}, []
@@ -318,7 +294,8 @@ class ComponentClient:
                 }
             }
         elif name == "research_search_implementations":
-            data = {"result_count": 1 if self.disposition else 0, "implementations": []}
+            rows = [] if arguments.get("query") else self.catalogue_rows
+            data = {"result_count": len(rows), "implementations": rows}
         elif name == "research_compare_implementation":
             data = {
                 "component_disposition": self.disposition,
@@ -332,8 +309,13 @@ class ComponentClient:
         elif name == "coding_create_workspace":
             self.workspace_count += 1
             data = {"workspace": {"workspace_id": f"workspace-{self.workspace_count}"}}
+        elif name == "coding_read_repository_file":
+            path = arguments["relative_path"]
+            content = self.repository_files[path]
+            data = {"relative_path": path, "content": content,
+                    "content_sha256": sha256(content.encode()).hexdigest()}
         elif name == "coding_run_check":
-            data = {"check": {"check_name": "pytest"}}
+            data = {"check": {"workspace_id": arguments["workspace_id"], "check_name": arguments["check_name"], "status": "passed"}}
         elif name == "coding_package_candidate":
             digest = sha256(
                 f"candidate_source_{self.workspace_count}".encode()
@@ -341,10 +323,16 @@ class ComponentClient:
             data = {
                 "candidate_package": {
                     "package_id": f"package-{self.workspace_count}",
+                    "workspace_id": arguments["workspace_id"],
+                    "implementation_path": arguments["implementation_path"],
+                    "files": [{"relative_path": arguments["implementation_path"], "content_sha256": digest}],
                     "source_hash": digest,
                 }
             }
-        elif name in {"coding_write_candidate_file", "coding_destroy_workspace"}:
+        elif name == "coding_write_candidate_file":
+            data = {key: arguments[key] for key in ("workspace_id", "operation_id", "relative_path")}
+            data["content_sha256"] = sha256(arguments["content"].encode()).hexdigest()
+        elif name == "coding_destroy_workspace":
             data = {"accepted": True}
         elif name == "research_submit_python_revision":
             self.submissions += 1
@@ -360,6 +348,8 @@ class ComponentClient:
                 "operation_key": arguments["operation_key"],
                 "working_id": self.request.working_id,
                 "authorization_receipt_id": self.request.authorization_receipt_id,
+                "actor": "agent:" + kwargs["meta"][CORRELATION_META_KEY]["attempt_id"],
+                "timeout_seconds": arguments["timeout_seconds"],
                 "pins": self.request.pins.model_dump(mode="json"),
                 "revision": self.revision,
                 "status": self.recovery_status or ("failed" if failed else "completed"),
@@ -395,7 +385,11 @@ class ComponentClient:
                     }
                 ]
             else:
-                data = {"attempt": attempt}
+                data = {"attempt": attempt, "implementation_identity": {
+                    "source_hash": self.sources[attempt["implementation_ref"]["uri"]],
+                    "implementation_kind": "allocation",
+                    "component_pins": self.request.pins.model_dump(mode="json"),
+                }}
                 artifacts = {
                     "implementation_version": attempt["implementation_ref"],
                     "implementation_validation_report": attempt["report_ref"],
@@ -410,8 +404,8 @@ class ComponentClient:
             }
         else:
             raise AssertionError(name)
-        return {
-            "structuredContent": {
+        return CallToolResult(content=[], structuredContent={
+                "schema_version": SCHEMA_VERSION,
                 "command": name,
                 "agent_owner": agent_owner_for_tool(name),
                 "side_effect": side_effect_for_operation(name).value,
@@ -420,6 +414,4 @@ class ComponentClient:
                 "artifacts": artifacts,
                 "errors": errors,
                 "warnings": [],
-            },
-            "isError": bool(errors),
-        }
+            }, isError=bool(errors))

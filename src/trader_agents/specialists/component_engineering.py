@@ -5,28 +5,23 @@ bind its choices to canonical MCP evidence, durable source submissions and human
 budget. They never compute an expected answer or call Research internals.
 """
 
-from collections.abc import Mapping
-from typing import Any, TYPE_CHECKING
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any
 
 from trader_research.foundation import json_payload_hash, stable_research_id
 
-from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
+from trader_agents.contracts.component_engineering import (
+    COMPONENT_SUBMISSION_MODEL_FIELDS,
+    ComponentEngineeringRequest,
+)
 from trader_agents.contracts.domain import (
     SpecialistConclusion,
     SpecialistDelegation,
     SpecialistStatus,
-    ToolCallProposal,
     ToolObservation,
 )
-from trader_agents.mcp.policy import PolicyContext, PolicyViolation
-
-if TYPE_CHECKING:
-    from trader_agents.mcp.runtime import McpExecutionResult, RoleScopedMcpRuntime
-    from trader_agents.observability.tracing import TraceCorrelation
-
-
-class ComponentSubmissionUncertain(Exception):
-    """No acknowledged outcome exists; resume the retained command before model work."""
+from trader_agents.mcp.policy import PolicyViolation
+from trader_agents.model_runtime.middleware import NativeEffectUncertain
 
 
 def initial_component_lifecycle(
@@ -45,7 +40,7 @@ def initial_component_lifecycle(
         "effective_max_repairs": 0,
         "candidate_attempt_id": delegation.attempt_id,
         "submission_operation_key": component_operation_key(delegation, 0),
-        "pending_submission": None,
+        "submission_history": [],
         "repair_predecessor": None,
         "component_disposition": None,
         "checked_implementation": None,
@@ -78,13 +73,19 @@ def validate_component_request(
 
 
 def prepare_submission(
-    proposal: ToolCallProposal,
+    model_fields: Mapping[str, Any],
     request: ComponentEngineeringRequest,
     state: Mapping[str, Any],
-) -> ToolCallProposal:
+) -> dict[str, Any]:
     """Bind trusted pins and replay identity before retaining a source-free command."""
+    if set(model_fields) != set(COMPONENT_SUBMISSION_MODEL_FIELDS):
+        raise PolicyViolation(
+            "component_submission_shape",
+            "choose only version, factory_name and timeout_seconds; Trader supplies package and authority identities",
+        )
     arguments = {
-        **proposal.arguments,
+        **model_fields,
+        "candidate_package_id": state["package_id"],
         "name": state["component_name"],
         "implementation_kind": state["component_kind"],
         "definition_ref": request.pins.definition_ref.to_dict(),
@@ -93,24 +94,6 @@ def prepare_submission(
         "operation_key": state["submission_operation_key"],
         "previous_implementation_ref": state.get("repair_predecessor"),
     }
-    allowed = {
-        "name",
-        "version",
-        "implementation_kind",
-        "candidate_package_id",
-        "factory_name",
-        "definition_ref",
-        "formal_report_ref",
-        "expected_revision",
-        "operation_key",
-        "timeout_seconds",
-        "previous_implementation_ref",
-    }
-    if set(arguments) != allowed:
-        raise PolicyViolation(
-            "component_submission_shape",
-            "submit only the exact inert package and canonical component pins",
-        )
     for field in ("version", "factory_name"):
         if (
             not isinstance(arguments[field], str)
@@ -118,20 +101,20 @@ def prepare_submission(
             or len(arguments[field]) > 200
         ):
             raise ValueError(f"component submission requires bounded {field}")
-    return proposal.model_copy(update={"arguments": arguments})
+    return arguments
 
 
 def update_component_lifecycle(
     state: dict[str, Any],
     *,
     request: ComponentEngineeringRequest,
-    proposal: ToolCallProposal,
+    name: str,
     observation: ToolObservation,
 ) -> None:
     """Consume actual scoped MCP facts; a technical check never writes human adoption."""
     if not observation.ok:
         return
-    name, summary = proposal.tool_name, observation.summary
+    summary = observation.summary
     if name == "research_get_component_brief":
         definition = summary.get("definition")
         if (
@@ -160,6 +143,7 @@ def update_component_lifecycle(
         state.update(
             component_name=definition["name"],
             component_kind=definition["kind"],
+            child_definition_refs=definition["children"] if definition["kind"] == "composite" else [],
             component_brief_verified=True,
         )
     elif name == "research_get_component_work":
@@ -288,7 +272,6 @@ def record_component_attempt(
         remaining_attempts=max(0, state["remaining_attempts"] - 1),
         admission_passed=passed,
         admission_failed=not passed,
-        pending_submission=None,
         checked_implementation=attempt.get("implementation_ref"),
         checked_report=attempt.get("report_ref"),
         implementation_ref=(attempt.get("implementation_ref") or {}).get("uri"),
@@ -302,8 +285,7 @@ def validate_component_conclusion(
     if conclusion.status is not SpecialistStatus.READY:
         return
     if (
-        state.get("pending_submission")
-        or not state.get("component_authority_verified")
+        not state.get("component_authority_verified")
         or not state.get("component_brief_verified")
     ):
         raise ValueError(
@@ -334,89 +316,45 @@ def validate_component_conclusion(
 
 
 async def execute_pending_component(
-    runtime: "RoleScopedMcpRuntime",
-    context: PolicyContext,
-    correlation: "TraceCorrelation",
+    invoke: Callable[[str, Mapping[str, Any]], Awaitable[ToolObservation]],
     request: ComponentEngineeringRequest,
     state: dict[str, Any],
-) -> list["McpExecutionResult"]:
-    """Reconcile the retained operation before dispatch; preserve uncertain effects for recovery."""
-    pending = state["pending_submission"]
-    observations = []
-
-    async def invoke(
-        name: str, arguments: Mapping[str, Any], *, mutate: bool = False
-    ) -> ToolObservation:
-        proposal = ToolCallProposal(
-            call_id=f"{name}-{state['submission_operation_key']}",
-            tool_name=name,
-            arguments=arguments,
-            purpose="Resolve the exact retained component authoring operation.",
-            expected_evidence=[
-                "actual component reservation and exact checked artifact pins"
-            ],
-            mutation_reason="Execute the previously checkpointed authorized source submission."
-            if mutate
-            else None,
-        )
-        result = await runtime.execute(
-            proposal, context=context, correlation=correlation
-        )
-        observations.append(result)
-        return result.observation
-
-    try:
-        observed = await invoke(
-            "research_get_component_attempt",
-            {"operation_key": state["submission_operation_key"]},
-        )
+    pending: Mapping[str, Any],
+    *,
+    recovering: bool,
+    actor: str,
+) -> ToolObservation:
+    """Submit one sealed package or recover the exact canonical source reservation."""
+    key = pending["operation_key"]
+    if recovering:
+        observed = await invoke("research_get_component_attempt", {"operation_key": key})
+        if not observed.ok and [item.code for item in observed.errors] != ["authoring_attempt_not_found"]:
+            raise NativeEffectUncertain(requires_source_reconciliation=True)
+    else:
+        observed = None
+    if observed is None or not observed.ok:
+        submitted = await invoke("research_submit_python_revision", pending)
+        observed = await invoke("research_get_component_attempt", {"operation_key": key})
         if not observed.ok:
-            if [item.code for item in observed.errors] != [
-                "authoring_attempt_not_found"
-            ]:
-                raise PolicyViolation(
-                    "component_recovery_read_failed",
-                    "cannot establish whether the retained source operation already ran",
-                )
-            submitted = await invoke(
-                "research_submit_python_revision", pending, mutate=True
-            )
-            if not submitted.ok and not submitted.evidence_refs:
-                raise PolicyViolation(
-                    "component_submission_rejected",
-                    "; ".join(item.message for item in submitted.errors),
-                )
-            observed = await invoke(
-                "research_get_component_attempt",
-                {"operation_key": state["submission_operation_key"]},
-            )
-            if not observed.ok:
-                raise ComponentSubmissionUncertain(
-                    "source submission has no acknowledged retained outcome"
-                )
-        attempt = observed.summary.get("attempt", {})
-        if not isinstance(attempt, Mapping):
-            raise ValueError("retained component attempt must be an object")
-        if attempt.get("implementation_ref") is not None:
-            implementation = await invoke(
-                "research_get_implementation",
-                {"implementation_ref": attempt["implementation_ref"]["uri"]},
-            )
-            value = implementation.summary.get("implementation", {})
-            if not isinstance(value, Mapping):
-                raise ValueError("retained component implementation must be an object")
-            if (
-                not implementation.ok
-                or value.get("source_hash") != state["package_source_hash"]
+            if not submitted.ok and not submitted.evidence_refs and [item.code for item in observed.errors] == ["authoring_attempt_not_found"]:
+                raise PolicyViolation("component_submission_rejected", "The exact source submission was denied before reservation.")
+            raise NativeEffectUncertain(requires_source_reconciliation=True)
+    attempt = observed.summary.get("attempt", {})
+    if not isinstance(attempt, Mapping):
+        raise NativeEffectUncertain(requires_source_reconciliation=True)
+    if attempt.get("actor") != actor or attempt.get("timeout_seconds") != pending["timeout_seconds"]:
+        raise PolicyViolation("component_reservation_identity_changed", "The source reservation differs from its actor or deadline.")
+    if attempt.get("status") not in {"completed", "failed"}:
+        raise NativeEffectUncertain(requires_source_reconciliation=True)
+    if attempt.get("implementation_ref") is not None:
+        value = observed.summary.get("implementation_identity")
+        if (not isinstance(value, Mapping) or value.get("source_hash") != state["package_source_hash"]
                 or value.get("implementation_kind") != state["component_kind"]
-                or value.get("component_pins") != request.pins.model_dump(mode="json")
-            ):
-                raise ValueError(
-                    "retained component source differs from the checkpointed package or meaning"
-                )
-        record_component_attempt(state, request, observed)
-        return observations
-    except (OSError, RuntimeError) as exc:
-        raise ComponentSubmissionUncertain(
-            "source outcome is uncertain; resume the retained operation before model work"
-        ) from exc
+                or value.get("component_pins") != request.pins.model_dump(mode="json")):
+            raise PolicyViolation("component_source_mismatch", "The retained implementation differs from the exact package or meaning.")
+    record_component_attempt(state, request, observed)
+    state["submission_history"] = [*state["submission_history"], {
+        "arguments": dict(pending), "source_sha256": state["package_source_hash"],
+        "attempt_digest": json_payload_hash(attempt),
+    }]
+    return observed

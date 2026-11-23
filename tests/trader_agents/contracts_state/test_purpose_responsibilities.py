@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator
 import pytest
 
 from trader_agents import CoordinatorAgenda, StrategyResearchAgenda, composite_data_scope_from_session
-from trader_agents.contracts.authoring import AuthoringCoordinatorTurn, AuthoringDelegationChoice
+from trader_agents.contracts.authoring import AuthoringDelegationChoice
 from trader_agents.contracts.domain import AgendaTaskProposal, ComponentAuthoringTask, StrategyResearchTask
 from trader_agents.contracts.responsibilities import responsibilities_for
 from trader_agents.coordination.coordinator import _validate_first_slice_agenda
@@ -63,7 +63,7 @@ def test_authoring_delegation_schema_rejects_data_before_execution():
     """The actual component choice does not advertise an unavailable Data branch."""
     payload = {"task": _task("data_research", "complete")}
     assert not Draft202012Validator(AuthoringDelegationChoice.model_json_schema()).is_valid(payload)
-    with pytest.raises(ValueError, match="not admitted for component_authoring"):
+    with pytest.raises(ValueError, match="union_tag_invalid"):
         AuthoringDelegationChoice.model_validate(payload)
 
 
@@ -74,24 +74,29 @@ def test_authoring_delegation_schema_rejects_data_before_execution():
     ("quant_methods_agent", {"component_kind": "composite"}, True),
     ("quant_methods_agent", {"component_kind": "allocation"}, True),
     ("strategy_engineering", {}, True),
-    ("strategy_engineering", {"component_kind": None, "unresolved_fields": []}, True),
+    ("strategy_engineering", {"component_kind": None, "unresolved_fields": []}, False),
     ("strategy_engineering", {"component_kind": "signal"}, False),
+    ("strategy_engineering", {"question": "Restate the accepted brief"}, False),
+    ("strategy_engineering", {"source_rules": []}, False),
+    ("strategy_engineering", {"evidence_notes": []}, False),
+    ("strategy_engineering", {"scope_item_ids": []}, False),
+    ("quant_methods_agent", {"component_kind": "signal", "join_mode": "soft"}, False),
     ("strategy_engineering", {"unresolved_fields": ["parameters"]}, False),
 ])
 def test_authoring_provider_and_runtime_agree_on_role_specific_inputs(role, fields, allowed):
     """Methods requires a kind, while Engineering cannot submit semantic request fields."""
-    payload = {"task": _task(role, "clarify" if role == "quant_methods_agent" else "construct"), **fields}
-    turn = {"invocation_id": "current-turn", "explanation": "Delegate the admitted responsibility.",
-            "action": "delegate", "delegation": payload}
-    for contract, value in ((AuthoringDelegationChoice, payload), (AuthoringCoordinatorTurn, turn)):
-        schema = contract.model_json_schema()
-        Draft202012Validator.check_schema(schema)
-        assert Draft202012Validator(schema).is_valid(value) is allowed
-        if allowed:
-            assert contract.model_validate(value).model_dump(mode="json")
-        else:
-            with pytest.raises(ValueError):
-                contract.model_validate(value)
+    task = _task(role, "clarify" if role == "quant_methods_agent" else "construct")
+    if role == "strategy_engineering":
+        del task["question"]
+    payload = {"task": {**task, **fields}}
+    schema = AuthoringDelegationChoice.model_json_schema()
+    Draft202012Validator.check_schema(schema)
+    assert Draft202012Validator(schema).is_valid(payload) is allowed
+    if allowed:
+        assert AuthoringDelegationChoice.model_validate(payload).model_dump(mode="json")
+    else:
+        with pytest.raises(ValueError):
+            AuthoringDelegationChoice.model_validate(payload)
 
 
 @pytest.mark.parametrize("contract,purpose", [

@@ -1,15 +1,13 @@
 """Separate-process fixture for real Postgres session-writer qualification.
 
-Real runtime graphs and checkpoint SQL use static models and an MCP double whose
-accepted calls are appended to SQL without uniqueness constraints. This exposes
+Real runtime graphs and checkpoint SQL use scripted native models and SDK MCP.
+Accepted calls are appended to SQL without uniqueness constraints. This exposes
 duplicate dispatch rather than concealing it with fixture idempotency.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
-from dataclasses import replace
 import json
 import os
 import sys
@@ -18,7 +16,10 @@ from typing import Any
 import psycopg
 from psycopg.types.json import Jsonb
 
-from tests.trader_agents.application_runtime.test_interrupt import _runtime
+from tests.trader_agents.support.coordinator_runtime import CoordinatorTools, clarification_steps, lifecycle_session
+from tests.trader_agents.support.native_model import ScriptedChatModel
+from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
+from pydantic import Field
 from tests.trader_agents.application_runtime.test_session_lifecycle_qualification import (
     _cancellation,
     _interruption,
@@ -28,57 +29,27 @@ from trader_agents import OperatorInterrupt, open_postgres_checkpointer
 from trader_agents.checkpointing.session_writer import current_session_writer
 
 
-class RecordedMcpClient:
-    """Append every accepted test mutation to SQL, with no deduplication."""
+class HeldModel(ScriptedChatModel):
+    """Suspend one native provider call after its durable reservation commits."""
 
-    read_timeout_seconds = 60.0
+    runtime: Any = Field(exclude=True)
+    research_session: Any = Field(exclude=True)
+    waited: bool = False
 
-    def __init__(self, client: Any, dsn: str, session_id: str) -> None:
-        self.client = client
-        self.dsn = dsn
-        self.session_id = session_id
-
-    async def list_tools(self):
-        """Retain the deterministic fixture's real role catalogue."""
-        return await self.client.list_tools()
-
-    async def call_tool(self, name: str, arguments: Mapping[str, Any]):
-        """Record every accepted call for cross-process count assertions."""
-        result = await self.client.call_tool(name, arguments)
-        with psycopg.connect(self.dsn, autocommit=True) as connection:
-            connection.execute(
-                "INSERT INTO writer_test_calls (session_id, tool, payload) VALUES (%s,%s,%s)",
-                (self.session_id, name, Jsonb(dict(arguments))),
-            )
-        return result
-
-
-class HeldModel:
-    """Suspend a real runtime invocation after its initial checkpoint commits."""
-
-    def __init__(self, client: Any, runtime: Any, session: Any) -> None:
-        self.client = client
-        self.runtime = runtime
-        self.session = session
-        self.waited = False
-
-    async def complete_json(self, request):
-        """Expose the owning backend, then wait for explicit parent release."""
+    async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+        """Expose the lock backend and wait before returning the scripted result."""
         if not self.waited:
             self.waited = True
             graph = self.runtime.coordinator.build_graph(
-                session=self.session, checkpointer=self.runtime.checkpointer
-            )
-            config = {"configurable": {"thread_id": f"agent-session:{self.session.session_id}:coordinator"}}
-            # LangGraph saves asynchronously; prove the preceding node has
-            # actually committed before advertising a recoverable crash point.
+                session=self.research_session, checkpointer=self.runtime.checkpointer)
+            config = {"configurable": {"thread_id": f"agent-session:{self.research_session.session_id}:coordinator"}}
             async with asyncio.timeout(10):
                 while True:
                     snapshot = await graph.aget_state(config)
                     if snapshot.values.get("evidence_refs"):
                         break
             await barrier()
-        return await self.client.complete_json(request)
+        return await super()._agenerate(messages, stop=stop, run_manager=run_manager, **kwargs)
 
 
 async def barrier() -> None:
@@ -93,35 +64,49 @@ async def run() -> dict[str, Any]:
     """Run one genuine lifecycle operation or probe an explicitly obsolete context."""
     session_id, operation = sys.argv[1:]
     dsn = os.environ["TRADER_AGENTS_CHECKPOINT_DSN"]
-    async with open_postgres_checkpointer(dsn=dsn) as saver:
-        runtime, session = _runtime(session_id)
-        runtime.checkpointer = saver
-        runtime.coordinator.mcp_client = RecordedMcpClient(
-            runtime.coordinator.mcp_client, dsn, session_id
-        )
-        if operation == "hold":
-            runtime.coordinator.model_runner = replace(
-                runtime.coordinator.model_runner,
-                client=HeldModel(runtime.coordinator.model_runner.client, runtime, session),
-            )
-        try:
-            if operation == "obsolete":
-                return await obsolete_probes(runtime, session, saver)
-            if operation == "inspect":
-                return {"status": (await runtime.inspect(session))["status"]}
-            if operation in {"start", "hold"}:
-                result = await runtime.start(session)
-            elif operation == "resume":
-                result = await runtime.resume(session, _response(session.operator_id))
-            elif operation == "interrupt":
-                result = await runtime.interrupt(session, _interruption(session.operator_id))
-            elif operation == "cancel":
-                result = await runtime.cancel(session, _cancellation(session.operator_id))
-            else:
-                raise AssertionError(operation)
-            return {"status": "awaiting_operator" if isinstance(result, OperatorInterrupt) else result.status}
-        except RuntimeError as exc:
-            return {"error": type(exc).__name__, "message": str(exc)}
+    artifacts = PostgresResearchArtifactStore(dsn=dsn, ensure_schema=False)
+    session = lifecycle_session(session_id)
+    tools = CoordinatorTools(artifacts=artifacts)
+    try:
+        async with open_postgres_checkpointer(dsn=dsn) as saver, tools.runtime(
+                session, clarification_steps(), checkpointer=saver) as runtime:
+            sdk = runtime.coordinator.mcp_binding.session
+            original_call = sdk.call_tool
+
+            async def record(name, arguments=None, **kwargs):
+                result = await original_call(name, arguments, **kwargs)
+                if result.structuredContent.get("ok"):
+                    with psycopg.connect(dsn, autocommit=True) as connection:
+                        connection.execute(
+                            "INSERT INTO writer_test_calls (session_id, tool, payload) VALUES (%s,%s,%s)",
+                            (session_id, name, Jsonb(dict(arguments or {}))))
+                return result
+
+            sdk.call_tool = record
+            if operation == "hold":
+                model = runtime.coordinator.model
+                runtime.coordinator.model = HeldModel(model_name=model.model_name, steps=model.steps,
+                    runtime=runtime, research_session=session)
+            try:
+                if operation == "obsolete":
+                    return await obsolete_probes(runtime, session, saver)
+                if operation == "inspect":
+                    return {"status": (await runtime.inspect(session))["status"]}
+                if operation in {"start", "hold"}:
+                    result = await runtime.start(session)
+                elif operation == "resume":
+                    result = await runtime.resume(session, _response(session.operator_id))
+                elif operation == "interrupt":
+                    result = await runtime.interrupt(session, _interruption(session.operator_id))
+                elif operation == "cancel":
+                    result = await runtime.cancel(session, _cancellation(session.operator_id))
+                else:
+                    raise AssertionError(operation)
+                return {"status": "awaiting_operator" if isinstance(result, OperatorInterrupt) else result.status}
+            except RuntimeError as exc:
+                return {"error": type(exc).__name__, "message": str(exc)}
+    finally:
+        artifacts.close()
 
 
 async def obsolete_probes(runtime, session, saver) -> dict[str, Any]:

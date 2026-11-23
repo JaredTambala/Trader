@@ -5,26 +5,26 @@
         "definition": {
           "artifact_type": "component_definition",
           "metadata": {
-            "payload_sha256": "5624ca03c7a1b26e6957735d43de5b8ea5592e7be4d84554d6dfb4d316eb90ba"
+            "payload_sha256": "f045a08bd416a863d5e82d606e90e6e93039a375dacb4d3614af2ecbca643b0b"
           },
           "path": null,
-          "uri": "research://postgres/component_definition/component_593cedb9bb4b8381"
+          "uri": "research://postgres/component_definition/component_0b403f2d17d588d8"
         },
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "dfbe8a84d28e9be41f37f5e626822e5327c0e83ac51ffcc1763e7284d3d678da"
+            "payload_sha256": "91049453f8c348ab4611062e56a4a160095fbd3aec22ade9f6ee74acceec004f"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_dfbe8a84d28e9be4"
+          "uri": "research://postgres/component_formal_report/component_formal_91049453f8c348ab"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "bdcc481e8c4ecc13caec2114691f4698da0995a8084ca13abb8e8bff47899372"
+            "payload_sha256": "f25500db05edd882d44b352e76906247594ec50cf64f223e2d5e71aa6be3b0aa"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_bdcc481e8c4ecc13"
+          "uri": "research://postgres/component_reference_cases/component_cases_f25500db05edd882"
         }
       },
       "definition": {
@@ -32,21 +32,22 @@
           {
             "artifact_type": "component_definition",
             "metadata": {
-              "payload_sha256": "b95cdd30e33402d4fac81c7f491f7ce305e32a0f35b112780a15fbf66b7ddf9e"
+              "payload_sha256": "097d58788b4858c9306ac44536b9bdd1108ec38e1910f142c6478909bdd31744"
             },
             "path": null,
-            "uri": "research://postgres/component_definition/component_53a169994f7135e4"
+            "uri": "research://postgres/component_definition/component_e645a7481e8c4dc7"
           },
           {
             "artifact_type": "component_definition",
             "metadata": {
-              "payload_sha256": "5710f1e043478d4bc5d990b1ae68aefef9a21032fbf96f7b78c92b99cb2a332b"
+              "payload_sha256": "7e96f7d18d369c3d2045b261015cad6b6b4681f18235f19c9620187dda6653c9"
             },
             "path": null,
-            "uri": "research://postgres/component_definition/component_626142fa4552ae45"
+            "uri": "research://postgres/component_definition/component_6b86cc07aa103a6d"
           }
         ],
-        "definition_id": "component_593cedb9bb4b8381",
+        "definition_id": "component_0b403f2d17d588d8",
+        "evidence_notes": [],
         "field_origins": {
           "children": {
             "origin": "operator_specified",
@@ -106,7 +107,7 @@
         "predecessor": null,
         "purpose": "A synthetic authoring contract fixture",
         "requested_by": "independent_qualification",
-        "schema_version": "1",
+        "schema_version": "2",
         "scope_id": "component_authoring",
         "unresolved_fields": []
       },
@@ -465,8 +466,8 @@
             "purpose": "Different horizons cannot be silently combined"
           }
         ],
-        "definition_digest": "5624ca03c7a1b26e6957735d43de5b8ea5592e7be4d84554d6dfb4d316eb90ba",
-        "definition_id": "component_593cedb9bb4b8381",
+        "definition_digest": "f045a08bd416a863d5e82d606e90e6e93039a375dacb4d3614af2ecbca643b0b",
+        "definition_id": "component_0b403f2d17d588d8",
         "numeric_policy": "decimal34_half_even_12",
         "provenance": "synthetic_engineering_fixture",
         "rejections": [
@@ -564,7 +565,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "6c7ea1e170618b2f16d569dfda3613c5c5ec8a80a47b7d278311a5f2f14cddba"
+        "validator_sha256": "22d98cddd2f5f08d7ab7fb0968f10605bcbb8f089fa06cc7076ba1673cc28869"
       }
     },
     "equal": {
@@ -572,31 +573,32 @@
         "definition": {
           "artifact_type": "component_definition",
           "metadata": {
-            "payload_sha256": "e0c430187aedf574c9b217a96861084d6357fafceb22f1715e4ce531981c6810"
+            "payload_sha256": "08fcf8f7efaeca8858b604c0a3c78a73f392939ade897a3b5544e38280089562"
           },
           "path": null,
-          "uri": "research://postgres/component_definition/component_fb495f3556957f1a"
+          "uri": "research://postgres/component_definition/component_c9514fc8e5435769"
         },
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "84ba15b274b98cc1b60b6acfc41ee9e08e61c8b200ded945295fa16e28a0516a"
+            "payload_sha256": "2b296280cee5edd85916bba98784c3df0e34c672f738f8464cb4e78f88a35102"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_84ba15b274b98cc1"
+          "uri": "research://postgres/component_formal_report/component_formal_2b296280cee5edd8"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "d4fe2e94f4a06865dc58a8df7bb34cf44eb745e9f940fea9dd407daa21cccc7a"
+            "payload_sha256": "65cc94a4c6c273bdc62746ba3982f1fac06f86e55e4dd0cb8c360a3e3a5522c2"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_d4fe2e94f4a06865"
+          "uri": "research://postgres/component_reference_cases/component_cases_65cc94a4c6c273bd"
         }
       },
       "definition": {
         "children": [],
-        "definition_id": "component_fb495f3556957f1a",
+        "definition_id": "component_c9514fc8e5435769",
+        "evidence_notes": [],
         "field_origins": {
           "children": {
             "origin": "operator_specified",
@@ -656,7 +658,7 @@
         "predecessor": null,
         "purpose": "A synthetic authoring contract fixture",
         "requested_by": "independent_qualification",
-        "schema_version": "1",
+        "schema_version": "2",
         "scope_id": "component_authoring",
         "unresolved_fields": []
       },
@@ -1147,8 +1149,8 @@
             "purpose": "Missing scores produce no target, not all cash"
           }
         ],
-        "definition_digest": "e0c430187aedf574c9b217a96861084d6357fafceb22f1715e4ce531981c6810",
-        "definition_id": "component_fb495f3556957f1a",
+        "definition_digest": "08fcf8f7efaeca8858b604c0a3c78a73f392939ade897a3b5544e38280089562",
+        "definition_id": "component_c9514fc8e5435769",
         "numeric_policy": "decimal34_half_even_12",
         "provenance": "synthetic_engineering_fixture",
         "rejections": [
@@ -1199,7 +1201,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "6c7ea1e170618b2f16d569dfda3613c5c5ec8a80a47b7d278311a5f2f14cddba"
+        "validator_sha256": "22d98cddd2f5f08d7ab7fb0968f10605bcbb8f089fa06cc7076ba1673cc28869"
       }
     },
     "momentum": {
@@ -1207,31 +1209,32 @@
         "definition": {
           "artifact_type": "component_definition",
           "metadata": {
-            "payload_sha256": "b95cdd30e33402d4fac81c7f491f7ce305e32a0f35b112780a15fbf66b7ddf9e"
+            "payload_sha256": "097d58788b4858c9306ac44536b9bdd1108ec38e1910f142c6478909bdd31744"
           },
           "path": null,
-          "uri": "research://postgres/component_definition/component_53a169994f7135e4"
+          "uri": "research://postgres/component_definition/component_e645a7481e8c4dc7"
         },
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "142d7539d42f4db326727f0bfbad1107081885c05e9c9d1044e1e508c22f8241"
+            "payload_sha256": "ea76d952aabba2ca34fadcdad4c2adc44e2ed9b2e65ec44956e9cfde9cc4f990"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_142d7539d42f4db3"
+          "uri": "research://postgres/component_formal_report/component_formal_ea76d952aabba2ca"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "2b0b4853fa35f8c5e2f11995a46dc8ae74d5611482923ebebea5d0e5357e9317"
+            "payload_sha256": "d2590b3c13d6f2241e6daf9c26b0b6c468fd9865239b43ee855a1a6d68c5e419"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_2b0b4853fa35f8c5"
+          "uri": "research://postgres/component_reference_cases/component_cases_d2590b3c13d6f224"
         }
       },
       "definition": {
         "children": [],
-        "definition_id": "component_53a169994f7135e4",
+        "definition_id": "component_e645a7481e8c4dc7",
+        "evidence_notes": [],
         "field_origins": {
           "children": {
             "origin": "operator_specified",
@@ -1289,7 +1292,7 @@
         "predecessor": null,
         "purpose": "A synthetic authoring contract fixture",
         "requested_by": "independent_qualification",
-        "schema_version": "1",
+        "schema_version": "2",
         "scope_id": "component_authoring",
         "unresolved_fields": []
       },
@@ -6962,8 +6965,8 @@
             "purpose": "Required observation failure is explicit"
           }
         ],
-        "definition_digest": "b95cdd30e33402d4fac81c7f491f7ce305e32a0f35b112780a15fbf66b7ddf9e",
-        "definition_id": "component_53a169994f7135e4",
+        "definition_digest": "097d58788b4858c9306ac44536b9bdd1108ec38e1910f142c6478909bdd31744",
+        "definition_id": "component_e645a7481e8c4dc7",
         "numeric_policy": "decimal34_half_even_12",
         "provenance": "synthetic_engineering_fixture",
         "rejections": [
@@ -7661,7 +7664,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "6c7ea1e170618b2f16d569dfda3613c5c5ec8a80a47b7d278311a5f2f14cddba"
+        "validator_sha256": "22d98cddd2f5f08d7ab7fb0968f10605bcbb8f089fa06cc7076ba1673cc28869"
       }
     },
     "proportional": {
@@ -7669,31 +7672,32 @@
         "definition": {
           "artifact_type": "component_definition",
           "metadata": {
-            "payload_sha256": "7564e99ca29ea71280021720b456f0ac51b5ac4e4f2d5df9f799590d908b4a13"
+            "payload_sha256": "876bf3492043cae17d9ee9c32c0c81eacace971243e06f27602cd4847abd55c2"
           },
           "path": null,
-          "uri": "research://postgres/component_definition/component_3b0333020f26f004"
+          "uri": "research://postgres/component_definition/component_448476aa627ffcf2"
         },
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "64c5d1415d553e4be2f019bae16642beb6dcb1b1aa29a8a1ad361f8f333e5fa8"
+            "payload_sha256": "00d4b910cfd906b03963431727d36a74db5ff2f84332d6bf289c182420400758"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_64c5d1415d553e4b"
+          "uri": "research://postgres/component_formal_report/component_formal_00d4b910cfd906b0"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "b571e5f9c7e84966b03133cc0cab99a7d9bf7ef646c1fcc9edcee581cc0742b1"
+            "payload_sha256": "d791541444acd78b8d29fc9ac4ae0e4c3ae707f7e47da0992e71b87d42ad8ac8"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_b571e5f9c7e84966"
+          "uri": "research://postgres/component_reference_cases/component_cases_d791541444acd78b"
         }
       },
       "definition": {
         "children": [],
-        "definition_id": "component_3b0333020f26f004",
+        "definition_id": "component_448476aa627ffcf2",
+        "evidence_notes": [],
         "field_origins": {
           "children": {
             "origin": "operator_specified",
@@ -7753,7 +7757,7 @@
         "predecessor": null,
         "purpose": "A synthetic authoring contract fixture",
         "requested_by": "independent_qualification",
-        "schema_version": "1",
+        "schema_version": "2",
         "scope_id": "component_authoring",
         "unresolved_fields": []
       },
@@ -8244,8 +8248,8 @@
             "purpose": "Missing scores produce no target, not all cash"
           }
         ],
-        "definition_digest": "7564e99ca29ea71280021720b456f0ac51b5ac4e4f2d5df9f799590d908b4a13",
-        "definition_id": "component_3b0333020f26f004",
+        "definition_digest": "876bf3492043cae17d9ee9c32c0c81eacace971243e06f27602cd4847abd55c2",
+        "definition_id": "component_448476aa627ffcf2",
         "numeric_policy": "decimal34_half_even_12",
         "provenance": "synthetic_engineering_fixture",
         "rejections": [
@@ -8296,7 +8300,7 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "6c7ea1e170618b2f16d569dfda3613c5c5ec8a80a47b7d278311a5f2f14cddba"
+        "validator_sha256": "22d98cddd2f5f08d7ab7fb0968f10605bcbb8f089fa06cc7076ba1673cc28869"
       }
     },
     "reversal": {
@@ -8304,31 +8308,32 @@
         "definition": {
           "artifact_type": "component_definition",
           "metadata": {
-            "payload_sha256": "5710f1e043478d4bc5d990b1ae68aefef9a21032fbf96f7b78c92b99cb2a332b"
+            "payload_sha256": "7e96f7d18d369c3d2045b261015cad6b6b4681f18235f19c9620187dda6653c9"
           },
           "path": null,
-          "uri": "research://postgres/component_definition/component_626142fa4552ae45"
+          "uri": "research://postgres/component_definition/component_6b86cc07aa103a6d"
         },
         "formal_report": {
           "artifact_type": "component_formal_report",
           "metadata": {
-            "payload_sha256": "f3aee293d5ea1e4d5524f00b5deecd72b92fa12a21211ea4458925e7f0002358"
+            "payload_sha256": "1ac3491a107dcf33cfcedecbaf9ae6143f17f3f21e97bccd083b4f8d7a7d1699"
           },
           "path": null,
-          "uri": "research://postgres/component_formal_report/component_formal_f3aee293d5ea1e4d"
+          "uri": "research://postgres/component_formal_report/component_formal_1ac3491a107dcf33"
         },
         "reference_cases": {
           "artifact_type": "component_reference_cases",
           "metadata": {
-            "payload_sha256": "f2a7640541d10a59feeb295cb320ec503852b7282ef254a7794a6b17690ca9f3"
+            "payload_sha256": "33bb3800d3960cdc2e84782d2babcd46b5c743c8f620b2aea9833b4ecfbee6a5"
           },
           "path": null,
-          "uri": "research://postgres/component_reference_cases/component_cases_f2a7640541d10a59"
+          "uri": "research://postgres/component_reference_cases/component_cases_33bb3800d3960cdc"
         }
       },
       "definition": {
         "children": [],
-        "definition_id": "component_626142fa4552ae45",
+        "definition_id": "component_6b86cc07aa103a6d",
+        "evidence_notes": [],
         "field_origins": {
           "children": {
             "origin": "operator_specified",
@@ -8386,7 +8391,7 @@
         "predecessor": null,
         "purpose": "A synthetic authoring contract fixture",
         "requested_by": "independent_qualification",
-        "schema_version": "1",
+        "schema_version": "2",
         "scope_id": "component_authoring",
         "unresolved_fields": []
       },
@@ -9419,8 +9424,8 @@
             "purpose": "Required observation failure is explicit"
           }
         ],
-        "definition_digest": "5710f1e043478d4bc5d990b1ae68aefef9a21032fbf96f7b78c92b99cb2a332b",
-        "definition_id": "component_626142fa4552ae45",
+        "definition_digest": "7e96f7d18d369c3d2045b261015cad6b6b4681f18235f19c9620187dda6653c9",
+        "definition_id": "component_6b86cc07aa103a6d",
         "numeric_policy": "decimal34_half_even_12",
         "provenance": "synthetic_engineering_fixture",
         "rejections": [
@@ -9538,11 +9543,11 @@
         ],
         "schema_version": "1",
         "validator": "rational_component_reference_v1",
-        "validator_sha256": "6c7ea1e170618b2f16d569dfda3613c5c5ec8a80a47b7d278311a5f2f14cddba"
+        "validator_sha256": "22d98cddd2f5f08d7ab7fb0968f10605bcbb8f089fa06cc7076ba1673cc28869"
       }
     }
   },
-  "payload_sha256": "1efacf55d6d6b76ff382bff99041390065acd314fe733a43b7afef94508c873d",
+  "payload_sha256": "140edb89c8a4bcddb29f11b479acddac2d2f50c7cbdad3eedd4de3128e876a52",
   "purpose": "Independent synthetic engineering acceptance; no market or profit claim",
   "schema_version": "1"
 }

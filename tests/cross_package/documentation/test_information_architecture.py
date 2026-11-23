@@ -90,7 +90,7 @@ def test_superseded_inventory_is_labelled_and_replaced_by_the_migration_map() ->
 
 
 def test_status_language_is_visible_before_capability_claims() -> None:
-    """Keep implementation, qualification, proposal, and history distinct."""
+    """Keep qualification status visible before presenting any supported capability claims."""
     concepts = _read("docs/concepts.md")
     status = _read("docs/capability_status.md")
     for term in ("Current", "Qualified", "Partial", "Proposed", "Historical"):

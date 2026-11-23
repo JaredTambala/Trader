@@ -24,7 +24,7 @@ from ..contracts import (
     PageInfo,
     TraderPrincipal,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.next_research_decisions import (
     NextResearchDecisionConflict,
     NextResearchDecisionEvidenceUnavailable,

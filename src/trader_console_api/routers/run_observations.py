@@ -7,12 +7,13 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
 
 from ..contracts import ApiError, TraderPrincipal
-from ..repositories.backtest_executions_schema import BacktestExecutionStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
-from ..repositories.named_experiments import NamedExperimentNotFound
-from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
-from ..repositories.run_observations import RunObservationConflict, RunObservationNotFound
-from ..repositories.run_observations_schema import RunObservationStorageUnavailable
+from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
+from ..named_experiment_contracts import NamedExperimentNotFound
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
+from ..run_observation_contracts import RunObservationConflict
+from ..run_observation_contracts import RunObservationNotFound
+from ..run_observation_contracts import RunObservationStorageUnavailable
 from ..run_observation_contracts import RunObservation, RunObservationCreate, RunObservationsResponse
 from ..services.named_experiments import NamedExperimentAuthorityError
 from ..services.run_observations import RunObservationService

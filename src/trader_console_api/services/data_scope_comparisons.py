@@ -20,7 +20,7 @@ from ..repositories.data_scope_comparisons import (
     DataScopeComparisonRepository,
     DataScopeComparisonStorageUnavailable,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _data_evidence_artifact, _json_mapping, _json_strings
 
 DataScopeComparisonDatabaseUnavailable = ConsoleDatabaseUnavailable

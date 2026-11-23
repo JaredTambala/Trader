@@ -10,6 +10,12 @@
 
 Trader turns a declared information cutoff, strategy code, account state, risk policy, and execution adapter into an inspectable run. The same shape is used for a historical backtest and for paper operation, while the data source, clock, broker, and persistence policy differ. A run is evidence about those declared inputs and assumptions; it is not a claim that a strategy will be profitable in a venue.
 
+For the research journey before execution, use the [research glossary](_packages/trader_agents/glossary.md).
+It defines the vocabulary supplied to every research agent, including signal rules versus their observed values,
+composite signals versus capital allocation, strategy composition and the separate evidence needed at each step.
+Its research meanings preserve the core execution interfaces described on this page; a reusable signal is not the
+core `SignalObservation` record, and an allocation target is not a submitted order.
+
 ## Where market data comes from
 
 Market data is an input that must be supplied to a run. Trader does not contain an invisible universal market database. A source or loader provides observations, an ingestion boundary normalizes them, and the event store retains the normalized rows that later reads can inspect.

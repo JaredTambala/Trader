@@ -15,7 +15,8 @@ from trader_research.governance.orchestration.services import revalidate_experim
 from trader_research.governance.orchestration.session_lineage import session_lineage_metadata
 
 from ..protocol_review_contracts import ProtocolDecisionReceipt
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .protocol_reviews_schema import CATALOG_SQL, COLUMNS, ProtocolReviewStorageUnavailable
 from .resources import _row_dicts
 

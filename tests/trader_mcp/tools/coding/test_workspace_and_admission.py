@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import anyio
+import pytest
 
 from trader_mcp.catalogue.definitions import (
     CODING_CREATE_WORKSPACE_TOOL,
@@ -34,9 +35,38 @@ from trader_research.foundation import (
     InMemoryResearchArtifactStore,
     error_result,
 )
+from tests.trader_mcp.tools.experiments.test_authoring_tools import _call, _setup
+from tests.trader_research.governance.support.component_decisions import reservation_arguments
 
 
 _PINNED_IMAGE = f"trader-agent-coding@sha256:{'a' * 64}"
+
+
+@pytest.mark.parametrize("history", ["absent", "foreign", "own"])
+def test_component_workspace_successor_requires_exact_failed_actor_history(tmp_path, history):
+    """Only a failed source attempt under the same grant and actor opens a fresh workspace."""
+    ctx, server, trusted, provider, _, _ = _setup(tmp_path, "strategy_engineering_agent", accepted=True, selected=True)
+    context = trusted[0]
+    args = {"attempt_id": context.attempt_id, "build_contract_id": ctx["definition"].uri.rsplit("/", 1)[-1]}
+    initial = _call(server, "coding_create_workspace", args)
+    assert initial["ok"]
+    first = initial["data"]["workspace"]
+    assert _call(server, "coding_destroy_workspace", {"workspace_id": first["workspace_id"]})["ok"]
+    if history != "absent":
+        failed_actor = context if history == "own" else replace(context, actor="agent:other-specialist")
+        decisions = provider(failed_actor).decisions
+        authority = ctx["human"].read(ctx["working_id"]).receipts[-1]
+        reservation = decisions.reserve_attempt(**reservation_arguments(ctx, authority)).reservation
+        decisions.finish_attempt(ctx["working_id"], reservation.reservation_id, status="failed",
+                                 reason="Synthetic independently failed candidate.")
+    successor = _call(server, "coding_create_workspace", {**args, "candidate_revision": 1})
+    if history == "own":
+        assert successor["ok"]
+        second = successor["data"]["workspace"]
+        assert second["workspace_id"] != first["workspace_id"]
+        assert second["attempt_id"] == first["attempt_id"] and second["candidate_revision"] == 1
+    else:
+        assert not successor["ok"] and successor["errors"][0]["code"] == "authoring_access_denied"
 
 
 def test_coding_tools_are_registered_but_fail_closed_when_disabled() -> None:

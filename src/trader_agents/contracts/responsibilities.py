@@ -6,17 +6,20 @@ decides whether the human has omitted a material rule.
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, get_args
 
 
 TaskRole = Literal["data_research", "strategy_engineering", "quant_methods_agent"]
 TaskWorkKind = Literal["complete", "investigate", "reconcile", "catalogue", "construct", "clarify", "define", "review"]
 ResearchPurpose = Literal["strategy_research", "component_authoring"]
 
+EngineeringWork = Literal["complete", "catalogue", "construct"]
+MethodsWork = Literal["complete", "investigate", "clarify", "define", "review"]
+
 _WORK_KINDS: dict[TaskRole, tuple[TaskWorkKind, ...]] = {
     "data_research": ("complete", "investigate", "reconcile"),
-    "strategy_engineering": ("complete", "catalogue", "construct"),
-    "quant_methods_agent": ("complete", "investigate", "clarify", "define", "review"),
+    "strategy_engineering": get_args(EngineeringWork),
+    "quant_methods_agent": get_args(MethodsWork),
 }
 _PURPOSE_RESPONSIBILITIES: dict[ResearchPurpose, tuple[tuple[TaskRole, str], ...]] = {
     "strategy_research": (

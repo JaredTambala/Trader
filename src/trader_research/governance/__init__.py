@@ -397,3 +397,7 @@ __all__ = [
     "revoke_paper_candidate_admission",
     "validate_paper_candidate_admission",
 ]
+
+from .agentic.conversation import public_text
+
+__all__ += ["public_text"]

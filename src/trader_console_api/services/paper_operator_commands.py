@@ -19,7 +19,7 @@ from ..contracts import (
     PaperOperatorCommandRequest,
     TraderPrincipal,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.paper_operator_commands import (
     PaperOperatorCommandConflict,
     PaperOperatorCommandNotFound,

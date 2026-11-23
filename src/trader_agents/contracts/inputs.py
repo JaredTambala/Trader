@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
 
+from trader.timeframes import normalize_timeframe
 from trader_research.foundation import stable_research_id
 from trader_research.governance import ResearchSession
 
@@ -19,6 +20,14 @@ from trader_agents.model_runtime.profiles import (
 
 class SessionInputError(ValueError):
     """Raised when an approved session cannot enter the first-slice runtime."""
+
+
+def scope_timeframes_equal(left: str, right: str) -> bool:
+    """Compare candidate and approved timeframe names using the platform normalization."""
+    try:
+        return normalize_timeframe(left) == normalize_timeframe(right)
+    except ValueError:
+        return False
 
 
 def scope_timestamps_equal(left: object, right: object) -> bool:

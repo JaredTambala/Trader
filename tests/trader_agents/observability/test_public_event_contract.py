@@ -31,24 +31,19 @@ from trader_agents import (
     CoordinatorAction,
     CoordinatorAgenda,
     CoordinatorDecision,
-    DataAgentTurn,
     NoOpObservabilityEventSink,
     ProjectionDetail,
     RecordingObservabilityEventSink,
     SpecialistReturn,
     SpecialistStatus,
-    ToolCallProposal,
     ToolObservation,
     build_agent_observability_event,
-    project_agent_turn,
     project_budget_usage,
     project_checkpoint,
     project_coordinator_agenda,
     project_coordinator_decision,
-    project_policy_result,
     project_specialist_return,
     project_terminal_result,
-    project_tool_call_proposal,
     project_tool_observation,
     validate_agent_event_stream,
     validate_observability_fields,
@@ -266,7 +261,6 @@ def test_recording_sink_preserves_process_local_order_and_concurrency() -> None:
 
 def test_schema_specific_projections_exclude_arbitrary_tool_payloads() -> None:
     """Public agent state is projected by schema rather than generic dumping."""
-    proposal = _tool_proposal()
     observation = _tool_observation()
     agenda = _agenda()
     specialist_return = _specialist_return()
@@ -287,27 +281,8 @@ def test_schema_specific_projections_exclude_arbitrary_tool_payloads() -> None:
             agenda,
             detail=ProjectionDetail.DEBUG,
         ),
-        "turn": project_agent_turn(
-            DataAgentTurn(
-                action="call_tool",
-                public_rationale="Inspect the bounded inventory first.",
-                tool_call=proposal,
-            ),
-            detail=ProjectionDetail.DEBUG,
-        ),
-        "proposal": project_tool_call_proposal(
-            proposal,
-            detail=ProjectionDetail.DEBUG,
-        ),
         "observation": project_tool_observation(
             observation,
-            detail=ProjectionDetail.DEBUG,
-        ),
-        "policy": project_policy_result(
-            proposal,
-            authorized=True,
-            side_effect="read_only",
-            fingerprint="f" * 64,
             detail=ProjectionDetail.DEBUG,
         ),
         "return": project_specialist_return(
@@ -335,39 +310,8 @@ def test_schema_specific_projections_exclude_arbitrary_tool_payloads() -> None:
     assert "do-not-log-key" not in encoded
     assert "do-not-log-source" not in encoded
     assert "BTC/USD" not in encoded
-    assert projections["proposal"]["argument_count"] == 3
     assert projections["observation"]["summary_values"] == {"row_count": 21}
     assert projections["checkpoint"]["checkpoint_digest"] == "a" * 64
-
-
-def test_policy_denial_projection_requires_stable_public_error() -> None:
-    """A denied proposal cannot be represented without an actionable code."""
-    proposal = _tool_proposal()
-    with pytest.raises(ValueError, match="require a code and message"):
-        project_policy_result(proposal, authorized=False)
-
-    projection = project_policy_result(
-        proposal,
-        authorized=False,
-        denial_code="tool_not_allowed",
-        denial_message="This role may not call that tool.",
-    )
-    error = AgentEventError(
-        code="tool_not_allowed",
-        category=AgentErrorCategory.POLICY,
-        message="This role may not call that tool.",
-    )
-    event = build_agent_observability_event(
-        name=AgentEventName.TOOL_POLICY_DENIED,
-        timestamp=EVENT_TIME,
-        sequence=1,
-        correlation=_correlation(call_id=proposal.call_id),
-        fields=projection,
-        error=error,
-    )
-
-    assert event.level is AgentEventLevel.WARNING
-    assert event.error == error
 
 
 def test_legacy_trace_sink_uses_the_same_recursive_redaction_boundary() -> None:
@@ -387,7 +331,7 @@ def _correlation(**updates: object) -> AgentEventCorrelation:
         "branch_id": "branch-1",
         "role": "research_coordinator",
         "program_id": "research-coordinator-v1",
-        "model_profile_id": "ollama-lfm25-8b-json-v1",
+        "model_profile_id": "ollama-lfm25-8b-native-v1",
         "tool_catalog_id": "first-agentic-slice-v1",
         "process_instance_id": "process-1",
     }
@@ -402,20 +346,6 @@ def _evidence() -> CanonicalEvidenceRef:
         domain_owner="data_research",
         uri="research://postgres/dataset_manifest/manifest-1",
         payload_sha256="a" * 64,
-    )
-
-
-def _tool_proposal() -> ToolCallProposal:
-    return ToolCallProposal(
-        call_id="call-1",
-        tool_name="data_get_inventory",
-        arguments={
-            "symbols": ["BTC/USD"],
-            "api_key": "do-not-log-key",
-            "raw_payload": {"source": "do-not-log-source"},
-        },
-        purpose="Inspect available data coverage.",
-        expected_evidence=["dataset inventory"],
     )
 
 
@@ -460,7 +390,7 @@ def _specialist_return() -> SpecialistReturn:
         attempt_id="attempt-1",
         role="data_research",
         program_id="data-research-v1",
-        model_profile_id="ollama-lfm25-8b-json-v1",
+        model_profile_id="ollama-lfm25-8b-native-v1",
         tool_catalog_id="first-agentic-slice-v1",
         status=SpecialistStatus.READY,
         answered_questions=["The requested inventory is available."],

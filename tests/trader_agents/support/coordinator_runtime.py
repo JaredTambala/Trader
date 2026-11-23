@@ -1,116 +1,107 @@
-"""MCP double for Research Coordinator lifecycle and recovery tests.
+"""Native Coordinator lifecycle fixtures with real MCP and canonical artifacts.
 
-Subject: Canonical session, evidence resolution, and decision-receipt behavior observed by the Coordinator.
-Level: Test support.
-Collaborators: In-memory MCP behavior returning real public observations and deterministic evidence payloads.
-Guarantees: Coordinator tests can distinguish accepted canonical writes, lost responses, and replay-safe reads.
-Non-goals: Real MCP transport, Postgres persistence, specialist model behavior, and research correctness."""
+Only the model and, where explicit, specialist responses are scripted. The
+Supervisor still runs the real graph, verifies exact evidence through MCP, and
+commits receipts through the existing immutable artifact service.
+"""
 
-from __future__ import annotations
-import asyncio
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any
+
+from langgraph.checkpoint.memory import InMemorySaver
+from mcp.shared.memory import create_connected_server_and_client_session
+
 from trader_agents import (
-    AgentPhase,
-    AgentRole,
-    McpToolDescription,
-    first_slice_tool_catalogue,
+    AgentEventEmitter, AgentRole, AgenticResearchRuntime, ResearchCoordinator,
+    development_model_profiles, first_slice_programs, first_slice_tool_catalogue,
 )
-from tests.trader_agents.support.runtime_contracts import _mcp_artifacts
-from tests.trader_agents.support.runtime_contracts import _evidence_payload
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.observability.tracing import NoOpTraceSink
+from trader_mcp.catalogue.policy import load_local_environment
+from trader_mcp.runtime.server import create_server
+from trader_research.foundation import InMemoryResearchArtifactStore, ResearchArtifactStore
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final
+from tests.trader_agents.support.runtime_contracts import _session
+
+
+class _UnexpectedSpecialist:
+    async def run(self, **_):
+        raise AssertionError("the clarification session should not execute a specialist")
 
 
 @dataclass
-class _CoordinatorMcpClient:
-    """Coordinator MCP fake with canonical reads and decision receipts."""
+class CoordinatorTools:
+    """Record actual SDK calls and optionally interrupt a committed reply."""
 
-    read_timeout_seconds = 60.0
-
-    session_ref: Mapping[str, Any]
-    artifacts: Mapping[str, Mapping[str, Any]]
-    read_calls: int = 0
-    interrupt_decision_once: bool = False
+    artifacts: ResearchArtifactStore = field(default_factory=InMemoryResearchArtifactStore)
+    after_decision: Callable[[Mapping[str, Any]], None] | None = None
     decision_payloads: list[dict[str, Any]] = field(default_factory=list)
+    tool_calls: list[str] = field(default_factory=list)
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose every coordinator capability with permissive test schemas."""
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.RESEARCH_COORDINATOR,
-                phase=phase,
-                approval_policy={},
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
+    @asynccontextmanager
+    async def connect(self):
+        """Open one real SDK connection with the supplied canonical store."""
+        server = create_server(
+            load_local_environment("env.template"), research_artifact_store_provider=lambda: self.artifacts,
         )
+        async with create_connected_server_and_client_session(server, read_timeout_seconds=timedelta(seconds=30)) as session:
+            sdk_call = session.call_tool
 
-    async def call_tool(
-        self,
-        tool_name: str,
-        arguments: Mapping[str, Any],
-    ) -> Mapping[str, Any]:
-        """Persist session/receipt identities and verify exact test refs."""
-        side_effect = "read_only"
-        data: dict[str, Any]
-        artifacts: Mapping[str, Any]
-        if tool_name == "research_create_agent_session":
-            side_effect = "local_mutating"
-            data = {"research_session": arguments["session"]}
-            artifacts = {"research_session": self.session_ref}
-        elif tool_name == "research_read_artifact":
-            self.read_calls += 1
-            reference = self.artifacts[str(arguments["artifact_ref"])]
-            data = {
-                "record": {
-                    "artifact_type": reference["artifact_type"],
-                    "artifact_id": reference["artifact_id"],
-                    "domain_owner": reference["domain_owner"],
-                    "producer_tool": "test_fixture",
-                    "status": "passed",
-                    "payload_hash": reference["payload_sha256"],
-                    "source_hash": None,
-                }
-            }
-            if arguments.get("include_payload"):
-                data["record"]["payload"] = {}
-            artifacts = {"artifact": reference}
-        elif tool_name == "research_record_agent_decision":
-            side_effect = "local_mutating"
-            receipt = arguments["receipt"]
-            assert isinstance(receipt, Mapping)
-            self.decision_payloads.append(dict(receipt))
-            if self.interrupt_decision_once and len(self.decision_payloads) == 1:
-                raise asyncio.CancelledError
-            receipt_id = str(receipt["receipt_id"])
-            reference = _evidence_payload(
-                "agent_decision_receipt",
-                receipt_id,
-                domain_owner="Orchestration",
+            async def observe(name, arguments=None, **kwargs):
+                self.tool_calls.append(name)
+                result = await sdk_call(name, arguments, **kwargs)
+                if name == "research_record_agent_decision":
+                    receipt = dict(arguments["receipt"])
+                    self.decision_payloads.append(receipt)
+                    if self.after_decision and result.structuredContent["ok"]:
+                        self.after_decision(receipt)
+                return result
+
+            session.call_tool = observe
+            yield McpSessionBinding(session, AgentRole.RESEARCH_COORDINATOR, 30)
+
+    @asynccontextmanager
+    async def runtime(self, session, steps, *, checkpointer=None, trace_sink=None, emitter=None, data=None, strategy=None):
+        """Borrow the real graph and inject explicit provider and specialist choices."""
+        catalogue = first_slice_tool_catalogue()
+        programs = first_slice_programs(model_profile_id=session.model_profile_id)
+        profiles = development_model_profiles()
+        model = ScriptedChatModel(model_name=profiles.get(session.model_profile_id).model, steps=list(steps))
+        traces = NoOpTraceSink() if trace_sink is None else trace_sink
+        events = AgentEventEmitter() if emitter is None else emitter
+        saver = InMemorySaver() if checkpointer is None else checkpointer
+        async with self.connect() as binding:
+            coordinator = ResearchCoordinator(
+                model=model, mcp_binding=binding, data_agent=data or _UnexpectedSpecialist(),
+                strategy_agent=strategy or _UnexpectedSpecialist(), tool_catalogue=catalogue,
+                programs=programs, model_profiles=profiles, trace_sink=traces, event_emitter=events,
             )
-            data = {"agent_decision_receipt": receipt}
-            artifacts = {"agent_decision_receipt": reference}
-        else:
-            raise AssertionError(f"unexpected coordinator tool: {tool_name}")
-        return {
-            "structuredContent": {
-                "ok": True,
-                "command": tool_name,
-                "agent_owner": "Research Coordinator",
-                "side_effect": side_effect,
-                "data": data,
-                "artifacts": _mcp_artifacts(artifacts),
-                "warnings": [],
-                "errors": [],
-            },
-            "isError": False,
-        }
+            yield AgenticResearchRuntime(
+                coordinator=coordinator, checkpointer=saver, tool_catalogue=catalogue,
+                programs=programs, model_profiles=profiles, trace_sink=traces, event_emitter=events,
+            )
+
+
+def clarification_steps():
+    """Supply native agenda and review choices for one missing material rule."""
+    return (
+        native_final("StrategyResearchAgenda", {
+            "objective_summary": "A material strategy rule is unspecified.",
+            "material_ambiguities": ["Define the missing material rule."], "tasks": [],
+        }),
+        native_final("CoordinatorDecision", {
+            "action": "ask_operator", "summary": "The session requires operator clarification.",
+            "reviewed_delegation_ids": [], "cited_evidence_refs": [],
+            "criteria_applied": ["do not invent material semantics"], "affected_task_ids": [],
+            "operator_question": "Provide or decline the missing material rule.",
+            "permitted_next_actions": ["answer or cancel"],
+        }),
+    )
+
+
+def lifecycle_session(session_id):
+    """Fund review and one admitted schema correction for the selected profile."""
+    return _session(session_id=session_id, max_tokens=180_000)

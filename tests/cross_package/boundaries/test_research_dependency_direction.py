@@ -107,14 +107,19 @@ def test_review_never_persists_experiment_owned_artifact_types() -> None:
     assert offenders == []
 
 
-def test_methodology_depends_only_on_public_approved_card_knowledge_port() -> None:
-    """Limit Methodology knowledge access to the approved-card public port."""
+def test_methodology_depends_only_on_public_card_and_component_evidence_ports() -> None:
+    """Limit Methodology access to approved cards and exact component field verification."""
     offenders: list[str] = []
     allowed = 'trader_research.knowledge.approved_cards'
     for path in Path('src/trader_research/methodology').rglob('*.py'):
         for imported in _imported_modules(path):
-            if imported.startswith('trader_research.knowledge') and imported != allowed:
+            if imported.startswith('trader_research.knowledge') and imported not in {allowed, 'trader_research.knowledge'}:
                 offenders.append(f'{path}: imports {imported}')
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module == 'trader_research.knowledge':
+                forbidden_names = {name.name for name in node.names} - {'ComponentEvidenceService', 'KnowledgeStoreError'}
+                if forbidden_names:
+                    offenders.append(f'{path}: unsupported evidence port imports {sorted(forbidden_names)}')
     assert offenders == []
 
 

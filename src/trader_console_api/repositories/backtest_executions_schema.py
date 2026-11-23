@@ -68,8 +68,7 @@ CREATE TABLE IF NOT EXISTS console_app.backtest_executions (
 """
 
 
-class BacktestExecutionStorageUnavailable(RuntimeError):
-    """Execution storage is absent or incompatible; install it explicitly."""
+from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
 
 
 def install_backtest_execution_schema(connection: psycopg.Connection) -> None:

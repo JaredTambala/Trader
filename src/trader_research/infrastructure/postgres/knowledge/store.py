@@ -71,6 +71,13 @@ class PostgresKnowledgeStore:
             )
         )
 
+    @classmethod
+    def from_connection(cls, connection: Any) -> PostgresKnowledgeStore:
+        """Keep evidence reads inside the caller's transaction and connection lifetime."""
+        instance = cls.__new__(cls)
+        instance._records = PostgresKnowledgeRecordStore.from_connection(connection)
+        return instance
+
     def runtime_summary(self) -> Mapping[str, Any]:
         """Return runtime metadata translated from the SQL record repository."""
         return _translate_errors(self._records.runtime_summary)

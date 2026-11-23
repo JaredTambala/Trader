@@ -11,13 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from trader_console_api.repositories.backtest_executions_schema import (
-    CATALOG_SQL,
-    COLUMNS,
-    INSTALL_SQL,
-    BacktestExecutionStorageUnavailable,
-    install_backtest_execution_schema,
-)
+from trader_console_api.repositories.backtest_executions_schema import CATALOG_SQL, COLUMNS, INSTALL_SQL, install_backtest_execution_schema
+from trader_console_api.candidate_execution_contracts import BacktestExecutionStorageUnavailable
 
 
 class _Cursor:

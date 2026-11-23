@@ -12,6 +12,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
+from langchain_core.language_models import BaseChatModel
 from mcp.shared.memory import create_connected_server_and_client_session
 import psycopg
 from psycopg import sql
@@ -27,14 +28,10 @@ from trader_agents import (
 from trader_agents import (
     AgenticResearchRuntime,
     AgentEventEmitter,
-    StructuredModelRunner,
     first_slice_tool_catalogue,
 )
-from trader_agents.mcp.client import (
-    McpToolClient,
-    McpToolDescription,
-    SessionMcpToolClient,
-)
+from trader_agents.mcp.client import McpSessionBinding
+from trader_agents.model_runtime.programs import first_slice_programs
 from trader_agents.model_runtime.profiles import (
     AgentProgramRegistry,
     ModelProfileRegistry,
@@ -94,6 +91,7 @@ def data_session(*, profile_id: str, revision: str) -> ResearchSession:
     return replace(
         original,
         model_profile_id=profile_id,
+        agent_program_ids=tuple(first_slice_programs(model_profile_id=profile_id).for_role(role).program_id for role in AgentRole),
         objective=(
             "Assess whether every item in the approved BTC/USD and ETH/USD "
             "hourly Data scope is ready for later research. Return only exact "
@@ -147,7 +145,7 @@ def provision_data_loop(
 @asynccontextmanager
 async def open_data_channel(
     fixture: DataLoopFixture, role: AgentRole
-) -> AsyncIterator[McpToolClient]:
+) -> AsyncIterator[McpSessionBinding]:
     """Carry ordinary initialized MCP requests to the actual registered tools."""
     environment = replace(
         load_local_environment("env.template"),
@@ -165,41 +163,28 @@ async def open_data_channel(
         event_store_provider=lambda: fixture.events,
         research_artifact_store_provider=lambda: fixture.artifacts,
     )
-    async with create_connected_server_and_client_session(
-        server,
-        read_timeout_seconds=timedelta(seconds=180),
-    ) as session:
-        client = SessionMcpToolClient(session, read_timeout_seconds=180)
+    async with create_connected_server_and_client_session(server, read_timeout_seconds=timedelta(seconds=180)) as session:
+        actual_call = session.call_tool
 
-        class RecordedClient:
-            read_timeout_seconds = client.read_timeout_seconds
+        async def recorded_call(name, arguments=None, **kwargs):
+            arguments = arguments or {}
+            fixture.tool_calls.append((role.value, name))
+            if name == "research_read_artifact":
+                fixture.artifact_reads.append((role.value, str(arguments["artifact_ref"])))
+            if fixture.before_tool is not None:
+                await fixture.before_tool(name, arguments)
+            return await actual_call(name, arguments, **kwargs)
 
-            async def list_tools(self) -> tuple[McpToolDescription, ...]:
-                """Return genuine server schemas without altering capability choices."""
-                return tuple(await client.list_tools())
-
-            async def call_tool(
-                self, name: str, arguments: Mapping[str, Any]
-            ) -> Mapping[str, Any]:
-                """Record only the public role/name, then execute the actual SDK call."""
-                fixture.tool_calls.append((role.value, name))
-                if name == "research_read_artifact":
-                    fixture.artifact_reads.append(
-                        (role.value, str(arguments["artifact_ref"]))
-                    )
-                if fixture.before_tool is not None:
-                    await fixture.before_tool(name, arguments)
-                return await client.call_tool(name, arguments)
-
-        yield RecordedClient()
+        session.call_tool = recorded_call
+        yield McpSessionBinding(session, role, 180)
 
 
 def compose_data_runtime(
     *,
-    coordinator_client: McpToolClient,
-    data_client: McpToolClient,
-    strategy_client: McpToolClient,
-    model_runner: StructuredModelRunner,
+    coordinator_binding: McpSessionBinding,
+    data_binding: McpSessionBinding,
+    strategy_binding: McpSessionBinding,
+    model: BaseChatModel,
     programs: AgentProgramRegistry,
     profiles: ModelProfileRegistry,
     checkpointer: BaseCheckpointSaver[Any],
@@ -208,19 +193,13 @@ def compose_data_runtime(
     """Wire the production graphs; every model and tool choice remains genuine."""
     catalogue = first_slice_tool_catalogue()
     coordinator = ResearchCoordinator(
-        model_runner=model_runner,
-        mcp_client=coordinator_client,
+        model=model,
+        mcp_binding=coordinator_binding,
         data_agent=DataResearchAgent(
-            model_runner=model_runner,
-            mcp_client=data_client,
-            tool_catalogue=catalogue,
-            event_emitter=emitter,
+            model=model, mcp_binding=data_binding, tool_catalogue=catalogue, event_emitter=emitter,
         ),
         strategy_agent=StrategyEngineeringAgent(
-            model_runner=model_runner,
-            mcp_client=strategy_client,
-            tool_catalogue=catalogue,
-            event_emitter=emitter,
+            model=model, mcp_binding=strategy_binding, tool_catalogue=catalogue, event_emitter=emitter,
         ),
         tool_catalogue=catalogue,
         programs=programs,

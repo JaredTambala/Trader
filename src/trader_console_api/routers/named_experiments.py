@@ -8,9 +8,10 @@ from fastapi.responses import JSONResponse
 
 from ..contracts import ApiError, TraderPrincipal
 from ..named_experiment_contracts import NamedExperiment, NamedExperimentCreate, NamedExperimentEdit, NamedExperimentsResponse
-from ..repositories.database import ConsoleDatabaseUnavailable
-from ..repositories.named_experiments import NamedExperimentConflict, NamedExperimentNotFound
-from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
+from ..named_experiment_contracts import NamedExperimentConflict
+from ..named_experiment_contracts import NamedExperimentNotFound
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 from ..services.named_experiments import NamedExperimentAuthorityError, NamedExperimentService
 from .paper_operator_commands import require_operator_principal
 

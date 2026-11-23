@@ -18,7 +18,6 @@ import sys
 import pytest
 
 from trader_agents import (
-    AgentRole,
     BudgetUsage,
     CoordinatorAction,
     CoordinatorAgenda,
@@ -26,11 +25,9 @@ from trader_agents import (
     SpecialistReturn,
     SpecialistStatus,
     build_delegation,
-    build_specialist_checkpoint_state,
     compute_ready_set,
     first_slice_programs,
     validate_agent_checkpoint_state,
-    validate_specialist_checkpoint_state,
 )
 from trader_agents.coordination.coordinator import (
     _accept_specialist_returns,
@@ -257,10 +254,10 @@ def test_new_partial_revision_revokes_old_ready_eligibility() -> None:
     assert _eligible_task_ids(state) == ["strategy"]
 
 
-def test_lost_branch_response_recovers_from_retained_terminal_in_fresh_process(
+def test_lost_branch_response_readmits_same_return_in_fresh_process(
     tmp_path: Path,
 ) -> None:
-    """A replacement process admits a lost Strategy response exactly once."""
+    """A replacement Coordinator admits the original Strategy return exactly once."""
     fixture = build_uj07_fixture(strategy_status=SpecialistStatus.PARTIAL)
     data, strategy = fixture.branches
     coordinator = build_joined_checkpoint(fixture)
@@ -294,30 +291,16 @@ def test_lost_branch_response_recovers_from_retained_terminal_in_fresh_process(
             completed_task_ids=["data"],
         )
 
-    specialist = build_specialist_checkpoint_state(
-        session_id=fixture.session_id,
-        session_digest="a" * 64,
-        delegation=strategy.delegation,
-        role=AgentRole.STRATEGY_ENGINEERING,
-        phase="review",
-        program_id=strategy.result.program_id,
-        model_profile_id=strategy.result.model_profile_id,
-        tool_catalog_id=strategy.result.tool_catalog_id,
-    )
-    specialist["terminal_return"] = strategy.result.model_dump(mode="json")
-    specialist["status"] = "completed"
-    validate_specialist_checkpoint_state(specialist)
     script = """
 import json
 import sys
-from trader_agents import SpecialistDelegation, SpecialistReturn, first_slice_programs, validate_agent_checkpoint_state, validate_specialist_checkpoint_state
+from trader_agents import SpecialistDelegation, SpecialistReturn, first_slice_programs, validate_agent_checkpoint_state
 from trader_agents.coordination.coordinator import _accept_specialist_returns, _eligible_task_ids
 bundle = json.loads(sys.stdin.read())
-coordinator, specialist = bundle["coordinator"], bundle["specialist"]
+coordinator = bundle["coordinator"]
 validate_agent_checkpoint_state(coordinator)
-validate_specialist_checkpoint_state(specialist)
 delegation = SpecialistDelegation.model_validate(coordinator["active_delegations"][0])
-result = SpecialistReturn.model_validate(specialist["terminal_return"])
+result = SpecialistReturn.model_validate(bundle["specialist_return"])
 accepted, digests = _accept_specialist_returns(coordinator, delegations=[delegation], results=[result], current_attempts=coordinator["task_attempts"], programs=first_slice_programs())
 coordinator["specialist_returns"].extend(item.model_dump(mode="json") for item in accepted)
 coordinator["accepted_return_digests"] = digests
@@ -331,7 +314,7 @@ print(json.dumps({"accepted": len(accepted), "duplicate": len(again), "eligible"
     python_path = os.pathsep.join((str(repository_root), str(repository_root / "src")))
     result = subprocess.run(
         [sys.executable, "-c", script],
-        input=json.dumps({"coordinator": coordinator, "specialist": specialist}),
+        input=json.dumps({"coordinator": coordinator, "specialist_return": strategy.result.model_dump(mode="json")}),
         capture_output=True,
         text=True,
         check=True,

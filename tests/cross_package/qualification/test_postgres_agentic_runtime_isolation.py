@@ -9,12 +9,12 @@ Non-goals: Scenario behavior, MCP execution, recovery, or final acceptance.
 
 from __future__ import annotations
 
-from functools import partial
 import json
 import os
 from pathlib import Path
 
 import anyio
+from langchain_ollama import ChatOllama
 import psycopg
 from psycopg.rows import dict_row
 import pytest
@@ -29,14 +29,8 @@ from tests.cross_package.qualification.support.postgres_verification import (
     load_qualification_profile,
     load_test_settings,
 )
-from trader_agents.model_runtime.client import (
-    OllamaJsonLlmClient,
-    build_llm_client_from_env,
-)
-from trader_agents.model_runtime.profiles import (
-    development_model_profiles,
-    profile_environment,
-)
+from trader_agents.model_runtime.providers import open_chat_model
+from trader_agents.model_runtime.profiles import development_model_profiles
 
 
 pytestmark = pytest.mark.postgres
@@ -103,9 +97,13 @@ def test_agentic_runtime_identity_matches_served_model_and_clean_cutover() -> No
     profile = development_model_profiles().get(
         str(identity["selected_model_profile_id"])
     )
-    client = build_llm_client_from_env({**os.environ, **profile_environment(profile)})
-    assert isinstance(client, OllamaJsonLlmClient)
-    anyio.run(partial(client.verify_model_identity, profile.model))
+    async def verify_identity() -> None:
+        async with open_chat_model(profile, environment=os.environ) as model:
+            assert isinstance(model, ChatOllama)
+            # The provider-owned SDK response hook verifies the admitted digest.
+            await model._async_client.list()
+
+    anyio.run(verify_identity)
 
     assert manifest["qualification_profile"] == AGENTIC_VERIFICATION_PROFILE
     assert manifest["checkpoint_schema"] == os.environ.get(

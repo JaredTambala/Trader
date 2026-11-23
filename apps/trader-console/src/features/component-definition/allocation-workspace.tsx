@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CollectionTable } from "../workbench/collection-table";
 import { WorkbenchButton, WorkbenchStatus } from "../workbench/workbench";
 import { ResearchAuthoringWorkspace, type DefinitionWorkspaceContext } from "../research-authoring/research-authoring-workspace";
+import { DefinitionEvidence } from "./definition-evidence";
 import { DefinitionEditor } from "./definition-editor";
 import { ReferenceBehavior, type BehaviorCase } from "./reference-behavior";
 import { decimal, percent, record, strings, text } from "./meaning";
@@ -65,6 +66,7 @@ export function AllocationDefinition({ context }: { context: DefinitionWorkspace
       </dl></details>
       {strings(definition.unresolved_fields).length > 0 && <p role="status">Unresolved: {strings(definition.unresolved_fields).join(", ")}</p>}
     </> : <ReferenceBehavior key={detail.item.definition_id} detail={detail} render={value => <AllocationTargets value={value} />} />}
+    {tab === "meaning" && <DefinitionEvidence definition={definition} />}
   </section>;
 }
 

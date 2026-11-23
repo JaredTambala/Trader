@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
+import { ChildPicker } from "../component-definition/child-picker";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { exactReference, loadHistory, referenceId, sameReference, type Conversation, type ExactReference, type History, type ResearchCommand, type Schema } from "./client";
 import styles from "./research-authoring.module.css";
@@ -12,29 +13,35 @@ const roles: Record<string, string> = {
 const dispatchLabels: Record<string, string> = { ready: "Saved · awaiting dispatch", queued: "Queued", dispatched: "Dispatched", cancelled: "Cancelled", stale: "Superseded before execution" };
 const attemptLabels: Record<string, string> = { reserved: "Execution reserved", running: "Research in progress", succeeded: "Completed", failed: "Failed", cancelled: "Cancelled", ambiguous: "Outcome uncertain · recovery required" };
 
-export function ConversationPane({ conversation, selection, busy, refresh, run, reviewDefinition }: {
-  conversation: Conversation | null; selection: ExactReference | null; busy: boolean; refresh(): void;
+function activityLabel(activity: NonNullable<Conversation["activity"]>) {
+  const role = roles[activity.role];
+  const name = activity.tool_name?.replace(/^research_/, "").replaceAll("_", " ");
+  const tool = name && name.charAt(0).toUpperCase() + name.slice(1);
+  switch (activity.stage) {
+    case "working": return `${role} is working.`;
+    case "returned": return `${role} returned findings.`;
+    case "tool_started": return `${role} · ${tool} in progress`;
+    case "tool_completed": return `${role} · ${tool} completed`;
+    case "tool_failed": return `${role} · ${tool} failed`;
+  }
+}
+
+export function ConversationPane({ input, conversation, selection, busy, refresh, run, reviewDefinition }: {
+  input: RefObject<HTMLTextAreaElement | null>; conversation: Conversation | null; selection: ExactReference | null; busy: boolean; refresh(): void;
   run(command: ResearchCommand): Promise<boolean>; reviewDefinition(id: string): void;
 }) {
   const [history, setHistory] = useState<History | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState<number | null>(null);
   const [text, setText] = useState("");
-  const [intent, setIntent] = useState<"propose" | "explain" | "revise" | "execute">("propose");
+  const [ingredients, setIngredients] = useState<{ reference: ExactReference; name: string }[]>([]);
+  const [choosingIngredients, setChoosingIngredients] = useState(false);
+  const [intent, setIntent] = useState<"propose" | "explain" | "revise" | "execute" | "check_retained">("propose");
   const [answer, setAnswer] = useState<Schema["PublicTurn"] | null>(null);
   const [filter, setFilter] = useState("all");
-  const input = useRef<HTMLTextAreaElement>(null);
-  const restoreComposerFocus = useRef(false);
   const after = page ?? Math.max(0, (conversation?.snapshot.last_turn_sequence ?? 0) - 20);
   const conversationId = conversation?.conversation_id;
   const revision = conversation?.revision;
-
-  useEffect(() => {
-    if (!busy && restoreComposerFocus.current && input.current) {
-      input.current.focus();
-      restoreComposerFocus.current = false;
-    }
-  });
 
   useEffect(() => {
     if (!conversationId) return;
@@ -51,15 +58,25 @@ export function ConversationPane({ conversation, selection, busy, refresh, run, 
     const question = nextIntent === "answer" ? answer?.question : null;
     return { kind: "conversation", conversationId: conversationId ?? null, body: {
       operation_key: crypto.randomUUID(), expected_revision: conversation?.revision ?? 0, intent: nextIntent, text: message,
-      context: { selected_ref: question ? exactReference(answer?.context.selected_ref) : selection, evidence_refs: [] },
+      context: { selected_ref: question ? exactReference(answer?.context.selected_ref) : selection,
+        evidence_refs: (question ? answer?.context.evidence_refs ?? []
+          : nextIntent === "stop" ? conversation?.context.evidence_refs ?? []
+          : ingredients.map(item => item.reference)).map(value => {
+            const reference = exactReference(value);
+            if (!reference) throw new Error("The saved context contains an invalid reference. Refresh before continuing.");
+            return reference;
+          }) },
       ...(question ? { question } : {}),
     } };
   }
   async function submit() {
     if (!text.trim() || busy) return;
-    if (await run(command(answer ? "answer" : conversation ? intent : "propose", text.trim()))) {
-      restoreComposerFocus.current = true;
-      setText(""); setAnswer(null); setPage(null);
+    try {
+      if (await run(command(answer ? "answer" : conversation ? intent : "propose", text.trim()))) {
+        setText(""); setAnswer(null); setPage(null); setIngredients([]); setChoosingIngredients(false);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The message could not be saved.");
     }
   }
   const active = conversation?.active_attempt;
@@ -77,6 +94,7 @@ export function ConversationPane({ conversation, selection, busy, refresh, run, 
       <WorkbenchButton variant="subtle" disabled={busy} onClick={refresh}>Refresh</WorkbenchButton>
     </div>
     {active && <div className={styles.execution} role="status"><WorkbenchStatus tone={active.status === "failed" || active.status === "ambiguous" ? "warning" : "neutral"}>{attemptLabels[active.status]}</WorkbenchStatus>
+      {conversation?.activity && <p>{activityLabel(conversation.activity)}</p>}
       {active.stop_requested && <p>Stop requested; waiting for the actual outcome.</p>}
       {active.outcome && <p>{active.outcome}</p>}
       {activeRunning && !sameReference(exactReference(active.context.selected_ref), selection) && (selection || active.context.selected_ref) && <p>This attempt remains pinned to its original definition.</p>}
@@ -93,7 +111,7 @@ export function ConversationPane({ conversation, selection, busy, refresh, run, 
           <header><strong>{roles[turn.role] ?? turn.role.replaceAll("_", " ")}</strong><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></header>
           <p>{turn.text}</p>
           {dispatch && <span className={styles.dispatch}>{dispatchLabels[dispatch.status]}{dispatch.reason ? ` · ${dispatch.reason}` : ""}</span>}
-          {proposals.map((ref, index) => <WorkbenchButton key={ref.uri} variant="subtle" onClick={() => reviewDefinition(referenceId(ref))}>Review definition{proposals.length > 1 ? ` ${index + 1}` : ""}</WorkbenchButton>)}
+          {proposals.map((ref, index) => <WorkbenchButton key={`${ref.uri}:${index}`} variant="subtle" onClick={() => reviewDefinition(referenceId(ref))}>Review definition{proposals.length > 1 ? ` ${index + 1}` : ""}</WorkbenchButton>)}
           {turn.question && turn.role !== "human" && <div className={styles.question}>
             <p><strong>Question from {roles[turn.question.owner_role] ?? turn.question.owner_role.replaceAll("_", " ")}</strong></p>
             {question_status === "answered" ? <span>Answered</span> : <>
@@ -117,7 +135,17 @@ export function ConversationPane({ conversation, selection, busy, refresh, run, 
       {answerStale && <p role="alert">Selection changed. Reopen the question’s definition or cancel this answer.</p>}
       {conversation && !answer && <WorkbenchField label="Intent"><select value={intent} onChange={event => setIntent(event.target.value as typeof intent)} disabled={busy}>
         <option value="propose">Explore an idea</option><option value="explain">Explain this</option><option value="revise">Propose a change</option><option value="execute">Run authorized work</option>
+        {selection && <option value="check_retained">Check saved candidate</option>}
       </select></WorkbenchField>}
+      {!answer && <>
+        {ingredients.length > 0 && <ol className={styles.ingredients} aria-label="Selected signal ingredients">{ingredients.map((item, index) =>
+          <li key={item.reference.uri}><span>{item.name}</span><WorkbenchButton variant="subtle" disabled={busy} onClick={() => setIngredients(values => values.filter((_, position) => position !== index))}>Remove {item.name}</WorkbenchButton></li>
+        )}</ol>}
+        <WorkbenchButton disabled={busy} onClick={() => setChoosingIngredients(value => !value)}>{choosingIngredients ? "Close signal picker" : "Add signal ingredient"}</WorkbenchButton>
+        {choosingIngredients && <ChildPicker selected={ingredients.map(item => item.reference)} disabled={busy} add={(reference, name) => {
+          setIngredients(values => values.length >= 32 || values.some(item => sameReference(item.reference, reference)) ? values : [...values, { reference, name }]);
+        }} />}
+      </>}
       <WorkbenchField label={answer ? "Your answer" : "Message"}><textarea ref={input} value={text} onChange={event => setText(event.target.value)} maxLength={12000} rows={3} disabled={busy} onKeyDown={event => {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void submit(); }
       }} /></WorkbenchField>

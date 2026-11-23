@@ -12,6 +12,7 @@ import asyncio
 from contextlib import asynccontextmanager
 import json
 
+from langchain_openai import ChatOpenAI
 import pytest
 
 from trader_agents import OPENAI_MODEL_PROFILE_ID, QWEN27_EVALUATION_MODEL_PROFILE_ID, first_slice_programs
@@ -50,18 +51,20 @@ def test_hosted_profile_reaches_composition_with_trusted_credentials(tmp_path, m
     settings = ConsoleApiSettings.from_environment({"TRADER_CONSOLE_DATABASE_URL": "invalid-database",
         "TRADER_CONSOLE_SCOPE_ID": "test", "TRADER_CONSOLE_SCOPE_ENVIRONMENT": "backtest"})
     captured = []
-    runner_factory = runtime_module.StructuredModelRunner
+    model_factory = runtime_module.open_chat_model
 
-    def capture_runner(client):
-        captured.append(client.env)
-        return runner_factory(client)
+    @asynccontextmanager
+    async def capture_model(profile, *, environment):
+        async with model_factory(profile, environment=environment) as model:
+            captured.append(model)
+            yield model
 
     @asynccontextmanager
     async def database_boundary(settings):
         raise RuntimeError("reached database composition")
         yield  # pragma: no cover
 
-    monkeypatch.setattr(runtime_module, "StructuredModelRunner", capture_runner)
+    monkeypatch.setattr(runtime_module, "open_chat_model", capture_model)
     monkeypatch.setattr(runtime_module, "_connection", database_boundary)
 
     async def exercise():
@@ -74,10 +77,12 @@ def test_hosted_profile_reaches_composition_with_trusted_credentials(tmp_path, m
             pytest.fail("test must stop before database work")
     with pytest.raises(RuntimeError, match="reached database composition"):
         asyncio.run(exercise())
-    assert captured[0]["TRADER_AGENTS_LLM_PROVIDER"] == "openai"
-    assert captured[0]["TRADER_AGENTS_LLM_MODEL"] == "gpt-6.1-sol"
-    assert captured[0]["TRADER_AGENTS_LLM_BASE_URL"] == "https://api.openai.com/v1"
-    assert captured[0]["TRADER_AGENTS_LLM_API_KEY"] == "test-secret"
+    model = captured[0]
+    assert isinstance(model, ChatOpenAI)
+    assert model.model_name == "gpt-6.1-sol"
+    assert model.openai_api_base == "https://api.openai.com/v1"
+    assert model.openai_api_key.get_secret_value() == "test-secret"
+    assert model.http_async_client.is_closed
 
 
 def test_cli_cannot_execute_with_an_implicit_policy(capsys):

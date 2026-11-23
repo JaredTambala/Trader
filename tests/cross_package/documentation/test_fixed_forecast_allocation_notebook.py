@@ -38,7 +38,7 @@ def namespace():
 
 
 def test_mean_variance_matches_independent_two_stock_solution():
-    """Sector-neutral diagonal case matches w=(mu1-mu2)/(2*gamma*variance)."""
+    """Match the independent two-stock solution for fixed forecast allocation."""
     ns = namespace()
     context = dict(
         mu=np.array([0.002, -0.002]), beta=np.ones(2), covariance=np.eye(2) * 0.04

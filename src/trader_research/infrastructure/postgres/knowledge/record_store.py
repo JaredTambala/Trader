@@ -90,9 +90,18 @@ class PostgresKnowledgeRecordStore:
                 password=password,
                 row_factory=dict_row,
             )
+        self._owns_connection = True
         self._connection.autocommit = True
         if ensure_schema:
             self.ensure_schema()
+
+    @classmethod
+    def from_connection(cls, connection: Any) -> PostgresKnowledgeRecordStore:
+        """Borrow a host-owned mapping-row connection without schema setup or commit."""
+        instance = cls.__new__(cls)
+        instance._connection = connection
+        instance._owns_connection = False
+        return instance
 
     def ensure_schema(self) -> None:
         """Create knowledge tables, indexes, and pgvector support when permitted.
@@ -712,7 +721,8 @@ class PostgresKnowledgeRecordStore:
 
     def close(self) -> None:
         """Close the underlying psycopg connection owned by this record store instance."""
-        self._connection.close()
+        if self._owns_connection:
+            self._connection.close()
 
     def connection(self) -> Any:
         """Expose the underlying psycopg connection for integration-test inspection and adapters safely."""

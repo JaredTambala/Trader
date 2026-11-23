@@ -9,7 +9,7 @@ from ..contracts import TraderPrincipal
 from ..repositories.component_library import (
     ComponentLibraryInvalid, ComponentLibraryNotFound, ComponentLibraryRepository,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 
 __all__ = ["ComponentLibraryService", "ComponentLibraryAuthorityError", "ComponentLibraryInvalid",
            "ComponentLibraryNotFound", "ConsoleDatabaseUnavailable"]

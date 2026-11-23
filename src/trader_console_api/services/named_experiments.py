@@ -4,7 +4,8 @@ from uuid import UUID
 
 from ..contracts import PageInfo, TraderPrincipal
 from ..named_experiment_contracts import NamedExperiment, NamedExperimentCreate, NamedExperimentEdit, NamedExperimentsResponse
-from ..repositories.named_experiments import NamedExperimentNotFound, NamedExperimentRepository
+from ..repositories.named_experiments import NamedExperimentRepository
+from ..named_experiment_contracts import NamedExperimentNotFound
 
 
 class NamedExperimentAuthorityError(RuntimeError):

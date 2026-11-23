@@ -243,7 +243,8 @@ def create_app(
             ComponentLibraryRepository(database, configured_settings.scope.scope_id)
         )
         app.state.research_authoring_service = ResearchAuthoringService(
-            ResearchAuthoringRepository(database, configured_settings.scope.scope_id)
+            ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
+                                       component_corpus_path=configured_settings.component_corpus_path)
         )
         app.state.strategy_candidate_service = StrategyCandidateService(
             StrategyCandidateRepository(database),

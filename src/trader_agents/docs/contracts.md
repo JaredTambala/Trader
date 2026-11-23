@@ -1,7 +1,8 @@
 # Agent Contracts And State
 
 All model-produced control values subclass a frozen strict Pydantic base with unknown fields forbidden. Primary values
-include `CoordinatorAgenda`, `ToolCallProposal`, specialist turn contracts, `SpecialistReturn`, `CoordinatorDecision`,
+include `CoordinatorAgenda`, role-specific final contracts, `SpecialistReturn` and `CoordinatorDecision`.
+Trader normalizes native tool calls to `ToolRequest` at the policy boundary. The application also defines
 operator interrupts/responses/cancellations, canonical evidence references, and terminal results.
 
 ## Public context
@@ -12,7 +13,7 @@ database rows, another specialist's private history, arbitrary repository conten
 
 `StrategyResearchAgenda` is the strategy provider projection of canonical `CoordinatorAgenda`: identical fields,
 Data/Engineering tasks only. `AuthoringDelegationChoice` instead carries a component task projection admitting
-Methods/Engineering. Legal role/work-kind alternatives, runtime checks and public `allowed_responsibilities` all
+Methods/Engineering. The outer object takes only `task`. Its `role` selects a closed branch. Only the Methods branch declares `question`, `component_kind`, `source_fields`, `evidence_notes` and `unresolved_fields`. After an exact read the Supervisor selects field names, for example `parameters`. Trader binds the observed value and source reference. When two passages disagree it records both alternatives and keeps the field unresolved. Saved human answers travel separately in the Methods request with their original event identities. Trader supplies the hard join and empty scope list for both branches. Legal role/work-kind alternatives, runtime checks and public `allowed_responsibilities` all
 derive from `contracts/responsibilities.py`. Each schema alternative preserves the complete task fields and rejects
 unknown fields; unsupported role/work pairs cannot be advertised as executable options. No purpose discriminator is
 added to persisted tasks: their authority comes from the actual immutable session and operation. Strategy admission
@@ -40,7 +41,7 @@ remains authoritative; equivalent timezone-aware representations of the same ins
 4. MCP schema validation checks the real transport description.
 5. Canonical evidence validation re-reads identity, owner, status, hash, and scope.
 
-A single schema-only repair may return public validation errors to the same model invocation. Semantic policy failures
+An unavailable tool selection or malformed argument shape may use the same single correction allowance. An unavailable choice dispatches nothing. Trader presents the current menu and charges the next choice to the invocation. Semantic policy failures
 do not trigger a model rewrite or hidden corrective loop; they become explicit public failures or coordinator-visible
 issues.
 
@@ -186,7 +187,8 @@ revision and human work grant. `max_repairs` is a strict integer from zero to tw
 remaining grant. Unknown fields and boolean revisions are rejected. Name, kind, semantic parameters and expected
 answers are deliberately resolved from the canonical MCP brief rather than copied into the request.
 
-The output remains `StrategyAgentTurn` and `SpecialistReturn`. A `ready` component return must cite the exact observed
+Engineering selects a native tool or a typed `SpecialistConclusion`. The host binds the verified conclusion into
+`SpecialistReturn`. A `ready` component return must cite the exact observed
 full-payload implementation and validation-report references. A checked but unadopted candidate is reviewable; direct
 reuse additionally requires current human adoption of those exact meaning and check pins. Neither status grants
 adoption. The invocation digest is retained in the specialist checkpoint; changing any request field when reopening
@@ -206,19 +208,23 @@ These fields carry accepted identities and ceilings. The MCP read supplies the a
 source checker resolves its independent cases. Consequently, changing a weight or allocation cap requires a new
 canonical meaning and acceptance process rather than an extra argument to the Engineering graph.
 
-## Methods request and action contract
+## Methods request, native tools, and conclusion
 
 `MethodsRequest` is an attributed, bounded semantic input. Its content-derived `request_id` covers the exact delegation,
-working revision, operator-defined or sourced entry, interface/validator pins, question answers, authority and budgets.
+working revision, component-attached rules, evidence notes and gaps, interface/validator pins, question answers, authority and budgets.
 It carries no executable implementation or outcome ledger. `MethodsQuestionAnswer` binds the original question/field,
 asked-against revision, public human answer event and successor request revision. The host resolves those facts;
 validated JSON alone does not prove a human answer.
 
-`MethodsTurn.question` accepts `MethodsQuestionContent`, containing the model's question ID, field, wording, reason
+`MethodsFinal.question` accepts `MethodsQuestionContent`, containing the model's question ID, field, wording, reason
 and proposed options. The provider and runtime schemas reject request ID, delegation ID and asked-against revision
-inside that payload. After the outer turn passes its exact identity guard, Trader constructs `MethodsQuestion` with
-those values from the admitted runtime request. This avoids asking the model to duplicate attribution and does not
-repair, supply or accept semantic content. Public questions and human answers retain their exact existing bindings.
+inside that payload. Trader constructs `MethodsQuestion` with those values after validating the admitted request.
+The native tool schema requires exactly one non-null result: `question` or `conclusion`. A question's dot-separated
+`field_path` starts at a documented semantic root, such as `parameters` in `parameters.lookback_sessions`. Public
+questions and human answers retain their exact conversation and delegation bindings.
+`MethodsFinal.conclusion` uses status `partial` for a validated proposal awaiting human meaning acceptance.
+Status `ready` requires the actual current human acceptance receipt for the exact verified definition,
+formal report and independent reference cases cited in the conclusion.
 
 The authority portion names facts that composition must verify again; it is never accepted from model arguments:
 
@@ -232,11 +238,12 @@ The authority portion names facts that composition must verify again; it is neve
     meaning_receipt_id: str | None = Field(default=None, min_length=1, max_length=200)
 ```
 
-`MethodsTurn` exposes complete JSON Schema alternatives for `call_tool`, `ask_question`, `propose_definition` and
-`return_result`. Each branch includes exact request/delegation/revision fields and exactly its corresponding payload.
-The proposal uses the existing canonical MCP definition schema; no second editable brief schema is stored. Structural
-repair may fix invalid JSON once within the existing model budget. Semantic policy rejection never rewrites a model
-choice into an allowed action.
+LangChain binds the role's scope-approved MCP tools and a structured `MethodsFinal`. The model calls `research_define_component`
+to propose original meaning using the actual MCP schema, then can choose independent validation and an implementation-brief
+read. The final contains one question or one specialist conclusion. When the program grants a schema correction, a
+structurally invalid choice can use a new budgeted model call with bounded feedback about the validation error. If that
+choice still fails, or the role violates authority, the attempt stops with a bounded public failure. The host binds
+each approved command to the exact request and delegation.
 
 Questions and awaiting-acceptance proposals use `SpecialistReturn` and existing `PublicIssue`, with explicit codes and
 exact references. A ready claim must cite actual observed definition/report/case evidence and current human meaning
@@ -273,24 +280,48 @@ and current human receipts. It is persisted in the existing Coordinator checkpoi
 recovers those original facts instead of replacing them with today's selection or working revision. Plain user text
 remains text; it is not parsed into invented operator-specified mathematical fields.
 
-The model chooses a responsibility or bounded read using the new public turn contract on the same Coordinator programme:
+The Supervisor selects a native `task` command with the structured `AuthoringDelegationChoice` arguments and a single specialist selection in `task.role` or a bounded MCP evidence read. Its native graph
+returns a typed `AuthoringDecision` after the scoped join and verification. Use `ask_operator` to present a
+formally validated proposal for human meaning acceptance. Use `conclude` when all required specialist work is ready.
+The separate explanation graph uses
+`SnapshotExplanation` for an exact retained snapshot revision and has no research tools.
 
 <!-- verified: source-excerpt ../contracts/authoring.py -->
 ```python
-    action: Literal["call_tool", "delegate", "return_result", "explain_snapshot"]
-    tool_call: ToolCallProposal | None = None
-    delegation: AuthoringDelegationChoice | None = None
-    decision: CoordinatorDecision | None = None
-    snapshot_explanation: SnapshotExplanation | None = None
+    snapshot_revision: int = Field(strict=True, ge=0)
+    text: str = Field(min_length=1, max_length=1500)
 ```
 
-Provider JSON Schema exposes complete exclusive branches. Research dispatch accepts reads, delegation or a grounded
-terminal decision. The separate explanation host accepts only `explain_snapshot` for the actual retained snapshot
-revision; it cannot dispatch research or invent an evidence artifact. The original `CoordinatorDecision.CONCLUDE`
-requirement for canonical evidence remains unchanged.
+The outer Coordinator validates and checkpoints the admitted public decision before recording the canonical decision
+receipt. `CoordinatorDecision.CONCLUDE` requires actual canonical evidence. Explanation publication reuses a saved answer
+for the same snapshot after acknowledgement loss, and its own budget and writer keep it independent of research recovery.
 
 Methods receives its exact semantic request and attributed human answers. Engineering receives the accepted
 `ComponentPins`, current grant and bounded repair limit. Missing actual Data qualification produces a named prerequisite;
 no data scope or successful Data return is manufactured. Every required specialist return is retained and independently
 verified before it can support a decision. A corrupt pin remains a failed operational return but is never cited in a
 canonical decision receipt. A valid unaccepted proposal remains a human review, not a failed mathematical check.
+
+Observed source field choices are enumerated in the current task schema. Methods supplies semantic values and proposed field origins. Trader fills source attribution from the sealed assignment and still checks every assigned value before publication.
+
+
+Supervisor component search uses the owner's configured approved corpus. Its model-facing search tool accepts a topic query and result limit; source identifiers come from returned hits for exact reads, not from session identifiers supplied as search filters. The MCP service remains the authority for corpus access.
+
+Methods final replies use an object schema supported by native function calling; runtime validation requires exactly one question or conclusion. Engineering's phase tool exposes only the valid next phase, including return to construction for an authorised correction.
+
+Methods exposes host_attributed_fields in its origin policy. The definition schema and instructions require origins only for the other material fields; Trader attaches the verified source origins itself. This avoids requiring the model to supply a source origin that its tool schema forbids.
+
+
+### Rejected component repair handoff
+
+The accounted research_get_component_attempt read returns the exact attempt plus its
+hash-verified, bounded implementation validation report. This applies equally after a normal
+submission and a lost acknowledgement. Failed cases include actual outputs and blockers
+within the report budget; omissions are explicit. Engineering retains the latest attempt
+report as required context alongside accepted meaning and current authority. It does not
+substitute implementation metadata for failure evidence. A source-only repair remains an
+explicit model choice of change_phase, with unchanged pins, cleanup and repair allowance.
+A requested implementation source read is retained only in bounded transient context across
+diagnostic reads; a candidate mutation clears it, and reopening requires a fresh source read.
+
+The owned attempt read verifies its implementation reference and includes the source hash, component kind, and accepted definition, formal report and case-set pins. Engineering checks those fields against the sealed package and grant before recording either verdict. Submission reserves three tool operations including cleanup, or four when recovery first checks for an existing operation.

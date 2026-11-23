@@ -70,6 +70,7 @@ class McpEnvironment:
     coding_repository_root: Path | None = None
     coding_repository_revision: str = ""
     coding_container_image: str = ""
+    component_corpus_path: Path | None = None
 
     def policy_flags(self) -> dict[str, bool]:
         """Return environment policy flags.
@@ -136,6 +137,7 @@ def load_local_environment(env_path: str | Path | None = None) -> McpEnvironment
         raise ValueError(f"Unsupported local MCP transport: {transport_value}")
     transport: Literal["stdio"] = "stdio"
     return McpEnvironment(
+        component_corpus_path=_optional_path_env("TRADER_MCP_COMPONENT_CORPUS_PATH", file_values),
         environment=_required_env("TRADER_MCP_ENVIRONMENT", file_values),
         transport=transport,
         artifact_root=Path(_required_env("TRADER_MCP_ARTIFACT_ROOT", file_values)),

@@ -82,6 +82,15 @@ def test_replay_successor_and_brief_keep_exact_meaning():
     brief = service.get_brief(_ref(first), _ref(validated, "formal_report"))
     assert brief.ok and brief.data["authoring_allowed"] is False
     assert brief.data["reference_cases"]["provenance"] == "synthetic_engineering_fixture"
+    meaning = brief.data["operation_meaning"]
+    assert meaning["operation"] == brief.data["definition"]["operation"] == "ranked_session_return"
+    assert "average normalized rank" in meaning["tie_handling"]
+    assert "partially tied group can have a nonzero score" in meaning["tie_handling"]
+    meaning["calculation"] = "consumer-local annotation"
+    reread = service.get_brief(_ref(first), _ref(validated, "formal_report"))
+    assert reread.data["operation_meaning"]["calculation"] != meaning["calculation"]
+    assert reread.data["definition"] == brief.data["definition"]
+    assert reread.data["reference_cases"] == brief.data["reference_cases"]
     successor_payload = definition_payload(name="Reversal", predecessor=_ref(first).to_dict())
     successor_payload["parameters"] = {"lookback_sessions": 5, "negate": True}
     successor_payload["input_contract"]["history_sessions"] = 6
@@ -102,6 +111,21 @@ def test_owner_scope_and_digest_fail_closed():
     assert not _services(service.store, requested_by="other").define(
         definition_payload(predecessor=reference.to_dict())
     ).ok
+
+
+@pytest.mark.parametrize("unresolved", [False, True])
+def test_recheck_preserves_original_evidence_and_attribution(unresolved):
+    """A second actor can reproduce passed or blocked evidence but cannot claim the proposal."""
+    methods = _services()
+    human = _services(methods.store, actor="researcher")
+    payload = definition_payload(unresolved_fields=["parameters.lookback_sessions"] if unresolved else [])
+    proposal = methods.define(payload)
+    first = methods.validate(_ref(proposal))
+    assert first.ok is not unresolved
+    original = methods.store.list_artifacts()
+    assert human.validate(_ref(proposal)).to_dict() == first.to_dict()
+    assert not human.define(payload).ok
+    assert methods.store.list_artifacts() == original
 
 
 def test_composite_pins_children_and_rejects_incompatible_horizon():

@@ -17,8 +17,8 @@ from ..repositories.backtest_executions import (
     BacktestExecutionNotFound,
     BacktestExecutionRepository,
 )
-from ..repositories.backtest_executions_schema import BacktestExecutionStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from .named_experiments import experiment_owner
 
 

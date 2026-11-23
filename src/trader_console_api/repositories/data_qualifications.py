@@ -21,7 +21,8 @@ from ..data_qualification_contracts import (
     DataQualificationRequest, DataQualificationResponse, FrozenEquitySnapshot, FrozenEquitySnapshotsResponse,
 )
 from ..data_scope_contracts import SavedDataScope, SavedDataScopeCreate
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .data_qualifications_schema import CATALOG_SQL, COLUMNS, DataQualificationStorageUnavailable
 from .saved_data_scopes import SavedDataScopeSession
 

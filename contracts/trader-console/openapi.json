@@ -4914,6 +4914,52 @@
         "title": "ConsoleScope",
         "type": "object"
       },
+      "ConversationActivity": {
+        "additionalProperties": false,
+        "description": "Latest observed activity from the currently admitted research session.",
+        "properties": {
+          "role": {
+            "enum": [
+              "research_coordinator",
+              "quant_methods_agent",
+              "data_research",
+              "strategy_engineering"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "working",
+              "tool_started",
+              "tool_completed",
+              "tool_failed",
+              "returned"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          }
+        },
+        "required": [
+          "role",
+          "stage"
+        ],
+        "title": "ConversationActivity",
+        "type": "object"
+      },
       "ConversationAttempt": {
         "additionalProperties": false,
         "description": "One fenced bounded attempt, linked before any external work begins.",
@@ -5134,6 +5180,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ConversationAttempt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversationActivity"
               },
               {
                 "type": "null"
@@ -10145,6 +10201,7 @@
           "propose",
           "authorize",
           "execute",
+          "check_retained",
           "answer",
           "revise",
           "stop"

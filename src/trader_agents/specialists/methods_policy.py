@@ -9,10 +9,10 @@ from collections.abc import Mapping
 import json
 from typing import Any
 
-from trader_research.foundation import ArtifactReference
+from trader_research.foundation import ArtifactReference, json_payload_hash
 
 from trader_agents.contracts.domain import AgentRole, CanonicalEvidenceRef
-from trader_agents.contracts.methods import MethodsRequest, OperatorDefinedEntry
+from trader_agents.contracts.methods import MethodsRequest, ComponentResearchEntry
 from trader_agents.mcp.policy import PolicyContext, PolicyViolation, ToolPolicy
 
 
@@ -33,7 +33,7 @@ def request_references(request: MethodsRequest) -> tuple[CanonicalEvidenceRef, .
     refs = list(request.delegation.required_input_refs)
     if request.predecessor_ref is not None:
         refs.append(request.predecessor_ref)
-    if isinstance(request.entry, OperatorDefinedEntry):
+    if isinstance(request.entry, ComponentResearchEntry):
         refs.extend(request.entry.ingredient_refs)
     return tuple(refs)
 
@@ -42,8 +42,6 @@ def validate_proposal(definition: Mapping[str, Any], request: MethodsRequest) ->
     """Keep a proposed meaning inside the attributed semantic request and provenance."""
     if not request.authority.definition_work_authorized:
         raise PolicyViolation("methods_definition_authority_required", "definition work was not authorized")
-    if not isinstance(request.entry, OperatorDefinedEntry):
-        raise PolicyViolation("methods_source_capability_unavailable", "a validated dossier resolver is required")
     if definition.get("kind") != request.component_kind:
         raise PolicyViolation("methods_kind_changed", "proposal changes the delegated component kind")
     predecessor = tool_reference(request.predecessor_ref) if request.predecessor_ref else None
@@ -63,17 +61,23 @@ def validate_proposal(definition: Mapping[str, Any], request: MethodsRequest) ->
     if not isinstance(origins, Mapping):
         raise ValueError("field_origins must be an object")
     rules = {rule.field_path: rule for rule in request.entry.known_rules}
+    if list(definition.get("evidence_notes", ())) != list(request.entry.evidence_notes):
+        raise PolicyViolation("methods_evidence_notes_changed", "proposal must retain the delegated source conflicts and gaps")
     for field, rule in rules.items():
         value: Any = definition
         for part in field.split("."):
             value = value.get(part) if isinstance(value, Mapping) else None
-        if value != rule.value:
+        if rule.origin == "source_supported" and origins.get(field) != {"origin": rule.origin, "reference": rule.source_binding}:
+            raise PolicyViolation("methods_source_gap", "proposal must preserve the exact delegated source attribution")
+        if json_payload_hash({"value": value}) != json_payload_hash({"value": rule.value}):
             raise PolicyViolation("methods_known_rule_changed", f"proposal changes the attributed rule at {field}")
     for field, origin in origins.items():
         if not isinstance(origin, Mapping):
             raise ValueError("each field origin must be an object")
         if origin.get("origin") == "source_supported":
-            raise PolicyViolation("methods_source_gap", "original requests cannot invent external source support")
+            rule = rules.get(field)
+            if rule is None or rule.origin != "source_supported" or origin.get("reference") != rule.source_binding:
+                raise PolicyViolation("methods_source_gap", "source provenance must match an exact observed field binding")
         if origin.get("origin") == "operator_specified":
             rule = rules.get(field)
             if rule is None or rule.origin != "operator_specified" or origin.get("reference") != rule.public_event_id:

@@ -1,6 +1,6 @@
 """Contract validation tests for public Agent model outputs.
 
-Subject: Strict agenda, specialist-turn, and parameter value contracts at Agent trust boundaries.
+Subject: Strict agenda, final-result, and parameter value contracts at Agent trust boundaries.
 Level: In-process contract.
 Collaborators: Real Pydantic Agent contracts and shared task builders; no graph or external service.
 Guarantees: Cycles, unknown fields, type ambiguity, and out-of-bounds parameters fail before execution.
@@ -9,7 +9,7 @@ Non-goals: Coordinator policy, model quality, tool authorization, and persistenc
 from __future__ import annotations
 import pytest
 from pydantic import ValidationError
-from trader_agents import CoordinatorAgenda, DataAgentTurn, ParameterContract
+from trader_agents import CoordinatorAgenda, ParameterContract
 from tests.trader_agents.support.runtime_contracts import _task
 
 
@@ -28,11 +28,10 @@ def test_agenda_rejects_cycles_and_unknown_fields() -> None:
             ],
         )
     with pytest.raises(ValidationError, match="Extra inputs"):
-        DataAgentTurn.model_validate(
+        CoordinatorAgenda.model_validate(
             {
-                "action": "change_phase",
-                "public_rationale": "Coverage gap requires approved remediation.",
-                "next_phase": "remediate",
+                "objective_summary": "Inspect permitted data.",
+                "tasks": [_task("data", "data_research").model_dump(mode="json")],
                 "hidden_reasoning": "do not persist",
             }
         )

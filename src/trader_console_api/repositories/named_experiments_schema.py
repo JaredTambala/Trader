@@ -34,8 +34,7 @@ CREATE TABLE IF NOT EXISTS console_app.named_experiments (
 )
 """
 
-class NamedExperimentStorageUnavailable(RuntimeError):
-    """Named experiment storage is absent or incompatible; install it explicitly."""
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 
 
 def install_named_experiment_schema(connection: psycopg.Connection) -> None:

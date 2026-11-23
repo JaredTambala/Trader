@@ -771,6 +771,11 @@ also immutable and inspectable. Interrupted validation may leave a case manifest
 same definition creates the same manifest/report identities and safely rejoins them. There is no mutable current
 version pointer in this layer. Human working revisions, decisions and conversation dispatch belong to Governance.
 
+An actor-only conflict has a narrow meaning at the immutable store boundary. Both stores compare the full
+content, requester, scope metadata, producer tool and status first. When the only difference is the actor,
+Methodology can read the original case manifest or formal report after recomputing it. A definition write
+still rejects a change in authorship. Concurrent validators retain the winning producer and timestamps.
+
 The generic artifact adapter now distinguishes mutable lifecycle records from insert-only evidence. The explicit
 Postgres installer adds the `immutable` column to the existing base relation; both write paths enforce it. There is
 one current reader and writer contract, with no fallback shape or dual-write representation. API/MCP adapters must

@@ -178,15 +178,16 @@ Approved execution admission is a separate supervisor-owned operation:
 | `research_search_implementations` | `read_only` | Bounded implementation summaries. | Searches maintained metadata plus canonical admitted versions; source is never returned. |
 | `research_get_implementation` | `read_only` | Exact implementation metadata and admission evidence. | Source is returned only when the request explicitly enables the bounded coding context. |
 | `research_compare_implementation` | `read_only` | Field-level compatibility evidence. | Reports matches, differences, and unknowns; Strategy Engineering retains the reuse/adapt/author decision. |
-| `coding_create_workspace` | `local_mutating` | Exact workspace identity and policy. | Creates or reopens the content-addressed workspace for one attempt and build contract. |
+| `coding_create_workspace` | `local_mutating` | Exact workspace identity and policy. | Creates or reopens the content-addressed workspace for one attempt and build contract. A component repair uses a separate candidate revision under the same delegation and human grant. |
 | `coding_get_workspace` | `read_only` | Bounded workspace status. | Returns policy, files, checks, and lifecycle state without exposing host paths. |
+| `coding_get_candidate_write_status` | `read_only` | Exact candidate-write status and digest. | Resolves acknowledged or materialized bytes using the scoped workspace, stable operation, path and digest. Returns no source and does not change the journal. |
 | `coding_search_repository` | `read_only` | Bounded text matches. | Searches only approved roots in the pinned repository snapshot. |
 | `coding_read_repository_file` | `read_only` | Bounded repository text. | Rejects path escape, unsupported file types, and oversized reads. |
 | `coding_write_candidate_file` | `local_mutating` | Candidate file hash, size, and replay status. | Replaces one complete bounded file inside the candidate directory; a trusted or content-derived operation identity makes exact lost-response replay idempotent and rejects conflicting reuse. |
 | `coding_read_candidate_file` | `read_only` | Bounded candidate text. | Reads only supported files inside the exact workspace. |
 | `coding_resolve_dependencies` | `read_only` | Dependency-policy verdict. | Validates against the pinned image allowlist and never installs packages. |
 | `coding_run_check` | `local_mutating` | Bounded check receipt. | Runs only named compile, Ruff, or pytest commands in a networkless, resource-bounded container; no host fallback exists. |
-| `coding_package_candidate` | `local_mutating` | Inert candidate package identity, lineage, source hash, and file manifest. | Retains complete source in the immutable service-owned package without returning it through the model-facing envelope or importing/executing it. |
+| `coding_package_candidate` | `local_mutating` | Inert package identity, lineage, source hash, file manifest and top-level `declared_functions`. | Parses names without executing source or validating factories; retains complete source in the immutable service-owned package without returning it through the model-facing envelope. |
 | `coding_destroy_workspace` | `local_mutating` | Destruction receipt and replay status. | Removes only the exact disposable workspace and retains a source-free tombstone so exact cleanup replay is safe. |
 | `research_register_strategy_implementation` | `local_mutating` | `implementation_version`. | General callers provide direct source or a candidate package ID. Strategy Engineering may provide only the exact package ID; MCP resolves source internally and returns a source-free result. |
 | `research_validate_strategy_implementation` | `local_mutating` | `implementation_validation_report`. | Static safety, interface, parameters, and deterministic fixture. |
@@ -353,10 +354,12 @@ model arguments nor diagnostic `_meta` grant owner, role or delegation authority
 
 | Tool | Steward | Side effect | Returned evidence and gate |
 | --- | --- | --- | --- |
+| `research_search_component_evidence` | Research Coordinator | `read_only` | Owner-scoped lexical search across explicitly granted, approved text/Markdown generations. Returns ranked chunk identities and search limits. |
+| `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages and typed field assertions, subject to approval, source and generation integrity. Truncation suppresses field assertions. |
 | `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
 | `research_validate_component` | Quantitative Methods Agent | `local_mutating` | Independent formal report and reference cases; no human acceptance. |
-| `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition, constrained by the delegated selection when present. |
-| `research_get_component_brief` | Strategy Engineering Agent | `read_only` | Exact definition, formal report and cases; Engineering requires current human work authority. |
+| `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition. Engineering may also read the direct inputs named by its authorized composite. |
+| `research_get_component_brief` | Strategy Engineering Agent | `read_only` | Exact definition, formal report, all case/rejection outcomes and bounded examples; Engineering requires current human work authority. |
 | `research_submit_python_revision` | Strategy Engineering Agent | `local_mutating` | Controlled source package admitted through the existing managed worker and reserved attempt; public result excludes retained source. |
 | `research_get_conversation` | Research Coordinator | `read_only` | Trusted conversation ID and bounded public snapshot, without its ledger. |
 | `research_get_conversation_history` | Research Coordinator | `read_only` | Public turns, maximum ten per cursor page and a 20 KB content budget. |
@@ -379,3 +382,14 @@ workflow remains supported. It does not supply an authority fallback for these c
 The `quant_methods_agent` authoring context admits exactly the six formal Methods tools: define, validate, get
 component, get component brief, get component work and get component receipt. Broader component/conversation read
 sets are not inherited by this role. Direct-call denials are verified with the Methods specialist contract tests.
+
+Component authoring descriptions explain argument provenance and the distinction between reading accepted meaning,
+creating a workspace, saving source, packaging and independent checking. The work-record read takes no
+arguments; the trusted delegation supplies its scope. The agent host may execute that read and the exact brief read
+as accounted prerequisites before model judgment. Component workspace custody is host-supplied; a saved package is
+not a passed implementation. These description changes do not change tool inputs, outputs, ownership or permissions.
+
+
+Authoring recovery detail: research_get_component_attempt also supplies the exact pinned,
+hash-verified bounded validation report and failed-case outputs. It is the repair evidence
+read; research_get_implementation supplies implementation metadata/source, not this report.

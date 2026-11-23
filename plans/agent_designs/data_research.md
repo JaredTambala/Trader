@@ -118,6 +118,25 @@ supported compatibility path, and old program/tool-policy pins do not resume und
 
 ## Model program
 
+Data uses the shared LangChain agent with real phase-scoped MCP tools and a typed `SpecialistConclusion`.
+It can call `data_change_phase` after exact inventory and quality checks cover each approved item. The transition
+opens remediation or review inside the existing authority. No loading occurs on a phase transition. This path uses
+the shared [binding and recovery contract](../agent_designs.md#selected-framework-bindings).
+
+The glossary in `TRADER_RESEARCH_CONTEXT` precedes the Data role instructions. Data-v14 explains the native
+operations and separates availability, quality and retained evidence. It requires fresh inventory and quality
+checks after an actual load. Before accepting a ready conclusion, Trader matches cited manifest and quality
+references to each approved item and verifies that the pair is complete and attributed to that session.
+Readiness for the declared use is separate from any conclusion about profitability.
+
+The native checkpoint retains the exact invocation pins, current phase, bounded observations and evidence,
+and one sealed tool request when work is in flight. The latest acknowledged read can reach the model as a
+native call/result pair. Loading and snapshot writes contribute through the bounded Data context. On a lost loading
+response, the original call is recovered
+under its original remaining allowance using the same operation ID. A terminal journal receipt avoids a second
+provider request. An ambiguous prepared operation ends with a reconciliation blocker if current evidence
+cannot prove completion.
+
 The versioned Data Research program instructs the model to plan evidence obligations, choose from the active MCP
 catalogue, inspect results, revise queries, reconcile scope elements, and emit a structured readiness return. Its
 outputs are validated typed decisions rather than prose-parsed control commands.

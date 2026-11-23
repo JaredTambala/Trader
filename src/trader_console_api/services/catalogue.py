@@ -33,7 +33,7 @@ from ..contracts import (
     PreflightIssue,
 )
 from ..data_scope_contracts import BacktestDataScopeHandoff, DataScopeEvidenceStatus, SavedDataScope
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.resources import ConsoleResourceRepository
 
 

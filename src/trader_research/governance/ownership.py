@@ -54,6 +54,7 @@ class DecisionAuthority:
 READ_ONLY_SUPPORT_TOOLS = ("mcp_health", "mcp_get_config")
 
 RESEARCH_COORDINATOR_TOOLS = (
+    "research_search_component_evidence", "research_get_component_evidence",
     "research_get_conversation", "research_get_conversation_history",
     "research_get_component_work", "research_get_component_attempt", "research_get_component_receipt",
     "research_create_agent_session",
@@ -80,6 +81,7 @@ STRATEGY_ENGINEERING_TOOLS = (
     "research_compare_implementation",
     "coding_create_workspace",
     "coding_get_workspace",
+    "coding_get_candidate_write_status",
     "coding_search_repository",
     "coding_read_repository_file",
     "coding_write_candidate_file",

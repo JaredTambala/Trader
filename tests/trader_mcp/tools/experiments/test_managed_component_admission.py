@@ -89,3 +89,31 @@ def test_coding_package_cannot_be_submitted_under_a_foreign_attempt(tmp_path):
     rejected = _call(server, "research_submit_python_revision", args)
     assert not rejected["ok"] and rejected["errors"][0]["code"] == "authoring_access_denied"
     assert ctx["human"].read(ctx["working_id"]).attempts == ()
+
+
+def test_retained_check_binds_original_author_bytes_and_new_checker(tmp_path):
+    """Only a submission-only checker may consume the exact prior author's package."""
+    from hashlib import sha256
+    from trader_mcp.protocol.authoring import RetainedCandidate
+
+    ctx, server, current, _, _, _ = _setup(tmp_path, "strategy_engineering_agent", accepted=True, selected=True, timeout=120)
+    original = current[0]
+    package = _package(server, current, ctx, SIGNAL)
+    command = "research_submit_python_revision"
+    match = RetainedCandidate(package, sha256(SIGNAL.encode()).hexdigest(), original.attempt_id)
+    with pytest.raises(ValueError, match="submission-only"):
+        replace(original, attempt_id="checker", retained_candidate=match)
+    checker = replace(original, attempt_id="checker", actor="agent:checker", capabilities=frozenset({command}),
+                      retained_candidate=match)
+    args = {"name": "Momentum", "version": "1", "implementation_kind": "signal", "candidate_package_id": package,
+            "factory_name": "build_component", "definition_ref": ctx["definition"].to_dict(),
+            "formal_report_ref": ctx["formal"].to_dict(), "expected_revision": 2, "operation_key": "checked", "timeout_seconds": 120}
+    for wrong in (replace(match, package_id="another"), replace(match, author_attempt_id="other"),
+                  replace(match, source_hash="0" * 64)):
+        current[0] = replace(checker, retained_candidate=wrong)
+        assert not _call(server, command, args)["ok"]
+    assert not ctx["human"].read(ctx["working_id"]).attempts
+    current[0] = checker
+    assert _call(server, command, args)["ok"]
+    receipt, = ctx["human"].read(ctx["working_id"]).attempts
+    assert receipt.actor == checker.actor and receipt.status == "completed"

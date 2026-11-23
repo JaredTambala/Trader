@@ -1,8 +1,15 @@
 # Research Coordinator Agent Design
 
+Component-authoring instructions select their canonical vocabulary by admitted operation. This complete system
+instruction is part of the program digest alongside the broader strategy instructions; operation selection cannot
+substitute untrusted task text for role authority. The exact current request and accepted meaning remain task context,
+not a permanent momentum-specific prompt or an optional similarity-ranked passage.
+
+On a source-backed Console proposal, select the fields the passages support. Trader carries their values and citations to Methods, and preserves disputed fields as open questions. A missing observation stays open or takes a clearly attributed proposal for the human to review.
+
 Design status: architecture record and first-slice patterns accepted.
 
-Last reviewed: 2026-11-14 (dialogic target addendum; the earlier supported-profile decision below is unchanged).
+Last reviewed: 2026-11-18 (Supervisor-led retrieval target; existing runtime qualification is unchanged).
 
 This document is the canonical build-lifecycle architecture record for the Research Coordinator. Review status and
 shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
@@ -18,7 +25,31 @@ readiness briefs but failed the material-ambiguity case by proposing executable 
 qualification. Security, scale, repeated real-model, and controlled operational qualification remain open and do not
 invalidate the architecture boundary.
 
+Within one authoring turn, an Engineering prerequisite failure prevents another delegation of the same work kind
+under a renamed task. The Coordinator must return that concrete blocker for review. Recovery of an already active
+command is distinct from starting new work and retains its existing identity and budget. Public prerequisite and
+reused-task messages are fixed reviewed explanations; arbitrary exception text remains private.
+
 ## Mission and exclusive decisions
+
+When the researcher has authorized a component build, the Supervisor sees the delegation tool and Engineering role alongside its own current reads. It can send the accepted work directly to Engineering, which receives its brief and check grant from Trader.
+
+When Methods returns a formally checked proposal after an earlier failure, the Supervisor explains both outcomes.
+Trader supplies the reviewed attempt identities and proposal citations. An explanation of the exact saved proposal
+can resume failed final review without repeating the specialist assignment.
+
+For a Methods handoff, Trader attaches the user’s saved clarification and its original question and event identities. The Supervisor may attribute an external rule only after reading the underlying field binding.
+When Methods returns a verified rejection without a clarification question, the Supervisor receives the reason
+in final review. A verified failed or blocked Engineering assignment with a public blocker also goes straight to review. Its repeated assignment question is not permission to try again. The delegation tool is unavailable for that review. The decision retains the specialist blocker
+even if the final response fails validation.
+
+The 2026-11-17 [minimal authoring review](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
+keeps the Coordinator for clarification, specialist selection and evidence-based public explanation. Known
+housekeeping transitions, numerical checks and human decisions are not delegated to model judgment. The worker
+brief must include exact accepted meaning, evidence pins, authority, interfaces and remaining resources. A summary
+must distinguish rejected input, invalid snapshot and unavailable observation; examples are not a substitute for
+the complete case-outcome projection. A bounded paired diagnostic will compare this coordination with direct
+Engineering on the same accepted task, without changing the user-facing identity or bypassing human authority.
 
 The Research Coordinator owns the research session. It interprets the operator brief, maintains a visible research
 agenda, selects specialists, reviews every specialist return, controls branch progression, requests authority, and
@@ -41,6 +72,65 @@ scope, retune against confirmatory evidence while preserving the original claim,
 admit code, promote models, create deployment authority, or initiate paper/live trading.
 
 ## Dialogic research interaction target
+
+### Deep Agents Supervisor
+
+The target uses one Deep Agents parent for both supported entry points. A Console conversation supplies a
+researcher's current question and selected component. A strategy-research brief supplies the admitted research
+objective and scope. Each entry exposes its own permitted specialists and MCP tools. Deep Agents runs the model
+loop and dispatches native `task` calls. For component authoring, the model submits a typed task object and selects the specialist once in `task.role`. Only the Methods task shape accepts semantic inputs. Engineering selects work against the accepted definition attached by Trader. A redundant Engineering question alone can use the existing schema correction before delegation. Trader translates the sealed grant into the SDK call. Trader binds the exact user, session, revision, role, allowed operations
+and budget before dispatch. Existing specialist graphs can run as compiled subagents. Their returns identify
+the evidence the Supervisor must verify. The researcher retains each decision on the displayed revision.
+
+For example, when a researcher proposes a new signal, the Supervisor can load a short reviewed skill on how to
+discuss signal and sizing definitions. It can ask how to handle a missing observation, show Methods' proposed rule
+and wait for the researcher's answer. Once the researcher accepts the definition and authorizes implementation,
+Engineering receives the accepted rules directly. A skill supplies procedural guidance. Scoped MCP reads supply
+research sources and Trader records the accepted meaning on the component. The Supervisor cannot edit the skill.
+The bounded index names one read tool. Trader charges loaded text to the prepared request and validates its saved
+version and digest on reopen. Strategy research, saved explanations and accepted-meaning work omit the guide.
+
+Recovery identifies a pending child by its authenticated delegation, including its original allowance and operation
+identity. After a lost reply the worker reconciles the candidate or receipt through MCP before issuing any further
+effect. Every physical model request, including any SDK-initiated summary or retry, must pass the same admission
+check and preserve the final review and correction allowance. The cutover enables only the tools and middleware
+qualified for each entry point. Release requires reconciling outstanding effects and settling outgoing attempts.
+
+M1 uses the existing Console and its same-conversation reopening path. Later, a new conversation can retrieve a
+small researcher-visible note with the investigation question, current references and open decision. The Supervisor
+asks the researcher to choose when two investigations match and rereads the selected versions through MCP.
+Source corrections and superseded decisions take precedence over the note. The first cross-conversation test covers
+that ambiguity, owner isolation and invalidated evidence. A later data-study skill can guide a correlation
+investigation once governed tools can supply the required data and analysis.
+
+The [offline comparison](../../src/trader_agents/docs/qualification.md#offline-deep-agents-handoff-comparison)
+records the measured native handoff, the unresolved child lookup and the unchanged token peak.
+
+### Knowledge investigation and definition review
+
+The Supervisor owns the continuing research question and may directly invoke bounded, read-only knowledge MCP tools
+inside the permitted source scope. For example, when a user asks whether a signal should treat unavailable inputs as
+missing or neutral, it can inspect relevant passages and Trader contracts, explain the alternatives, and ask the user
+to review the proposed component definition. A retrieved passage can support a rule; it cannot grant approval or
+override an accepted rule. Quantitative Methods still supplies mathematical formalisation and consistency checks.
+
+For an extended comparison across sources, the Supervisor may invoke an optional deep-research worker with a specific
+question, relevant intention/decisions, allowed sources, required evidence and cumulative budget. The worker returns
+findings with exact citations, conflicts, unanswered questions and usage. The Supervisor relates those findings to
+the user's goal and brings material choices back to the user. Ordinary retrieval requires no child agent. No separate
+worker runtime, model profile or deep-research evaluation is a prerequisite for M1.
+
+The user reviews the proposed signal/composite or allocation-method definition in its own working item. Acceptance
+pins that revision; rejection or a requested change preserves the earlier proposal and produces a successor where
+appropriate. A reusable generic method-card approval is not an intermediate gate. Definition acceptance does not
+accept generated code, establish predictive value, or authorize execution beyond the separately approved scope.
+
+Continuity is stored as the research objective, exact selected revisions, decisions, open questions and evidence
+references. Transient passages and worker search history need not accumulate in every Supervisor prompt. Missing,
+conflicting, stale or truncated evidence must be reported as such. A failed retrieval may leave the work unresolved;
+it must not silently become a source-supported definition. The implemented authoring role exposes scoped lexical search and bounded exact
+reads. Supported component fields require matching observed values and an independent formal check of the
+active generation. Real-model acceptance is tracked separately from the controlled integration proof.
 
 The [agentic workbench requirements](../../docs/product_intent.md#agentic-interaction-requirements) extend the product
 entry from a single brief to continuing collaboration over research objects and multiple bounded attempts. This is a
@@ -112,7 +202,7 @@ stale for the successor while preserving earlier evidence. Changing selection in
 work. Stop prevents new work and requests supported cancellation; a racing completion remains truthful and never adopts
 itself.
 
-HTTP and MCP adapt the same deterministic services. Extend existing `SpecialistDelegation`, `ToolCallProposal`,
+HTTP and MCP adapt the same deterministic services. Extend existing `SpecialistDelegation`, native tool requests,
 `SpecialistReturn` and canonical evidence refs where their meaning applies; change all callers together and remove
 superseded shapes. The human command namespace is absent from agent tools. Methods can clarify incomplete original
 ideas; Engineering requires accepted exact meaning and independent cases. Coordinator joins real required returns and
@@ -305,6 +395,44 @@ are dereferenced through controlled readers, and policy is enforced outside mode
 
 ## Model program
 
+The selected replacement composes native `create_agent` with specialist delegation tools/subgraphs and an explicit
+structured final decision. Delegations carry bounded role context and grants, and every return rejoins the Supervisor
+for canonical evidence review. Native messages are sanitized before durable writes; the shared
+[binding and recovery contract](../agent_designs.md#selected-framework-bindings) replaces the generic JSON-turn runner.
+Human decisions, public conversation storage and final receipt mutation keep their existing owners.
+The next model decision can receive its most recent acknowledged component MCP read as a native call/result pair.
+Actual specialist returns continue through their typed evidence projection. The host augments the delegation
+command with custody and its budget, so that sealed command is used only for execution and recovery.
+
+The framework replacement target uses a maintained Supervisor model/tool loop composed with LangGraph specialist subgraphs or agent tools. Keep purpose-specific delegation, evidence ownership and the public research decision contract; replace generic provider/action-loop plumbing. Planning, specialist execution and final review must be qualified as distinct steps. See the shared [replacement boundary](../agent_designs.md#framework-integration-and-replacement-boundary). This is the target for the planned replacement tranche, not a claim that the current runtime already uses LangChain agent loops.
+
+`research-coordinator-v21` receives the canonical [agent glossary](../../src/trader_agents/docs/glossary.md) verbatim
+once in `TRADER_RESEARCH_CONTEXT` before its role-specific instructions. It distinguishes proposed meaning, formal
+evidence and human decisions as the Coordinator plans work, reviews evidence and explains retained state. Define
+new named concepts before use and keep formulas and assumptions as explicit research choices. Edits to the shared
+text change the program version and digest and require fresh affected model evidence. Role authority, tools and
+schemas follow their existing contracts.
+
+On the component turn, the program uses `ask_operator` to present a verified proposal awaiting human meaning
+acceptance. The conclusion cites the exact proposal, formal report and reference cases. The `conclude` action
+requires that all required specialist work be ready.
+
+The component turn offers immutable definition and brief reads while any admitted exact pin lacks its complete
+contents among the current observations. A brief covers its linked definition, formal report and bounded case
+projection under the invocation's pinned validator. New pins and missing or evicted contents remain visible as read choices. Mutable reads, dispatch
+authorization, evidence verification and the loop guard keep their existing policy.
+
+Planning and evidence review receive `specialist_capabilities`, built from actual MCP registration and the
+purpose-specific role catalogue. The overview includes phase and session-approval limits; missing registrations
+are explicit and discovery failures stop construction. It does not grant the Supervisor a specialist tool.
+
+Coordinator-v16 explains the research-supervisor role through understanding the user's goal, separating observable
+facts from human choices, selecting necessary specialists, reviewing actual evidence and explaining the next decision.
+Its operation instructions describe planning, result review, component dialogue and saved-snapshot explanation.
+Planning explains the existing complete/investigate/reconcile scheduling rules before the model chooses a task.
+Authority and scheduling remain code-enforced; an invalid model plan is rejected without relabelling it. Earlier
+programme evidence does not qualify the revised instructions.
+
 The coordinator is model-backed. Its versioned program contains the role instructions, current brief and bounded
 session context, available specialist descriptions, decision schema, evidence-review requirements, and explicit
 authority limits. It produces structured agendas, delegations, evidence-review decisions, approval requests, and final
@@ -483,6 +611,11 @@ new authority. Known terminal child usage settles its parent allowance once. Exh
 cannot be repaired by editing the immutable session budget. The implemented fields and hard-cutover validation are
 owned by the [agent budget contract](../../src/trader_agents/docs/contracts.md#execution-budget-and-recovery).
 
+For component authoring, delegation protects the exact final-review schema, user turn, authority, evidence and
+bounded growth for the returned findings, including permitted correction. When the child returns, additional
+discovery or delegation requires resources beyond that review. The final-only review can report a blocker when
+the child could not afford its next decision.
+
 ## Evidence review and return contract
 
 Every specialist return contains its delegation/program/branch identities, exact questions answered and unresolved,
@@ -626,3 +759,24 @@ the full representative workbench journey remains gated by the unmet real-model 
 The explicit Direct OpenAI profile subsequently passed the four unchanged choice cases and a bounded real Data loop
 with exact evidence review and fresh-process terminal reopening on Coordinator-v12. The retained proof and limits
 are in `src/trader_agents/docs/qualification.md`; broader authoring/Console acceptance remains separate.
+
+The current authoring operation in `research-coordinator-v24` delegates a checked implementation outcome.
+Trader prepares Engineering's known brief and current work permission through accounted MCP reads. The Supervisor
+must distinguish unfinished authorised steps from genuine missing decisions. It cannot rename a task to repeat an
+unchanged preparation or unsupported-stopping failure. Specialist ownership and independent evidence remain required.
+When Engineering returns `low_information_loop`, `revision_budget_exhausted` or `execution_budget_exhausted`,
+the Supervisor receives the original blocker for a final review. The task tool is absent from that request even
+when the turn could otherwise fund another delegation.
+
+A ready Engineering return with verified implementation and validation references ends discovery for that
+build. The Supervisor states the outcome and cites both references in the final decision. Completion depends
+on delivery of the accepted component under its human work grant. A later verified build can fulfil prior build
+assignments for the same accepted inputs, scope and dependencies. All returns stay in the review with their actual
+outcomes. Other unresolved specialist work still blocks completion.
+
+Native batch admission selects only the first valid tool proposal, with omitted proposals explicitly unexecuted.
+This does not authorize parallel specialists or a second delegation; the current result informs the next choice.
+
+For component Engineering, the Supervisor selects catalogue inspection, construction or complete implementation. Trader binds the requested effects to that selection and checks the live human grant before dispatch. A catalogue assignment remains read-only. For a Methods budget stop, bind the review to the draft written by that attempt and the exact formal finding. Keep the supplied ingredient out of the draft links. If final judgment fails after a verified checked build, the blocked decision carries the specialist finding and points the researcher to the exact component for a human decision.
+
+For component authoring, a Methods assignment contains one focused question. Trader supplies the human request separately. When question length is the sole validation error, one funded correction can shorten it before specialist dispatch. Other authority and evidence checks still apply to the corrected choice.

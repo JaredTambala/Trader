@@ -16,8 +16,8 @@ from ..comparison_contracts import (
     ComparisonViewsResponse,
 )
 from ..contracts import ApiError
-from ..repositories.named_experiments import NamedExperimentNotFound
-from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
+from ..named_experiment_contracts import NamedExperimentNotFound
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 from .resources import resource_owner
 from ..services.comparison_views import (
     ComparisonDatabaseUnavailable,

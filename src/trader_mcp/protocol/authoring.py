@@ -31,26 +31,36 @@ COMPONENT_READ_TOOLS = frozenset({
 CATALOGUE_READ_TOOLS = frozenset({
     "research_search_implementations", "research_get_implementation", "research_compare_implementation",
 })
+COMPONENT_EVIDENCE_TOOLS = frozenset({"research_search_component_evidence", "research_get_component_evidence"})
 CODING_READ_TOOLS = frozenset({
-    "coding_get_workspace", "coding_search_repository", "coding_read_repository_file",
+    "coding_get_workspace", "coding_get_candidate_write_status", "coding_search_repository", "coding_read_repository_file",
     "coding_read_candidate_file", "coding_resolve_dependencies",
 })
 CODING_WRITE_TOOLS = frozenset({
     "coding_package_candidate", "coding_create_workspace", "coding_write_candidate_file", "coding_run_check", "coding_destroy_workspace",
 })
-AUTHORING_READ_TOOLS = CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS | CODING_READ_TOOLS
+AUTHORING_READ_TOOLS = CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS | CODING_READ_TOOLS | COMPONENT_EVIDENCE_TOOLS
 ROLE_TOOL_POLICY = {
-    "research_coordinator": CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS,
+    "research_coordinator": CONVERSATION_READ_TOOLS | COMPONENT_READ_TOOLS | CATALOGUE_READ_TOOLS | COMPONENT_EVIDENCE_TOOLS,
     "quant_methods_agent": frozenset({
         "research_define_component", "research_validate_component", "research_get_component",
         "research_get_component_brief", "research_get_component_work", "research_get_component_receipt",
     }),
-    "strategy_engineering_agent": AUTHORING_READ_TOOLS | CODING_WRITE_TOOLS | {"research_submit_python_revision"},
+    "strategy_engineering_agent": (AUTHORING_READ_TOOLS - COMPONENT_EVIDENCE_TOOLS) | CODING_WRITE_TOOLS | {"research_submit_python_revision"},
 }
 
 
 class AuthoringToolDenied(ValueError):
     """Trusted role, effect, delegation or selected-context authority is absent."""
+
+
+@dataclass(frozen=True)
+class RetainedCandidate:
+    """Immutable package and original Engineering author verified by the conversation host."""
+
+    package_id: str
+    source_hash: str
+    author_attempt_id: str
 
 
 @dataclass(frozen=True)
@@ -80,6 +90,8 @@ class AuthoringToolContext:
     authorization_receipt_id: str | None = None
     seeds: Mapping[str, int] = field(default_factory=dict)
 
+    retained_candidate: RetainedCandidate | None = None
+
     def __post_init__(self) -> None:
         """Freeze trusted context and reject unknown roles or human impersonation."""
         for name in ("requested_by", "scope_id", "actor", "conversation_id", "attempt_id", "delegation_id"):
@@ -89,6 +101,12 @@ class AuthoringToolContext:
         if self.role not in ROLE_TOOL_POLICY or self.actor == self.requested_by:
             raise ValueError("authoring requires an exact agent role and a distinct actual actor")
         capabilities = frozenset(self.capabilities)
+        if self.retained_candidate is not None and (
+            self.role != "strategy_engineering_agent" or capabilities != {"research_submit_python_revision"}
+            or self.definition_ref is None or not self.authorization_receipt_id or not self.working_id
+            or self.retained_candidate.author_attempt_id == self.attempt_id
+        ):
+            raise ValueError("retained candidate checks require a distinct checker and submission-only authority")
         effects = frozenset(SideEffect(item) for item in self.effects)
         if any(not isinstance(item, str) for item in capabilities):
             raise ValueError("trusted capabilities must be tool names")

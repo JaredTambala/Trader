@@ -24,8 +24,12 @@ from tests.trader_agents.application_runtime.support.agentic_qualification impor
 )
 from trader_agents.model_runtime.profiles import (
     DEVELOPMENT_MODEL_PROFILE_ID,
+    HY4_FLASH_EVALUATION_MODEL_PROFILE_ID,
+    NEMOTRON_ULTRA_MODEL_PROFILE_ID, OPENAI_MINI_MODEL_PROFILE_ID, OPENAI_TERRA_PROFILE_ID,
     OLLAMA_LFM25_8B_DIGEST,
     OPENAI_MODEL_PROFILE_ID,
+    OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID,
+    OPENROUTER_GPT55_MODEL_PROFILE_ID,
     QWEN27_EVALUATION_MODEL_PROFILE_ID,
 )
 
@@ -50,6 +54,9 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
     assert manifest["selected_model_profile_id"] == DEVELOPMENT_MODEL_PROFILE_ID
     assert {item["profile_id"] for item in profiles} == {
         DEVELOPMENT_MODEL_PROFILE_ID, QWEN27_EVALUATION_MODEL_PROFILE_ID, OPENAI_MODEL_PROFILE_ID,
+        HY4_FLASH_EVALUATION_MODEL_PROFILE_ID,
+    NEMOTRON_ULTRA_MODEL_PROFILE_ID, OPENAI_MINI_MODEL_PROFILE_ID, OPENAI_TERRA_PROFILE_ID,
+        OPENROUTER_GPT54_MINI_MODEL_PROFILE_ID, OPENROUTER_GPT55_MODEL_PROFILE_ID,
     }
     assert [item for item in profiles if item["profile_id"] == DEVELOPMENT_MODEL_PROFILE_ID] == [
         {
@@ -65,13 +72,15 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
             "thinking": False,
             "ollama_options": None,
             "reasoning_effort": None,
+            "response_strategy": "tool_strategy",
+            "openrouter_route": None,
         }
     ]
     assert {item["program_id"] for item in programs} == {
-        "research-coordinator-v14",
-        "data-research-v8",
-        "strategy-engineering-v10",
-        "quantitative-methods-v4",
+        "research-coordinator-v40",
+        "data-research-v15",
+        "strategy-engineering-v29",
+        "quantitative-methods-v19",
     }
     assert all(item["version"] == item["program_id"].rsplit("-v", 1)[1] + ".0.0" for item in programs)
     assert manifest["evaluation_dataset_digest"] == agentic_evaluation_digest()

@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import replace
 import json
 import os
 import sys
 from typing import Any
 
+from pydantic import PrivateAttr
+
 from trader_agents import (
-    OperatorInterruption,
-    OperatorResponse,
-    StaticJsonLlmClient,
-    StdioMcpToolClient,
-    StructuredModelRunner,
-    open_postgres_checkpointer,
+    AgentEventEmitter, AgentRole, OperatorInterruption, OperatorResponse,
+    development_model_profiles, first_slice_programs, open_postgres_checkpointer,
 )
-from tests.trader_agents.application_runtime.test_interrupt import _runtime
+from trader_agents.mcp.client import McpSessionBinding, open_stdio_role_session
+from tests.cross_package.qualification.support.local_data_loop import compose_data_runtime
+from tests.cross_package.qualification.support.local_data_replay import NoExternalWork
+from tests.trader_agents.support.native_model import ScriptedChatModel, native_final
+from tests.trader_agents.support.runtime_contracts import _session
 from tests.cross_package.qualification.support.uj08_campaign import (
     REPO_ROOT,
     checkout_commit,
@@ -27,24 +30,26 @@ from tests.cross_package.qualification.support.realistic_optimization_fixture im
 )
 
 
-class PausedModelClient:
-    """Hold a model call so the public operator command pauses real active work."""
+class PausedModel(ScriptedChatModel):
+    """Hold one native model invocation until the owning runtime interrupts it."""
 
-    def __init__(self) -> None:
-        self.entered = asyncio.Event()
+    _entered: asyncio.Event = PrivateAttr(default_factory=asyncio.Event)
 
-    async def complete_json(self, llm_request: Any) -> Any:
-        """Expose the active call and wait until the owning runtime cancels it."""
-        del llm_request
-        self.entered.set()
+    async def ainvoke(self, input, config=None, **kwargs):
+        """Expose the active call to the operator fixture without a provider."""
+        self._entered.set()
         await asyncio.Event().wait()
 
 
-def campaign_runtime(
-    dsn: str, saver: Any, *, model: Any | None = None
-) -> tuple[Any, Any]:
-    """Compose the current Coordinator graph with real MCP and Postgres checkpoints."""
-    runtime, base_session = _runtime("workflow-uj08-real")
+def campaign_session():
+    """Build the exact approved UJ-08 scope without initializing a runtime."""
+    base_session = _session(session_id="workflow-uj08-real")
+    programs = first_slice_programs()
+    program = programs.for_role(AgentRole.RESEARCH_COORDINATOR)
+    profile_id = program.model_profile_id
+    profile = development_model_profiles().get(profile_id)
+    # Fund the unobserved original grant, fresh planning, and review.
+    token_budget = 3 * (1 + program.max_schema_repairs) * profile.context_window_tokens
     fixture_scope = dict(base_session.scope_envelope["data_scope"])
     fixture_scope["scope_id"] = "uj08-session-scope"
     selection = build_realistic_optimization_fixture().selection
@@ -60,8 +65,11 @@ def campaign_runtime(
             "requirement_sources": ["UJ-08 retained operator brief"],
         }
     ]
-    session = replace(
+    return replace(
         base_session,
+        budget=replace(base_session.budget, max_tokens=token_budget),
+        model_profile_id=profile_id,
+        agent_program_ids=tuple(programs.for_role(role).program_id for role in AgentRole),
         operator_id="operator:jared",
         objective="Review the approved experiment and its independent-evidence blockers.",
         success_definition="Retain exact evidence and ask the human when independent review is unavailable.",
@@ -71,25 +79,26 @@ def campaign_runtime(
             "repository_revision": checkout_commit(),
         },
     )
-    runtime.checkpointer = saver
-    runtime.coordinator.mcp_client = StdioMcpToolClient(
-        command=sys.executable,
-        args=["-m", "tests.cross_package.qualification.support.mcp_uj08_server"],
-        cwd=REPO_ROOT,
-        env={**os.environ, "UJ08_DSN": dsn},
-        read_timeout_seconds=60,
-    )
+
+
+@asynccontextmanager
+async def campaign_runtime(dsn: str, saver: Any, *, model=None):
+    """Compose the native Coordinator with a real persistent UJ-08 MCP session."""
+    session = campaign_session()
+    programs = first_slice_programs(model_profile_id=session.model_profile_id)
+    profiles = development_model_profiles()
     if model is None:
-        model = StaticJsonLlmClient(
-            (
-                {
+        model = ScriptedChatModel(
+            model_name=profiles.get(session.model_profile_id).model,
+            steps=[
+                native_final("StrategyResearchAgenda", {
                     "objective_summary": session.objective,
                     "material_ambiguities": [
                         "Independent review of the approved single-backtest scope is unavailable."
                     ],
                     "tasks": [],
-                },
-                {
+                }),
+                native_final("CoordinatorDecision", {
                     "action": "ask_operator",
                     "summary": "Independent review is required before a stronger claim.",
                     "reviewed_delegation_ids": [],
@@ -99,26 +108,41 @@ def campaign_runtime(
                     "operator_question": "Review the retained blocked outcome before authorising more research.",
                     "blockers": [],
                     "permitted_next_actions": ["answer or cancel"],
-                },
-            )
+                }),
+            ],
         )
-    runtime.coordinator.model_runner = StructuredModelRunner(model)
-    return runtime, session
+    async with open_stdio_role_session(
+        role=AgentRole.RESEARCH_COORDINATOR, command=sys.executable,
+        args=["-m", "tests.cross_package.qualification.support.mcp_uj08_server"],
+        cwd=REPO_ROOT, env={**os.environ, "UJ08_DSN": dsn}, read_timeout_seconds=60,
+    ) as coordinator_binding:
+        unused = NoExternalWork()
+        runtime = compose_data_runtime(
+            coordinator_binding=coordinator_binding,
+            data_binding=McpSessionBinding(unused, AgentRole.DATA_RESEARCH, 60),
+            strategy_binding=McpSessionBinding(unused, AgentRole.STRATEGY_ENGINEERING, 60),
+            model=model, programs=programs, profiles=profiles, checkpointer=saver, emitter=AgentEventEmitter(),
+        )
+        yield runtime, session
 
 
 async def pause_session(dsn: str, client: Any) -> dict[str, Any]:
     """Interrupt real active work and leave a durable operator-owned pause."""
     from tests.cross_package.qualification.support.uj08_campaign import call
 
-    async with open_postgres_checkpointer(dsn=dsn, setup=True) as saver:
-        gate = PausedModelClient()
-        runtime, session = campaign_runtime(dsn, saver, model=gate)
+    session = campaign_session()
+    profile = development_model_profiles().get(session.model_profile_id)
+    gate = PausedModel(model_name=profile.model, steps=[])
+    async with (
+        open_postgres_checkpointer(dsn=dsn, setup=True) as saver,
+        campaign_runtime(dsn, saver, model=gate) as (runtime, session),
+    ):
         await call(
             client, "research_create_agent_session", {"session": session.to_dict()}
         )
         running = asyncio.create_task(runtime.start(session))
         try:
-            await asyncio.wait_for(gate.entered.wait(), timeout=30)
+            await asyncio.wait_for(gate._entered.wait(), timeout=30)
             paused = await runtime.interrupt(
                 session,
                 OperatorInterruption(
@@ -142,8 +166,10 @@ async def pause_session(dsn: str, client: Any) -> dict[str, Any]:
 
 async def resume_session(dsn: str) -> dict[str, Any]:
     """Resume the same paused graph from a new process using public authority."""
-    async with open_postgres_checkpointer(dsn=dsn) as saver:
-        runtime, session = campaign_runtime(dsn, saver)
+    async with (
+        open_postgres_checkpointer(dsn=dsn) as saver,
+        campaign_runtime(dsn, saver) as (runtime, session),
+    ):
         prior = await runtime.inspect(session)
         assert prior["pending_interrupt"]["kind"] == "operator_pause"
         try:
@@ -177,7 +203,7 @@ async def resume_session(dsn: str) -> dict[str, Any]:
             "branch_id": after["branch_id"],
             "status": after["status"],
             "decision_receipt_ref": after["decision_receipt_ref"],
-            "model_calls": len(runtime.coordinator.model_runner.client.requests),
+            "model_calls": len(runtime.coordinator.model.requests),
         }
 
 

@@ -156,10 +156,10 @@ def test_session_owner_and_digest_are_reread_before_approval(postgres_research_a
     from trader_research.foundation import json_payload_hash
     from trader_research.governance.handoffs import ArtifactReportRef
     from trader_research.governance.agentic.services import create_agent_session
-    from tests.trader_agents.application_runtime.test_interrupt import _runtime
+    from tests.trader_agents.support.coordinator_runtime import lifecycle_session
     store = postgres_research_artifact_store
     _, dsn = _prepare(store, postgres_settings)
-    _, base = _runtime("protocol-session")
+    base = lifecycle_session("protocol-session")
     session = replace(base, operator_id="operator:jared")
     created = create_agent_session(session_payload=session.to_dict(), artifact_store=store)
     assert created.ok, created

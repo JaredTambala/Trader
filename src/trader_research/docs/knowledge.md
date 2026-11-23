@@ -30,13 +30,15 @@ atomic/component boundaries remain in Notion's
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84). Until that work is implemented, a blocked candidate
 or absent card is the correct result when the implemented evidence model cannot represent the source faithfully.
 
-The active agentic redesign now includes a planning-only research-backed implementation path for this limitation. It
-does not reactivate the old deterministic composite-card proposal as-is. It adds structure-preserving textbook
-ingestion, iterative multi-source research, a cited research dossier, and a separately validated implementation brief
-before code authoring. The target is specified in
+The 2026-11-18 design revision makes ordinary research Supervisor-led through bounded knowledge MCP reads. Findings
+support the definition attached to a signal/composite or allocation method; neither method-card publication nor a
+separate dossier is a required authoring stage. Exact claim provenance and formal checks remain required when a
+definition asserts source support. Existing method-card services described here remain implemented and supported.
+Extended multi-source investigation may use an optional worker and supporting report. Structure-preserving textbook
+ingestion and that worker remain later capabilities, not M1 prerequisites. The target is specified in
 [Agentic Research Orchestration Redesign](../../../plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture).
 This document remains the maintenance contract for implemented semantic extraction and clearly labels the target below;
-no autonomous methodology research behavior is currently available.
+the new Supervisor retrieval integration and autonomous deep-research worker are not delivered by this design change.
 
 Unreferenced mapping/text convenience functions and duplicate private helpers have been removed. Domain
 `from_dict` constructors, ordered extracted sections and family profiles remain the supported sources of those values.
@@ -382,3 +384,22 @@ source, and PDF extraction uses a locally generated blank document.
 `test_postgres_store.py` is marked `postgres` and must pass against the guarded verification database with pgvector
 available. Its fixture truncates the context-specific knowledge tables before and after execution. A skip caused by
 missing connection settings or vector support is not qualification evidence.
+
+### Source assertions for component review
+
+The component evidence service uses the PostgreSQL lexical index inside a trusted owner and scope.
+Its source pins bind file and active generation hashes. An exact read verifies every returned chunk
+before exposing its bounded excerpt. To assert a field, the complete chunk must consist of one
+`trader-component-fields` fenced JSON block containing `schema_version` (integer 1), `kind`,
+`operation` and `fields`. Each field value is the complete canonical value for that material field.
+For example, parameters for a return score might be `{"lookback_sessions":63,"negate":false}`.
+Ordinary prose can inform discussion. Truncated passages, unsupported operations and instructions inside a
+source supply no binding. Formal validation rechecks the exact field and typed value against the active corpus
+and reports conflicting assertions as blockers. The generic hybrid retrieval service rejects an unsupported
+`method_id` filter before requesting an embedding.
+
+### Component field evidence port
+
+Methodology consumes `ComponentEvidenceService` and `KnowledgeStoreError` through the public Knowledge facade to verify a component field against an exact indexed source generation. This bounded port supplements approved-card reading; it does not expose arbitrary retrieval internals or permit a citation to approve a definition.
+
+The frozen component reference fixture uses the current schema-2 definition shape, including empty evidence notes where no source notes were recorded. Its schema migration preserves every independent case input and expected numeric answer; reviewed identity and validator pins change with the representation. Retained schema-1 evidence remains historical and has no compatibility reader.

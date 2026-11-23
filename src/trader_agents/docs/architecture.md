@@ -1,5 +1,43 @@
 # Multi-Agent Architecture
 
+## Supervisor runtime
+
+Component conversations and strategy-research briefs enter the same Supervisor model factory. Its explicit
+middleware list combines Deep Agents' `SubAgentMiddleware` and Trader's request and tool accounting. Building
+that list per invocation gives the caller an exact specialist menu. The SDK convenience factory additionally
+installs file operations, planning and summarisation by default. The installed Supervisor only exposes reviewed
+operations for the active purpose. It has no general-purpose child, shell or automatic model-driven summarisation.
+The versioned role instructions, selected declarations and structured response are sized before a model call.
+
+In a component conversation the model can issue the SDK's `task` tool. Trader checks the assignment and saves its
+grant before the selected specialist runs. In a strategy brief the model first proposes a set of Data and
+Engineering assignments. The scheduler records eligible assignments and their grants. It supplies the SDK tool
+with an assignment identifier. The compiled specialist resolves that identifier in the admitted set and receives
+its own bounded inputs. The join verifies the typed return against its session, role, branch and evidence.
+The strategy planning and review phases expose only their response schemas. An interrupt or restart still
+uses the PostgreSQL checkpoint and canonical evidence receipts.
+
+On an authorized component execution turn the Supervisor receives the Engineering assignment and the currently callable tools. Reading the selected component can retire that read while leaving delegation available. An unoffered tool stops before dispatch and the Console explains that cause.
+
+Methods authors the rule and its field origins. Trader inserts the assignment's ordered evidence notes before
+checking and sealing the definition command. Both the initial MCP write and a lost-reply replay use that sealed
+content. A verified Methods rejection with no outstanding question, or a failed or blocked Engineering assignment with a recorded blocker, takes the Supervisor to final review. The
+review receives the specialist's reason and can explain it without starting another assignment. If the model
+returns an invalid final decision, the Console still reports the original rejection.
+
+Agent instructions explain Trader's purpose and each role's deliverable. The canonical
+[research glossary](glossary.md) supplies complete definitions selected for component Engineering, Methods and
+the Supervisor's component-authoring operation. Wider Supervisor strategy operations and Data retain the complete vocabulary. Selection and role/operation text live in
+`model_runtime/programs.py` and enter the programme digest. Missing selected definitions fail construction.
+A changed instruction requires fresh affected behavioural evidence. No separate retrieval service or copied glossary
+is introduced. See [the instruction guide](model_runtime.md#reading-and-maintaining-agent-instructions).
+
+Native execution retains one command per durable grant. A bounded native response may propose several tools;
+admission validates their names and schemas, then selects only the first in returned order. Later proposals never
+become effects or retained commands. The system instruction explains that they did not run and must be reconsidered
+after the selected observation. Malformed or unoffered members reject the entire response before execution. The
+native tools node receives a singleton, preserving existing effect accounting and recovery without a queue or races.
+
 ## What constitutes an agent
 
 An agent here is not a deterministic workflow wearing an agent name. Each admitted identity has a versioned model
@@ -10,6 +48,106 @@ permitted actions; code constrains and records those choices.
 The system deliberately does not persist or depend on hidden chain-of-thought. Its durable reasoning surface is the
 public agenda, tool purposes, evidence summaries and references, issues, specialist returns, coordinator decisions, and
 resource usage.
+
+Component Engineering protects the latest exact canonical brief and work authority from eviction in both durable
+observation history and the model request. Optional older observations fit around those prerequisites and the latest
+actionable observation. Oversized required context stops before inference. During construction, Engineering keeps the
+latest successful excerpt per repository path within the last twelve observations and a 90 KB context allowance,
+across workspace and search calls. After a nonempty candidate write, older repository excerpts use source-free
+projections. A fresh requested read remains complete for the next decision. Candidate source and check detail
+survive unrelated reads within the current working window, including during admission. A write, workspace replacement
+or destruction removes stale candidate reads, checks and package observations from the next request, including after
+reopen. Engineering clears the previous check and package in its working state too. A new check or candidate read
+replaces its prior detail. Function names from the current inert package
+survive as public metadata. Complete source stays outside checkpoints. Submission binds trusted package and
+authority identities before retaining the pending command; model choices are version, factory and timeout.
+
+## Minimal component-authoring path
+
+A verified Methods proposal can follow unsuccessful attempts. For a single pending proposal, the Supervisor sees
+the attempts in order and explains their different outcomes. Trader checks the definition, formal report and
+reference cases against the returned brief, attaches the verified citations and records every reviewed delegation.
+The Console reply includes the meaning decision. In the same conversation, **Explain this** on the exact selected
+proposal can recover a failed final review. The Supervisor reads the original terminal checkpoint and takes no
+specialist or mutation tools. A newer working definition or an accepted meaning cannot enter this recovery path.
+
+When a public Methods question is answered, the worker follows the saved reply chain and supplies the original idea,
+question, answer event and revision to Methods. After a failed answer, a revision on the same selection can continue
+that chain. The original attempt stays terminal. A fresh proposal starts its own discussion. After a verified component read, the Supervisor selects fields by name. Trader resolves each selection against the observed component kind and exact passage, seals the value and attribution in the Methods request, and checks the proposed value before saving it. Disagreeing readings of a field travel together as an unresolved choice with their source and passage identities.
+
+The authoring journey turns an idea into an inspected, reusable signal or allocation method. A completed turn is
+not necessarily a completed component: a clarification is useful progress, a failed candidate is retained evidence,
+and only an explicit human adoption places an admitted implementation in the Library. The table maps the current
+path to its code owners; it does not introduce another orchestrator.
+
+| Step and owner | Model judgment | Deterministic work and exit evidence |
+| --- | --- | --- |
+| Human turn; `application/conversation.py:run_turn` | None at admission. | Bind authenticated intent, selected revision, existing decisions and original budget. Reject stale authority; recover the same attempt before doing new work. |
+| Supervisor; `coordination/authoring.py:build_authoring_graph` | Clarify material ambiguity, select a specialist, interpret its evidence and explain the next decision. | `ensure` binds the conversation; `research` uses the native LangChain model/tool loop; `commit` publishes a validated result. Reservation nodes account for effects. |
+| Quantitative Methods; `specialists/quantitative_methods.py` | Express the intended mathematical rule, ask missing questions and propose semantic revisions. | MCP saves a definition and runs formal validation/reference cases. An incomplete question cannot become an accepted definition. Full case dispositions accompany evidence references. |
+| Human meaning acceptance and work authorization; Console application services | No model substitutes for either decision. | Separate commands bind the exact definition/report/cases and a bounded implementation grant. Accepting meaning does not authorize execution or adopt code. |
+| Engineering; `specialists/strategy_engineering.py` | Choose reuse/adaptation/authorship, implement the accepted meaning and diagnose a failed candidate. | MCP creates the isolated workspace, reads repository contracts, writes source, runs checks and submits a package. Packaging and identity propagation are host operations. |
+| Independent checks; research component services through MCP | None for the frozen numerical oracle or admission verdict. | Compare actual candidate outputs with protected reference cases, including deliberately faulty calibration candidates. Record exact package/check identities. Engineering cannot edit its acceptance oracle. |
+| Repair and review | Engineering chooses a bounded implementation correction; the Supervisor explains whether the result supports the requested claim. | Each repair consumes the same grant. Numerical, semantic, infrastructure and insufficient-evidence outcomes remain distinct. A semantic change returns to human meaning acceptance. |
+| Human adoption and reopen | None. | Adopt only the exact admitted version; reopen the persisted object and decisions without inference. Rejection, missing evidence, stale revisions or uncertain effects prevent adoption. |
+
+Before component Engineering's first model call, Trader reads the current work record and exact accepted brief
+through MCP, then searches the implementation catalogue for that component kind without narrowing filters. When the search returns a single version URI, Trader compares it with the accepted definition, formal report and reference cases before offering a build decision. If several versions are available, Engineering chooses a candidate for comparison. Only the comparison can establish direct reuse eligibility for this assignment. An empty catalogue allows new authorship immediately. `AgentLifecycle.prepare_tool` selects these known prerequisites without external work; the existing
+middleware seals and reserves each command before the native tools node executes it. The same guard, MCP policy,
+observation update, accounting and recovery apply as for a model-selected command. A lost read remains charged and
+can be replayed from its pending command; a failed read stops instead of retrying indefinitely. Repair refreshes the
+work record when its verified authority becomes stale. No new checkpoint shape or orchestration graph is added. An acknowledged `coding_check_unavailable` result
+stops Engineering before another model call. The Supervisor cannot redelegate the same work under a new task ID
+while that infrastructure failure remains in the current turn. A check that actually ran and found a candidate defect
+still permits bounded repair under the original grant.
+
+For a composite, the verified brief supplies the ordered references to its input signals. Engineering can choose the parent or a direct input by URI. The host binds that choice to the full immutable reference before calling MCP. MCP checks a child against the saved parent and current grant. The build and the independent check still target the accepted parent.
+
+The first model packet therefore contains verified meaning, permission, observed evidence and an explicit
+implementation assignment. Engineering can refine the search, compare candidates and choose reuse, adaptation or authorship. The Supervisor selects the Engineering work explicitly. A catalogue assignment permits reads. A construct or complete assignment requests local build operations, which still require the current human grant. The Supervisor has no second permission flag to set for Engineering.
+An explicit build or repair choice opens one governed workspace for that revision. During construction the assignment names the open workspace and the tool for writing the candidate. A nonempty implementation receipt changes the assignment to offer the independent check. After packaging, Trader bounds the requested check duration by the transport and remaining delegated time, allowing for submission and recovery reads. The effective duration is sealed with the package before dispatch and reused during reconciliation. When independent admission
+completes, Trader validates the observed implementation and report pins, then returns the checked result through
+the usual current-work reread and workspace cleanup. Failed checks return to Engineering for diagnosis. A model
+cannot conclude merely because a workspace or source does not yet exist. A non-ready component return needs an
+observed execution failure, a definition decision with an explicit question, or a named capability absent from the
+role's catalogue. Budget exhaustion and cancellation remain runtime-owned. These checks reject unsupported stopping;
+they do not prove a semantic question is scientifically necessary. Within the current turn, renaming a task cannot
+repeat unchanged preparation or unsupported-stopping failures. Recovery of active work remains separate.
+
+The smallest authoring run starts from an exact accepted definition with its formal report and reference-case
+manifest, supplies one Engineering brief, writes one candidate, checks it and returns the admission result for a
+human decision. It needs no market-data acquisition or historical backtest. The supervised comparison uses the same
+brief and checks through the Supervisor; the direct Engineering comparison is a diagnostic of coordination cost,
+not a product route around Methods or human authority.
+
+A complete Engineering brief carries the purpose, input/output shape, units and information timing, missing/invalid
+input behavior, exact definition/report/case references, implementation interface and repository source identity,
+allowed MCP operations, work authority, remaining resources, required output and stop conditions. These are available
+before construction; a worker should not reconstruct accepted meaning from conversational hints. Methods receives
+the human idea and unresolved choices instead of an already accepted implementation requirement.
+
+Working context and retained evidence have different jobs. Repository excerpts and current check detail help the
+model write code during an invocation. Durable records retain artifact identities, public outcomes, authority,
+usage and pending effects. A resumed Methods invocation restores its last observed exact definition or brief through
+the same accounted MCP prerequisite path when only the compact checkpoint observation is present. This reuses the
+actual artifact pins, stops if the required meaning cannot be restored, and leaves terminal replay unchanged. An
+active process reuses its complete verified observation directly. Engineering may reread necessary source through
+MCP under the remaining grant. An uncertain mutation still follows exact-command recovery.
+
+The review disposition is deliberately narrow:
+
+| Disposition | Actual surface | Reason and bounded action |
+| --- | --- | --- |
+| Keep | Native LangChain agent/tool loop, LangGraph persistence and MCP adapters | These already supply model/tool execution and recovery. No replacement framework is justified. |
+| Keep | Conversation binding, specialist ownership, budgets and independent admission | These implement Trader's authority and scientific evidence boundaries rather than duplicating provider transport. |
+| Simplify | `strategy_engineering.py:_retain_model_observations` | Preserve bounded repository working context across routine tool calls; avoid rediscovery caused by forgetting the previous read. |
+| Simplify | MCP component brief and `coordination/authoring.py:_complete_case_projection` | Supply all case dispositions once; retain read availability until that complete projection is present. Do not infer missing outcomes from example names. |
+| Remove from the execution procedure | Unbounded reruns, renamed campaign budgets and Supervisor planning of known housekeeping | Qualification controls stop repeated failures; host code supplies identities, accounting, packaging and persisted decisions. No extra agent is needed for those transitions. |
+| Measure before changing | Direct Engineering versus supervised authoring | One frozen paired diagnostic tests whether coordination helps this task. Failure is retained; it does not authorize another rewrite or model search. |
+
+This review does not claim successful model-authored admission. That claim requires actual source, independent check
+results, the human decision and fresh-process reopening under the same recorded campaign. Successful component
+authorship also makes no claim about profitability, predictive value or allocation quality on market data.
 
 The primary graph implementation is `coordination/coordinator.py`; Data and Strategy own
 `specialists/data_research.py` and `specialists/strategy_engineering.py`, respectively.
@@ -37,8 +175,8 @@ and no source directory is named after a delivery checkpoint.
 - the immutable `ResearchSession` created through the MCP governance surface
 - the admitted `ModelProfileRegistry` and `AgentProgramRegistry`
 - the exact code-owned `ToolCatalogue`, checked against live MCP discovery
-- a provider-neutral `LlmClient` and `StructuredModelRunner`
-- one `RoleScopedMcpRuntime` per agent identity
+- a native LangChain chat model for the explicit admitted profile
+- one initialized MCP SDK session bound to each agent identity
 - the Data and Strategy specialist graphs
 - the Research Coordinator graph
 - a dedicated Postgres LangGraph checkpointer with per-session process ownership
@@ -75,14 +213,20 @@ operator / CLI
        -> ResearchCoordinator LangGraph
           -> DataResearchAgent LangGraph
           -> StrategyEngineeringAgent LangGraph
-       -> StructuredModelRunner -> LLM provider
-       -> RoleScopedMcpRuntime -> stdio MCP client -> trader_mcp
+          -> QuantitativeMethodsAgent LangGraph (component-authoring purpose)
+       -> LangChain agent middleware -> native provider integration
+       -> LangGraph ToolNode -> MCP SDK session -> trader_mcp
        -> LangGraph Postgres checkpointer
        -> redacted trace sink
        -> redacted semantic event sink -> operator stderr or qualification retention
 
 trader_mcp -> trader_research -> trader / trader_standard / provider adapters
 ```
+
+The Coordinator builds different graphs for strategy research and continuing component conversations. Each
+specialist also compiles its own `StateGraph`. Custom nodes alternate model choices, checked MCP operations and
+evidence review; LangGraph routes the next node and checkpoints state. The model runner itself does not execute
+tools, and MCP does not choose the research plan. See the [actual execution walkthrough](mcp_integration.md#model-choice-to-real-mcp-execution).
 
 There is no import path from an agent into `trader`, `trader_standard`, research service internals, event stores, coding
 containers, or provider adapters. `trader_agents` imports only the public governance/session values it needs for the
@@ -112,6 +256,14 @@ ownership, joins, and available budgets. `dispatch_ready_specialists` computes t
 tasks concurrently. `review_evidence` receives all joined specialist returns, re-reads their exact canonical references,
 and asks the coordinator model for a `CoordinatorDecision`. `commit_decision` checkpoints the validated decision before
 recording its append-only canonical receipt, then applies only that accepted transition.
+
+Planning and review both use LangChain structured final responses through the shared native middleware.
+The durable outer node reserves the complete judgment first; the isolated inner call discovers actual MCP
+capabilities but exposes no executable research tools. Review supplies only independently verified artifacts
+and checks the returned decision against the joined delegations and agenda before it can be committed.
+Each judgment reserves the allowed model attempts plus their MCP discovery time, including a structural correction.
+Failed judgments retain measured or conservative usage, and reopening an uncertain outer reservation
+cannot recover a fresh uncharged model allowance.
 
 The provider projection retains the fields of canonical `CoordinatorAgenda`, but permits only the roles actually
 implemented by the strategy graph. `contracts/responsibilities.py` supplies legal role/work pairs for both this
@@ -149,16 +301,14 @@ separately approved scope; review cannot invent such approval or silently change
 
 ## Specialist graphs
 
-Each current specialist is a compact loop over `SpecialistCheckpointState`:
-
-```text
-START -> model_tool_step -> model_tool_step ... -> END
-```
-
-At each step, the model emits either a typed tool proposal or a typed conclusion. Deterministic code validates the
-proposal against role, delegation, phase, exact scope, side effect, approval, budget, tool schema, operation identity,
-and lifecycle prerequisites. The normalized observation becomes the next bounded public context. Conclusions are
-accepted only when required evidence and terminal invariants are satisfied.
+The specialists run through the native LangChain agent graph. Its `ResearchAgentState` retains pinned invocation
+identity, measured and reserved budget usage, one exact pending command, and bounded role observations.
+The native message channel can also retain one completed read as a matching assistant call and tool result.
+The role continues to own which observations are available to the model. Middleware moves a matching observation
+from the role snapshot into the native tool result when the approved arguments and saved projection permit it.
+The model selects a scoped native tool or a typed conclusion. Middleware validates role, delegation, phase, scope,
+side effect, approval, budget, tool schema, operation identity and lifecycle before dispatch. It projects the
+observation for the next call. Conclusions must satisfy the role's evidence and terminal checks.
 
 Data snapshot attribution belongs to this runtime boundary. Tool discovery removes requester/actor fields from
 the model-facing schema; execution rejects model-supplied attribution and binds the current session/Data role.
@@ -307,11 +457,43 @@ The runtime rereads the actual implementation and verifies package source hash a
 terminal reservation. Observed exact implementation/report pins flow through the ordinary specialist-return and
 Coordinator evidence review boundaries. Manual working-state changes invalidate the final ready handoff.
 
+## Conversational Supervisor and native specialist tools
+
+One admitted public turn starts with an immutable host-bound invocation. The outer graph retains the session, invokes
+the native Supervisor, and records its final decision receipt. The Deep Agents Supervisor selects each next tool or final response.
+
+The provider sees a structured task object and scoped MCP reads. The Supervisor selects Methods or Engineering
+once in `task.role`. Each role has a closed task shape. Methods can receive semantic inputs such as the component kind and its unresolved rules. Engineering receives the selected work kind and evidence requirements, and Trader binds the accepted definition from the work grant. Trader validates that choice and the current turn, resolves permitted evidence, and saves the
+typed task and resource grant. At dispatch, Trader supplies the SDK with the approved role and sealed brief. Each registered compiled subagent accepts
+only the brief message. Its worker opens its own scoped MCP session and native checkpoint thread. After the SDK
+returns the child's result, the Supervisor checks the delegation and independently verifies its references through MCP.
+The actual return survives a failed verification, while the failure prevents another model choice or a successful reply.
+A typed `AuthoringDecision` is saved before its append-only decision receipt is written.
+
+For open component meaning, [reviewed definition guidance](model_runtime.md#reviewed-definition-guidance) adds
+one local read capability to that Supervisor's admitted menu. The application owns the exact package path and
+retains only the reviewed version and digest. Selected text enters the same request preparation and reservation
+as the host-bound turn. Canonical component evidence still enters through scoped MCP.
+
+The Supervisor can request immutable component contents when a current observation lacks an admitted pin. A successful
+read covers a definition when its complete payload matches the exact URI and digest. A complete brief also covers the
+linked formal report and carries the bounded independent-case projection. The model menu omits a read when the current
+observation window covers all of its admitted pins. Failed or shortened reads cannot cover a pin, and an evicted
+observation or a new pin can make its read available again. The loop guard and all authority and evidence checks
+continue to apply.
+
+On a fresh-process reopen, a pending delegation retains its original grant. The child reopens its own native graph;
+the parent reserves only fresh verification work and settles the held child allowance from the actual returned usage.
+An exhausted original grant ends with a public blocker rather than new model work. Human acceptance, coding authority
+and adoption remain separate commands. A saved explanation instead uses a native agent with no tools and an immutable
+snapshot; it has its own writer and does not acquire the active research fence.
+
 ## Original-rule semantic loop
 
-The Methods graph separates model selection from MCP dispatch. Its `choose` node validates one `MethodsTurn`, applies
-the exact request's provenance/resource policy, reserves bounded call usage and checkpoints the public pending
-semantic command. Only the following `dispatch` node may call the actual role-scoped MCP runtime. Methodology owns
+The Methods specialist uses LangChain's `create_agent` for its model/tool loop. The model receives actual MCP tools
+through `langchain-mcp-adapters` and finishes with `MethodsFinal`: either a public question or an evidence-backed
+conclusion. `ResearchAgentMiddleware` applies the exact request's provenance/resource policy, saves a bounded grant
+before external work, and seals the public tool command before the native `ToolNode` dispatches it. Methodology owns
 normalization, immutable retention, formal validation and reference calculations; no Agent code imports those services.
 
 `MethodsToolPolicy` narrows the shared role, phase, effect, approval and budget policy. Only delegated ingredient refs,
@@ -320,15 +502,17 @@ composition and must resolve current owner/scope/revision, cancellation/writer a
 explicit claim of accepted ingredients. A forged model boolean cannot pass that boundary. The MCP server independently
 binds the actual actor/role/delegation and applies the same six-tool capability ceiling.
 
-Model context contains the bounded request, exact refs, six actual transport schemas, usage and the newest observations
-that fit its byte budget. It excludes the enclosing strategy specification, full conversation and outcome artifacts.
+Model context contains the bounded request, exact refs, actual transport schemas, usage and the latest observation
+for each relevant operation. Identical definitions appear once, with older duplicates represented by their retained
+identity. The complete selected evidence must fit or preparation stops; a last-three rule no longer hides a current
+work or acceptance receipt. It excludes the enclosing strategy specification, full conversation and outcome artifacts.
 The canonical schema describes supported operation/parameter shapes and closed field-origin objects. A transient
 `definition_origin_policy` projects only the request's known operator field/value/event bindings and exact proposal
 reference. It explains provenance mechanics without parsing natural language into trusted rules or changing a model
 choice. Free-text formalization remains a proposal, and the existing exact-origin guard still checks every write.
 Full definition/case detail stays transient or in canonical services. Persisted observations retain identities and
 small formal summaries. A fresh process rereads missing details through MCP rather than recovering hidden provider
-messages. The generic checkpoint, writer and structured invocation infrastructure remain shared with other specialists.
+messages. Native checkpoints, the session writer and authority middleware are shared with the Supervisor.
 The observation envelope names its data field `summary`, but `summary.definition` contains the complete canonical
 meaning. Only `definition_summary` is the reduced checkpoint projection. Methods-v3 distinguishes those fields
 explicitly: inspect complete content, reread an absent payload, then validate complete meaning under existing
@@ -363,11 +547,22 @@ initialized SDK MCP connection. `ResearchCoordinator.build_graph` selects its ex
 branch; there is no second Coordinator identity or semantic phrase router. Strategy research retains its separate
 supported input contract and Data/Engineering path.
 
+When a researcher answers a second or later Methods question, the worker follows the public reply links back to
+the human turn that started that line of inquiry. The Supervisor receives the opening idea, earlier questions and
+their attributed replies. Methods sees the same earlier exchanges as context and the latest answer against its exact
+question revision. Starting a separate proposal in the conversation starts a fresh line of inquiry.
+
 The model selects actual Methods or Engineering work. Each specialist receives a new transport connection whose owner,
 scope, Governance role, actor, delegation and side-effect ceiling come from trusted host composition. The server and
 Agent tool policy independently enforce those ceilings. The host checks current conversation ownership, cancellation,
 selection and human receipts before effects and publication. A working revision may advance only through attributable
 reservations from this attempt; human changes or foreign execution invalidate the handoff.
+
+On a lost source acknowledgement, the worker reads Engineering's exact native invocation pins and compares its
+sealed submission or settled submission history to the terminal working-record reservation. The native role
+resumes the original command with those exact outcomes and settles independently reserved terminal checks and
+workspace cleanup. An operator stop or superseding human receipt prevents resumed work. The worker can still
+publish a historical source outcome after confirming the original canonical check.
 
 Canonical evidence passes two checks: scoped host resolution of complete pins, then the existing Coordinator MCP
 reread of type/owner/hash. A required negative or partial return cannot be summarized as a completed handoff. Public
@@ -388,10 +583,15 @@ the permitted maintained-API reference, so it need not search repository interna
 These interface facts neither supply candidate source nor choose an implementation. Existing runtime guards still
 recheck current human authority before effects; verified lifecycle facts need no repeated receipt reconstruction.
 
-Engineering-v10 also explains that `available_tools` describes the current phase. The submission tool is withheld
-during construction; a passed isolated check and successful inert packaging move the graph to admission, where
-`research_submit_python_revision` becomes available. Absence before that transition is not a deployment failure.
-Visibility and authorization remain phase-bound; instructions do not grant early submission.
+An acknowledged nonempty `implementation.py` changes the Engineering decision. It can inspect or edit the file,
+request checks, or report a blocker. Repository discovery belongs before this decision. An empty write cannot open
+the handoff. During component construction, `ready_to_check` records Engineering's decision to submit its chosen entry path
+and factory. Trader drives each subsequent MCP command through the native tool boundary. A successful check
+allows packaging, and the resulting exact package permits `research_submit_python_revision`. Trader compares the packaged file hashes, workspace and entry path with the recorded handoff before submission.
+Successful independent admission supplies the specialist's typed confirmation with exact evidence references.
+The Supervisor reviews that evidence. A failed check still reaches Engineering for a diagnosis and an authorised repair.
+If Engineering returns a repeat-limit, revision-limit or execution-limit failure, the next Supervisor request
+contains the returned blocker and the final decision tool. It cannot open a second workspace in the same turn.
 
 Each authoring decision receives all eight observations in its existing bounded checkpoint window, after the same
 safe projection used for persistence. Meaning acceptance, work authorization, the independent brief and current work
@@ -399,15 +599,66 @@ are four separate reads; truncating context to three prevented the Supervisor fr
 caused repeated verification. This window contains actual tool results, not model reasoning. Current-authority
 guards still run before effects, and the repetition limit still stops a model that rereads without progress.
 
-Before a new specialist delegation, the Coordinator reserves enough tokens and calls for one full review, including
-its permitted structural repair at the selected profile's context ceiling. The specialist receives the remaining
+Before a new specialist delegation, the Coordinator reserves calls and tokens for its remaining review,
+including the programme's permitted structural repair. Each review allowance uses the prepared final-decision request's
+conservative input bound plus an enforced output limit of up to 3,072 tokens, with 8,192 bytes for added return/evidence and
+1,024 bytes for a schema correction. The final-decision request includes the user turn, exact specialist returns,
+independently verified delegation IDs, evidence references, authority and usage. It offers only the decision schema.
+When Engineering returns ready with the checked implementation and validation report, both references have already
+passed scoped identity and digest verification. Trader sets `checked_build.delegation_id` to that return. The
+Supervisor receives the review even when it could afford further discovery. Every decision must cite both pins.
+For a stopped Methods definition assignment, the same verification call reads each formal report's payload.
+Trader matches the canonical writer to the specialist attempt, excludes the delegated inputs, and joins a
+report to the exact definition URI and digest. Only the attributable draft, its verified finding and citations
+enter the public checkpoint. The blocked review uses those facts even if the model denied that work was saved.
+If final review fails, Trader records a blocked decision. When the verified Engineering return belongs to the
+accepted build and the decision still carries both evidence references, its summary includes Engineering’s
+finding and directs the researcher to the selected definition. The original review error stays in the decision.
+Trader lists earlier verified attempts covered by that deliverable in `fulfilled_delegation_ids`. Engineering's
+`complete` and `construct` assignments both request the checked implementation. They share a requirement when
+the session, accepted meaning and formal inputs, scope and dependencies match. The authoring host binds
+every Engineering request in that turn to its working record and current human grant and rechecks it before
+publication. The earlier return keeps its failure and attribution. Catalogue and Methods work have distinct
+deliverables. The Supervisor must review all returns. A different failed task still blocks
+completion. On turns that still require investigation, the Supervisor can use its discovery/delegation surface when its remaining
+allowance funds that request in addition to the protected review. That request ceiling is saved with the delegation and enforced on review.
+A larger return stops for review rather than silently dropping evidence. The specialist receives the remaining
 explicit session allowance, with the existing 24-call and 24-tool bounds. There is no additional 60,000-token cap.
-For example, a 300,000-token session that has used 42,000 tokens reserves 65,536 tokens for two 32,768-token review
-calls and can delegate 192,464 tokens. This arithmetic grants no new parent authority. An insufficient remainder
-fails before dispatch, and reopening an active delegation uses its original persisted reservation. The conservation
-and exhaustion contracts are checked in `tests/trader_agents/coordination/test_authoring_budget.py`.
+
+This is a resource bound, not a prediction of tokens the model will use. The input bound counts serialized UTF-8
+bytes and framing; measured provider usage replaces it after an acknowledged response. The profile's context
+window is no longer charged once per future review regardless of input. Neither shorter prompts nor an estimated
+token count can authorize expenditure beyond the original session. An insufficient remainder fails before dispatch,
+and reopening an active delegation uses its original persisted reservation. Conservation and exhaustion are checked
+in `tests/trader_agents/coordination/test_authoring_budget.py`.
 
 An explanation follows a distinct read-only operation on the same Coordinator programme. It takes the saved snapshot
 and its own existing Postgres writer, so it neither waits for nor becomes another writer to the research session.
 Its checkpoint retains only public basis, reserved usage and deliberate answer. Competing workers cannot generate a
 second answer; recovery reuses a retained answer or conservatively charges an uncertain prior provider invocation.
+
+### Checking a saved Engineering candidate
+
+A check-only Console turn uses the existing conversation writer. The worker opens the last failed build for the selected definition, verifies the Supervisor's closed return and reads Engineering's sealed, pre-dispatch submission. It compares the candidate manifest, definition, reference cases and current human grant before opening a submission-only MCP connection. The source author and checker have distinct attempt identities.
+
+The [dispatch function](../application/retained_check.py) changes two fields in the sealed submission.
+
+<!-- verified: source-excerpt ../application/retained_check.py -->
+```python
+arguments = {**submission.arguments, "operation_key": operation, "timeout_seconds": seconds}
+```
+
+The new operation keeps the old package, version and factory. Its deadline fits the current connection. Trader links the operation to the public attempt before dispatch. Reopening a linked turn reads its receipt. If the outcome is uncertain the conversation stays fenced. A terminal result links the checked implementation and independent report to the same turn. Adoption remains a human decision.
+
+### Supervisor source reads in component authoring
+
+The Supervisor searches a host-selected corpus through scoped MCP and reads an exact passage. The next
+model request receives the excerpt as untrusted context. The checkpoint retains the chunk identity, generation,
+binding and typed field value. After recovery the Supervisor can reread the passage if it needs the prose.
+Delegation compares each source-supported rule against successful complete reads in the bounded observation
+history. Methods preserves its source binding and evidence notes in the definition. Independent formal validation
+reopens the exact source before an accepted definition can progress to Engineering.
+
+### Specialist normalization boundary
+
+Data timeframe equivalence is normalized in `contracts.inputs`, alongside timestamp equivalence. Specialists consume that boundary instead of importing core adapters. Engineering reads tool side-effect values from its registered execution contract without importing the MCP transport.

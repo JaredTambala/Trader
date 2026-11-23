@@ -1,12 +1,7 @@
 """Persistence adapters for the Trader Console API."""
 
-from .database import (
-    ConsoleConnectionPool,
-    ConsoleDatabase,
-    ConsoleDatabaseUnavailable,
-    PoolFactory,
-    create_connection_pool,
-)
+from .database import ConsoleConnectionPool, ConsoleDatabase, PoolFactory, create_connection_pool
+from ..contracts import ConsoleDatabaseUnavailable
 from .schema_compatibility import (
     DatabaseTransactionManager,
     EXPECTED_CONTRACT_COLUMNS,

@@ -10,9 +10,10 @@ Non-goals: Provider token estimation and durable crash accounting, covered by
 """
 
 import pytest
+from types import SimpleNamespace
 
 from trader_agents import AgendaTaskProposal, BudgetLedger, BudgetUsage, SpecialistDelegation, build_delegation
-from trader_agents.coordination.authoring import _remaining
+from trader_agents.coordination.authoring import _remaining, _validate_delegation
 from trader_agents.mcp.policy import PolicyViolation
 from trader_research.governance import AgentBudget
 
@@ -30,7 +31,7 @@ def test_specialist_can_use_admitted_tokens_while_full_review_remains():
     used = BudgetUsage(model_calls=5, tool_calls=5, input_tokens=40_000,
                        output_tokens=2_000, duration_ms=51_001)
     child = _remaining(parent, used, mutation=True, review_calls=2,
-                       context_window_tokens=32_768)
+                       review_request_tokens=32_768)
     assert child.max_tokens > 60_000
     assert used.total_tokens + child.max_tokens + 2 * 32_768 == parent.max_tokens
     assert used.model_calls + child.max_model_calls + 2 <= parent.max_model_calls
@@ -66,12 +67,25 @@ def test_insufficient_work_and_review_capacity_rejects_delegation(changes, used)
     """No specialist starts by borrowing the Coordinator's reserved review allowance."""
     with pytest.raises(PolicyViolation, match="insufficient remaining budget"):
         _remaining(budget(**changes), used, mutation=False, review_calls=2,
-                   context_window_tokens=32_768)
+                   review_request_tokens=32_768)
 
 
 def test_profile_and_program_determine_review_reservation():
     """A smaller profile and no repair allowance reserve their actual declared limit."""
     parent = budget(max_tokens=32_000)
     child = _remaining(parent, BudgetUsage(), mutation=False, review_calls=1,
-                       context_window_tokens=8_192)
+                       review_request_tokens=8_192)
     assert child.max_tokens == 23_808
+
+
+def test_renamed_delegation_cannot_repeat_unavailable_infrastructure():
+    """A new task label cannot spend another specialist allowance on the same broken runner."""
+    task = SimpleNamespace(task_id="new-name", role="strategy_engineering", work_kind="construct",
+                           join_mode="hard", scope_item_ids=[], dependencies=[])
+    invocation = SimpleNamespace(intent=SimpleNamespace(value="propose"), authorization_receipt_id="grant")
+    state = {"active_delegations": [], "delegations": [{"delegation_id": "old", "task": {
+        "task_id": "old-name", "role": task.role, "work_kind": task.work_kind}}],
+        "specialist_returns": [{"delegation_id": "old", "status": "failed", "blockers": [
+            {"code": "engineering_infrastructure_unavailable"}]}]}
+    with pytest.raises(PolicyViolation, match="resolve the retained Engineering prerequisite"):
+        _validate_delegation(SimpleNamespace(task=task, source_rules=()), invocation, state)

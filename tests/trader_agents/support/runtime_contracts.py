@@ -25,7 +25,7 @@ from trader_research.governance import AgentBudget, ResearchSession
 from trader_research.foundation import json_payload_hash
 
 
-def _session(*, session_id: str = "session-foundation") -> ResearchSession:
+def _session(*, session_id: str = "session-foundation", max_tokens: int = 12_000) -> ResearchSession:
     """Build one complete first-slice session fixture."""
     catalogue = first_slice_tool_catalogue()
     programs = first_slice_programs()
@@ -111,21 +111,21 @@ def _session(*, session_id: str = "session-foundation") -> ResearchSession:
         },
         implementation_ref=None,
         python_quality_guide="docs/python_code_quality.md",
-        model_profile_id="ollama-lfm25-8b-json-v1",
+        model_profile_id="ollama-lfm25-8b-native-v1",
         agent_program_ids=tuple(
             programs.for_role(role).program_id for role in AgentRole
         ),
         tool_catalog_id=catalogue.catalogue_id,
-        budget=_budget(),
+        budget=_budget(max_tokens=max_tokens),
     )
 
 
-def _budget() -> AgentBudget:
+def _budget(*, max_tokens: int = 12_000) -> AgentBudget:
     """Return bounded test-session resource ceilings."""
     return AgentBudget(
         max_model_calls=12,
         max_tool_calls=24,
-        max_tokens=12_000,
+        max_tokens=max_tokens,
         max_duration_seconds=600,
         max_mutations=8,
         max_revisions=2,
@@ -164,53 +164,9 @@ def _correlation(program_id: str) -> TraceCorrelation:
         session_id="session-foundation",
         branch_id="data-branch",
         program_id=program_id,
-        model_profile_id="ollama-lfm25-8b-json-v1",
+        model_profile_id="ollama-lfm25-8b-native-v1",
         tool_catalog_id=first_slice_tool_catalogue().catalogue_id,
     )
-
-
-def _data_tool_turn(
-    call_id: str,
-    tool_name: str,
-    arguments: Mapping[str, Any],
-    *,
-    mutation_reason: str | None = None,
-) -> dict[str, Any]:
-    """Build one strict Data call-tool model response."""
-    return {
-        "action": "call_tool",
-        "public_rationale": f"Use {tool_name} to gather required evidence.",
-        "tool_call": {
-            "call_id": call_id,
-            "tool_name": tool_name,
-            "arguments": dict(arguments),
-            "purpose": "Gather exact evidence for the approved Data scope.",
-            "expected_evidence": ["bounded Data evidence"],
-            "mutation_reason": mutation_reason,
-        },
-    }
-
-
-def _strategy_tool_turn(
-    call_id: str,
-    tool_name: str,
-    arguments: Mapping[str, Any],
-    *,
-    mutation_reason: str | None = None,
-) -> dict[str, Any]:
-    """Build one strict Strategy call-tool model response."""
-    return {
-        "action": "call_tool",
-        "public_rationale": f"Use {tool_name} for catalogue/build evidence.",
-        "tool_call": {
-            "call_id": call_id,
-            "tool_name": tool_name,
-            "arguments": dict(arguments),
-            "purpose": "Gather exact implementation evidence.",
-            "expected_evidence": ["bounded implementation evidence"],
-            "mutation_reason": mutation_reason,
-        },
-    }
 
 
 def _evidence_payload(

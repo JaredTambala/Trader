@@ -34,7 +34,7 @@ from ..contracts import (
     SignalMarker,
 )
 from ..repositories.resources import AssetClass, ConsoleResourceRepository
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 
 ResourceDatabaseUnavailable = ConsoleDatabaseUnavailable
 

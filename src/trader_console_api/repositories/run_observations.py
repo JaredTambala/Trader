@@ -14,15 +14,14 @@ from ..run_observation_contracts import RunObservation, RunObservationCreate
 from .backtest_executions import BacktestExecutionSession
 from .database import ConsoleDatabase
 from .resources import _row_dicts
-from .run_observations_schema import CATALOG_SQL, COLUMNS, RunObservationStorageUnavailable
+from .run_observations_schema import CATALOG_SQL, COLUMNS
+from ..run_observation_contracts import RunObservationStorageUnavailable
 
 
-class RunObservationNotFound(RuntimeError):
-    """No owner-authorized named execution matches the requested observation target."""
+from ..run_observation_contracts import RunObservationNotFound
 
 
-class RunObservationConflict(RuntimeError):
-    """The command's run identity changed or an idempotency key changed prose."""
+from ..run_observation_contracts import RunObservationConflict
 
 
 def _stored(cursor: Any, rows: list[Any]) -> list[RunObservation]:

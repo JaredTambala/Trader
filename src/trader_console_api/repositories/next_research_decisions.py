@@ -16,7 +16,8 @@ from trader_research.governance.orchestration.workflows import WorkflowOutcome
 from trader_research.governance import NextResearchDecision
 from trader_research.governance.handoffs import ArtifactReportRef
 
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .next_research_decisions_schema import (
     CATALOG_SQL,
     COLUMNS,

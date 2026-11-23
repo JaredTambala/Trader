@@ -273,7 +273,7 @@ def provision_runtime(*, binary_directory: Path, root: Path) -> Path:
     with socket.socket() as candidate:
         candidate.bind(("127.0.0.1", 0))
         port = candidate.getsockname()[1]
-    share = binary_directory.parents[3] / "share/postgresql/14"
+    share = binary_directory.parents[3] / "share/postgresql" / binary_directory.parent.name
     init = [
         str(binary_directory / "initdb"),
         "-D",

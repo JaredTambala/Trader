@@ -12,7 +12,8 @@ from uuid import UUID
 import psycopg
 
 from ..data_scope_contracts import SavedDataScope
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _row_dicts
 from .saved_data_scopes import _stored
 from .saved_data_scopes_schema import (

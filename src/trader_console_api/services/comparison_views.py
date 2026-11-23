@@ -16,7 +16,7 @@ from ..repositories.comparison_views import (
 from ..repositories.comparison_schema import (
     ComparisonStorageUnavailable,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 
 
 class ComparisonNotFound(ValueError):

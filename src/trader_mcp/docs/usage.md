@@ -101,3 +101,17 @@ The new tool schemas describe definitions and exact refs directly. Search/get/co
 canonical catalogue; scoped component access requires the injected decision service. Treat technical conformance,
 human acceptance, work authority and Library adoption as distinct facts. Read `research_get_component_work`, then
 request one named receipt or reservation; do not infer adoption from a passing formal or implementation report.
+
+### Enable source-backed component review
+
+The Console worker reads `TRADER_MCP_COMPONENT_CORPUS_PATH` from its MCP environment. Set it to an
+operator-controlled JSON grant for a small corpus already approved and indexed in the worker's configured
+PostgreSQL database. Supply the same environment setting to the Console API so manual successors can be
+formally checked against the same grant. The grant names `requested_by`, `scope_id` and a `sources` array (1–16 entries).
+Each entry contains `source_id`, `file_sha256` from the approved file and `generation_sha256` from
+`component_generation_digest` of the active chunks. An absent grant or mismatched owner/scope leaves
+the evidence tools without a corpus. The worker reads existing tables without provisioning or acquisition.
+
+The end-to-end example in `tests/trader_console_api/application/test_postgres_component_source_authoring.py`
+seeds a synthetic approved Markdown note, constructs this grant, searches the database, reads the exact
+passage, and verifies the resulting definition and formal evidence through normal Console worker composition.

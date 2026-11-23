@@ -22,9 +22,9 @@ from ..services.backtest_executions import (
     ExecutionDatabaseUnavailable,
 )
 
-from ..repositories.backtest_executions import BacktestExecutionConflict
-from ..repositories.named_experiments import NamedExperimentNotFound
-from ..repositories.saved_data_scopes_schema import SavedDataScopeStorageUnavailable
+from ..candidate_execution_contracts import BacktestExecutionConflict
+from ..named_experiment_contracts import NamedExperimentNotFound
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 from ..services.named_experiments import NamedExperimentAuthorityError
 from .paper_operator_commands import require_operator_principal
 

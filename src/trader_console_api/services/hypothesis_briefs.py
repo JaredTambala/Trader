@@ -9,7 +9,7 @@ from ..contracts import PageInfo, TraderPrincipal
 from ..hypothesis_brief_contracts import (
     HypothesisBriefListResponse, HypothesisBriefRequest, HypothesisBriefResponse,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.hypothesis_briefs import (
     HypothesisBriefConflict, HypothesisBriefEvidenceInvalid, HypothesisBriefNotFound,
     HypothesisBriefRepository,

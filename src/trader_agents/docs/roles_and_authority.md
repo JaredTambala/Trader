@@ -13,6 +13,25 @@ accepted model-backed responsibilities are defined in [Agent Designs](../../../p
 Research Coordinator, Data Research, and Strategy Engineering loops are implemented on the agentic-build branch, but
 they remain an unqualified capability until the Notion roadmap's production gates pass.
 
+## Accepted retrieval target and current boundary
+
+The 2026-11-18 design assigns ordinary bounded knowledge retrieval and research-question synthesis to the Supervisor.
+It may delegate an extended investigation to an optional knowledge worker, which returns supporting evidence rather
+than an approved component definition. Signals/composites and allocation methods own their definitions, evidence and
+briefs; a generic method-card or dossier publication is not a mandatory authoring stage. The Supervisor alone calls the two scoped component evidence tools. Methods receives exact checked field rules
+and delegates no source acquisition. The Supervisor records source conflicts and gaps on the assignment;
+Trader carries those notes into the definition. Methods cannot author or replace those notes through its model tool.
+Quantitative Methods retains
+formalisation/checking, Engineering retains implementation, independent Evaluation retains scientific judgment, and
+the human accepts exact definition revisions.
+
+This is a target authority change, not an executable allowlist change. The current conversational authoring policy in
+`src/trader_mcp/protocol/authoring.py` does not expose knowledge retrieval to the Supervisor. It needs actual scoped MCP
+integration and evidence validation; broad catalogue stewardship does not grant that access. No separate Knowledge
+Research runtime is required for M1. See the
+[owning design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review).
+The Agent Map below continues to describe implemented capabilities.
+
 ## Agent Map
 
 | Agent | Mission | Current tool-produced outputs | Current MCP/tool access |
@@ -49,6 +68,7 @@ roles retain these boundaries while the capability is implemented:
   invalid, and blocked outcomes.
 - The Quant Research Supervisor coordinates approved research work and preserves specialist ownership; it cannot
   promote a signal, change a verdict, or grant operational authority.
+- Engineering may inspect the exact direct inputs named in its accepted composite. Reading those definitions grants no authority to build or adopt either input.
 - Allocation policies are deterministic portfolio components. Agents may propose or select an approved policy within a
   bounded protocol, but they do not calculate outside the service boundary or turn a forecast into broker permission.
 
@@ -153,7 +173,8 @@ The current first-slice connection contract is explicit and evidence-led:
 
 Strategy Engineering remains catalogue-first and outcome-blind. It may reuse an exact admitted implementation or use
 the isolated Coding Workspace to author, check, package, register, and submit a candidate for independent admission.
-Failed checks or admission can create a bounded new attempt; the agent cannot admit itself or execute generated code
+For component work, Engineering declares its candidate ready and Trader performs the check, package and submission
+through the same scoped MCP connection. Failed checks or admission can create a bounded new attempt; the agent cannot admit itself or execute generated code
 on the host. Data Research may load only within the immutable session scope and approval/cost envelope.
 
 ### Frozen Deterministic Contract Boundary (Removed)
@@ -319,7 +340,7 @@ coordinator decision-receipt reconciliation. Explicit owning-operator cancellati
 and bounded failed-admission repair is implemented. A real digest-pinned Docker sandbox, redacted MLflow lifecycle
 traces, the no-selection real-model campaign, and four bounded-scale profiles now have executable qualification
 entry points. Their controlled runs against one candidate freeze remain active work.
-Experiment Design, Knowledge Research, sourced-dossier Methods resolution, Robustness/WFO, Evaluation, recommendation
+Experiment Design, Knowledge Research, Robustness/WFO, Evaluation, recommendation
 synthesis and ML model-backed loops remain planned or parked unless the
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) says otherwise.
 
@@ -386,3 +407,5 @@ by the model. Missing real Data qualification remains a separate prerequisite in
 The explanation action uses the same Coordinator programme with only an immutable public snapshot. It has no tools,
 no research dispatch authority and no power to advance the current working item. Specialist questions remain visibly
 attributed to their actual role even though the Coordinator is the continuing user-facing research partner.
+
+The Console’s saved-candidate check uses Engineering authority narrowed to one exact source submission. Its host verifies the source author, accepted meaning and current human grant. The new checker owns the result and the researcher owns adoption.

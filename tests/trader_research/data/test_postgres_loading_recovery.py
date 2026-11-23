@@ -10,12 +10,17 @@ Non-goals: Agent reasoning, MCP transport, real provider access, concurrent reco
 from __future__ import annotations
 
 from collections.abc import Mapping
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from threading import Barrier, Event
 from datetime import datetime, timezone
 import os
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 import pytest
 
 from tests.support.duckdb_store import DuckDBEventStore
@@ -26,8 +31,9 @@ from trader_research.data import (
     DataEnsureLoadedRequest,
     data_ensure_loaded,
 )
-from trader_research.foundation import ResearchArtifactStoreError
+from trader_research.foundation import ResearchArtifactNotFound, ResearchArtifactStoreError
 from trader_research.infrastructure.postgres import PostgresResearchArtifactStore
+from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
 
 
 _SAMPLE_CSV = Path("examples/data/demo_stock_1min.csv")
@@ -50,6 +56,10 @@ class _FailTerminalEvidenceOnceStore:
             self._fail_terminal_once = False
             raise ResearchArtifactStoreError("simulated lost terminal response")
         return self._delegate.save_artifact(**kwargs)
+
+    def save_immutable_artifact(self, record):
+        """Keep the production atomic preparation before the injected failure."""
+        return self._delegate.save_immutable_artifact(record)
 
     def load_artifact_record(self, artifact_type: str, artifact_id: str) -> Any:
         """Load exact canonical state through the Postgres delegate."""
@@ -131,6 +141,78 @@ def test_data_load_journal_recovers_through_fresh_postgres_connections(
     assert replayed.ok is True
     assert replayed.data["load_result"]["idempotent_replay"] is True
     assert provider_calls == [operation_id]
+
+
+
+@pytest.mark.postgres
+def test_simultaneous_preparations_admit_only_one_provider(development_postgres_settings, tmp_path):
+    """Both connections see no prepared row, and the losing claimant never dispatches."""
+    schema = "data_claim_" + uuid4().hex
+    operation = "same-load-operation"
+    both_observed_absent = Barrier(2, timeout=5)
+    release_provider = Event()
+    provider_calls = []
+
+    class RacingStore(PostgresResearchArtifactStore):
+        """Rendezvous only when observing the first missing prepared record."""
+
+        def load_artifact_record(self, artifact_type, artifact_id):
+            try:
+                return super().load_artifact_record(artifact_type, artifact_id)
+            except ResearchArtifactNotFound:
+                if artifact_type == "data_load_operation" and artifact_id == operation:
+                    both_observed_absent.wait()
+                raise
+
+    def provider(request, events):
+        provider_calls.append(request.operation_id)
+        assert release_provider.wait(timeout=8), "finish the competing preparation before loading"
+        return {"rows_loaded": load_sample_market_data_csv(events, _SAMPLE_CSV)}
+
+    path = str(tmp_path / "concurrent.duckdb")
+    policy = DataEnsureLoadedPolicy(allow_data_loading=True, backfill_runner=provider)
+    with psycopg.connect(**development_postgres_settings, autocommit=True) as admin:
+        assert_selected_development_connection(admin)
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            dsn = make_conninfo(**development_postgres_settings, options=f"-c search_path={schema}")
+            first = RacingStore(dsn=dsn, ensure_schema=True)
+            second = RacingStore(dsn=dsn, ensure_schema=False)
+            first_events, second_events = DuckDBEventStore(path), DuckDBEventStore(path)
+            try:
+                plan = data_ensure_loaded(first_events, _request(), policy=policy)
+                request = _request(
+                    dry_run=False, acquisition_plan_id=plan.data["load_result"]["backfill_plan"]["plan_id"],
+                    operation_id=operation,
+                )
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    futures = [
+                        executor.submit(data_ensure_loaded, events, request, policy=policy, artifact_store=store)
+                        for events, store in ((first_events, first), (second_events, second))
+                    ]
+                    try:
+                        done, pending = wait(futures, timeout=5, return_when=FIRST_COMPLETED)
+                        loser, = done
+                        winner, = pending
+                        blocked = loser.result()
+                        assert not blocked.ok and blocked.errors[0]["code"] == "data_load_reconciliation_required"
+                    finally:
+                        release_provider.set()
+                    accepted = winner.result(timeout=5)
+                assert accepted.ok
+                assert provider_calls == [operation]
+                replay = data_ensure_loaded(first_events, request, policy=policy, artifact_store=first)
+                assert replay.ok and replay.data["load_result"]["idempotent_replay"] is True
+                assert replay.artifacts == accepted.artifacts
+                assert provider_calls == [operation]
+            finally:
+                first_events.close()
+                second_events.close()
+                first.close()
+                second.close()
+        finally:
+            assert_selected_development_connection(admin)
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
 def _request(

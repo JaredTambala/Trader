@@ -14,7 +14,8 @@ from trader_research.infrastructure.postgres.job_store import PostgresResearchJo
 from ..candidate_execution_contracts import CandidateExecutionRequest, CandidateExecutionResponse
 from .candidate_authoring import CandidateAuthoringSession, StagedCandidateArtifacts
 from .candidate_executions_schema import CATALOG_SQL, COLUMNS, CandidateExecutionStorageUnavailable
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .hypothesis_briefs import HypothesisBriefRepository
 from .protocol_reviews import ProtocolReviewSession
 from .resources import _row_dicts

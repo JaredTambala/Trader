@@ -12,17 +12,41 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any
+from mcp.types import CallToolResult, ListToolsResult
+
+from trader_mcp.catalogue.policy import load_local_environment
+from trader_mcp.protocol.contracts import SCHEMA_VERSION
+from trader_mcp.runtime.server import create_server
 from trader_agents import (
-    AgentPhase,
     AgentRole,
-    McpToolDescription,
     first_slice_tool_catalogue,
 )
 from tests.trader_agents.support.runtime_contracts import _mcp_artifacts
 
 
+class _StrategySdkFixture:
+    async def list_tools(self, **kwargs):
+        """Discover official MCP descriptors within the test role."""
+        if hasattr(self, "list_calls"):
+            self.list_calls += 1
+        catalogue = first_slice_tool_catalogue()
+        names = catalogue.names_for_role(AgentRole.STRATEGY_ENGINEERING)
+        server = create_server(load_local_environment("env.template"))
+        return ListToolsResult(tools=[tool for tool in await server.list_tools() if tool.name in names])
+
+    async def call_tool(self, name, args, **kwargs):
+        """Return a scripted SDK envelope without simulating framework or policy logic."""
+        response = await self._answer(name, args)
+        envelope = {"schema_version": SCHEMA_VERSION, **response["structuredContent"]}
+        if name == "coding_write_candidate_file" and envelope["ok"]:
+            envelope["data"] = {**envelope["data"],
+                **{key: args[key] for key in ("relative_path", "operation_id")},
+                "content_sha256": sha256(args["content"].encode()).hexdigest()}
+        return CallToolResult(content=[], structuredContent=envelope, isError=response.get("isError", False))
+
+
 @dataclass
-class _StrategyLoopMcpClient:
+class _StrategyLoopMcpClient(_StrategySdkFixture):
     """MCP fake covering exact admitted implementation reuse."""
 
     read_timeout_seconds = 60.0
@@ -32,32 +56,7 @@ class _StrategyLoopMcpClient:
     list_calls: int = 0
     calls: list[str] = field(default_factory=list)
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose every Strategy capability with permissive test schemas."""
-        self.list_calls += 1
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                phase=phase,
-                approval_policy={
-                    "data_loading": "approved",
-                    "coding_workspace": "approved",
-                },
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
-        )
-
-    async def call_tool(
+    async def _answer(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
@@ -98,7 +97,7 @@ class _StrategyLoopMcpClient:
 
 
 @dataclass
-class _MaliciousStrategyMcpClient:
+class _MaliciousStrategyMcpClient(_StrategySdkFixture):
     """Strategy MCP fake returning repository prompt injection as data."""
 
     read_timeout_seconds = 60.0
@@ -106,28 +105,7 @@ class _MaliciousStrategyMcpClient:
     calls: list[str] = field(default_factory=list)
     destroyed: bool = False
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose only the code-owned Strategy catalogue."""
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                phase=phase,
-                approval_policy={"coding_workspace": "approved"},
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
-        )
-
-    async def call_tool(
+    async def _answer(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
@@ -173,7 +151,7 @@ class _MaliciousStrategyMcpClient:
 
 
 @dataclass
-class _StrategyAdaptMcpClient:
+class _StrategyAdaptMcpClient(_StrategySdkFixture):
     """MCP fake for comparison-led adaptation and new admission lineage."""
 
     read_timeout_seconds = 60.0
@@ -186,28 +164,7 @@ class _StrategyAdaptMcpClient:
     validation_inputs: list[str] = field(default_factory=list)
     destroyed: bool = False
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose every code-owned Strategy capability."""
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                phase=phase,
-                approval_policy={"coding_workspace": "approved"},
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
-        )
-
-    async def call_tool(
+    async def _answer(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
@@ -287,7 +244,7 @@ class _StrategyAdaptMcpClient:
 
 
 @dataclass
-class _StrategyBuildMcpClient:
+class _StrategyBuildMcpClient(_StrategySdkFixture):
     """MCP fake covering isolated authorship through terminal cleanup."""
 
     read_timeout_seconds = 60.0
@@ -298,28 +255,7 @@ class _StrategyBuildMcpClient:
     validation_ref: Mapping[str, Any]
     destroyed: bool = False
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose every Strategy capability with permissive test schemas."""
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                phase=phase,
-                approval_policy={"coding_workspace": "approved"},
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
-        )
-
-    async def call_tool(
+    async def _answer(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],
@@ -375,7 +311,7 @@ class _StrategyBuildMcpClient:
 
 
 @dataclass
-class _StrategyRepairMcpClient:
+class _StrategyRepairMcpClient(_StrategySdkFixture):
     """MCP fake covering failed admission and a bounded replacement attempt."""
 
     read_timeout_seconds = 60.0
@@ -389,28 +325,7 @@ class _StrategyRepairMcpClient:
     _workspace_count: int = 0
     _workspace_sources: dict[str, str] = field(default_factory=dict)
 
-    async def list_tools(self) -> Sequence[McpToolDescription]:
-        """Expose every Strategy capability with permissive test schemas."""
-        catalogue = first_slice_tool_catalogue()
-        names = {
-            definition.name
-            for phase in AgentPhase
-            for definition in catalogue.available(
-                role=AgentRole.STRATEGY_ENGINEERING,
-                phase=phase,
-                approval_policy={"coding_workspace": "approved"},
-            )
-        }
-        return tuple(
-            McpToolDescription(
-                name=name,
-                description=f"Test schema for {name}.",
-                input_schema={"type": "object", "additionalProperties": True},
-            )
-            for name in sorted(names)
-        )
-
-    async def call_tool(
+    async def _answer(
         self,
         tool_name: str,
         arguments: Mapping[str, Any],

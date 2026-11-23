@@ -47,3 +47,15 @@ class RunObservationsResponse(BaseModel):
     execution: BacktestExecutionRecord
     items: tuple[RunObservation, ...]
     page: PageInfo
+
+
+class RunObservationNotFound(RuntimeError):
+    """No owner-authorized named execution matches the requested observation target."""
+
+
+class RunObservationConflict(RuntimeError):
+    """The command's run identity changed or an idempotency key changed prose."""
+
+
+class RunObservationStorageUnavailable(RuntimeError):
+    """Run observation storage is absent or incompatible; install it explicitly."""

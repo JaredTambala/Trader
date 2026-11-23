@@ -504,7 +504,7 @@ trusted application identity and a canonical artifact store. The requester/scope
 | `define(payload)` | Original kind/name/purpose and optional completed meaning, origins, child/predecessor pins | Exact proposed definition; malformed, inaccessible or cyclic pins fail before writing. |
 | `get(reference)` | Exact canonical definition reference and digest | Owned immutable definition; scope/content mismatch fails. |
 | `validate(reference)` | Retained exact definition | Immutable passed/blocked formal report; successful structure yields independent synthetic full-output cases. |
-| `get_brief(definition_ref, formal_report_ref)` | Matching exact passed report | Projection of meaning and case evidence; does not authorize code or imply human adoption. |
+| `get_brief(definition_ref, formal_report_ref)` | Matching exact passed report | Definition, formal report, cases and `operation_meaning` explaining calculation/ties/missingness/rounding; does not authorize code or imply human adoption. |
 
 All operations return `ApplicationResult`. Retain the returned canonical refs rather than reconstructing them from
 a display name. Changing a material rule creates a successor with a predecessor pin; it cannot update earlier

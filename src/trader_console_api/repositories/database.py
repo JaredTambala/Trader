@@ -31,8 +31,7 @@ class ConsoleConnectionPool(Protocol):
 PoolFactory = Callable[[ConsoleApiSettings], ConsoleConnectionPool]
 
 
-class ConsoleDatabaseUnavailable(RuntimeError):
-    """Raised when a repository cannot complete database work."""
+from ..contracts import ConsoleDatabaseUnavailable
 
 
 def create_connection_pool(settings: ConsoleApiSettings) -> AsyncConnectionPool:

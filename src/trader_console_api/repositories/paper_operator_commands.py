@@ -11,7 +11,8 @@ import psycopg
 from pydantic import ValidationError
 
 from ..contracts import PaperOperatorCommandRecord, PaperOperatorCommandRequest
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .paper_operator_commands_schema import (
     CATALOG_SQL,
     COLUMNS,

@@ -36,7 +36,7 @@ QUALIFICATION_OUTCOMES: tuple[SessionOutcome, ...] = (
     "failed",
     "cancelled",
 )
-QUALIFICATION_PROGRAM_ID = "research-coordinator-v14"
+QUALIFICATION_PROGRAM_ID = "research-coordinator-v25"
 QUALIFICATION_MODEL_PROFILE_ID = DEVELOPMENT_MODEL_PROFILE_ID
 QUALIFICATION_TOOL_CATALOG_ID = first_slice_tool_catalogue().catalogue_id
 
