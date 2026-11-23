@@ -71,6 +71,8 @@ remain owned outside transport.
 
 | Capability | Owning service and permitted caller | Effect |
 | --- | --- | --- |
+| `research_search_component_evidence` | Supervisor searches the host-selected corpus with `query`, optional `source_ids` and `top_k` (1–8). | Read-only. The response identifies lexical ranking, actual filters and zero embedding calls. Empty results preserve the gap. |
+| `research_get_component_evidence` | Supervisor supplies one permitted `source_id`, 1–8 exact `chunk_ids` and an optional `max_chars_per_chunk` (1–4000). | Read-only. Complete passages may carry typed field values and bindings. Stale generations, bad hashes and oversized results fail explicitly. |
 | `research_define_component` | Methodology; Methods proposes a strictly validated immutable semantic/configured revision under its delegation. | Local mutating; exact request/operation identity and scope required. |
 | `research_validate_component` | Methodology; Methods requests independent formal/reference-case validation of an exact revision. | Local mutating evidence; cannot accept meaning for the human. |
 | `research_get_component` | Methodology/Governance reads; Coordinator, Methods and Engineering receive only the role-permitted projection. | Read-only, owner/scope and exact ref/digest enforced. |
@@ -84,6 +86,12 @@ accepts meaning, approves new authority, adopts/rejects for the human, or places
 conformance are separate tools/results; genuine Methods and Engineering loops own their respective model decisions.
 
 Responses retain the standard envelope and exact definition/configuration/case/source/environment/report pins.
+The component brief also carries Methodology's `operation_meaning`: the selected calculation, tie handling,
+missing-input behavior and rounding. This explanation stays present when MCP bounds the case manifest to representative
+examples. Every case also retains its expected status, reasons and output digest in `case_outcomes`;
+`rejection_outcomes` retains each rejection's expected error. An invalid snapshot and an input rejected before
+snapshot creation remain distinguishable from unavailable observations. These fields come from the exact case
+manifest. They are descriptive platform context, not editable rules, replacements for exact cases or human acceptance.
 Unknown fields or contract versions, changed-key payloads, stale revisions, unavailable dependencies and denied roles
 fail explicitly. Replaced shapes have no fallback reader or alias. A lost response is reconciled by operation receipt
 before repeating effects. Fixture-derived evidence is labelled and cannot grant historical or scientific admission.
@@ -264,8 +272,8 @@ normalizes that transport shape into its strict evidence-ref contract and reject
 missing. New implementation, specification, backtest, optimisation, Evaluation, and Adversarial services require the
 structured store and have no filesystem authority or fallback. Canonical `research_artifacts` rows use required
 `domain_owner` and `producer_tool` columns plus nullable `requested_by` and `actor`. Direct calls leave unavailable
-requester/actor provenance null; orchestration values require both fields, the resume shell retains them in checkpoint
-state, and the workflow executor propagates the workflow ID and `workflow_executor` actor into orchestrated calls.
+requester/actor provenance null; orchestration values require both fields. Historical fixed-workflow records carry
+the workflow ID and `workflow_executor` actor as write provenance.
 
 `SpecialistHandoff` is a separate governance contract. It requires non-empty `domain_owner`, `producer_tool`,
 `requested_by` and `actor`, validates domain authority against the artifact type, and carries either a canonical
@@ -347,8 +355,9 @@ the session's scope, side-effect, mutation, and budget policy before the MCP cal
 | `research_search_implementations` | Strategy Engineering; read-only canonical/catalogue query; store required. | Stable request and result refs produce a reproducible catalogue ID. | Ranked source-free rows, trust tier, and admission refs; store/query failure; `exact_reuse`, `new_authorship_and_repair`. |
 | `research_get_implementation` | Strategy Engineering; read-only exact-version resolution; source inclusion is separately narrowed. | Safe to repeat; exact source/admission hashes are revalidated. | One version, trust tier, source when permitted, and matching admission ref; missing/drifted version; `exact_reuse`, `bounded_backfill_and_adaptation`. |
 | `research_compare_implementation` | Strategy Engineering; read-only field comparison over one exact build contract/version. | Content-derived comparison ID makes exact replay stable. | Match/difference/unknown rows and direct-reuse eligibility, never semantic equivalence or efficacy; invalid ref/contract; `exact_reuse`, `bounded_backfill_and_adaptation`. |
-| `coding_create_workspace` | Strategy Engineering; local mutation; workspace gate, pinned repository/image, candidate attempt, and build contract required. | Exact attempt/contract/revision reopens the workspace; conflicting manifest fails. | Workspace identity and public isolation policy; disabled policy/path/identity failure; `new_authorship_and_repair`, `crash_and_lost_response`. |
+| `coding_create_workspace` | Strategy Engineering; local mutation; workspace gate, pinned repository/image, candidate attempt, and build contract required. The trusted component runtime binds `candidate_revision`. | Exact attempt/contract/revision reopens the workspace. A positive component revision also requires that actor’s failed source attempts under the same human receipt. | Workspace identity and public isolation policy; disabled policy/path/identity failure; `new_authorship_and_repair`, `crash_and_lost_response`. |
 | `coding_get_workspace` | Strategy Engineering; read-only exact workspace. | Safe to repeat while the workspace is active. | Status, bounded candidate file list, and policy; missing/destroyed/invalid workspace; all authorship scenarios. |
+| `coding_get_candidate_write_status` | Strategy Engineering recovery; read-only and subject to exact workspace custody. | Matches workspace, operation ID, path, digest and current bytes. Reads never promote prepared receipts. | Metadata only. `accepted` and `materialized` prove the requested bytes, while `prepared`, `missing` and `conflict` require the caller to stop construction. |
 | `coding_search_repository` | Strategy Engineering; read-only pinned-revision search within approved roots. | Safe to repeat; revision and bounded matches are returned. | Paths, lines, excerpts, and revision; denied root/query/size/encoding failure; `malicious_content`, `new_authorship_and_repair`. |
 | `coding_read_repository_file` | Strategy Engineering; read-only approved text file. | Safe to repeat; returns exact content hash and revision. | Bounded content and hash; traversal/suffix/size/encoding failure; `malicious_content`, `new_authorship_and_repair`. |
 | `coding_write_candidate_file` | Strategy Engineering; local workspace mutation; active exact attempt and file/total byte budgets required. The trusted runtime supplies a deterministic `operation_id`; direct callers may omit it and receive a content-derived identity. | A source-free prepared/accepted operation receipt binds operation, request, content, path, and result hashes. Exact replay returns the accepted result; reuse of an operation identity with different content fails closed. | Candidate path, hash, bytes, workspace use, and `idempotent_replay`; operation conflict plus traversal/suffix/size/inactive-workspace failure; `new_authorship_and_repair`, `crash_and_lost_response`. |
@@ -375,8 +384,8 @@ cycles. A deterministic scheduler selects only dependency-ready tasks, reserves 
 conflicting mutation keys from running concurrently.
 
 `SpecialistDelegation` fixes session, task, branch, attempt, program, model, tool-catalogue, scope, approval, input,
-context refs, and per-invocation limits. `DataAgentTurn` and `StrategyAgentTurn` contain exactly one proposed MCP call or
-one terminal conclusion. Policy validates role, phase, tool schema, scope, requester/actor identity, mutation lifecycle,
+context refs, and per-invocation limits. Data and Engineering choose native tools and finish with a typed
+`SpecialistConclusion`. LangChain parses the choice; policy validates role, phase, tool schema, scope, requester/actor identity, mutation lifecycle,
 loading/coding approvals, candidate package/admission lineage, loops, and remaining budget before dispatch.
 
 `SpecialistReturn` contains status, findings, issues, exact canonical evidence refs, bounded usage, lineage, and a
@@ -453,7 +462,7 @@ metadata contains only authority, immutable route version and supported output a
 to that authority. Graph builders, MCP clients, stores, checkpointers and runtime configuration remain injected code.
 Unknown or unavailable authorities, unsupported outputs and multiple matching versions fail before graph execution.
 
-### Research Composition Contracts
+### Frozen Research Composition Contracts (Removed)
 
 `ResearchCompositionRequest` fixes one approved objective, stable composition identity, requester/actor and an ordered
 bounded set of complete caller-built `SpecialistTask` values. Every task must carry the exact objective, composition ID
@@ -475,7 +484,7 @@ Composition, specialist and workflow checkpoints use separate thread IDs. Exact 
 with changed request or protocol content, ambiguous routes, invalid results, canonical drift or exhausted transition
 budgets fail closed. This is a Python library contract and adds no MCP tool.
 
-### Operational Resume Contract
+### Frozen Operational Resume Contract (Removed)
 
 The resume shell uses `WorkflowStepResult` as the only resume input to a checkpointed step. It validates the
 plan ID, pending step, attempt, producer command, side-effect class and required output artifact cardinality. It stores
@@ -491,7 +500,10 @@ Postgres checkpoint rows are not `ToolEnvelope` artifacts, canonical `ResearchAr
 a tool ran successfully. The workflow executor creates `WorkflowStepResult` only after validating the actual MCP
 envelope and its canonical refs.
 
-### Deterministic Execution Contract
+### Frozen Deterministic Execution Contract (Removed)
+
+These fixed workflow execution contracts describe historical evidence. The closed compiler and its MCP client
+were removed with the deterministic executor.
 
 The fixed-template compiler accepts an approved `ResearchObjective`, an approved `ExperimentProtocol` and a configured
 `ResearchArtifactStore`. It supports only the versioned `supplied_implementation_to_evidence` template. Every supplied
@@ -570,7 +582,7 @@ human-owned record.
 ## Initial Data Agent Tools
 
 The `data_create_research_snapshot` transport requires explicit `requested_by` and `actor` attribution. For the
-Agent caller, `RoleScopedMcpRuntime` owns those fields: it removes them from the model-facing schema, rejects
+Agent caller, the native MCP policy boundary owns those fields: it removes them from the model-facing schema, rejects
 model-supplied values, and binds the current session plus `Data Research Agent` before dispatch. Other MCP callers
 still provide the transport fields explicitly. This does not change snapshot side effects or grant loading authority.
 The owning Agent boundary is described in [MCP integration](../../trader_agents/docs/mcp_integration.md).
@@ -1319,6 +1331,8 @@ formal/case content. An exact retry returns the original immutable refs; changed
 new immutable records. Their response artifacts are the recovery keys. This does not claim exactly-once dispatch or
 human decision semantics, and these tools accept no unused `operation_key`.
 
+When Engineering reads a composite input with `research_get_component`, the wire argument is the complete `definition_ref`. The adapter resolves the current work grant, reads its selected parent in the same owner scope and compares the requested reference with the direct children, including the content digest. A revoked grant, unrelated definition or different digest prevents the input read. The implementation brief and submission remain bound to the parent.
+
 Code submission has different semantics. `research_submit_python_revision` requires `name`, `version`,
 `implementation_kind`, `candidate_package_id`, `factory_name`, exact `definition_ref` and `formal_report_ref`,
 `expected_revision`, `operation_key` and `timeout_seconds`; an exact `previous_implementation_ref` is optional for a
@@ -1326,6 +1340,14 @@ repair. The trusted context supplies working ID, authorization receipt, owner/sc
 cases, expected answers, parameter schema, configuration and environment are not model arguments. The current coding
 package retains one top-level entry module. Additional implementation modules fail explicitly; inert test files may
 remain in the package manifest. Direct human Python bundle authoring remains a separate supported Research service.
+
+For a check-only continuation the host binds the original author attempt, immutable package ID and entry source digest to a fresh Engineering checker. Its only capability is `research_submit_python_revision`. The package resolver verifies the original author, definition and exact bytes. The resulting reservation records the new checker as actor and identifies the original author and package in its operation key. Normal construction still requires the current attempt to own its package.
+
+The component Engineering model sees only `version`, `factory_name` and `timeout_seconds`; its host binds the
+remaining submission identities before retaining a pending command. The complete MCP schema above remains the
+transport contract. The inert package response also exposes `declared_functions`, sorted unique top-level function
+names parsed from its entry module. This source-free metadata neither executes the module nor validates factory
+signatures; selecting a listed name still requires normal independent admission.
 
 The adapter resolves the retained package through Coding Workspace, verifies its attempt/definition lineage and
 entry bytes against the package manifest, then captures the installed environment into `PythonSourceBundle`. The
@@ -1361,7 +1383,8 @@ compatibility proof. A checked unadopted candidate may be returned for human rev
 current exact human adoption, and a caller cannot manufacture that status.
 
 The model-facing authoring brief preserves the exact canonical definition and formal summary. Its case projection
-retains the validator identity, required case names and up to three bounded representative examples. Large inputs
+retains the validator identity, required case names, every case's status/reasons/output digest, every rejection's
+expected error, and up to three bounded representative examples. Large inputs
 remain in the exact case artifact; their digests and small expected outputs are shown where possible. The managed
 admission service always uses the complete independently retained cases, never this projection. Brief data is capped
 at24 KB (oversized definitions fail explicitly), and history pages at20 KB, to fit the agent's32 KB observation limit.
@@ -1384,3 +1407,17 @@ selection. This is proposal retention, not meaning acceptance or a source grant.
 ordinary registered schemas and role/effect adapters execute behind that transport; it is not a direct Research-service
 proxy. Trusted context and service providers are supplied by host composition, which retains the immutable parent
 invocation separately from the specialist attempt identity and rechecks authority before every actual request.
+
+For a Methods component-definition call, the native agent adapter exposes operator and proposed origins. Verified source origins are filled by the host from the sealed Methods assignment, and the canonical service independently validates their bindings.
+
+
+### Authoring attempt outcome recovery
+
+research_get_component_attempt returns the owned reservation and, when present, the exact
+hash-verified implementation_validation_report summary. The report includes verdict,
+blockers, case status and bounded failed actual outputs/failure receipts. Passing outputs
+and overflow are explicitly omitted. The operation performs no dispatch and grants no new
+source attempts. A report hash mismatch fails the read; it must never be accepted as repair
+evidence.
+
+The owned attempt read verifies its implementation reference and includes the source hash, component kind, and accepted definition, formal report and case-set pins. Engineering checks those fields against the sealed package and grant before recording either verdict. Submission reserves three tool operations including cleanup, or four when recovery first checks for an existing operation.

@@ -11,8 +11,10 @@ public reads and retained package custody are reviewed against identical owners.
 """
 
 from dataclasses import replace
+import json
 
 import anyio
+from mcp.shared.memory import create_connected_server_and_client_session
 import pytest
 
 from trader_mcp.catalogue.definitions import COMPONENT_TOOL_NAMES
@@ -22,6 +24,7 @@ from trader_mcp.protocol.contracts import SideEffect
 from trader_mcp.runtime.composition import build_authoring_service_provider
 from trader_mcp.runtime.server import create_server
 from trader_research.coding import CodingWorkspacePolicy, CodingWorkspaceService
+from trader_research.foundation import ArtifactReference, json_payload_hash
 from trader_research.governance import ConversationService
 from trader_research.governance.agentic import PublicIntent, TurnCommand
 from trader_research.infrastructure.conversations import InMemoryConversationStore
@@ -31,7 +34,8 @@ from tests.trader_research.governance.support.component_decisions import (
 from tests.trader_research.methodology.component_fixtures import definition_payload
 
 
-def _setup(tmp_path, role="quant_methods_agent", *, accepted=False, selected=False, timeout=30):
+def _setup(tmp_path, role="quant_methods_agent", *, accepted=False, selected=False, timeout=30,
+           component_evidence_provider=None):
     ctx = decision_context()
     grant = authorize(ctx, timeout=timeout) if accepted else None
     conversations = InMemoryConversationStore()
@@ -50,7 +54,7 @@ def _setup(tmp_path, role="quant_methods_agent", *, accepted=False, selected=Fal
     current = [trusted]
     provider = build_authoring_service_provider(artifact_store_provider=lambda: ctx["artifacts"],
         component_decision_store=ctx["store"], conversation_store=conversations,
-        coding_workspace_service_provider=lambda: coding)
+        coding_workspace_service_provider=lambda: coding, component_evidence_provider=component_evidence_provider)
     server = create_server(replace(load_local_environment("env.template"), allow_coding_workspace=True),
         research_artifact_store_provider=lambda: ctx["artifacts"], coding_workspace_service_provider=lambda: coding,
         authoring_context_provider=lambda: current[0], authoring_service_provider=provider)
@@ -70,6 +74,37 @@ def test_new_tools_fail_closed_without_any_trusted_context():
     server = create_server(load_local_environment("env.template"))
     result = _call(server, "research_define_component", {"definition": definition_payload()})
     assert not result["ok"] and result["errors"][0]["code"] == "authoring_access_denied"
+
+
+def test_supervisor_reads_exact_corpus_through_sdk_and_cannot_expand_scope(tmp_path):
+    """Real MCP discovery/search/read preserve owner scope and expose no acquisition authority."""
+    from tests.trader_research.knowledge.test_component_evidence import corpus
+    knowledge_path = tmp_path / "corpus"
+    knowledge_path.mkdir()
+    evidence, source, chunk = corpus(knowledge_path, requested_by=OWNER, scope_id=SCOPE)
+    _, server, current, _, _, _ = _setup(tmp_path, role="research_coordinator",
+        component_evidence_provider=lambda context: evidence)
+
+    async def run():
+        async with create_connected_server_and_client_session(server) as client:
+            names = {tool.name for tool in (await client.list_tools()).tools}
+            assert {"research_search_component_evidence", "research_get_component_evidence"} <= names
+            found = await client.call_tool("research_search_component_evidence", {"query": "lookback_sessions"})
+            assert found.structuredContent["ok"]
+            assert found.structuredContent["data"]["evidence_retrieval_report"]["embedding_calls"] == 0
+            read = await client.call_tool("research_get_component_evidence", {
+                "source_id": source.source_id, "chunk_ids": [chunk.chunk_id]})
+            assert read.structuredContent["ok"]
+            assert read.structuredContent["data"]["chunks"][0]["field_bindings"]["parameters"]
+            denied = await client.call_tool("research_search_component_evidence", {
+                "query": "lookback", "source_ids": ["another-owner-source"]})
+            assert not denied.structuredContent["ok"]
+            current[0] = replace(current[0], role="strategy_engineering_agent",
+                                 capabilities=ROLE_TOOL_POLICY["strategy_engineering_agent"])
+            denied = await client.call_tool("research_get_component_evidence", {
+                "source_id": source.source_id, "chunk_ids": [chunk.chunk_id]})
+            assert not denied.structuredContent["ok"]
+    anyio.run(run)
 
 
 @pytest.mark.parametrize("role,tool,args", [
@@ -156,10 +191,43 @@ def test_engineering_brief_requires_current_human_authority(tmp_path):
     brief = _call(server, "research_get_component_brief", args)
     assert brief["ok"] and brief["data"]["definition"]["name"] == "Momentum"
     assert brief["data"]["reference_cases"]["required_case_names"]
+    assert brief["data"]["operation_meaning"]["operation"] == "ranked_session_return"
+    assert "partially tied group can have a nonzero score" in brief["data"]["operation_meaning"]["tie_handling"]
     import json
     assert len(json.dumps(brief).encode()) < 32_000
     ctx["human"].decide(ctx["working_id"], command(ctx, "revoke_authority"))
     assert not _call(server, "research_get_component_brief", args)["ok"]
+
+
+@pytest.mark.parametrize("lookback", [63, 126])
+def test_brief_preserves_invalid_and_rejected_outcomes_beyond_examples(tmp_path, lookback):
+    """Reviewers see distinct edge outcomes even when long histories are omitted."""
+    ctx, server, _, _, _, _ = _setup(tmp_path)
+    payload = definition_payload()
+    payload["parameters"]["lookback_sessions"] = lookback
+    payload["input_contract"]["history_sessions"] = lookback + 1
+    defined = ctx["methods"].define(payload)
+    definition = ArtifactReference(**defined.artifacts["definition"])
+    formal = ctx["methods"].validate(definition)
+    formal_ref = ArtifactReference(**formal.artifacts["formal_report"])
+    canonical = ctx["methods"].get_brief(definition, formal_ref)
+    brief = _call(server, "research_get_component_brief", {
+        "definition_ref": definition.to_dict(), "formal_report_ref": formal_ref.to_dict(),
+    })
+    assert brief["ok"]
+    cases = brief["data"]["reference_cases"]
+    outcomes = {item["name"]: item for item in cases["case_outcomes"]}
+    assert outcomes["missing"]["status"] == "unavailable"
+    assert outcomes["knowledge_before_close"]["status"] == "invalid"
+    assert outcomes["knowledge_before_close"]["reasons"] == ["invalid_availability"]
+    assert cases["rejection_outcomes"] == [{"name": "nonfinite", "expected_error": "invalid_input"}]
+    for case in canonical.data["reference_cases"]["cases"]:
+        assert outcomes[case["name"]]["expected_digest"] == json_payload_hash(case["expected"])
+    assert len(outcomes) == cases["case_count"] == 8
+    assert {item["name"] for item in cases["representative_cases"]} == {"normal", "ties", "missing"}
+    assert "cases" not in cases and "rejections" not in cases
+    assert brief["data"]["definition"] == canonical.data["definition"]
+    assert len(json.dumps(brief["data"]).encode()) <= 24_000
 
 
 def test_coding_lineage_is_bound_and_cleanup_survives_revocation(tmp_path):
@@ -216,15 +284,35 @@ def test_direct_registered_function_still_enforces_actual_role(tmp_path):
 
 
 def test_registered_schemas_describe_canonical_definitions_and_exact_pins(tmp_path):
-    """Published schemas guide real model arguments without duplicating mathematical contracts."""
+    """SDK discovery describes unresolved meaning and preserves complete and incomplete submissions."""
+    from jsonschema import Draft202012Validator
+
     _, server, _, _, _, _ = _setup(tmp_path)
-    define = server._tool_manager.get_tool("research_define_component").parameters
-    definition = define["properties"]["definition"]
+
+    async def inspect():
+        async with create_connected_server_and_client_session(server) as session:
+            return {tool.name: tool.inputSchema for tool in (await session.list_tools()).tools}
+
+    tools = anyio.run(inspect)
+    schema = tools["research_define_component"]
+    definition = schema["properties"]["definition"]
     assert definition["required"] == ["name", "purpose", "kind"]
     assert definition["additionalProperties"] is False
     assert not {"requested_by", "scope_id"} & set(definition["properties"])
-    read = server._tool_manager.get_tool("research_get_component").parameters
-    pin = read["properties"]["definition_ref"]
+    guidance = definition["properties"]["unresolved_fields"]["description"]
+    guidance = " ".join(guidance.split())
+    assert all(phrase in guidance for phrase in (
+        "missing or undecided", "fully specified Trader-proposed", "awaiting human acceptance",
+        "record its origin in field_origins", "ask the operator",
+    ))
+    validator = Draft202012Validator(schema)
+    draft = {"name": "Momentum", "purpose": "Needs a lookback", "kind": "signal",
+             "unresolved_fields": ["parameters.lookback_sessions"]}
+    proposal = definition_payload(unresolved_fields=[])
+    proposal["field_origins"]["parameters"] = {"origin": "trader_proposed", "reference": "request"}
+    assert validator.is_valid({"definition": draft})
+    assert validator.is_valid({"definition": proposal})
+    pin = tools["research_get_component"]["properties"]["definition_ref"]
     assert pin["properties"]["metadata"]["required"] == ["payload_sha256"]
     assert pin["additionalProperties"] is False
 
@@ -278,3 +366,30 @@ def test_large_report_projection_preserves_actual_verdict_coverage_and_refs():
     assert summary["fixture"]["case_results"][0]["blockers"] == ["wrong score"]
     assert result.structuredContent["artifacts"] == {"example": {"uri": "retained"}}
     assert "actual" not in summary["fixture"]["case_results"][0]
+
+
+def test_engineering_reads_only_the_exact_inputs_to_its_authorized_composite(tmp_path):
+    """Both accepted inputs are readable while unrelated, altered and revoked selections fail."""
+    ctx, server, current, _, _, _ = _setup(tmp_path, "strategy_engineering_agent", selected=True)
+    methods = ctx["methods"]
+    first = ctx["definition"].to_dict()
+    second = methods.define(definition_payload(name="Second signal")).artifacts["definition"]
+    unrelated = methods.define(definition_payload(name="Unrelated signal")).artifacts["definition"]
+    meaning = definition_payload("allocation", kind="composite", operation="weighted_score_sum",
+        children=[first, second], parameters={"weights": ["0.6", "0.4"]},
+        output_contract={"kind": "signed_score_snapshot", "units": "dimensionless"})
+    parent = ArtifactReference(**methods.define(meaning).artifacts["definition"])
+    formal = ArtifactReference(**methods.validate(parent).artifacts["formal_report"])
+    ctx.update(definition=parent, formal=formal, working_id=ctx["human"].create(parent).working_id)
+    grant = authorize(ctx)
+    current[0] = replace(current[0], definition_ref=parent, working_id=ctx["working_id"],
+                         authorization_receipt_id=grant.receipt_id)
+    for child in (first, second):
+        result = _call(server, "research_get_component", {"definition_ref": child})
+        assert result["ok"] and result["artifacts"]["definition"] == child
+    for denied in (unrelated, {**first, "metadata": {"payload_sha256": "0" * 64}}):
+        assert not _call(server, "research_get_component", {"definition_ref": denied})["ok"]
+    assert not _call(server, "research_get_component_brief", {
+        "definition_ref": first, "formal_report_ref": formal.to_dict()})["ok"]
+    ctx["human"].decide(ctx["working_id"], command(ctx, "revoke_authority"))
+    assert not _call(server, "research_get_component", {"definition_ref": first})["ok"]

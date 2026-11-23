@@ -17,6 +17,7 @@ from trader_mcp.catalogue.policy import McpEnvironment
 from trader_research.coding import (
     CODING_CREATE_WORKSPACE,
     CODING_DESTROY_WORKSPACE,
+    CODING_GET_CANDIDATE_WRITE_STATUS,
     CODING_GET_WORKSPACE,
     CODING_PACKAGE_CANDIDATE,
     CODING_READ_CANDIDATE_FILE,
@@ -55,7 +56,7 @@ def register_coding_tools(
 
     def _service(
         command: str, side_effect: SideEffect, *, workspace_id: str | None = None,
-        attempt_id: str | None = None, build_contract_id: str | None = None,
+        attempt_id: str | None = None, build_contract_id: str | None = None, candidate_revision: int = 0,
     ) -> CodingWorkspaceService | CallToolResult:
         if authoring_context_provider is not None or authoring_service_provider is not None:
             try:
@@ -81,6 +82,13 @@ def register_coding_tools(
                                                                         context.authorization_receipt_id)
                     if receipt.pins.definition_ref != context.definition_ref:
                         raise AuthoringToolDenied("coding meaning differs from the current human authorization")
+                    if command == CODING_CREATE_WORKSPACE and candidate_revision:
+                        current = services.decisions.read(context.require_working())
+                        authorized = [attempt for attempt in current.attempts if attempt.authorization_receipt_id == receipt.receipt_id]
+                        prior = [attempt for attempt in authorized if attempt.actor == context.actor]
+                        if (len(prior) != candidate_revision or any(attempt.status != "failed" for attempt in prior)
+                                or len(authorized) >= receipt.command.budget.max_attempts):
+                            raise AuthoringToolDenied("workspace successor requires this actor's exact failed source attempts")
                 if not environment.allow_coding_workspace:
                     raise AuthoringToolDenied("Coding Workspace capability is disabled")
                 return services.coding
@@ -117,16 +125,18 @@ def register_coding_tools(
     def coding_create_workspace(
         attempt_id: str,
         build_contract_id: str,
+        candidate_revision: int = 0,
     ) -> CallToolResult:
         """Create or reopen an exact candidate-attempt workspace."""
         service = _service(CODING_CREATE_WORKSPACE, SideEffect.LOCAL_MUTATING,
-                           attempt_id=attempt_id, build_contract_id=build_contract_id)
+                           attempt_id=attempt_id, build_contract_id=build_contract_id, candidate_revision=candidate_revision)
         if isinstance(service, CallToolResult):
             return service
         return _result(
             service.create_workspace(
                 attempt_id=attempt_id,
                 build_contract_id=build_contract_id,
+                candidate_revision=candidate_revision,
             )
         )
 
@@ -204,6 +214,19 @@ def register_coding_tools(
                 operation_id=operation_id,
             )
         )
+
+    @server.tool(
+        name=CODING_GET_CANDIDATE_WRITE_STATUS,
+        description=CODING_TOOL_DESCRIPTIONS[CODING_GET_CANDIDATE_WRITE_STATUS],
+    )
+    def coding_get_candidate_write_status(
+        workspace_id: str, operation_id: str, relative_path: str, content_sha256: str,
+    ) -> CallToolResult:
+        """Check exact candidate-write identity and materialization without returning source."""
+        service = _service(CODING_GET_CANDIDATE_WRITE_STATUS, SideEffect.READ_ONLY, workspace_id=workspace_id)
+        if isinstance(service, CallToolResult):
+            return service
+        return _result(service.get_candidate_write_status(workspace_id, operation_id, relative_path, content_sha256))
 
     @server.tool(
         name=CODING_READ_CANDIDATE_FILE,

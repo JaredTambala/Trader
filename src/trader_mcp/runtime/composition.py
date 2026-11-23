@@ -55,6 +55,7 @@ from trader_research.infrastructure.providers.alpaca import AlpacaSymbolCatalogP
 from trader_research.infrastructure.providers.mlflow import MLflowExperimentTrackingSink
 from trader_research.infrastructure.providers.optuna import OptunaOptimizationEngine
 from trader_research.knowledge import KnowledgeStore, UnavailableKnowledgeStore
+from trader_research.knowledge import ComponentEvidenceService
 from trader_research.ml import InferenceAdapterRegistry
 
 
@@ -454,6 +455,7 @@ def build_authoring_service_provider(
     component_decision_store: ComponentDecisionStore,
     conversation_store: ConversationStore,
     coding_workspace_service_provider: CodingWorkspaceServiceProvider | None = None,
+    component_evidence_provider: Callable[[AuthoringToolContext], ComponentEvidenceService | None] | None = None,
 ) -> AuthoringServiceProvider:
     """Compose canonical scoped services over explicitly provisioned operational stores.
 
@@ -464,7 +466,8 @@ def build_authoring_service_provider(
     def provide(context: AuthoringToolContext) -> AuthoringServices:
         artifacts = artifact_store_provider()
         components = ComponentServices(artifacts, requested_by=context.requested_by,
-                                       scope_id=context.scope_id, actor=context.actor)
+            scope_id=context.scope_id, actor=context.actor,
+            evidence=component_evidence_provider(context) if component_evidence_provider else None)
         evidence = CanonicalComponentEvidence(artifacts, requested_by=context.requested_by,
                                               scope_id=context.scope_id, actor=context.actor)
         decisions = ComponentDecisionService(

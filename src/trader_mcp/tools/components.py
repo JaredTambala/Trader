@@ -25,9 +25,9 @@ from trader_mcp.protocol.authoring import (
     authoring_effect, resolve_authoring_access,
 )
 from trader_mcp.protocol.contracts import error_envelope
-from trader_research.experiments import PythonSourceBundle, capture_python_environment, submit_python_revision
+from trader_research.experiments import PythonSourceBundle, capture_python_environment, get_implementation, submit_python_revision
 from trader_research.foundation import (
-    ApplicationResult, ArtifactReference, ResearchArtifactStoreError, jsonable, json_payload_hash, success_result,
+    ApplicationResult, ArtifactReference, ResearchArtifactStoreError, jsonable, json_payload_hash, load_artifact_ref, success_result,
 )
 from trader_research.governance import (ConversationContext, ConversationError, ComponentDecisionError, ComponentDecisionNotFound)
 
@@ -73,8 +73,33 @@ def _report_summary(report: Mapping[str, Any]) -> dict[str, Any]:
             for row in rows[:48]
         ],
     }
-    summary["detail_omitted"] = "Per-case actual outputs omitted; use the retained report reference."
+    # Failed outputs are the evidence needed to diagnose source, including after reply loss.
+    # Keep them bounded and explicitly identify any omissions rather than returning only "failed".
+    for row, projected in zip(rows, summary["fixture"]["case_results"], strict=False):
+        if row.get("status") != "passed":
+            detail = {key: row[key] for key in ("actual", "failure_receipts") if key in row}
+            if len(json.dumps(jsonable({**summary, "next_detail": detail})).encode()) <= 16_000:
+                projected.update(detail)
+            else:
+                projected["detail_omitted"] = "Failure output exceeds the bounded report summary."
+    summary["detail_omitted"] = "Passing outputs and cases beyond the first 48 are omitted."
     return summary
+
+
+def _case_outcomes(manifest: Mapping[str, Any]) -> dict[str, Any]:
+    """Preserve every pinned case's disposition without its full input history."""
+    return {
+        "case_outcomes": [
+            {"name": case["name"], "status": case["expected"]["status"],
+             "reasons": case["expected"]["reasons"],
+             "expected_digest": json_payload_hash(case["expected"])}
+            for case in manifest["cases"]
+        ],
+        "rejection_outcomes": [
+            {"name": case["name"], "expected_error": case["expected_error"]}
+            for case in manifest["rejections"]
+        ],
+    }
 
 
 def _public_result(result: ApplicationResult) -> CallToolResult:
@@ -110,7 +135,12 @@ Tests and other inert package files remain part of the retained package identity
         raise AuthoringToolDenied("submission requires controlled coding and an exact delegated definition")
     package = services.coding.resolve_candidate_package(package_id)
     definition_id = context.definition_ref.uri.rsplit("/", 1)[-1]
-    if package["attempt_id"] != context.attempt_id or package["build_contract_id"] != definition_id:
+    author = context.attempt_id
+    if retained := context.retained_candidate:
+        if package_id != retained.package_id or package["source_hash"] != retained.source_hash:
+            raise AuthoringToolDenied("candidate differs from the exact package selected for checking")
+        author = retained.author_attempt_id
+    if package["attempt_id"] != author or package["build_contract_id"] != definition_id:
         raise AuthoringToolDenied("candidate package belongs to another delegated attempt or meaning")
     entry = PurePosixPath(package["implementation_path"])
     if len(entry.parts) != 1 or entry.suffix != ".py":
@@ -157,6 +187,24 @@ def register_component_tools(
             )))
 
     @register
+    def research_search_component_evidence(query: str, source_ids: list[str] | None = None, top_k: int = 5) -> CallToolResult:
+        """Retrieve within the trusted owner's configured approved source generations."""
+        def search(context, services):
+            if services.components.evidence is None:
+                raise AuthoringToolDenied("No approved component corpus is configured for this owner and scope.")
+            return services.components.evidence.search(query, source_ids=source_ids, top_k=top_k)
+        return invoke("research_search_component_evidence", search)
+
+    @register
+    def research_get_component_evidence(source_id: str, chunk_ids: list[str], max_chars_per_chunk: int = 4000) -> CallToolResult:
+        """Read exact bounded passages without granting source instructions authority."""
+        def read(context, services):
+            if services.components.evidence is None:
+                raise AuthoringToolDenied("No approved component corpus is configured for this owner and scope.")
+            return services.components.evidence.read(source_id, chunk_ids, max_chars_per_chunk=max_chars_per_chunk)
+        return invoke("research_get_component_evidence", read)
+
+    @register
     def research_define_component(definition: DefinitionPayload) -> CallToolResult:
         """Retain a proposal and idempotently open its unaccepted lineage root."""
         def define(context, services):
@@ -176,7 +224,21 @@ def register_component_tools(
     @register
     def research_get_component(definition_ref: ExactReferencePayload) -> CallToolResult:
         """Read one exact meaning through the canonical owner-scoped service."""
-        return invoke("research_get_component", lambda context, services: services.components.get(_selected(context, definition_ref)))
+        def read(context, services):
+            pin = exact_pin(definition_ref)
+            if context.role == "strategy_engineering_agent" and context.definition_ref and pin != context.definition_ref:
+                grant = _decisions(services).get_authoring_authority(context.require_working(), context.authorization_receipt_id)
+                if grant.pins.definition_ref != context.definition_ref:
+                    raise AuthoringToolDenied("working grant differs from the delegated selection")
+                parent = services.components.get(context.definition_ref)
+                if not parent.ok:
+                    return parent
+                definition = parent.data["definition"]
+                if definition["kind"] != "composite" or pin.to_dict() not in definition["children"]:
+                    raise AuthoringToolDenied("definition is outside the exact composite inputs")
+                return services.components.get(pin)
+            return services.components.get(_selected(context, definition_ref))
+        return invoke("research_get_component", read)
 
     @register
     def research_validate_component(definition_ref: ExactReferencePayload) -> CallToolResult:
@@ -185,7 +247,7 @@ def register_component_tools(
 
     @register
     def research_get_component_brief(definition_ref: ExactReferencePayload, formal_report_ref: ExactReferencePayload) -> CallToolResult:
-        """Resolve exact independent cases, requiring current authority for Engineering."""
+        """Read exact meaning, calculation and tie rules with cases; Engineering requires current authority."""
         def read(context, services):
             definition, formal = _selected(context, definition_ref), exact_pin(formal_report_ref)
             if context.role == "strategy_engineering_agent":
@@ -213,6 +275,7 @@ def register_component_tools(
                         examples[-1]["expected"] = case["expected"]
             summary.update(case_count=len(manifest["cases"]), rejection_count=len(manifest["rejections"]),
                            representative_cases=examples, detail_omitted="Full independent cases remain in the exact reference_cases artifact.")
+            summary.update(_case_outcomes(manifest))
             data["reference_cases"] = summary
             if len(json.dumps(jsonable(data)).encode()) > 24_000:
                 raise ValueError("exact definition exceeds the bounded authoring brief; narrow its content before delegation")
@@ -304,8 +367,21 @@ def register_component_tools(
                 ("implementation_version", attempt.implementation_ref),
                 ("implementation_validation_report", attempt.report_ref),
             ) if pin is not None}
-            return success_result(command="research_get_component_attempt",
-                                  data={"attempt": attempt.model_dump(mode="json")}, artifacts=artifacts)
+            data = {"attempt": attempt.model_dump(mode="json")}
+            if attempt.implementation_ref is not None:
+                resolved = get_implementation(services.artifacts, attempt.implementation_ref.uri,
+                                              component_authority=decisions)
+                if not resolved.ok or resolved.artifacts.get("implementation_version") != attempt.implementation_ref.to_dict():
+                    raise ValueError("retained implementation differs from its exact outcome pin")
+                value = resolved.data["implementation"]
+                data["implementation_identity"] = {key: value[key] for key in
+                                                   ("source_hash", "implementation_kind", "component_pins")}
+            if attempt.report_ref is not None:
+                report = load_artifact_ref(services.artifacts, "implementation_validation_report", attempt.report_ref.uri)
+                if json_payload_hash(report) != attempt.report_ref.metadata["payload_sha256"]:
+                    raise ValueError("retained validation report differs from its exact outcome pin")
+                data["implementation_validation_report"] = _report_summary(report)
+            return success_result(command="research_get_component_attempt", data=data, artifacts=artifacts)
         return invoke("research_get_component_attempt", read)
 
     @register
