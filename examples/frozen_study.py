@@ -58,7 +58,7 @@ def freeze_example(store):
     entry = require(submit_revision(store, "strategy", 101, (ORDER,)), "implementation_validation_report")
     cap = require(submit_revision(store, "risk_manager", 2, ({**ORDER, "qty": 2},)), "implementation_validation_report")
     strategy = require(create_strategy_specification(implementation_validation_ref=entry["validation_id"],
-        parameters={}, artifact_store=store), "strategy_specification")
+        parameters={"qty": ORDER["qty"]}, artifact_store=store), "strategy_specification")
     strategy_check = require(validate_strategy_specification(strategy_specification_id=strategy["strategy_specification_id"],
         artifact_store=store), "strategy_specification_validation_report")
     risk = require(create_risk_stack_specification(risk_managers=[{"implementation_validation_ref": cap["validation_id"],

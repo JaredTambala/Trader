@@ -26,28 +26,24 @@ from trader_agents import (
     AgentEventEmitter,
     AgenticSliceResult,
     AgentRole,
-    StructuredModelRunner,
 )
 from trader_agents import composite_data_scope_from_session, coordinator_thread_config
 from trader_agents import (
     development_model_profiles,
     first_slice_programs,
     open_postgres_checkpointer,
-    profile_environment,
 )
-from trader_agents.model_runtime.client import RuntimeConfiguredLlmClient
-from trader_agents.contracts.domain import CompositeDataScope, DataAgentTurn
+from trader_agents.model_runtime.providers import open_chat_model
+from trader_agents.observability.events import AgentEventName, RecordingObservabilityEventSink
 from trader_research.foundation import json_payload_hash
 from tests.cross_package.qualification.support import local_data_loop
-from tests.cross_package.qualification.support.model_scope_diagnostics import (
-    scope_comparisons,
-)
 from tests.cross_package.qualification.support.local_data_loop import (
     compose_data_runtime,
     data_session,
     open_data_channel,
     provision_data_loop,
 )
+from tests.cross_package.qualification.support.source_identity import read_source_identity
 
 
 pytestmark = pytest.mark.postgres
@@ -73,14 +69,12 @@ def test_owned_fixture_reaches_actual_readiness_tools_without_preseeded_evidence
         }
 
         async def exercise():
-            async with open_data_channel(fixture, AgentRole.DATA_RESEARCH) as client:
+            async with open_data_channel(fixture, AgentRole.DATA_RESEARCH) as binding:
                 for name in ("data_get_inventory", "data_summarize_quality"):
-                    result = await client.call_tool(name, arguments)
-                    assert result["structuredContent"]["ok"], result[
-                        "structuredContent"
-                    ]["errors"]
+                    result = await binding.session.call_tool(name, arguments)
+                    assert result.structuredContent["ok"], result.structuredContent["errors"]
                 assert fixture.artifacts.list_artifacts() == ()
-                snapshot = await client.call_tool(
+                snapshot = await binding.session.call_tool(
                     "data_create_research_snapshot",
                     {
                         **arguments,
@@ -88,9 +82,7 @@ def test_owned_fixture_reaches_actual_readiness_tools_without_preseeded_evidence
                         "actor": "Data Research Agent",
                     },
                 )
-                assert snapshot["structuredContent"]["ok"], snapshot[
-                    "structuredContent"
-                ]["errors"]
+                assert snapshot.structuredContent["ok"], snapshot.structuredContent["errors"]
 
         anyio.run(exercise)
         records = fixture.artifacts.list_artifacts()
@@ -110,56 +102,6 @@ def test_owned_fixture_reaches_actual_readiness_tools_without_preseeded_evidence
         ]
 
 
-class ObservedModelRunner(StructuredModelRunner):
-    """Retain bounded public call measurements without changing model choices."""
-
-    def __init__(self, profile):
-        super().__init__(
-            RuntimeConfiguredLlmClient(
-                env={**os.environ, **profile_environment(profile)}
-            )
-        )
-        self.calls = []
-
-    async def invoke(self, **kwargs):
-        """Use the ordinary production client; unnecessary specialists fail this proof."""
-        role = kwargs["program"].role
-        if role not in {AgentRole.RESEARCH_COORDINATOR, AgentRole.DATA_RESEARCH}:
-            raise AssertionError(
-                "Data-only objective dispatched an unnecessary specialist"
-            )
-        observation = {
-            "role": role.value,
-            "program_id": kwargs["program"].program_id,
-            "output_contract": kwargs["output_type"].__name__,
-        }
-        self.calls.append(observation)
-        try:
-            result = await super().invoke(**kwargs)
-        except BaseException as exc:
-            observation["error_type"] = type(exc).__name__
-            raise
-        observation.update(
-            input_tokens=result.input_tokens,
-            output_tokens=result.output_tokens,
-            duration_ms=result.duration_ms,
-            schema_repairs=result.schema_repairs,
-        )
-        if (
-            isinstance(result.output, DataAgentTurn)
-            and result.output.tool_call is not None
-        ):
-            proposal = result.output.tool_call
-            observation["tool_name"] = proposal.tool_name
-            observation["scope_comparisons"] = scope_comparisons(
-                proposal.arguments,
-                CompositeDataScope.model_validate(
-                    kwargs["public_context"]["composite_data_scope"]
-                ),
-            )
-        return result
-
-
 @pytest.mark.model_inference
 @pytest.mark.skipif(
     os.environ.get("TRADER_RUN_MODEL_COORDINATOR_DATA_LOOP") != "1",
@@ -170,25 +112,10 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
 ):
     """Actual choices produce exact Data evidence and a durable, replay-safe conclusion."""
     root = Path(trader_agents.__file__).resolve().parents[2]
-    identity_path = root / "verification-source-identity.json"
-    assert identity_path.is_file(), (
-        "actual model qualification requires a verified source copy"
-    )
-    identity = json.loads(identity_path.read_text())
-    actual_source = {
-        str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
-        for path in sorted((root / "src").rglob("*.py"))
-    }
-    assert actual_source == identity["source_files"], "verified source changed"
-    assert json_payload_hash(actual_source) == identity["source_sha256"]
-    assert (
-        sha256((root / "uv.lock").read_bytes()).hexdigest()
-        == identity["dependency_lock_sha256"]
-    )
+    identity = read_source_identity(root)
     test_path = Path(__file__).resolve()
     fixture_path = Path(local_data_loop.__file__).resolve()
     replay_module_path = fixture_path.with_name("local_data_replay.py")
-    diagnostic_path = fixture_path.with_name("model_scope_diagnostics.py")
     assert test_path.is_relative_to(root) and fixture_path.is_relative_to(root), (
         "qualification must execute tests and collaborators from the verified copy"
     )
@@ -219,18 +146,18 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
         os.environ.get("TRADER_MODEL_LOOP_REPORT", str(tmp_path / "model-loop.json"))
     )
     assert not report_path.exists(), "preserve every prior qualification result"
-    runner = ObservedModelRunner(profile)
+    sink = RecordingObservabilityEventSink()
     report = {
         "scope": "real Supervisor/Data loop on synthetic bars; not release or M1 acceptance",
         "source_sha256": identity["source_sha256"],
         "qualification_input_sha256": {
             str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
-            for path in (test_path, fixture_path, replay_module_path, diagnostic_path)
+            for path in (test_path, fixture_path, replay_module_path)
         },
         "model_profile": profile.to_dict(),
         "program_manifest": programs.public_manifest(),
         "session": session.to_dict(),
-        "model_calls": runner.calls,
+        "model_calls": [],
         "checkpointed_receipts": [],
     }
     with provision_data_loop(development_postgres_settings, session) as fixture:
@@ -257,7 +184,8 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
                     report["checkpointed_receipts"].append(receipt["receipt_id"])
 
                 fixture.before_tool = verify_before_tool
-                clients = {
+                model = await stack.enter_async_context(open_chat_model(profile, environment=os.environ))
+                bindings = {
                     role: await stack.enter_async_context(
                         open_data_channel(fixture, role)
                     )
@@ -268,18 +196,23 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
                     )
                 }
                 runtime = compose_data_runtime(
-                    coordinator_client=clients[AgentRole.RESEARCH_COORDINATOR],
-                    data_client=clients[AgentRole.DATA_RESEARCH],
-                    strategy_client=clients[AgentRole.STRATEGY_ENGINEERING],
-                    model_runner=runner,
+                    coordinator_binding=bindings[AgentRole.RESEARCH_COORDINATOR],
+                    data_binding=bindings[AgentRole.DATA_RESEARCH],
+                    strategy_binding=bindings[AgentRole.STRATEGY_ENGINEERING],
+                    model=model,
                     programs=programs,
                     profiles=profiles,
                     checkpointer=saver,
-                    emitter=AgentEventEmitter(),
+                    emitter=AgentEventEmitter(sink=sink),
                 )
                 try:
                     return await runtime.start(session)
                 finally:
+                    report["model_calls"] = [
+                        event.to_dict() for event in sink.events
+                        if event.name in {AgentEventName.MODEL_CALL_COMPLETED, AgentEventName.MODEL_SCHEMA_REJECTED,
+                                          AgentEventName.MODEL_CALL_FAILED}
+                    ]
                     state = await saver.aget_tuple(
                         coordinator_thread_config(session.session_id)
                     )
@@ -298,6 +231,9 @@ def test_real_supervisor_data_loop_and_fresh_process_terminal_replay(
                 and outcome.status == "completed"
             )
             assert outcome.data_return is not None and outcome.strategy_return is None
+            assert {call["correlation"]["role"] for call in report["model_calls"]} == {
+                AgentRole.RESEARCH_COORDINATOR.value, AgentRole.DATA_RESEARCH.value,
+            }
             assert {ref.artifact_type for ref in outcome.data_return.evidence_refs} == {
                 "dataset_manifest",
                 "data_quality_report",

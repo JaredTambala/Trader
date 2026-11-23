@@ -8,11 +8,9 @@ import re
 
 from psycopg.conninfo import make_conninfo
 
-from trader_agents import (
-    AgentEventEmitter,
-    StructuredModelRunner,
-    development_model_profiles,
-)
+from trader_agents import AgentEventEmitter, AgentRole, development_model_profiles
+from trader_agents.mcp.client import McpSessionBinding
+from tests.trader_agents.support.native_model import ScriptedChatModel
 from trader_agents import first_slice_programs, open_postgres_checkpointer
 from trader_research.governance import ResearchSession
 from tests.cross_package.qualification.support.development_postgres import (
@@ -26,17 +24,11 @@ from tests.cross_package.qualification.support.local_data_loop import (
 class NoExternalWork:
     """Fail immediately if terminal replay attempts model or MCP work."""
 
-    read_timeout_seconds = 180
-
-    async def complete_json(self, request):
-        """Reject any model invocation during the replay-only proof."""
-        raise AssertionError("terminal replay attempted inference")
-
-    async def list_tools(self):
+    async def list_tools(self, **kwargs):
         """Reject any capability discovery during terminal replay."""
         raise AssertionError("terminal replay attempted MCP discovery")
 
-    async def call_tool(self, name, arguments):
+    async def call_tool(self, name, arguments, **kwargs):
         """Reject any MCP effect or read during terminal replay."""
         raise AssertionError("terminal replay attempted an MCP call")
 
@@ -50,21 +42,24 @@ async def replay(session: ResearchSession, schema: str):
         raise ValueError("replay requires an owned development database")
     dsn = make_conninfo(**settings, options=f"-c search_path={schema}")
     profiles = development_model_profiles()
-    profiles.get(session.model_profile_id)
+    profile = profiles.get(session.model_profile_id)
     programs = first_slice_programs(model_profile_id=session.model_profile_id)
     sentinel = NoExternalWork()
+    model = ScriptedChatModel(model_name=profile.model, steps=[])
     async with open_postgres_checkpointer(dsn=dsn) as checkpointer:
         runtime = compose_data_runtime(
-            coordinator_client=sentinel,
-            data_client=sentinel,
-            strategy_client=sentinel,
-            model_runner=StructuredModelRunner(sentinel),
+            coordinator_binding=McpSessionBinding(sentinel, AgentRole.RESEARCH_COORDINATOR, 180),
+            data_binding=McpSessionBinding(sentinel, AgentRole.DATA_RESEARCH, 180),
+            strategy_binding=McpSessionBinding(sentinel, AgentRole.STRATEGY_ENGINEERING, 180),
+            model=model,
             programs=programs,
             profiles=profiles,
             checkpointer=checkpointer,
             emitter=AgentEventEmitter(),
         )
-        return await runtime.start(session)
+        result = await runtime.start(session)
+        assert not model.requests
+        return result
 
 
 def main():

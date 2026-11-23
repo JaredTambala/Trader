@@ -23,7 +23,7 @@ from trader_research.governance import ApprovalStatus, ExperimentDesignRequest, 
 from tests.cross_package.qualification.support.realistic_optimization_fixture import build_backtest_config
 from tests.cross_package.qualification.support.uj08_campaign import REPO_ROOT, call, isolated_store, mcp_client, prepare_protocol
 from tests.cross_package.qualification.support.uj08_inputs import _pinned_ref
-from tests.cross_package.qualification.support.uj08_session import campaign_runtime
+from tests.cross_package.qualification.support.uj08_session import campaign_session
 from tests.cross_package.qualification.test_uj08_postgres_campaign import uj08_postgres_settings  # noqa: F401
 
 
@@ -36,7 +36,7 @@ def test_real_session_lineage_survives_execution_and_fresh_process(uj08_postgres
     with isolated_store(uj08_postgres_settings) as campaign:
         async def execute():
             async with mcp_client(campaign.dsn) as client:
-                _, session = campaign_runtime(campaign.dsn, None)
+                session = campaign_session()
                 await call(client, "research_create_agent_session", {"session": session.to_dict()})
                 session_ref = ArtifactReportRef(session.session_id, "research_session", "Orchestration",
                     f"research://postgres/research_session/{session.session_id}",

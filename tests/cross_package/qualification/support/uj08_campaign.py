@@ -6,7 +6,7 @@ producer-owned identities rather than copying an expected lineage onto records.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
 import json
@@ -21,7 +21,8 @@ import psycopg
 from psycopg import sql
 
 from trader.event_store import PostgresEventStore
-from trader_agents import PersistentStdioMcpToolClient
+from trader_agents import AgentRole
+from trader_agents.mcp.client import open_stdio_role_session
 from trader_research.experiments import ExperimentJobRequest
 from trader_research.experiments.specifications import (
     load_passed_backtest_specification,
@@ -81,15 +82,17 @@ def checkout_commit() -> str:
     ).stdout.strip()
 
 
-def mcp_client(dsn: str) -> PersistentStdioMcpToolClient:
+@asynccontextmanager
+async def mcp_client(dsn: str):
     """Use real stdio transport with production registrations and scoped stores."""
-    return PersistentStdioMcpToolClient(
-        command=sys.executable,
+    async with open_stdio_role_session(
+        role=AgentRole.RESEARCH_COORDINATOR, command=sys.executable,
         args=["-m", "tests.cross_package.qualification.support.mcp_uj08_server"],
         cwd=REPO_ROOT,
         env={**os.environ, "UJ08_DSN": dsn},
         read_timeout_seconds=60,
-    )
+    ) as binding:
+        yield binding.session
 
 
 async def call(
@@ -97,10 +100,11 @@ async def call(
 ) -> dict[str, Any]:
     """Require the public envelope's operation, ownership, and success state."""
     response = await client.call_tool(name, arguments)
-    envelope = response["structuredContent"]
+    envelope = response.structuredContent
+    assert envelope is not None
     assert envelope["command"] == name, envelope
     assert envelope["ok"] is ok, envelope
-    assert response["isError"] is (not ok), response
+    assert response.isError is (not ok), response
     return envelope
 
 
@@ -476,7 +480,7 @@ async def review_preflight(dsn: str, role: str, run_ref: ArtifactReportRef) -> A
         "robustness": "adversarial_review_experiment",
     }[role]
     async with mcp_client(dsn) as client:
-        names = sorted(item.name for item in await client.list_tools())
+        names = sorted(item.name for item in (await client.list_tools()).tools)
         observed = await call(
             client,
             "research_read_artifact",

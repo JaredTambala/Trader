@@ -1,7 +1,7 @@
 """Pin an isolated qualification checkout without invoking a model or database.
 
 The caller creates the isolated checkout. This helper records its exact Python
-source and dependency lock once; subsequent readers reject source or lock drift.
+source, executed resources and dependency lock once. Readers reject drift.
 The record is development evidence and does not confer release acceptance.
 """
 
@@ -13,12 +13,25 @@ import json
 from pathlib import Path
 
 
+_EXECUTED_RESOURCES = (
+    Path("src/trader_agents/docs/glossary.md"),
+    Path("src/trader_agents/skills/definition-review/SKILL.md"),
+)
+
+
 def source_inventory(root: Path) -> dict[str, str]:
-    """Hash every Python source file using its checkout-relative path."""
+    """Hash checkout-relative Python sources and the executed prompt resources."""
     if not (root / "src").is_dir():
         raise ValueError("qualification checkout requires a src directory")
-    return {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
-            for path in sorted((root / "src").rglob("*.py"))}
+    inventory = {str(path.relative_to(root)): sha256(path.read_bytes()).hexdigest()
+                 for path in sorted((root / "src").rglob("*.py"))}
+    for path in _EXECUTED_RESOURCES:
+        try:
+            data = (root / path).read_bytes()
+        except (FileNotFoundError, IsADirectoryError) as error:
+            raise ValueError(f"qualification checkout requires executed resource {path}") from error
+        inventory[str(path)] = sha256(data).hexdigest()
+    return inventory
 
 
 def _digest(inventory: dict[str, str]) -> str:
