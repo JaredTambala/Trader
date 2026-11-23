@@ -52,3 +52,7 @@
 .caseDetails pre { overflow: auto; max-height: 320px; font-size: 13px; }
 @media (max-width: 1050px) { .turns { max-height: 350px; } }
 @media (max-width: 680px) { .surface { padding: 16px; } .reviewFacts { grid-template-columns: 1fr; } }
+
+.ingredients { margin: 0; padding-left: 24px; max-height: 160px; overflow: auto; }
+.ingredients li { padding: 4px 0; }
+.ingredients li > span { margin-right: 8px; }

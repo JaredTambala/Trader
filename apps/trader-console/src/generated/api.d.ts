@@ -3521,6 +3521,24 @@ export interface components {
             scope_id: string;
         };
         /**
+         * ConversationActivity
+         * @description Latest observed activity from the currently admitted research session.
+         */
+        ConversationActivity: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "research_coordinator" | "quant_methods_agent" | "data_research" | "strategy_engineering";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "working" | "tool_started" | "tool_completed" | "tool_failed" | "returned";
+            /** Tool Name */
+            tool_name?: string | null;
+        };
+        /**
          * ConversationAttempt
          * @description One fenced bounded attempt, linked before any external work begins.
          */
@@ -3608,6 +3626,7 @@ export interface components {
          */
         ConversationView: {
             active_attempt: components["schemas"]["ConversationAttempt"] | null;
+            activity?: components["schemas"]["ConversationActivity"] | null;
             context: components["schemas"]["ConversationContext-Output"];
             /** Conversation Id */
             conversation_id: string;
@@ -5548,7 +5567,7 @@ export interface components {
          * @description Explicit human intent; it is never inferred from a phrase matcher.
          * @enum {string}
          */
-        PublicIntent: "explain" | "propose" | "authorize" | "execute" | "answer" | "revise" | "stop";
+        PublicIntent: "explain" | "propose" | "authorize" | "execute" | "check_retained" | "answer" | "revise" | "stop";
         /**
          * PublicSnapshot
          * @description Bounded explanation basis, labelled with the revision actually observed.

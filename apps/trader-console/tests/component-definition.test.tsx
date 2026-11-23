@@ -9,7 +9,8 @@ import frozen from "../../../tests/trader_research/experiments/fixtures/componen
 import { SignalScores } from "../src/features/component-definition/signal-workspace";
 import { AllocationTargets } from "../src/features/component-definition/allocation-workspace";
 import { DefinitionEditor } from "../src/features/component-definition/definition-editor";
-import { percent } from "../src/features/component-definition/meaning";
+import { DefinitionEvidence } from "../src/features/component-definition/definition-evidence";
+import { percent, revisedMeaning } from "../src/features/component-definition/meaning";
 import type { BehaviorCase } from "../src/features/component-definition/reference-behavior";
 import type { DefinitionWorkspaceContext } from "../src/features/research-authoring/research-authoring-workspace";
 
@@ -59,6 +60,19 @@ describe("Signal meaning and whole outcomes", () => {
     rerender(<SignalScores value={example("composite", "missing")} names={["Momentum", "Reversal"]} />);
     expect(screen.getByText("Signal unavailable")).toBeVisible();
     expect(screen.queryByRole("table", { name: "Signal scores" })).not.toBeInTheDocument();
+  });
+
+  it("preserves source support through reorder-only edits and shows the cited chunk and limitations", () => {
+    const parameters = { negate: false, lookback_sessions: 63 };
+    const origin = { origin: "source_supported", reference: JSON.stringify({ source_id: "approved", chunk_id: "passage" }) };
+    const definition = { parameters, field_origins: { parameters: origin }, evidence_notes: ["Performance remains untested."],
+      unresolved_fields: ["input_contract.universe"] };
+    const revision = revisedMeaning(definition, { parameters: { lookback_sessions: 63, negate: false } }, "Rename");
+    expect(revision).toMatchObject(definition);
+    render(<DefinitionEvidence definition={revision} />);
+    fireEvent.click(screen.getByText("Field origins and evidence"));
+    expect(screen.getByText("Cited source · approved · passage")).toBeVisible();
+    expect(screen.getByText("Performance remains untested.")).toBeVisible();
   });
 
   it("submits a structured return-window successor with matching history and explicit field origins", () => {

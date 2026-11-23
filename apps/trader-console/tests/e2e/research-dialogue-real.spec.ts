@@ -23,6 +23,36 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/api/authentication?sign_in=true");
 });
 
+test("dialogue retains exact ordered Library ingredients after removal and refresh", async ({ page }) => {
+  const library = await page.request.get("/api/library/components?kind=signal&sort=name&limit=30");
+  expect(library.ok()).toBeTruthy();
+  const { items } = await library.json();
+  const momentum = items.find((item: { name: string }) => item.name === "momentum");
+  const reversal = items.find((item: { name: string }) => item.name === "reversal");
+  expect(momentum).toBeTruthy();
+  expect(reversal).toBeTruthy();
+  await page.goto("/signals");
+  await page.getByRole("button", { name: "Add signal ingredient", exact: true }).click();
+  await page.getByRole("button", { name: "Use momentum", exact: true }).click();
+  await page.getByRole("button", { name: "Use reversal", exact: true }).click();
+  await page.getByRole("button", { name: "Remove momentum", exact: true }).click();
+  await page.getByRole("button", { name: "Use momentum", exact: true }).click();
+  const response = page.waitForResponse(value => value.request().method() === "POST" && value.url().endsWith("/api/research/conversations"));
+  await page.getByLabel("Message", { exact: true }).fill("Combine the selected signals with equal weights.");
+  await page.getByLabel("Message", { exact: true }).press("Control+Enter");
+  const saved = await response;
+  expect(saved.status()).toBe(201);
+  const expected = [reversal.definition_ref, momentum.definition_ref];
+  expect(saved.request().postDataJSON().context.evidence_refs).toEqual(expected);
+  const id = (await saved.json()).conversation.conversation_id;
+  await expect(page).toHaveURL(new RegExp(`conversation_id=${id}`));
+  await page.reload();
+  const history = await page.request.get(`/api/research/conversations/${id}/turns`);
+  const retained = await history.json();
+  expect(retained.items[0].turn.context.evidence_refs).toEqual(expected);
+  await expect(page.getByText("Combine the selected signals with equal weights.", { exact: true })).toBeVisible();
+});
+
 test("idea-first dialogue recovers a committed lost reply exactly once and reopens after refresh", async ({ page }) => {
   await page.goto("/signals");
   await expect(page.getByRole("heading", { name: "Start with a signal idea" })).toBeVisible();

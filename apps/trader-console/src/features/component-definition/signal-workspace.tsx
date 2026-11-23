@@ -8,6 +8,7 @@ import { useWorkspaceContext } from "../shell/console-shell";
 import { workspaceHref } from "../shell/workspace-context";
 import { ResearchAuthoringWorkspace, type DefinitionWorkspaceContext } from "../research-authoring/research-authoring-workspace";
 import { loadDefinition, referenceId, sameReference } from "../research-authoring/client";
+import { DefinitionEvidence } from "./definition-evidence";
 import { DefinitionEditor } from "./definition-editor";
 import { ReferenceBehavior, type BehaviorCase } from "./reference-behavior";
 import { decimal, pins, record, strings, text } from "./meaning";
@@ -92,6 +93,7 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
       </dl></details>
       {strings(definition.unresolved_fields).length > 0 && <p role="status">Unresolved: {strings(definition.unresolved_fields).join(", ")}</p>}
     </> : <ReferenceBehavior key={detail.item.definition_id} detail={detail} render={value => <SignalScores value={value} names={children.length ? children.map(child => childNames[child.uri!] ?? "Constituent") : [detail.item.name]} />} />}
+    {tab === "meaning" && <DefinitionEvidence definition={definition} />}
   </section>;
 }
 

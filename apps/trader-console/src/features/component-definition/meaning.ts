@@ -26,19 +26,35 @@ export const materialFields = ["operation", "parameters", "input_contract", "out
 
 /** Strip retained identity fields rather than translating or preserving obsolete request shapes. */
 export function editableMeaning(definition: Record<string, unknown>): Record<string, unknown> {
-  const fields = ["name", "purpose", "kind", ...materialFields, "field_origins", "unresolved_fields"];
+  const fields = ["name", "purpose", "kind", ...materialFields, "field_origins", "unresolved_fields", "evidence_notes"];
   return Object.fromEntries(Object.entries(definition).filter(([key]) => fields.includes(key)));
+}
+
+function equalField(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length
+      && left.every((value, index) => equalField(value, right[index]));
+  }
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  const entries = Object.entries(left);
+  return entries.length === Object.keys(right).length
+    && entries.every(([key, value]) => Object.hasOwn(right, key) && equalField(value, record(right)[key]));
 }
 
 export function revisedMeaning(original: Record<string, unknown>, changes: Record<string, unknown>, rationale: string): Record<string, unknown> {
   const result = { ...editableMeaning(original), ...changes };
   const origins = { ...record(original.field_origins) };
   for (const key of materialFields) {
-    if (!origins[key] || JSON.stringify(original[key]) !== JSON.stringify(result[key])) {
+    if (!origins[key] || !equalField(original[key], result[key])) {
       origins[key] = { origin: "operator_specified", reference: rationale };
     }
   }
   result.field_origins = origins;
-  result.unresolved_fields = strings(original.unresolved_fields).filter(field => !materialFields.some(key => field === key || field.startsWith(`${key}.`)));
+  result.unresolved_fields = strings(original.unresolved_fields).filter(field => {
+    const parts = field.split(".");
+    const atField = (data: Record<string, unknown>) => parts.reduce<unknown>((value, part) => record(value)[part], data);
+    return equalField(atField(original), atField(result));
+  });
   return result;
 }

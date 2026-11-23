@@ -48,7 +48,7 @@ function Workspace({ kind, title, renderDefinition }: Props) {
   };
   return <AuthoringWorkspaceFrame title={title} selection={selection}
     actions={<Link className={styles.libraryLink} href={workspaceHref("library", state.context)}>Open Library</Link>}
-    conversation={<ConversationPane key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
+    conversation={<ConversationPane input={state.composer} key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null} selection={detail?.item.definition_ref ?? null} busy={disabled} refresh={state.refresh} run={state.run} reviewDefinition={definitionId => { setEditingId(null); state.navigate({ definitionId }); }} />}>
     <div className={styles.surface}>
       {state.error && <div role="alert" className={styles.error}><p>{state.error}</p><WorkbenchButton disabled={state.busy} onClick={state.refresh}>Refresh saved state</WorkbenchButton></div>}
       {state.pending && !state.busy && <div className={styles.recovery} role="status"><p>A saved command needs its original receipt. Retrying uses the same request.</p><WorkbenchButton variant="primary" onClick={() => void state.run(state.pending!, true)}>Retry saved command</WorkbenchButton></div>}

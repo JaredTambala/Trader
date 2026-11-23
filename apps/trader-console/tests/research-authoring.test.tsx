@@ -3,14 +3,17 @@
  * Typed retained-service fixtures isolate UI decisions; real API/browser checks cover persistence.
  * These fixtures are not model outcomes, scientific evidence or production acceptance.
  */
+import { createRef } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ComponentReview } from "../src/features/research-authoring/component-review";
 import { ConversationPane } from "../src/features/research-authoring/conversation-pane";
 import { loadHistory, type Conversation, type DefinitionDetail, type ExactReference, type History, type Working } from "../src/features/research-authoring/client";
+import { loadLibrary, type LibraryPage } from "../src/features/component-library/client";
 import { recoveryKey, restoreCommand, retainCommand } from "../src/features/research-authoring/recovery";
 
 vi.mock("../src/features/research-authoring/client", async importOriginal => ({ ...await importOriginal<object>(), loadHistory: vi.fn(), loadDefinition: vi.fn() }));
+vi.mock("../src/features/component-library/client", () => ({ loadLibrary: vi.fn() }));
 const pin = (type: string, name: string): ExactReference => ({ artifact_type: type, path: null, uri: `research://postgres/${type}/${name}`, metadata: { payload_sha256: "a".repeat(64) } });
 const definition = pin("component_definition", "component_one");
 const formal = pin("component_formal_report", "formal_one");
@@ -100,7 +103,7 @@ describe("Actual public dialogue projections", () => {
       turn: { ...history.items[1]!.turn, question: null, text: "A retained definition is ready for your review.",
         context: { selected_ref: null, evidence_refs: [proposed, formal] } },
     }] });
-    render(<ConversationPane conversation={{ ...conversation, context: { selected_ref: null },
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={{ ...conversation, context: { selected_ref: null },
       snapshot: { ...conversation.snapshot, selected: { selected_ref: null } } }} selection={null}
       busy={false} refresh={vi.fn()} run={run} reviewDefinition={reviewDefinition} />);
     expect(await screen.findByText("Quantitative Methods", { exact: true })).toBeVisible();
@@ -112,7 +115,7 @@ describe("Actual public dialogue projections", () => {
   });
 
   it("does not invent an assistant reply or claim execution for a saved intent", async () => {
-    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
     expect(await screen.findByText("Saved · awaiting dispatch")).toBeVisible();
     expect(screen.getByText("How should a missing signal be handled?")).toBeVisible();
     expect(screen.queryByText("Research in progress")).not.toBeInTheDocument();
@@ -120,7 +123,7 @@ describe("Actual public dialogue projections", () => {
 
   it("answers the actual attributed specialist question and returns keyboard focus to the composer", async () => {
     const run = vi.fn().mockResolvedValue(true);
-    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Abstain" }));
     expect(screen.getByLabelText("Your answer")).toHaveFocus();
     fireEvent.keyDown(screen.getByLabelText("Your answer"), { key: "Enter", ctrlKey: true });
@@ -128,9 +131,13 @@ describe("Actual public dialogue projections", () => {
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
   });
 
-  it("preserves a running attempt's original context and reports stop as a request", async () => {
+  it("shows bounded specialist activity, preserves the original context and reports stop as a request", async () => {
     const run = vi.fn().mockResolvedValue(true);
-    render(<ConversationPane conversation={{ ...conversation, active_attempt: { attempt_id: "attempt", turn_id: "one", writer_id: "worker", context: { selected_ref: definition }, job_ids: [], status: "running", stop_requested: false } }} selection={pin("component_definition", "successor")} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={{ ...conversation,
+      active_attempt: { attempt_id: "attempt", turn_id: "one", writer_id: "worker", context: { selected_ref: definition }, job_ids: [], status: "running", stop_requested: false },
+      activity: { role: "quant_methods_agent", stage: "tool_started", tool_name: "research_define_component" },
+    }} selection={pin("component_definition", "successor")} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    expect(screen.getByText("Quantitative Methods · Define component in progress")).toBeInTheDocument();
     expect(screen.getByText("This attempt remains pinned to its original definition.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(run.mock.calls[0]![0].body.intent).toBe("stop");
@@ -140,20 +147,44 @@ describe("Actual public dialogue projections", () => {
 
   it("uses the server's answered status when the answer itself lies outside this bounded page", async () => {
     vi.mocked(loadHistory).mockResolvedValue({ next_after_sequence: 2, items: [{ ...history.items[1]!, question_status: "answered" }] });
-    render(<ConversationPane conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={conversation} selection={definition} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
     expect(await screen.findByText("Answered", { exact: true })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Answer question" })).not.toBeInTheDocument();
   });
 
   it("starts with only a human idea and treats Enter as a newline", () => {
     const run = vi.fn().mockResolvedValue(true);
-    render(<ConversationPane conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
     expect(screen.queryByText("Research Supervisor")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Investigate sector momentum." } });
     fireEvent.keyDown(screen.getByLabelText("Message"), { key: "Enter" });
     expect(run).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(run.mock.calls[0]![0]).toMatchObject({ kind: "conversation", conversationId: null, body: { intent: "propose", expected_revision: 0, context: { selected_ref: null } } });
+  });
+});
+
+describe("Dialogue ingredients", () => {
+  it("submits selected exact versions in order after removal and retains them on failed save", async () => {
+    const momentum = pin("component_definition", "momentum");
+    const reversal = { ...pin("component_definition", "reversal"), metadata: { payload_sha256: "b".repeat(64) } };
+    vi.mocked(loadLibrary).mockResolvedValue({ items: [
+      { ...detail.item, definition_id: "momentum", name: "Momentum", definition_ref: momentum },
+      { ...detail.item, definition_id: "reversal", name: "Reversal", definition_ref: reversal },
+    ], next_cursor: null } as LibraryPage);
+    const run = vi.fn().mockResolvedValue(false);
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={null} selection={null} busy={false} refresh={vi.fn()} run={run} reviewDefinition={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add signal ingredient" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use Momentum" }));
+    expect(screen.getByRole("button", { name: "Use Momentum" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Use Reversal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Momentum" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use Momentum" }));
+    fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Combine these signals equally." } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(run).toHaveBeenCalled());
+    expect(run.mock.calls[0]?.[0].body.context).toEqual({ selected_ref: null, evidence_refs: [reversal, momentum] });
+    expect(screen.getByRole("list", { name: "Selected signal ingredients" })).toHaveTextContent("ReversalRemove ReversalMomentumRemove Momentum");
   });
 });
 

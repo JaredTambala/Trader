@@ -24,6 +24,8 @@ export function useResearchWorkspace() {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const focusAfterSend = useRef<string | null>(null);
   const definitionId = context.definitionId;
   const conversationId = context.conversationId;
   const refresh = useCallback(() => setRevision(value => value + 1), []);
@@ -61,6 +63,14 @@ export function useResearchWorkspace() {
   }, [conversationId, refresh]);
 
   const current = loaded?.key === key ? loaded : null;
+  useEffect(() => {
+    if (conversationId && current?.conversation?.conversation_id === conversationId
+        && focusAfterSend.current === conversationId && composer.current && !composer.current.disabled) {
+      composer.current.focus();
+      focusAfterSend.current = null;
+    }
+  });
+
   function navigate(selection: { definitionId?: string; conversationId?: string }) {
     router.replace(`${pathname}${contextSearch({ ...context, ...selection })}`, { scroll: false });
   }
@@ -85,6 +95,9 @@ export function useResearchWorkspace() {
       sessionStorage.removeItem(current.recovery);
       setPending(null);
       if (response.kind === "conversation") {
+        if (command.kind === "conversation" && command.body.intent !== "stop") {
+          focusAfterSend.current = response.value.conversation.conversation_id;
+        }
         setLoaded(previous => previous && ({ ...previous, conversation: response.value.conversation }));
         navigate({ conversationId: response.value.conversation.conversation_id });
         setNotice(command.kind === "conversation" && command.body.intent === "stop" ? "Stop requested. The retained execution status will show its outcome." : "Turn saved. Execution status is shown in the conversation.");
@@ -110,5 +123,5 @@ export function useResearchWorkspace() {
     }
   }
 
-  return { context, ...current, loaded: Boolean(current), unavailable: Boolean(readError), error: error ?? readError, notice, pending, busy, refresh, run, navigate };
+  return { context, composer, ...current, loaded: Boolean(current), unavailable: Boolean(readError), error: error ?? readError, notice, pending, busy, refresh, run, navigate };
 }

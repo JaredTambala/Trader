@@ -763,6 +763,12 @@ labelled **Saved · awaiting dispatch**; it is never presented as a running mode
 intent selector separates exploration, explanation, proposed changes and requests to run already authorized work.
 Enter keeps a newline; Ctrl/Cmd+Enter submits. Answer actions carry the actual specialist's exact question reference.
 The server supplies open/answered/stale status even when an answer is on another page.
+**Add signal ingredient** opens the existing filterable, paged Library picker. The selected list preserves order;
+removing and re-adding a signal moves it to the end. Sending attaches those exact version hashes as conversation
+evidence, without accepting meaning or adopting an implementation. Failed saves retain the selection. Answers and
+stop requests retain their original context rather than substituting the composer's ingredients.
+The real browser test `dialogue retains exact ordered Library ingredients after removal and refresh` verifies
+keyboard submission and persisted readback through HTTP and PostgreSQL.
 Turn labels map the actual public `AgentRole` identities and `human`; tool-context authority names are not role aliases.
 An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
 reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
@@ -822,7 +828,8 @@ substituted for it in this shared surface.
 
 ### Inspect and revise signals and allocation methods
 
-Signal research begins with the idea-first conversation. Once a retained proposal is selected, **Meaning** shows its
+Signal research begins with the idea-first conversation. After you send your first message, the Console opens the saved
+conversation and returns keyboard focus to **Message**. Once a retained proposal is selected, **Meaning** shows its
 research purpose, exact constituent versions, declared weights or signed return formula, universe, horizon and missing-input
 policy. The input/output disclosure explains the observation clock, required history and numeric policy. An incomplete
 proposal stays visibly unresolved. **Examples** loads independently retained reference cases; it never evaluates a signal
@@ -883,3 +890,5 @@ behavior. `tests/e2e/component-library-real.spec.ts` creates45 meanings and a su
 HTTP in the guarded disposable schema, then verifies late-commit exclusion, reload/Back/Forward, filter and exact
 history reopening, keyboard scrolling and narrow-screen overflow. It shares the research browser fixture above and
 does not simulate API responses or model output. Screenshots are optional through `CONSOLE_RESEARCH_SCREENSHOTS`.
+
+In a research conversation, select the component and choose **Check saved candidate** if its last Engineering build packaged the source but timed out before check dispatch. The system reply links the independent result. Open **Review** and use **Adopt checked version** when you want that exact implementation available for reuse.
