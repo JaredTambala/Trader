@@ -100,10 +100,11 @@ class ConsoleApiSettings(BaseModel):
         auth_names = ("PRINCIPAL_ID", "PASSWORD", "SCOPE_ID", "API_ORIGIN", "BROWSER_ORIGIN")
         auth_values = {name.lower(): values.get(f"TRADER_CONSOLE_LOCAL_AUTH_{name}", "") for name in auth_names}
         local_authentication = None
-        if any(auth_values.values()):
+        username = values.get("TRADER_CONSOLE_LOCAL_AUTH_USERNAME")
+        if any(auth_values.values()) or username is not None:
             if not all(auth_values.values()):
                 raise ConsoleConfigurationError("All TRADER_CONSOLE_LOCAL_AUTH settings must be supplied together")
-            local_authentication = LocalAuthenticationSettings.model_validate(auth_values)
+            local_authentication = LocalAuthenticationSettings.model_validate({**auth_values, "username": username})
         return cls(
             local_authentication=local_authentication,
             database_url=SecretStr(database_url),

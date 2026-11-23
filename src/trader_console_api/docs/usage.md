@@ -62,20 +62,21 @@ remote origins and scope mismatches fail at startup.
 
 | Variable | Meaning |
 | --- | --- |
-| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the default Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_USERNAME` | Optional browser login name for the configured principal. |
 | `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private local password: nonempty printable ASCII without spaces. Setup generates a random value by default. |
 | `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
 | `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
 | `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
 
 Open **Connection → Sign in** on the configured frontend. The browser opens its native username/password dialog;
-enter the configured suffix and the password from the private file. A successful challenge returns to Connection,
+enter the configured login name and the password from the private file. A successful challenge returns to Connection,
 which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
 site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
 the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
 
 To choose a local password, edit `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` in the private environment file and restart
-the API with that file loaded. The configured principal suffix remains the username. Sign in again if the browser
+the API with that file loaded. Changing the login name preserves the principal that owns the research history. Sign in again if the browser
 has cached the previous credential.
 
 The existing protected research/review/operator routes authenticate each request and keep their owner and scope
