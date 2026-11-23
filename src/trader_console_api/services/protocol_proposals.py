@@ -11,7 +11,7 @@ from ..repositories.protocol_proposals import HumanProtocolProposalRepository
 from ..repositories.protocol_proposals_schema import HumanProtocolProposalStorageUnavailable
 from ..repositories.strategy_candidates import StrategyCandidateAuthorityError, StrategyCandidateIncompatible, StrategyCandidateNotFound
 from ..repositories.candidate_authoring_schema import CandidateAuthoringStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.protocol_reviews import ProtocolReviewConflict
 from .candidate_authoring import _comparison
 

@@ -28,7 +28,8 @@ from ..research_authoring_contracts import (
     ComponentAttemptPage, ComponentReceiptPage, ComponentWorkingView,
     ConversationHistoryItem, ConversationHistoryPage, ConversationView,
 )
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .research_authoring_bridge import SynchronousConnectionBridge, run_transaction_service
 
 T = TypeVar("T")

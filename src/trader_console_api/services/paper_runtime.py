@@ -25,7 +25,7 @@ from ..contracts import (
     RuntimeEvidence,
     RuntimeEvidenceStatus,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.paper_runtime import PaperRuntimeRepository
 
 PaperRuntimeDatabaseUnavailable = ConsoleDatabaseUnavailable

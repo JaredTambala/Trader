@@ -198,3 +198,7 @@ __all__ = [
     "SavedDataScopeCreate",
     "SavedDataScopesResponse",
 ]
+
+
+class SavedDataScopeStorageUnavailable(RuntimeError):
+    """Saved-scope storage is absent or incompatible; install it explicitly."""

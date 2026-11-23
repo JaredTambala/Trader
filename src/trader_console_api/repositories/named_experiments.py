@@ -11,16 +11,15 @@ from pydantic import ValidationError
 
 from ..named_experiment_contracts import NamedExperiment, NamedExperimentCreate, NamedExperimentEdit
 from .database import ConsoleDatabase
-from .named_experiments_schema import CATALOG_SQL, COLUMNS, NamedExperimentStorageUnavailable
+from .named_experiments_schema import CATALOG_SQL, COLUMNS
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 from .resources import _row_dicts
 
 
-class NamedExperimentNotFound(RuntimeError):
-    """The experiment is absent or belongs to another owner or Console scope."""
+from ..named_experiment_contracts import NamedExperimentNotFound
 
 
-class NamedExperimentConflict(RuntimeError):
-    """An idempotency key changed intent or an edit used a stale revision."""
+from ..named_experiment_contracts import NamedExperimentConflict
 
 
 def _stored(cursor: Any, rows: list[Any]) -> list[NamedExperiment]:

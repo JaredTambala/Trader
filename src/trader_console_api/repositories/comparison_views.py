@@ -14,7 +14,8 @@ from pydantic import ValidationError
 
 from ..comparison_contracts import ComparisonViewDefinition, SavedComparisonView
 from .comparison_schema import CATALOG_SQL, COLUMNS, ComparisonStorageUnavailable
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _row_dicts
 
 
@@ -149,7 +150,8 @@ class ComparisonViewRepository:
         transaction = self._database.command_transaction if write else self._database.transaction
         try:
             async with transaction() as connection:
-                from .named_experiments import NamedExperimentNotFound, experiment_visibility
+                from .named_experiments import experiment_visibility
+                from ..named_experiment_contracts import NamedExperimentNotFound
                 visibility, parameters = await experiment_visibility(
                     connection, scope_id=self._scope_id, owner=self._owner, expression="runs.experiment_id",
                 )

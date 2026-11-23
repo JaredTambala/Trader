@@ -17,7 +17,8 @@ from .backtest_definitions_schema import (
     COLUMNS,
     BacktestDefinitionStorageUnavailable,
 )
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _row_dicts
 
 

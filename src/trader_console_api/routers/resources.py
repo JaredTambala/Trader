@@ -23,7 +23,7 @@ from ..contracts import (
     RunTradesResponse,
 )
 from ..services import ResourceDatabaseUnavailable, ResourceService
-from ..repositories.named_experiments_schema import NamedExperimentStorageUnavailable
+from ..named_experiment_contracts import NamedExperimentStorageUnavailable
 
 router = APIRouter(prefix="/api", tags=["resources"])
 Limit = Annotated[int, Query(ge=1, le=5000)]

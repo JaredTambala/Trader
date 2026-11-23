@@ -37,8 +37,7 @@ CREATE TABLE IF NOT EXISTS console_app.run_observations (
 )
 """
 
-class RunObservationStorageUnavailable(RuntimeError):
-    """Run observation storage is absent or incompatible; install it explicitly."""
+from ..run_observation_contracts import RunObservationStorageUnavailable
 
 
 def install_run_observation_schema(connection: psycopg.Connection) -> None:

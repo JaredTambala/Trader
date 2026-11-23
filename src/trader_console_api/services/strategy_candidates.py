@@ -14,7 +14,7 @@ from ..candidate_contracts import (
     CandidateCreateRequest, CandidateCreateResponse, StrategyCandidateResponse,
 )
 from ..contracts import PageInfo, TraderPrincipal
-from ..repositories.database import ConsoleDatabaseUnavailable as StrategyCandidateStorageUnavailable
+from ..contracts import ConsoleDatabaseUnavailable as StrategyCandidateStorageUnavailable
 from ..repositories.candidate_authoring import CandidateAuthoringRepository
 from ..repositories.candidate_authoring_schema import CandidateAuthoringStorageUnavailable
 from ..repositories.strategy_candidates import (

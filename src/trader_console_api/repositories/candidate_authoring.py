@@ -16,12 +16,13 @@ from trader_research.infrastructure.postgres.projections import default_projecti
 from ..candidate_contracts import CandidateComparisonRequest, CandidateComparisonResponse
 from ..data_scope_contracts import BacktestDataScopeHandoff, DataScopeEvidenceStatus
 from .candidate_authoring_schema import CATALOG_SQL, COLUMNS, CandidateAuthoringStorageUnavailable
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .hypothesis_briefs import HypothesisBriefEvidenceInvalid, HypothesisBriefRepository
 from .hypothesis_briefs_schema import HypothesisBriefStorageUnavailable
 from .resources import _row_dicts
 from .saved_data_scopes import SavedDataScopeSession
-from .saved_data_scopes_schema import SavedDataScopeStorageUnavailable
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 from .strategy_candidates import (
     CandidateSnapshot, StrategyCandidateAuthorityError, StrategyCandidateIncompatible, StrategyCandidateNotFound,
 )

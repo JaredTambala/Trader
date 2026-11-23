@@ -9,11 +9,11 @@ from ..repositories.candidate_executions import (
     CandidateExecutionConflict, CandidateExecutionNotFound, CandidateExecutionRepository,
 )
 from ..repositories.candidate_executions_schema import CandidateExecutionStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.hypothesis_briefs import HypothesisBriefEvidenceInvalid
 from ..repositories.hypothesis_briefs_schema import HypothesisBriefStorageUnavailable
 from ..repositories.candidate_authoring_schema import CandidateAuthoringStorageUnavailable
-from ..repositories.saved_data_scopes_schema import SavedDataScopeStorageUnavailable
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 from ..repositories.protocol_reviews import ProtocolReviewConflict, ProtocolReviewNotFound
 from ..repositories.protocol_reviews_schema import ProtocolReviewStorageUnavailable
 from ..repositories.strategy_candidates import StrategyCandidateAuthorityError, StrategyCandidateIncompatible, StrategyCandidateNotFound

@@ -45,8 +45,7 @@ CREATE TABLE IF NOT EXISTS console_app.saved_data_scopes (
 """
 
 
-class SavedDataScopeStorageUnavailable(RuntimeError):
-    """Saved-scope storage is absent or incompatible; install it explicitly."""
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 
 
 def install_saved_data_scope_schema(connection: psycopg.Connection) -> None:

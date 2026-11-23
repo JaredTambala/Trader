@@ -1672,3 +1672,7 @@ class PaperRuntimeOperations(BaseModel):
     reconciliation: PaperReconciliation
     halt: PaperHaltState
     incidents: tuple[PaperIncident, ...] = ()
+
+
+class ConsoleDatabaseUnavailable(RuntimeError):
+    """Raised when a repository cannot complete database work."""

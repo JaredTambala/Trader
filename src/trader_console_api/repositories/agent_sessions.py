@@ -19,7 +19,8 @@ from .agent_sessions_schema import (
     PUBLIC_STATE_COLUMNS,
     AgentSessionStorageUnavailable,
 )
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _row_dicts
 
 

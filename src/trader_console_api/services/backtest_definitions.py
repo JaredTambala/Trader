@@ -17,7 +17,7 @@ from ..repositories.backtest_definitions import (
     BacktestDefinitionRepository,
 )
 from ..repositories.backtest_definitions_schema import BacktestDefinitionStorageUnavailable
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from .catalogue import PreflightService
 
 

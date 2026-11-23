@@ -55,3 +55,15 @@ class NamedExperimentsResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     items: tuple[NamedExperiment, ...]
     page: PageInfo
+
+
+class NamedExperimentNotFound(RuntimeError):
+    """The experiment is absent or belongs to another owner or Console scope."""
+
+
+class NamedExperimentConflict(RuntimeError):
+    """An idempotency key changed intent or an edit used a stale revision."""
+
+
+class NamedExperimentStorageUnavailable(RuntimeError):
+    """Named experiment storage is absent or incompatible; install it explicitly."""

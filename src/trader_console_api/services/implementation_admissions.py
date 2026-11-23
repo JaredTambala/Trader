@@ -17,7 +17,7 @@ from ..implementation_admission_contracts import (
     ImplementationAdmissionRequest, ImplementationAdmissionResponse,
     MaintainedImplementationProfile, MaintainedImplementationsResponse,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.implementation_admissions_schema import ImplementationAdmissionStorageUnavailable
 from ..repositories.implementation_admissions import (
     ImplementationAdmissionConflict, ImplementationAdmissionNotFound, ImplementationAdmissionRepository,

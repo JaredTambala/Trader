@@ -12,7 +12,8 @@ from trader_research.foundation import InMemoryResearchArtifactStore, ResearchAr
 from trader_research.infrastructure.postgres.projections import default_projection_registry
 
 from ..implementation_admission_contracts import ImplementationAdmissionRequest, ImplementationAdmissionResponse
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .implementation_admissions_schema import CATALOG_SQL, COLUMNS, ImplementationAdmissionStorageUnavailable
 from .resources import _row_dicts
 from .strategy_candidates import CandidateSnapshot

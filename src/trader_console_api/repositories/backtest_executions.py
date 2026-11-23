@@ -13,11 +13,8 @@ from psycopg.types.json import Jsonb
 
 from ..contracts import BacktestDefinition, BacktestExecutionRecord
 from ..named_experiment_contracts import NamedExperiment
-from .backtest_executions_schema import (
-    CATALOG_SQL,
-    COLUMNS,
-    BacktestExecutionStorageUnavailable,
-)
+from .backtest_executions_schema import CATALOG_SQL, COLUMNS
+from ..candidate_execution_contracts import BacktestExecutionStorageUnavailable
 from .database import ConsoleDatabase
 from .resources import _row_dicts
 
@@ -26,8 +23,7 @@ class BacktestExecutionNotFound(RuntimeError):
     """The requested execution command is absent from the configured scope."""
 
 
-class BacktestExecutionConflict(RuntimeError):
-    """A scoped key changed its definition, revision, experiment or source intent."""
+from ..candidate_execution_contracts import BacktestExecutionConflict
 
 
 class BacktestExecutionDefinitionNotFound(RuntimeError):
@@ -65,8 +61,9 @@ class BacktestExecutionSession:
 
     async def authorize_experiment(self, experiment_id: UUID, owner: str | None) -> None:
         """Hide absent, foreign-owner and cross-scope named experiments."""
-        from .named_experiments import NamedExperimentNotFound, NamedExperimentSession
-        from .named_experiments_schema import NamedExperimentStorageUnavailable
+        from .named_experiments import NamedExperimentSession
+        from ..named_experiment_contracts import NamedExperimentNotFound
+        from ..named_experiment_contracts import NamedExperimentStorageUnavailable
         if owner is None:
             raise NamedExperimentNotFound("Named experiment not found")
         session = NamedExperimentSession(self._connection, self._scope_id, owner)

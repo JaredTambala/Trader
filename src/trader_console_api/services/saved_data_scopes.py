@@ -14,13 +14,13 @@ from ..data_scope_contracts import (
     SavedDataScopeCreate,
     SavedDataScopesResponse,
 )
-from ..repositories.database import ConsoleDatabaseUnavailable
+from ..contracts import ConsoleDatabaseUnavailable
 from ..repositories.saved_data_scopes import (
     SavedDataScopeConflict,
     SavedDataScopeNotFound,
     SavedDataScopeRepository,
 )
-from ..repositories.saved_data_scopes_schema import SavedDataScopeStorageUnavailable
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 
 
 SavedDataScopeDatabaseUnavailable = ConsoleDatabaseUnavailable

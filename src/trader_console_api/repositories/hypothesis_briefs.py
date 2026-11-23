@@ -22,7 +22,8 @@ from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE, 
 from trader_research.governance.hypotheses import RESEARCH_PERSIST_HYPOTHESIS_BRIEF
 
 from ..hypothesis_brief_contracts import HypothesisBriefResponse
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .hypothesis_briefs_schema import CATALOG_SQL, COLUMNS, HypothesisBriefStorageUnavailable
 from .resources import _row_dicts
 

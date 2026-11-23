@@ -16,13 +16,11 @@ from ..data_scope_contracts import (
     SavedDataScope,
     SavedDataScopeCreate,
 )
-from .database import ConsoleDatabase, ConsoleDatabaseUnavailable
+from .database import ConsoleDatabase
+from ..contracts import ConsoleDatabaseUnavailable
 from .resources import _row_dicts
-from .saved_data_scopes_schema import (
-    CATALOG_SQL,
-    COLUMNS,
-    SavedDataScopeStorageUnavailable,
-)
+from .saved_data_scopes_schema import CATALOG_SQL, COLUMNS
+from ..data_scope_contracts import SavedDataScopeStorageUnavailable
 
 
 class SavedDataScopeNotFound(RuntimeError):
