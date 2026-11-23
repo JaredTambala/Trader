@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from datetime import datetime, timedelta, timezone
 from typing import Sequence
 
-from alpaca.data.historical import CryptoHistoricalDataClient, StockHistoricalDataClient
+from alpaca.data.historical import StockHistoricalDataClient
 from trader.market_data.ingestion.alpaca_payloads import (
     AlpacaRequestSpec,
     _build_bars_request as _build_bars_request,
-    _build_crypto_bars_request as _build_crypto_bars_request,
-    _build_crypto_latest_bar_request as _build_crypto_latest_bar_request,
     _build_latest_bar_request as _build_latest_bar_request,
     _default_request_spec as _default_request_spec,
     _extract_bar_data as _extract_bar_data,
@@ -18,7 +18,7 @@ from trader.market_data.ingestion.alpaca_payloads import (
     build_alpaca_bar_event,
 )
 
-from trader.market_data.domain import CryptoBarEvent, MarketDataSource, StockBarEvent
+from trader.market_data.domain import MarketDataSource, StockBarEvent
 
 
 from trader.market_data.diagnostics import emit, observed
@@ -27,10 +27,10 @@ from trader.market_data.diagnostics import emit, observed
 class AlpacaMarketDataSource(MarketDataSource):
     """Polling source that converts Alpaca bar responses into local events.
 
-    The source builds the appropriate stock or crypto data client, requests a
+    The source builds the stock data client, requests a
     short recent window, selects the latest complete bar per configured symbol,
     and normalizes provider-specific bar objects or mappings into
-    `StockBarEvent`/`CryptoBarEvent` instances.
+    `StockBarEvent` instances.
     """
 
     def __init__(
@@ -51,7 +51,7 @@ class AlpacaMarketDataSource(MarketDataSource):
             secret_key: Alpaca secret key (required for stocks).
             base_url: Alpaca data API base URL.
             symbols: Symbols to request.
-            asset_class: Asset class ("stocks" or "crypto").
+            asset_class: Equity asset class.
             stock_feed: Stock data feed (iex or sip).
             client: Optional alpaca-py client override.
             request_spec: Optional request spec override (timeframe/limit).
@@ -60,7 +60,7 @@ class AlpacaMarketDataSource(MarketDataSource):
             ValueError: If asset_class is unsupported.
         """
         self._symbols = [symbol.upper() for symbol in symbols]
-        self._asset_class = asset_class.lower()
+        self._asset_class = require_equity_asset_class(asset_class)
         self._request_spec = request_spec or _default_request_spec(self._asset_class, stock_feed)
 
         if client is None:
@@ -69,7 +69,7 @@ class AlpacaMarketDataSource(MarketDataSource):
         self._client = client
 
     @observed("data.provider.fetch")
-    def fetch(self) -> Sequence[StockBarEvent | CryptoBarEvent]:
+    def fetch(self) -> Sequence[StockBarEvent]:
         """Fetch the latest bar per symbol from Alpaca.
 
         Returns:
@@ -102,7 +102,7 @@ class AlpacaMarketDataSource(MarketDataSource):
         ingested_at = datetime.now(timezone.utc)
         timeframe_label = str(self._request_spec.timeframe)
 
-        events: list[StockBarEvent | CryptoBarEvent] = []
+        events: list[StockBarEvent] = []
         missing = excluded = 0
         for symbol in self._symbols:
             bars = data.get(symbol, [])
@@ -146,9 +146,7 @@ def _build_client(asset_class: str, api_key: str, secret_key: str, base_url: str
     Raises:
         ValueError: If asset_class is unsupported.
     """
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoHistoricalDataClient(url_override=base_url)
+    asset_class = require_equity_asset_class(asset_class)
     if asset_class in {"stocks", "stock"}:
         return StockHistoricalDataClient(api_key, secret_key, url_override=base_url)
     raise ValueError(f"Unsupported asset class: {asset_class}")
@@ -166,11 +164,7 @@ def _fetch_data(client: object, asset_class: str, method: str, request: object) 
     Returns:
         Alpaca response object.
     """
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        if method == "latest_bar":
-            return client.get_crypto_latest_bar(request)
-        return client.get_crypto_bars(request)
+    require_equity_asset_class(asset_class)
     if method == "latest_bar":
         return client.get_stock_latest_bar(request)
     return client.get_stock_bars(request)

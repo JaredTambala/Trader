@@ -173,7 +173,7 @@ def _freshness(rows: Any, now: datetime, stale_after: int, session: dict[str, An
         stale_count=stale_count,
         missing_count=missing_count,
         checked_at=now,
-        evidence=_status(status, "console_read.stock_bars+crypto_bars", observed_at=max((item.latest_ts for item in items if item.latest_ts), default=None), reason="missing_or_stale_stream" if status == "stale" else None),
+        evidence=_status(status, "console_read.stock_bars", observed_at=max((item.latest_ts for item in items if item.latest_ts), default=None), reason="missing_or_stale_stream" if status == "stale" else None),
     )
 
 
@@ -233,4 +233,4 @@ def _health(session: PaperRuntimeSession, freshness: PaperDataFreshness, orders:
         else "degraded" if reasons else "healthy"
     )
     evidence_status: RuntimeEvidenceStatus = "unavailable" if status == "unavailable" else "stale" if status == "unhealthy" else "partial" if status == "degraded" else "available"
-    return PaperRuntimeHealth(status=status, reasons=tuple(reasons), checked_at=now, evidence=_status(evidence_status, "console_read.sessions+stock_bars+crypto_bars+orders", observed_at=now)), tuple(incidents)
+    return PaperRuntimeHealth(status=status, reasons=tuple(reasons), checked_at=now, evidence=_status(evidence_status, "console_read.sessions+stock_bars+orders", observed_at=now)), tuple(incidents)

@@ -1,4 +1,4 @@
-"""Contract for the checked-in BTC/USD Bollinger backtest composition.
+"""Contract for the checked-in SPY Bollinger backtest composition.
 
 Subject: Reproducible configuration and maintained Bollinger composition.
 Level: Deterministic strategy/configuration test.
@@ -19,20 +19,20 @@ from trader_standard.signals import BollingerBandSignal
 from examples.strategy_library_support import build_library_strategy
 
 
-CONFIG_PATH = Path("configs/btc_usd_bollinger_backtest.yaml")
+CONFIG_PATH = Path("configs/spy_bollinger_backtest.yaml")
 
 
-def test_btc_bollinger_config_wires_the_maintained_composition() -> None:
-    """Keep the reproducible BTC/USD scope connected to the typed Bollinger strategy."""
+def test_spy_bollinger_config_wires_the_maintained_composition() -> None:
+    """Keep the reproducible SPY scope connected to the typed Bollinger strategy."""
     data = load_yaml_config(CONFIG_PATH)
     config = build_config(data)
     strategy = build_library_strategy(data, config)
 
-    assert config.market_data_asset_class == "crypto"
-    assert config.market_data_symbols == ("BTC/USD",)
+    assert config.market_data_asset_class == "stocks"
+    assert config.market_data_symbols == ("SPY",)
     assert config.strategy_timeframe == "1Min"
-    assert data["backtest"]["start"] == "2026-06-21T00:00:00Z"
-    assert data["backtest"]["end"] == "2026-09-21T21:25:00Z"
+    assert data["backtest"]["start"] == "2023-01-03T14:30:00Z"
+    assert data["backtest"]["end"] == "2023-01-03T20:59:00Z"
     assert strategy.strategy_id == "bollinger_band"
     assert strategy.required_lookback == 21
     assert strategy.strategy_info.parameters["signals"] == ["bollinger_band_20_2_0"]

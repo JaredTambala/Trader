@@ -38,7 +38,7 @@ from ..repositories.resources import ConsoleResourceRepository
 
 
 CatalogueDatabaseUnavailable = ConsoleDatabaseUnavailable
-AssetClass = Literal["stock", "crypto"]
+AssetClass = Literal["stock"]
 
 
 class ImplementationLineageResolver(Protocol):

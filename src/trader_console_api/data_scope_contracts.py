@@ -46,7 +46,7 @@ class BacktestDataScopeHandoff(BaseModel):
 
     saved_scope_id: UUID
     fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...] = Field(min_length=1, max_length=200)
     universe: str | None = Field(default=None, max_length=200)
     timeframe: str = Field(min_length=1, max_length=32)
@@ -92,7 +92,7 @@ class SavedDataScopeCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str = Field(min_length=1, max_length=120)
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...] = Field(min_length=1, max_length=200)
     universe: str | None = Field(default=None, max_length=200)
     timeframe: str = Field(min_length=1, max_length=32)
@@ -146,7 +146,7 @@ class SavedDataScope(BaseModel):
     revision: Literal[1] = 1
     fingerprint: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
     name: str
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...]
     universe: str | None = None
     timeframe: str

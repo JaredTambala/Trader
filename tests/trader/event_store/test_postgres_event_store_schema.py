@@ -22,7 +22,6 @@ def test_postgres_event_tables_cover_runtime_insert_paths() -> None:
             "trading_sessions",
             "run_events",
             "stock_bar_events",
-            "crypto_bar_events",
             "signal_events",
         "rebalance_plans",
         "cash_financing_policies",
@@ -48,7 +47,8 @@ def test_postgres_event_tables_cover_runtime_insert_paths() -> None:
                 "risk_decisions",
             }
     )
-    assert BAR_EVENT_TABLES == frozenset({"stock_bar_events", "crypto_bar_events"})
+    assert BAR_EVENT_TABLES == frozenset({"stock_bar_events"})
+    assert "crypto_bar_events" not in POSTGRES_EVENT_TABLES
     assert BAR_EVENT_TABLES < POSTGRES_EVENT_TABLES
 
 

@@ -39,3 +39,10 @@ def test_build_config_prefers_explicit_strategy_id_and_type() -> None:
 
     assert config.strategy_type == "custom_toggle"
     assert config.strategy_id == "toggle_v2"
+
+
+def test_startup_rejects_retired_crypto_configuration() -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="equities only"):
+        build_config({"market_data": {"asset_class": "crypto", "symbols": ["BTC/USD"]}})

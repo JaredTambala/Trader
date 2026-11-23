@@ -7,6 +7,7 @@ from .core import (
     find_unmatched_positions,
     normalize_asset_class,
     normalize_broker_positions,
+    require_equity_asset_class,
 )
 
 __all__ = [
@@ -16,4 +17,5 @@ __all__ = [
     "find_unmatched_positions",
     "normalize_asset_class",
     "normalize_broker_positions",
+    "require_equity_asset_class",
 ]

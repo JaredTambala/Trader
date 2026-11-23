@@ -127,3 +127,17 @@ def test_row_mappers_return_typed_market_data_records() -> None:
     assert discovered.first_ts == datetime(2026, 1, 20, 12, 0, tzinfo=timezone.utc)
     assert discovered.timeframes == ("1Min",)
     assert discovered.sources == ("sample",)
+
+
+def test_retired_asset_class_is_refused_by_stored_bar_queries_and_replay() -> None:
+    import pytest
+    from trader.market_data.ingestion.replay import _table_name
+    from trader.market_data.recent_bars import normalize_asset_class
+
+    now = datetime.now(timezone.utc)
+    with pytest.raises(ValueError, match="Unsupported"):
+        normalize_bar_query(BarQuery(("BTC/USD",), "crypto", "1Min", now, now))
+    for select in (_table_name, normalize_asset_class):
+        with pytest.raises(ValueError, match="equities only"):
+            select("crypto")
+    assert _table_name("stocks") == "stock_bar_events"

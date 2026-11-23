@@ -49,8 +49,8 @@ def test_catalogue_normalizes_parameters_and_builds_allowlisted_objects() -> Non
         "bollinger_band",
         version="standard-1",
         parameters=parameters,
-        symbols=("BTC/USD",),
-        asset_class="crypto",
+        symbols=("SPY",),
+        asset_class="stock",
         timeframe="1Min",
     )
     risk = catalogue.build_risk_manager(
@@ -79,7 +79,9 @@ def test_catalogue_rejects_unknown_profiles_parameters_versions_and_bounds() -> 
 
 def test_catalogue_normalizers_canonicalize_scope_and_fingerprint_inputs() -> None:
     """Keep symbols, asset classes, timeframes, and definition hashes deterministic."""
-    assert normalize_symbols((" aapl ", "AAPL", "btc/usd")) == ("AAPL", "BTC/USD")
+    assert normalize_symbols((" aapl ", "AAPL", "spy")) == ("AAPL", "SPY")
+    with pytest.raises(CatalogueValidationError, match="Invalid symbol"):
+        normalize_symbols(("BTC/USD",))
     assert normalize_asset_class("stocks") == "stock"
     assert normalize_timeframe("1 hour") == "1Hour"
     assert fingerprint_definition({"b": 2, "a": 1}) == fingerprint_definition({"a": 1, "b": 2})

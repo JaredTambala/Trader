@@ -3,7 +3,7 @@ import type { FrozenEquitySnapshot, MarketDataset } from "./client";
 export type QualificationSource = { key: string; label: string; provider: string; source: string | null; snapshot: FrozenEquitySnapshot | null; start: string; end: string };
 
 /** Resolve one exact source without combining distinct captures or dataset slices. */
-export function qualificationSources(snapshots: FrozenEquitySnapshot[], datasets: MarketDataset[], symbols: string[], assetClass: "stock" | "crypto", timeframe: string): QualificationSource[] {
+export function qualificationSources(snapshots: FrozenEquitySnapshot[], datasets: MarketDataset[], symbols: string[], assetClass: "stock", timeframe: string): QualificationSource[] {
   if (!symbols.length) return [];
   const captures = assetClass === "stock" ? snapshots.filter((item) => item.timeframe === timeframe && symbols.every((symbol) => item.symbols.includes(symbol))).map((item) => ({
     key: `capture:${item.snapshot_id}`, label: `${String(item.source.provider ?? "Unknown provider")} / ${String(item.source.feed ?? "Unspecified feed")} · ${item.start} → ${item.end} · ${item.row_count.toLocaleString("en-US")} retained rows · ${item.snapshot_id}`,

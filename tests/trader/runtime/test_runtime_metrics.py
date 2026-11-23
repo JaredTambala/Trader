@@ -193,18 +193,16 @@ def test_latest_price_query_plan_uses_bounded_asset_class_table() -> None:
     stock_plan = _latest_price_query_plan(
         asset_class="stocks", symbols=(" aapl ", "MSFT")
     )
-    crypto_plan = _latest_price_query_plan(
-        asset_class="cryptocurrency", symbols=("BTC/USD",)
-    )
+    import pytest
+    with pytest.raises(ValueError, match="equities only"):
+        _latest_price_query_plan(asset_class="cryptocurrency", symbols=("BTC/USD",))
+
 
     assert stock_plan is not None
     assert "FROM stock_bar_events" in stock_plan.query
     assert "symbol IN (%s, %s)" in stock_plan.query
     assert stock_plan.parameters == ("AAPL", "MSFT")
 
-    assert crypto_plan is not None
-    assert "FROM crypto_bar_events" in crypto_plan.query
-    assert crypto_plan.parameters == ("BTC/USD",)
 
 
 def test_latest_price_query_plan_skips_empty_symbol_universe() -> None:

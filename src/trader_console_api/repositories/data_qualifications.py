@@ -123,9 +123,8 @@ class DataQualificationSession:
         """Read a bounded exact window; never fetch providers or infer equity source facts."""
         if request.equity_snapshot_id:
             return await self._equity_inputs(request)
-        table = "stock_bar_events" if request.asset_class == "stock" else "crypto_bar_events"
         cursor = await self.connection.execute(
-            f"SELECT symbol,COALESCE(timeframe,'1Min'),ts,open,high,low,close,volume,trade_count,vwap,source FROM {table} "
+            "SELECT symbol,COALESCE(timeframe,'1Min'),ts,open,high,low,close,volume,trade_count,vwap,source FROM stock_bar_events "
             "WHERE symbol=ANY(%s) AND COALESCE(timeframe,'1Min')=%s AND ts>=%s AND ts<=%s "
             "AND (%s::text IS NULL OR source=%s) ORDER BY ts,symbol,source LIMIT %s",
             [list(request.symbols), request.timeframe, request.start, request.end,

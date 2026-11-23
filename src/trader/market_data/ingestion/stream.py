@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import signal
@@ -12,14 +14,13 @@ from .alpaca_payloads import _bar_value, build_alpaca_bar_event
 from trader.config import Config
 from trader.event_store import EventStore, build_event_store
 from trader.runtime.notifications import notify_market_data
-from trader.market_data.domain import CryptoBarEvent, StockBarEvent
+from trader.market_data.domain import StockBarEvent
 
 
 from trader.market_data.diagnostics import Progress, emit, observed
 
 if TYPE_CHECKING:
-    from alpaca.data.enums import CryptoFeed, DataFeed
-    from alpaca.data.live.crypto import CryptoDataStream
+    from alpaca.data.enums import DataFeed
     from alpaca.data.live.stock import StockDataStream
 
 
@@ -29,7 +30,7 @@ class StreamContext:
 
     Attributes:
         event_store: Store that receives each normalized bar event.
-        asset_class: Stream asset class used to choose stock versus crypto bars.
+        asset_class: Stream asset class used to choose equity bars.
         source: Source label persisted with every streamed event.
         timeframe: Timeframe label attached to streamed bars.
         notify_channel: Optional Postgres channel notified after persistence.
@@ -69,7 +70,7 @@ class MarketDataStreamRunner:
         """
         self._progress = Progress()
         self._config = config
-        self._asset_class = (asset_class or config.market_data_asset_class).lower()
+        self._asset_class = require_equity_asset_class(asset_class or config.market_data_asset_class)
         self._symbols = list(symbols) if symbols else list(config.market_data_symbols)
         self._stream = _build_stream(config, self._asset_class)
         self._event_store = event_store or build_event_store(config)
@@ -158,7 +159,7 @@ class MarketDataStreamRunner:
 
 def _build_stream(
     config: Config, asset_class: str
-) -> StockDataStream | CryptoDataStream:
+) -> StockDataStream:
     """Construct the Alpaca websocket stream client.
 
     Args:
@@ -173,7 +174,7 @@ def _build_stream(
     asset_class = asset_class.lower()
     if not config.alpaca_api_key or not config.alpaca_secret_key:
         raise ValueError("Alpaca API key and secret are required for streaming")
-    stock_stream_type, crypto_stream_type, crypto_feed_type, data_feed_type = (
+    stock_stream_type, data_feed_type = (
         _load_alpaca_live_types()
     )
     if asset_class in {"stocks", "stock"}:
@@ -182,12 +183,6 @@ def _build_stream(
             api_key=config.alpaca_api_key,
             secret_key=config.alpaca_secret_key,
             feed=feed,
-        )
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return crypto_stream_type(
-            api_key=config.alpaca_api_key,
-            secret_key=config.alpaca_secret_key,
-            feed=crypto_feed_type.US,
         )
     raise ValueError(f"Unsupported asset class: {config.market_data_asset_class}")
 
@@ -214,7 +209,7 @@ def _install_signal_handlers(stream: object) -> None:
 
 def _build_bar_event(
     context: StreamContext, bar: object
-) -> StockBarEvent | CryptoBarEvent | None:
+) -> StockBarEvent | None:
     """Convert a websocket bar payload into a bar event.
 
     Args:
@@ -222,7 +217,7 @@ def _build_bar_event(
         bar: Alpaca bar object or mapping payload.
 
     Returns:
-        StockBarEvent or CryptoBarEvent, or None if data is incomplete.
+        StockBarEvent, or None if data is incomplete.
     """
     symbol = _bar_value(bar, "symbol", ("symbol", "S", "s"))
     if symbol is None:
@@ -253,8 +248,6 @@ def _normalize_stock_feed(feed: str | None, data_feed_type: Any) -> DataFeed:
 
 def _load_alpaca_live_types() -> tuple[
     type[StockDataStream],
-    type[CryptoDataStream],
-    type[CryptoFeed],
     type[DataFeed],
 ]:
     """Load Alpaca live types behind the live-stream adapter boundary."""
@@ -265,15 +258,11 @@ def _load_alpaca_live_types() -> tuple[
             category=DeprecationWarning,
             module=r"websockets\.legacy",
         )
-        from alpaca.data.enums import CryptoFeed as AlpacaCryptoFeed
         from alpaca.data.enums import DataFeed as AlpacaDataFeed
-        from alpaca.data.live.crypto import CryptoDataStream as AlpacaCryptoDataStream
         from alpaca.data.live.stock import StockDataStream as AlpacaStockDataStream
 
     return (
         AlpacaStockDataStream,
-        AlpacaCryptoDataStream,
-        AlpacaCryptoFeed,
         AlpacaDataFeed,
     )
 

@@ -36,8 +36,8 @@ Alpaca client, an event-store connection, or an unfiltered response mapping.
 | Stage | Current implementation | Output and responsibility |
 | --- | --- | --- |
 | Obtain | `AlpacaMarketDataSource`, `MarketDataBackfillRunner`, `MarketDataStreamRunner`, `StaticMarketDataSource`, or the sample loader | Provider or fixture payloads for a declared symbol, asset class, timeframe, and window |
-| Normalize | `build_alpaca_bar_event` and the event constructors in `trader.market_data.domain` | `StockBarEvent` or `CryptoBarEvent` with UTC timestamp, OHLCV, optional VWAP/trade count, source, and ingestion time |
-| Retain | `MarketDataIngestor` or the backfill/stream persistence path | Idempotent rows in `stock_bar_events` or `crypto_bar_events`, plus a notification after successful writes |
+| Normalize | `build_alpaca_bar_event` and the event constructors in `trader.market_data.domain` | `StockBarEvent` with UTC timestamp, OHLCV, optional VWAP/trade count, source, and ingestion time |
+| Retain | `MarketDataIngestor` or the backfill/stream persistence path | Idempotent rows in `stock_bar_events`, plus a notification after successful writes |
 | Read | `BarQuery`, `fetch_all_bars`, `StoredRecentBarReader`, or `InMemoryRecentBarReader` | Typed rows and bounded windows used by a backtest or a live cycle |
 | Gate | `BarTiming`, completed-bar checks, staleness checks, and `StrategyContext` validation | Only information available at the decision cutoff enters strategy evaluation |
 
@@ -83,8 +83,9 @@ def build_alpaca_bar_event(
     ingested_at: datetime,
     timeframe: str,
     source: str = "alpaca",
-) -> StockBarEvent | CryptoBarEvent | None:
+) -> StockBarEvent | None:
     """Convert one Alpaca bar payload into a local market-data event."""
+    require_equity_asset_class(asset_class)
     ts_value = _bar_value(bar, "t", ("t", "timestamp", "time"))
     open_value = _bar_value(bar, "o", ("o", "open"))
     high_value = _bar_value(bar, "h", ("h", "high"))
@@ -148,7 +149,7 @@ uv run python run_market_data_stream.py configs/example.yaml
 Flow:
 
 1. `MarketDataStreamRunner` receives bars from Alpaca websocket data.
-2. Bars are inserted into `stock_bar_events` or `crypto_bar_events`.
+2. Bars are inserted into `stock_bar_events`.
 3. If the insert is not a duplicate, Postgres emits a `NOTIFY` payload.
 4. `TraderService` receives the notification and invokes a trading cycle.
 5. `run_cycle` reads recent bars from Postgres and applies staleness checks.
@@ -203,10 +204,10 @@ Shared market-data config:
 ```yaml
 market_data:
   source: alpaca
-  asset_class: crypto
+  asset_class: stocks
   stock_feed: iex
   symbols:
-    - BTC/USD
+    - SPY
   max_age_seconds: 604800
 ```
 
@@ -218,8 +219,8 @@ backfill:
   since: 40d
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   limit: null
 ```
 
@@ -229,8 +230,8 @@ Stream config:
 ```yaml
 stream:
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   timeframe: 1Min
 ```
 
@@ -239,9 +240,9 @@ Replay config:
 <!-- verified: config -->
 ```yaml
 replay:
-  asset_class: crypto
+  asset_class: stocks
   symbols:
-    - BTC/USD
+    - SPY
   timeframe: 1Min
   start: "2026-01-20T00:00:00Z"
   end: "2026-01-21T00:00:00Z"
@@ -356,7 +357,7 @@ The executable boundary checks are `tests/trader/market_data/test_stored_recent_
 ## Alpaca normalization ownership
 
 Polling, historical backfill and streaming use `ingestion.alpaca_payloads.build_alpaca_bar_event` for required OHLCV
-fields, object/mapping aliases, UTC timestamp conversion, optional VWAP/count and stock/crypto event construction.
+fields, object/mapping aliases, UTC timestamp conversion, optional VWAP/count and equity event construction.
 Backfill still requires a declared timeframe; streaming requires a symbol on the incoming message and supplies its
 receipt clock. Each adapter preserves its configured source label. Missing required fields produce no event;
 malformed timestamps or numeric fields fail explicitly. Request pagination, retries, feed defaults and notifications
@@ -367,7 +368,7 @@ all three paths; this does not change the ingestion commands or normal user jour
 
 Data adapters now use the common `trader_logging` envelope. `data.provider.*`, `data.backfill.*`,
 `data.stream.*`, `data.replay.*`, `data.query.*` and `data.quality.*` explain requests, windows,
-normalization, delivery and coverage. Existing stock and crypto paths are unchanged. The provider request
+normalization, delivery and coverage. The provider request
 summary includes source, asset class, symbol count, timeframe, bounded window and optional limit; the result
 separates accepted rows, excluded malformed rows and missing symbols. Backfill publishes its transaction
 summary only after the transaction exits successfully. Its accepted count can include existing natural keys;
@@ -395,7 +396,7 @@ retries: a failed request has a terminal failure event, and any provider-SDK int
 these host observations. Retrying a research load is governed by its existing evidence journal.
 
 Executable verification: `tests/trader/market_data/test_data_diagnostics.py` exercises real adapters with
-representative provider/store fakes, stock and crypto partial results, failure redaction, a thousand-bar stream,
+representative provider/store fakes, partial stock results, failure redaction, a thousand-bar stream,
 notification failures and the standalone JSON quality command. Existing normalization, query and quality suites
 continue to own the underlying data contracts. The logs explain operational outcomes; retained snapshots and
 quality reports remain the evidence for research acceptance.

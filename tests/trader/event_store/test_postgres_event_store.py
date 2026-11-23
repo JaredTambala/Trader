@@ -41,7 +41,6 @@ def test_postgres_event_store_initializes_runtime_schema(
         "trading_sessions",
         "run_events",
         "stock_bar_events",
-        "crypto_bar_events",
         "signal_events",
         "indicator_events",
         "order_events",

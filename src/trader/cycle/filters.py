@@ -11,7 +11,6 @@ def _allowed_cycle_event_types(config: Config) -> set[str]:
         "runs",
         "run_events",
         "stock_bar_events",
-        "crypto_bar_events",
         "config_kv",
         "prediction_events",
     }

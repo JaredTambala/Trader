@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 
 import yaml
 
+from ..symbols import require_equity_asset_class
 from ..timeframes import normalize_timeframe
 
 
@@ -64,7 +65,7 @@ class Config:
         db_path: Optional path for local event store (unused for Postgres).
         event_store: Event store backend (postgres/noop).
         market_data_source: Source identifier for market data ingestion.
-        market_data_asset_class: Asset class for market data (stocks/crypto).
+        market_data_asset_class: Asset class for market data (stocks).
         market_data_stock_feed: Alpaca stock data feed (iex/sip).
         market_data_symbols: Universe of symbols to fetch.
         market_data_max_age_seconds: Staleness cutoff before skipping trading.
@@ -164,6 +165,7 @@ class Config:
 
 
     def __post_init__(self) -> None:
+        require_equity_asset_class(self.market_data_asset_class)
         maximum = self.trader_service_control_max_age_seconds
         interval = self.trader_service_control_refresh_interval_seconds
         if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in (maximum, interval)) or not 0 < interval < maximum:

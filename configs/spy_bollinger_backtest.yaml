@@ -1,5 +1,5 @@
-# Reproducible BTC/USD 1-minute Bollinger Band backtest.
-# The window is explicit and matches the loaded local crypto-bar coverage.
+# Reproducible SPY 1-minute Bollinger Band backtest.
+# The window is explicit and matches the loaded local SPY regular-session coverage.
 runtime:
   mode: backtest
 
@@ -19,7 +19,7 @@ strategy:
   bollinger_band:
     period: 20
     stddev_multiplier: 2.0
-    target_qty_when_long: 0.001
+    target_qty_when_long: 1
 
 risk: {}
 
@@ -32,9 +32,9 @@ broker:
 
 market_data:
   source: alpaca
-  asset_class: crypto
+  asset_class: stocks
   symbols:
-    - BTC/USD
+    - SPY
   max_age_seconds: 300
 
 database:
@@ -53,12 +53,12 @@ database:
     block_on_full: true
 
 backtest:
-  start: "2026-06-21T00:00:00Z"
-  end: "2026-09-21T21:25:00Z"
+  start: "2023-01-03T14:30:00Z"
+  end: "2023-01-03T20:59:00Z"
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   max_runs: null
   log_cycle_details: false
   initial_cash: 100000.0

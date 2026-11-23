@@ -21,7 +21,7 @@ from trader.control import ControlState
 from trader.cycle import run_cycle
 from trader.event_store import EventStore
 from tests.support.duckdb_store import DuckDBEventStore
-from trader.market_data import CryptoBarEvent, StaticMarketDataSource, StockBarEvent
+from trader.market_data import StaticMarketDataSource, StockBarEvent
 from trader.portfolio import Portfolio
 from tests.support.runtime_harness import ExecutionHarness
 from trader_standard.risk import NoOpRiskManager
@@ -383,25 +383,9 @@ def test_alpaca_payload_builder_normalizes_bar_mapping() -> None:
     assert event.vwap == 150.0
 
 
-def test_crypto_bar_event_persists(tmp_path: Path) -> None:
-    """Ensure crypto bar events are written to the crypto table."""
-    store = DuckDBEventStore(str(tmp_path / "events.duckdb"))
-    now = datetime.now(timezone.utc)
-    event = CryptoBarEvent(
-        symbol="BTC/USD",
-        timeframe="1Min",
-        ts=now - timedelta(minutes=1),
-        ingested_at=now,
-        open=1.0,
-        high=2.0,
-        low=0.5,
-        close=1.5,
-        volume=0.1,
-        trade_count=None,
-        vwap=None,
-        source="test",
-    )
-    store.record_event(event.table_name, event.to_payload())
-    conn = duckdb.connect(str(tmp_path / "events.duckdb"))
-    count = conn.execute("SELECT COUNT(*) FROM crypto_bar_events").fetchone()[0]
-    assert count == 1
+def test_crypto_bar_event_is_absent_from_the_public_api() -> None:
+    import trader
+    import trader.market_data
+
+    assert not hasattr(trader, "CryptoBarEvent")
+    assert not hasattr(trader.market_data, "CryptoBarEvent")

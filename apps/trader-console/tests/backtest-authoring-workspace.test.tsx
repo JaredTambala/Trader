@@ -41,12 +41,12 @@ const catalogue = {
   strategy_profiles: [{
     kind: "strategy", profile_id: "bollinger_band", version: "standard-1", name: "Bollinger Band re-entry", description: "Maintained strategy.",
     parameters: [{ name: "period", type: "integer", default: 20, required: false, minimum: 2, maximum: 500, description: "Window." }],
-    supported_asset_classes: ["crypto"], supported_timeframes: ["1Min"], lookback_bars: 21, evidence_requirements: ["signals"], manager_ids: [], reason_codes: [],
+    supported_asset_classes: ["stock"], supported_timeframes: ["1Min"], lookback_bars: 21, evidence_requirements: ["signals"], manager_ids: [], reason_codes: [],
   }],
   risk_profiles: [{
     kind: "risk", profile_id: "max_orders_per_run", version: "standard-1", name: "Maximum orders", description: "Blocks after a limit.",
     parameters: [{ name: "limit", type: "integer", default: 100, required: false, minimum: 0, maximum: 1000, description: "Order limit." }],
-    supported_asset_classes: ["crypto"], supported_timeframes: ["1Min"], lookback_bars: 0, evidence_requirements: ["risk_decisions"], manager_ids: ["max_orders_per_run"], reason_codes: ["approved", "max_orders_per_run"],
+    supported_asset_classes: ["stock"], supported_timeframes: ["1Min"], lookback_bars: 0, evidence_requirements: ["risk_decisions"], manager_ids: ["max_orders_per_run"], reason_codes: ["approved", "max_orders_per_run"],
   }],
 };
 
@@ -54,11 +54,11 @@ const preflightResponse = {
   valid: true,
   catalogue_version: "standard-1",
   definition_fingerprint: "a".repeat(64),
-  normalized_definition: { symbols: ["BTC/USD"], start: "2026-06-21T00:00:00Z", end: "2026-06-21T00:30:00Z", strategy_profile_id: "bollinger_band", strategy_catalogue_version: "standard-1", strategy_parameters: { period: 20 }, risk_profile_id: "max_orders_per_run", risk_catalogue_version: "standard-1", risk_parameters: { limit: 100 }, asset_class: "crypto", timeframe: "1Min", display_name: "Local backtest", initial_cash: 100000, initial_positions: [], assumptions: { fill_model: "full_fill", latency_ms: 0, fee_fixed_per_order: 0, fee_bps: 0, fee_minimum: 0, slippage_bps: 0, allow_latest_prior_bar: true, allow_price_carry_forward: true }, resource_limits: { max_cycles: 1000000, max_bars: 5000000, timeout_seconds: 3600 }, benchmark_id: "buy_hold" },
-  coverage: [{ symbol: "BTC/USD", asset_class: "crypto", timeframe: "1Min", first_ts: "2026-06-21T00:00:00Z", last_ts: "2026-06-21T00:30:00Z", bar_count: 31, required_start: "2026-06-20T23:39:00Z", requested_end: "2026-06-21T00:30:00Z", warmup_bars: 21, available: true, warmup_satisfied: true }],
+  normalized_definition: { symbols: ["SPY"], start: "2026-06-21T00:00:00Z", end: "2026-06-21T00:30:00Z", strategy_profile_id: "bollinger_band", strategy_catalogue_version: "standard-1", strategy_parameters: { period: 20 }, risk_profile_id: "max_orders_per_run", risk_catalogue_version: "standard-1", risk_parameters: { limit: 100 }, asset_class: "stock", timeframe: "1Min", display_name: "Local backtest", initial_cash: 100000, initial_positions: [], assumptions: { fill_model: "full_fill", latency_ms: 0, fee_fixed_per_order: 0, fee_bps: 0, fee_minimum: 0, slippage_bps: 0, allow_latest_prior_bar: true, allow_price_carry_forward: true }, resource_limits: { max_cycles: 1000000, max_bars: 5000000, timeout_seconds: 3600 }, benchmark_id: "buy_hold" },
+  coverage: [{ symbol: "SPY", asset_class: "stock", timeframe: "1Min", first_ts: "2026-06-21T00:00:00Z", last_ts: "2026-06-21T00:30:00Z", bar_count: 31, required_start: "2026-06-20T23:39:00Z", requested_end: "2026-06-21T00:30:00Z", warmup_bars: 21, available: true, warmup_satisfied: true }],
   issues: [],
 };
-const savedScope = { saved_scope_id: "scope-1", scope_id: "console-local", revision: 1, fingerprint: "a".repeat(64), name: "Fixture scope", asset_class: "crypto", symbols: ["BTC/USD"], universe: null, timeframe: "1Min", interval: "1Min", start: "2026-06-21T00:00:00Z", end: "2026-06-21T00:30:00Z", source_policy: { provider: "fixture", source: "fixture", allow_fallback: false }, research_role: "backtest_authoring", manifest_artifact_id: "manifest-1", quality_artifact_id: "quality-1", evidence_status: "active", evidence_reason: null, created_by: "fixture", idempotency_key: "fixture", created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
+const savedScope = { saved_scope_id: "scope-1", scope_id: "console-local", revision: 1, fingerprint: "a".repeat(64), name: "Fixture scope", asset_class: "stock", symbols: ["SPY"], universe: null, timeframe: "1Min", interval: "1Min", start: "2026-06-21T00:00:00Z", end: "2026-06-21T00:30:00Z", source_policy: { provider: "fixture", source: "fixture", allow_fallback: false }, research_role: "backtest_authoring", manifest_artifact_id: "manifest-1", quality_artifact_id: "quality-1", evidence_status: "active", evidence_reason: null, created_by: "fixture", idempotency_key: "fixture", created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
 
 const definition = { definition_id: "definition-1", scope_id: "console-local", definition_version: 1, revision: 1, fingerprint: "a".repeat(64), definition: {}, created_at: "2026-06-21T00:00:00Z", updated_at: "2026-06-21T00:00:00Z" };
 const queued = { execution_id: "execution-1", experiment_id: "experiment-1", scope_id: "console-local", definition_id: "definition-1", definition_revision: 1, definition_fingerprint: "a".repeat(64), idempotency_key: "key", status: "queued", attempt: 0, worker_id: null, run_id: null, processed_cycles: 0, total_cycles: 31, last_decision_at: null, heartbeat_at: null, lease_expires_at: null, created_at: "2026-06-21T00:00:00Z", started_at: null, finished_at: null, warning_summary: [], terminal_error_code: null, terminal_error_message: null };
@@ -179,11 +179,11 @@ it("starts with maintained executable profiles when no-op entries appear first",
   screen.getAllByRole("option", { name: /No-op.*unavailable/ }).forEach((option) => expect(option).toBeDisabled());
 });
 
-it("explains incompatible saved asset and timeframe before admission or preflight", async () => {
+it("explains an incompatible saved timeframe before admission or preflight", async () => {
   window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
   vi.mocked(loadSavedDataScope).mockResolvedValue({ ...savedScope, asset_class: "stock", symbols: ["AAPL"], timeframe: "1Day" } as never);
   render(<BacktestAuthoringWorkspace />);
-  expect(await screen.findByText(/Bollinger Band re-entry does not support stock/)).toBeVisible();
+  expect(await screen.findByText(/Bollinger Band re-entry does not support 1Day/)).toBeVisible();
   expect(screen.getByText(/Maximum orders does not support 1Day/)).toBeVisible();
   await validateImplementations();
   expect(screen.getByRole("button", { name: "Run preflight" })).toBeDisabled();
@@ -217,7 +217,7 @@ it("carries typed positions and all fee assumptions and invalidates preflight on
   fireEvent.change(screen.getByRole("spinbutton", { name: "Minimum fee" }), { target: { value: "3" } });
   fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
   await screen.findByText("Preflight passed. The definition is ready to save.");
-  expect(vi.mocked(preflight).mock.calls[0]![1]).toEqual(expect.objectContaining({ initial_positions: [{ symbol: "BTC/USD", qty: 1.5, avg_price: 65000 }], assumptions: expect.objectContaining({ fee_fixed_per_order: 2, fee_minimum: 3 }) }));
+  expect(vi.mocked(preflight).mock.calls[0]![1]).toEqual(expect.objectContaining({ initial_positions: [{ symbol: "SPY", qty: 1.5, avg_price: 65000 }], assumptions: expect.objectContaining({ fee_fixed_per_order: 2, fee_minimum: 3 }) }));
   fireEvent.change(screen.getByRole("spinbutton", { name: "period" }), { target: { value: "30" } });
   expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Run preflight" })).toBeEnabled();
@@ -228,12 +228,12 @@ it("carries typed positions and all fee assumptions and invalidates preflight on
 
 it("pairs producer warmup failure with a corrective action without changing the scope", async () => {
   window.history.replaceState(null, "", "/backtests/new?saved_scope_id=scope-1&experiment_id=experiment-1");
-  vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, issues: [{ severity: "error", code: "warmup_unavailable", path: "coverage.BTC/USD", message: "At least 21 warmup bars are required" }] } as never);
+  vi.mocked(preflight).mockResolvedValue({ ...preflightResponse, valid: false, issues: [{ severity: "error", code: "warmup_unavailable", path: "coverage.SPY", message: "At least 21 warmup bars are required" }] } as never);
   render(<BacktestAuthoringWorkspace />);
   await validateImplementations();
   fireEvent.click(screen.getByRole("button", { name: "Run preflight" }));
   expect(await screen.findByText(/Return to Market data and qualify a scope with sufficient retained history/)).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "Symbols" })).toHaveValue("BTC/USD");
+  expect(screen.getByRole("textbox", { name: "Symbols" })).toHaveValue("SPY");
   expect(screen.getByRole("button", { name: "Save immutable definition" })).toBeDisabled();
 });
 

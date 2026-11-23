@@ -9,6 +9,8 @@ Non-goals: Strategy execution, portfolio accounting, database queries, or extern
 
 from __future__ import annotations
 
+import pytest
+
 from datetime import datetime, timezone, timedelta
 
 from trader.backtest.benchmark import _first_price_from_bars
@@ -20,7 +22,7 @@ from trader.backtest.replay import (
     _latest_price_from_bars,
     _select_backtest_bar,
 )
-from trader.market_data import CryptoBarEvent, StockBarEvent
+from trader.market_data import StockBarEvent
 from trader.signals import Bar, BarTiming
 
 
@@ -28,8 +30,9 @@ def test_bar_event_table_name_selects_asset_specific_storage_table() -> None:
     """Route stock and crypto aliases to their canonical event tables."""
     assert bar_table_name("stocks") == "stock_bar_events"
     assert bar_table_name("equities") == "stock_bar_events"
-    assert bar_table_name("crypto") == "crypto_bar_events"
-    assert bar_table_name("cryptocurrency") == "crypto_bar_events"
+    for asset_class in ("crypto", "cryptocurrency"):
+        with pytest.raises(ValueError, match="equities only"):
+            bar_table_name(asset_class)
 
 
 def test_select_backtest_bar_returns_exact_match_without_warning() -> None:
@@ -165,7 +168,7 @@ def test_build_symbol_schedule_filters_lookback_and_out_of_window_bars() -> None
     }
 
 
-def test_build_market_event_converts_bar_to_stock_or_crypto_event() -> None:
+def test_build_market_event_accepts_only_stock_events() -> None:
     """Create the asset-specific market event while preserving normalized bar fields."""
     base_ts = datetime(2026, 1, 20, 12, 0, tzinfo=timezone.utc)
     ingested_at = datetime(2026, 1, 20, 12, 5, tzinfo=timezone.utc)
@@ -188,24 +191,22 @@ def test_build_market_event_converts_bar_to_stock_or_crypto_event() -> None:
         source="backtest",
         ingested_at=ingested_at,
     )
-    crypto_event = _build_market_event(
-        asset_class="crypto",
-        symbol="BTC/USD",
-        timeframe="1Min",
-        bar=bar,
-        source="backtest",
-        ingested_at=ingested_at,
-    )
+    with pytest.raises(ValueError, match="equities only"):
+        _build_market_event(
+            asset_class="crypto",
+            symbol="BTC/USD",
+            timeframe="1Min",
+            bar=bar,
+            source="backtest",
+            ingested_at=ingested_at,
+        )
 
     assert isinstance(stock_event, StockBarEvent)
-    assert isinstance(crypto_event, CryptoBarEvent)
     assert stock_event.symbol == "AAPL"
     assert stock_event.close == 100.5
     assert stock_event.trade_count == 7.0
     assert stock_event.vwap == 100.25
     assert stock_event.ingested_at == ingested_at
-    assert crypto_event.symbol == "BTC/USD"
-    assert crypto_event.table_name == "crypto_bar_events"
 
 
 def test_zero_activity_provider_bar_remains_an_observed_signal_input() -> None:
@@ -214,15 +215,15 @@ def test_zero_activity_provider_bar_remains_an_observed_signal_input() -> None:
     bar = _bar(base_ts, 100.0, volume=0.0, trade_count=0.0)
 
     selection = _select_backtest_bar(
-        symbol="BTC/USD",
+        symbol="SPY",
         bars=(bar,),
         timestamps=(base_ts,),
         target=base_ts,
         allow_latest_prior_bar=False,
     )
     event = _build_market_event(
-        asset_class="crypto",
-        symbol="BTC/USD",
+        asset_class="stock",
+        symbol="SPY",
         timeframe="1Min",
         bar=bar,
         source="provider",

@@ -30,7 +30,6 @@ describe("stored inventory selection", () => {
 
   it.each([
     ["different sources", { source: "other" }, /No shared timeframe/],
-    ["different asset classes", { asset_class: "crypto" }, /No shared timeframe/],
     ["different timeframes", { timeframe: "1Min" }, /No shared timeframe/],
     ["disjoint windows", { first_ts: "2026-01-01T00:00:00Z", last_ts: "2026-12-01T00:00:00Z" }, /no overlapping date window/],
     ["unknown bounds", { first_ts: null }, /Coverage bounds are unknown/],

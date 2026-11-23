@@ -18,7 +18,7 @@ from .sql import _bar_table_name
 
 
 def bar_table_name(asset_class: str) -> str:
-    """Select the fixed stock or crypto table from an asset-class alias."""
+    """Select the stock bar table after validating the asset class."""
     return _bar_table_name(normalize_asset_class(asset_class))
 
 

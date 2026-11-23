@@ -8,21 +8,18 @@ from typing import Callable, Mapping, Sequence
 
 from alpaca.data.enums import DataFeed
 from alpaca.data.requests import (
-    CryptoBarsRequest,
-    CryptoLatestBarRequest,
     StockBarsRequest,
     StockLatestBarRequest,
 )
 from alpaca.data.timeframe import TimeFrame, TimeFrameUnit
 
-from trader.market_data.domain import CryptoBarEvent, StockBarEvent
+from trader.symbols import require_equity_asset_class
+from trader.market_data.domain import StockBarEvent
 
 __all__ = [
     "AlpacaRequestSpec",
     "_bar_value",
     "_build_bars_request",
-    "_build_crypto_bars_request",
-    "_build_crypto_latest_bar_request",
     "_build_latest_bar_request",
     "_coerce_timestamp",
     "_default_request_spec",
@@ -54,15 +51,7 @@ class AlpacaRequestSpec:
 
 def _default_request_spec(asset_class: str, stock_feed: str | None = None) -> AlpacaRequestSpec:
     """Return default request parameters for Alpaca bars."""
-    asset_class = asset_class.lower()
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return AlpacaRequestSpec(
-            request_builder=_build_crypto_latest_bar_request,
-            timeframe=TimeFrame(amount=1, unit=TimeFrameUnit.Minute),
-            limit=1,
-            method="latest_bar",
-            feed=None,
-        )
+    require_equity_asset_class(asset_class)
     feed = _normalize_stock_feed(stock_feed)
     return AlpacaRequestSpec(
         request_builder=_build_latest_bar_request,
@@ -104,36 +93,6 @@ def _build_latest_bar_request(
     return StockLatestBarRequest(symbol_or_symbols=list(symbols), feed=feed)
 
 
-def _build_crypto_bars_request(
-    symbols: Sequence[str],
-    start: datetime,
-    end: datetime,
-    timeframe: object,
-    limit: int,
-    feed: object | None,
-) -> object:
-    """Build a CryptoBarsRequest for alpaca-py."""
-    return CryptoBarsRequest(
-        symbol_or_symbols=list(symbols),
-        timeframe=timeframe,
-        start=start,
-        end=end,
-        limit=limit,
-    )
-
-
-def _build_crypto_latest_bar_request(
-    symbols: Sequence[str],
-    start: datetime,
-    end: datetime,
-    timeframe: object,
-    limit: int,
-    feed: object | None,
-) -> object:
-    """Build a CryptoLatestBarRequest for alpaca-py."""
-    return CryptoLatestBarRequest(symbol_or_symbols=list(symbols))
-
-
 def _extract_bar_data(response: object) -> Mapping[str, Sequence[object]]:
     """Normalize Alpaca responses into a symbol-to-bars mapping."""
     if hasattr(response, "data"):
@@ -151,8 +110,9 @@ def build_alpaca_bar_event(
     ingested_at: datetime,
     timeframe: str,
     source: str = "alpaca",
-) -> StockBarEvent | CryptoBarEvent | None:
+) -> StockBarEvent | None:
     """Convert one Alpaca bar payload into a local market-data event."""
+    require_equity_asset_class(asset_class)
     ts_value = _bar_value(bar, "t", ("t", "timestamp", "time"))
     open_value = _bar_value(bar, "o", ("o", "open"))
     high_value = _bar_value(bar, "h", ("h", "high"))
@@ -175,8 +135,6 @@ def build_alpaca_bar_event(
         vwap=_optional_float(_bar_value(bar, "vw", ("vw", "vwap"))),
         source=source,
     )
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoBarEvent(timeframe=timeframe, **common)
     return StockBarEvent(timeframe=timeframe, **common)
 
 

@@ -613,7 +613,7 @@ class BacktestDefinition(BaseModel):
     risk_catalogue_version: str = Field(min_length=1, max_length=50)
     risk_parameters: dict[str, Any] = Field(default_factory=dict)
     risk_implementation_lineage: ImplementationLineage
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...] = Field(min_length=1, max_length=50)
     timeframe: str = Field(min_length=1, max_length=32)
     start: datetime
@@ -720,7 +720,7 @@ class BacktestCoverageCheck(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     symbol: str
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     timeframe: str
     first_ts: datetime | None = None
     last_ts: datetime | None = None
@@ -816,7 +816,7 @@ class MarketDataset(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbol: str
     timeframe: str
     source: str | None = None
@@ -870,7 +870,7 @@ class DataEvidenceScope(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbols: tuple[str, ...]
     timeframe: str
     interval: str
@@ -1503,7 +1503,7 @@ class PaperFreshnessItem(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    asset_class: Literal["stock", "crypto"]
+    asset_class: Literal["stock"]
     symbol: str
     timeframe: str
     latest_ts: datetime | None = None

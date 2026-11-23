@@ -19,13 +19,12 @@ const utc = (value: string | null | undefined) => value && Number.isFinite(Date.
 /** Browse published metadata and hand an explicit common series to the existing preview. */
 export function DatasetInventory({ datasets, complete, onExplore }: Props) {
   const [query, setQuery] = useState("");
-  const [assetClass, setAssetClass] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [series, setSeries] = useState("");
   const [page, setPage] = useState(0);
   const instruments = [...new Set(datasets.map(instrumentKey))].sort();
   const terms = query.trim().toUpperCase().split(/[\s,\/]+/).filter(Boolean);
-  const filtered = instruments.filter((key) => datasets.some((item) => instrumentKey(item) === key && (!assetClass || item.asset_class === assetClass) && (!terms.length || terms.some((term) => item.symbol.toUpperCase().includes(term)))));
+  const filtered = instruments.filter((key) => datasets.some((item) => instrumentKey(item) === key && (!terms.length || terms.some((term) => item.symbol.toUpperCase().includes(term)))));
   const selectedRows = datasets.filter((item) => selected.includes(instrumentKey(item)));
   // Match the full series identity; different providers or asset classes cannot form one scope.
   const sharedSeries = [...new Map(selectedRows.filter((item) => selected.every((key) => datasets.some((other) => instrumentKey(other) === key && seriesKey(other) === seriesKey(item)))).map((item) => [seriesKey(item), item])).values()];
@@ -52,7 +51,6 @@ export function DatasetInventory({ datasets, complete, onExplore }: Props) {
       empty={`No symbols match the loaded inventory. Change your search${complete ? "." : " or load more datasets."}`}
       filters={<>
         <WorkbenchField label="Search symbols"><input type="search" placeholder="SPY, QQQ…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></WorkbenchField>
-        <WorkbenchField label="Asset class"><select value={assetClass} onChange={(event) => { setAssetClass(event.target.value); setPage(0); }}><option value="">All assets</option><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></WorkbenchField>
       </>}
       pagination={{ offset: page * 12, total: filtered.length, hasMore: (page + 1) * 12 < filtered.length, onPrevious: () => setPage(page - 1), onNext: () => setPage(page + 1), previousLabel: "Previous symbols", nextLabel: "Next symbols" }}
     >

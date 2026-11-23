@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Mapping, Sequence
 
-from ..market_data import CryptoBarEvent, MarketDataEvent, StockBarEvent
+from ..market_data import MarketDataEvent, StockBarEvent
 from ..signals import Bar
 from ..market_data.availability import bar_available_at
 
@@ -127,7 +129,7 @@ def _build_market_event(
     source: str,
     ingested_at: datetime,
 ) -> MarketDataEvent:
-    """Convert a normalized bar into the stock or crypto event-store shape."""
+    """Convert a normalized bar into the stock event-store shape."""
     common = dict(
         symbol=symbol,
         timeframe=timeframe,
@@ -143,8 +145,7 @@ def _build_market_event(
         source=source,
         timing=bar.timing,
     )
-    if asset_class in {"crypto", "cryptocurrency"}:
-        return CryptoBarEvent(**common)
+    require_equity_asset_class(asset_class)
     return StockBarEvent(**common)
 
 

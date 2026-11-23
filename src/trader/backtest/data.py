@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from trader.operational import operational_event
 
 from datetime import datetime
@@ -43,7 +45,7 @@ class BacktestMarketDataSource(MarketDataSource):
 
         Args:
             bars_by_symbol: Historical bars keyed by canonical symbol.
-            asset_class: Asset class used to choose stock versus crypto events.
+            asset_class: Equity asset class for historical events.
             timeframe: Timeframe attached to generated market-data events.
             source: Source label persisted with generated events.
             symbols: Optional ordered universe; missing symbols are represented
@@ -60,7 +62,7 @@ class BacktestMarketDataSource(MarketDataSource):
             symbol: [bar_available_at(bar) for bar in bars]
             for symbol, bars in self._bars_by_symbol.items()
         }
-        self._asset_class = asset_class.lower()
+        self._asset_class = require_equity_asset_class(asset_class)
         self._timeframe = timeframe
         self._source = source
         self._as_of_ts: datetime | None = None
@@ -81,7 +83,7 @@ class BacktestMarketDataSource(MarketDataSource):
         """Return historical market-data events for the current decision time.
 
         Returns:
-            Stock or crypto bar events built from the exact timestamp when
+            Stock bar events built from the exact timestamp when
             available. If configured, the latest earlier bar is used with a
             warning; otherwise symbols with missing exact bars are skipped.
         """

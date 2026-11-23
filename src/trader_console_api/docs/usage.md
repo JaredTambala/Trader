@@ -307,7 +307,7 @@ collection returns `items` plus `page {limit, offset, total, has_more}`. General
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/market-data/datasets?limit=&offset=` | Discover available stock/crypto symbol, timeframe and source slices. The response also carries `discovery` capability evidence. |
+| `GET /api/market-data/datasets?limit=&offset=` | Discover available equity symbol, timeframe and source slices. The response also carries `discovery` capability evidence. |
 | `GET /api/market-data/bars?asset_class=&symbol=&timeframe=&source=&start=&end=&limit=&offset=` | Return ordered OHLCV bars; `start` and `end` are ISO timestamps. |
 | `GET /api/market-data/evidence?asset_class=&symbols=&timeframe=&interval=&bar_type=&provider=&source_policy=&start=&end=` | Resolve Data-owned manifest and quality evidence for one exact scope with explicit qualification state. |
 | `GET /api/market-data/snapshots?limit=&offset=` | Authenticated metadata-only discovery of frozen equity captures and retained-calendar availability. |
@@ -980,7 +980,7 @@ trading rows. The frontend proxies `/api/context`, `/api/market-data/datasets`, 
 For real local market-data exploration, install the current producer-owned `console_read` contract explicitly against
 the existing Trader database before starting the API. Configure `TRADER_CONSOLE_DATABASE_URL` with the local Trader
 DSN, use scope `trader-local` with environment `backtest`, and start the API with `uv run trader-console-api`.
-The `/data` workflow then reads the published stock/crypto views and returns bounded OHLCV rows from the existing
+The `/data` workflow then reads the published stock view and returns bounded OHLCV rows from the existing
 database. The API does not connect to raw Trader tables, copy data into the demo database, or repair the contract at
 startup. Keep the dedicated demo for synthetic and failure-state checks.
 

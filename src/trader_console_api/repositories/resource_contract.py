@@ -12,10 +12,6 @@ RESOURCE_CONTRACT_COLUMNS: Final[dict[str, tuple[str, ...]]] = {
         "symbol", "timeframe", "ts", "ingested_at", "open", "high", "low",
         "close", "volume", "trade_count", "vwap", "source",
     ),
-    "crypto_bars": (
-        "symbol", "timeframe", "ts", "ingested_at", "open", "high", "low",
-        "close", "volume", "trade_count", "vwap", "source",
-    ),
     "data_scope_evidence": (
         "manifest_artifact_id", "quality_artifact_id", "manifest_uri", "quality_uri",
         "evidence_status", "evidence_reason", "manifest_status", "quality_status",

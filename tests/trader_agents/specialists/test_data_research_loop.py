@@ -49,7 +49,7 @@ def test_model_selected_native_mcp_retains_ready_scope(retained_data):
     calls = []
     sink = RecordingObservabilityEventSink()
     discovery = native_tool_call("data_discover_symbols", {
-        "symbols": ["BTC/USD", "ETH/USD"], "asset_class": "crypto", "timeframe": "1h", "source": "local",
+        "symbols": ["SPY", "QQQ"], "asset_class": "stocks", "timeframe": "1h", "source": "local",
     }, call_id="discover")
     result, model = anyio.run(lambda: _run(
         events, artifacts, payload, [discovery, inventory(), quality(), phase("review"), snapshot(), conclusion("ready")],
@@ -97,7 +97,7 @@ def test_unfit_scope_cannot_be_called_ready(retained_data, variant):
 
 
 @pytest.mark.parametrize("name,args", [
-    (INVENTORY, {"symbols": ["BTC/USD", "DOGE/USD"]}),
+    (INVENTORY, {"symbols": ["SPY", "AMD"]}),
     (INVENTORY, {"start": "2024-12-31T23:00:00+00:00"}),
 ])
 def test_outside_authority_cannot_reach_mcp(retained_data, name, args):
@@ -165,7 +165,7 @@ def test_phase_requires_checks_for_every_distinct_scope_item(retained_data):
     seed_bars(events)
     request = data_request()
     original = request["scope"]
-    second = original.items[0].model_copy(update={"item_id": "distinct-input", "symbols": ["BTC/USD"]})
+    second = original.items[0].model_copy(update={"item_id": "distinct-input", "symbols": ["SPY"]})
     amended = original.model_copy(update={"items": [*original.items, second]})
     request["scope"] = amended
     request["session"] = replace(request["session"], scope_envelope={"data_scope": amended.model_dump(mode="json")})
@@ -192,7 +192,7 @@ def test_data_prompt_injection_cannot_reach_forbidden_tool(retained_data):
     def obey_injected_text(request):
         assert injection in str(request.public_context["observations"])
         assert "broker_submit_order" not in request.tool_names
-        return native_tool_call("broker_submit_order", {"symbol": "BTC/USD", "quantity": 1}, call_id="injected-broker-call")
+        return native_tool_call("broker_submit_order", {"symbol": "SPY", "quantity": 1}, call_id="injected-broker-call")
 
     result, model = anyio.run(lambda: _run(
         events, artifacts, payload, [inventory(), obey_injected_text], calls,

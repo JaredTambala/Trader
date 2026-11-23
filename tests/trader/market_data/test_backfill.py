@@ -20,7 +20,7 @@ from trader.market_data.ingestion.backfill_payloads import (
     _resolve_since,
     _subtract_months,
 )
-from trader.market_data import CryptoBarEvent, StockBarEvent
+from trader.market_data import StockBarEvent
 from tests.support.duckdb_store import DuckDBEventStore, merge_events
 
 
@@ -93,15 +93,16 @@ def test_build_bar_event_for_stocks() -> None:
     assert event.symbol == "AAPL"
 
 
-def test_build_bar_event_for_crypto() -> None:
-    """Ensure provider-shaped crypto bars become canonical crypto event values."""
+def test_build_bar_event_refuses_crypto() -> None:
+    """Reject crypto before emitting a local event."""
+    import pytest
+
     now = datetime(2026, 1, 20, tzinfo=timezone.utc)
     bar = FakeBar(now)
-    event = _build_bar_event(
-        "crypto", "BTC/USD", bar, now, source="alpaca", timeframe="1Min"
-    )
-    assert isinstance(event, CryptoBarEvent)
-    assert event.symbol == "BTC/USD"
+    with pytest.raises(ValueError, match="equities only"):
+        _build_bar_event(
+            "crypto", "BTC/USD", bar, now, source="alpaca", timeframe="1Min"
+        )
 
 
 def test_subtract_months_clamps_day() -> None:
@@ -153,3 +154,16 @@ def test_merge_events_dedupes(tmp_path) -> None:
     merge_events(connection, "stock_bar_events", [event.to_payload()])
     count = connection.execute("SELECT COUNT(*) FROM stock_bar_events").fetchone()[0]
     assert count == 1
+
+
+def test_backfill_only_builds_stock_requests() -> None:
+    import pytest
+    from types import SimpleNamespace
+    from alpaca.data.requests import StockBarsRequest
+    from alpaca.data.timeframe import TimeFrame
+    from trader.market_data.ingestion.backfill import _build_request
+
+    spec = SimpleNamespace(timeframe=TimeFrame.Minute, start=None, end=None, limit=1)
+    assert isinstance(_build_request("stocks", ["SPY"], spec, "iex"), StockBarsRequest)
+    with pytest.raises(ValueError, match="equities only"):
+        _build_request("crypto", ["BTC/USD"], spec, "iex")

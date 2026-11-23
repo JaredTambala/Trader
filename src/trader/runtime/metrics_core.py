@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.market_data.queries.runtime import bar_table_name
+
 from dataclasses import dataclass
 from datetime import datetime
 import json
@@ -195,7 +197,7 @@ def latest_price_query_plan(
     if not normalized_symbols:
         return None
 
-    table = "crypto_bar_events" if asset_class.lower() in {"crypto", "cryptocurrency"} else "stock_bar_events"
+    table = bar_table_name(asset_class)
     placeholders = ", ".join(["%s"] * len(normalized_symbols))
     return RuntimeLatestPriceQueryPlan(
         query=f"""

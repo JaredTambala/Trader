@@ -37,10 +37,10 @@ RELEASES: Final = (
     ContractRelease(
         1,
         "Initial Console views; core source tables unchanged.",
-        ("sessions", "runs", "cycles", "stock_bars", "crypto_bars", "signals",
+        ("sessions", "runs", "cycles", "stock_bars", "signals",
          "indicators", "predictions", "orders", "fills", "positions"),
         ("trading_sessions", "runs", "run_events", "stock_bar_events",
-         "crypto_bar_events", "signal_events", "indicator_events", "prediction_events",
+         "signal_events", "indicator_events", "prediction_events",
          "order_events", "fill_events", "position_snapshots"),
     ),
     ContractRelease(
@@ -87,7 +87,7 @@ RELEASES: Final = (
         ("backtest_scope", "backtest_performance", "backtest_exposure", "backtest_equity_curve",
          "backtest_comparison_curves", "backtest_comparison_runs", "backtest_trades", "backtest_positions",
          "backtest_assumptions", "backtest_warnings", "backtest_provenance", "backtest_evidence_coverage"),
-        ("runs", "run_events", "stock_bar_events", "crypto_bar_events", "order_events", "fill_events", "position_snapshots"),
+        ("runs", "run_events", "stock_bar_events", "order_events", "fill_events", "position_snapshots"),
     ),
     ContractRelease(
         9,
@@ -113,6 +113,12 @@ RELEASES: Final = (
         ("backtest_performance", "backtest_trades"),
         ("metrics_snapshots", "order_events", "fill_events"),
     ),
+    ContractRelease(
+        13,
+        "Retire crypto datasets and publish equity-only backtest pricing.",
+        ("stock_bars", "backtest_positions", "backtest_equity_curve", "backtest_performance", "backtest_trades", "backtest_exposure"),
+        ("stock_bar_events",),
+    ),
 )
 
 
@@ -137,7 +143,7 @@ _CONSOLE_API_RELATIONS: Final[tuple[str, ...]] = tuple(
 CONSUMERS: Final = (
     ContractConsumer(
         "console-api",
-        1,
+        13,
         _CONSOLE_API_RELATIONS,
         "src/trader_console_api/repositories/schema_compatibility.py",
     ),

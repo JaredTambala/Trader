@@ -17,7 +17,6 @@ POSTGRES_EVENT_TABLES: Final[frozenset[str]] = frozenset(
         "trading_sessions",
         "run_events",
         "stock_bar_events",
-        "crypto_bar_events",
         "signal_events",
         "indicator_events",
         "prediction_events",
@@ -45,7 +44,7 @@ POSTGRES_EVENT_TABLES: Final[frozenset[str]] = frozenset(
 )
 
 # Market-data event tables with idempotent bar insertion constraints.
-BAR_EVENT_TABLES: Final[frozenset[str]] = frozenset({"stock_bar_events", "crypto_bar_events"})
+BAR_EVENT_TABLES: Final[frozenset[str]] = frozenset({"stock_bar_events"})
 
 # Idempotent schema creation and migration statements for the event store.
 POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
@@ -248,22 +247,6 @@ POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
             """,
             """
             CREATE TABLE IF NOT EXISTS stock_bar_events (
-                symbol TEXT,
-                timeframe TEXT,
-                ts TIMESTAMPTZ,
-                ingested_at TIMESTAMPTZ,
-                open DOUBLE PRECISION,
-                high DOUBLE PRECISION,
-                low DOUBLE PRECISION,
-                close DOUBLE PRECISION,
-                volume DOUBLE PRECISION,
-                trade_count DOUBLE PRECISION,
-                vwap DOUBLE PRECISION,
-                source TEXT
-            )
-            """,
-            """
-            CREATE TABLE IF NOT EXISTS crypto_bar_events (
                 symbol TEXT,
                 timeframe TEXT,
                 ts TIMESTAMPTZ,
@@ -531,10 +514,6 @@ POSTGRES_SCHEMA_STATEMENTS: Final[tuple[str, ...]] = (
             """
             CREATE UNIQUE INDEX IF NOT EXISTS stock_bar_events_unique
             ON stock_bar_events(symbol, timeframe, ts, source)
-            """,
-            """
-            CREATE UNIQUE INDEX IF NOT EXISTS crypto_bar_events_unique
-            ON crypto_bar_events(symbol, timeframe, ts, source)
             """,
             """
             CREATE UNIQUE INDEX IF NOT EXISTS run_events_cycle_unique

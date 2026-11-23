@@ -48,18 +48,17 @@ def test_release_inventory_covers_every_view_and_current_version():
     relations = [name for release in status.RELEASES for name in release.relations]
     assert set(relations) == set(contract.CONSOLE_READ_COLUMNS)
     assert [release.version for release in status.RELEASES] == list(range(1, contract.CONSOLE_READ_CONTRACT_VERSION + 1))
-    assert contract.CONSOLE_READ_MINIMUM_CONSUMER_VERSION == 1
+    assert contract.CONSOLE_READ_MINIMUM_CONSUMER_VERSION == 13
     for consumer in status.CONSUMERS:
         assert set(consumer.relations) <= set(contract.CONSOLE_READ_COLUMNS)
 
 
 @pytest.mark.parametrize(("version", "missing", "states"), [
-    ((1, 1), (), ("catalog_mismatch",)),
-    ((2, 1), (), ("catalog_mismatch",)),
-    ((2, 1), ("backtest_trades",), ("catalog_mismatch",)),
-    ((2, 1), ("stock_bars",), ("catalog_mismatch",)),
-    ((3, 1), (), ("ready",)),
-    ((3, 3), (), ("consumer_upgrade_required",)),
+    ((12, 1), (), ("upgrade_required",)),
+    ((13, 13), ("backtest_trades",), ("catalog_mismatch",)),
+    ((13, 13), ("stock_bars",), ("catalog_mismatch",)),
+    ((13, 13), (), ("ready",)),
+    ((14, 14), (), ("consumer_upgrade_required",)),
     ((2, 3), (), ("metadata_invalid",)),
     ((0, 0), (), ("metadata_invalid",)),
     (None, ("contract_versions",), ("upgrade_required",)),
@@ -72,7 +71,7 @@ def test_consumer_admission_distinguishes_upgrade_drift_and_compatibility(versio
 
 def test_api_catalog_damage_is_reported_without_recommending_a_downgrade():
     """A missing view required by a current API resource fails admission without downgrade advice."""
-    inspection = contract.inspect_console_read_contract(Connection((5, 1), ("backtest_trades",)))
+    inspection = contract.inspect_console_read_contract(Connection((13, 13), ("backtest_trades",)))
     assessment = status.assess_consumer(inspection, status.CONSUMERS[0])
     assert assessment.state == "catalog_mismatch"
     assert "newer producer tooling" not in assessment.action
@@ -85,13 +84,13 @@ def test_offline_cli_explains_owners_without_connecting(monkeypatch, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["database_checked"] is False
     assert "installed_version" not in report
-    assert [(item["name"], item["required_version"]) for item in report["requirements"]] == [("console-api", 1)]
+    assert [(item["name"], item["required_version"]) for item in report["requirements"]] == [("console-api", 13)]
 
 
 @pytest.mark.parametrize(("consumer", "exit_code"), [(None, 0), ("console-api", 0)])
 def test_status_reads_only_and_reports_target_without_credentials(monkeypatch, capsys, consumer, exit_code):
     """Status uses explicit bounded read-only connections and returns per-consumer admission."""
-    connection = Connection((5, 1))
+    connection = Connection((13, 13))
     calls = []
     def connect(dsn, **kwargs):
         calls.append((dsn, kwargs))
@@ -103,8 +102,8 @@ def test_status_reads_only_and_reports_target_without_credentials(monkeypatch, c
     report = json.loads(output)
     assert "secret" not in output
     assert report["database"]["name"] == "test_console"
-    assert report["installed_version"] == 5
-    assert report["pending_versions"] == [6, 7, 8, 9, 10, 11, 12]
+    assert report["installed_version"] == 13
+    assert report["pending_versions"] == []
     assert calls[0][1] == {"connect_timeout": 5, "options": "-c default_transaction_read_only=on -c statement_timeout=5000"}
     assert all(query.lstrip().startswith("SELECT") for query, _ in connection.queries)
     assert any(params == ["trader_console"] for _, params in connection.queries)
@@ -141,7 +140,7 @@ def test_human_status_lists_manual_action_and_pending_view_names(monkeypatch, ca
     monkeypatch.setattr(status.psycopg, "connect", lambda *args, **kwargs: nullcontext(Connection((1, 1), ("stock_bars",))))
     assert contract.main(["status"]) == 1
     output = capsys.readouterr().out
-    assert "console-api: requires 1 — catalog_mismatch" in output
+    assert "console-api: requires 13 — upgrade_required" in output
     assert "backtest_equity_curve" in output
     assert "TRADER_CONSOLE_MIGRATION_DSN" in output
 

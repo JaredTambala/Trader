@@ -18,7 +18,7 @@ from trader.market_data.queries.runtime import load_bar_window
 
 
 @pytest.mark.parametrize(('asset_class', 'table', 'symbol'), [
-    ('stocks', 'stock_bar_events', 'AAPL'), ('crypto', 'crypto_bar_events', 'BTC/USD'),
+    ('stocks', 'stock_bar_events', 'AAPL'), ('stock', 'stock_bar_events', 'SPY'),
 ])
 def test_completed_stored_history_matches_replay_with_warmup(asset_class, table, symbol):
     """Offset decision times select the same completed history and strict warmup."""

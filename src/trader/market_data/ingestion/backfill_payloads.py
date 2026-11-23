@@ -12,7 +12,7 @@ from alpaca.data.timeframe import TimeFrame
 
 from trader.timeframes import parse_timeframe
 from .alpaca_payloads import build_alpaca_bar_event
-from trader.market_data.domain import CryptoBarEvent, StockBarEvent
+from trader.market_data.domain import StockBarEvent
 
 __all__ = [
     "_build_bar_event",
@@ -41,15 +41,14 @@ def _build_bar_event(
     ingested_at: datetime,
     source: str,
     timeframe: str | None = None,
-) -> StockBarEvent | CryptoBarEvent | None:
+) -> StockBarEvent | None:
     """Convert a bar payload into an event."""
     event = build_alpaca_bar_event(
         asset_class=asset_class.lower(), symbol=str(symbol), bar=bar,
         ingested_at=ingested_at, source=source, timeframe=timeframe or "",
     )
     if event is not None and not timeframe:
-        kind = "crypto" if asset_class.lower() in {"crypto", "cryptocurrency"} else "stock"
-        raise ValueError(f"timeframe is required for {kind} bars")
+        raise ValueError("timeframe is required for stock bars")
     return event
 
 

@@ -38,9 +38,16 @@ def normalize_asset_class(asset_class: str | None) -> str:
         normalized = normalized.rsplit(".", 1)[-1]
     if normalized in {"crypto", "cryptocurrency"}:
         return "crypto"
-    if normalized in {"us_equity", "equity", "stock", "stocks"}:
+    if normalized in {"us_equity", "equity", "equities", "stock", "stocks"}:
         return "stocks"
     return normalized
+
+
+def require_equity_asset_class(value: str) -> str:
+    """Validate a requested asset class before opening a provider or storage connection."""
+    if normalize_asset_class(value) != "stocks":
+        raise ValueError("Trader supports equities only")
+    return "stocks"
 
 
 def canonicalize_symbol(symbol: str | None, *, asset_class: str | None) -> str:

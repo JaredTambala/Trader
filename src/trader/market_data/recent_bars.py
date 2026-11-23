@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader.symbols import require_equity_asset_class
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Protocol, Sequence
@@ -79,9 +81,8 @@ class StoredRecentBarReader:
 
 
 def normalize_asset_class(value: str) -> str:
-    """Normalize stock and crypto aliases to the bar-table asset classes."""
-    normalized = str(value).strip().lower()
-    return "crypto" if normalized in {"crypto", "cryptocurrency"} else "stocks"
+    """Validate the requested asset class for a stored bar read."""
+    return require_equity_asset_class(value)
 
 
 __all__ = ["RecentBarReader", "RecentBarRequest", "StoredRecentBarReader", "normalize_asset_class"]

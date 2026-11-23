@@ -51,7 +51,7 @@ export async function loadMarketDatasets(signal: AbortSignal, offset = 0): Promi
 export async function loadMarketDataEvidence(
   signal: AbortSignal,
   query: {
-    asset_class: "stock" | "crypto";
+    asset_class: "stock";
     symbols: string[];
     timeframe: string;
     interval?: string;
@@ -82,7 +82,7 @@ export async function loadMarketDataEvidence(
 }
 
 export type BarsQuery = {
-  asset_class: "stock" | "crypto";
+  asset_class: "stock";
   symbol: string;
   timeframe: string;
   source?: string;

@@ -16,7 +16,6 @@ from .identifiers import (
     deterministic_run_session_id,
 )
 from .market_data import (
-    CryptoBarEvent,
     MarketDataEvent,
     MarketDataIngestor,
     MarketDataSource,
@@ -65,7 +64,6 @@ __all__ = [
     "deterministic_client_order_id",
     "deterministic_cycle_id",
     "deterministic_run_session_id",
-    "CryptoBarEvent",
     "MarketDataEvent",
     "MarketDataSource",
     "NoOpMarketDataSource",

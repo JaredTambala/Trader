@@ -350,7 +350,7 @@ Inspect what data is present using the available tools, then check its quality.
 Inventory establishes availability and coverage; it does not prove there are no
 internal gaps. Use quality findings for completeness, duplicates and other stated
 requirements. Compare the findings with the whole request before deciding what to
-do next. For Alpaca stock or crypto bars, select bar_type=trade_bar.
+do next. For Alpaca stock bars, select bar_type=trade_bar.
 
 Use each item's start and end as the inclusive observation boundaries in your
 queries. warmup_bars tells you how much history a later calculation needs before

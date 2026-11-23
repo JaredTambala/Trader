@@ -43,9 +43,7 @@ class Provider:
             raise RuntimeError(SECRET)
         return self.result
 
-    get_crypto_bars = get_stock_bars
     get_stock_latest_bar = get_stock_bars
-    get_crypto_latest_bar = get_stock_bars
 
 
 class Store(NoOpEventStore):
@@ -79,8 +77,8 @@ def events(output):
     return result
 
 
-@pytest.mark.parametrize('asset,symbol', [('stocks', 'DEMO'), ('crypto', 'BTC/USD')])
-def test_provider_partial_result_preserves_stock_and_crypto(logs, asset, symbol):
+@pytest.mark.parametrize('asset,symbol', [('stocks', 'DEMO'), ('stock', 'SPY')])
+def test_provider_partial_result_preserves_equity_data(logs, asset, symbol):
     """Accepted, malformed and missing symbol counts explain partial provider coverage."""
     source = AlpacaMarketDataSource('', '', '', [symbol, 'BAD', 'MISSING'], asset_class=asset,
         client=Provider({symbol: [bar(symbol)], 'BAD': [{'t': TS}]}))
@@ -118,7 +116,7 @@ def test_backfill_only_reports_transaction_result_after_success(logs, monkeypatc
         assert outcome['fields']['rows_accepted'] == outcome['fields']['rows_excluded'] == 1
 
 
-@pytest.mark.parametrize('asset,symbol', [('stocks', 'DEMO'), ('crypto', 'BTC/USD')])
+@pytest.mark.parametrize('asset,symbol', [('stocks', 'DEMO'), ('stock', 'SPY')])
 def test_stream_thousand_bars_has_bounded_info_and_final_counters(logs, monkeypatch, asset, symbol):
     """Streaming retains each write while INFO volume depends on time, not bar count."""
     monkeypatch.setattr(stream, '_build_stream', lambda *args: SimpleNamespace())

@@ -450,7 +450,7 @@ AGENTIC_TOOL_DESCRIPTIONS: Final = {
 
 DATA_TOOL_DESCRIPTIONS: Final = {
     DATA_DISCOVER_SYMBOLS_TOOL: (
-        "Discover or validate provider-scoped symbols; Alpaca stock and crypto "
+        "Discover or validate provider-scoped symbols; Alpaca stock "
         "bars use bar_type=trade_bar."
     ),
     DATA_GET_INVENTORY_TOOL: (

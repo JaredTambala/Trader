@@ -10,7 +10,7 @@ from typing import Any, Literal
 from .database import ConsoleDatabase
 from .run_review import read_run_chart
 
-AssetClass = Literal["stock", "crypto"]
+AssetClass = Literal["stock"]
 
 _DATASET_SQL = """
 WITH datasets AS (
@@ -18,11 +18,7 @@ WITH datasets AS (
            min(ts) AS first_ts, max(ts) AS last_ts, count(*)::integer AS bar_count
     FROM console_read.stock_bars
     GROUP BY symbol, timeframe, source
-    UNION ALL
-    SELECT 'crypto'::text AS asset_class, symbol, timeframe, source,
-           min(ts) AS first_ts, max(ts) AS last_ts, count(*)::integer AS bar_count
-    FROM console_read.crypto_bars
-    GROUP BY symbol, timeframe, source
+
 )
 SELECT datasets.*, count(*) OVER()::integer AS total_count
 FROM datasets
@@ -32,7 +28,6 @@ LIMIT %s OFFSET %s
 
 _BARS_RELATIONS: dict[AssetClass, str] = {
     "stock": "console_read.stock_bars",
-    "crypto": "console_read.crypto_bars",
 }
 
 

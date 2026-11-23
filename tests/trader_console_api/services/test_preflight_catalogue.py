@@ -45,14 +45,14 @@ def _request(**overrides: object) -> BacktestPreflightRequest:
         "risk_implementation_lineage": implementation_lineage(
             "max_orders_per_run", kind="risk", suffix="max-orders"
         ),
-        "asset_class": "crypto",
-        "symbols": (" btc/usd ",),
+        "asset_class": "stock",
+        "symbols": (" spy ",),
         "timeframe": "1m",
         "start": datetime(2026, 1, 2, tzinfo=UTC),
         "end": datetime(2026, 1, 2, 1, tzinfo=UTC),
         "data_scope": BacktestDataScopeHandoff(
-            saved_scope_id=uuid4(), fingerprint="a" * 64, asset_class="crypto",
-            symbols=("BTC/USD",), timeframe="1Min", interval="1Min",
+            saved_scope_id=uuid4(), fingerprint="a" * 64, asset_class="stock",
+            symbols=("SPY",), timeframe="1Min", interval="1Min",
             start=datetime(2026, 1, 2, tzinfo=UTC), end=datetime(2026, 1, 2, 1, tzinfo=UTC),
             source_policy=DataScopeSourcePolicy(provider="fixture", source="fixture"),
             manifest_artifact_id="manifest-1", quality_artifact_id="quality-1",
@@ -67,15 +67,15 @@ class _SavedScopeLookup:
     """Persisted scope fixture used to prove server-owned handoff resolution."""
 
     async def get(self, saved_scope_id):
-        """Return the canonical crypto fixture regardless of request identity."""
+        """Return the canonical equity fixture regardless of request identity."""
         request = _request()
         return SavedDataScope(
             saved_scope_id=saved_scope_id,
             scope_id="console-local",
             fingerprint=request.data_scope.fingerprint,
             name="Fixture scope",
-            asset_class="crypto",
-            symbols=("BTC/USD",),
+            asset_class="stock",
+            symbols=("SPY",),
             universe=None,
             timeframe="1Min",
             interval="1Min",
@@ -103,8 +103,8 @@ def test_preflight_normalizes_valid_definition_and_returns_fingerprint() -> None
     """Return canonical profile values and coverage evidence for an executable draft."""
     repository = _CoverageRepository(
         [{
-            "symbol": "BTC/USD",
-            "asset_class": "crypto",
+            "symbol": "SPY",
+            "asset_class": "stock",
             "timeframe": "1Min",
             "first_ts": datetime(2026, 1, 1, 23, 39, tzinfo=UTC),
             "last_ts": datetime(2026, 1, 2, 1, tzinfo=UTC),
@@ -116,7 +116,7 @@ def test_preflight_normalizes_valid_definition_and_returns_fingerprint() -> None
     assert result.valid is True
     assert result.definition_fingerprint is not None
     assert result.normalized_definition is not None
-    assert result.normalized_definition.symbols == ("BTC/USD",)
+    assert result.normalized_definition.symbols == ("SPY",)
     assert result.normalized_definition.timeframe == "1Min"
     assert result.normalized_definition.strategy_parameters["period"] == 20
     assert result.coverage[0].warmup_bars == 21
@@ -128,8 +128,8 @@ def test_preflight_reports_coverage_and_parameter_failures_without_writes() -> N
     """Keep data gaps and unsafe profile values explicit before queue or producer writes."""
     repository = _CoverageRepository(
         [{
-            "symbol": "BTC/USD",
-            "asset_class": "crypto",
+            "symbol": "SPY",
+            "asset_class": "stock",
             "timeframe": "1Min",
             "first_ts": datetime(2026, 1, 2, tzinfo=UTC),
             "last_ts": datetime(2026, 1, 2, 0, 30, tzinfo=UTC),
