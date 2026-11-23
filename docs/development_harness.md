@@ -147,6 +147,14 @@ not perform the merge automatically.
 
 ## Development loop
 
+Model qualification adds a declared campaign before any paid execution. The
+[agent qualification contract](_packages/trader_agents/qualification.md#declared-campaigns-and-stopping) names the
+deliverable, frozen inputs/oracle, permitted repairs, total resource limits and stop conditions. Its evidence uses the
+existing physical-request journal across retries, delegations and resumed processes. Keep failed outcomes and report
+cost per independently correct delivery, with unmeasured coding-agent and compute cost explicit. A changed run label,
+model choice or source revision is not permission to replenish a budget. The operator must review the outcome and
+obtain explicit authorization before any further tranche beyond the existing allowance.
+
 1. Choose a user story and the human decision it serves, then confirm its Notion work item and dependencies.
 2. Audit the repository and current product documentation against the story's acceptance criteria before proposing new implementation.
 3. Turn each unmet criterion into an atomic Notion work item, with an explicit owner, dependency, merge strategy, and verification path.

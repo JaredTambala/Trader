@@ -1,8 +1,9 @@
 # Knowledge Research Agent Design
 
-Design status: architecture review in progress; this document does not authorize implementation.
+Design status: optional deep-investigation boundary accepted on 2026-11-18; detailed runtime design deferred.
+This document does not authorize implementation or make this worker a milestone-one prerequisite.
 
-Last reviewed: 2026-08-24.
+Last reviewed: 2026-11-18.
 
 This document is the canonical build-lifecycle architecture record for the Knowledge Research Agent. Review status and
 shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
@@ -15,8 +16,9 @@ progress are maintained in Notion's
 The system-level research-backed implementation review already established the following constraints. They are the
 starting point for this agent review, not a claim that the complete architecture record has been accepted:
 
-- The agent investigates an implementation question across one or more suitable textbook or other approved knowledge
-  sources and produces a canonical cross-source research dossier.
+- The Supervisor owns research intent, ordinary bounded MCP retrieval, synthesis for the user and definition review.
+  This optional worker investigates a delegated evidence question across suitable approved sources when the work
+  merits a separate context. A simple lookup does not require delegation.
 - It decomposes the question into explicit evidence obligations, navigates source structure, performs iterative hybrid
   retrieval and structural expansion, extracts exact claim spans, compares sources, records conflicts and gaps, and
   judges dossier readiness.
@@ -27,14 +29,15 @@ starting point for this agent review, not a claim that the complete architecture
   explicit in the dossier.
 - Material missing or conflicting implementation detail blocks or branches the work. The model cannot repair it from
   memory or hide it in a confident synthesis.
-- Knowledge Research owns the dossier. Quantitative Methods owns the implementation brief, and Strategy Engineering
-  owns executable code.
+- A deep-research report (also called a dossier below) is supporting evidence attached to the relevant research item,
+  not a mandatory product artifact or an accepted method definition. The Supervisor owns its interpretation in the
+  conversation; Quantitative Methods owns formalisation, and Strategy Engineering owns executable code.
 - The agent works through a role-scoped MCP capability catalogue, including source registration and ingestion, and
   never receives raw database, filesystem, provider credential, or unrestricted network access.
 
 ## Provisional mission
 
-Given a bounded research question and permitted source scope, build a traceable account of what the sources actually
+Given a Supervisor-delegated research question and permitted source scope, build a traceable account of what the sources actually
 support: the relevant method or component structure, obligation-by-obligation findings, exact citations, differences
 between sources or editions, gaps, rejected interpretations, uncertainty, and an implementation-readiness verdict.
 
@@ -53,9 +56,26 @@ The working evidence model contains:
 5. a research dossier containing the component graph, obligation coverage, citations, conflicts, gaps, rejected
    interpretations, and readiness verdict.
 
-A method card may remain a reusable published description, but it is not automatically the research-session record or
-the downstream coding handoff. Its exact relationship to dossiers and implementation briefs remains a separate design
-decision.
+A signal/composite or allocation method owns its accepted definition, supporting evidence and implementation brief.
+A method card may remain an existing optional source description, but it is never required to author that component.
+No separate dossier approval replaces exact-revision human definition acceptance or independent checks.
+
+## Delegation decision and context return
+
+The Supervisor can use the same bounded knowledge tools directly. Delegate only a question that benefits from an
+extended search, cross-source comparison or isolation of substantial temporary context. Supply the relevant research
+intention and constraints, exact component revision if present, allowed corpus, unresolved questions and remaining
+budget. Do not copy the entire conversation or require the worker to infer the goal from a few keywords.
+
+Return concise claims with exact source references, contrary evidence, gaps, limitations and actual usage. Retain
+inspectable evidence outside the prompt; do not return a full search transcript or hidden reasoning. The Supervisor
+may inspect cited passages and challenge the return before presenting a definition. The worker cannot accept that
+definition, erase disagreement, change the research objective or override independent Evaluation.
+
+A later evaluation must compare direct and delegated investigation on the same questions and source scope, measuring
+claim quality, missed conflicts, total tokens/cost and latency, including Supervisor review. A lighter model is only
+appropriate when it meets that task's evidence requirements. Detailed worker implementation and evaluation remain
+deferred; this boundary alone is not evidence that an extra agent saves tokens.
 
 ## Provisional internal loop
 

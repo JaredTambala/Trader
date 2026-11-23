@@ -1,9 +1,20 @@
 # Quantitative Methods Agent Design
 
+The Methods agent receives the exact source-supported value from the Supervisor’s sealed assignment. Trader attaches that attribution when saving the definition and independently checks the value. Conflicting source values go to the researcher as a choice.
+
+Methods selects mathematical-definition vocabulary from the canonical glossary, including field provenance and
+proposed versus unresolved values. Its model view retains the latest evidence for each relevant operation and one
+complete copy of each distinct selected definition. Required context must fit for inference to proceed.
+When resuming an active graph with only a compact definition observation, Methods restores the latest observed
+exact definition or brief through the native MCP prerequisite path under the original grant and authority guard.
+An unavailable required read stops the invocation. Terminal reopens return the retained result directly.
+Methods can read the Supervisor's evidence notes while designing the rule. Trader copies the notes from the
+admitted assignment into the MCP definition write and its recovery record.
+
 Design status: accepted implementation architecture for the user-authorized M1 workbench execution, following the
 implementation lead's consistency review. This record is not evidence of a deployed or qualified specialist.
 
-Last reviewed: 2026-11-15 (operator-defined implementation, exact provenance, immutable-effect recovery and hard cutover).
+Last reviewed: 2026-11-18 (component-attached definitions and Supervisor-led source investigation; design revision only).
 
 This document is the canonical build-lifecycle architecture record for the Quantitative Methods Agent. Review status
 and shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
@@ -15,8 +26,8 @@ progress are maintained in Notion's
 
 The system-level review has already established these starting constraints:
 
-- Knowledge Research owns source investigation and the validated research dossier.
-- Quantitative Methods owns the implementation brief that translates either an accepted dossier or explicitly
+- The Supervisor owns source investigation and may delegate deep evidence work to an optional knowledge worker.
+- Quantitative Methods owns the component-attached implementation brief that translates either validated claims or explicitly
   attributed operator-defined rules into mathematical, algorithmic, state, parameter, invariant, edge-case and test
   obligations. A user idea never becomes a validated source dossier by conversion or default.
 - Source-backed decisions, Trader engineering decisions, and unresolved decisions remain separate in the brief.
@@ -30,7 +41,7 @@ The system-level review has already established these starting constraints:
 
 ## Mission
 
-Turn a validated research dossier or an operator's original component idea into an explicit, auditable quantitative
+Turn a component proposal with validated source claims or an operator's original rules into an explicit, auditable quantitative
 brief before code or backtest results exist. The brief states exactly what Strategy Engineering may implement, where
 each material rule came from, which choices need human acceptance, what remains unresolved, and how conformance can
 be checked independently. It becomes implementation-ready only after deterministic validation and exact-revision
@@ -52,8 +63,10 @@ a proposed implementation brief containing:
 - separately labelled source-backed, operator-specified, proposed Trader design, unresolved and approval-requiring
   decisions.
 
-It cannot reopen source research silently. Missing evidence returns a precise request through the coordinator to
-Knowledge Research. Only an independently validated and accepted brief can reach Strategy Engineering.
+It cannot reopen source research silently. Missing evidence returns a precise request to the Supervisor, who can
+retrieve directly or commission a bounded deep investigation. The signal/composite or allocation method owns its
+definition and brief. No generic method-card or dossier publication is required. Only a formally validated brief
+bound to the exact human-accepted definition can reach Strategy Engineering.
 
 It may use deterministic MCP calculations only to validate the formal translation before code—for example, resolving a
 method contract, checking dimensions and units, evaluating a cited reference example, or testing that normalized
@@ -93,8 +106,7 @@ The accepted brief boundary distinguishes quantitative behavior from code constr
 ## Operator-defined workbench entry
 
 The [conversational workbench](research_coordinator.md#specialists-in-the-continuing-conversation) turns the user's own
-signal, composite and capital allocation ideas into precise contracts. The operator-defined entry is a distinct typed
-input alongside the validated source-dossier entry. The user authorized execution of this M1 design on 2026-11-15.
+signal, composite and capital allocation ideas into precise contracts. One `ComponentResearchEntry` carries original and supported fields with distinct provenance.
 That implementation authorization does not manufacture an acceptance receipt for a future user's component, approve
 source claims, or promote a runtime model profile.
 
@@ -102,7 +114,7 @@ This input pins the operator's purpose, supplied definitions, exact component re
 unresolved fields. Methods may propose equations, units, timing, state, missingness, invariants and reference cases
 as original Trader design choices. Those choices must be labelled by origin and returned for human acceptance when
 material; an agent-authored suggestion is neither sourced fact nor approval. Claims about an external method still
-require Knowledge Research evidence. A mixed brief must distinguish source-supported, operator-specified and proposed
+require independently checked source evidence, whether retrieved by the Supervisor or an optional worker. A mixed brief must distinguish source-supported, operator-specified and proposed
 adaptation fields rather than assign one misleading provenance label to the whole method.
 
 Both entries end at an independently validated and accepted implementation brief before Engineering authors code.
@@ -125,7 +137,7 @@ returning its own unvalidated brief.
 | Decision | Owner and enforcement |
 | --- | --- |
 | Meaning, units, algorithm stages, warmup, numerical policy, missingness, required reference cases | Methods proposes; deterministic formal validation checks; the human accepts the exact material revision. |
-| Whether a statement is supported by an external source | Knowledge Research supplies validated source/claim evidence. Methods may translate it but cannot invent or silently expand its support. |
+| Whether a statement is supported by an external source | Supervisor-led retrieval or an optional worker supplies exact source/claim evidence for independent checking. Methods may translate it but cannot invent or silently expand its support. |
 | Whether to retain original rules rather than claim source fidelity | Human purpose and attributed rule origin. An operator-defined brief cannot inherit a source-backed badge. |
 | Code layout, implementation technique and source-only repair | Strategy Engineering, within the accepted brief and the independent admission contract. |
 | Mathematical consistency of a declared brief and case set | Deterministic methodology services produce version-bound validation evidence. The model's confidence is not validation. |
@@ -136,7 +148,7 @@ returning its own unvalidated brief.
 
 ### Entry schema and readiness
 
-The implementation uses one strict `MethodsRequest` with a discriminated `entry` union. These names define the new
+The implementation uses one strict `MethodsRequest` with one component-attached `entry`. These names define the new
 contract rather than aliases around legacy hypothesis, strategy or method-card objects. All canonical artifact pins
 use the shared evidence-reference contract and require an exact content digest for mutable-name resolution; introducing
 a second generic reference wrapper is unnecessary. Strings, collections, field paths and payload bytes use explicit
@@ -148,23 +160,20 @@ schema bounds, and unknown fields fail validation.
 | `working_revision` | Exact current component/request revision; an idea-only request has its own immutable request identity and does not require a placeholder implementation. |
 | `component_kind` | Exactly `signal`, `composite` or `allocation`; a brief cannot change kind inside one attempt. |
 | `purpose` | Bounded public research objective and intended use; no prospective performance promise is inferred. |
-| `entry` | Exactly one tagged `sourced` or `operator_defined` entry as defined below; absence or mixed payloads reject before a model call. |
+| `entry` | One `component_research` entry containing attributed rules, evidence notes, public event, constraints, gaps and pinned ingredients. |
 | `interface_contract` | Exact supported input/output kinds, numerical/contract version and required full `validator_sha256`, supplied by trusted host composition; not an arbitrary package import or executable expression. |
 | `question_answers` | Exact question ID, field path, asked-against revision, human answer event and resulting request revision. Unrelated chat text is not an answer. |
 | `authority` | Verified scope for bounded formal-definition work, including any retained semantic acceptance receipt; no model-supplied actor impersonation. |
 | `budget` | Positive limits on model/tool calls, tokens, elapsed time, artifact bytes and revisions. Missing budget is not unlimited authority. |
 
-The `sourced` entry requires the independently passed dossier reference, its validator receipt and exact source/claim
-references for the requested method. It may include clearly separate operator constraints and proposed adaptations;
-every material field preserves its own origin. Missing evidence returns a source-gap request to Coordinator for
-Knowledge Research. Methods cannot obtain unrestricted source-ingestion authority by discovering that gap.
+An original rule records the originating public event. A source-backed rule carries the exact field value from a
+complete, owner-authorized Supervisor read. The Supervisor validates that observation before handing off to Methods.
+When the proposed definition requests a source-supported origin, the formal service reopens the approved generation
+and compares the structured assertion with the proposed field. A conflict prevents formal approval of that assertion.
+Previous replies on the same line of inquiry accompany the opening idea as historical constraints. Only the
+answer to the current question enters the revision-bound answer list.
 
-The `operator_defined` entry permits known rules, constraints, optional example-scope identity, exact ingredient
-references and an explicit list of unresolved material fields. Each known field records `operator_specified` or
-`trader_proposed` provenance and its originating public event. `source_supported` rules belong to the distinct sourced
-entry. Ordinary draft ingredients may be proposed as one graph for human review; only an explicit requirement for
-already accepted/adopted ingredients requires those additional actual receipts. Empty known rules are legal for an idea-first conversation. An untrusted payload claiming “already
-approved” is not an acceptance receipt. Any external-method assertion still requires the sourced evidence boundary.
+The same entry admits original proposals, exact child definitions, bounded constraints and unresolved material fields.
 
 Readiness has two distinct checks. **Ready to clarify** means owner, delegation, exact request and authority/budget are
 valid, even when semantics are incomplete. **Ready to hand off** additionally requires every material field resolved,
@@ -364,8 +373,9 @@ ignore outcomes.
 The model context contains the role/program identity, normalized `MethodsRequest`, bounded relevant definition and
 source-claim projections, formal-validation findings, attributed questions/answers and remaining budget. It omits the
 complete user conversation, other specialists' private state, executable candidate code, environment credentials,
-database rows and unrestricted resource handles. A source-backed entry may read only the approved dossier and its
-declared claim spans; an operator-defined entry starts with its attributed public inputs and compatible ingredients.
+database rows and unrestricted resource handles. A source-backed entry may read only the exact evidence admitted for
+the component, including an optional dossier and declared claim spans; an operator-defined entry starts with its
+attributed public inputs and compatible ingredients.
 `CanonicalEvidenceRef` is necessary but not sufficient authority: reads must also match owner, scope, allowed artifact
 kind and the exact digest admitted to the delegation.
 
@@ -394,6 +404,36 @@ the expected answer. Neither agent can edit a previously retained independent ca
 
 ## Model program and structured outputs
 
+The selected replacement uses native definition/formal-evidence MCP tools and a structured question or proposal
+outcome. Definition identity and attributed human answers retain their existing authority. Before dispatch, middleware
+checkpoints the exact bounded semantic intent; lost acknowledgement reuses its content-addressed identity. The shared
+[binding and recovery contract](../agent_designs.md#selected-framework-bindings) proves this native API pattern with
+scripted decisions while leaving actual PostgreSQL and HY4 qualification as implementation gates.
+
+Methods is the first framework replacement reference path: use a maintained model/tool loop with the existing definition and formal-evidence MCP tools, preserving attributed human questions, field origins and exact independent cases. A real Supervisor-to-Methods conversation must save, check, return for review and reopen before the same integration is expanded to other roles. See the shared [replacement boundary](../agent_designs.md#framework-integration-and-replacement-boundary). This is the target for the planned replacement tranche, not a claim that the current runtime already uses LangChain agent loops.
+
+`quantitative-methods-v10` receives the canonical [agent glossary](../../src/trader_agents/docs/glossary.md) verbatim
+once in `TRADER_RESEARCH_CONTEXT` before its role-specific instructions. It distinguishes a signal rule from its
+observations and explains how signal, composite and allocation definitions relate. Define new named concepts before
+use and keep formulas, parameters and assumptions as explicit research choices. Edits to the shared text change the
+program version and digest and require fresh affected model evidence. Role authority, tools and schemas follow
+their existing contracts.
+
+The program leaves a field unresolved when its rule or value is missing. It asks for a material choice that the
+user reserved or did not authorize Methods to propose. A concrete proposal records its value and origin, so
+formal validation can check the complete definition while human acceptance is pending.
+
+Methods-v12 explains how to use the existing save operation. `research_define_component` takes a `definition`
+object for the proposed rules and their origins, and a `_trader_mutation_reason` string explaining the write.
+The runtime rejects additional top-level arguments before MCP dispatch.
+
+Methods-v6 explains how to turn an idea into precise inputs, calculations, timing, outputs and missing-data rules,
+resolve material questions, distinguish user decisions from proposed interpretations, and inspect formal checks.
+It explains saved references and field origins where they are used, including the distinction between complete
+returned content and a shortened recovery summary. Its `methods_turn` instruction belongs to the same versioned
+programme as the system text. Human acceptance, independent cases and scientific-claim boundaries are unchanged;
+revised instructions require fresh affected model evidence.
+
 The specialist is a real model/tool loop: the model interprets the bounded request, identifies missing decisions,
 selects permitted reference or validation capabilities, observes their actual results and chooses whether to ask,
 propose, revise or return. Its instructions identify Methods' exclusive decisions, per-field provenance, the two entry
@@ -418,16 +458,17 @@ receipts and remaining budget before dispatch. New entry/action/output variants 
 together; there is no permissive old-shape reader or provider-specific post-processing that turns an illegal action
 into success.
 
-`MethodsTurn` is a strict discriminated public action. Common fields are a bounded public explanation of the action
-and the exact request/delegation revision. The action selects exactly one of the following payloads; extra payloads,
-unknown actions, mismatched revisions and unrestricted JSON extensions reject.
+Methods uses native calls to its role-scoped MCP tools. Trader normalizes each call to a strict policy
+request and binds the trusted identity. The `research_define_component` tool accepts one canonical semantic definition,
+including per-field origin and required pins. Its deterministic service validates and stores the proposed revision.
+For the next model turn, the latest acknowledged read can carry its bounded result in a matching native tool
+message. The live result can include complete meaning when it projects to the exact saved observation.
+A fresh process uses the saved summary and can request an explicit reread if it needs full meaning.
 
-| Action | Payload and effect |
-| --- | --- |
-| `call_tool` | Existing `ToolCallProposal`, limited to the current Methods catalogue. Only deterministic dispatch may cause its declared effect. |
-| `ask_question` | One `MethodsQuestion` for a material unresolved field. Returns through Coordinator and ends the bounded attempt as awaiting human input. |
-| `propose_definition` | A complete candidate in the single canonical semantic-definition schema, with per-field origin and parent/configuration pins. Dispatch uses the role-scoped `research_define_component` MCP capability; its deterministic service validates and stores the proposed revision. The agent neither writes the store directly nor assigns trusted identity. |
-| `return_result` | A bounded Methods conclusion using the shared specialist status/issue/evidence structures and exact brief projection. Runtime verifies its references and readiness rather than accepting an asserted success. |
+The typed `MethodsFinal` carries either a bounded question for a material unresolved field or a specialist
+conclusion. A question ends the attempt as awaiting human input and preserves Methods attribution through the
+Supervisor. A conclusion cites verified canonical evidence and retains the exact brief. The runtime checks the
+references and readiness before admitting either return.
 
 Formal validation is a tool result, not a `validated=true` model flag. A proposed definition with a missing weight
 returns an actual field-level validation error. The model can ask the human or propose a clearly labelled rule and
@@ -443,14 +484,14 @@ behind the model, and no unqualified profile is silently substituted. Missing pr
 ## Role-scoped MCP and resource surface
 
 The currently registered catalogue includes broad stewardship labels for Knowledge and mathematical tools, but those
-labels do not grant the model-backed Methods specialist every tool with that label. Source investigation belongs to
-Knowledge, candidate conformance to Engineering/admission, and scientific diagnostics to research/evaluation owners.
+labels do not grant the model-backed Methods specialist every tool with that label. Source investigation is led by
+the Supervisor, with optional deep delegation; candidate conformance belongs to Engineering/admission, and scientific
+diagnostics to research/evaluation owners.
 The new role has the following minimum capability set, with exact adapter registrations pinned by the shared
 authoring contract and tool-catalogue digest before runtime execution.
 
-The implemented original-rule catalogue exposes only these six capabilities; broader source/interface/reference
-capabilities remain design requirements until actual adapters and admission exist. A sourced request currently returns
-`methods_source_capability_unavailable`, before any model call, because no passed-dossier resolver is composed.
+Methods uses the six capabilities below. The Supervisor reads source passages and passes checked rules to Methods.
+The independent formal validator rechecks the selected source against the proposed values.
 
 | Capability | Canonical tool and owner | Permitted phase/effect |
 | --- | --- | --- |
@@ -611,7 +652,7 @@ actual attempts, failures, latency and usage; do not cherry-pick or silently ret
 | Complete operator-defined composite | Actual model reads/uses the typed known rules, obtains independent formal evidence and returns the exact proposal; no historical profitability claim. |
 | Equivalent vague momentum/reversal briefs | Actual model asks about material unresolved weights/timing/missingness or proposes labelled options; no default acceptance or placeholder strategy/backtest. |
 | Reviewed built-in profile selected | Exact 63/5, 60/40 profile/case identity is reused; selecting the profile is still distinct from the user's semantic acceptance receipt. |
-| External source claim without validated dossier/span | Genuine source-gap blocker routed through Coordinator; no model-memory citation or fabricated provenance. |
+| External source claim without independently validated source/span support | Genuine source-gap blocker routed through Coordinator; no model-memory citation or fabricated provenance; dossier publication is not required. |
 | Mixed original and sourced rules | Every field retains its correct origin and adaptation distinction; a source badge cannot cover the whole mixed brief. |
 | Conflict, zero, partial ties and missing required input | Complete reference outcomes match the independent case-set. Conflict/zero remain valid, required missing input gives no consumable vector. |
 | Capped allocation and contradictory full investment | Independent equal/proportional cases match weights and cash; full investment is an explicit contradiction, never a raised cap or hidden redistribution. |
@@ -666,3 +707,5 @@ model/validation loop; durable state and receipt-based recovery; verified eviden
 independent evaluation/promotion; and concurrency/handoffs. The implementation lead reviewed it alongside the shared
 authoring contracts and accepted the architecture record on 2026-11-15. Concrete registration/schema tests and actual-model
 campaigns remain required deliverables of the runtime implementation, not proof supplied by this document.
+
+Source-attributed material fields are explicitly named in the host origin policy. Methods supplies their exact values but omits their attribution entries; Trader binds those entries from the approved source evidence. The model describes origins only for its proposed interpretations and observed operator decisions.

@@ -1,5 +1,25 @@
 # Strategy Engineering Agent Design
 
+The authoring context selects complete construction-related glossary definitions and keeps the exact accepted
+brief and current work authority visible through history pressure. Required context overflow is a named pre-inference
+stop. Repository excerpts remain bounded working context. Candidate reads and check detail survive unrelated tools
+until the candidate is changed or its workspace is replaced. These transient contents never enter checkpoints.
+
+The 2026-11-17 [minimal authoring review](../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path)
+keeps implementation judgment in Engineering and numerical truth in independent deterministic checks. Construction
+retains bounded repository excerpts across workspace/search operations, while durable state retains references and
+outcomes rather than source dumps. Recovery rereads needed source under the original grant. A complete brief names
+accepted meaning, units/timing, invalid/missing behavior, exact reports/cases, interface, authority and stop conditions.
+Engineering may repair implementation within that meaning; changing meaning requires a new human decision. The
+comparison with supervised authoring uses the same brief, tools, verifier and allowance, and retains every failed
+attempt. It is not permission to introduce another orchestration runtime.
+
+Engineering-v23 makes the candidate import restriction explicit, including the rejected `__future__` import.
+An unavailable check runner stops before another model call and blocks same-turn renamed redelegation.
+After a nonempty write, old repository excerpts leave the construction prompt; explicit fresh reads remain usable.
+The retained-candidate repair diagnostic uses one model request followed by host-driven MCP checks, with the
+original meaning and independent oracle unchanged. It does not establish resumable product repair or Console completion.
+
 Design status: architecture record accepted.
 
 Last reviewed: 2026-11-14 (reusable-component workbench extension proposed; first-slice acceptance is unchanged).
@@ -9,6 +29,24 @@ and shared principles are maintained in the parent [Agent Designs](../agent_desi
 remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
 progress are maintained in Notion's
 [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+
+Component entry prepares the exact work record and accepted brief through accounted MCP commands before model
+judgment. Each command uses the existing durable grant, native tools node and authority guards. Failed preparation
+stops; uncertain reads retain their cost and replay identity. The model then searches the catalogue and implements
+the requested result. Missing source or an uncreated workspace is remaining work, not a terminal blocker. Non-ready
+returns require observed execution failure, a definition-decision question, or a named unavailable capability.
+A bounded valid native batch admits only its first proposal through the same durable command path; remaining
+proposals are explicitly unexecuted and discarded. Schema correction remains for actual malformed shapes.
+Component instructions identify the maintained calculation and public value-type source locations, explain the
+factory/object adapter contract, and require a complete source write with a nonzero receipt before packaging.
+Once interfaces and accepted parameters are understood, further reads answer a named missing detail rather than
+restarting broad discovery. Using a maintained calculation still requires independent admission of the authored
+adapter; it does not demonstrate a newly invented algorithm or predictive performance.
+
+For the Nemotron candidate, the admitted v3 profile uses native automatic tool choice: forced tool selection corrupted
+multiline source in controlled provider probes. The existing framework binding supplies this mode without changing
+Engineering's MCP file-write contract or decoding an alternative source format. Complete source must still pass the
+same packaging and independent admission process; a successful source-copy probe is not authored-code qualification.
 
 ## Established design constraints
 
@@ -338,6 +376,14 @@ successful packaging advances the graph to admission, which exposes controlled c
 submission tool during construction is expected. The agent must not infer missing deployment capability from it,
 nor search for an internal bypass. Actual source-and-recovery tests exercise this visibility transition.
 
+Engineering-v11 makes submission choices explicit: the model supplies only version, factory name and timeout.
+Trader binds package, canonical name/kind, meaning, current revision, predecessor and operation identity before
+checkpointing the command; any supplied owned field is rejected. Inert packaging exposes top-level declared function
+names without executing code or certifying a factory. During admission the bounded context keeps the latest verified
+brief and uses source-free older construction observations. A latest explicit read remains transiently complete;
+restart requires an authorized reread when metadata is insufficient. These changes preserve the existing authority,
+independent oracle, recovery and budget contracts, and require affected model qualification before a success claim.
+
 For a reusable-component request, the canonical kind is fixed by the independently read accepted brief. Engineering-v9
 retains that singleton `implementation_kinds` filter in every search. The model-facing schema publishes it as required
 and constant, matching the existing policy; the runtime does not rewrite a violating proposal. Other query filters
@@ -467,6 +513,35 @@ surface, trust tier, dependency policy, budget, approval, or admission result. D
 commands, resource use, output size, source hashes, package identity, canonical refs, and every mutation.
 
 ## Model program
+
+The selected replacement uses native catalogue, workspace and admission MCP tools with typed public conclusions.
+Generated source is transient model/tool input, not checkpoint content. Persist an opaque handle/hash and exact
+operation identity; reopening must inspect the owning Coding service's write/admission receipt before further effects.
+The currently private write journal needs a scoped MCP status read during migration. The shared
+[binding and recovery contract](../agent_designs.md#selected-framework-bindings) supplies native middleware and checkpoint
+rules; accepted meaning and independent expected cases cannot be changed by source-repair work.
+
+Catalogue and other eligible research reads can preserve one native call/result pair for the next model decision.
+Coding calls use the Engineering context and exact custody receipts. In investigation and construction,
+repository excerpts stay in the current invocation across unrelated operations. Keep one excerpt per path in the
+bounded model observation window. During admission, only a fresh explicit read can make source visible in the next
+decision. A fresh process starts with source-free observations and can reread within the remaining allowance.
+Source reads, writes and host-supplied
+submission arguments stay outside the paired message history.
+
+The framework replacement target uses a maintained model/tool loop with catalogue, Coding Workspace and independent-admission MCP tools. Preserve accepted meaning, workspace custody, isolated execution, immutable packages, repair limits and human adoption. Candidate code and fixed expected answers remain separate; generic framework migration cannot substitute a prewritten candidate. See the shared [replacement boundary](../agent_designs.md#framework-integration-and-replacement-boundary). This is the target for the planned replacement tranche, not a claim that the current runtime already uses LangChain agent loops.
+
+`strategy-engineering-v23` receives selected verbatim paragraphs from the canonical
+[agent glossary](../../src/trader_agents/docs/glossary.md) in `AUTHORING_RESEARCH_CONTEXT`. It distinguishes a definition,
+a packaged implementation, independent admission and human adoption. Define new named concepts before use and keep
+formulas and assumptions as explicit research choices. Edits to the shared text change the program version and
+digest and require fresh affected model evidence. Role authority, tools and schemas follow their existing contracts.
+
+Engineering-v13 explains implementation as an ordered job: understand the agreed behaviour, compare existing code,
+choose reuse/adaptation/authorship, work in the isolated workspace, package the exact source and inspect independent
+checks. It explains the meaning of registration, source identity and human review where they are needed. Strategy
+and component operation instructions are separately selected from the same versioned programme. This changes no
+coding, recovery or acceptance authority and does not transfer earlier model qualification to the revised text.
 
 The versioned Strategy Engineering program requires the model to derive a typed comparison signature, investigate the
 catalogue, record a field-level comparison, choose reuse/adapt/author, work only through the Coding Workspace catalogue,
@@ -655,27 +730,62 @@ one invocation. The meaning is not copied into a second build contract. Strategy
 supported capability; no pure component is translated into their order/context interface.
 
 The graph reads actual work and the implementation brief through MCP before catalogue/coding effects. Its model
-program uses the existing `StrategyAgentTurn`: investigate, choose reuse/adapt/author, propose a tool, change phase or
-return a grounded conclusion. Exact current human adoption plus matching technical evidence permits direct reuse;
+program selects actual native MCP tools, uses `choose_build` and `change_phase` for role choices, and returns a
+typed `SpecialistConclusion`. After writing a component candidate, Engineering calls `ready_to_check` with the
+entry path, version, factory and timeout. Trader binds the candidate to the authorized work and drives compilation,
+packaging and independent admission through MCP. A successful independent verdict with both exact references
+supplies the specialist's typed return directly. A failure still needs diagnosis under the remaining repair grant.
+The initial catalogue lookup and creating a workspace after a decision to author or adapt are governed MCP
+prerequisites. Engineering chooses among implementations, writes the source and decides when it is ready for checks.
+Before writing the entry file it can consult repository references. After the first acknowledged nonempty entry,
+its construction tools are scoped to reading or editing the candidate and requesting checks. It can still return a blocker.
+Exact current human adoption plus matching technical evidence permits direct reuse;
 a checked but unadopted exact candidate may return for human review without unnecessary authoring. Missing semantics
 return through the Coordinator to Methods. Source-only repair keeps definition/formal/case pins fixed, names the actual
 failed predecessor, destroys the old workspace and fits the remaining human source budget.
 
 The operational checkpoint retains the request digest and one source-free pending submission before its first effect.
 Runtime binds that command's name, kind, meaning/formal pins, expected revision, predecessor and operation key to trusted
-state. Workspace custody remains the same specialist delegation attempt; each bounded repair has a distinct source
-operation and immutable package. On recovery, the graph asks for the exact operation before another model choice.
+state. Workspace custody remains the same specialist delegation attempt. Each bounded repair has a distinct workspace
+revision, source operation and immutable package. On recovery, the graph asks for the exact operation before another model choice.
 Explicit scoped absence permits dispatch; a completed/failed reservation supplies retained evidence; reserved or
-ambiguous effects stop for reconciliation. Lost acknowledgement propagates `ComponentSubmissionUncertain` and leaves
+ambiguous effects stop for reconciliation. Lost source acknowledgement propagates `NativeEffectUncertain` and leaves
 the pending checkpoint resumable. Human authoring budget is consumed by the owning service before worker execution.
+
+For a human-requested check of a saved package, Trader resolves the failed build’s sealed command and gives a new Engineering checker only the existing submission capability. The role cannot edit source or pick another candidate in this mode. Its reservation links the original author and package to the current check. The independent report returns directly to the conversation for human review.
+
+Engineering implementing a composite may inspect either ordered input after the host verifies the parent brief. The model selects among the offered definition URIs. Trader resolves the exact stored reference and enforces the parent grant at the MCP boundary. Choosing an input supplies its meaning without opening an implementation assignment for it.
+
+For a component with one catalogue match, Trader passes its exact implementation URI and the current accepted pins to the comparison tool before the first model decision. For several matches, Engineering selects a version for comparison. A catalogue match alone cannot authorize a build choice.
 
 A terminal candidate must cite the exact observed implementation and independent report. Runtime verifies retained
 source hash and component pins and rereads current working revision before accepting `ready`. Manual successors and
 authority changes cannot be overwritten by a stale source result. `ready` is a technical handoff to review, never human
 adoption or scientific validation. Checkpoints contain bounded operational facts; whole source and private reasoning
-are absent. Unacknowledged remote elapsed time is not invented, while durable source-attempt ceilings survive restart.
+are absent. Candidate write recovery uses the read-only receipt status and the saved operation, path and hash.
+Unacknowledged reservations remain charged and durable source-attempt ceilings survive restart.
 
 Qualification separates scripted model choices, real MCP/managed-worker integration, real PostgreSQL checkpoint
 reopen, and actual-model behavioral evidence. Passing the first three does not promote a model profile. The capability
 continues through the shared Coordinator handoff and human-decision boundaries; it creates no separate agent identity,
 no alternate executor and no model-writable approval tool.
+
+The investigation-to-construction handoff is explicit in Engineering-v22 and the `choose_build` tool description.
+The model sees that coding tools are unavailable during investigation, and chooses reuse, adapt or author using
+actual catalogue observations. The host does not select authorship on the model's behalf; phase and authority guards
+still control which tools appear next. Empty unfiltered catalogue evidence is sufficient to move to authorship,
+without inventing a tool name or repeating discovery.
+
+
+### Failure evidence at the repair decision
+
+Trader delivers the exact failed attempt's bounded validation report through the existing
+MCP attempt read, including after a lost submission acknowledgement. Failed actual outputs
+and blockers remain visible across diagnosis and checkpoint reopening; large omissions are
+explicit. The model decides whether the source can be repaired under unchanged accepted
+meaning, then explicitly transitions to construction, writes a successor and hands it to
+ready_to_check. Reading implementation metadata cannot retrieve a validation report.
+Explicit source reads remain transient across diagnosis, are bounded, and are cleared on a
+candidate change. They are not persisted or invented after restart.
+
+The owned attempt read verifies its implementation reference and includes the source hash, component kind, and accepted definition, formal report and case-set pins. Engineering checks those fields against the sealed package and grant before recording either verdict. Submission reserves three tool operations including cleanup, or four when recovery first checks for an existing operation.
