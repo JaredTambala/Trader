@@ -23,7 +23,7 @@ SESSION_ID = "trajectory-session"
 ROOT_BRANCH_ID = "branch-root"
 DATA_BRANCH_ID = "branch-data"
 STRATEGY_BRANCH_ID = "branch-strategy"
-COORDINATOR_PROGRAM_ID = "research-coordinator-v7"
+COORDINATOR_PROGRAM_ID = "research-coordinator-v14"
 MODEL_PROFILE_ID = DEVELOPMENT_MODEL_PROFILE_ID
 TOOL_CATALOG_ID = first_slice_tool_catalogue().catalogue_id
 DECISION_RECEIPT_URI = "research://postgres/agent_decision_receipt/trajectory-decision"
@@ -109,6 +109,7 @@ def build_retained_trajectory_fixture(
         "artifact_id": "trajectory-decision",
         "domain_owner": "research_coordinator",
         "uri": DECISION_RECEIPT_URI,
+        "payload_sha256": "a" * 64,
     }
     sink.retain_checkpoint(recovered_state, process_instance_id="process-resume")
     for event in (

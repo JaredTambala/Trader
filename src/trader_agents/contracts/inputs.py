@@ -156,5 +156,7 @@ def validate_runtime_pins(
         raise SessionInputError(
             "session agent_program_ids must exactly match the first-slice programs"
         )
+    if any(agent_programs.for_role(role).model_profile_id != session.model_profile_id for role in AgentRole):
+        raise SessionInputError("every agent program must bind the session model profile")
     if session.tool_catalog_id != tool_catalogue.catalogue_id:
         raise SessionInputError("session tool_catalog_id does not match runtime")

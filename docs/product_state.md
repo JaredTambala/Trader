@@ -12,7 +12,7 @@ dependencies, and delivery progress. Use the repository
 [capability roadmap](_plans/research_capability_roadmap.md) only for its retained architecture, dependency,
 acceptance, and migration context.
 
-Last reviewed: 2026-10-18.
+Last reviewed: 2026-11-16.
 
 Backtests now maintain bounded run-local order history for trusted and isolated custom Python risk managers.
 Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
@@ -21,6 +21,62 @@ prove zero history queries, bounded working state and exact unchanged E1–E8 en
 not completion of the programme models or paper recovery. Asynchronous replay persistence is described below.
 Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
 execution; stale or unavailable authority blocks submission. See the [freshness limits](_packages/trader/operations.md#freshness-and-failure-behavior).
+
+## Reusable authoring foundations
+
+The replacement Console has shared readable dark panes, controls, bounded tables and canonical navigation across
+Data, Signal research, Capital allocation, Strategy composition, Backtesting and Library. Conversation and exact
+definition selection survive navigation and refresh. Signal and Allocation workspaces now expose domain-specific
+meaning/forms, full reference outputs, public conversation and separate human review decisions through the actual
+API. Authenticated browser tests cover manual successors, conflicting/missing signals, cash and failed checks.
+The complete qualified conversational research journey remains open.
+
+Core now defines closed completed-session inputs, signed-score snapshots and pure target-allocation results.
+Maintained momentum/reversal ranking, weighted composition and capped equal/proportional allocation retain full
+explanations and explicit unavailable/infeasible outcomes. Methodology retains owner-scoped immutable definitions,
+predecessors, exact child pins and independent rational reference cases. Formal checks and code conformance remain
+distinct from human acceptance and research quality. Real development Postgres checks prove definition reopening
+and concurrent identical insertion without overwrite; they do not replace release qualification.
+
+Governance's continuing conversation foundation retains deliberate public turns, exact selected context and
+bounded-attempt links separately from provider messages and checkpoints. Exact human meaning acceptance, bounded
+authoring reservations and adoption now join real managed component checks. A fresh-process development Postgres
+test reopens a checked allocator and records an explicit synthetic human adoption without relaunching its worker.
+The owner-scoped Library API provides search/filter/keyset pages, exact meaning and predecessor history; real
+Postgres checks include late commits and human-decision changes between pages. The Console Library now consumes
+these queries for filtered, scrollable pages, check drilldown and exact historical reopening. A real authenticated
+browser campaign creates 45 meanings plus a successor and verifies stable paging, Back/Forward, filtering and reopening.
+The concrete Console conversation host now composes owner-scoped PostgreSQL services, the existing Coordinator and
+initialized specialist MCP sessions. A scripted-model integration test retains a genuine Methods formal proposal and
+reopens it in a fresh host without duplicate work. Separate explicit setup and ledger polling are available; normal
+startup performs no schema changes. Current local model candidates have not passed the complete judgment gate.
+Explicit Direct OpenAI selection is now implemented for both normal execution and qualification through the same
+profile, authority and budget boundaries. The connection contract is separate from actual-model evidence; registration
+does not promote the candidate and failures never switch providers. The explicit GPT-6.1 Sol medium profile has now passed the unchanged four-case Supervisor choice prerequisite and
+one complete real Supervisor–Data loop on labelled synthetic bars. Trader binds snapshot requester/actor to the
+accepted session/Data role; the model cannot choose attribution. Data reports measured duplicate and OHLCV integrity
+alongside coverage. Supervisor review receives bounded independently reread Data payloads and the original admitted
+session/scope, verifies exact digests and concludes from those findings without re-asking settled warmup rules.
+
+The final loop made seven model calls and seven tool calls, with no repairs: session creation, inventory, quality,
+snapshot retention, two Supervisor canonical rereads and a checkpointed decision receipt. A separate process reopened
+an identical completed result with zero model/MCP attempts and unchanged artifact digests. This proves runtime
+completion and terminal reopening on that profile/source, not browser acceptance, real historical-data fitness or
+local-model qualification. Source and public proof are retained under `artifacts/m1/session-review-loop/`; the four
+individually reviewed choice cases are under `artifacts/m1/session-review-choice/`. Earlier failed scope, attribution,
+evidence-content and review-context runs remain preserved and are explained in the Agent qualification reference.
+Real Methods now also asks an attributed lookback question and produces a complete momentum proposal through the
+actual conversation host, MCP tools and PostgreSQL. Its eight numerical cases and one rejection equal the original
+independent reference set, and a fresh process reopens the exact conversation and artifacts without inference.
+The repaired contracts expose valid role-specific delegations, supported definition/provenance shapes and complete
+observations separately from checkpoint summaries. The latest question and proposal proof, including runtime-bound
+question attribution, is `artifacts/m1/authoring-qualification/methods-08/`.
+Real Engineering has written and compiled a momentum candidate, but the `engineering-13` run exhausted its token
+allowance after packaging and before independent submission. It has no admitted implementation or adoption; terminal
+reopening is unchanged without inference. Broader authoring/Coordinator scenarios and the complete browser-to-worker
+acceptance remain required. Synthetic authoring fixtures
+imply neither historical-data fitness nor predictive or profitability claims.
+See the [component contract](_packages/trader_research/methodology.md#reusable-component-meaning).
 
 ## Equity programme qualification boundary
 
@@ -214,6 +270,13 @@ explicit Data Agent scope and quality evidence
 
 It also provides bounded source ingestion and methodology extraction, plus a newly implemented runtime path for
 consuming immutable predictive models in strategies and synchronized-universe backtests.
+
+The typed `PredictiveExperimentProtocol` governance contract defines independent predictive research. It
+captures the research subject, signal and outcome semantics, candidate-versus-baseline estimand, chronological data
+roles, fitting policy, dependence-aware inference plan, search budget, robustness checks, stop rules, and review roles.
+The contract can be frozen before fitting and does not require a strategy, risk stack, portfolio, or order stream. The
+bounded predictive runner now supplies loss inference, descriptive diagnostics and retained search-family
+assessments. Independent scientific review, forecast promotion and allocation remain subsequent boundaries.
 
 The first Trader Console foundation is implemented across its database and API boundaries. Core publishes an explicit
 `console_read` contract with stable, allowlisted ordinary views, typed backtest evidence projections, and compatibility metadata. A
@@ -582,7 +645,7 @@ cancellation, queryable redacted MLflow correlation, and a real isolated Coding 
 and all controlled phase entry points are implemented. Repeated real-model, frozen Postgres, retained scale, and final
 operational acceptance evidence remain outstanding.
 
-Strategy authorship now uses `strategy-engineering-v6` with `first-slice-tool-policy-v5`. Packaging retains complete
+Strategy authorship now uses `strategy-engineering-v7` with `research-tool-policy-v6`. Packaging retains complete
 source in an immutable, content-addressed coding package while returning only identity, lineage, source hash, and file
 manifest to the model. Registration accepts that exact package ID; the MCP adapter resolves source internally and
 injects attempt/build/repository lineage. Agent-proposed direct source registration fails closed, and a package remains

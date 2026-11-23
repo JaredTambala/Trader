@@ -17,6 +17,15 @@ from trader_agents.checkpointing.session_writer import (
 )
 
 from .mcp.catalogue import ToolCatalogue, ToolDefinition, first_slice_tool_catalogue
+from .contracts.component_engineering import ComponentEngineeringRequest
+from .contracts.authoring import AuthoringCoordinatorTurn, AuthoringHostPolicy, AuthoringInvocation, SnapshotExplanation
+from .application.conversation import ConversationAuthoringWorker
+from .specialists.component_engineering import ComponentSubmissionUncertain
+from .contracts.methods import (
+    MethodsRequest, MethodsTurn, MethodsQuestion, MethodsQuestionAnswer, MethodsRule,
+    OperatorDefinedEntry, SourcedMethodsEntry, MethodsInterface, MethodsAuthority, MethodsLimits,
+)
+from .specialists.quantitative_methods import QuantitativeMethodsAgent
 from .checkpointing import (
     CHECKPOINT_DSN_ENV,
     AgentCheckpointState,
@@ -47,6 +56,7 @@ from .contracts.domain import (
     CompositeDataScope,
     CoordinatorAction,
     CoordinatorAgenda,
+    StrategyResearchAgenda,
     CoordinatorDecision,
     DataAgentTurn,
     DataInputRole,
@@ -152,6 +162,9 @@ from .mcp.policy import (
     ToolPolicy,
 )
 from .model_runtime.profiles import (
+    OPENAI_MODEL_PROFILE_ID,
+    QWEN27_EVALUATION_MODEL_PROFILE_ID,
+    OllamaRuntimeOptions,
     AgentProgram,
     AgentProgramRegistry,
     ModelProfile,
@@ -193,6 +206,23 @@ from .observability.tracing import (
 )
 
 __all__ = [
+    "ConversationAuthoringWorker",
+    "AuthoringHostPolicy",
+    "AuthoringInvocation",
+    "AuthoringCoordinatorTurn",
+    "SnapshotExplanation",
+    "QuantitativeMethodsAgent",
+    "MethodsRequest",
+    "MethodsTurn",
+    "MethodsQuestion",
+    "MethodsQuestionAnswer",
+    "MethodsRule",
+    "OperatorDefinedEntry",
+    "SourcedMethodsEntry",
+    "MethodsInterface",
+    "MethodsAuthority",
+    "MethodsLimits",
+
     "SessionWriterBusyError",
     "SessionWriterLostError",
     "CHECKPOINT_DSN_ENV",
@@ -224,6 +254,7 @@ __all__ = [
     "ConsoleObservabilityEventSink",
     "CoordinatorAction",
     "CoordinatorAgenda",
+    "StrategyResearchAgenda",
     "CoordinatorDecision",
     "DataAgentTurn",
     "DataInputRole",
@@ -241,6 +272,9 @@ __all__ = [
     "MlflowTraceSink",
     "ModelInvocationResult",
     "ModelProfile",
+    "OllamaRuntimeOptions",
+    "QWEN27_EVALUATION_MODEL_PROFILE_ID",
+    "OPENAI_MODEL_PROFILE_ID",
     "ModelProfileRegistry",
     "NoOpTraceSink",
     "NoOpObservabilityEventSink",
@@ -287,6 +321,8 @@ __all__ = [
     "StaticJsonLlmClient",
     "StdioMcpToolClient",
     "StrategyBuildContract",
+    "ComponentEngineeringRequest",
+    "ComponentSubmissionUncertain",
     "StrategyEngineeringAgent",
     "StrategyAgentTurn",
     "StructuredModelRunner",

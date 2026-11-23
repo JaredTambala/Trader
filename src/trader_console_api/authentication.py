@@ -12,7 +12,7 @@ from hmac import compare_digest
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from .contracts import TraderPrincipal
 
@@ -30,6 +30,7 @@ class LocalAuthenticationSettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
     principal_id: str
+    username: str | None = Field(default=None, min_length=1, max_length=200, pattern=r"^[!-9;-~]+$")
     password: SecretStr
     scope_id: str
     api_origin: str
@@ -131,7 +132,7 @@ class LocalBasicAuthenticationProvider:
             decoded = base64.b64decode(encoded, validate=True).decode("ascii")
             username, separator, password = decoded.partition(":")
             username_matches = compare_digest(
-                username, self.settings.principal_id.partition(":")[2]
+                username, self.settings.username or self.settings.principal_id.partition(":")[2]
             )
             valid = (
                 scheme.lower() == "basic"
@@ -178,7 +179,7 @@ def write_local_auth_environment(
         api_origin=api_origin,
         browser_origin=browser_origin,
     )
-    values = settings.model_dump()
+    values = settings.model_dump(exclude_none=True)
     values["password"] = settings.password.get_secret_value()
     content = "".join(
         f"export TRADER_CONSOLE_LOCAL_AUTH_{name.upper()}={shlex.quote(value)}\n"

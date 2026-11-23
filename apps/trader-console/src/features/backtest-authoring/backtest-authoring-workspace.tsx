@@ -262,7 +262,7 @@ function ExecutionStatus({ execution, savedScopeId, polling, onRefresh, onStop, 
   const heartbeatAge = execution.heartbeat_at ? `${Math.max(0, Math.round((observedAt - new Date(execution.heartbeat_at).valueOf()) / 1000))}s ago` : "Not recorded";
   const reviewHref = execution.run_id ? `/backtests${contextSearch({
     savedScopeId, experimentId: execution.experiment_id ?? null, executionId: execution.execution_id,
-    runId: execution.run_id, comparisonViewId: null, stage: "review",
+    runId: execution.run_id, comparisonViewId: null,
   })}` : null;
   return <section className={styles.panel} aria-labelledby="execution-heading">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>EXECUTION</p><h2 id="execution-heading">{statusLabel(execution.status)}</h2></div><span className={styles.statusBadge}>Durable execution</span></div>

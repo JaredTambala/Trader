@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { datasetKey, type MarketDataset } from "./client";
+import { CollectionTable } from "../workbench/collection-table";
+import { WorkbenchField } from "../workbench/workbench";
 import styles from "./market-data-workspace.module.css";
 
 type Props = {
@@ -41,26 +43,27 @@ export function DatasetInventory({ datasets, complete, onExplore }: Props) {
   }
 
   return <div>
-    <div className={styles.rangeRow}>
-      <label className={styles.field}><span>Search symbols</span><input type="search" placeholder="SPY, QQQ…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></label>
-      <label className={styles.field}><span>Asset class</span><select value={assetClass} onChange={(event) => { setAssetClass(event.target.value); setPage(0); }}><option value="">All assets</option><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></label>
-    </div>
     <p className={styles.status}>{instruments.length} symbols in {datasets.length} loaded dataset slices. {complete ? "All inventory pages loaded." : "Inventory is incomplete. Load more datasets below to include them in search and selection."}</p>
     <p className={styles.status}>Coverage shows the first and last recorded timestamps. Gaps and session coverage are checked when you qualify the selected window.</p>
-    <div className={styles.tableScroll}>
-      <table className={styles.inventoryTable} aria-label="Available market data">
-        <thead><tr><th scope="col">Symbol</th><th scope="col">Timeframe</th><th scope="col">Source</th><th scope="col">Coverage (UTC)</th><th scope="col">Bars</th></tr></thead>
+    <CollectionTable
+      label="Available market data"
+      columns={[{ key: "symbol", label: "Symbol" }, { key: "timeframe", label: "Timeframe" }, { key: "source", label: "Source" }, { key: "coverage", label: "Coverage (UTC)" }, { key: "bars", label: "Bars", numeric: true }]}
+      rowCount={visible.length}
+      empty={`No symbols match the loaded inventory. Change your search${complete ? "." : " or load more datasets."}`}
+      filters={<>
+        <WorkbenchField label="Search symbols"><input type="search" placeholder="SPY, QQQ…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></WorkbenchField>
+        <WorkbenchField label="Asset class"><select value={assetClass} onChange={(event) => { setAssetClass(event.target.value); setPage(0); }}><option value="">All assets</option><option value="stock">Stocks</option><option value="crypto">Crypto</option></select></WorkbenchField>
+      </>}
+      pagination={{ offset: page * 12, total: filtered.length, hasMore: (page + 1) * 12 < filtered.length, onPrevious: () => setPage(page - 1), onNext: () => setPage(page + 1), previousLabel: "Previous symbols", nextLabel: "Next symbols" }}
+    >
         {visible.map((key) => {
           const rows = datasets.filter((item) => instrumentKey(item) === key);
-          return <tbody key={key}>{rows.map((item, index) => <tr key={datasetKey(item)}>
+          return <tbody key={key}>{rows.map((item, index) => <tr key={datasetKey(item)} aria-selected={selected.includes(key)}>
             {index === 0 && <th scope="rowgroup" rowSpan={rows.length}><label className={styles.inventorySymbol}><input type="checkbox" aria-label={`Select ${item.symbol} (${item.asset_class})`} checked={selected.includes(key)} disabled={!selected.includes(key) && selected.length >= 20} onChange={() => toggle(key)} /><span>{item.symbol}<small>{item.asset_class}</small></span></label></th>}
-            <td>{item.timeframe}</td><td>{item.source || "Unspecified source"}</td><td><span>From {utc(item.first_ts)}</span><br /><span>to {utc(item.last_ts)}</span></td><td>{item.bar_count.toLocaleString("en-US")}</td>
+            <td>{item.timeframe}</td><td>{item.source || "Unspecified source"}</td><td><span>From {utc(item.first_ts)}</span><br /><span>to {utc(item.last_ts)}</span></td><td data-numeric>{item.bar_count.toLocaleString("en-US")}</td>
           </tr>)}</tbody>;
         })}
-      </table>
-    </div>
-    {!filtered.length && <p className={styles.empty}>No symbols match the loaded inventory. Change your search{complete ? "." : " or load more datasets."}</p>}
-    {filtered.length > 12 && <div className={styles.pagination}><span>Symbols {page * 12 + 1}–{Math.min((page + 1) * 12, filtered.length)} of {filtered.length}</span><div><button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous symbols</button><button type="button" disabled={(page + 1) * 12 >= filtered.length} onClick={() => setPage(page + 1)}>Next symbols</button></div></div>}
+    </CollectionTable>
     {selected.length > 0 && <div className={styles.inventorySelection}>
       <h3>Selected symbols ({selected.length}/20)</h3>
       <div className={styles.presetRow}>{selected.map((key) => <button type="button" key={key} aria-label={`Remove ${key.split(":")[1]}`} onClick={() => toggle(key)}>{key.split(":")[1]} ×</button>)}<button type="button" onClick={() => { setSelected([]); setSeries(""); }}>Clear selection</button></div>

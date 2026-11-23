@@ -48,7 +48,7 @@ def test_existing_data_outcome_matches_actual_coverage(logs, tmp_path, complete)
     assert result.ok == complete
     rows = events(logs)
     assert rows[-1]['event'] == ('research.data.load.completed' if complete else 'research.data.load.failed')
-    coverage = next(row for row in rows if row['event'] == 'data.quality.coverage')
+    coverage = next(row for row in rows if row['event'] == 'research.data.quality.assessment')
     assert coverage['fields']['complete'] == complete
     assert coverage['fields']['rows_accepted'] == (12 if complete else 0)
 

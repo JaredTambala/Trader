@@ -40,6 +40,8 @@ from trader_agents.mcp.client import McpToolDescription
 class _Client:
     """Record bounded calls and return successful MCP envelopes."""
 
+    read_timeout_seconds = 60.0
+
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     next_ok: bool = True
 

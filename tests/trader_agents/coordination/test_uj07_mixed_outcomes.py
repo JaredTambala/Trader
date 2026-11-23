@@ -147,7 +147,7 @@ def test_ready_sibling_of_same_role_cannot_hide_partial_task() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=2,
         reserved_tool_calls=4,
-        reserved_tokens=1_000,
+        reserved_tokens=1_000, reserved_duration_ms=600_000, reserved_mutations=4, reserved_revisions=2,
         attempt=1,
     )
     extra_return = SpecialistReturn.model_validate(
@@ -229,7 +229,7 @@ def test_new_partial_revision_revokes_old_ready_eligibility() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=2,
         reserved_tool_calls=4,
-        reserved_tokens=1_000,
+        reserved_tokens=1_000, reserved_duration_ms=600_000, reserved_mutations=4, reserved_revisions=2,
         attempt=2,
     )
     revised = SpecialistReturn.model_validate(
@@ -353,7 +353,7 @@ print(json.dumps({"accepted": len(accepted), "duplicate": len(again), "eligible"
         "contract": "SpecialistReturn/CoordinatorAgenda",
         "contract_digest": json_payload_hash(SpecialistReturn.model_json_schema()),
         "checkout_commit": commit,
-        "evidence_revision": data.result.evidence_refs[0].source_hash,
+        "evidence_revision": data.result.evidence_refs[0].payload_sha256,
         "verdict": verdict,
     }
     path = tmp_path / "uj07-mixed-outcomes-verifier.json"

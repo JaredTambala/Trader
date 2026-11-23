@@ -25,6 +25,8 @@ from tests.trader_agents.application_runtime.support.agentic_qualification impor
 from trader_agents.model_runtime.profiles import (
     DEVELOPMENT_MODEL_PROFILE_ID,
     OLLAMA_LFM25_8B_DIGEST,
+    OPENAI_MODEL_PROFILE_ID,
+    QWEN27_EVALUATION_MODEL_PROFILE_ID,
 )
 
 
@@ -46,7 +48,10 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
     profiles = manifest["runtime"]["model_profiles"]["profiles"]
     programs = manifest["runtime"]["agent_programs"]["programs"]
     assert manifest["selected_model_profile_id"] == DEVELOPMENT_MODEL_PROFILE_ID
-    assert profiles == [
+    assert {item["profile_id"] for item in profiles} == {
+        DEVELOPMENT_MODEL_PROFILE_ID, QWEN27_EVALUATION_MODEL_PROFILE_ID, OPENAI_MODEL_PROFILE_ID,
+    }
+    assert [item for item in profiles if item["profile_id"] == DEVELOPMENT_MODEL_PROFILE_ID] == [
         {
             "profile_id": DEVELOPMENT_MODEL_PROFILE_ID,
             "provider": "ollama",
@@ -58,13 +63,17 @@ def test_agentic_identity_manifest_pins_model_program_tools_fixture_and_image() 
             "max_output_tokens": 2_048,
             "timeout_seconds": 120.0,
             "thinking": False,
+            "ollama_options": None,
+            "reasoning_effort": None,
         }
     ]
     assert {item["program_id"] for item in programs} == {
-        "research-coordinator-v7",
-        "data-research-v6",
-        "strategy-engineering-v6",
+        "research-coordinator-v14",
+        "data-research-v8",
+        "strategy-engineering-v10",
+        "quantitative-methods-v4",
     }
+    assert all(item["version"] == item["program_id"].rsplit("-v", 1)[1] + ".0.0" for item in programs)
     assert manifest["evaluation_dataset_digest"] == agentic_evaluation_digest()
     assert set(manifest["evaluation_component_digests"]) == {
         "charter_sha256",

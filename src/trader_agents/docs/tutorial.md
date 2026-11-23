@@ -3,17 +3,22 @@
 This tutorial first inspects the admitted runtime definition without starting services. The final step explains the
 guarded integration path and its current qualification status.
 
+In a Data-only investigation, follow the saved manifest and quality report through Supervisor review. Trader binds
+snapshot ownership to your session and supplies bounded, digest-verified findings. Coverage, duplicates and OHLCV
+validity must be visible before readiness is judged. Reopening a completed result should neither rerun inference
+nor recreate evidence.
+
 ## 1. Inspect admitted roles
 
 <!-- verified: doctest -->
 ```pycon
 >>> from trader_agents import AgentRole
 >>> [role.value for role in AgentRole]
-['research_coordinator', 'data_research', 'strategy_engineering']
+['research_coordinator', 'data_research', 'strategy_engineering', 'quant_methods_agent']
 ```
 
-Those are independently programmed model identities. Data and Strategy do not receive the coordinator's full context
-or each other's private turn history.
+Those are independently programmed model identities. Specialists do not receive the Coordinator's full context or
+each other's private turn history. Methods receives the semantic request before code or research outcomes.
 
 ## 2. Inspect the pinned model profile
 
@@ -31,10 +36,30 @@ False
 ```
 
 The profile includes an exact model digest, context and output ceilings, temperature, deadline, and provider endpoint.
-Session creation pins the profile identity; runtime startup verifies the served Ollama model digest before touching a
-checkpoint.
+Session creation pins the profile identity; the provider adapter verifies the served Ollama model digest before
+generation. Programme/profile consistency is checked before graph execution.
+
+An explicitly selected evaluation candidate must bind the Supervisor and every specialist together. Inspecting it
+does not start inference or promote it over the default:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import QWEN27_EVALUATION_MODEL_PROFILE_ID, runtime_manifest
+>>> selected = runtime_manifest({"TRADER_AGENTS_MODEL_PROFILE_ID": QWEN27_EVALUATION_MODEL_PROFILE_ID})
+>>> selected["selected_model_profile_id"] == QWEN27_EVALUATION_MODEL_PROFILE_ID
+True
+>>> all(p["model_profile_id"] == selected["selected_model_profile_id"] for p in selected["agent_programs"]["programs"])
+True
+>>> runtime_manifest({})["selected_model_profile_id"]
+'ollama-lfm25-8b-json-v1'
+```
 
 ## 3. Inspect a strict model output
+
+You can use a hosted model through the same profile boundary. Inspect `OPENAI_MODEL_PROFILE_ID` with the
+[Direct OpenAI setup](usage.md#direct-openai-configuration), configure its secret outside public state, and bind the
+same selected profile to your session or conversation host. The first candidate uses explicit medium reasoning and
+counts reasoning tokens within its output limit. Configuration success is separate from the judgment gate.
 
 The model may propose a tool call, but cannot execute it directly.
 
@@ -64,9 +89,39 @@ and Strategy contracts where applicable, authority/approval envelope, budgets, a
 The coordinator may select only Data, only Strategy, both, or interrupt on material ambiguity. No code prescribes a
 fixed phase sequence beyond the safety and evidence invariants described in [Architecture](architecture.md).
 
+The immutable purpose limits the available responsibilities: strategy research admits Data/Engineering, while
+component authoring admits Methods/Engineering. A deployed specialist is not automatically available in both. The
+provider contract for strategy agendas preserves the existing public agenda fields:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import CoordinatorAgenda, StrategyResearchAgenda
+>>> clarification = StrategyResearchAgenda(
+...     objective_summary="Resolve the operator's intended behavior.",
+...     material_ambiguities=["Which rule should apply when the stated conditions conflict?"],
+... )
+>>> clarification.tasks
+[]
+>>> retained = CoordinatorAgenda.model_validate(clarification.model_dump(mode="json"))
+>>> retained.model_dump(mode="json") == clarification.model_dump(mode="json")
+True
+```
+
+The model must identify that missing choice itself. Authority validation cannot infer it from the summary or insert
+an answer. The existing programme remains the Supervisor for both purposes, with separate trusted operation instructions.
+
 ## 5. Start, inspect, resume, or cancel
 
-The CLI is an integration surface requiring local Ollama, the stdio MCP server configuration, checkpoint Postgres, and
+Check the observation window before starting Data research. For a scope beginning on 1 January with 24 hourly
+warmup bars, the specialist inspects from 1 January; the downstream component waits until its history is available.
+If the research instead needs an output at the first timestamp, the required earlier observations must be in the
+approved scope. Warmup is not permission for the agent to subtract a day from the start date.
+
+When Data elects to save its findings, it proposes the snapshot's research scope. Trader supplies the session and
+Data-agent attribution before saving. The Supervisor then rereads the retained records; a successful tool proposal
+alone is not evidence that a snapshot exists or belongs to this session.
+
+The CLI is an integration surface requiring the selected model provider, stdio MCP server configuration, checkpoint Postgres, and
 canonical research Postgres. MLflow tracing is optional when explicitly configured.
 
 <!-- verified: offline-shell tests/cross_package/documentation/test_package_documentation.py::test_declared_shell_examples -->
@@ -122,3 +177,99 @@ operation. Then inspect the MCP result and retained artifact rather than treatin
 scientific conclusion. A missing database produces a research failure and an errored MCP outcome with the same IDs.
 The executable seam check is `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`; it uses no model or
 live provider. See [usage](usage.md#following-a-tool-call-across-processes) for configuration and projection limits.
+
+## Follow a reusable component from accepted meaning to checked code
+
+Start after the researcher has accepted an exact signal/composite/allocator meaning and separately authorized bounded
+source work. The Research tutorial shows those canonical records. The Coordinator passes their references and current
+working revision to Engineering, not an editable copy of the equation. You can inspect that public entry contract
+without granting any work or invoking a model:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import ComponentEngineeringRequest
+>>> fields = ComponentEngineeringRequest.model_fields
+>>> fields["entry_kind"].default
+'component'
+>>> all(name in fields for name in ("pins", "expected_revision", "authorization_receipt_id", "max_repairs"))
+True
+>>> any(name in fields for name in ("parameters", "expected_outputs", "source_code"))
+False
+```
+
+Follow the resulting conversation as evidence-producing steps. First, work and brief reads confirm current authority
+and meaning. Second, catalogue comparison can find an adopted exact implementation to reuse or a checked candidate
+already suitable for human review. Third, when source is needed, the model writes and checks a candidate in its own
+workspace, packages it, and asks for independent admission against the retained cases. A failed check keeps its source
+and report; a repair changes code while preserving meaning and expected answers. A successful check returns exact
+implementation/report references and cleans up the workspace, leaving human adoption outstanding.
+
+If the response disappears during admission, reopen the same specialist invocation. It resolves the retained operation
+before another model turn, so a completed check is recovered instead of run twice. A reserved or ambiguous operation
+requires reconciliation. The scripted graph qualification covers these transitions; actual model judgment and Docker
+candidate checks remain separate qualification gates rather than being inferred from a successful deterministic test.
+
+## Original-rule Methods discussion
+
+Start from the missing decision, rather than inventing a complete strategy to reach the specialist. An attributed
+question preserves the semantic field and exact revision; its optional choices remain proposals.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import MethodsQuestion, MethodsQuestionAnswer
+>>> question = MethodsQuestion(
+...     question_id="question-lookback", request_id="methods_request_example",
+...     delegation_id="delegation-example", field_path="parameters.lookback_sessions",
+...     asked_against_revision=0, question="Which completed-session lookback should momentum use?",
+...     reason="The lookback changes the signal meaning.",
+...     options=[{"label": "63 sessions", "proposal": "Use 63 completed sessions."}],
+... )
+>>> question.options[0].origin
+'trader_proposed'
+>>> answer = MethodsQuestionAnswer(
+...     question_id=question.question_id, field_path=question.field_path,
+...     asked_against_revision=0, answer_event_id="human-answer", resulting_revision=1,
+...     answer="Use 63 completed sessions.",
+... )
+>>> answer.resulting_revision > question.asked_against_revision
+True
+```
+
+Coordinator verifies the actual human answer and builds the successor `MethodsRequest`; unrelated chat text cannot
+fill that field. A model may instead propose a complete original rule. It chooses definition, independent formal
+validation and brief reads through MCP. The resulting exact definition/report/case pins can be shown for review.
+They do not permit Engineering until actual human meaning acceptance and a separate work grant exist.
+
+The runnable service walkthrough is `tests/trader_agents/specialists/test_quantitative_methods.py`: its scripted model
+controls only public choices while actual MCP, component validation, case generation and human-receipt services run.
+`test_methods_recovery.py` also loses a response after a real write and reopens the same graph. These checks establish
+execution contracts; they do not establish the quality of any local language model.
+
+
+## From a saved idea to a continuing discussion
+
+Start with a human proposal in the existing conversation service. No strategy specification or qualified market-data
+scope is required for discussing a pure component. The worker creates one bounded component-authoring session. When
+the Coordinator delegates a missing semantic choice, Methods returns its actual attributed question. Answer that
+question using its retained reference; the next attempt receives the original idea and exact human answer together.
+
+When Methods instead proposes complete rules, Trader retains the definition, independently validates its mathematics
+and cases, and opens a working root. The Coordinator rereads the complete content pins and returns them for review.
+Inspect those rules and deliberately accept the meaning before authorizing Engineering. A checked implementation later
+returns as evidence for your decision; source conformance is not Library adoption or market profitability.
+
+During any of this, an explanation names the saved revision it actually describes:
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import SnapshotExplanation
+>>> explanation = SnapshotExplanation(snapshot_revision=7, text="At that revision, Methods was waiting for your lookback choice.")
+>>> explanation.snapshot_revision
+7
+```
+
+This value is not an artifact or a claim about current execution. The host checks it against the actual saved snapshot
+and publishes only its deliberate public text. `tests/trader_agents/application_runtime/test_conversation_authoring.py`
+executes the complete question/answer and proposal/formal-review paths through initialized SDK MCP streams; the recovery
+module covers interrupted acknowledgements and concurrent explanation workers. Those tests script the model's choices;
+real local-model qualification remains an explicit unmet delivery gate.

@@ -1,0 +1,192 @@
+"""Authenticated human authoring and conversation commands over actual Research services."""
+
+from __future__ import annotations
+
+from trader.runtime.operator_control import is_human_operator_principal
+from trader_research.foundation import ApplicationResult, ArtifactReference
+from trader_research.foundation import ResearchArtifactNotFound as ResearchArtifactNotFound
+from trader_research.foundation import ResearchArtifactStoreError as ResearchArtifactStoreError
+from trader_research.governance import ComponentDecisionCommand, ComponentWorkingState
+from trader_research.governance import ComponentDecisionConflict as ComponentDecisionConflict
+from trader_research.governance import ComponentDecisionDenied as ComponentDecisionDenied
+from trader_research.governance import ComponentDecisionNotFound as ComponentDecisionNotFound
+from trader_research.governance.agentic import PublicConversation, TurnCommand
+from trader_research.governance.agentic import ConversationConflict as ConversationConflict
+from trader_research.governance.agentic import ConversationNotFound as ConversationNotFound
+
+from ..contracts import TraderPrincipal
+from ..research_authoring_contracts import (
+    ComponentAttemptPage, ComponentCheckRequest, ComponentCheckResponse, ComponentCreateRequest,
+    ComponentDecisionResponse, ComponentOpenRequest, ComponentReceiptPage, ComponentRevisionRequest,
+    ComponentWorkingView, ConversationCommandResponse, ConversationHistoryPage,
+    ConversationView,
+)
+from ..repositories.research_authoring import (
+    ResearchAuthoringRepository, ResearchAuthoringSession,
+)
+from ..repositories.research_authoring import ResearchAuthoringConflict as ResearchAuthoringConflict
+from ..repositories.research_authoring import ResearchAuthoringStorageUnavailable as ResearchAuthoringStorageUnavailable
+from ..repositories.database import ConsoleDatabaseUnavailable as ConsoleDatabaseUnavailable
+
+
+class ResearchAuthoringAuthorityError(RuntimeError):
+    """Only an authenticated human may use this private Console command boundary."""
+
+
+class ResearchAuthoringInvalid(RuntimeError):
+    """Submitted component meaning or exact evidence does not satisfy its contract."""
+
+
+class ResearchAuthoringService:
+    """Translate authenticated HTTP intent without duplicating domain decision logic.
+
+    The HTTP surface records public intent and formal meaning checks. It never
+    calls a model, launches generated code, or publishes a pretend worker status.
+    """
+
+    def __init__(self, repository: ResearchAuthoringRepository) -> None:
+        """Bind the server-owned repository and transactional scope."""
+        self._repository = repository
+
+    async def create_component(self, request: ComponentCreateRequest, principal: TraderPrincipal) -> ComponentWorkingView:
+        """Retain canonical original meaning and open its root in one transaction."""
+        owner = _owner(principal)
+        def create(session: ResearchAuthoringSession) -> ComponentWorkingView:
+            if request.definition.get("predecessor") is not None:
+                raise ResearchAuthoringInvalid("Create a manual revision through the existing working root")
+            result = session.methods.define(request.definition)
+            _require_result(result)
+            reference = ArtifactReference(**result.artifacts["definition"])
+            return _working_view(session, session.decisions.create(reference))
+        return await self._repository.execute(owner, create)
+
+    async def open_component(self, request: ComponentOpenRequest, principal: TraderPrincipal) -> ComponentWorkingView:
+        """Establish operational state for an existing exact root without approval."""
+        return await self._repository.execute(_owner(principal),
+            lambda session: _working_view(session, session.decisions.create(request.definition_ref)))
+
+    async def read_component(self, working_id: str, principal: TraderPrincipal) -> ComponentWorkingView:
+        """Read the current exact owned selection without creating or accepting it."""
+        return await self._repository.component(working_id, _owner(principal))
+
+    async def revise_component(self, working_id: str, request: ComponentRevisionRequest,
+                               principal: TraderPrincipal) -> ComponentDecisionResponse:
+        """Atomically retain a manual successor and its revision-checked selection receipt."""
+        owner = _owner(principal)
+        def revise(session: ResearchAuthoringSession) -> ComponentDecisionResponse:
+            session.decisions.read(working_id)
+            if "predecessor" in request.definition:
+                raise ResearchAuthoringInvalid("The exact base_ref supplies the successor's predecessor")
+            result = session.methods.define({**request.definition, "predecessor": request.base_ref.to_dict()})
+            _require_result(result)
+            reference = ArtifactReference(**result.artifacts["definition"])
+            receipt = session.decisions.decide(working_id, ComponentDecisionCommand(
+                operation_key=request.operation_key, expected_revision=request.expected_revision,
+                action="select_version", definition_ref=reference, rationale=request.rationale))
+            return ComponentDecisionResponse(receipt=receipt, working=_working_view(session, session.decisions.read(working_id)))
+        return await self._repository.execute(owner, revise)
+
+    async def check_component(self, working_id: str, request: ComponentCheckRequest,
+                              principal: TraderPrincipal) -> ComponentCheckResponse:
+        """Retain actual formal outcomes for an exact version recorded by this root."""
+        owner = _owner(principal)
+        def check(session: ResearchAuthoringSession) -> ComponentCheckResponse:
+            state = session.decisions.read(working_id)
+            references = (state.initial_definition_ref, state.definition_ref,
+                          *(receipt.command.definition_ref for receipt in state.receipts))
+            if request.definition_ref not in references:
+                raise ComponentDecisionNotFound("This exact definition is not recorded in the owned working item")
+            result = session.methods.validate(request.definition_ref)
+            if "formal_report" not in result.artifacts:
+                _require_result(result)
+                raise ResearchAuthoringInvalid("Formal checking returned no retained report")
+            return ComponentCheckResponse(
+                definition_ref=request.definition_ref,
+                formal_report_ref=ArtifactReference(**result.artifacts["formal_report"]),
+                reference_cases_ref=(ArtifactReference(**result.artifacts["reference_cases"])
+                                     if "reference_cases" in result.artifacts else None),
+                report=dict(result.data["formal_report"]), working=_working_view(session, state))
+        return await self._repository.execute(owner, check)
+
+    async def decide_component(self, working_id: str, request: ComponentDecisionCommand,
+                               principal: TraderPrincipal) -> ComponentDecisionResponse:
+        """Use the sole human decision owner for accept, authorize, adopt, reject and selection."""
+        owner = _owner(principal)
+        def decide(session: ResearchAuthoringSession) -> ComponentDecisionResponse:
+            receipt = session.decisions.decide(working_id, request)
+            return ComponentDecisionResponse(receipt=receipt, working=_working_view(session, session.decisions.read(working_id)))
+        return await self._repository.execute(owner, decide)
+
+    async def component_receipts(self, working_id: str, principal: TraderPrincipal, *,
+                                 after_revision: int, limit: int) -> ComponentReceiptPage:
+        """Read a bounded SQL page of immutable human facts after authorizing its root."""
+        _page(after_revision, limit)
+        return await self._repository.receipts(working_id, _owner(principal), after_revision, limit)
+
+    async def component_attempts(self, working_id: str, principal: TraderPrincipal, *,
+                                 after_revision: int, limit: int) -> ComponentAttemptPage:
+        """Read bounded original reservations with their actual current outcome."""
+        _page(after_revision, limit)
+        return await self._repository.attempts(working_id, _owner(principal), after_revision, limit)
+
+    async def start_conversation(self, request: TurnCommand, principal: TraderPrincipal) -> ConversationCommandResponse:
+        """Persist the first public idea and return its authentic intent receipt."""
+        owner = _owner(principal)
+        def start(session: ResearchAuthoringSession) -> ConversationCommandResponse:
+            state, receipt = session.conversations.start(request)
+            return ConversationCommandResponse(receipt=receipt, conversation=_conversation_view(state))
+        return await self._repository.execute(owner, start)
+
+    async def read_conversation(self, conversation_id: str, principal: TraderPrincipal) -> ConversationView:
+        """Read bounded public context without returning the complete transcript."""
+        return await self._repository.conversation(conversation_id, _owner(principal))
+
+    async def submit_turn(self, conversation_id: str, request: TurnCommand,
+                          principal: TraderPrincipal) -> ConversationCommandResponse:
+        """Record exact retry, answer, revision or stop intent without dispatching a model."""
+        owner = _owner(principal)
+        def submit(session: ResearchAuthoringSession) -> ConversationCommandResponse:
+            receipt = session.conversations.submit(conversation_id, request)
+            return ConversationCommandResponse(receipt=receipt,
+                conversation=_conversation_view(session.conversations.read(conversation_id)))
+        return await self._repository.execute(owner, submit)
+
+    async def conversation_history(self, conversation_id: str, principal: TraderPrincipal, *,
+                                    after_sequence: int, limit: int) -> ConversationHistoryPage:
+        """Reopen a page of deliberate public turns and actual dispatch dispositions."""
+        _page(after_sequence, limit)
+        return await self._repository.history(conversation_id, _owner(principal), after_sequence, limit)
+
+
+def _owner(principal: TraderPrincipal) -> str:
+    if not is_human_operator_principal(principal.principal_id):
+        raise ResearchAuthoringAuthorityError("Research authoring requires the authenticated human owner")
+    return principal.principal_id
+
+
+def _require_result(result: ApplicationResult) -> None:
+    if not result.ok:
+        if any(error.get("code") == "component_unavailable" for error in result.errors):
+            raise ComponentDecisionNotFound("Exact component evidence is unavailable in this owner/scope")
+        message = "; ".join(str(error.get("message", "Canonical component validation failed")) for error in result.errors)
+        raise ResearchAuthoringInvalid(message)
+
+
+def _working_view(session: ResearchAuthoringSession, state: ComponentWorkingState) -> ComponentWorkingView:
+    definition = session.decisions.evidence.get_definition(state.definition_ref)
+    latest = next((item for item in reversed(state.attempts) if item.pins.definition_ref == state.definition_ref), None)
+    return ComponentWorkingView(working_id=state.working_id, revision=state.revision,
+        definition_ref=state.definition_ref, definition=definition.to_dict(),
+        meaning_receipt_id=state.meaning_receipt_id, authorization_receipt_id=state.authorization_receipt_id,
+        adoption_receipt_id=state.adoption_receipt_id, latest_attempt=latest)
+
+
+def _conversation_view(state: PublicConversation) -> ConversationView:
+    active = next((item for item in state.attempts if item.attempt_id == state.active_attempt_id), None)
+    return ConversationView(conversation_id=state.conversation_id, revision=state.revision,
+        context=state.context, snapshot=state.snapshot(), active_attempt=active)
+
+
+def _page(after: int, limit: int) -> None:
+    if type(after) is not int or after < 0 or type(limit) is not int or not 1 <= limit <= 100:
+        raise ResearchAuthoringInvalid("History requires a nonnegative cursor and page size 1–100")

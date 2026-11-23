@@ -8,11 +8,15 @@ Non-goals: Canonical research-store qualification, live models, real MCP transpo
 
 from __future__ import annotations
 import asyncio
+from contextlib import asynccontextmanager
 from collections.abc import Mapping
-import os
+from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 import anyio
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import make_conninfo
 import pytest
 from trader_agents import (
     AgentRole,
@@ -41,15 +45,39 @@ from tests.trader_agents.support.runtime_contracts import (
 )
 from tests.trader_agents.support.runtime_faults import _InterruptingJsonLlmClient
 from tests.trader_agents.support.strategy_runtime import _StrategyLoopMcpClient
+from tests.cross_package.qualification.support.development_postgres import assert_selected_development_connection
+from trader_agents.mcp.policy import PolicyViolation
+
+
+@pytest.fixture
+def checkpoint_dsn(development_postgres_settings):
+    """Create one private checkpoint schema only on the verified disposable server."""
+    schema = "recovery_checkpoint_" + uuid4().hex
+    with psycopg.connect(**development_postgres_settings, autocommit=True) as connection:
+        assert_selected_development_connection(connection)
+        connection.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            yield make_conninfo(**development_postgres_settings, options=f"-c search_path={schema}")
+        finally:
+            assert_selected_development_connection(connection)
+            connection.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@asynccontextmanager
+async def _checkpoint_writer(dsn, session_id, *, setup=False):
+    """Hold the ordinary production writer while exercising a graph directly."""
+    async with open_postgres_checkpointer(dsn=dsn, setup=setup) as saver:
+        async with saver.session_writer(session_id):
+            yield saver
 
 
 @pytest.mark.postgres
-def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
-    """Postgres recovery survives new saver, graph, agent, and model objects."""
-    dsn = str(os.environ.get("TRADER_AGENTS_CHECKPOINT_DSN") or "").strip()
-    if not dsn:
-        pytest.skip("TRADER_AGENTS_CHECKPOINT_DSN is required")
+@pytest.mark.parametrize("reserved_tokens", [24_000, 6_000], ids=["funded", "exhausted"])
+def test_data_specialist_recovers_across_fresh_postgres_connections(checkpoint_dsn, reserved_tokens) -> None:
+    """A fresh database writer retains unknown charges and cannot replenish an exhausted grant."""
+    dsn = checkpoint_dsn
     session = _session(session_id=f"session-pg-recovery-{uuid4().hex}")
+    session = replace(session, budget=replace(session.budget, max_tokens=reserved_tokens))
     scope = composite_data_scope_from_session(session)
     delegation = build_delegation(
         session_id=session.session_id,
@@ -57,9 +85,9 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
         task=_task("data-postgres-recovery", "data_research"),
         required_input_refs=[],
         permitted_side_effects=["read_only", "local_mutating"],
-        reserved_model_calls=6,
+        reserved_model_calls=8,
         reserved_tool_calls=10,
-        reserved_tokens=6_000,
+        reserved_tokens=reserved_tokens, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     scope_arguments = {
@@ -76,8 +104,8 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
     program = first_slice_programs().for_role(AgentRole.DATA_RESEARCH)
     profile = development_model_profiles().get(program.model_profile_id)
 
-    async def _run() -> SpecialistReturn:
-        async with open_postgres_checkpointer(dsn=dsn, setup=True) as first_saver:
+    async def _run() -> SpecialistReturn | None:
+        async with _checkpoint_writer(dsn, session.session_id, setup=True) as first_saver:
             first_agent = DataResearchAgent(
                 model_runner=StructuredModelRunner(
                     _InterruptingJsonLlmClient(
@@ -119,8 +147,6 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
                 "data_create_research_snapshot",
                 {
                     **scope_arguments,
-                    "requested_by": session.session_id,
-                    "actor": "Data Research Agent",
                 },
                 mutation_reason="Capture exact Postgres recovery evidence.",
             ),
@@ -140,9 +166,10 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
                 },
             },
         )
-        async with open_postgres_checkpointer(dsn=dsn) as recovered_saver:
+        async with _checkpoint_writer(dsn, session.session_id) as recovered_saver:
+            recovered_model = StaticJsonLlmClient(remaining)
             recovered_agent = DataResearchAgent(
-                model_runner=StructuredModelRunner(StaticJsonLlmClient(remaining)),
+                model_runner=StructuredModelRunner(recovered_model),
                 mcp_client=_DataLoopMcpClient(
                     manifest_ref,
                     quality_ref,
@@ -150,7 +177,14 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
                 ),
                 tool_catalogue=catalogue,
             )
-            return await recovered_agent.run(
+            if reserved_tokens == 6_000:
+                with pytest.raises(PolicyViolation, match="no remaining authority"):
+                    await recovered_agent.run(session=session, delegation=delegation, scope=scope,
+                        program=program, profile=profile, checkpointer=recovered_saver)
+                assert not recovered_model.requests
+                assert calls == ["data_get_inventory"]
+                return None
+            result = await recovered_agent.run(
                 session=session,
                 delegation=delegation,
                 scope=scope,
@@ -158,8 +192,15 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
                 profile=profile,
                 checkpointer=recovered_saver,
             )
+            assert result.budget_used.model_calls == 7
+            assert result.budget_used.input_tokens == profile.context_window_tokens * 2
+            assert 240_000 <= result.budget_used.duration_ms <= delegation.reserved_duration_ms
+            return result
 
     result = anyio.run(_run)
+    if reserved_tokens == 6_000:
+        assert result is None
+        return
     assert result.status.value == "ready"
     assert calls == [
         "data_get_inventory",
@@ -169,13 +210,11 @@ def test_data_specialist_recovers_across_fresh_postgres_connections() -> None:
 
 
 @pytest.mark.postgres
-def test_coordinator_recovers_checkpointed_decision_across_postgres_connections() -> (
+def test_coordinator_recovers_checkpointed_decision_across_postgres_connections(checkpoint_dsn) -> (
     None
 ):
     """A fresh coordinator commits the exact pre-crash decision without LLM use."""
-    dsn = str(os.environ.get("TRADER_AGENTS_CHECKPOINT_DSN") or "").strip()
-    if not dsn:
-        pytest.skip("TRADER_AGENTS_CHECKPOINT_DSN is required")
+    dsn = checkpoint_dsn
     session = _session(session_id=f"session-pg-coordinator-{uuid4().hex}")
     session_ref = _evidence_payload(
         "research_session",
@@ -231,7 +270,7 @@ def test_coordinator_recovers_checkpointed_decision_across_postgres_connections(
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v7",
+        coordinator_program_id="research-coordinator-v14",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=catalogue.catalogue_id,
     )
@@ -244,7 +283,7 @@ def test_coordinator_recovers_checkpointed_decision_across_postgres_connections(
             interrupt_decision_once=True,
             decision_payloads=decision_payloads,
         )
-        async with open_postgres_checkpointer(dsn=dsn, setup=True) as first_saver:
+        async with _checkpoint_writer(dsn, session.session_id, setup=True) as first_saver:
             first_graph = _coordinator(first_model, first_mcp).build_graph(
                 session=session,
                 checkpointer=first_saver,
@@ -257,7 +296,7 @@ def test_coordinator_recovers_checkpointed_decision_across_postgres_connections(
             artifacts={},
             decision_payloads=decision_payloads,
         )
-        async with open_postgres_checkpointer(dsn=dsn) as recovered_saver:
+        async with _checkpoint_writer(dsn, session.session_id) as recovered_saver:
             recovered_graph = _coordinator(
                 recovered_model,
                 recovered_mcp,

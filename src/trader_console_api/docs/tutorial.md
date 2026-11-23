@@ -749,3 +749,96 @@ quality report, its `complete` field and warnings remain unchanged. Scope admiss
 is usable under the chosen policy; it does not establish statistical suitability, corporate-action completeness
 or strategy quality. `tests/trader_console_api/services/test_qualification_findings.py` verifies the narrow acceptance
 rule and that unrelated findings remain blocking.
+
+## Reopen reusable research components
+
+After retaining a signal or allocator, the Library API lets you find its meaning and compare independent evidence
+without reopening generated code. Search for momentum with a small page size, then pass `next_cursor` unchanged
+with the same query to continue. The Console Library now consumes these contracts for bounded browsing and exact-version
+reopening. The model-backed conversational execution loop has its own acceptance gate.
+
+The following example prepares a valid query without needing a running database. It is executed by
+`tests/cross_package/documentation/test_package_documentation.py::test_doctest_examples_execute`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_console_api.component_library_contracts import ComponentLibraryQuery
+>>> library_query = ComponentLibraryQuery(search="momentum", kind="signal", sort="name", limit=20)
+>>> library_query.model_dump(exclude_none=True)
+{'search': 'momentum', 'kind': 'signal', 'sort': 'name', 'limit': 20}
+```
+
+Use those fields as query parameters to `GET /api/library/components` after signing in through the supported local
+human authentication. Opening an item's `definition_id` returns the same immutable meaning. Its `formal` field
+answers whether the meaning passed the independent semantic checks; `technical` answers what the latest checked
+implementation did; `human` records the last adoption/rejection decision and identifies its implementation separately.
+A failed newer code attempt can coexist with an earlier adopted version. None of these fields establishes profitable
+or scientifically supported behavior.
+
+To inspect the reason behind a check, follow its exact reference to
+`/api/library/components/{definition_id}/evidence/{artifact_id}` with its `artifact_type`. A formal report exposes the
+reference-case manifest pin. Page that manifest to see independent expected behavior, and page the technical report
+to see the retained actual outputs for the same named cases. This preserves failed cases for review after restart;
+it never reruns the component. Compare the exact definition and expected-output digest before interpreting a result.
+
+Follow `/api/library/components/{definition_id}/history` to compare the immutable predecessor lineage. A
+`has_successor` marker means another meaning exists, not that it was accepted. Editing or changing the meaning must
+go through the authoring command boundary; these read routes never accept, authorize, adopt or run anything.
+Refreshing starts a new snapshot so recently completed work appears. Restarting the API preserves stored definitions
+and the cursor's immutable membership; no process-local catalogue is required.
+
+## Start an idea and review its exact meaning
+
+Sign in through the supported local Console authentication. Start a conversation with a public proposal; there is no
+need to invent a component or implementation first. This request preparation example uses the actual command type
+and is executed by `tests/cross_package/documentation/test_package_documentation.py`.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_research.governance.agentic import PublicIntent, TurnCommand
+>>> idea = TurnCommand(operation_key="momentum-reversal-idea", expected_revision=0,
+...     intent=PublicIntent.PROPOSE, text="Combine momentum and reversal, then try a capped allocator.")
+>>> idea.context.selected_ref is None, idea.intent.value, idea.expected_revision
+(True, 'propose', 0)
+>>> sorted(idea.model_dump(mode="json"))
+['context', 'expected_revision', 'intent', 'operation_key', 'question', 'text']
+```
+
+POST that JSON to `/api/research/conversations`. Retain its `conversation_id`, current revision and immutable receipt.
+A `ready` disposition means the idea is saved for interpretation. It does not claim a model ran, produced a signal or
+authorized work. GET the conversation after navigation or restart; request its public history separately through
+`/turns?limit=30`, then use `next_after_sequence` to continue. A new turn uses the current revision and a fresh operation
+key. To recover a lost response, resend the exact original command with its original key and revision.
+
+When Methods or the human has defined a rule, its Library record provides the exact definition and canonical lineage
+root. Open that initial root through `POST /api/research/components/open`; this creates operational working state only
+when absent. An original human rule may instead enter through `POST /api/research/components`, which delegates the
+proposal to Methodology. Run `/formal-checks` for the selected exact meaning. Inspect the actual formal blockers and
+synthetic reference cases. A blocked report stays blocked and cannot be accepted merely because the request succeeded.
+
+If the exact rule expresses your intention, send an `accept_meaning` decision naming its formal report. Separately
+send `authorize_work` with a finite attempt count and deadline. Both acknowledgements are human facts; neither is an
+implementation or adopted result. The conversational worker can consume that grant for actual source/check work.
+Only its retained independent checked implementation/report can later enter a distinct `adopt` or `reject` decision.
+The HTTP boundary cannot launch source code, fabricate a check or turn a conversation reply into approval.
+
+For a manual edit, submit `/revisions` with the exact base reference, current working revision, complete successor
+meaning, rationale and a new operation key. The new definition and selection receipt commit together; a stale edit
+rolls both back. The previous meaning/grant no longer applies to the edited rule, while its checked results remain
+historical evidence. Read `/receipts` and `/attempts` in bounded pages to review those facts. The real HTTP/database
+walkthrough is `tests/trader_console_api/routers/test_research_authoring_router_postgres.py`; full workbench and
+real-model qualification remain separate integration gates.
+
+The separately configured conversation worker now supplies the execution part of this path. For an idea-first turn,
+the existing Supervisor selects Methods when a mathematical question needs specialist work. Methods can ask an
+attributed question or retain an original proposal, run the independent formal checks and return exact evidence.
+The Supervisor rereads that evidence before publishing a review response. The selected component can still be empty:
+creating a proposal is not a human selection, acceptance or work grant. Open the actual proposal for review, then make
+those decisions explicitly. A later answer retains its real question, field, revision and original idea.
+
+The test `tests/trader_console_api/application/test_conversation_runtime_postgres.py` runs this complete host path
+against real PostgreSQL and initialized MCP streams with explicitly scripted model choices. It closes the first
+worker, opens a fresh one and verifies that the already completed proposal is returned without another call. This
+establishes the execution/recovery mechanism. It does not establish the judgment of the installed local model, whose
+qualification is still open. See [worker configuration](usage.md#serve-research-conversations) before attempting an
+actual local-model walkthrough.

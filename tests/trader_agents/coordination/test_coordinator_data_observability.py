@@ -97,8 +97,6 @@ def test_runtime_data_handoff_emits_correlated_observability_trajectory() -> Non
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Capture the exact readiness evidence.",
         ),
@@ -140,7 +138,7 @@ def test_runtime_data_handoff_emits_correlated_observability_trajectory() -> Non
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=5,
         reserved_tool_calls=11,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=11, reserved_revisions=2,
         attempt=1,
     )
     conclusion = {

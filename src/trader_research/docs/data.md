@@ -55,6 +55,24 @@ not treat every absent wall-clock minute as an ingestion defect.
 
 ## Qualified replay identity
 
+`data_summarize_quality` measures integrity on the same raw rows used for coverage. Each symbol's `integrity`
+records raw/unique timestamp counts, duplicate instants and excess rows, invalid counts for each OHLCV field,
+inconsistent price ranges, negative volume and invalid rows. Fields must be present finite numbers, excluding
+booleans. Low must not exceed open or close, and high must not fall below them. Zero volume remains valid.
+
+`integrity_valid` and `complete` are false for absent or invalid observations. Coverage retains its unique-timestamp
+meaning: three rows at one instant yield one observed bar, one duplicate timestamp and two excess rows. Duplicate
+timestamps across sources are reported, never resolved silently. Warnings identify symbols needing review.
+
+The manifest's OHLCV `fields` describes the record shape; the quality report establishes observed validity.
+Neither adds historical warmup outside the requested window. Both store reads and supplied-record qualification
+use this assessment. Canonical snapshots retain the measured findings, including incomplete evidence, without
+correcting rows. Regression contracts live in `tests/trader_research/data/test_bar_integrity.py` and
+`test_quality_service.py` (stored/supplied parity).
+
+The `research.data.quality.assessment` diagnostic reports the combined result and row count for both input paths.
+It replaces this research path's former implicit core coverage event, which did not include row integrity.
+
 An inventory manifest also carries `replay_data_identity` when rows are available. This is separate from `dataset_id`:
 the dataset ID identifies the normalized query scope, while the replay identity is a `sha256:bar-content-v1` digest over
 every returned symbol, timestamp, timeframe, source, and OHLCV field in canonical order. Its typed `source_semantics`

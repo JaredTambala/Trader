@@ -221,6 +221,7 @@ def _build_manifest(
         "asset_class": query.asset_class,
         "symbols": list(query.symbols),
         "timeframe": query.timeframe,
+        "fields": ["open", "high", "low", "close", "volume"],
         "requested_window": {
             "start": query.start,
             "end": query.end,

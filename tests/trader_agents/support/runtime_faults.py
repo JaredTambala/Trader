@@ -19,6 +19,8 @@ from trader_agents import McpToolDescription
 class _FakeMcpClient:
     """Small MCP transport fake with one Data inventory operation."""
 
+    read_timeout_seconds = 60.0
+
     async def list_tools(self) -> Sequence[McpToolDescription]:
         """Return the exact test input schema."""
         return (
@@ -76,6 +78,8 @@ class _TestProcessFault(BaseException):
 @dataclass
 class _InterruptingMcpClient(_FakeMcpClient):
     """Expose a valid schema then interrupt instead of returning a response."""
+
+    read_timeout_seconds = 60.0
 
     async def call_tool(
         self,

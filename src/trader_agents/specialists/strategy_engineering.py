@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader_agents.checkpointing.budget import ReservedNode
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast
@@ -37,6 +39,12 @@ from trader_agents.contracts.domain import (
     ToolCallProposal,
     ToolObservation,
     build_specialist_return,
+)
+from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
+from .component_engineering import (
+    ComponentSubmissionUncertain,
+    component_operation_key, execute_pending_component, initial_component_lifecycle,
+    prepare_submission, update_component_lifecycle, validate_component_conclusion, validate_component_request,
 )
 from trader_agents.mcp.runtime import RoleScopedMcpRuntime
 from trader_agents.observability.events import (
@@ -87,7 +95,7 @@ class StrategyEngineeringAgent:
         *,
         session: ResearchSession,
         delegation: SpecialistDelegation,
-        build_contract: StrategyBuildContract,
+        build_contract: StrategyBuildContract | ComponentEngineeringRequest,
         program: AgentProgram,
         profile: ModelProfile,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
@@ -130,7 +138,7 @@ class StrategyEngineeringAgent:
             program_id=program.program_id,
             model_profile_id=profile.profile_id,
             tool_catalog_id=self.tool_catalogue.catalogue_id,
-            lifecycle=_initial_lifecycle_state(delegation),
+            lifecycle=_initial_lifecycle_state(delegation, build_contract),
         )
         if checkpointer is None:
             output = await graph.ainvoke(initial)
@@ -156,12 +164,18 @@ class StrategyEngineeringAgent:
                     transition_sequence=_checkpoint_sequence(snapshot.values),
                     fields=_checkpoint_fields(snapshot.values),
                 )
+                if isinstance(build_contract, ComponentEngineeringRequest):
+                    validate_component_request(build_contract, snapshot.values["lifecycle"])
                 terminal = _terminal_return(snapshot.values)
                 if terminal is not None:
                     return self._emit_return(terminal, correlation=correlation)
-                output = await graph.ainvoke(None, config)
+                if snapshot.values["budget_failure"]:
+                    if not isinstance(build_contract, ComponentEngineeringRequest):
+                        raise ValueError("unexpected recoverable budget failure outside component authoring")
+                    await graph.aupdate_state(config, {"budget_failure": {}}, as_node="model_tool_step")
+                output = await graph.ainvoke(None, config, durability="sync")
             else:
-                output = await graph.ainvoke(initial, config)
+                output = await graph.ainvoke(initial, config, durability="sync")
             self.event_emitter.emit(
                 name=AgentEventName.CHECKPOINT_SAVED,
                 correlation=correlation,
@@ -194,7 +208,7 @@ class StrategyEngineeringAgent:
         *,
         session: ResearchSession,
         delegation: SpecialistDelegation,
-        build_contract: StrategyBuildContract,
+        build_contract: StrategyBuildContract | ComponentEngineeringRequest,
         program: AgentProgram,
         profile: ModelProfile,
         checkpointer: BaseCheckpointSaver[Any] | None,
@@ -219,7 +233,7 @@ class StrategyEngineeringAgent:
         async def step_node(
             checkpoint: SpecialistCheckpointState,
         ) -> SpecialistCheckpointState:
-            """Run one model choice and at most one authorized MCP operation."""
+            """Run one model choice or reconcile one retained component source command."""
             _validate_checkpoint_identity(
                 checkpoint,
                 session=session,
@@ -231,6 +245,7 @@ class StrategyEngineeringAgent:
             ledger = BudgetLedger(
                 _delegation_budget(session, delegation),
                 usage=BudgetUsage.model_validate(checkpoint.get("budget_usage", {})),
+                duration_limit_ms=delegation.reserved_duration_ms,
             )
             runtime = RoleScopedMcpRuntime(
                 client=self.mcp_client,
@@ -253,8 +268,32 @@ class StrategyEngineeringAgent:
             }
             loop_fingerprints = dict(checkpoint.get("loop_fingerprints", {}))
             lifecycle = dict(checkpoint.get("lifecycle", {}))
+            if isinstance(build_contract, ComponentEngineeringRequest):
+                validate_component_request(build_contract, lifecycle)
             successful_steps = list(checkpoint.get("successful_steps", []))
             try:
+                if isinstance(build_contract, ComponentEngineeringRequest) and lifecycle.get("pending_submission"):
+                    context = _policy_context(session=session, delegation=delegation, build_contract=build_contract,
+                        program=program, catalogue=self.tool_catalogue, phase=phase, usage=ledger.usage,
+                        loop_fingerprints=loop_fingerprints, state=lifecycle, step_sequence=int(checkpoint["step_sequence"]))
+                    executions = await execute_pending_component(runtime, context, correlation, build_contract, lifecycle)
+                    for execution in executions:
+                        observations.append(checkpoint_safe_observation(execution.observation))
+                        transient_observations[execution.observation.call_id] = execution.observation
+                        for reference in execution.observation.evidence_refs:
+                            observed_refs[reference.uri] = reference
+                        fingerprint = execution.authorized_call.fingerprint
+                        loop_fingerprints[fingerprint] = loop_fingerprints.get(fingerprint, 0) + 1
+                    if lifecycle["admission_failed"]:
+                        await _cleanup_workspace(runtime=runtime, session=session, delegation=delegation,
+                            build_contract=build_contract, program=program, phase=phase, ledger=ledger,
+                            loop_fingerprints=loop_fingerprints, state=lifecycle, correlation=correlation)
+                    return _validated_update(checkpoint, {
+                        "observations": [item.model_dump(mode="json") for item in observations[-24:]],
+                        "evidence_refs": [item.model_dump(mode="json") for item in observed_refs.values()],
+                        "lifecycle": lifecycle, "budget_usage": ledger.usage.model_dump(mode="json"),
+                        "loop_fingerprints": loop_fingerprints, "step_sequence": int(checkpoint["step_sequence"]) + 1,
+                    })
                 if ledger.usage.model_calls >= delegation.reserved_model_calls:
                     raise PolicyViolation(
                         "delegation_model_budget_exhausted",
@@ -281,7 +320,14 @@ class StrategyEngineeringAgent:
                         "Choose exactly one next action. Search and compare before "
                         "choose_build. For adapt/author, use only the workspace, "
                         "package, registration, and admission tools. Return a "
-                        "grounded conclusion only when lifecycle evidence permits."
+                        "grounded conclusion only when lifecycle evidence permits. "
+                        + ("This component request pins meaning, not a strategy/order contract. Read the exact component brief "
+                           "and current work first; derive kind/name/config only from that brief. Return semantic ambiguities "
+                           "through the Coordinator to Methods. Source checks use research_submit_python_revision and the fixed "
+                           "independent cases. Never change meaning, expected answers or human decisions. A checked candidate "
+                           "with component_disposition human_review may be returned for human review without new code. "
+                           "Source-only repair requires unchanged pins, cleanup, remaining authority and a new immutable package."
+                           if isinstance(build_contract, ComponentEngineeringRequest) else "")
                     ),
                     public_context={
                         "delegation": delegation.model_dump(mode="json"),
@@ -332,6 +378,18 @@ class StrategyEngineeringAgent:
                 )
                 if turn.action == "return_result":
                     conclusion = _required_conclusion(turn)
+                    if isinstance(build_contract, ComponentEngineeringRequest) and conclusion.status is SpecialistStatus.READY:
+                        current = ToolCallProposal(
+                            call_id=f"component-final-work-{checkpoint['step_sequence']}",
+                            tool_name="research_get_component_work", arguments={},
+                            purpose="Check that the returned candidate still belongs to the current human work revision.",
+                            expected_evidence=["unchanged meaning, authority and working revision"],
+                        )
+                        checked = await runtime.execute(current, context=context, correlation=correlation)
+                        if not checked.observation.ok:
+                            raise PolicyViolation("component_final_read_failed", "current work cannot be verified before returning the candidate")
+                        update_component_lifecycle(lifecycle, request=build_contract, proposal=current,
+                                                   observation=checked.observation)
                     _validate_strategy_conclusion(
                         conclusion,
                         state=lifecycle,
@@ -429,6 +487,13 @@ class StrategyEngineeringAgent:
                 proposal = turn.tool_call
                 if proposal is None:
                     raise ValueError("call_tool turn is missing a tool proposal")
+                if isinstance(build_contract, ComponentEngineeringRequest) and proposal.tool_name == "research_submit_python_revision":
+                    proposal = prepare_submission(proposal, build_contract, lifecycle)
+                    runtime.policy.authorize(proposal, context)
+                    lifecycle["pending_submission"] = dict(proposal.arguments)
+                    return _validated_update(checkpoint, {"lifecycle": lifecycle,
+                        "budget_usage": ledger.usage.model_dump(mode="json"),
+                        "step_sequence": int(checkpoint["step_sequence"]) + 1})
                 execution = await runtime.execute(
                     proposal,
                     context=context,
@@ -451,6 +516,9 @@ class StrategyEngineeringAgent:
                     proposal=proposal,
                     observation=execution.observation,
                 )
+                if isinstance(build_contract, ComponentEngineeringRequest):
+                    update_component_lifecycle(lifecycle, request=build_contract, proposal=proposal,
+                                               observation=execution.observation)
                 if (
                     proposal.tool_name.startswith("research_validate_")
                     and not execution.observation.ok
@@ -558,12 +626,32 @@ class StrategyEngineeringAgent:
                 )
 
         graph = StateGraph(SpecialistCheckpointState)
-        graph.add_node("model_tool_step", cast(Any, step_node))
-        graph.add_edge(START, "model_tool_step")
+        def pending(state):
+            """A retained source command reconciles without another model choice."""
+            return bool(state["lifecycle"].get("pending_submission"))
+        reserved = ReservedNode("engineering_step", _delegation_budget(session, delegation), step_node,
+            model_calls=lambda state: 0 if pending(state) else program.max_schema_repairs + 1,
+            tool_calls=5,
+            token_ceiling=lambda state: 0 if pending(state) else profile.context_window_tokens * (program.max_schema_repairs + 1),
+            duration_ms=lambda state: round(((0 if pending(state) else profile.timeout_seconds)
+                + 6 * self.mcp_client.read_timeout_seconds) * 1000),
+            duration_limit_ms=delegation.reserved_duration_ms,
+            recoverable_error=ComponentSubmissionUncertain)
+
+        def uncertain_node(state):
+            """Signal the exact effect-recovery boundary after usage is committed."""
+            raise ComponentSubmissionUncertain(state["budget_failure"]["message"])
+
+        graph.add_node("reserve_step", reserved.reserve)
+        graph.add_node("model_tool_step", cast(Any, reserved.execute))
+        graph.add_node("source_uncertain", uncertain_node)
+        graph.add_edge(START, "reserve_step")
+        graph.add_edge("reserve_step", "model_tool_step")
         graph.add_conditional_edges(
             "model_tool_step",
-            _route_specialist_step,
-            {"continue": "model_tool_step", "end": END},
+            lambda state: "uncertain" if state["budget_failure"] else
+                ("continue" if state["budget_retry"] else _route_specialist_step(state)),
+            {"continue": "reserve_step", "end": END, "uncertain": "source_uncertain"},
         )
         return graph.compile(checkpointer=checkpointer)
 
@@ -612,7 +700,7 @@ def _checkpoint_fields(state: Mapping[str, Any]) -> dict[str, Any]:
 def _validate_entry(
     session: ResearchSession,
     delegation: SpecialistDelegation,
-    contract: StrategyBuildContract,
+    contract: StrategyBuildContract | ComponentEngineeringRequest,
     program: AgentProgram,
     profile: ModelProfile,
 ) -> None:
@@ -623,6 +711,9 @@ def _validate_entry(
         raise ValueError("Strategy delegation belongs to another session")
     if contract.session_id != session.session_id:
         raise ValueError("build contract belongs to another session")
+    expected_purpose = "component_authoring" if isinstance(contract, ComponentEngineeringRequest) else "strategy_research"
+    if session.purpose != expected_purpose:
+        raise ValueError(f"Engineering entry requires a {expected_purpose} session")
     if contract.branch_id != delegation.branch_id:
         raise ValueError("build contract belongs to another branch")
     if program.role is not AgentRole.STRATEGY_ENGINEERING:
@@ -715,18 +806,19 @@ def _delegation_budget(
         max_model_calls=delegation.reserved_model_calls,
         max_tool_calls=delegation.reserved_tool_calls,
         max_tokens=delegation.reserved_tokens,
-        max_duration_seconds=session.budget.max_duration_seconds,
+        max_duration_seconds=min(session.budget.max_duration_seconds, (delegation.reserved_duration_ms + 999) // 1000),
         max_mutations=min(
             session.budget.max_mutations,
-            delegation.reserved_tool_calls,
+            delegation.reserved_mutations,
         ),
-        max_revisions=session.budget.max_revisions,
+        max_revisions=min(session.budget.max_revisions, delegation.reserved_revisions),
         concurrency_limit=1,
     )
 
 
 def _initial_lifecycle_state(
     delegation: SpecialistDelegation,
+    contract: StrategyBuildContract | ComponentEngineeringRequest | None = None,
 ) -> dict[str, Any]:
     """Build public lifecycle facts without model text or source content."""
     return {
@@ -745,6 +837,7 @@ def _initial_lifecycle_state(
         "implementation_ref": None,
         "admission_passed": False,
         "admission_failed": False,
+        **(initial_component_lifecycle(contract, delegation) if isinstance(contract, ComponentEngineeringRequest) else {}),
     }
 
 
@@ -767,7 +860,7 @@ def _policy_context(
     *,
     session: ResearchSession,
     delegation: SpecialistDelegation,
-    build_contract: StrategyBuildContract,
+    build_contract: StrategyBuildContract | ComponentEngineeringRequest,
     program: AgentProgram,
     catalogue: ToolCatalogue,
     phase: AgentPhase,
@@ -861,7 +954,7 @@ def _next_strategy_phase(
     proposed: str | None,
     *,
     state: dict[str, Any],
-    contract: StrategyBuildContract,
+    contract: StrategyBuildContract | ComponentEngineeringRequest,
     ledger: BudgetLedger,
     delegation: SpecialistDelegation,
 ) -> AgentPhase:
@@ -888,19 +981,25 @@ def _next_strategy_phase(
                 "failed candidate workspace must be destroyed before repair",
             )
         repair_count = int(state.get("repair_count") or 0) + 1
-        if repair_count > contract.max_repairs:
+        repair_limit = state["effective_max_repairs"] if isinstance(contract, ComponentEngineeringRequest) else contract.max_repairs
+        if repair_count > repair_limit:
             raise PolicyViolation(
                 "candidate_repair_exhausted",
                 "candidate repair limit is exhausted",
             )
         ledger.record_revision()
+        if isinstance(contract, ComponentEngineeringRequest):
+            if state["remaining_attempts"] < 1:
+                raise PolicyViolation("component_authoring_exhausted", "human source-check budget is exhausted")
+            state.update(repair_predecessor=state.get("checked_implementation"),
+                         submission_operation_key=component_operation_key(delegation, repair_count),
+                         component_authority_verified=False, component_disposition=None,
+                         checked_implementation=None, checked_report=None)
         state.update(
             {
                 "repair_count": repair_count,
-                "candidate_attempt_id": _candidate_attempt_id(
-                    delegation,
-                    repair_count,
-                ),
+                "candidate_attempt_id": (delegation.attempt_id if isinstance(contract, ComponentEngineeringRequest)
+                                         else _candidate_attempt_id(delegation, repair_count)),
                 "workspace_id": None,
                 "workspace_destroyed": False,
                 "checks_passed": [],
@@ -964,7 +1063,7 @@ async def _cleanup_workspace(
     runtime: RoleScopedMcpRuntime,
     session: ResearchSession,
     delegation: SpecialistDelegation,
-    build_contract: StrategyBuildContract,
+    build_contract: StrategyBuildContract | ComponentEngineeringRequest,
     program: AgentProgram,
     phase: AgentPhase,
     ledger: BudgetLedger,
@@ -1011,6 +1110,9 @@ def _validate_strategy_conclusion(
     state: Mapping[str, Any],
 ) -> None:
     """Require admitted exact evidence for a ready Strategy verdict."""
+    if "component_request_digest" in state:
+        validate_component_conclusion(conclusion, state)
+        return
     if conclusion.status is not SpecialistStatus.READY:
         return
     decision = state.get("build_decision")

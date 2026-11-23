@@ -22,6 +22,7 @@ from trader_agents import (
     first_slice_tool_catalogue,
 )
 from trader_research.governance import AgentBudget, ResearchSession
+from trader_research.foundation import json_payload_hash
 
 
 def _session(*, session_id: str = "session-foundation") -> ResearchSession:
@@ -224,6 +225,7 @@ def _evidence_payload(
         "artifact_id": artifact_id,
         "domain_owner": domain_owner,
         "uri": f"research://postgres/{artifact_type}/{artifact_id}",
+        "payload_sha256": json_payload_hash({}) if artifact_type in {"dataset_manifest", "data_quality_report"} else "a" * 64,
     }
 
 
@@ -247,7 +249,7 @@ def _mcp_artifacts(
             "metadata": {
                 "id": raw["artifact_id"],
                 "domain_owner": raw["domain_owner"],
-                "source_hash": raw.get("source_hash"),
+                "payload_sha256": raw["payload_sha256"],
             },
         }
     return projected

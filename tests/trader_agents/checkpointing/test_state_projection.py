@@ -8,6 +8,7 @@ Non-goals: PostgreSQL connections, coordinator decision recovery, live providers
 
 from __future__ import annotations
 import asyncio
+from dataclasses import replace
 import json
 import anyio
 from langgraph.checkpoint.memory import InMemorySaver
@@ -43,6 +44,7 @@ from tests.trader_agents.support.runtime_contracts import (
     _task,
 )
 from tests.trader_agents.support.runtime_faults import _InterruptingJsonLlmClient
+from trader_agents.mcp.policy import PolicyViolation
 
 
 def test_checkpoint_state_is_bounded_redacted_and_thread_isolated() -> None:
@@ -52,7 +54,7 @@ def test_checkpoint_state_is_bounded_redacted_and_thread_isolated() -> None:
         session_id=session.session_id,
         session_digest=session.session_digest,
         branch_id="root",
-        coordinator_program_id="research-coordinator-v7",
+        coordinator_program_id="research-coordinator-v14",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=session.tool_catalog_id,
     )
@@ -83,7 +85,7 @@ def test_specialist_checkpoint_redacts_source_and_raw_command_output() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=4,
         reserved_tool_calls=8,
-        reserved_tokens=4_000,
+        reserved_tokens=4_000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2,
         attempt=1,
     )
     raw = ToolObservation(
@@ -113,7 +115,7 @@ def test_specialist_checkpoint_redacts_source_and_raw_command_output() -> None:
         delegation=delegation,
         role=AgentRole.STRATEGY_ENGINEERING,
         phase=AgentPhase.ADMIT.value,
-        program_id="strategy-engineering-v6",
+        program_id="strategy-engineering-v10",
         model_profile_id=session.model_profile_id,
         tool_catalog_id=session.tool_catalog_id,
     )
@@ -131,9 +133,11 @@ def test_specialist_checkpoint_redacts_source_and_raw_command_output() -> None:
         validate_specialist_checkpoint_state(unsafe)
 
 
-def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> None:
-    """A fresh Data agent resumes after a model interruption at a saved step."""
+@pytest.mark.parametrize("reserved_tokens", [24_000, 6_000], ids=["funded", "exhausted"])
+def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool(reserved_tokens: int) -> None:
+    """Recovery preserves the original grant and stops before effects if it is exhausted."""
     session = _session()
+    session = replace(session, budget=replace(session.budget, max_tokens=reserved_tokens))
     scope = composite_data_scope_from_session(session)
     task = _task("data-recovery", "data_research")
     delegation = build_delegation(
@@ -142,9 +146,9 @@ def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> 
         task=task,
         required_input_refs=[],
         permitted_side_effects=["read_only", "local_mutating"],
-        reserved_model_calls=6,
+        reserved_model_calls=8,
         reserved_tool_calls=10,
-        reserved_tokens=6_000,
+        reserved_tokens=reserved_tokens, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     scope_arguments = {
@@ -171,8 +175,6 @@ def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> 
             "data_create_research_snapshot",
             {
                 **scope_arguments,
-                "requested_by": session.session_id,
-                "actor": "Data Research Agent",
             },
             mutation_reason="Capture recovered exact Data evidence.",
         ),
@@ -198,7 +200,7 @@ def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> 
     profile = development_model_profiles().get(program.model_profile_id)
     saver = InMemorySaver()
 
-    async def _run() -> SpecialistReturn:
+    async def _run() -> SpecialistReturn | None:
         interrupted_agent = DataResearchAgent(
             model_runner=StructuredModelRunner(first_model),
             mcp_client=mcp,
@@ -213,12 +215,23 @@ def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> 
                 profile=profile,
                 checkpointer=saver,
             )
+        recovered_model = StaticJsonLlmClient(remaining)
         recovered_agent = DataResearchAgent(
-            model_runner=StructuredModelRunner(StaticJsonLlmClient(remaining)),
+            model_runner=StructuredModelRunner(recovered_model),
             mcp_client=mcp,
             tool_catalogue=catalogue,
         )
-        return await recovered_agent.run(
+        if reserved_tokens == 6_000:
+            with pytest.raises(PolicyViolation, match="no remaining authority"):
+                await recovered_agent.run(session=session, delegation=delegation, scope=scope,
+                    program=program, profile=profile, checkpointer=saver)
+            assert not recovered_model.requests
+            saved = await saver.aget(specialist_thread_config(session_id=session.session_id,
+                delegation_id=delegation.delegation_id))
+            assert saved["channel_values"]["budget_usage"]["input_tokens"] == reserved_tokens
+            assert mcp.calls == ["data_get_inventory"]
+            return None
+        result = await recovered_agent.run(
             session=session,
             delegation=delegation,
             scope=scope,
@@ -226,8 +239,15 @@ def test_data_specialist_recovers_in_fresh_instance_without_repeating_tool() -> 
             profile=profile,
             checkpointer=saver,
         )
+        assert result.budget_used.model_calls == 7
+        assert result.budget_used.input_tokens == profile.context_window_tokens * 2
+        assert 240_000 <= result.budget_used.duration_ms <= delegation.reserved_duration_ms
+        return result
 
     result = anyio.run(_run)
+    if reserved_tokens == 6_000:
+        assert result is None
+        return
     assert result.status.value == "ready"
     assert mcp.calls.count("data_get_inventory") == 1
     assert mcp.calls == [

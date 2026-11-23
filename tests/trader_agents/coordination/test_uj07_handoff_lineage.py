@@ -55,7 +55,7 @@ def test_join_rejects_wrong_run_branch_role_and_scope() -> None:
     )
     assert len(accepted) == len(digests) == 2
     assert accepted[0].evidence_refs == data.result.evidence_refs
-    assert accepted[0].evidence_refs[0].source_hash is not None
+    assert accepted[0].evidence_refs[0].payload_sha256 is not None
 
     for changed, message in (
         (
@@ -123,7 +123,7 @@ def test_duplicate_delivery_is_idempotent_but_changed_revision_conflicts() -> No
     assert digests == state["accepted_return_digests"]
 
     changed_ref = data.result.evidence_refs[0].model_copy(
-        update={"source_hash": "f" * 64}
+        update={"payload_sha256": "f" * 64}
     )
     changed = data.result.model_copy(update={"evidence_refs": [changed_ref]})
     with pytest.raises(ValueError, match="conflicting content"):
@@ -166,7 +166,7 @@ def test_coordinator_decision_cannot_cite_a_different_artifact_revision() -> Non
         verified_refs=[reference.model_dump(mode="json")],
         **arguments,
     )
-    changed = reference.model_copy(update={"source_hash": "f" * 64})
+    changed = reference.model_copy(update={"payload_sha256": "f" * 64})
     with pytest.raises(ValueError, match="not independently verified"):
         _validate_coordinator_decision(
             decision,
@@ -177,15 +177,18 @@ def test_coordinator_decision_cannot_cite_a_different_artifact_revision() -> Non
 
 def test_canonical_reread_rejects_owner_identity_and_digest_drift() -> None:
     """The trusted read must match the full specialist reference and record metadata."""
-    reference = build_uj07_fixture().branches[0].result.evidence_refs[0]
+    reference = build_uj07_fixture().branches[0].result.evidence_refs[0].model_copy(
+        update={"payload_sha256": json_payload_hash({"complete": True})},
+    )
     record = {
         "artifact_type": reference.artifact_type,
         "artifact_id": reference.artifact_id,
         "domain_owner": reference.domain_owner,
-        "source_hash": reference.source_hash,
-        "payload_hash": "b" * 64,
+        "payload_sha256": reference.payload_sha256,
+        "payload_hash": reference.payload_sha256,
         "status": "passed",
         "producer_tool": "data_create_research_snapshot",
+        "payload": {"complete": True},
     }
 
     def observation(
@@ -212,15 +215,18 @@ def test_canonical_reread_rejects_owner_identity_and_digest_drift() -> None:
 
     verified = _verified_canonical_read(reference, observation(metadata=record))
     assert verified["reference"] == reference.model_dump(mode="json")
-    assert verified["source_hash"] == reference.source_hash
+    assert verified["payload_hash"] == reference.payload_sha256
+    assert verified["payload"] == {"complete": True}
     for changed, message in (
         ({**record, "artifact_id": "other-revision"}, "identity"),
         ({**record, "domain_owner": "other-owner"}, "owner"),
-        ({**record, "source_hash": "f" * 64}, "digest"),
+        ({**record, "payload_hash": "f" * 64}, "digest"),
+        ({**record, "payload": {"complete": False}}, "payload digest"),
+        ({**record, "payload": None}, "no bounded payload"),
     ):
         with pytest.raises(RuntimeError, match=message):
             _verified_canonical_read(reference, observation(metadata=changed))
-    changed_ref = reference.model_copy(update={"source_hash": "f" * 64})
+    changed_ref = reference.model_copy(update={"payload_sha256": "f" * 64})
     with pytest.raises(RuntimeError, match="revision"):
         _verified_canonical_read(
             reference,
@@ -266,7 +272,7 @@ print(json.dumps({"run_id": state["session_id"], "branches": sorted(state["branc
     }
 
     changed = json.loads(json.dumps(state))
-    changed["specialist_returns"][0]["evidence_refs"][0]["source_hash"] = "f" * 64
+    changed["specialist_returns"][0]["evidence_refs"][0]["payload_sha256"] = "f" * 64
     with pytest.raises(ValueError, match="return digest mismatch"):
         validate_agent_checkpoint_state(changed)
     changed = json.loads(json.dumps(state))

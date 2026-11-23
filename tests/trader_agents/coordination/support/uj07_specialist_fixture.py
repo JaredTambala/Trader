@@ -251,7 +251,7 @@ def _build_branch(
         permitted_side_effects=["read_only"],
         reserved_model_calls=2,
         reserved_tool_calls=4,
-        reserved_tokens=1_000,
+        reserved_tokens=1_000, reserved_duration_ms=600_000, reserved_mutations=4, reserved_revisions=2,
         attempt=1,
     )
     artifact_type = (
@@ -263,7 +263,7 @@ def _build_branch(
         artifact_id=artifact_id,
         domain_owner=owner,
         uri=f"research://postgres/{artifact_type}/{artifact_id}",
-        source_hash=hashlib.sha256(source.encode("utf-8")).hexdigest(),
+        payload_sha256=hashlib.sha256(source.encode("utf-8")).hexdigest(),
     )
     blockers = []
     if status in {SpecialistStatus.FAILED, SpecialistStatus.BLOCKED}:
@@ -289,7 +289,7 @@ def _build_branch(
         delegation=delegation,
         role=role,
         program_id=(
-            "data-research-v6" if role == "data_research" else "strategy-engineering-v6"
+            "data-research-v8" if role == "data_research" else "strategy-engineering-v10"
         ),
         model_profile_id=session.model_profile_id,
         tool_catalog_id=session.tool_catalog_id,

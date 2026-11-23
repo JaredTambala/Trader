@@ -4,6 +4,47 @@ A human-facing application for configured environment/account context, read-only
 backtest authoring/execution. It is deliberately separate from the Python API package: the two share the checked
 OpenAPI artifact and run as separate processes.
 
+## Workbench visual foundations
+
+The shared UI follows the approved Astryx-referenced research prototypes: a neutral working canvas, darker application
+chrome, structural panes and readable controls. The [global tokens](src/app/globals.css) use `#262626` for the canvas,
+`#1b1b1b` for chrome, `#333333` for raised controls, `#3b3b3b` for selection, `#f1f1f1` for primary text and `#b4b4b4`
+for secondary text. Segoe UI and platform sans-serif fallbacks match the prototype's system-font fallback without
+requiring an external font request. Body/control text is 14px, secondary text 13px and pane titles 17px. Semantic
+blue, purple, amber, green and red are reserved for charts, focus and named states; selection remains neutral.
+
+[WorkbenchPane, WorkbenchButton, WorkbenchField, WorkbenchToolbar and WorkbenchStatus](src/features/workbench/workbench.tsx)
+provide the shared presentation vocabulary. A pane has a title/action row, scrollable body, optional inspector and
+footer. It supplies structure without adding nested cards or explanatory eyebrow labels. Field labels stay visible,
+disabled actions stay disabled, and state text conveys meaning even without colour. The parent feature continues to
+own request state and server authority; these primitives neither approve work nor maintain a duplicate domain model.
+
+[CollectionTable](src/features/workbench/collection-table.tsx) supplies a labelled bounded scrolling region, sticky
+headers, controlled sort callbacks, filter slots and paging controls. Its caller supplies the visible `tbody` groups,
+record count and page receipt. A sort click requests the new ordering; it does not reorder data or invent another
+page locally. Loading disables paging, errors retain an explicit failure state, and empty success has its own action
+text. The Data inventory now uses this shared surface while keeping its existing loaded-inventory search, twelve-symbol
+pages and selections across pages. Future service-paged collections use the same surface with their own server query
+and exact-version response; the presentation component never claims a partial loaded inventory is complete.
+
+[JourneyDialog](src/features/shell/journey-dialog.tsx) uses the native modal dialog API for focus containment and Escape.
+Closing returns focus to the opener, including a parent-driven close. Its title and optional useful description replace
+the old decorative eyebrow. [IdentityInspector](src/features/shell/identity-inspector.tsx) keeps exact identities behind
+one readable disclosure; a denied clipboard operation reports the failure and leaves the value selectable. Production
+requires the supported browser's native dialog methods; jsdom substitutes live only in test setup.
+
+The [chart palette](src/features/workbench/chart-palette.ts) gives candles distinct positive/negative colours, purple
+signal markers and differentiated comparison series. Labels, benchmark line styles and underlying values continue to
+provide meaning independently of colour. Focus rings cover controls, links, disclosures and scrollable table regions;
+coarse pointers receive larger shared controls, and reduced-motion preferences are respected globally.
+
+`tests/workbench.test.tsx`, `tests/identity-inspector.test.tsx` and the existing inventory tests verify control/state
+behavior. `tests/e2e/workbench-primitives.spec.ts` runs with `CONSOLE_UI_TESTS=1` against a running Console and explicit
+synthetic HTTP fixtures; it checks real Chromium scrolling, sticky headers, paging/selection, focus containment,
+Escape/return focus, narrow-screen overflow and captures screenshots. Set `CONSOLE_UI_ARTIFACTS` to retain them outside
+the default `test-results/workbench` directory. This is visual/control qualification, not API, data-fitness or agent
+acceptance evidence. The complete authoring workspaces and their live service integration are separate delivery items.
+
 The root screen is a dark, responsive connection view. `/data` presents **Choose data → Explore it → Check and save**.
 Choose symbols and a shared timeframe/source from stored inventory, inspect OHLCV prices and volume for one preview
 symbol, then check and save the full selection through the qualification dialog. Raw bar rows and preview source
@@ -46,31 +87,66 @@ work stays anchored to its parent journey: on `/data`, exploration remains the p
 recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
 returning the user to the exploration context. Build uses the existing strategy/risk stepper; each pane documents its own controls below.
 
-### Shared workspace context
+### Shared workspace context and route ownership
 
-The Console keeps the current work in the URL so a refresh or a direct link can restore the same selection. The shared
-shell reads the existing `saved_scope_id`, `experiment_id`, `execution_id`, `run_id` and `view_id` parameters; it does
-not fetch their records or create a second copy of those API models. The parser is deliberately small:
+The shared shell now has distinct entries for **Data**, **Signal research**, **Capital allocation**, **Strategy
+composition**, **Backtesting**, **Compare** and **Library**. The duplicate Build/Run navigation and the stage model
+have been removed. An execution stays within the composition route until its result opens in Backtesting. Connection,
+Formal research, bounded Agent sessions and Paper operations remain discoverable under **Tools and operations**,
+including on narrow screens. Their existing authority boundaries remain unchanged.
+
+| Canonical entry | Owning surface and current delivery |
+| --- | --- |
+| `/data` | Existing market-data workspace: inventory, candlesticks, qualification and saved datasets. Its later presentation replacement takes over this route. |
+| `/signals` | Signal and composite-signal research: actual continuing dialogue, scoped meaning review, separate human decisions and retained checks. Domain-specific meaning fields plug into the shared review surface. |
+| `/allocation` | Capital-allocation research using the same actual conversation, review and recovery contracts; allocator meaning remains owned by its domain pane. |
+| `/library` | Owner-scoped component search, check/decision filters, stable server paging, complete version history and exact-version reopening into the owning authoring view. |
+| `/backtests/new` | Supported catalogue-driven strategy/risk composition, immutable save, submission and execution progress. The future signal/allocator composition replaces this page in place. |
+| `/backtests` | Existing run review, accounting, charts and evidence. The replacement investigation view takes over this entry. |
+| `/comparisons` | Existing saved run comparisons; replacement comparison presentation takes over this entry. |
+| `/experiments`, `/experiments/[experimentId]` | Supported named experiment collection/detail, grouped under Strategy composition. These remain domain navigation rather than a duplicate shell action. |
+| `/research`, `/research/candidates/new`, `/research/candidates/[candidateId]`, `/research/protocols/[proposalId]` | Supported formal hypothesis/candidate/protocol workflow. It is a separate capability from reusable component authoring. |
+| `/agents`, `/agents/[sessionId]` | Existing bounded agent-attempt inspection/control; these are not continuing conversations. |
+| `/paper`, `/` | Paper operations and environment/connection respectively. |
+
+New authoring pages consume [AuthoringWorkspaceFrame](src/features/shell/authoring-workspace-frame.tsx): the title and
+action row stay outside the scrolling working area, while a supplied conversation has its own collapsible pane. At
+narrow widths the conversation moves below the working area. The frame takes actual feature content through
+`children`, `actions` and `conversation`; it does not simulate agent replies, collections or commands. Downstream
+work supplies each domain's meaning pane directly. No parallel authoring route or second shell is introduced.
+
+[WorkspaceContext](src/features/shell/workspace-context.ts) is selection state only. `conversation_id` is the durable
+investigation container for this authoring slice; a bounded agent session has a separate identity. `definition_id`
+selects one content-addressed configured definition, including its pinned configuration and children. There is no
+mutable “latest” version alias. The existing `saved_scope_id`, `experiment_id`, `execution_id`, `run_id` and
+`view_id` remain supported for their current workflows.
 
 ```typescript
-const context = parseWorkspaceContext(window.location.search, pathname);
-const reviewLink = `/backtests${contextSearch(context)}`;
+const context = parseWorkspaceContext(window.location.search);
+const allocationLink = workspaceHref("allocation", context);
 ```
 
-`WorkspaceContext` records the selected identifiers and the active workflow stage. `contextSearch` emits only the
-known parameters, so unrelated query state is not copied into another pane. Existing route components remain responsible
-for loading and validating their records. The shell presents status such as “Data scope selected” and “Run submitted”
-in its context rail; detailed names, evidence and metrics remain in the active pane.
+Only those recognized selection parameters cross workspace boundaries. Blank, duplicate, overlong or control-character
+values are discarded; names, actor/scope overrides, arbitrary filters and supposed approval state are never copied.
+The URL does not grant access or constitute a command. The owning authenticated service must resolve an exact definition,
+check its scope, and return its canonical artifact reference and full payload digest before any mutation. A missing,
+denied or stale record remains a feature-level loading/error condition.
 
-The **Open current context** link uses the active stage when returning to the workspace. Data opens `/data`, Build opens
-`/backtests/new`, Run opens `/backtests/new` with the execution receipt, Review opens `/backtests`, and Compare opens
-`/comparisons`. The same recognized query parameters are carried into the destination, so a copied or restored URL does
-not send the user to a generic landing pane.
+The shell uses Next's `useSearchParams` and `usePathname` inside a Suspense boundary. Link navigation, native
+`pushState`/`replaceState`, refresh and Back/Forward therefore update the same selection. Navigating does not mutate
+a running attempt's captured context. No browser storage or second domain-state cache is added.
 
-The workflow links are Data → Build → Run → Review → Compare. Data, Build and Run currently share the existing
-authoring routes, while Review and Compare retain their existing review routes. Supporting routes such as Connection,
-Formal research, Agent sessions and Paper operations remain available under a separate navigation group until their
-journeys are qualified.
+[ConsoleShell](src/features/shell/console-shell.tsx) accepts a `ResolvedWorkspaceSelection` display projection from the
+owning workspace: conversation identity/title and definition identity/name/kind. It shows each supplied name only when
+the identity still matches the current URL, so a delayed read for an older selection cannot rename the new selection.
+The exact-version designation refers to the immutable definition, not a fabricated version number. Until resolved,
+the header says “Definition selected — Details not loaded”. Query-supplied names are not displayed. The current
+unavailable authoring routes do not resolve names or claim service integration.
+
+`tests/workspace-context.test.ts` and `tests/console-shell.test.tsx` cover route ownership, URL round-trips and stale
+display suppression. `tests/e2e/workbench-context.spec.ts`, enabled by `CONSOLE_UI_TESTS=1`, checks actual browser
+direct links, refresh, Back/Forward, same-route version changes, keyboard focus and 390px layout. It makes no authoring
+API calls. Data and backtest browser campaigns retain their separate fixture/service qualification boundaries.
 
 Exact identifiers are available through the shell's single **Inspect exact identity** disclosure. The main rail shows
 human-readable state; the inspector exposes the same values used by the URLs and offers copy actions:
@@ -677,3 +753,133 @@ provide actionable status and do not replace API validation. `tests/workflow-gat
 storage, failed checks, recovery and the distinction between an unobserved worker and an unavailable queue.
 
 Experiment variation setup wraps retained source identifiers within narrow screens; keyboard links retain the exact source run.
+
+### Continuing dialogue and exact component review
+
+`ResearchAuthoringWorkspace` connects the Signal and Capital allocation entries to the real authenticated authoring
+API. A new investigation begins with the user's public idea and no fabricated component. The conversation pane shows
+only retained public turns, attributed specialist questions and actual dispatch/attempt state. A saved `ready` turn is
+labelled **Saved · awaiting dispatch**; it is never presented as a running model or a completed check. The explicit
+intent selector separates exploration, explanation, proposed changes and requests to run already authorized work.
+Enter keeps a newline; Ctrl/Cmd+Enter submits. Answer actions carry the actual specialist's exact question reference.
+The server supplies open/answered/stale status even when an answer is on another page.
+Turn labels map the actual public `AgentRole` identities and `human`; tool-context authority names are not role aliases.
+An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
+reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
+and resolves the exact owned definition for review. Opening it does not accept meaning or retarget active work.
+
+The working pane resolves the selected definition through the owned Library detail and then reads its canonical
+lineage-root working state. Reading opens nothing. **Open for review** explicitly establishes a missing operational
+root. Historical selections require an explicit current-version decision before editing or receiving new acceptance.
+Meaning acceptance, finite work permission and exact checked implementation adoption are separate facts and controls.
+A green technical check alone never marks an implementation adopted. Rejection and adoption carry the particular
+implementation/report pins supplied by the owned service. Stop records intent and waits for the actual observed outcome;
+changing the selected definition does not retarget an already running attempt.
+
+Domain panes use `renderDefinition(DefinitionWorkspaceContext)` to display their canonical semantic fields and edit
+forms. The shared context supplies `detail`, `working`, `editing`, `busy`, `saveDefinition` and `cancelEdit`.
+`saveDefinition` creates an original meaning or submits the canonical atomic successor/CAS command; it does not mutate
+an existing version in place. There is no product JSON editor or duplicate approval state. The shared review's Edit
+control appears only when a domain renderer is supplied and the viewed version is current.
+
+`CheckEvidence` opens immutable definition checks, complete independent reference cases and actual implementation
+outputs on demand through the bounded Library evidence endpoint. It never rechecks on read. Cases have independently
+scrolling rows, paging and an explicitly labelled filter for the current page. Individual inputs, expected results,
+actual outputs and classified failure receipts are expandable; exact identities stay in the inspector. The API owns
+page size and returns whole cases even when its byte bound reduces a page. There is no source-code or provider-trace
+payload in this surface.
+
+Every command is constructed once. Before posting, its public body and operation key are retained in this tab's session
+storage, keyed by the authenticated human and scope. A missing reply preserves an **outcome uncertain** recovery action;
+**Retry saved command** reuses the identical body rather than launching new work. Definitive client/authority conflicts
+clear that retry and require a fresh decision against refreshed state. A completed acknowledgement clears the retained
+command. Storage failure prevents submission because recovery could not be guaranteed. Session storage contains no
+credentials, generated source or model transcript. Reopening and five-second visible-tab reads retrieve actual retained
+state; they never dispatch a model or adopt a result.
+
+`tests/research-authoring.test.tsx` and `tests/research-recovery.test.tsx` cover exact review pins, permission bounds,
+question attribution, historical selection, keyboard composition and duplicate/lost-response recovery with typed service
+fixtures. `tests/e2e/research-dialogue-real.spec.ts` is the actual HTTP/Postgres browser qualification. Its repeatable
+`scripts/research-browser-api.py` fixture requires `TRADER_DEVELOPMENT_PG_MANIFEST`, imports repository test fixtures with
+`PYTHONPATH` set to the repository root, and accepts `--runtime-dir`, `--api-port`, `--web-port` and optional `--checked`.
+It creates one guarded disposable schema, real services and normal local Basic authentication. `--checked` runs actual
+managed allocator checks; its explicit synthetic operator permissions are engineering fixtures, not user approval.
+The API fixture deliberately excludes global runtime health views. The normal application wiring has separate API
+startup/contract tests. Stopping the fixture closes its pool but retains its schema and private credential file.
+Restarting with the same runtime directory verifies its stored ownership marker and resumes the same records without
+rerunning source checks. Explicit `--cleanup` verifies that marker before dropping only the owned schema and removing
+its private credentials. An older directory without that ownership manifest is refused; it is never silently adopted.
+For concurrent development, a frozen application source copy can supply `PYTHONPATH`'s first entry, followed by the
+repository root for its guarded database harness. Qualification evidence records that source snapshot separately;
+it does not claim that later source changes have been checked.
+
+The browser spec consumes `CONSOLE_RESEARCH_RUNTIME`, `CONSOLE_TEST_WEB_ORIGIN` and optional
+`CONSOLE_RESEARCH_SCREENSHOTS`. Tracing is disabled so authentication details cannot enter evidence. One interception
+intentionally drops a real committed HTTP reply; all persisted behavior and returned records come from the actual API.
+It also verifies separate acceptance/grant state, actual checked rejection/adoption, refresh recovery and keyboard focus.
+Model-backed Supervisor/specialist dispatch has its own execution qualification; no scripted assistant reply is
+substituted for it in this shared surface.
+
+### Inspect and revise signals and allocation methods
+
+Signal research begins with the idea-first conversation. Once a retained proposal is selected, **Meaning** shows its
+research purpose, exact constituent versions, declared weights or signed return formula, universe, horizon and missing-input
+policy. The input/output disclosure explains the observation clock, required history and numeric policy. An incomplete
+proposal stays visibly unresolved. **Examples** loads independently retained reference cases; it never evaluates a signal
+in JavaScript. A composite's table keeps each child's raw values and ranked scores beside the resulting combined score.
+Opposing valid contributions may produce zero, while missing required input shows an unavailable snapshot without a
+consumable score table. Child names are resolved through scoped Library reads and checked against their exact pins.
+
+Capital allocation uses **Rules** and **Target examples**. Its rules distinguish eligibility, selection, sizing, caps,
+tie-breaking and cash treatment. Examples show the retained score, eligibility and selection decision, weight before the
+cap, cap reduction, target fraction and reason for every asset. A complete input with no positive scores legitimately
+produces all cash. Missing input or an infeasible requirement produces no target book; neither is presented as an order
+to liquidate positions. Equal and proportional sizing remain separate meanings that can be compared in later research.
+The allocation method describes a compatible score contract without embedding one particular signal producer.
+
+Both views label synthetic engineering cases and separate independent expected behavior from actual managed implementation
+outputs. Select **Actual implementation outputs** only when a retained technical report exists, then inspect each repeat
+execution. Case pages come from the bounded exact Library evidence endpoint; instrument tables filter and page the complete
+selected case in groups of twelve within their own keyboard-scrollable surface. Currency fractions are formatted from
+retained decimal text, without recomputing portfolio arithmetic. These examples establish deterministic implementation
+behavior, not empirical profitability or permission to trade.
+
+**Edit definition** exposes domain fields for the current selected version: signal lookback and direction, composite
+constituents and weights, or allocation sizing, position limit and cap, plus the shared universe/horizon and rationale.
+The constituent picker searches and pages the actual Library and retains exact selected pins. The supported completed-close,
+missing-input, precision and cash policies are explicit beside the fields. Saving sends one atomic immutable successor
+command, records changed material fields as operator-specified, and resets applicable acceptance and permission. Check that
+new definition before accepting its meaning. A blocked definition remains inspectable and editable; repairing it creates
+another version while the earlier proposal and rejection evidence remain intact. The browser supplies neither generated
+implementation code nor a second meaning model.
+
+`tests/component-definition.test.tsx` checks the frozen momentum/reversal/composite and allocator examples, exact formatting,
+unavailable-versus-all-cash behavior, paged instruments and structured revision origins. The real browser qualification in
+`tests/e2e/research-dialogue-real.spec.ts` also creates a bad composite weighting, retains its blocked check, repairs it to
+equal weights, and reopens the unchanged predecessor. Its allocation walkthrough creates a proportional successor and
+checks normal, one-positive, none-positive, missing and infeasible cases through the actual HTTP/domain/Postgres path.
+
+## Component Library
+
+Open **Library** to browse signals, composite signals and allocation methods. Apply name/purpose search, type, meaning
+check, implementation check and human-decision filters; ordering is newest first or name A–Z. All filters and ordering
+run on the server across the whole collection. Thirty versions occupy each bounded scrolling page. **Next page** carries
+the server snapshot cursor, **First page** starts a fresh collection, and browser Back/Forward restores the URL's page
+and filters. Refresh also restarts paging so newly committed evidence appears. The footer reports the visible page
+count without inventing a total for a cursor-based collection.
+
+Select a name to inspect its exact retained meaning, separate formal/technical/human states, blockers and independently
+paged reference/actual check outputs. **Version history** traverses the canonical predecessor lineage, including failed,
+rejected and superseded versions. A newer version never silently replaces the selected one. **Open in Signal research**
+or **Open in Capital allocation** restores that exact definition in its owning workspace; an unrelated conversation is
+not attached to it. Technical identities remain behind the existing inspector. A later failed implementation can coexist
+with an earlier human adoption, and the detail pane says when the adoption applies to different code. No Library action
+adopts, dispatches work or upgrades scientific status.
+
+The URL owns collection/selection state; authenticated no-store reads own names, evidence and access. Abortable reads
+clear stale rows on a query change or denial. No local filtering of a partial collection, mutable latest-version alias
+or second definition store is used. `tests/component-library.test.tsx` verifies query, exact navigation and failure
+behavior. `tests/e2e/component-library-real.spec.ts` creates45 meanings and a successor through actual authenticated
+HTTP in the guarded disposable schema, then verifies late-commit exclusion, reload/Back/Forward, filter and exact
+history reopening, keyboard scrolling and narrow-screen overflow. It shares the research browser fixture above and
+does not simulate API responses or model output. Screenshots are optional through `CONSOLE_RESEARCH_SCREENSHOTS`.

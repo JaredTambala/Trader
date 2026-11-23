@@ -7,10 +7,6 @@ Execution consumes exact passed implementation and specification versions plus e
 does not infer missing scientific choices. Backtest results preserve scope, assumptions, warnings, trades, performance,
 and provenance. Comparisons reject or disclose incompatible scopes rather than silently ranking unlike runs.
 
-Optimisation records every trial, search space, objective, engine identity, budget, failures, and selected candidate.
-Selection evidence is not independent confirmation. Protected evaluation and walk-forward data remain sealed from
-tuning, and material changes create a successor protocol.
-
 ## Review projection boundary
 
 Evaluation, multiple-testing, and Adversarial/robustness artifacts remain owned by their producer contexts. The Console
@@ -300,6 +296,38 @@ slippage, compares entry/risk edits, repeats a stateful strategy with fresh stat
 `tests/cross_package/workflows/test_python_research_journey_postgres.py` independently checks fill and account
 arithmetic. These are execution and reproducibility oracles, not provider-data qualification or scientific E1.
 
+## Pure component implementation checks
+
+An accepted momentum/reversal rule or capped allocation method can now enter the existing Python revision lifecycle.
+The implementation kind selects a pure core protocol, while the exact Methodology definition selects configuration
+and independently generated expected outputs. A trusted application composes the evidence resolver and human decision
+service; Experiments does not import Methodology or read another context's tables.
+
+The component branch reserves the authorized attempt before registration:
+
+<!-- verified: source-excerpt ../experiments/implementations/component_authoring.py -->
+```python
+        reservation = outcome.reservation
+        if outcome.replayed:
+            return _replayed_outcome(reservation, artifact_store, authority)
+        deadline = time.monotonic() + reservation.timeout_seconds
+        binding["reservation_id"] = reservation.reservation_id
+```
+
+The exact retry returns retained implementation/report evidence. A new attempt pins source, environment, configuration,
+definition, formal report, cases and validator identity. Its deadline covers all workers in the campaign. The checker
+compares complete typed values twice, including failure statuses, raw/ranked score stages, constituent digests,
+eligibility and selection explanations, capped weights and residual cash. It also sends required invalid inputs into
+the actual worker parser and retains the resulting failure receipts. Decimal outputs remain canonical strings.
+
+This detects the deliberate composite result 0.8 where the independent answer is 0.2, and an uncapped 50/50 book where
+40/40 plus 20% cash is required. Both failed versions remain inspectable when corrected source is admitted against
+the same unchanged case set. These are mathematical and execution checks, not evidence of predictive power or profit.
+`tests/trader_research/experiments/test_component_authoring.py` exercises the real worker and separate synthetic human
+adoption. `test_postgres_component_authoring.py` reopens a real completed campaign in a fresh interpreter and adopts
+its exact durable results without relaunch. Both require actual Linux isolation; the latter also requires the guarded
+disposable development database.
+
 ## Frozen prospective studies
 
 The public Python interface now supports `StudyDesign` through `trader_research.governance` and `freeze_study_protocol` through `trader_research.experiments`.
@@ -446,38 +474,6 @@ semantic owner of implementation version identity and validation, so candidate, 
 passed-admission consumers enforce the same installed-source drift rule. The focused actual-admission/source-drift
 checks are `tests/trader_console_api/services/test_implementation_lineage.py`; the guarded command/persistence checks
 are `tests/trader_console_api/repositories/test_implementation_admissions_postgres.py`.
-
-## Pure component implementation checks
-
-An accepted momentum/reversal rule or capped allocation method can now enter the existing Python revision lifecycle.
-The implementation kind selects a pure core protocol, while the exact Methodology definition selects configuration
-and independently generated expected outputs. A trusted application composes the evidence resolver and human decision
-service; Experiments does not import Methodology or read another context's tables.
-
-The component branch reserves the authorized attempt before registration:
-
-<!-- verified: source-excerpt ../experiments/implementations/component_authoring.py -->
-```python
-        reservation = outcome.reservation
-        if outcome.replayed:
-            return _replayed_outcome(reservation, artifact_store, authority)
-        deadline = time.monotonic() + reservation.timeout_seconds
-        binding["reservation_id"] = reservation.reservation_id
-```
-
-The exact retry returns retained implementation/report evidence. A new attempt pins source, environment, configuration,
-definition, formal report, cases and validator identity. Its deadline covers all workers in the campaign. The checker
-compares complete typed values twice, including failure statuses, raw/ranked score stages, constituent digests,
-eligibility and selection explanations, capped weights and residual cash. It also sends required invalid inputs into
-the actual worker parser and retains the resulting failure receipts. Decimal outputs remain canonical strings.
-
-This detects the deliberate composite result 0.8 where the independent answer is 0.2, and an uncapped 50/50 book where
-40/40 plus 20% cash is required. Both failed versions remain inspectable when corrected source is admitted against
-the same unchanged case set. These are mathematical and execution checks, not evidence of predictive power or profit.
-`tests/trader_research/experiments/test_component_authoring.py` exercises the real worker and separate synthetic human
-adoption. `test_postgres_component_authoring.py` reopens a real completed campaign in a fresh interpreter and adopts
-its exact durable results without relaunch. Both require actual Linux isolation; the latter also requires the guarded
-disposable development database.
 
 ### Exact component reuse in the implementation catalogue
 

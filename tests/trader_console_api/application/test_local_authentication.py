@@ -70,6 +70,13 @@ def test_missing_and_invalid_credentials_fail_closed_without_status_prompt() -> 
     assert "www-authenticate" in challenge.headers
 
 
+def test_configured_login_opens_the_existing_owner_account() -> None:
+    http = client(TRADER_CONSOLE_LOCAL_AUTH_USERNAME="reviewer")
+    response = http.get("/api/authentication", auth=("reviewer", PASSWORD))
+    assert response.json()["principal_id"] == "human:jared"
+    assert http.get("/api/authentication?sign_in=true", auth=("jared", PASSWORD)).status_code == 401
+
+
 def test_sign_in_and_app_restart_resolve_exact_human_and_scope() -> None:
     """A persisted deployment credential survives app recreation without a fixture fallback."""
     for _ in range(2):

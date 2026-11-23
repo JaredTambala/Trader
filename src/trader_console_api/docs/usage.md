@@ -62,20 +62,21 @@ remote origins and scope mismatches fail at startup.
 
 | Variable | Meaning |
 | --- | --- |
-| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_PRINCIPAL_ID` | Exact `human:` or `operator:` identity; suffix is the default Basic username. |
+| `TRADER_CONSOLE_LOCAL_AUTH_USERNAME` | Optional browser login name for the configured principal. |
 | `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` | Private local password: nonempty printable ASCII without spaces. Setup generates a random value by default. |
 | `TRADER_CONSOLE_LOCAL_AUTH_SCOPE_ID` | Exact server-configured scope allowed by this credential. |
 | `TRADER_CONSOLE_LOCAL_AUTH_API_ORIGIN` | Exact HTTP loopback API origin including port, without trailing slash. |
 | `TRADER_CONSOLE_LOCAL_AUTH_BROWSER_ORIGIN` | Exact HTTP loopback frontend origin including port, without trailing slash. |
 
 Open **Connection → Sign in** on the configured frontend. The browser opens its native username/password dialog;
-enter the configured suffix and the password from the private file. A successful challenge returns to Connection,
+enter the configured login name and the password from the private file. A successful challenge returns to Connection,
 which displays the exact principal and scope. No password is stored in application JavaScript or sent to another
 site. `GET /api/authentication` checks current identity without opening a dialog; `?sign_in=true` explicitly requests
 the Basic challenge and redirects to `/` after success. All identity responses are `no-store`.
 
 To choose a local password, edit `TRADER_CONSOLE_LOCAL_AUTH_PASSWORD` in the private environment file and restart
-the API with that file loaded. The configured principal suffix remains the username. Sign in again if the browser
+the API with that file loaded. Changing the login name preserves the principal that owns the research history. Sign in again if the browser
 has cached the previous credential.
 
 The existing protected research/review/operator routes authenticate each request and keep their owner and scope
@@ -1216,3 +1217,138 @@ publish these runs. Risk remains the maintained admitted path; ordinary register
 composed. Missing Linux/Bubblewrap, changed pinned environment and invalid output retain existing failure authority.
 See the [registration tutorial](tutorial.md#register-a-repository-python-strategy-for-console). Admission and mechanics
 evidence do not establish profitability or independent scientific review.
+
+## Reusable-component Library
+
+Authenticated human reads enter through `/api/library/components`. `GET` accepts `search` (name or purpose),
+`kind` (`signal`, `composite`, `allocation`), `formal` and `technical` (`unchecked`, `passed`, `blocked`), and
+`human` (`undecided`, `adopted`, `rejected`). `sort` is `newest` or `name`; `limit` defaults to 30 and cannot exceed
+100. Unknown fields are rejected, so request-supplied owner or scope cannot widen access.
+
+The response contains `items` and `next_cursor`. Continue with the same filters, sort and limit and the returned
+cursor. Keep earlier cursors if a client offers previous-page navigation. Clear the cursor on search/filter changes
+or refresh. Pages retain page one's committed facts, including human decisions; later commits appear only on a new
+collection. This includes transactions that were already running when page one was read. A cursor grants no access:
+every request authenticates again, and cursors from another owner, scope or query fail closed.
+
+`GET /api/library/components/{definition_id}` reopens exact canonical meaning, formal/technical blockers and the
+latest check/decision references. `GET /api/library/components/{definition_id}/history` applies the same bounded
+page contract to the whole predecessor lineage, including superseded or unaccepted successors. Neither endpoint
+substitutes a newer definition. Historical technical evidence, human adoption and scientific quality are separate;
+all Library items remain scientifically unassessed. Source code and model payloads are not returned.
+
+`GET /api/library/components/{definition_id}/evidence/{artifact_id}` reads one exact formal report,
+reference-case manifest or implementation validation report, selected by the required `artifact_type` query.
+`offset` starts at zero and `limit` is 1–20. The response separates report `metadata`, complete `cases` and a
+`page` receipt. Reference cases retain full inputs and expected outputs; technical cases retain full actual outputs,
+expected/input digests, classified failures and blockers. Worker diagnostics and raw exception messages are excluded.
+Follow `offset + len(cases)` when `has_more` is true: the one-megabyte transport bound can shorten a page without
+splitting a case. Wrong-definition or foreign evidence returns 404; malformed or individually oversized evidence
+returns 409. Reopening evidence never runs a check or changes authority.
+
+Each item includes `lineage_root_id`, derived from canonical predecessors. This is the working ID when a human
+authoring record exists. It identifies the root without claiming that work was opened, meaning accepted or a
+successor selected; those operational facts come from the authoring service.
+
+Install the Research artifact and component-decision schema explicitly before using these routes. They perform
+only read-only transactions. Absent evidence returns 404 without revealing another owner; invalid cursors or
+incompatible retained evidence return 409; missing database/schema returns 503. All responses disable caching.
+Real query, authorization and late-commit examples are exercised by
+`tests/trader_console_api/repositories/test_component_library_postgres.py`.
+
+## Research authoring and public conversation API
+
+All `/api/research` routes require the authenticated owning human and the server-configured scope. Requests cannot set
+actor, owner or scope, and responses disable caching. Install the existing Research artifact, component-decision and
+conversation schemas explicitly before serving these routes; requests never create tables. The new routes reuse the
+existing Console pool and the canonical Research services.
+
+| Route | Input and result |
+| --- | --- |
+| `POST /components` | `ComponentCreateRequest` carries one canonical Methodology proposal in `definition`; returns unaccepted current working state. |
+| `POST /components/open` | Exact initial `definition_ref`; opens the existing lineage root without accepting or resetting it. |
+| `GET /components/{working_id}` | Bounded current meaning, revision, separate human receipt IDs and latest selected-version attempt. |
+| `POST /components/{working_id}/revisions` | `operation_key`, `expected_revision`, exact `base_ref`, complete successor `definition` and `rationale`; commits successor and selection together. |
+| `POST /components/{working_id}/formal-checks` | Exact recorded `definition_ref`; returns real passed/blocked formal report and independent-case reference when present. |
+| `POST /components/{working_id}/decisions` | Canonical `ComponentDecisionCommand`; separate meaning acceptance, bounded work grant, revoke, exact checked adopt/reject or version selection. |
+| `GET /components/{working_id}/receipts` | `after_revision` and `limit` (1–100); immutable human decisions with `next_after_revision`. |
+| `GET /components/{working_id}/attempts` | Same page contract; original reservations and actual current completed/failed/ambiguous outcomes. |
+| `POST /conversations` | Canonical `TurnCommand` with `propose`, revision zero and an operation key; an idea needs no selected component. |
+| `GET /conversations/{conversation_id}` | Actual current revision, exact context and active attempt; no complete-history arrays. |
+| `POST /conversations/{conversation_id}/turns` | Public intent, expected revision, stable operation key, public text and exact context; answers bind their actual question reference. |
+| `GET /conversations/{conversation_id}/turns` | `after_sequence` and `limit` (1–100); ordered public turns, actual dispatch dispositions, server-derived `question_status` and `next_after_sequence`. |
+
+The table's route paths follow `/api/research`. The human decision actions are `accept_meaning`, `authorize_work`,
+`adopt`, `reject`, `select_version` and `revoke_authority`. Acceptance requires an exact passed formal report; a grant
+supplies finite `AuthoringBudget`. Adoption requires the actual independently checked implementation/report and
+completed reservation. No request can replace those with a success flag. A manual change clears the prior meaning and
+grant's applicability; the old receipts remain inspectable.
+
+Reuse the identical operation key and body to recover a lost acknowledgement. Changing either the intended command
+or its expected revision under that key conflicts; deliberate new work gets a new key. A current-state view alongside
+a retry receipt may have advanced since that receipt. Public conversation `ready` means retained intent is ready for
+Coordinator interpretation; it does not mean a worker has run. Technical source checks arrive through the authorized
+conversational worker, and no browser route accepts Python bundles or marks attempts complete.
+
+For specialist question turns, `question_status` is `open`, `answered` or `stale`; other turns carry null. The query
+checks canonical answer turns across the conversation and compares the current exact selection, so an answer on a
+later page still closes an earlier question. This disposition does not enlarge the returned page or permit the browser
+to infer an answer from its local transcript. An already answered question remains answered after a selection change.
+
+Missing authentication returns 401, a non-human principal 403, another owner's or unavailable evidence 404, stale
+revision/changed retry/insufficient exact authority 409, malformed input 422, and missing/incompatible storage 503.
+Cancellation drains in-flight synchronous database work before rollback and pool release. No automatic retry or
+adoption follows from reconnecting. See the [human authoring tutorial](tutorial.md#start-an-idea-and-review-its-exact-meaning)
+and [canonical decision/recovery contract](../../trader_research/docs/artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).
+
+## Serve research conversations
+
+`python -m trader_console_api.conversation_worker_entrypoint` is the separate host for saved research turns. It reads
+the existing conversation ledger, calls `ConversationAuthoringWorker.run_pending`, and publishes deliberate public
+replies. It does not create a second queue or run inside the HTTP request. Normal startup never installs schemas.
+
+Configure the same `TRADER_CONSOLE_DATABASE_URL`, `TRADER_CONSOLE_SCOPE_ID` and `TRADER_CONSOLE_SCOPE_ENVIRONMENT`
+as the API. `TRADER_CONVERSATION_OWNER` must be the actual authenticated human principal. Set the dedicated
+`TRADER_AGENTS_CHECKPOINT_DSN` explicitly; it is not inferred from the Console connection. Use `--setup` as an explicit
+deployment step to install canonical artifact, decision, conversation and checkpoint tables, then start execution
+separately. This idempotent installer neither submits research nor grants human decisions. Existing incompatible
+state is not silently translated.
+
+Execution requires `--policy PATH`, a JSON object with exactly `model_profile_id`, `validator_sha256`, `budget` and
+`python_quality_guide`. The model must exist in the host registry. Local and hosted endpoints are supported. The validator
+must match installed independent reference source. The quality guide is the same explicit instruction/reference
+used by the research session. `budget` requires all seven canonical `AgentBudget` ceilings: model calls, tool calls,
+tokens, duration, mutations, revisions and concurrency. There are no implicit model or approval defaults. The file is
+at most 64 KiB. `--env-file PATH` selects existing MCP capability and coding-workspace configuration; its default is
+`local.env`. Source work additionally requires the real human meaning/work receipts and configured isolated coding
+tools. An environment capability flag cannot grant those decisions.
+
+The host binds the policy's selected model to every role through the shared Agents programme factory. An injected
+registry with a different specialist profile is rejected before database/provider connections. The explicitly
+selectable Qwen 27B evaluation profile pins its 22 GPU layers and 60-second residency in typed profile data; selection
+does not qualify it or replace the existing LFM default elsewhere. Direct OpenAI is explicitly selectable as
+`openai-gpt61-sol-medium-json-v1`; the trusted process environment supplies `TRADER_AGENTS_LLM_API_KEY`.
+Use the launcher's `uv run --env-file .env` to load that secret; the worker's own `--env-file` remains MCP configuration.
+Local digest and hosted response-identity checks remain provider-specific; unknown profiles and failures never
+fall back to another provider. See [model setup](../../trader_agents/docs/usage.md#direct-openai-configuration).
+
+`--once` scans currently pending conversations through bounded keyset pages and exits. Without it, the host waits
+`--poll-seconds` between passes (default 2; range 0.1–300). Multiple processes rely on existing conversation claims and
+the PostgreSQL session writer. A competing writer or human revision is reread on a later pass. A stopped or ambiguous
+attempt retains its actual evidence and cannot be treated as a successful new dispatch. `--log-level` and
+`--log-format` use the existing redacted worker diagnostics. Interrupting the host closes its owned connections;
+restart uses the saved exact attempt and checkpoint rather than creating a replacement command.
+
+`open_conversation_runtime` is the equivalent application composition boundary. It binds owner/scope and opens a
+separate initialized MCP connection for each role. Before every tool it checks the original active attempt, stop
+request, exact context and human receipts again. Selected and cited component references share one canonical resolver
+across HTTP and MCP; foreign or changed evidence cannot enter through an evidence-only context. Decision graphs
+receive service ports and MCP clients, never a PostgreSQL handle. A trusted scripted model runner can be injected for
+engineering verification; this is explicit test composition and cannot qualify a runtime model.
+
+Startup parsing, hosted composition and consistent role/profile binding are exercised by
+`tests/trader_console_api/application/test_conversation_worker_configuration.py`. The real PostgreSQL/MCP walkthrough
+in `test_conversation_runtime_postgres.py` verifies proposal creation, exact evidence, stop/replacement fencing,
+owner-scoped discovery and reopening in a fresh host without another model/tool effect. The installed local models
+have not passed the separate [judgment gate](../../trader_agents/docs/qualification.md); production conversational
+acceptance remains open.

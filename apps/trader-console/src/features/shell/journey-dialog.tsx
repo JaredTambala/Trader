@@ -28,20 +28,18 @@ export function JourneyDialog({ open, title, description, onClose, children }: P
     if (!dialog) return;
     if (open && !dialog.open) {
       returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
+      dialog.showModal();
       const focusTarget = dialog.querySelector<HTMLElement>("button, input, select, textarea, [href]");
       focusTarget?.focus();
     } else if (!open && dialog.open) {
-      if (typeof dialog.close === "function") dialog.close();
-      else dialog.removeAttribute("open");
+      dialog.close();
+      returnFocusRef.current?.focus();
     }
   }, [open]);
 
   function close() {
     if (dialogRef.current?.open) {
-      if (typeof dialogRef.current.close === "function") dialogRef.current.close();
-      else dialogRef.current.removeAttribute("open");
+      dialogRef.current.close();
     }
     onClose();
     returnFocusRef.current?.focus();
@@ -60,7 +58,6 @@ export function JourneyDialog({ open, title, description, onClose, children }: P
       <div className={styles.surface}>
         <header className={styles.header}>
           <div>
-            <p className={styles.eyebrow}>IN THIS JOURNEY</p>
             <h2 id={titleId}>{title}</h2>
             {description && <p className={styles.description}>{description}</p>}
           </div>

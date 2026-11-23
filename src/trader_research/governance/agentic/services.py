@@ -244,7 +244,7 @@ def read_canonical_artifact(
             separators=(",", ":"),
             default=str,
         ).encode("utf-8")
-        if len(encoded) > max_payload_bytes:
+        if include_payload and len(encoded) > max_payload_bytes:
             raise ValueError(
                 f"artifact payload is {len(encoded)} bytes; limit is {max_payload_bytes}"
             )

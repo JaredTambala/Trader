@@ -3039,6 +3039,7 @@ dependencies = [
 
 [package.optional-dependencies]
 agents = [
+    { name = "httpx" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "mcp" },
@@ -3049,6 +3050,7 @@ console = [
 ]
 full = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "mcp" },
@@ -3108,6 +3110,7 @@ requires-dist = [
     { name = "alpaca-py", specifier = ">=0.43.5" },
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", marker = "extra == 'console'", specifier = ">=0.128.0" },
+    { name = "httpx", marker = "extra == 'agents'", specifier = ">=0.28,<1" },
     { name = "langgraph", marker = "extra == 'agents'", specifier = ">=1.2.2" },
     { name = "langgraph-checkpoint-postgres", marker = "extra == 'agents'", specifier = ">=3.1,<4" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.27.1,<2" },

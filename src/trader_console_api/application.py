@@ -78,6 +78,12 @@ from .services.protocol_reviews import ProtocolReviewService
 from .routers.hypothesis_briefs import router as hypothesis_brief_router
 from .routers.strategy_candidates import router as strategy_candidate_router
 from .routers.protocol_reviews import router as protocol_review_router
+from .repositories.component_library import ComponentLibraryRepository
+from .services.component_library import ComponentLibraryService
+from .routers.component_library import router as component_library_router
+from .repositories.research_authoring import ResearchAuthoringRepository
+from .services.research_authoring import ResearchAuthoringService
+from .routers.research_authoring import router as research_authoring_router
 
 
 class AuthenticationProvider(Protocol):
@@ -233,6 +239,12 @@ def create_app(
         app.state.hypothesis_brief_service = HypothesisBriefService(
             HypothesisBriefRepository(database, configured_settings.scope.scope_id)
         )
+        app.state.component_library_service = ComponentLibraryService(
+            ComponentLibraryRepository(database, configured_settings.scope.scope_id)
+        )
+        app.state.research_authoring_service = ResearchAuthoringService(
+            ResearchAuthoringRepository(database, configured_settings.scope.scope_id)
+        )
         app.state.strategy_candidate_service = StrategyCandidateService(
             StrategyCandidateRepository(database),
             CandidateAuthoringRepository(database, configured_settings.scope.scope_id),
@@ -319,6 +331,8 @@ def create_app(
     app.include_router(decision_basis_router)
     app.include_router(agent_session_router)
     app.include_router(hypothesis_brief_router)
+    app.include_router(component_library_router)
+    app.include_router(research_authoring_router)
     app.include_router(strategy_candidate_router)
     app.include_router(protocol_review_router)
     app.include_router(protocol_proposals_router)

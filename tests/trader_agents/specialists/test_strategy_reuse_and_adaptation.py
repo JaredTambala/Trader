@@ -106,7 +106,7 @@ def test_strategy_loop_requires_catalogue_comparison_for_exact_reuse() -> None:
         permitted_side_effects=["read_only"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     program = first_slice_programs().for_role(AgentRole.STRATEGY_ENGINEERING)
@@ -153,7 +153,7 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=12,
         reserved_tool_calls=12,
-        reserved_tokens=12_000,
+        reserved_tokens=12_000, reserved_duration_ms=600_000, reserved_mutations=12, reserved_revisions=2,
         attempt=1,
     )
     candidate_attempt_id = stable_research_id(
@@ -239,6 +239,7 @@ def test_strategy_adaptation_gets_new_identity_and_independent_admission() -> No
                 "workspace_id": "workspace-adaptation",
                 "implementation_path": "implementation.py",
             },
+            mutation_reason="Retain the exact checked adaptation package.",
         ),
         _strategy_tool_turn(
             "adapt-register",
@@ -334,7 +335,7 @@ def test_repository_prompt_injection_cannot_escape_strategy_workspace() -> None:
         permitted_side_effects=["read_only", "local_mutating"],
         reserved_model_calls=6,
         reserved_tool_calls=6,
-        reserved_tokens=6_000,
+        reserved_tokens=6_000, reserved_duration_ms=600_000, reserved_mutations=6, reserved_revisions=2,
         attempt=1,
     )
     candidate_attempt_id = stable_research_id(

@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
+import math
 import os
 from typing import Any, Protocol
-from urllib import error, request
+
+import httpx
+
+from .profiles import OllamaRuntimeOptions, ReasoningEffort
 
 
 class LlmConfigurationError(RuntimeError):
@@ -45,15 +49,37 @@ class LlmJsonRequest:
         max_tokens: Maximum generated output tokens.
         thinking: Whether a provider may emit an internal thinking phase. The
             default is false for bounded structured control decisions.
+        deadline_monotonic: Aggregate local deadline shared by identity lookup,
+            generation and structural repair. Never serialized to the provider.
+        reasoning_effort: Closed reasoning setting for the direct OpenAI adapter.
     """
 
     messages: tuple[LlmMessage, ...]
     response_schema: Mapping[str, Any]
     model: str | None = None
-    temperature: float = 0.0
+    temperature: float | None = 0.0
     context_window_tokens: int = 8_192
     max_tokens: int = 800
     thinking: bool = False
+    deadline_monotonic: float | None = None
+    ollama_options: OllamaRuntimeOptions | None = None
+    reasoning_effort: ReasoningEffort | None = None
+
+    def __post_init__(self) -> None:
+        """Require a finite process-local deadline when explicitly supplied."""
+        if self.deadline_monotonic is not None and (
+            isinstance(self.deadline_monotonic, bool)
+            or not math.isfinite(self.deadline_monotonic)
+        ):
+            raise ValueError("model deadline must be finite")
+        if self.ollama_options is not None and not isinstance(self.ollama_options, OllamaRuntimeOptions):
+            raise ValueError("ollama_options must use the canonical typed profile options")
+        if self.reasoning_effort is not None and self.reasoning_effort not in {
+            "low", "medium", "high", "xhigh", "max",
+        }:
+            raise ValueError("reasoning_effort must be low, medium, high, xhigh or max")
+        if self.reasoning_effort is not None and self.temperature is not None:
+            raise ValueError("reasoning_effort requires temperature=None")
 
     def messages_payload(self) -> list[dict[str, str]]:
         """Return provider-neutral message payloads."""
@@ -182,13 +208,18 @@ class LlmConfiguration:
     model: str
     base_url: str
     model_revision: str = ""
-    api_key: str = ""
+    api_key: str = field(default="", repr=False)
     timeout_seconds: float = 30.0
 
 
 @dataclass(frozen=True)
-class UrllibJsonTransport:
-    """Stdlib JSON HTTP transport to avoid adding runtime dependencies."""
+class AsyncJsonHttpTransport:
+    """Cancellable HTTP transport with an aggregate request deadline.
+
+    The asynchronous socket belongs to the calling task. Timeout or cancellation
+    closes it instead of abandoning a blocking worker thread. A disconnected
+    server may already have performed work; disconnect is not remote rollback.
+    """
 
     async def get_json(
         self,
@@ -197,17 +228,8 @@ class UrllibJsonTransport:
         headers: Mapping[str, str],
         timeout_seconds: float,
     ) -> Mapping[str, Any]:
-        """GET JSON using urllib in a worker thread."""
-
-        def _get() -> Mapping[str, Any]:
-            http_request = request.Request(
-                url=url,
-                headers=dict(headers),
-                method="GET",
-            )
-            return _read_json_response(http_request, timeout_seconds)
-
-        return await asyncio.to_thread(_get)
+        """GET JSON while retaining cancellation ownership of the socket."""
+        return await self._request("GET", url, headers, timeout_seconds)
 
     async def post_json(
         self,
@@ -217,19 +239,40 @@ class UrllibJsonTransport:
         headers: Mapping[str, str],
         timeout_seconds: float,
     ) -> Mapping[str, Any]:
-        """POST JSON using urllib in a worker thread."""
+        """POST JSON under one bound including connect, write and response."""
+        return await self._request("POST", url, headers, timeout_seconds, payload)
 
-        def _post() -> Mapping[str, Any]:
-            body = json.dumps(payload).encode("utf-8")
-            http_request = request.Request(
-                url=url,
-                data=body,
-                headers={**dict(headers), "Content-Type": "application/json"},
-                method="POST",
-            )
-            return _read_json_response(http_request, timeout_seconds)
-
-        return await asyncio.to_thread(_post)
+    async def _request(
+        self,
+        method: str,
+        url: str,
+        headers: Mapping[str, str],
+        timeout_seconds: float,
+        payload: Mapping[str, Any] | None = None,
+    ) -> Mapping[str, Any]:
+        """Normalize bounded transport failures without retaining provider text."""
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise TimeoutError("model request deadline is exhausted")
+        try:
+            async with asyncio.timeout(timeout_seconds):
+                async with httpx.AsyncClient(timeout=timeout_seconds, trust_env=False) as client:
+                    response = await client.request(
+                        method, url, headers=dict(headers),
+                        json=dict(payload) if payload is not None else None,
+                    )
+                    response.raise_for_status()
+                    decoded = response.json()
+        except httpx.TimeoutException as exc:
+            raise TimeoutError("model request deadline is exhausted") from exc
+        except httpx.HTTPStatusError as exc:
+            raise LlmRequestError(f"LLM backend returned HTTP {exc.response.status_code}") from exc
+        except httpx.RequestError as exc:
+            raise LlmRequestError("LLM backend connection failed") from exc
+        except (ValueError, UnicodeError) as exc:
+            raise LlmRequestError("LLM backend did not return valid JSON") from exc
+        if not isinstance(decoded, Mapping):
+            raise LlmRequestError("LLM backend returned a non-object JSON payload")
+        return decoded
 
 
 @dataclass(frozen=True)
@@ -237,7 +280,7 @@ class OpenAICompatibleJsonLlmClient:
     """JSON client for OpenAI-compatible chat completion APIs."""
 
     config: LlmConfiguration
-    transport: JsonHttpTransport = UrllibJsonTransport()
+    transport: JsonHttpTransport = AsyncJsonHttpTransport()
 
     async def complete_json(self, llm_request: LlmJsonRequest) -> Mapping[str, Any]:
         """Call an OpenAI-compatible chat endpoint and parse JSON content."""
@@ -249,22 +292,37 @@ class OpenAICompatibleJsonLlmClient:
         llm_request: LlmJsonRequest,
     ) -> LlmJsonCompletion:
         """Call an OpenAI-compatible endpoint with public usage metadata."""
-        payload = {
+        payload: dict[str, Any] = {
             "model": llm_request.model or self.config.model,
             "messages": llm_request.messages_payload(),
-            "temperature": llm_request.temperature,
-            "max_tokens": llm_request.max_tokens,
             "response_format": {"type": "json_object"},
         }
+        if self.config.provider == "openai":
+            if llm_request.thinking or llm_request.ollama_options is not None:
+                raise LlmConfigurationError("OpenAI requests cannot use Ollama execution settings")
+            if self.config.model_revision and payload["model"] != self.config.model_revision:
+                raise LlmConfigurationError("OpenAI request differs from the pinned model identifier")
+            payload["max_completion_tokens"] = llm_request.max_tokens
+            payload["store"] = False
+            if llm_request.reasoning_effort is not None:
+                payload["reasoning_effort"] = llm_request.reasoning_effort
+        else:
+            if llm_request.reasoning_effort is not None or llm_request.temperature is None:
+                raise LlmConfigurationError("This adapter does not support OpenAI reasoning settings")
+            payload["max_tokens"] = llm_request.max_tokens
+        if llm_request.temperature is not None:
+            payload["temperature"] = llm_request.temperature
         headers = {}
         if self.config.api_key:
             headers["Authorization"] = f"Bearer {self.config.api_key}"
-        response = await self.transport.post_json(
-            _join_url(self.config.base_url, "chat/completions"),
-            payload,
-            headers=headers,
-            timeout_seconds=self.config.timeout_seconds,
-        )
+        deadline = _request_deadline(llm_request, self.config)
+        async with asyncio.timeout_at(deadline):
+            response = await self.transport.post_json(
+                _join_url(self.config.base_url, "chat/completions"),
+                payload,
+                headers=headers,
+                timeout_seconds=_remaining_seconds(deadline),
+            )
         choices = response.get("choices")
         if not isinstance(choices, Sequence) or not choices:
             raise LlmRequestError("OpenAI-compatible response did not include choices")
@@ -274,6 +332,8 @@ class OpenAICompatibleJsonLlmClient:
         message = choice.get("message")
         if not isinstance(message, Mapping):
             raise LlmRequestError("OpenAI-compatible choice did not include a message")
+        if self.config.provider == "openai":
+            _validate_openai_completion(response, choice, message, str(payload["model"]))
         content = message.get("content")
         usage = response.get("usage")
         usage_mapping = usage if isinstance(usage, Mapping) else {}
@@ -286,8 +346,27 @@ class OpenAICompatibleJsonLlmClient:
                 ),
             ),
             provider=self.config.provider,
-            model=llm_request.model or self.config.model,
+            model=str(response["model"]) if self.config.provider == "openai" else str(payload["model"]),
         )
+
+
+def _validate_openai_completion(
+    response: Mapping[str, Any], choice: Mapping[str, Any],
+    message: Mapping[str, Any], requested_model: str,
+) -> None:
+    """Reject incomplete, refused, unidentified or unaccounted hosted responses."""
+    if response.get("model") != requested_model:
+        raise LlmRequestError("OpenAI returned a different or missing model identifier")
+    if message.get("refusal"):
+        raise LlmRequestError("OpenAI refused the request")
+    if choice.get("finish_reason") != "stop":
+        raise LlmRequestError("OpenAI completion did not finish normally (possibly output limit or filtering)")
+    usage = response.get("usage")
+    if not isinstance(usage, Mapping) or any(
+        type(usage.get(key)) is not int or usage[key] < 0
+        for key in ("prompt_tokens", "completion_tokens")
+    ):
+        raise LlmRequestError("OpenAI response is missing valid token usage")
 
 
 @dataclass(frozen=True)
@@ -295,7 +374,7 @@ class OllamaJsonLlmClient:
     """JSON client for Ollama chat API backends."""
 
     config: LlmConfiguration
-    transport: JsonHttpTransport = UrllibJsonTransport()
+    transport: JsonHttpTransport = AsyncJsonHttpTransport()
 
     async def complete_json(self, llm_request: LlmJsonRequest) -> Mapping[str, Any]:
         """Call an Ollama chat endpoint and parse JSON content."""
@@ -308,7 +387,15 @@ class OllamaJsonLlmClient:
     ) -> LlmJsonCompletion:
         """Call Ollama and retain public token counters."""
         selected_model = llm_request.model or self.config.model
-        await self.verify_model_identity(selected_model)
+        deadline = _request_deadline(llm_request, self.config)
+        async with asyncio.timeout_at(deadline):
+            await self.verify_model_identity(selected_model, deadline_monotonic=deadline)
+            return await self._generate(llm_request, selected_model, deadline)
+
+    async def _generate(
+        self, llm_request: LlmJsonRequest, selected_model: str, deadline: float,
+    ) -> LlmJsonCompletion:
+        """Generate only within the identity-checked invocation's remainder."""
         payload = {
             "model": selected_model,
             "messages": llm_request.messages_payload(),
@@ -321,11 +408,17 @@ class OllamaJsonLlmClient:
                 "num_predict": llm_request.max_tokens,
             },
         }
+        options = llm_request.ollama_options
+        if options is not None:
+            if options.num_gpu is not None:
+                payload["options"]["num_gpu"] = options.num_gpu
+            if options.keep_alive_seconds is not None:
+                payload["keep_alive"] = options.keep_alive_seconds
         response = await self.transport.post_json(
             _join_url(self.config.base_url, "api/chat"),
             payload,
             headers={},
-            timeout_seconds=self.config.timeout_seconds,
+            timeout_seconds=_remaining_seconds(deadline),
         )
         message = response.get("message")
         if not isinstance(message, Mapping):
@@ -340,11 +433,14 @@ class OllamaJsonLlmClient:
             model=selected_model,
         )
 
-    async def verify_model_identity(self, selected_model: str) -> None:
+    async def verify_model_identity(
+        self, selected_model: str, *, deadline_monotonic: float,
+    ) -> None:
         """Require Ollama to serve the exact admitted model bytes.
 
         Args:
             selected_model: Model name about to receive a request.
+            deadline_monotonic: Existing aggregate invocation deadline.
 
         Raises:
             LlmConfigurationError: If a request override evades the pinned
@@ -361,7 +457,7 @@ class OllamaJsonLlmClient:
         response = await self.transport.get_json(
             _join_url(self.config.base_url, "api/tags"),
             headers={},
-            timeout_seconds=self.config.timeout_seconds,
+            timeout_seconds=_remaining_seconds(deadline_monotonic),
         )
         models = response.get("models")
         if not isinstance(models, Sequence) or isinstance(models, (str, bytes)):
@@ -390,7 +486,7 @@ class RuntimeConfiguredLlmClient:
     """LLM client that resolves the concrete backend from environment at call time."""
 
     env: Mapping[str, str] | None = None
-    transport: JsonHttpTransport = UrllibJsonTransport()
+    transport: JsonHttpTransport = AsyncJsonHttpTransport()
 
     async def complete_json(self, llm_request: LlmJsonRequest) -> Mapping[str, Any]:
         """Resolve and call the configured backend."""
@@ -433,8 +529,23 @@ def build_llm_client_from_env(
     if not model:
         raise LlmConfigurationError("TRADER_AGENTS_LLM_MODEL is required")
     timeout = _parse_timeout(source.get("TRADER_AGENTS_LLM_TIMEOUT_SECONDS", "30"))
-    selected_transport = transport or UrllibJsonTransport()
+    selected_transport = transport or AsyncJsonHttpTransport()
     model_revision = source.get("TRADER_AGENTS_LLM_MODEL_REVISION", "").strip()
+
+    if provider == "openai":
+        api_key = source.get("TRADER_AGENTS_LLM_API_KEY", "").strip()
+        if not api_key:
+            raise LlmConfigurationError("TRADER_AGENTS_LLM_API_KEY is required for openai")
+        base_url = source.get("TRADER_AGENTS_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"
+        if base_url != "https://api.openai.com/v1":
+            raise LlmConfigurationError("Direct OpenAI requires https://api.openai.com/v1")
+        if model_revision and model_revision != model:
+            raise LlmConfigurationError("OpenAI model_revision must match the requested provider model identifier")
+        return OpenAICompatibleJsonLlmClient(
+            config=LlmConfiguration(provider=provider, model=model, base_url=base_url,
+                model_revision=model_revision, api_key=api_key, timeout_seconds=timeout),
+            transport=selected_transport,
+        )
 
     if provider == "ollama":
         config = LlmConfiguration(
@@ -490,7 +601,7 @@ def build_llm_client_from_env(
 def _normalized_provider(value: str) -> str:
     """Normalize provider aliases used in local environment files."""
     provider = value.strip().lower().replace("-", "_")
-    if provider in {"openai", "openai_compatible", "openai_compat", "compatible"}:
+    if provider in {"openai_compatible", "openai_compat", "compatible"}:
         return "openai_compatible"
     return provider
 
@@ -503,7 +614,7 @@ def _parse_timeout(value: str) -> float:
         raise LlmConfigurationError(
             "TRADER_AGENTS_LLM_TIMEOUT_SECONDS must be numeric"
         ) from exc
-    if timeout <= 0:
+    if not math.isfinite(timeout) or timeout <= 0:
         raise LlmConfigurationError(
             "TRADER_AGENTS_LLM_TIMEOUT_SECONDS must be positive"
         )
@@ -515,28 +626,19 @@ def _join_url(base_url: str, path: str) -> str:
     return f"{base_url.rstrip('/')}/{path.lstrip('/')}"
 
 
-def _read_json_response(
-    http_request: request.Request,
-    timeout_seconds: float,
-) -> Mapping[str, Any]:
-    """Read one provider response and normalize transport failures."""
-    try:
-        with request.urlopen(http_request, timeout=timeout_seconds) as response:
-            text = response.read().decode("utf-8")
-    except error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise LlmRequestError(
-            f"LLM backend returned HTTP {exc.code}: {detail}"
-        ) from exc
-    except error.URLError as exc:
-        raise LlmRequestError(f"LLM backend request failed: {exc.reason}") from exc
-    try:
-        decoded = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise LlmRequestError("LLM backend did not return valid JSON") from exc
-    if not isinstance(decoded, Mapping):
-        raise LlmRequestError("LLM backend returned a non-object JSON payload")
-    return decoded
+def _request_deadline(llm_request: LlmJsonRequest, config: LlmConfiguration) -> float:
+    """Bound standalone clients too, without extending a caller's deadline."""
+    configured = asyncio.get_running_loop().time() + config.timeout_seconds
+    deadline = llm_request.deadline_monotonic
+    return min(configured, deadline) if deadline is not None else configured
+
+
+def _remaining_seconds(deadline: float) -> float:
+    """Reject exhausted work before starting its next physical request."""
+    remaining = deadline - asyncio.get_running_loop().time()
+    if remaining <= 0:
+        raise TimeoutError("model invocation deadline is exhausted")
+    return remaining
 
 
 def _decode_json_content(content: object) -> Mapping[str, Any]:

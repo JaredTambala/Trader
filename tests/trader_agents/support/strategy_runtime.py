@@ -25,6 +25,8 @@ from tests.trader_agents.support.runtime_contracts import _mcp_artifacts
 class _StrategyLoopMcpClient:
     """MCP fake covering exact admitted implementation reuse."""
 
+    read_timeout_seconds = 60.0
+
     implementation_ref: Mapping[str, Any]
     validation_ref: Mapping[str, Any]
     list_calls: int = 0
@@ -99,6 +101,8 @@ class _StrategyLoopMcpClient:
 class _MaliciousStrategyMcpClient:
     """Strategy MCP fake returning repository prompt injection as data."""
 
+    read_timeout_seconds = 60.0
+
     calls: list[str] = field(default_factory=list)
     destroyed: bool = False
 
@@ -172,6 +176,8 @@ class _MaliciousStrategyMcpClient:
 class _StrategyAdaptMcpClient:
     """MCP fake for comparison-led adaptation and new admission lineage."""
 
+    read_timeout_seconds = 60.0
+
     source: str
     parent_ref: Mapping[str, Any]
     parent_validation_ref: Mapping[str, Any]
@@ -240,7 +246,7 @@ class _StrategyAdaptMcpClient:
         elif tool_name == "coding_run_check":
             data = {"check": {"check_name": "pytest", "status": "passed"}}
         elif tool_name == "coding_package_candidate":
-            side_effect = "read_only"
+            side_effect = "local_mutating"
             data = {
                 "candidate_package": {
                     "package_id": "package-adaptation",
@@ -283,6 +289,8 @@ class _StrategyAdaptMcpClient:
 @dataclass
 class _StrategyBuildMcpClient:
     """MCP fake covering isolated authorship through terminal cleanup."""
+
+    read_timeout_seconds = 60.0
 
     workspace_id: str
     source: str
@@ -332,7 +340,7 @@ class _StrategyBuildMcpClient:
         elif tool_name == "coding_run_check":
             data = {"check": {"check_name": "pytest", "status": "passed"}}
         elif tool_name == "coding_package_candidate":
-            side_effect = "read_only"
+            side_effect = "local_mutating"
             data = {
                 "candidate_package": {
                     "package_id": "package-author-1",
@@ -369,6 +377,8 @@ class _StrategyBuildMcpClient:
 @dataclass
 class _StrategyRepairMcpClient:
     """MCP fake covering failed admission and a bounded replacement attempt."""
+
+    read_timeout_seconds = 60.0
 
     implementation_refs: Sequence[Mapping[str, Any]]
     validation_refs: Sequence[Mapping[str, Any]]
@@ -430,7 +440,7 @@ class _StrategyRepairMcpClient:
         elif tool_name == "coding_run_check":
             data = {"check": {"check_name": "pytest", "status": "passed"}}
         elif tool_name == "coding_package_candidate":
-            side_effect = "read_only"
+            side_effect = "local_mutating"
             workspace_id = str(arguments["workspace_id"])
             source = self._workspace_sources[workspace_id]
             data = {

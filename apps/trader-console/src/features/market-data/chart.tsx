@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { BarPoint, IndicatorSeriesPoint, SignalMarker } from "./client";
+import { chartPalette } from "../workbench/chart-palette";
 import styles from "./market-data-workspace.module.css";
 
 type ChartProps = {
@@ -81,6 +82,8 @@ export function buildChartOption(
   return {
     animation: false,
     backgroundColor: "transparent",
+    color: [...chartPalette.series],
+    textStyle: { color: chartPalette.text, fontSize: 13 },
     grid: grids,
     tooltip: {
       trigger: "axis",
@@ -94,9 +97,9 @@ export function buildChartOption(
       { type: "time", gridIndex: volumeGridIndex, axisLabel: { show: false }, axisPointer: { show: true } },
     ],
     yAxis: [
-      { scale: true, gridIndex: 0, splitLine: { lineStyle: { color: "#2b3644" } } },
-      ...secondaryGroups.map((group, index) => ({ name: group.scale_group, scale: true, gridIndex: index + 1, splitLine: { lineStyle: { color: "#202a35" } } })),
-      { scale: true, gridIndex: volumeGridIndex, splitLine: { lineStyle: { color: "#202a35" } }, axisLabel: { formatter: "{value}" } },
+      { scale: true, gridIndex: 0, splitLine: { lineStyle: { color: chartPalette.grid } } },
+      ...secondaryGroups.map((group, index) => ({ name: group.scale_group, scale: true, gridIndex: index + 1, splitLine: { lineStyle: { color: chartPalette.grid } } })),
+      { scale: true, gridIndex: volumeGridIndex, splitLine: { lineStyle: { color: chartPalette.grid } }, axisLabel: { formatter: "{value}" } },
     ],
     dataZoom: [
       { type: "inside", xAxisIndex: grids.map((_, index) => index), filterMode: "filter" },
@@ -110,10 +113,10 @@ export function buildChartOption(
         yAxisIndex: 0,
         data: candleData,
         itemStyle: {
-          color: "#78d6b1",
-          color0: "#f28b82",
-          borderColor: "#78d6b1",
-          borderColor0: "#f28b82",
+          color: chartPalette.positive,
+          color0: chartPalette.negative,
+          borderColor: chartPalette.positive,
+          borderColor0: chartPalette.negative,
         },
       },
       {
@@ -122,7 +125,7 @@ export function buildChartOption(
         xAxisIndex: volumeGridIndex,
         yAxisIndex: volumeGridIndex,
         data: volumeData,
-        itemStyle: { color: "#7799d6", opacity: 0.7 },
+        itemStyle: { color: chartPalette.price, opacity: 0.7 },
       },
       ...priceSeries,
       ...secondarySeries,
@@ -133,7 +136,7 @@ export function buildChartOption(
         yAxisIndex: 0,
         data: markerData,
         symbolSize: 9,
-        itemStyle: { color: "#f7c66b" },
+        itemStyle: { color: chartPalette.signal },
         label: { show: false },
       },
     ],

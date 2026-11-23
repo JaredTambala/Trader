@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 import json
 import time
@@ -10,7 +12,10 @@ from trader_logging import bind_context
 from trader_mcp.protocol.diagnostics import diagnostic_context
 from typing import Any, Literal
 
-from trader_research.foundation import json_payload_hash, stable_research_id
+from trader_research.foundation import (
+    json_payload_hash, stable_research_id, parse_research_artifact_uri, research_artifact_uri,
+)
+from trader_research.governance import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 
 from trader_agents.checkpointing.session_writer import check_session_writer
 
@@ -22,6 +27,7 @@ from trader_agents.contracts.domain import (
     ToolCallProposal,
     ToolObservation,
 )
+from trader_agents.contracts.component_engineering import ComponentEngineeringRequest
 from trader_agents.observability.events import (
     AgentErrorCategory,
     AgentEventError,
@@ -40,6 +46,7 @@ from .policy import (
     PolicyContext,
     PolicyViolation,
     ToolPolicy,
+    component_tool_allowed,
 )
 from .client import McpToolClient, McpToolDescription
 from trader_agents.observability.tracing import (
@@ -117,6 +124,8 @@ class RoleScopedMcpRuntime:
         )
         model_tools = []
         for definition in definitions:
+            if isinstance(context.build_contract, ComponentEngineeringRequest) and not component_tool_allowed(definition.name):
+                continue
             transport = self._transport_tools.get(definition.name)
             if transport is None:
                 raise RuntimeError(
@@ -127,7 +136,7 @@ class RoleScopedMcpRuntime:
                     "name": definition.name,
                     "description": definition.description,
                     "side_effect": definition.side_effect.value,
-                    "input_schema": dict(transport.input_schema),
+                    "input_schema": _model_input_schema(transport, context),
                 }
             )
         return tuple(model_tools)
@@ -149,8 +158,16 @@ class RoleScopedMcpRuntime:
         Returns:
             Authorized call plus a bounded public observation.
         """
+        self.ledger.ensure_tool_call_available()
         await self._ensure_transport_catalogue()
+        self.ledger.ensure_tool_call_available()
         proposal = _bind_runtime_operation(proposal, context)
+        if proposal.tool_name == "research_submit_python_revision":
+            requested = proposal.arguments.get("timeout_seconds")
+            available = min(self.client.read_timeout_seconds, self.ledger.remaining_duration_ms / 1000)
+            if isinstance(requested, (int, float)) and requested > available:
+                raise PolicyViolation("component_deadline_unavailable",
+                    "the requested source-check deadline exceeds remaining transport or delegated time")
         try:
             authorized = self.policy.authorize(proposal, context)
         except PolicyViolation as exc:
@@ -200,7 +217,10 @@ class RoleScopedMcpRuntime:
             },
         )
         started = time.perf_counter()
+        deadline = asyncio.get_running_loop().time() + min(
+            self.client.read_timeout_seconds, self.ledger.remaining_duration_ms / 1000)
         stage = "arguments"
+        dispatched = False
         try:
             _validate_shallow_arguments(proposal.arguments, transport_tool.input_schema)
             stage = "transport"
@@ -217,21 +237,26 @@ class RoleScopedMcpRuntime:
                     },
                 ),
             ):
-                await check_session_writer(context.session.session_id)
-                identities = {
-                    'operation_id': proposal.call_id, 'call_id': proposal.call_id,
-                    'session_id': correlation.session_id, 'branch_id': correlation.branch_id,
-                }
-                if correlation.delegation_id is not None:
-                    identities['delegation_id'] = correlation.delegation_id
-                if correlation.attempt_id is not None:
-                    identities['attempt_id'] = correlation.attempt_id
-                with bind_context(diagnostic_context(identities), replace=True):
-                    response = await self.client.call_tool(
-                        proposal.tool_name,
-                        proposal.arguments,
-                    )
-                await check_session_writer(context.session.session_id)
+                async with asyncio.timeout_at(deadline):
+                    await check_session_writer(context.session.session_id)
+                    self.ledger.ensure_tool_call_available(side_effect=authorized.definition.side_effect)
+                    if asyncio.get_running_loop().time() >= deadline:
+                        raise TimeoutError("tool deadline expired before dispatch")
+                    identities = {
+                        'operation_id': proposal.call_id, 'call_id': proposal.call_id,
+                        'session_id': correlation.session_id, 'branch_id': correlation.branch_id,
+                    }
+                    if correlation.delegation_id is not None:
+                        identities['delegation_id'] = correlation.delegation_id
+                    if correlation.attempt_id is not None:
+                        identities['attempt_id'] = correlation.attempt_id
+                    with bind_context(diagnostic_context(identities), replace=True):
+                        dispatched = True
+                        response = await self.client.call_tool(
+                            proposal.tool_name,
+                            proposal.arguments,
+                        )
+                    await check_session_writer(context.session.session_id)
             stage = "envelope"
             observation = _normalize_response(
                 response,
@@ -281,10 +306,13 @@ class RoleScopedMcpRuntime:
                 0,
                 round((time.perf_counter() - started) * 1_000),
             )
-            self.ledger.record_tool_call(
-                side_effect=authorized.definition.side_effect,
-                duration_ms=duration_ms,
-            )
+            if dispatched:
+                self.ledger.record_tool_call(
+                    side_effect=authorized.definition.side_effect,
+                    duration_ms=duration_ms,
+                )
+            else:
+                self.ledger.record_external_duration(duration_ms)
             self.event_emitter.emit(
                 name=AgentEventName.BUDGET_UPDATED,
                 correlation=correlation,
@@ -333,7 +361,15 @@ class RoleScopedMcpRuntime:
 
     async def refresh_transport_catalogue(self) -> None:
         """Reload and validate exact MCP transport schemas."""
-        descriptions = tuple(await self.client.list_tools())
+        if self.ledger.remaining_duration_ms <= 0:
+            raise PolicyViolation("duration_budget_exhausted", "no time remains for MCP schema discovery")
+        started = time.perf_counter()
+        try:
+            async with asyncio.timeout(min(self.client.read_timeout_seconds,
+                                           self.ledger.remaining_duration_ms / 1000)):
+                descriptions = tuple(await self.client.list_tools())
+        finally:
+            self.ledger.record_external_duration(max(0, round((time.perf_counter() - started) * 1000)))
         indexed = {item.name: item for item in descriptions}
         if len(indexed) != len(descriptions):
             raise RuntimeError("MCP server returned duplicate tool names")
@@ -343,6 +379,38 @@ class RoleScopedMcpRuntime:
         """Load MCP schemas lazily before first exposure or execution."""
         if not self._transport_tools:
             await self.refresh_transport_catalogue()
+
+
+def _model_input_schema(transport: McpToolDescription, context: PolicyContext) -> dict[str, Any]:
+    """Expose runtime attribution and component-scope constraints to the model."""
+    schema = deepcopy(dict(transport.input_schema))
+    if (transport.name == "research_search_implementations"
+            and isinstance(context.build_contract, ComponentEngineeringRequest)
+            and context.runtime_state.get("component_brief_verified")):
+        kind = context.runtime_state["component_kind"]
+        schema.setdefault("properties", {})["implementation_kinds"] = {
+            "type": "array", "items": {"type": "string"}, "const": [kind],
+            "description": "Required canonical component kind; other query filters may change within this scope.",
+        }
+        schema["required"] = list(dict.fromkeys([*schema.get("required", []), "implementation_kinds"]))
+    if (transport.name == "coding_create_workspace"
+            and isinstance(context.build_contract, ComponentEngineeringRequest)):
+        owned_fields = ("attempt_id", "build_contract_id")
+    elif transport.name == "data_create_research_snapshot":
+        owned_fields = ("requested_by", "actor")
+    else:
+        return schema
+    properties = schema.get("properties", {})
+    for name in owned_fields:
+        properties.pop(name, None)
+    if "required" in schema:
+        schema["required"] = [
+            name for name in schema["required"] if name not in owned_fields
+        ]
+    schema.setdefault("allOf", []).append(
+        {"not": {"anyOf": [{"required": [name]} for name in owned_fields]}}
+    )
+    return schema
 
 
 def _bind_runtime_operation(
@@ -358,11 +426,36 @@ def _bind_runtime_operation(
     """
     bound_arguments = dict(proposal.arguments)
     changed = False
+    if (proposal.tool_name == "coding_create_workspace"
+            and isinstance(context.build_contract, ComponentEngineeringRequest)):
+        if {"attempt_id", "build_contract_id"}.intersection(bound_arguments):
+            raise PolicyViolation("runtime_owned_workspace_custody",
+                "component workspace custody is supplied by Trader, not tool arguments")
+        if context.delegation is None:
+            raise ValueError("component workspace requires an exact delegation")
+        bound_arguments.update(attempt_id=context.delegation.attempt_id,
+                               build_contract_id=context.build_contract.contract_id)
+        changed = True
+    if proposal.tool_name == "data_create_research_snapshot":
+        if {"requested_by", "actor"}.intersection(bound_arguments):
+            raise PolicyViolation(
+                "runtime_owned_attribution",
+                "Data snapshot attribution is supplied by Trader, not tool arguments",
+            )
+        bound_arguments.update(
+            requested_by=context.session.session_id,
+            actor="Data Research Agent",
+        )
+        changed = True
     if proposal.tool_name == "research_compare_implementation":
         contract = context.build_contract
         if contract is None:
             raise ValueError("implementation comparison requires a build contract")
-        bound_arguments["build_contract"] = _comparison_contract(contract)
+        if isinstance(contract, ComponentEngineeringRequest):
+            bound_arguments.pop("build_contract", None)
+            bound_arguments["component_pins"] = contract.pins.model_dump(mode="json")
+        else:
+            bound_arguments["build_contract"] = _comparison_contract(contract)
         changed = True
     if proposal.tool_name in _STRATEGY_ATTRIBUTED_MUTATIONS:
         bound_arguments.update(
@@ -571,10 +664,10 @@ def _normalize_response(
 def _evidence_refs(value: object) -> tuple[CanonicalEvidenceRef, ...]:
     """Normalize canonical refs from the public MCP artifact contract.
 
-    Canonical application results use ``ArtifactReference`` values: type and
-    URI are top-level, while identity and domain authority are bounded
-    metadata. Keeping that conversion at the MCP boundary prevents model code
-    from depending on persistence-specific record layouts.
+    Canonical application results use ``ArtifactReference`` values. The URI
+    determines identity, the authoritative registry determines ownership, and
+    the complete payload digest pins content. Source-code or input hashes are
+    separate payload fields and cannot substitute for an artifact content pin.
 
     Args:
         value: Labelled artifact mapping from one structured MCP envelope.
@@ -583,8 +676,7 @@ def _evidence_refs(value: object) -> tuple[CanonicalEvidenceRef, ...]:
         Strict canonical evidence references for Postgres-backed artifacts.
 
     Raises:
-        RuntimeError: If a canonical URI lacks its required public identity or
-            ownership metadata.
+        RuntimeError: If a canonical URI, registry owner or payload pin is invalid.
     """
     if not isinstance(value, Mapping):
         return ()
@@ -604,23 +696,24 @@ def _evidence_refs(value: object) -> tuple[CanonicalEvidenceRef, ...]:
             metadata = candidate.get("metadata")
             metadata_mapping = metadata if isinstance(metadata, Mapping) else {}
             artifact_type = str(candidate.get("artifact_type") or "").strip()
-            artifact_id = str(metadata_mapping.get("id") or "").strip()
-            domain_owner = str(metadata_mapping.get("domain_owner") or "").strip()
-            if not artifact_type or not artifact_id or not domain_owner:
-                raise RuntimeError(
-                    "canonical MCP artifact reference is missing type, ID, or owner"
-                )
+            uri_type, artifact_id = parse_research_artifact_uri(uri)
+            domain_owner = DOMAIN_OWNER_BY_ARTIFACT_TYPE.get(artifact_type)
+            if (not domain_owner or uri_type != artifact_type
+                    or uri != research_artifact_uri(uri_type, artifact_id)):
+                raise RuntimeError("canonical MCP artifact reference has an invalid identity or owner")
+            if (("id" in metadata_mapping and metadata_mapping["id"] != artifact_id)
+                    or ("domain_owner" in metadata_mapping and metadata_mapping["domain_owner"] != domain_owner)):
+                raise RuntimeError("canonical MCP artifact metadata contradicts its URI or registry owner")
+            digest = metadata_mapping.get("payload_sha256")
+            if not isinstance(digest, str) or len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+                raise RuntimeError("canonical MCP artifact reference requires a complete payload digest")
             references.append(
                 CanonicalEvidenceRef(
                     artifact_type=artifact_type,
                     artifact_id=artifact_id,
                     domain_owner=domain_owner,
                     uri=uri,
-                    source_hash=(
-                        str(metadata_mapping["source_hash"])
-                        if metadata_mapping.get("source_hash")
-                        else None
-                    ),
+                    payload_sha256=digest,
                 )
             )
     return tuple(references)

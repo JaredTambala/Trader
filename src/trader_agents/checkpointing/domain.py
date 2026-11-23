@@ -13,6 +13,8 @@ from typing import Any, TypedDict
 
 from trader_research.foundation import json_payload_hash
 
+from .budget import initial_budget_checkpoint, validate_budget_checkpoint
+
 from trader_agents.contracts.domain import (
     BudgetUsage,
     CanonicalEvidenceRef,
@@ -63,9 +65,15 @@ class AgentCheckpointState(TypedDict, total=False):
     specialist_returns: list[dict[str, Any]]
     accepted_return_digests: dict[str, str]
     decision: dict[str, Any]
+    decision_usage: dict[str, Any]
+    operator_cancellation: dict[str, Any]
     evidence_refs: list[dict[str, Any]]
     pending_interrupt: dict[str, Any]
     budget_usage: dict[str, Any]
+    budget_schema_version: int
+    budget_reservation: dict[str, Any]
+    budget_retry: bool
+    budget_failure: dict[str, Any]
     loop_fingerprints: dict[str, int]
     warnings: list[dict[str, Any]]
     blockers: list[dict[str, Any]]
@@ -77,6 +85,7 @@ class AgentCheckpointState(TypedDict, total=False):
     decision_receipt_ref: dict[str, Any]
     operator_response: dict[str, Any]
     next_sequence: int
+    authoring: dict[str, Any]
 
 
 def build_agent_checkpoint_state(
@@ -102,6 +111,7 @@ def build_agent_checkpoint_state(
         Bounded JSON-native state ready for LangGraph persistence.
     """
     state: AgentCheckpointState = {
+        **initial_budget_checkpoint(),
         "session_id": _required_text(session_id, "session_id"),
         "session_digest": _required_text(session_digest, "session_digest"),
         "branch_id": _required_text(branch_id, "branch_id"),
@@ -119,6 +129,8 @@ def build_agent_checkpoint_state(
         "specialist_returns": [],
         "accepted_return_digests": {},
         "decision": {},
+        "decision_usage": {},
+        "operator_cancellation": {},
         "evidence_refs": [],
         "pending_interrupt": {},
         "budget_usage": BudgetUsage().model_dump(mode="json"),
@@ -133,6 +145,7 @@ def build_agent_checkpoint_state(
         "decision_receipt_ref": {},
         "operator_response": {},
         "next_sequence": 1,
+        "authoring": {},
     }
     validate_agent_checkpoint_state(state)
     return state
@@ -148,6 +161,9 @@ def validate_agent_checkpoint_state(state: Mapping[str, Any]) -> None:
         ValueError: If the state contains forbidden content, invalid contracts,
             inconsistent identities, or exceeds a checkpoint bound.
     """
+    validate_budget_checkpoint(state)
+    if not isinstance(state.get("decision_usage"), dict) or not isinstance(state.get("operator_cancellation"), dict):
+        raise ValueError("checkpoint requires explicit decision usage and cancellation state")
     allowed_fields = set(AgentCheckpointState.__annotations__)
     unknown_fields = set(state) - allowed_fields
     if unknown_fields:
@@ -245,6 +261,10 @@ def validate_agent_checkpoint_state(state: Mapping[str, Any]) -> None:
     BudgetUsage.model_validate(
         _optional_mapping(state.get("budget_usage"), "budget_usage")
     )
+    authoring = _optional_mapping(state.get("authoring"), "authoring")
+    if authoring:
+        from trader_agents.contracts.authoring import AuthoringCheckpoint
+        AuthoringCheckpoint.model_validate(authoring)
 
     fingerprints = _integer_mapping(
         state.get("loop_fingerprints"),

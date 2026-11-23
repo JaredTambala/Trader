@@ -71,6 +71,8 @@ class InjectedProcessFault(BaseException):
 class FaultInjectingMcpClient:
     """Wrap one role client and fire its configured fault at most once."""
 
+    read_timeout_seconds = 60.0
+
     client: McpToolClient
     role: AgentRole
     mode: str

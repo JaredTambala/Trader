@@ -52,7 +52,7 @@ server.run(transport='stdio')
     delegation = build_delegation(session_id=session.session_id, branch_id='data-branch',
         task=_task('data', 'data_research', mutation_requested=True), required_input_refs=[],
         permitted_side_effects=['read_only'], reserved_model_calls=4, reserved_tool_calls=8,
-        reserved_tokens=4000, attempt=1)
+        reserved_tokens=4000, reserved_duration_ms=600_000, reserved_mutations=8, reserved_revisions=2, attempt=1)
 
     async def run():
         async with AsyncExitStack() as stack:
@@ -64,14 +64,14 @@ server.run(transport='stdio')
             runtime = RoleScopedMcpRuntime(client=client, catalogue=first_slice_tool_catalogue(),
                                           ledger=ledger, event_emitter=emitter)
             context = PolicyContext(session=session, role=AgentRole.DATA_RESEARCH,
-                phase=AgentPhase.INVESTIGATE, program_id='data-research-v6', tool_catalogue=runtime.catalogue,
+                phase=AgentPhase.INVESTIGATE, program_id='data-research-v8', tool_catalogue=runtime.catalogue,
                 usage=ledger.usage, runtime_state={}, loop_fingerprints={}, delegation=delegation,
                 data_scope=composite_data_scope_from_session(session))
             result = await runtime.execute(ToolCallProposal(call_id='inventory-call-1',
                 tool_name='data_get_inventory', arguments={'symbols':['BTC/USD','ETH/USD'],
                 'asset_class':'crypto','timeframe':'1h','start':'2024-01-01T00:00:00Z',
                 'end':'2024-06-30T23:00:00Z'}, purpose='Inspect coverage', expected_evidence=['coverage']),
-                context=context, correlation=_correlation('data-research-v6'))
+                context=context, correlation=_correlation('data-research-v8'))
             assert not result.observation.ok
         assert capture_context() == {}
     asyncio.run(run())

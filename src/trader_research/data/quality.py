@@ -8,14 +8,16 @@ market data.
 from __future__ import annotations
 
 from typing import Any
+from collections import Counter
 from collections.abc import Sequence
+from math import isfinite
 
 from trader.event_store import EventStore
+from trader.market_data.diagnostics import emit
 from trader.market_data.queries.domain import BarRecord
 from trader.market_data.quality.stored import BarObservation
 from trader.market_data.quality.summary import summarize_bar_quality_from_timestamps
-from trader.market_data.quality.stored import summarize_bar_quality
-from trader.market_data.queries.stored import EventStoreConnectionUnavailable
+from trader.market_data.queries.stored import EventStoreConnectionUnavailable, fetch_all_bars
 
 from trader_research.foundation import ApplicationResult, error_result, success_result
 
@@ -58,18 +60,33 @@ def data_summarize_quality(event_store: EventStore | None, request: DataQualityR
         if records is None:
             if event_store is None:
                 raise ValueError("Supply an event store or exact stored records")
-            report, warnings = summarize_bar_quality(event_store, query)
-        else:
-            _validate_records(records, query)
-            grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
-            report, warnings = summarize_bar_quality_from_timestamps(
-                query, {symbol: [row.ts for row in rows] for symbol, rows in grouped.items()},
-                observations_by_symbol={symbol: (BarObservation(
-                    ts=row.ts, volume=row.volume, trade_count=row.trade_count, source=row.source,
-                ) for row in rows) for symbol, rows in grouped.items()},
-            )
+            records = fetch_all_bars(event_store, query)
+        _validate_records(records, query)
+        grouped = {symbol: [row for row in records if row.symbol == symbol] for symbol in query.symbols}
+        report, warnings = summarize_bar_quality_from_timestamps(
+            query, {symbol: [row.ts for row in rows] for symbol, rows in grouped.items()},
+            observations_by_symbol={symbol: (BarObservation(
+                ts=row.ts, volume=row.volume, trade_count=row.trade_count, source=row.source,
+            ) for row in rows) for symbol, rows in grouped.items()},
+        )
+        integrity_warnings = []
+        for detail in report["symbols_detail"]:
+            integrity = _bar_integrity(grouped[detail["symbol"]])
+            detail["integrity"] = integrity
+            detail["complete"] = detail["complete"] and integrity["valid"]
+            if not integrity["valid"]:
+                detail["action"] = "review"
+                integrity_warnings.append(f"Bar integrity checks failed for {detail['symbol']}.")
+        report["integrity_valid"] = all(item["integrity"]["valid"] for item in report["symbols_detail"])
+        report["complete"] = report["complete"] and report["integrity_valid"]
+        warnings = (*warnings, *integrity_warnings)
+        report["warnings"] = list(warnings)
         report["provider_context"] = provider_context.to_dict()
         _merge_provider_context_fields(report, provider_context)
+        emit("research.data.quality.assessment", "Stored bar coverage and integrity assessed",
+             rows_accepted=report["total_bars"], complete=report["complete"],
+             warning_count=len(warnings), missing_gaps=report["missing_gap_count"],
+             symbol_count=len(query.symbols))
     except DataProviderResolutionError as exc:
         return _provider_error_result(
             command=DATA_SUMMARIZE_QUALITY,
@@ -94,6 +111,45 @@ def data_summarize_quality(event_store: EventStore | None, request: DataQualityR
         data={"data_quality_report": report},
         warnings=warnings,
     )
+
+
+def _bar_integrity(records: Sequence[BarRecord]) -> dict[str, Any]:
+    """Assess raw rows before timestamp deduplication can conceal conflicts."""
+    fields = ("open", "high", "low", "close", "volume")
+    timestamps = Counter(row.ts for row in records)
+    invalid_fields = dict.fromkeys(fields, 0)
+    invalid_rows = 0
+    invalid_price_order = 0
+    negative_volume = 0
+    for row in records:
+        invalid = [field for field in fields if not _finite_number(getattr(row, field))]
+        for field in invalid:
+            invalid_fields[field] += 1
+        bad_price_order = not any(field in invalid for field in fields[:4]) and not (
+            row.low <= row.open <= row.high and row.low <= row.close <= row.high
+        )
+        bad_volume = "volume" not in invalid and row.volume < 0
+        invalid_price_order += int(bad_price_order)
+        negative_volume += int(bad_volume)
+        invalid_rows += int(bool(invalid) or bad_price_order or bad_volume)
+    duplicate_rows = sum(count - 1 for count in timestamps.values())
+    return {
+        "checked_fields": list(fields),
+        "row_count": len(records),
+        "unique_timestamp_count": len(timestamps),
+        "duplicate_timestamp_count": sum(count > 1 for count in timestamps.values()),
+        "duplicate_row_count": duplicate_rows,
+        "invalid_field_counts": invalid_fields,
+        "invalid_price_order_count": invalid_price_order,
+        "negative_volume_count": negative_volume,
+        "invalid_row_count": invalid_rows,
+        "valid": bool(records) and duplicate_rows == 0 and invalid_rows == 0,
+    }
+
+
+def _finite_number(value: Any) -> bool:
+    """Require a present finite numeric observation, excluding booleans."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value)
 
 
 def _raw_quality_request_payload(request: DataQualityRequest) -> dict[str, Any]:

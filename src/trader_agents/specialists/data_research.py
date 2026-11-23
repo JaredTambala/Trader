@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from trader_agents.checkpointing.budget import ReservedNode
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, cast
@@ -160,9 +162,9 @@ class DataResearchAgent:
                 terminal = _terminal_return(snapshot.values)
                 if terminal is not None:
                     return self._emit_return(terminal, correlation=correlation)
-                output = await graph.ainvoke(None, config)
+                output = await graph.ainvoke(None, config, durability="sync")
             else:
-                output = await graph.ainvoke(initial, config)
+                output = await graph.ainvoke(initial, config, durability="sync")
             self.event_emitter.emit(
                 name=AgentEventName.CHECKPOINT_SAVED,
                 correlation=correlation,
@@ -232,6 +234,7 @@ class DataResearchAgent:
             ledger = BudgetLedger(
                 _delegation_budget(session, delegation),
                 usage=BudgetUsage.model_validate(state.get("budget_usage", {})),
+                duration_limit_ms=delegation.reserved_duration_ms,
             )
             observations = [
                 ToolObservation.model_validate(item)
@@ -479,12 +482,19 @@ class DataResearchAgent:
                 )
 
         graph = StateGraph(SpecialistCheckpointState)
-        graph.add_node("model_tool_step", step_node)
-        graph.add_edge(START, "model_tool_step")
+        reserved = ReservedNode("data_step", _delegation_budget(session, delegation), step_node,
+            model_calls=program.max_schema_repairs + 1, tool_calls=1,
+            token_ceiling=profile.context_window_tokens * (program.max_schema_repairs + 1),
+            duration_ms=round((profile.timeout_seconds + 2 * self.mcp_client.read_timeout_seconds) * 1000),
+            duration_limit_ms=delegation.reserved_duration_ms)
+        graph.add_node("reserve_step", reserved.reserve)
+        graph.add_node("model_tool_step", reserved.execute)
+        graph.add_edge(START, "reserve_step")
+        graph.add_edge("reserve_step", "model_tool_step")
         graph.add_conditional_edges(
             "model_tool_step",
-            _route_specialist_step,
-            {"continue": "model_tool_step", "end": END},
+            lambda state: "continue" if state["budget_retry"] else _route_specialist_step(state),
+            {"continue": "reserve_step", "end": END},
         )
         return graph.compile(checkpointer=checkpointer)
 
@@ -561,12 +571,12 @@ def _delegation_budget(
         max_model_calls=delegation.reserved_model_calls,
         max_tool_calls=delegation.reserved_tool_calls,
         max_tokens=delegation.reserved_tokens,
-        max_duration_seconds=session.budget.max_duration_seconds,
+        max_duration_seconds=min(session.budget.max_duration_seconds, (delegation.reserved_duration_ms + 999) // 1000),
         max_mutations=min(
             session.budget.max_mutations,
-            delegation.reserved_tool_calls,
+            delegation.reserved_mutations,
         ),
-        max_revisions=session.budget.max_revisions,
+        max_revisions=min(session.budget.max_revisions, delegation.reserved_revisions),
         concurrency_limit=1,
     )
 

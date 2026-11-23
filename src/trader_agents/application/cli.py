@@ -191,7 +191,7 @@ def _validate_session(session: ResearchSession) -> None:
     validate_runtime_pins(
         session,
         model_profiles=development_model_profiles(),
-        agent_programs=first_slice_programs(),
+        agent_programs=first_slice_programs(model_profile_id=session.model_profile_id),
         tool_catalogue=catalogue,
     )
     composite_data_scope_from_session(session)

@@ -1,0 +1,118 @@
+/**
+ * Domain presentation of independently frozen complete score/allocation outcomes.
+ * Pure rendering and structured manual-edit tests use canonical engineering fixtures;
+ * no financial calculation or generated implementation is performed by the browser.
+ */
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import frozen from "../../../tests/trader_research/experiments/fixtures/component_reference_v1.json";
+import { SignalScores } from "../src/features/component-definition/signal-workspace";
+import { AllocationTargets } from "../src/features/component-definition/allocation-workspace";
+import { DefinitionEditor } from "../src/features/component-definition/definition-editor";
+import { percent } from "../src/features/component-definition/meaning";
+import type { BehaviorCase } from "../src/features/component-definition/reference-behavior";
+import type { DefinitionWorkspaceContext } from "../src/features/research-authoring/research-authoring-workspace";
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(), usePathname: () => "/signals", useRouter: () => ({ replace: vi.fn() }) }));
+type Profile = keyof typeof frozen.components;
+function example(profile: Profile, name: string): BehaviorCase {
+  const item = frozen.components[profile].reference_cases.cases.find(row => row.name === name)!;
+  return { name, outcome: item.expected, input: item.input, checked: false, rejection: false };
+}
+function context(profile: Profile): DefinitionWorkspaceContext {
+  const definition = frozen.components[profile].definition;
+  return { detail: { definition, formal_blockers: [], technical_blockers: [], item: {
+    definition_id: definition.definition_id, lineage_root_id: definition.definition_id,
+    definition_ref: { artifact_type: "component_definition", uri: `research://postgres/component_definition/${definition.definition_id}`, path: null, metadata: { payload_sha256: "a".repeat(64) } },
+    name: definition.name, purpose: definition.purpose, kind: definition.kind as "signal" | "composite" | "allocation",
+    created_at: "2026-11-15T10:00:00Z", formal: "passed", technical: "unchecked", human: "undecided", has_successor: false, scientific_status: "unassessed",
+  } }, working: null, editing: true, busy: false, saveDefinition: vi.fn().mockResolvedValue(undefined), cancelEdit: vi.fn() };
+}
+
+describe("Signal meaning and whole outcomes", () => {
+  it("pages growing retained score vectors and resets the page when filtering instruments", () => {
+    const value = example("composite", "normal");
+    const scores = Object.fromEntries(Array.from({ length: 25 }, (_, index) => [`Asset ${String(index).padStart(2, "0")}`, "0"]));
+    render(<SignalScores value={{ ...value, outcome: { ...value.outcome, scores, raw_values: {}, ranked_values: {} } }} names={[]} />);
+    expect(screen.getByText("1–12 of 25")).toBeVisible();
+    expect(screen.queryByRole("row", { name: "Asset 24 0" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next instruments" }));
+    expect(screen.getByText("13–24 of 25")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Filter instruments"), { target: { value: "Asset 24" } });
+    expect(screen.getByText("1–1 of 1")).toBeVisible();
+    expect(screen.getByRole("row", { name: "Asset 24 0" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Previous instruments" })).toBeDisabled();
+  });
+
+  it("shows retained raw, ranked and combined contributions without recomputing the composite", () => {
+    render(<SignalScores value={example("composite", "normal")} names={["Momentum", "Reversal"]} />);
+    const row = screen.getByRole("row", { name: "XLE 0.2 1 -0.2 -1 0.2" });
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["0.2", "1", "-0.2", "-1", "0.2"]);
+    expect(screen.getByRole("row", { name: "XLP -0.1 -1 0 0 -0.6" })).toBeVisible();
+    expect(screen.getByRole("row", { name: "XLU 0.1 0 0.12 1 0.4" })).toBeVisible();
+  });
+
+  it("keeps neutral zero available and missing input unavailable without a score table", () => {
+    const { rerender } = render(<SignalScores value={example("momentum", "ties")} names={["Momentum"]} />);
+    expect(screen.getByText("Available score snapshot")).toBeVisible();
+    expect(screen.getByRole("table", { name: "Signal scores" })).toBeVisible();
+    rerender(<SignalScores value={example("composite", "missing")} names={["Momentum", "Reversal"]} />);
+    expect(screen.getByText("Signal unavailable")).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Signal scores" })).not.toBeInTheDocument();
+  });
+
+  it("submits a structured return-window successor with matching history and explicit field origins", () => {
+    const props = context("momentum");
+    render(<DefinitionEditor context={props} />);
+    fireEvent.change(screen.getByLabelText("Return lookback (sessions)"), { target: { value: "31" } });
+    fireEvent.change(screen.getByLabelText("Reason for this revision"), { target: { value: "Investigate a shorter window." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save new version" }));
+    expect(props.saveDefinition).toHaveBeenCalledWith(expect.objectContaining({
+      parameters: { lookback_sessions: 31, negate: false }, input_contract: expect.objectContaining({ history_sessions: 32 }),
+      field_origins: expect.objectContaining({ parameters: { origin: "operator_specified", reference: "Investigate a shorter window." } }),
+    }), "Investigate a shorter window.");
+    const request = vi.mocked(props.saveDefinition).mock.calls[0]![0];
+    expect(request).not.toHaveProperty("definition_id");
+    expect(request).not.toHaveProperty("requested_by");
+    expect(request).not.toHaveProperty("predecessor");
+  });
+});
+
+describe("Capital allocation outcomes", () => {
+  it("shows exact proportional weights, per-asset cap reductions and the retained cash remainder", () => {
+    render(<AllocationTargets value={example("proportional", "normal")} />);
+    expect(screen.getByText("Cash 26.6666666667%")).toBeVisible();
+    expect(screen.getByRole("row", { name: /XLE 0.2 Yes Yes 0.333333333333 0 0.333333333333/ })).toBeVisible();
+    expect(screen.getByRole("row", { name: /XLU 0.4 Yes Yes 0.666666666667 0.266666666667 0.4/ })).toBeVisible();
+  });
+
+  it("keeps valid all-cash separate from missing or infeasible input, which has no target book", () => {
+    const { rerender } = render(<AllocationTargets value={example("equal", "no_positive")} />);
+    expect(screen.getByText("Cash 100%")).toBeVisible();
+    expect(screen.getByRole("table", { name: "Allocation targets" })).toBeVisible();
+    rerender(<AllocationTargets value={example("equal", "missing")} />);
+    expect(screen.getByText("Allocation unavailable")).toBeVisible();
+    expect(screen.queryByRole("table", { name: "Allocation targets" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Cash 100%")).not.toBeInTheDocument();
+    rerender(<AllocationTargets value={example("equal", "full_investment")} />);
+    expect(screen.getByText("Allocation infeasible")).toBeVisible();
+  });
+
+  it("changes only the declared sizing proposal while retaining caps, cash policy and origin history", () => {
+    const props = context("equal");
+    render(<DefinitionEditor context={props} />);
+    fireEvent.change(screen.getByLabelText("Sizing"), { target: { value: "proportional" } });
+    fireEvent.change(screen.getByLabelText("Reason for this revision"), { target: { value: "Compare proportional sizing later." } });
+    fireEvent.click(screen.getByRole("button", { name: "Save new version" }));
+    expect(props.saveDefinition).toHaveBeenCalledWith(expect.objectContaining({
+      parameters: { sizing: "proportional", max_positions: 2, cap: "0.4", redistribute: false },
+      children: [], field_origins: expect.objectContaining({ parameters: { origin: "operator_specified", reference: "Compare proportional sizing later." } }),
+    }), "Compare proportional sizing later.");
+  });
+
+  it("formats retained fractions exactly without binary floating-point rounding", () => {
+    expect(percent("0.266666666667")).toBe("26.6666666667%");
+    expect(percent("1.000000000000")).toBe("100%");
+    expect(percent(null)).toBe("—");
+  });
+});
