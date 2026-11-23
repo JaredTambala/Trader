@@ -36,6 +36,10 @@ class ResearchArtifactConflict(ResearchArtifactStoreError):
     """An immutable identity already contains different content or attribution."""
 
 
+class ResearchArtifactActorConflict(ResearchArtifactConflict):
+    """An identical immutable record already exists under a different producing actor."""
+
+
 @dataclass(frozen=True)
 class ResearchArtifactRecord:
     """A persisted research artifact payload plus query metadata."""
@@ -408,9 +412,11 @@ def normalize_immutable_record(record: ResearchArtifactRecord) -> ResearchArtifa
 def validate_immutable_replay(existing: ResearchArtifactRecord, proposed: ResearchArtifactRecord) -> None:
     """Reject any replay that changes content, ownership or original attribution."""
     fields = ("artifact_type", "artifact_id", "domain_owner", "producer_tool", "requested_by",
-              "actor", "status", "schema_version", "source_hash", "metadata", "payload")
+              "status", "schema_version", "source_hash", "metadata", "payload")
     if any(getattr(existing, field) != getattr(proposed, field) for field in fields):
         raise ResearchArtifactConflict("immutable artifact identity has different content or attribution")
+    if existing.actor != proposed.actor:
+        raise ResearchArtifactActorConflict("immutable artifact was retained by another actor")
 
 
 def build_artifact_record(

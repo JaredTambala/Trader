@@ -272,6 +272,12 @@ bind that exact question and selected version. The deterministic tests are
 
 ## Component decision receipts and authoring recovery
 
+The Supervisor's separate `agent_decision_receipt` records one accepted research decision. On a lost
+acknowledgement, its unchanged session, branch, sequence, receipt ID and complete payload reopen the canonical
+receipt through the existing MCP operation. This also works for an acknowledged terminal cancellation whose
+response was lost. A different receipt at the same sequence is a conflict. A new transition still requires an
+open branch and the next exact sequence.
+
 `PostgresComponentDecisionStore` uses a caller-owned connection and explicit `ensure_schema()` installation. Constructing
 or reopening it performs no DDL and dispatches no work. `research_component_working` retains immutable owner/scope/root
 identity and the revisioned current selection. `research_component_decision_receipts` is the append-only human ledger;

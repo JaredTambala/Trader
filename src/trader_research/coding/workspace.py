@@ -44,6 +44,7 @@ CODING_GET_WORKSPACE = "coding_get_workspace"
 CODING_SEARCH_REPOSITORY = "coding_search_repository"
 CODING_READ_REPOSITORY_FILE = "coding_read_repository_file"
 CODING_WRITE_CANDIDATE_FILE = "coding_write_candidate_file"
+CODING_GET_CANDIDATE_WRITE_STATUS = "coding_get_candidate_write_status"
 CODING_READ_CANDIDATE_FILE = "coding_read_candidate_file"
 CODING_RESOLVE_DEPENDENCIES = "coding_resolve_dependencies"
 CODING_RUN_CHECK = "coding_run_check"
@@ -279,6 +280,7 @@ class CodingWorkspaceService:
         *,
         attempt_id: str,
         build_contract_id: str,
+        candidate_revision: int = 0,
     ) -> ApplicationResult:
         """Create or idempotently reopen one candidate-attempt workspace.
 
@@ -289,6 +291,7 @@ class CodingWorkspaceService:
         Args:
             attempt_id: Immutable candidate-attempt identity.
             build_contract_id: Exact normalized build-contract identity.
+            candidate_revision: Bounded successor within the same delegated custody.
 
         Returns:
             Public workspace identity and policy summary.
@@ -298,13 +301,15 @@ class CodingWorkspaceService:
             normalized_contract = _required_identifier(
                 build_contract_id, "build_contract_id"
             )
+            if type(candidate_revision) is not int or not 0 <= candidate_revision <= 2:
+                raise ValueError("candidate revision must be a bounded integer")
+            identity = {"attempt_id": normalized_attempt, "build_contract_id": normalized_contract,
+                        "repository_revision": self.policy.repository_revision}
+            if candidate_revision:
+                identity["candidate_revision"] = candidate_revision
             workspace_id = stable_research_id(
                 "coding_workspace",
-                {
-                    "attempt_id": normalized_attempt,
-                    "build_contract_id": normalized_contract,
-                    "repository_revision": self.policy.repository_revision,
-                },
+                identity,
             )
             workspace_path = self._workspace_path(workspace_id)
             if self._tombstone_path(workspace_id).exists():
@@ -313,9 +318,7 @@ class CodingWorkspaceService:
                 )
             manifest = {
                 "workspace_id": workspace_id,
-                "attempt_id": normalized_attempt,
-                "build_contract_id": normalized_contract,
-                "repository_revision": self.policy.repository_revision,
+                **identity,
                 "status": "active",
             }
             if workspace_path.exists():
@@ -498,19 +501,10 @@ class CodingWorkspaceService:
                 ),
                 "operation_id",
             )
-            request_hash = json_payload_hash(
-                {
-                    "command": CODING_WRITE_CANDIDATE_FILE,
-                    "workspace_id": workspace_id,
-                    "relative_path": normalized_path,
-                    "content_sha256": content_hash,
-                }
-            )
-            prior = self._recover_write_operation(
+            request_hash = _candidate_write_hash(workspace_id, normalized_path, content_hash)
+            prior = self._load_write_operation(
                 workspace_id=workspace_id,
                 operation_id=resolved_operation_id,
-                path=path,
-                candidate_root=candidate_root,
             )
             if prior is not None:
                 if prior["request_hash"] != request_hash:
@@ -523,6 +517,9 @@ class CodingWorkspaceService:
                         ),
                         data={"accepted_operation": prior},
                     )
+                if prior.get("relative_path") != normalized_path or prior.get("content_sha256") != content_hash:
+                    raise ValueError("workspace operation receipt does not match the request")
+                prior = self._recover_write_operation(prior, path=path, candidate_root=candidate_root)
                 if prior["status"] == "accepted":
                     return success_result(
                         command=CODING_WRITE_CANDIDATE_FILE,
@@ -575,6 +572,45 @@ class CodingWorkspaceService:
                 message=str(exc),
             )
         return success_result(command=CODING_WRITE_CANDIDATE_FILE, data=result)
+
+    def get_candidate_write_status(
+        self, workspace_id: str, operation_id: str, relative_path: str, content_sha256: str,
+    ) -> ApplicationResult:
+        """Read exact candidate write metadata without exposing bytes or promoting a receipt.
+
+        Args:
+            workspace_id: Active workspace under the caller's exact custody.
+            operation_id: Stable operation identity bound before dispatch.
+            relative_path: Candidate-relative destination.
+            content_sha256: Expected digest of the complete replacement text.
+
+        Returns:
+            Operation identity and status within the active workspace.
+        """
+        command = CODING_GET_CANDIDATE_WRITE_STATUS
+        try:
+            self._require_active_workspace(workspace_id)
+            if not re.fullmatch(r"[0-9a-f]{64}", content_sha256):
+                raise ValueError("candidate write digest is invalid")
+            root = self._candidate_root(workspace_id)
+            target = _safe_relative_target(root, relative_path, allowed_suffixes=SUPPORTED_CANDIDATE_SUFFIXES)
+            path = target.relative_to(root).as_posix()
+            operation = self._load_write_operation(workspace_id=workspace_id, operation_id=operation_id)
+            request_hash = _candidate_write_hash(workspace_id, path, content_sha256)
+            if operation is None:
+                status = "missing"
+            elif (operation.get("request_hash") != request_hash or operation.get("relative_path") != path
+                  or operation.get("content_sha256") != content_sha256):
+                status = "conflict"
+            elif target.is_file() and _candidate_digest_matches(target, content_sha256, self.policy.max_file_bytes):
+                status = "accepted" if operation["status"] == "accepted" else "materialized"
+            else:
+                status = "prepared" if operation["status"] == "prepared" else "conflict"
+        except (OSError, ValueError, UnicodeError):
+            return error_result(command=command, code="candidate_write_status_failed",
+                                message="The candidate write status could not be verified.")
+        return success_result(command=command, data={"workspace_id": workspace_id, "operation_id": operation_id,
+            "relative_path": path, "content_sha256": content_sha256, "status": status})
 
     def read_candidate_file(
         self,
@@ -715,7 +751,9 @@ class CodingWorkspaceService:
             implementation_path: Candidate-relative Python implementation.
 
         Returns:
-            Public package identity, source hash, file manifest, and lineage.
+            Public package identity, source hash, file manifest, lineage and
+            top-level declared function names. Names do not establish callable
+            signatures or independent admission.
         """
         try:
             workspace = dict(self._require_active_workspace(workspace_id))
@@ -729,7 +767,7 @@ class CodingWorkspaceService:
                 implementation_file,
                 max_bytes=self.policy.max_file_bytes,
             )
-            ast.parse(source_code, filename=implementation_path)
+            syntax = ast.parse(source_code, filename=implementation_path)
             files = []
             for path in sorted(
                 item for item in candidate_root.rglob("*") if item.is_file()
@@ -782,7 +820,11 @@ class CodingWorkspaceService:
             command=CODING_PACKAGE_CANDIDATE,
             data={
                 "candidate_package": {
-                    key: value for key, value in package.items() if key != "source_code"
+                    **{key: value for key, value in package.items() if key != "source_code"},
+                    "declared_functions": sorted({
+                        node.name for node in syntax.body
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    }),
                 }
             },
         )
@@ -940,15 +982,13 @@ class CodingWorkspaceService:
             raise ValueError("workspace operation directory escapes workspace")
         return directory / f"{normalized}.json"
 
-    def _recover_write_operation(
+    def _load_write_operation(
         self,
         *,
         workspace_id: str,
         operation_id: str,
-        path: Path,
-        candidate_root: Path,
     ) -> dict[str, Any] | None:
-        """Resolve an accepted or prepared write without reapplying content."""
+        """Read the receipt for one exact operation without inspecting candidate files."""
         operation_path = self._operation_path(workspace_id, operation_id)
         if not operation_path.exists():
             return None
@@ -965,23 +1005,33 @@ class CodingWorkspaceService:
             raise ValueError("workspace operation receipt identity mismatch")
         if operation.get("status") not in {"prepared", "accepted"}:
             raise ValueError("workspace operation receipt status is invalid")
+        if operation["status"] == "accepted" and not isinstance(operation.get("result"), Mapping):
+            raise ValueError("accepted workspace operation has no result")
+        return operation
+
+    def _recover_write_operation(
+        self,
+        operation: dict[str, Any],
+        *,
+        path: Path,
+        candidate_root: Path,
+    ) -> dict[str, Any]:
+        """Promote a matching prepared write whose exact destination already contains its bytes."""
         if operation["status"] == "accepted":
-            if not isinstance(operation.get("result"), Mapping):
-                raise ValueError("accepted workspace operation has no result")
             return operation
-        expected_hash = str(operation.get("content_sha256") or "")
+        expected_hash = operation["content_sha256"]
         if path.is_file() and sha256(path.read_bytes()).hexdigest() == expected_hash:
             result = {
-                "workspace_id": workspace_id,
-                "relative_path": str(operation.get("relative_path") or ""),
+                "workspace_id": operation["workspace_id"],
+                "relative_path": operation["relative_path"],
                 "content_sha256": expected_hash,
                 "content_bytes": int(operation.get("content_bytes") or 0),
                 "workspace_bytes": self._workspace_size(candidate_root),
-                "operation_id": operation_id,
+                "operation_id": operation["operation_id"],
                 "idempotent_replay": True,
             }
             operation = {**operation, "status": "accepted", "result": result}
-            self._write_json_atomic(operation_path, operation)
+            self._write_json_atomic(self._operation_path(operation["workspace_id"], operation["operation_id"]), operation)
         return operation
 
     def _write_manifest(
@@ -1053,6 +1103,17 @@ class CodingWorkspaceService:
         return sum(
             path.stat().st_size for path in candidate_root.rglob("*") if path.is_file()
         )
+
+
+def _candidate_write_hash(workspace_id: str, path: str, content_sha256: str) -> str:
+    return json_payload_hash({"command": CODING_WRITE_CANDIDATE_FILE, "workspace_id": workspace_id,
+                              "relative_path": path, "content_sha256": content_sha256})
+
+
+def _candidate_digest_matches(path: Path, digest: str, max_bytes: int) -> bool:
+    with path.open("rb") as source:
+        content = source.read(max_bytes + 1)
+    return len(content) <= max_bytes and sha256(content).hexdigest() == digest
 
 
 def _container_check_command(check_name: str) -> list[str]:

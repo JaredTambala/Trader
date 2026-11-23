@@ -11,6 +11,7 @@ from .approved_cards import (
     ApprovedMethodCardReader,
     StoreBackedApprovedMethodCardReader,
 )
+from .component_evidence import ComponentEvidenceService
 from .citation_validation import validate_citations
 from .domain import (
     DEFAULT_SOURCE_TYPE,
@@ -49,12 +50,14 @@ from .methodology_extraction import extract_methodology_fields
 from .methodology_validation import validate_methodology_candidate
 from .retrieval import get_evidence_chunks, retrieve_evidence, search_methods
 from .sources import list_sources, register_source
-from .store import KnowledgeStore, UnavailableKnowledgeStore
+from .store import KnowledgeStore, KnowledgeStoreError, UnavailableKnowledgeStore
 
 __all__ = [
     "ApprovedMethodCardReadError",
     "ApprovedMethodCardReader",
     "CitationValidationReport",
+    "ComponentEvidenceService",
+    "KnowledgeStoreError",
     "DEFAULT_SOURCE_TYPE",
     "EmbeddingProvider",
     "EvidenceClaimSpan",

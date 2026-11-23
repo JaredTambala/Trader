@@ -55,7 +55,9 @@ allocation method. `ComponentServices` binds the authenticated requester and aut
 a request cannot supply its own owner or retained identity. Names and purposes explain the research intention.
 Operation, parameters, input/output units, completed-session timing, history, numerical/missingness rules and
 exact child references determine the meaning. Per-field origins distinguish operator rules and Trader proposals
-from claims about published sources. Unresolved fields are retained explicitly.
+from claims about published sources. The `unresolved_fields` list records missing or undecided rules. A fully specified
+Trader proposal records its origin in `field_origins` and can undergo formal validation while it awaits human acceptance.
+If a material choice is missing and the agent lacks authority to propose a value, the agent asks the operator.
 
 The canonical `component_definition_schema()` describes the model-facing field contract. `ComponentFieldOrigin` is a closed object
 with `origin` (`operator_specified`, `source_supported` or `trader_proposed`) and `reference`. Field metadata explains
@@ -87,7 +89,19 @@ stale, insufficient-history, future-availability, tied, conflicting and incompat
 outcomes. Failed composites preserve the attempted child digests while returning no consumable scores.
 The manifest is reproducible engineering evidence, not a historical-data or predictive-quality claim.
 
-`get_brief` projects the definition and exact formal/case evidence. There is no second editable brief object.
+When the human rechecks a Methods proposal, validation resolves the same definition, checks its current source
+bindings, and computes the outcome again. If another actor already retained that exact report or case manifest in
+the same owner and scope, the service returns the original evidence. If a cited field loses support, validation can
+produce a new blocked report. The earlier report stays inspectable.
+
+`get_brief` projects the definition and exact formal/case evidence. Its `operation_meaning` explains the selected
+installed calculation, tie handling, missing-input behavior and rounding. The same Methodology explanations appear
+in the discoverable definition schema. This prevents an agent from inferring a rule from an operation name or one
+example: ranked returns use average normalized ranks, so a partially tied group can have a nonzero score even though
+the all-tied reference case has zero scores. Composite scores are weighted sums without another ranking step;
+capped positive allocation breaks selection ties by security identifier and retains capped excess as cash.
+These explanations describe existing operations without choosing parameters or creating new expected answers.
+The definition, formal report and full case manifest keep their original hashes. There is no second editable brief object.
 It returns `authoring_allowed=False`: formal validity is neither human meaning acceptance nor bounded work
 authorization, code conformance or adoption. Subsequent authoring services must enforce those distinct receipts.
 The examples in the tutorial execute under `test_package_documentation.py`; definition and full-output oracle

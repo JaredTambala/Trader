@@ -134,8 +134,10 @@ must remain visible in retained data identity and later interpretation.
 
 Malformed scope, unsupported provider capabilities, over-limit or over-cost requests, stale data, and incomplete
 coverage are explicit outcomes. A read-only inventory or quality request may be retried against the same scope. A
-prepared load is reconciled through its operation identity; if the store cannot establish a terminal result, the caller
-receives `data_load_reconciliation_required` rather than a second provider mutation.
+load first claims its operation identity through an atomic insert of the prepared record. Only the caller that
+claims the record may dispatch the provider. Another caller with the same operation identity reads the terminal
+receipt or reconciles the prepared record against current coverage. If those checks cannot establish completion,
+it receives `data_load_reconciliation_required` without dispatching the provider again.
 
 Public operations are exported from `trader_research.data`: discovery, inventory, quality, loading, and research
 snapshot creation. MCP ownership and agent selection are outside this package.
@@ -145,8 +147,9 @@ snapshot creation. MCP ownership and agent selection are outside this package.
 Data-context tests live under `tests/trader_research/data/` and separate provider catalogue adaptation, provider-context
 and symbol discovery, dataset inventory, quality summarization, readiness/loading, and fresh-connection recovery. The
 offline suites use injected catalogues, the shared DuckDB test adapter, and the checked-in sample dataset; they make no
-provider network calls. The Postgres recovery contract is separately marked and requires
-`TRADER_AGENTS_ARTIFACT_TEST_DSN` to target an isolated test database. A skipped recovery test is not external evidence.
+provider network calls. PostgreSQL recovery tests are separately marked. The simultaneous claim check uses a
+guarded disposable runtime selected with `TRADER_DEVELOPMENT_PG_MANIFEST`. The terminal-write recovery check can
+use the isolated database selected by `TRADER_AGENTS_ARTIFACT_TEST_DSN`. Skipped tests provide no external evidence.
 
 Core event-store behavior and core quality-report file export remain under `tests/trader/`, even when research services
 consume those lower-level capabilities. Test ownership follows the asserted production contract, not a generic

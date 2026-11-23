@@ -13,6 +13,7 @@ from trader.market_data.diagnostics import emit
 from collections.abc import Mapping
 from math import ceil
 from typing import Any
+from uuid import uuid4
 
 from trader.config import build_config, load_yaml_config
 from trader.event_store import EventStore
@@ -26,11 +27,14 @@ from trader_research.foundation import (
     ResearchArtifactNotFound,
     ResearchArtifactStore,
     ResearchArtifactStoreError,
+    build_artifact_record,
     error_result,
     json_payload_hash,
     stable_research_id,
     success_result,
 )
+from trader_research.foundation.artifacts import ResearchArtifactConflict
+
 from .catalog import _provider_context_from_request, _provider_error_result
 from .domain import (
     DATA_ENSURE_LOADED,
@@ -284,7 +288,9 @@ def _prepare_load_operation(
             "pre_load_quality_report": inspection["quality_report"],
         }
         try:
-            artifact_store.save_artifact(
+            # Different contenders must conflict even when they observed the
+            # same bars and would otherwise submit an identical record.
+            claim = build_artifact_record(
                 artifact_type=_DATA_LOAD_OPERATION_ARTIFACT_TYPE,
                 artifact_id=operation_id,
                 domain_owner=DATA_DOMAIN_OWNER,
@@ -293,11 +299,22 @@ def _prepare_load_operation(
                 requested_by=request.requested_by,
                 actor=request.actor,
                 status="prepared",
-                metadata={"mode": request.mode},
+                metadata={"mode": request.mode, "prepare_claim": uuid4().hex},
+                source_hash=json_payload_hash(payload),
             )
+            artifact_store.save_immutable_artifact(claim)
+        except ResearchArtifactConflict:
+            replay = _load_terminal_operation(request, artifact_store)
+            if replay is not None:
+                return replay
+            try:
+                record = artifact_store.load_artifact_record(_DATA_LOAD_OPERATION_ARTIFACT_TYPE, operation_id)
+            except ResearchArtifactStoreError as exc:
+                return _ensure_error("data_load_journal_failed", str(exc))
         except ResearchArtifactStoreError as exc:
             return _ensure_error("data_load_journal_failed", str(exc))
-        return None
+        else:
+            return None
     except ResearchArtifactStoreError as exc:
         return _ensure_error("data_load_journal_failed", str(exc))
 

@@ -1094,6 +1094,8 @@ True
 True
 >>> report_ref = ArtifactReference(**validation.artifacts["formal_report"])
 >>> brief = service.get_brief(definition_ref, report_ref)
+>>> brief.data["operation_meaning"]["tie_handling"]
+'Break equal-score selection ties by ascending security identifier; this does not change the scores.'
 >>> case = brief.data["reference_cases"]["cases"][0]
 >>> case["expected"]["weights"]
 {'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}
@@ -1106,6 +1108,8 @@ computed 50% equal weights, capped each at 40%, and retained 20% cash. It also g
 one-positive, missing and full-investment constraint cases. None of these synthetic cases establishes expected
 profit. The next human decision is whether the exact declared meaning is what was intended. Code authoring and
 adoption require their own exact receipts; this service deliberately cannot turn its mathematical check into one.
+Read the brief's calculation and tie explanation alongside the exact definition and cases. They describe the selected
+operation even when a transport shows only a few examples; an all-tied example alone does not describe partial ties.
 
 ## Start an investigation with an idea
 

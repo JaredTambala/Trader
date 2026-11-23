@@ -293,7 +293,7 @@ def _validate_receipt_sequence(
     receipt: AgentDecisionReceipt,
     artifact_store: ResearchArtifactStore,
 ) -> None:
-    """Enforce branch append-only ordering and cumulative counters."""
+    """Recognize an exact committed receipt before admitting a new sequence."""
     branch_receipts = []
     for record in artifact_store.list_artifacts(
         artifact_type=AGENT_DECISION_RECEIPT
@@ -303,6 +303,10 @@ def _validate_receipt_sequence(
             candidate.session_id == receipt.session_id
             and candidate.branch_id == receipt.branch_id
         ):
+            if candidate.receipt_id == receipt.receipt_id:
+                if candidate.to_dict() != receipt.to_dict():
+                    raise ValueError("retained decision receipt differs from the original operation")
+                return
             branch_receipts.append(candidate)
     if not branch_receipts:
         if receipt.sequence != 1:

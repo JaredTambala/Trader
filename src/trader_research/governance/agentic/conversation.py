@@ -50,6 +50,7 @@ class PublicIntent(StrEnum):
     PROPOSE = "propose"
     AUTHORIZE = "authorize"
     EXECUTE = "execute"
+    CHECK_RETAINED = "check_retained"
     ANSWER = "answer"
     REVISE = "revise"
     STOP = "stop"

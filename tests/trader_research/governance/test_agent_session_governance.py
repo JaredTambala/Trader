@@ -114,6 +114,7 @@ def test_decision_receipts_verify_evidence_sequence_and_budget() -> None:
 
     assert first_result.ok is True
     assert second_result.ok is True
+    assert record_agent_decision(first.to_dict(), artifact_store=store).artifacts == first_result.artifacts
     assert rejected.ok is False
     assert "terminal research branch" in rejected.errors[0]["message"]
     assert resolved.data["agent_decision_receipt"]["receipt_id"] == second.receipt_id
@@ -163,6 +164,7 @@ def test_cancelled_decision_is_terminal_and_requires_public_reason() -> None:
     )
 
     assert cancelled_result.ok is True
+    assert record_agent_decision(cancelled.to_dict(), artifact_store=store).artifacts == cancelled_result.artifacts
     assert later_result.ok is False
     assert "terminal research branch" in later_result.errors[0]["message"]
 

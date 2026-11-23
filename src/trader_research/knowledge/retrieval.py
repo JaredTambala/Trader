@@ -100,6 +100,12 @@ def retrieve_evidence(
             code="validation_error",
             message="query is required",
         )
+    if method_id is not None:
+        return error_result(
+            command=KNOWLEDGE_RETRIEVE_EVIDENCE,
+            code="unsupported_filter",
+            message="Evidence search does not implement method_id filtering; select exact source_ids instead.",
+        )
     store = knowledge_store or JsonKnowledgeStore(artifact_root)
     try:
         results = search_chunks(

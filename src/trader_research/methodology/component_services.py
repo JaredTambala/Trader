@@ -15,14 +15,16 @@ from trader_research.foundation import (
     error_result, json_payload_hash, stable_research_id, success_result,
 )
 from trader_research.foundation.artifacts import (
-    ResearchArtifactNotFound, ResearchArtifactRecord, ResearchArtifactStore,
+    ResearchArtifactActorConflict, ResearchArtifactNotFound, ResearchArtifactRecord, ResearchArtifactStore,
     ResearchArtifactStoreError, parse_research_artifact_uri,
 )
 from trader_research.governance.artifacts import (
     COMPONENT_DEFINITION, COMPONENT_FORMAL_REPORT, COMPONENT_REFERENCE_CASES,
 )
+from trader_research.knowledge import ComponentEvidenceService, KnowledgeStoreError
 
 from .component_reference import REFERENCE_VALIDATOR, build_component_reference_cases, component_validator_digest
+from .component_schema import component_operation_meaning
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
 
@@ -37,11 +39,14 @@ class ComponentServices:
     """
 
     def __init__(self, store: ResearchArtifactStore, *, requested_by: str,
-                 scope_id: str, actor: str) -> None:
+                 scope_id: str, actor: str, evidence: ComponentEvidenceService | None = None) -> None:
         self.store = store
         self.requested_by = _text(requested_by, "requested_by")
         self.scope_id = _text(scope_id, "scope_id")
         self.actor = _text(actor, "actor")
+        if evidence is not None and (evidence.requested_by, evidence.scope_id) != (requested_by, scope_id):
+            raise ValueError("Component evidence must belong to the exact owner and scope.")
+        self.evidence = evidence
 
     def define(self, payload: Mapping[str, Any]) -> ApplicationResult:
         """Retain a proposal or successor without mutating its predecessors.
@@ -147,6 +152,7 @@ class ComponentServices:
                 raise ValueError("independent cases belong to different meaning")
             return success_result(command=operation, data={
                 "definition": definition.to_dict(), "formal_report": report,
+                "operation_meaning": component_operation_meaning(definition.operation),
                 "reference_cases": cases, "authoring_allowed": False,
             }, artifacts={"definition": _pin(definition_ref).to_dict(),
                           "formal_report": _pin(formal_report_ref).to_dict(),
@@ -161,12 +167,19 @@ class ComponentServices:
     def _save(self, artifact_type: str, identity: str, payload: Mapping[str, Any],
               producer: str, status: str) -> ResearchArtifactRecord:
         digest = json_payload_hash(payload)
-        return self.store.save_immutable_artifact(ResearchArtifactRecord(
+        record = ResearchArtifactRecord(
             artifact_type=artifact_type, artifact_id=identity, payload=payload,
             domain_owner=KNOWLEDGE_METHODOLOGY_DOMAIN_OWNER, producer_tool=producer,
             requested_by=self.requested_by, actor=self.actor, status=status, source_hash=digest,
             metadata={"scope_id": self.scope_id, "payload_sha256": digest},
-        ))
+        )
+        try:
+            return self.store.save_immutable_artifact(record)
+        except ResearchArtifactActorConflict:
+            if artifact_type not in {COMPONENT_FORMAL_REPORT, COMPONENT_REFERENCE_CASES}:
+                raise
+            # Validation just recomputed this exact evidence. Its first producer owns the receipt.
+            return self.store.load_artifact_record(artifact_type, identity)
 
     def _resolve(self, reference: ArtifactReference, expected_type: str) -> ResearchArtifactRecord:
         reference = _pin(reference)
@@ -243,7 +256,13 @@ class ComponentServices:
                                 for message in component_formal_blockers(current))
             for path, origin in current.field_origins.items():
                 if origin["origin"] == "source_supported":
-                    blockers.append(f"{current.definition_id}.{path}: source field binding has not been verified")
+                    try:
+                        if self.evidence is None:
+                            raise ValueError("source field binding has not been verified")
+                        self.evidence.verify_field(origin["reference"], kind=current.kind,
+                            operation=current.operation, field_path=path, value=current.to_dict().get(path))
+                    except (ValueError, KeyError, TypeError, KnowledgeStoreError) as exc:
+                        blockers.append(f"{current.definition_id}.{path}: {exc}")
             for pin in current.children:
                 child = self._definition(pin)
                 if child.kind not in {"signal", "composite"}:
