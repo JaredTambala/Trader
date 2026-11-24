@@ -49,7 +49,9 @@ def on_page_content(html: str, *, page: Page, config: MkDocsConfig, **kwargs: ob
             if source.is_dir() and relative.parts[0] == "src":
                 view = "tree"
             elif source.is_file() and source.suffix in _SOURCE_FILES and (
-                relative.parts[0] in _SOURCE_TREES or relative.parts[:2] == ("artifacts", "qualification")
+                relative.parts[0] in _SOURCE_TREES
+                or relative.parts[:2] == ("artifacts", "qualification")
+                or (len(relative.parts) == 1 and source.suffix == ".py")
             ):
                 view = "blob"
             else:
