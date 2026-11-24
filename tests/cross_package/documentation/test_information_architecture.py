@@ -165,8 +165,10 @@ def test_console_app_manual_links_to_demo_api_and_frontend_source(tmp_path: Path
         '<a href="../../examples/console_demo/README.md">Demo</a>'
         '<a href="../../src/trader_console_api/docs/usage.md">API</a>'
         '<a href="src/features/shell/console-shell.tsx">Shell</a>'
+        '<a href="../../contracts/trader-console/openapi.json">OpenAPI</a>'
     )
     result = mkdocs_repository_links.on_page_content(body, page=page, config=config)
     assert 'href="../../_examples/console_demo/"' in result
     assert 'href="../trader_console_api/usage/"' in result
+    assert 'href="https://github.com/JaredTambala/Trader/blob/main/contracts/trader-console/openapi.json"' in result
     assert 'href="https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/console-shell.tsx"' in result

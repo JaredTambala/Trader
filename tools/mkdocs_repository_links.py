@@ -10,7 +10,9 @@ from mkdocs.structure.pages import Page
 from mkdocs.utils import get_relative_url
 
 
-_CHECKOUT_LINK = re.compile(r'(<a\s+[^>]*?\bhref=")([^"]+\.(?:md|py|tsx?|css|ipynb)(?:[?#][^"]*)?)(")')
+_CHECKOUT_LINK = re.compile(r'(<a\s+[^>]*?\bhref=")([^"]+)(")')
+_SOURCE_FILES = {".md", ".py", ".ts", ".tsx", ".css", ".ipynb", ".yaml", ".yml", ".json"}
+_SOURCE_TREES = {"src", "apps", "notebooks", "tests", "examples", "contracts", "configs"}
 _MOUNTED_GUIDES = ("_packages/", "_plans/agent_designs/", "_examples/console_demo/")
 _WORKBOOKS = {"_plans/agent_designs.md", "_plans/research_capability_roadmap.md"}
 _published_sources: dict[Path, File] = {}
@@ -34,23 +36,29 @@ def on_page_content(html: str, *, page: Page, config: MkDocsConfig, **kwargs: ob
 
     def published_href(match: re.Match[str]) -> str:
         link = urlsplit(match[2])
-        if link.scheme or link.netloc or link.path.startswith("/"):
+        if not link.path or link.path.endswith("/") or link.scheme or link.netloc or link.path.startswith("/"):
             return match[0]
         source = (source_directory / unquote(link.path)).resolve()
         target = _published_sources.get(source)
         if target is not None:
             href = get_relative_url(target.url, page.url)
-        elif (
-            source.is_file()
-            and source.is_relative_to(repo_root)
-            and source.relative_to(repo_root).parts[0] in {"src", "apps", "notebooks", "tests", "examples"}
-        ):
-            # The site's GitHub edit URI supplies the same branch used by its Edit links.
+        elif source.is_relative_to(repo_root):
+            relative = source.relative_to(repo_root)
+            if not relative.parts:
+                return match[0]
+            if source.is_dir() and relative.parts[0] == "src":
+                view = "tree"
+            elif source.is_file() and source.suffix in _SOURCE_FILES and (
+                relative.parts[0] in _SOURCE_TREES or relative.parts[:2] == ("artifacts", "qualification")
+            ):
+                view = "blob"
+            else:
+                return match[0]
             edit_uri = (config.edit_uri or "").strip("/")
             if not config.repo_url or not edit_uri.startswith("edit/"):
                 return match[0]
             branch = edit_uri.removeprefix("edit/")
-            href = f"{config.repo_url.rstrip('/')}/blob/{branch}/{quote(source.relative_to(repo_root).as_posix())}"
+            href = f"{config.repo_url.rstrip('/')}/{view}/{branch}/{quote(relative.as_posix())}"
         else:
             return match[0]
         return match[1] + urlunsplit(("", "", href, link.query, link.fragment)) + match[3]
