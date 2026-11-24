@@ -87,21 +87,11 @@ under `tests/trader/` even when a standard implementation is a convenient collab
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` receives a closed `StrategyContext`. The host binding materializes the declared
-lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
-or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
-The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
-the study's responsibility; custom providers must migrate to the context signature.
+The core host first materialises the available bar window. `RuntimePredictionBinding.build_strategy_inputs` calls the configured feature provider on that closed `StrategyContext`, checks the feature batch against the same symbols and decision instant, invokes the predictor and validates the prediction batch before a mapper sees it. With `BarFeatureProvider`, the maintained provider reads the declared lookback using `context.read(RecentBarRequest(...))`. Neither a full-history reader nor an event-store callback is available to custom provider code; migrate an older provider to `build(context=...)`.
 
-The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
-PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
-signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
+The context refuses a wider window, a different symbol scope and observations beyond the decision cutoff. A 10:00-start minute can first contribute its completed close at 10:01. Stored reads subtract the fixed interval duration from the cutoff; replay reads use their already bounded window. Source labels keep the original interval start. Calendar-dependent bars need explicit timing. Study-level session eligibility, training labels and arbitrary access outside this managed input path require their own evidence. See the [core timing example](../../trader/docs/usage.md#completed-information-reads).
 
-Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
-bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
-labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
-why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
-training labels and arbitrary custom data access remain outside this runtime guarantee.
+The retained PostgreSQL case in `tests/cross_package/workflows/test_model_backtest_integration.py` removes the mutable input bars before replay and still records prediction, signal, order and trade evidence. This synthetic fixture qualifies the input and evidence path. It supplies no scientific performance claim or complete E1–E8 model qualification.
 
 ## Supplied target strategy
 

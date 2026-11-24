@@ -100,21 +100,7 @@ then creates the human question/candidate/proposal/approval through the UI befor
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` receives a closed `StrategyContext`. The host binding materializes the declared
-lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
-or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
-The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
-the study's responsibility; custom providers must migrate to the context signature.
-
-The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
-PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
-signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
-
-Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
-bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
-labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
-why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
-training labels and arbitrary custom data access remain outside this runtime guarantee.
+Choose a maintained bar-feature provider when the forecast can be calculated from the strategy's declared completed-bar window. Supply the feature schema, lookback and named output contract, then check the feature batch's decision instant and input hash before inspecting the prediction or mapped target. If a provider needs wider or later data, change its declared inputs and qualify that choice. The [replay feature call path](architecture.md#prediction-features-during-retained-replay) identifies the exact host and provider methods, cutoff checks and retained-input qualification.
 
 ## Supply a target book through the normal strategy interface
 
