@@ -249,6 +249,7 @@ opens a fresh setup while preserving the previous command's membership and resul
 
 ```mermaid
 flowchart LR
+    %% Source: apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx, apps/trader-console/src/features/experiments/experiment-workspace.tsx; Scope: named experiment setup, submission and recovery
     D[Exact saved Data scope] --> S[Named experiment run setup]
     S --> B[Browser draft by human and scope]
     B --> P[Fresh catalogue, Data and preflight checks]
