@@ -1,9 +1,35 @@
 # Model Runtime
 
-A batch of individually valid, currently offered ordinary tool calls is a correctable response-shape error.
-The middleware executes none of them, uses the existing single structural-correction allowance and asks for exactly
-one tool call. A repeated batch stops with that same safe explanation. Unoffered tools remain terminal, and every
-corrected call still passes normal policy and authority checks. This does not enable concurrent effects or provider retries.
+A model response expresses a choice. To establish what that choice can change, follow Engineering through a write to its candidate workspace. The model can suggest two writes in one response. Only one can receive a command identity, and even that command still needs current authority and a funded grant before dispatch.
+
+## Multiple tool proposals in one response
+
+Suppose both proposals call `coding_write_candidate_file`. The first contains the candidate the model intends to compile. The second contains different source. Before selecting either, the middleware checks the size of the batch, compares **every** operation name with this turn's menu, and validates each proposed argument object against its offered schema.
+
+<!-- verified: source-excerpt ../model_runtime/middleware.py -->
+```python
+            if len(ai.tool_calls) > 8:
+                raise ValueError("native tool proposal batch exceeds its bounded allowance")
+            offered = {tool.name: tool for tool in request.tools if isinstance(tool, BaseTool)}
+            if any(call["name"] not in offered for call in ai.tool_calls):
+                raise _unavailable_tool_choice(request.tools)
+            for call in ai.tool_calls:
+                _validate_tool_arguments(offered[call["name"]], call["args"])
+```
+
+| What the model returns | What can reach the next stage |
+| --- | --- |
+| One to eight valid, offered ordinary calls | The first in returned order is eligible for sealing. Later proposals receive no reservation or execution slot. |
+| A valid first write followed by an unoffered operation or invalid arguments | The whole batch yields no command. An out-of-menu selection or eligible structural schema error can receive a separately funded correction. Earlier host reads used to prepare the turn may already have run. |
+| Nine ordinary proposals, or a final mixed with extra ordinary proposals | The response fails the whole-response shape check. This failure supplies neither a command nor a structural correction. |
+| A first proposal that fails the role's authority or budget check | Work stops at that check. A valid later proposal cannot replace the denied one. |
+| A structured final decision | The runtime validates the typed public result against the role state. Combining a final with extra ordinary proposals fails the response-shape check. |
+
+For an eligible first proposal, the host creates a call ID and seals the admitted arguments. The pending checkpoint records the identity and argument digest. The next hook checks the writer and reserves the role's allowance before the tool node runs. This gives a replacement worker one command to account for. The other source never enters the queue, checkpoint or next model prompt. A later decision to write again must be made in light of the observation from the first call.
+
+The Engineering regression makes the distinction observable. The scripted model supplies two different source strings. The client receives one write containing `candidate_source_1`. The test also inspects the saver and later prompts for the omitted string. A companion case changes the second name to a foreign operation and observes only the three prerequisite reads. Public events can report proposed, admitted and omitted counts without exposing either file. See `tests/trader_agents/specialists/test_component_engineering.py`.
+
+At this point the selected write is still only eligible to run. Follow it to [the SDK dispatch boundary](mcp_integration.md#model-choice-to-real-mcp-execution) to decide what a missing reply would mean.
 
 ## Profiles and programs
 
@@ -170,7 +196,7 @@ can receive one correction per admitted native invocation when the program and b
 request begins under a fresh charged allowance. The same middleware instance can include safe schema field names
 and fixed error types in that request.
 Rejection events carry those details, and a reopened invocation builds a fixed prompt from its saved correction
-reason. Unexpected fields, authority violations and multiple choices end the invocation. Argument values, undeclared
+reason. Ordinary unexpected argument fields and authority violations stop the invocation. An otherwise valid Engineering delegation with a redundant text `task.question` is a narrow exception: the Supervisor can spend its funded correction to omit it. For multiple ordinary proposals apply the [batch admission rule](#multiple-tool-proposals-in-one-response). Argument values, undeclared
 keys and exception text stay out of the correction and rejection event. [Recovery](checkpointing_and_recovery.md#native-agent-checkpoints)
 
 ## Structured invocation
@@ -337,8 +363,7 @@ request test uses scripted HTTP replies and exercises the Deep Agents discovery,
 checkpoint pinning, and model request accounting in
 `tests/trader_agents/model_runtime/test_definition_review_skill.py`.
 
-The four current programmes are `research-coordinator-v37`, `data-research-v15`,
-`strategy-engineering-v28` and `quantitative-methods-v15`. Their instructions explain each agent's purpose,
+The [specialist guide's executable manifest](specialists.md) lists the four programme identities for this checkout. Earlier instruction sets included `research-coordinator-v37`, `data-research-v15`, `strategy-engineering-v28` and `quantitative-methods-v15`. The programmes explain each agent's purpose,
 the information it receives, its work in order, the decisions it owns, and the evidence needed to finish.
 Technical names appear alongside an explanation of how to use them. Clarity and completeness take precedence over
 a word or token target. The Coordinator helps the user decide what research to do next; Data establishes usable
@@ -395,18 +420,9 @@ Models decide interpretations and next actions inside their role. Code decides w
 contract-valid. Deterministic policy does not prescribe which specialist must be selected for every phrase; equally,
 model reasoning cannot override authority, evidence, scheduling, or budget invariants.
 
-### Multiple tool proposals in one response
+### Engineering investigation and build history
 
-The native admission policy accepts at most eight ordinary tool proposals. It validates every offered name and input
-shape before admitting only the first proposal in returned order. The remaining proposals are discarded, not queued,
-reserved or executed. Every role receives this policy explicitly and must reconsider remaining work after observing
-the selected result. A malformed, foreign or mixed-final batch produces no effect. Authority denial of the first
-proposal never selects a later alternative. The existing singleton pending command, tool grant and recovery rules
-remain unchanged. Public events record proposed, admitted and omitted counts without omitted arguments or source.
-
-This corrects a pre-coding failure in which Nemotron requested workspace creation and repository inspection together.
-It does not establish model competence. The installed asynchronous ToolNode executes a full batch concurrently, so
-Trader passes only the admitted call to that node. No separate batch queue or custom parallel executor is introduced.
+A Nemotron investigation requested workspace creation and repository inspection together before coding. The installed asynchronous tool node can run a batch concurrently. Trader supplies it with the one admitted call described in [Multiple tool proposals in one response](#multiple-tool-proposals-in-one-response). That admission rule describes the runtime; the campaign below records how particular model versions used their menu.
 
 The Engineering investigation stage offers `choose_build` before it offers coding workspace tools. Engineering-v22
 explains this boundary explicitly: catalogue evidence supports reuse, adaptation or authorship; selecting that route

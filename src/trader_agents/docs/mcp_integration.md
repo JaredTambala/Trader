@@ -41,10 +41,23 @@ looking for an implementation. For source submission, the model chooses only the
 The approved lifecycle state binds the exact pending submission. Supplied runtime fields are rejected even when the
 values match current authority.
 
-For a mutation that uses a durable operation ID, the role retains the ID before making the MCP request and binds it
-to the exact admitted command. The provider's call ID pairs the native response to its request. A compact correlation
-map travels in SDK request metadata for diagnostics. The SDK bridge runs the live host guard and writer/budget fence
-before marking the request as dispatched:
+Consider `data_create_research_snapshot`. Discovering its name tells the host that this server implements it. On an eligible Data turn the model supplies the public scope and mutation justification. Trader checks the approved scope, binds the session requester and Data actor, and removes the justification field from the SDK payload. A request that supplies its own custody fields fails before the client is called. Later, the returned snapshot reference names the domain that owns the evidence. These checks answer three different questions: who requested this call, which role may make it now, and whose durable result can be cited.
+
+### What can still stop an admitted action?
+
+A repeated Engineering action also needs an unspent revision allowance before dispatch. The native adapter checks the
+admitted action fingerprint against prior observations and asks the same budget ledger to verify both the delegated
+limit and the checkpoint's reserved ceiling. A denied repeat performs no MCP call and consumes no revision. This
+keeps the terminal cleanup reservation usable and preserves the original `revision_budget_exhausted` result rather
+than discovering an overrun after a successful tool effect. The component Engineering regression repeats distinct
+repository reads until that allowance is spent, verifies no extra read, and reopens the terminal result without
+another model call or cleanup effect.
+If cleanup independently fails, Engineering retains the original blocker first and reports cleanup as an additional
+blocker; it never replaces the reason the authoring work stopped.
+Data already charges its repeats before dispatch; Methods uses its existing per-action loop limit. This fence does
+not add a second revision charge to either specialist.
+
+For a mutation with a durable operation ID, the role retains that ID before opening the SDK request. The host-generated native call ID pairs the tool message with the admitted command. The owner uses the operation identity to look up a write even after the process that sent it has gone. Diagnostic correlation metadata helps locate the turn. The last two checks before the SDK call belong to the live host guard and the dispatch authority:
 
 <!-- verified: source-excerpt ../mcp/client.py -->
 ```python
@@ -67,17 +80,7 @@ call with its existing session, branch, delegation and operation. It grants no a
 
 ## Observe and recover
 
-A repeated Engineering action also needs an unspent revision allowance before dispatch. The native adapter checks the
-admitted action fingerprint against prior observations and asks the same budget ledger to verify both the delegated
-limit and the checkpoint's reserved ceiling. A denied repeat performs no MCP call and consumes no revision. This
-keeps the terminal cleanup reservation usable and preserves the original `revision_budget_exhausted` result rather
-than discovering an overrun after a successful tool effect. The component Engineering regression repeats distinct
-repository reads until that allowance is spent, verifies no extra read, and reopens the terminal result without
-another model call or cleanup effect.
-If cleanup independently fails, Engineering retains the original blocker first and reports cleanup as an additional
-blocker; it never replaces the reason the authoring work stopped.
-Data already charges its repeats before dispatch; Methods uses its existing per-action loop limit. This fence does
-not add a second revision charge to either specialist.
+Immediately before the awaited SDK call, the bridge sets `dispatch.started`. A refusal at either preceding guard leaves this request unsent. Once the flag is set, cancellation or loss of the connection can hide a completed service operation. The flag establishes the point of uncertainty. A matching canonical result or owner record can settle it.
 
 At the adapter's raw-result interceptor, Trader reads the structured MCP result and validates its version, matching
 command, stewardship label, effect, status and canonical references. The reference carries the exact artifact URI,
@@ -93,6 +96,8 @@ A cancellation, timeout or unusable response after dispatch consumes the tool al
 that boundary means the effect may already have been accepted. Recovery rechecks authority and uses the exact
 operation or receipt to reconcile the effect. The model cannot substitute an invented success or ask the runtime to
 retry under a new operation identity.
+
+For the two proposed Engineering writes, only the first can cross this boundary. If the reply to that write disappears, carry its workspace, operation, path and content digest into [candidate-write recovery](checkpointing_and_recovery.md#after-a-candidate-write-loses-its-reply). There is no second command waiting to run.
 
 `tests/trader_agents/mcp/test_native_role_tools.py` verifies the actual SDK-to-adapter path, native tool binding and
 in-memory and stdio dispatch with scripted model selection. It checks role, phase and scope denial, runtime attribution,
