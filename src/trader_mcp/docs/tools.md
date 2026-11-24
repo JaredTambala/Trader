@@ -12,12 +12,11 @@ artifact authority into `domain_owner`, `producer_tool`, `requested_by` and `act
 that provenance and do not authenticate the caller. Approved target decisions are defined in
 [agent roles and authority](../../trader_agents/docs/roles_and_authority.md#approved-decision-boundaries).
 
-Consider an inventory result for the symbol and date range under investigation. To inspect what already exists,
-look up `data_get_inventory` in [Data Agent Tools](#data-agent-tools). To retain that scope for a future review,
-look up `data_create_research_snapshot`. The latter writes two Data-domain records. The role's delegation must
-admit that effect. The references lead a reviewer to [the Research artifact
-store](../../trader_research/docs/artifacts_and_persistence.md), where owner, producing tool and digest can be
-checked. Neither action acquires bars; `data_ensure_loaded` has its own plan, cost and provider checks.
+Consider the symbol and date range under investigation. In [Data Agent Tools](#data-agent-tools), the inventory
+read inspects what already exists. The snapshot operation writes two Data-domain records for a future review.
+The role’s delegation must admit that effect. The references lead a reviewer to the
+[Research artifact store](../../trader_research/docs/artifacts_and_persistence.md), where the owner, producing
+tool and digest can be checked. Acquiring bars is a third operation with its own plan, cost and provider checks.
 
 ## Support Tools
 
