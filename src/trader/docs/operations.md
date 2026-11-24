@@ -1,6 +1,6 @@
 # Operations
 
-For the component-oriented operating manual, start with this package [README](../README.md).
+When a run stops unexpectedly, preserve the last run and cycle identifiers. Use status and health to establish what the local store knows. If a paper submission may already have reached the broker, establish the remote account and order state before choosing a repair. For the wider path from a decision to this point, use the [core manual](../README.md).
 
 ## Deployment Baseline
 
@@ -10,17 +10,28 @@ For the component-oriented operating manual, start with this package [README](..
 
 ## Runbook (skeleton)
 
-- Start service: `uv run python examples/run_injected_trader_service.py`.
+### Inspect a running or stopped service
+
 - Operator status: `uv run python run_operator.py configs/example.yaml status --json`.
 - Operator health: `uv run python run_operator.py configs/example.yaml health --json`.
 - Inspect positions: `uv run python run_operator.py configs/example.yaml positions --json`.
 - Inspect local open orders: `uv run python run_operator.py configs/example.yaml open-orders --json`.
-- Halt trading: `uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"`.
-- Clear halt: `uv run python run_operator.py configs/example.yaml halt clear`.
-- Reconcile local order state from broker reality: `uv run python run_operator.py configs/example.yaml reconcile --json`.
 - Inspect order recovery state: `uv run python run_order_recovery.py configs/example.yaml report`.
-- Reconcile local order state from broker reality: `uv run python run_order_recovery.py configs/example.yaml reconcile`.
-- Clean local open order state only: `uv run python run_order_recovery.py configs/example.yaml clean-start`.
+
+Read those results before deciding whether to change anything. A local open order can be evidence of an outstanding broker obligation. The [order recovery runbook](#order-recovery-runbook) explains the report, the local repair and its account boundary.
+
+### Choose an operator action
+
+| Condition | Command and effect |
+| --- | --- |
+| New admissions must stop | `uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"` stores the global halt in PostgreSQL `config_kv`. The cycle checks it before strategy evaluation and again before submission. |
+| The cause of the halt has been resolved | Check the [halt prerequisites](#global-halt-runbook), then use `uv run python run_operator.py configs/example.yaml halt clear`. |
+| Broker evidence confirms that local orders differ | Use `uv run python run_operator.py configs/example.yaml reconcile --json` or `uv run python run_order_recovery.py configs/example.yaml reconcile` to align local history. |
+| A deliberate fresh start requires closing local open-order state | `uv run python run_order_recovery.py configs/example.yaml clean-start` affects local state in the configured universe. Check broker obligations first. |
+
+### Start or stop a development process
+
+- Start service: `uv run python examples/run_injected_trader_service.py`.
 - Start streaming market data: `uv run python run_market_data_stream.py configs/example.yaml` (set `stream.symbols`/`stream.asset_class`).
 - Backfill historical bars: `uv run python run_market_data_backfill.py configs/example.yaml` (set `backfill.since` or `backfill.start/end`).
 - Run a backtest: `uv run python examples/run_injected_backtest.py`.
@@ -32,8 +43,6 @@ For the component-oriented operating manual, start with this package [README](..
 - Restart Postgres (Docker): `docker compose -f docker-compose.postgres.yml restart`.
 - Stop Postgres (Docker): `docker compose -f docker-compose.postgres.yml down`.
 - Stop service: terminate process safely.
-- Halt trading: use `run_operator.py ... halt set`. The global halt is stored in Postgres `config_kv` and is enforced
-  by `run_cycle` before strategy execution or order submission.
 
 When running the streamer/backfill alongside the trader service:
 - Set `market_data.source: noop` in the YAML used for the trader service (data already arrives via streaming/backfill).
@@ -51,7 +60,7 @@ startup; they must not be bypassed by choosing a convenient recent date. Backtes
 ```yaml
 market_data:
   source: alpaca # or noop
-  asset_class: stocks # or crypto
+  asset_class: stocks
   stock_feed: iex # or sip
   symbols: [AAPL, MSFT]
   max_age_seconds: 60
@@ -110,6 +119,8 @@ trader_service:
 ```
 
 ## Incidents (skeleton)
+
+Use the health exit status to decide how far the local record can take you. Preserve the reported reason and its run or cycle ID before changing state.
 
 - If risk checks fail, the system must not trade.
 - If `run_operator.py ... health` returns `1`, treat the service as degraded or safe-stopped and inspect the JSON
@@ -246,7 +257,7 @@ For order-level diagnosis, expect explicit logs for:
 
 - Trader service logs retain `Trader service start` and `Cycle start` as static messages in the shared envelope.
 - Backfill/stream logs show `Market data ...` entries and (for Postgres) `NOTIFY` events.
-- Event store tables populate: `stock_bar_events`/`crypto_bar_events`, `signal_events`, `position_snapshots`.
+- Confirm that the expected stock bars reach `stock_bar_events`. In a run with evidence logging enabled, follow its `signal_events` and `position_snapshots` by run and cycle.
 
 ## Notes
 
