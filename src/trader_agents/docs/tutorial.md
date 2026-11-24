@@ -61,7 +61,8 @@ Suppose Data selects an inventory read for AAPL. The following value is an offli
 >>> request = ToolRequest(
 ...     call_id="inspect-1",
 ...     tool_name="data_get_inventory",
-...     arguments={"symbol": "AAPL", "asset_class": "stocks", "timeframe": "1Hour"},
+...     arguments={"symbols": ["AAPL"], "asset_class": "stocks", "timeframe": "1Hour",
+...                "start": "2026-01-02T14:30:00Z", "end": "2026-01-02T20:30:00Z"},
 ... )
 >>> request.tool_name
 'data_get_inventory'
@@ -69,7 +70,40 @@ Suppose Data selects an inventory read for AAPL. The following value is an offli
 'forbid'
 ```
 
-The request carries a tool name and public inputs, and its contract rejects unrecognised top-level fields. Before execution the runtime must also discover that operation on its MCP connection, validate the tool-specific arguments and check phase, scope, authority and remaining budget. In a running investigation you can therefore compare the Supervisor’s planning view (`specialist_capabilities`) with the specialist’s actual menu (`available_tools`), the proposed call and the returned observation. Follow the [SDK boundary](mcp_integration.md#model-choice-to-real-mcp-execution) when deciding whether a proposal could have reached the service.
+The request carries a tool name and public inputs, and its contract rejects unrecognised top-level fields. To see
+what an installed role could actually do, compare two bounded SDK fixtures. You can read the following observations
+without starting a server. Each fixture opened an in-process session with its own deliberately chosen registrations.
+
+The Supervisor's planning context calls its role groups `specialist_capabilities`. In a strategy session the
+planning fixture finds the following entries for Data:
+
+<!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_capability_context.py -->
+```python
+    data = next(group for group in groups if group["role"] == "data_research")
+    entries = {tool["name"]: tool for tool in data["tools"]}
+    assert entries["data_get_inventory"]["registered"]
+    assert entries["data_get_inventory"]["description"] == DATA_TOOL_DESCRIPTIONS["data_get_inventory"]
+    assert not entries["data_create_research_snapshot"]["registered"]
+```
+
+This Supervisor can plan for an inventory read. Its fixture did not register snapshot creation. The specialist’s
+own turn has a narrower question: which native tools can this particular role receive now? A second fixture
+registers the Data snapshot tool and an unrelated operation. It inspects the actual menu returned by
+`for_context(context)` after checking the Data delegation:
+
+<!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_native_role_tools.py -->
+```python
+            assert tools.registered_names == {_SNAPSHOT, "ungranted"}
+            native_tool, = tools.for_context(context)
+            assert native_tool.name == _SNAPSHOT
+            assert set(native_tool.args_schema["properties"]) == {"symbols", MUTATION_REASON_FIELD}
+```
+
+Here `_SNAPSHOT` names `data_create_research_snapshot`. Data receives one operation and its model-facing schema;
+the unrelated registration is absent. Neither fixture describes the menu on your deployment. Inspect its live
+discovery, grant and phase before treating an operation as available. A proposal still needs argument, scope
+and budget checks before dispatch. Follow the [SDK boundary](mcp_integration.md#model-choice-to-real-mcp-execution)
+to decide whether it reached the service.
 
 ## 4. Understand a real session
 
