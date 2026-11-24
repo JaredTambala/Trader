@@ -5,7 +5,7 @@ Choose the result you want to see. Each tutorial starts from a repository checko
 | Task | What you need | What you will be able to explain |
 | --- | --- | --- |
 | [Open the local Trader Console](console_connection.md) | Docker Compose, Python 3.12 with `uv`, and the frontend toolchain identified in the tutorial | How to tell that the browser reached the API and its database is ready, even when the demo has no trading records. |
-| [Run and inspect a local Python replay](../_packages/trader/docs/tutorial.md) | Python 3.12 with `uv`, a PostgreSQL client and a local PostgreSQL database. The lesson includes the Docker Compose setup. | Which strategy ran over twelve sample bars, how to reopen its signals by run ID, and why eleven completed cycles produced no orders. |
+| [Run and inspect a local Python replay](../_packages/trader/docs/tutorial.md) | Python 3.12 with `uv`, Docker with Compose and a POSIX shell. The lesson runs PostgreSQL and its command-line client in the container. | Which strategy ran over twelve sample bars, how to reopen its signals by run ID, and why eleven completed cycles produced no orders. |
 
 ## After your first result
 
