@@ -1,13 +1,12 @@
 # Maintained Implementation Architecture
 
-`trader_standard` is a leaf implementation package over `trader`. Its dependency direction is deliberate:
+A target producer can ask for 100 shares, yet the run can retain a complete record of that request without placing an order. To explain this, follow the value through three owners. The maintained strategy calculates a plan from its bounded inputs. The core host validates the complete output and records its evidence. Risk and the account then decide what can reach the broker.
+
+The maintained package depends on core's public contracts. User wrappers, examples and research services choose which implementations to compose. Core can execute any compatible strategy without importing `trader_standard`.
 
 ```text
 trader contracts <- trader_standard implementations
 ```
-
-Core never imports this package. User wrappers, examples, and higher-level research services decide whether to compose
-these implementations.
 
 ## Layers
 
@@ -16,7 +15,7 @@ these implementations.
 - Pure signal helpers obtain bounded bar windows and evaluate signals for configured symbols; they return scalar
   evaluations and indicator observations without persistence authority.
 - Strategies combine signal state with portfolio state and emit candidate order mappings.
-- Risk managers accept or reject candidate orders using an explicit `RiskContext`.
+- Risk managers inspect an explicit `RiskContext`. The host records an approval, transformation or rejection before eligible orders proceed.
 - Prediction helpers build point-in-time features and map typed predictions into strategy-specific decisions.
 
 ## Replay context materialization
@@ -106,21 +105,23 @@ training labels and arbitrary custom data access remain outside this runtime gua
 
 ## Supplied target strategy
 
-`TargetRebalanceStrategy` implements the portable `Strategy.evaluate` contract. It supplies an application-owned
-producer with immutable actual holdings and bounded completed-bar windows, calls core target netting, and returns
-aggregate candidate orders. `StrategyHost` derives pending-account symbols, persists the completed
-`rebalance_plans` record, and then hands the validated order intents to risk and the broker. Pending account orders
-block repeated target deltas for their security without exposing the event store to the producer.
+A `TargetRebalanceStrategy` receives one synchronised universe snapshot. The application’s producer sees actual holdings and bounded completed-bar windows. Core netting turns its absolute targets into deltas. The host supplies pending-account information so earlier orders can block a repeated delta. The producer itself receives no store or broker.
 
+If you supply a mandate, the exposure provider contributes point-in-time inputs at the decision cutoff. Core calculates whole-account measures and returns the assessment. The adapter includes it in the plan identity. What happens to the plan when every proposed leg fails?
 
-When a mandate is supplied, the target adapter calls its application-owned exposure provider at the same decision
-cutoff, delegates all constraint arithmetic to core, includes the assessment in plan identity and persists it before
-emitting orders. No exposure arithmetic or model estimation is duplicated in the maintained adapter.
+<!-- verified: source-excerpt ../strategies/target_rebalance.py -->
+```python
+        self._last_plan = plan
+        return StrategyOutput(orders=plan.orders())
+```
 
+The marked plan stays on the adapter. A rejected mandate can yield zero orders. A caller invoking `evaluate` directly has produced a value in memory. In the running engine, `StrategyHost` validates the output, consumes the plan once through `consume_rebalance_plan`, and writes the plan evidence for the run and cycle. If a candidate order exists, it advances through core risk and then broker admission. Committed plan evidence can therefore explain an empty order stream. The [core host contract](../../trader/docs/strategy_and_risk.md#component-responsibilities) and [storage keys](../../trader/docs/schema.md#retained-rebalance-plans) identify the two boundaries.
 
 `strategies.baselines` owns maintained cash/passive target behavior only. The passive producer carries one in-run
 initial-offer flag and otherwise consumes actual holdings; it owns no persistence or comparison orchestration.
 Core `backtest.comparisons` owns paired account execution, with factories injected by the caller.
+
+### From predictions to a strategy decision
 
 Prediction mappers preserve raw observation provenance, uncertainty, batch model/feature identity and mapper identity
 in mapped metadata. They check output meaning, horizon and units against their admitted configuration. Core owns
