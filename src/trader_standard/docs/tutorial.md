@@ -253,6 +253,25 @@ True
 >>> equal = CappedAllocationPolicy().allocate(AllocationInput(combined))
 >>> (equal.to_dict()["weights"], equal.to_dict()["cash"])
 ({'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.200000000000')
+```
+
+Momentum ranks the 63-session returns; reversal ranks the negative five-session returns. The models disagree about XLE. Its combined score is 0.6 × 1 + 0.4 × (−1) = 0.2. XLU scores 0.4 and XLP scores −0.6. Their signs and ranks express preferences, not forecasts. Why did XLE receive a weight of 0.4 when its score was only 0.2?
+
+Only XLE and XLU have positive scores. Equal sizing first assigns half the account to each. The 40% per-asset cap reduces each 0.5 allocation to 0.4. XLP gets zero. The policy retains the remaining 0.2 in cash because it does not redistribute the excess. Those are desired weights; the allocator has neither read holdings nor requested quantities.
+
+For proportional sizing the two positive scores have the ratio 1:2. Before running the next example, predict which asset will hit the cap. This independently executable block supplies the same three score values explicitly; the first calculation above retains their original contributor digests.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import date, datetime, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, ScoreSnapshot
+>>> from trader.portfolio import AllocationInput
+>>> from trader_standard.strategies import CappedAllocationPolicy
+>>> clock = datetime(2026, 1, 2, 21, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:allocation-comparison",))
+>>> combined = ScoreSnapshot(provenance, date(2026, 1, 2), 21, "available",
+...     {"XLE": Decimal(".2"), "XLP": Decimal("-.6"), "XLU": Decimal(".4")})
 >>> proportional = CappedAllocationPolicy(sizing="proportional").allocate(AllocationInput(combined))
 >>> (proportional.to_dict()["weights"], proportional.to_dict()["cash"])
 ({'XLE': '0.333333333333', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.266666666667')
@@ -263,11 +282,7 @@ True
 ('infeasible', ('full_investment_infeasible',), None, {})
 ```
 
-Momentum ranks the 63-session returns; reversal ranks the negative five-session returns. The 60/40 combination
-preserves their disagreement on XLE instead of treating either score as missing. The result's signed preferences
-are not expected returns. The allocator selects strictly positive scores, sizes them once, clips each at 40 percent
-and retains excess in cash. It never redistributes the excess, requests quantities or reads actual holdings.
-Full investment is a separate explicit requirement: the example reports the contradiction rather than relaxing a cap.
+XLE keeps its uncapped one-third share. XLU's two-thirds share falls to 0.4 and the remaining 0.266666666667 stays in cash. Requiring full investment makes the equal-weight case infeasible under the same cap. The result carries that reason and supplies no replacement weights.
 
 Inspect `raw_values`, `ranked_values`, child digests and the allocator's per-asset decisions during review. A missing
 required child makes the composite unavailable even when that child's coefficient is zero; it does not renormalize
