@@ -47,6 +47,31 @@ output-free and executed in temporary copies during documentation tests.
 
 ## Exposition standard
 
+Write for a reader with a particular question. Decide what they should be able to explain, predict, find or do
+after reading the page. Name the prerequisites for that task and introduce each new idea at the point the reader
+needs it. For example, a recovery procedure needs to establish what evidence survives a failure before asking the
+operator to interpret that evidence. The order in which the software was built rarely supplies that sequence.
+
+A section should advance the reader from one state of understanding to another. Explain why a mechanism is needed,
+what it depends on and what consequence leads to the next idea. A paragraph that jumps from a requirement to a class
+name may be missing the decision that connects them. Supply that decision when evidence establishes it. Where the
+rationale is unknown, say so. Keep meaningful qualifications beside the claims they limit. Preserve the technical
+steps a competent reader needs, even when that requires more space.
+
+Match the form to the task. An explanation develops a mental model, a specification defines a contract, a reference
+supports lookup, a procedure guides action, a rationale explains a documented choice and a verification record
+states what was checked. Link to the canonical owner when the reader changes tasks. Use diagrams, tables, examples
+and definitions when they expose a relationship, decision or rule more clearly. The
+[documentation information architecture](documentation_information_architecture.md) describes Trader's reader model.
+
+Separate implemented behaviour, enforced guarantees, design intent, assumptions or prerequisites, observations
+verified under stated conditions, and proposed or incomplete capabilities. For example, a test of one recovery
+path supports a claim about that case. A guarantee covering every caller needs evidence of enforcement at the
+relevant boundary. Preserve authority limits, resource bounds, edge cases, failure and recovery semantics when
+moving or shortening material. Record conflicting sources and uncertainties for review.
+
+### Explaining an implementation
+
 Implementation documentation must teach a contributor and the Product Owner how the system works. Assume the reader
 knows Python but has not seen Trader's abstractions. Start with the user outcome and a concrete situation, introduce
 the relevant objects, and follow the actual control flow. Explain a technical term when it first becomes necessary.
@@ -79,6 +104,16 @@ fidelity, not that the excerpt is representative, the prose is correct, or a new
 also ask whether the reader can predict a normal outcome, explain a failure, and locate the implementing code.
 Use the [runtime walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md#hot-path-overview) as the
 worked application of this standard; other pages are not certified by that example.
+
+### Maintaining an explanation
+
+When behaviour or evidence changes, identify the affected concept, contract, mechanism, guarantee or qualification.
+Read the surrounding argument and the dependent reader paths. Decide whether a local correction suffices or whether
+the new prerequisite changes the sequence of the explanation. Integrate the change where the reader first needs it.
+Keep delivery chronology in history unless it explains a current decision. Check both the old qualifications and the
+new claims against their sources. Record the scope, semantic changes, evidence and limitations on the work item.
+Use the [diagnostic and independent review method](documentation_quality_gate.md#diagnostic-review) for substantial
+revision and the applicable criteria for routine changes.
 
 ## Cross-package documentation
 
