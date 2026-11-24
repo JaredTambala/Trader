@@ -1,22 +1,15 @@
 # Getting Started Workflow
 
-This is one route for running a complete local example from the repository. It
-assumes the goal is to execute code and inspect its evidence. The package
-tutorials can also be read independently when the goal is to understand a
-contract or implementation.
+For a first Python run, follow [Run and inspect a local Python replay](../_packages/trader/docs/tutorial.md).
+You will load twelve sample bars, run the configured strategy and use the stored signals to explain why the example produced no orders. The tutorial gives the local database settings at the point you need them. For a customised setup, see [Environment](../environment.md#runtime-env).
 
-1. Install the repository and start local Postgres using [Environment](../environment.md).
-2. Learn core configuration and assumptions in the [`trader` tutorial](../_packages/trader/tutorial.md).
-3. Compose a maintained strategy and risk pipeline in the
-   [`trader_standard` tutorial](../_packages/trader_standard/tutorial.md).
-4. Load the checked-in sample data and run the Postgres-backed reproducible backtest.
-5. Inspect the exported result and the canonical event evidence before changing assumptions.
-6. Learn the research artifact vocabulary in the
-   [`trader_research` tutorial](../_packages/trader_research/tutorial.md).
-7. If tool integration is required, configure the read-only MCP server and follow the
-   [`trader_mcp` tutorial](../_packages/trader_mcp/tutorial.md).
-8. If evaluating model-backed orchestration, read the qualification status before following the
-   [`trader_agents` tutorial](../_packages/trader_agents/tutorial.md).
+After the result, choose the question you want to explore:
+
+- How do the platform components fit together? Start with the [core concepts](../concepts.md).
+- How do I compose a different strategy or risk pipeline? Follow the [maintained strategy tutorial](../_packages/trader_standard/docs/tutorial.md). Its examples are independent of the replay configuration.
+- How do I interpret research artifacts? Follow the [research tutorial](../_packages/trader_research/tutorial.md).
+- How do I configure the tool server for a read-only call? Follow the [MCP tutorial](../_packages/trader_mcp/tutorial.md).
+- What can a model-backed agent do? Review current qualification before following the [agents tutorial](../_packages/trader_agents/tutorial.md).
 
 Paper trading is an operational path with separate controls and evidence
 requirements. The documentation does not treat a successful historical run as

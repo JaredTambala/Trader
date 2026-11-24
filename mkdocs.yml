@@ -93,7 +93,7 @@ nav:
       - Repository and test architecture: test_architecture.md
       - Core platform (trader):
           - README: _packages/trader/README.md
-          - Tutorial: _packages/trader/tutorial.md
+          - Tutorial: _packages/trader/docs/tutorial.md
           - Usage: _packages/trader/usage.md
           - Architecture: _packages/trader/architecture.md
           - Backtesting: _packages/trader/backtesting.md
@@ -113,7 +113,7 @@ nav:
           - Testing: _packages/trader/testing.md
       - Standard implementations (trader_standard):
           - README: _packages/trader_standard/README.md
-          - Tutorial: _packages/trader_standard/tutorial.md
+          - Tutorial: _packages/trader_standard/docs/tutorial.md
           - Usage: _packages/trader_standard/usage.md
           - Architecture: _packages/trader_standard/architecture.md
           - Catalogue: _packages/trader_standard/catalogue.md

@@ -119,6 +119,8 @@ A bad trader YAML must not prevent the MCP server from starting, listing tools, 
 
 ## Runtime `.env`
 
+For the [local Python replay](workflows/getting_started.md), both sample scripts expand `PG_HOST`, `PG_PORT`, `PG_DB`, `PG_USER` and `PG_PASSWORD` from the calling environment or repository-root `.env`. The Compose server uses its own defaults for database, user and password. Set the client to the same values and published port. The replay tutorial includes the complete clean-checkout commands.
+
 The core trading runtime also supports a separate `.env` for values expanded by YAML configs, such as Postgres and Alpaca credentials. `.env` is also ignored by git and should not be confused with `local.env`.
 
 ## Disposable Postgres for development tests

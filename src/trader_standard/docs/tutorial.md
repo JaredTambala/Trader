@@ -166,8 +166,9 @@ they appear to enforce related limits: they answer different questions and gener
 
 ## 4. Execute through core
 
-Use the [`trader` tutorial](../../trader/docs/tutorial.md) for the Postgres-backed sample. The wrapper constructs a
-maintained strategy and risk manager, injects them into `BacktestRunner`, and exports results. `BacktestRunner` selects
+To run the checked-in sample, follow [Run and inspect a local Python replay](../../trader/docs/tutorial.md).
+Its wrapper builds a fresh trend-following strategy and no-op risk manager from `configs/reproducible_backtest.yaml`.
+The objects composed above stay in this Python session. The wrapper injects its own objects into `BacktestRunner` and exports the result. `BacktestRunner` selects
 the evaluation scope, loads completed bars into the host, and shares the resulting account with risk and the
 deterministic backtest broker. The strategy package does not own persistence or execution.
 
