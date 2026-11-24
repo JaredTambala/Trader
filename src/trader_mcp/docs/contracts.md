@@ -1,11 +1,5 @@
 # MCP Tool Contracts
 
-Bar Data results declare OHLCV fields in the manifest and report per-symbol raw-row integrity: duplicate timestamps
-and excess rows, nonfinite/missing/non-numeric fields, invalid price ranges and negative volume. Quality `complete`
-requires both coverage and integrity; `integrity_valid` exposes the latter explicitly. Snapshots retain these measured
-facts. See the [Data contract](../../trader_research/docs/data.md#qualified-replay-identity). Supervisor canonical reads
-request bounded full Data payloads; `include_payload=false` remains an identity-only read for other uses.
-
 This document defines the active contract for research-agent tools. The current direction is:
 
 ```text
@@ -34,6 +28,58 @@ Start with the [catalogue](tools.md) to confirm that a tool is registered, then 
 The sections below describe transport-level guarantees first and capability-specific payloads second. A contract can be
 implemented in the deterministic research package while remaining unavailable from a particular server process because
 its environment gate or dependency is not admitted.
+
+## Envelope
+
+When the server returns a Trader service result, the MCP reply carries its envelope in `structuredContent`. A client can validate the common fields before learning the service-specific payload. For this inventory example, first identify the requested command and its declared effect, then interpret warnings and evidence.
+
+```json
+{
+  "ok": true,
+  "command": "data_get_inventory",
+  "agent_owner": "Data Agent",
+  "side_effect": "read_only",
+  "schema_version": "1",
+  "generated_at": "2026-05-26T12:00:00+00:00",
+  "data": {},
+  "artifacts": {},
+  "warnings": [],
+  "errors": []
+}
+```
+
+Fields:
+
+- `ok`: command success.
+- `command`: stable MCP tool identifier.
+- `agent_owner`: intended agent allowlist/stewardship label for this tool. It is transport metadata, not artifact
+  authority or authenticated caller identity.
+- `side_effect`: declared side-effect class.
+- `schema_version`: envelope schema version.
+- `generated_at`: UTC timestamp.
+- `data`: machine-readable result.
+- `artifacts`: generated or consumed artifact references.
+- `warnings`: non-fatal issues.
+- `errors`: structured fatal errors when `ok=false`.
+
+Canonical MCP research artifact refs use `research://postgres/{artifact_type}/{artifact_id}`. Their public
+`ArtifactReference` shape keeps `artifact_type` and `uri` at the top level and carries `id`, `domain_owner`,
+`producer_tool`, status, and hashes in bounded `metadata`; it never exposes the stored payload. The agent MCP boundary
+normalizes that transport shape into its strict evidence-ref contract and rejects a canonical URI whose ID or owner is
+missing. New implementation, specification, backtest, optimisation, Evaluation, and Adversarial services require the
+structured store and have no filesystem authority or fallback. Canonical `research_artifacts` rows use required
+`domain_owner` and `producer_tool` columns plus nullable `requested_by` and `actor`. Direct calls leave unavailable
+requester/actor provenance null; orchestration values require both fields. Historical fixed-workflow records carry
+the workflow ID and `workflow_executor` actor as write provenance.
+
+`SpecialistHandoff` is a separate governance contract. It requires non-empty `domain_owner`, `producer_tool`,
+`requested_by` and `actor`, validates domain authority against the artifact type, and carries either a canonical
+artifact reference/payload together with source request, warnings, blockers and provenance refs. It has no
+`agent_owner` field and cannot transfer authority to the coordinator. The reusable specialist graph accepts only the
+canonical-URI form as an output because payload-only handoffs cannot safely satisfy or resume a requested artifact
+slot.
+
+Read the outer and inner outcome together. A structured service rejection is returned with `isError=true` and `ok=false`; it may still carry useful artifact references. A sound success pairs `isError=false` with `ok=true`. A mismatched pair, wrong command or unusable envelope cannot settle the operation. If a connection drops after a mutation was sent, there is no reply to validate. Look up the original operation with its owner before proceeding. The [caller decision table](usage.md#server-lifecycle) covers each case.
 
 ## Contract design rule
 
@@ -231,56 +277,6 @@ These planes must remain one-way and lazy:
   config for a tool, never as a prerequisite for MCP server startup.
 - Duplicating values across env files is acceptable when those values serve different planes. Avoid "DRY" env loading
   that couples MCP process startup to execution runtime secrets, broker settings, database settings, or script defaults.
-
-## Envelope
-
-Every MCP tool returns a stable envelope:
-
-```json
-{
-  "ok": true,
-  "command": "data_get_inventory",
-  "agent_owner": "Data Agent",
-  "side_effect": "read_only",
-  "schema_version": "1",
-  "generated_at": "2026-05-26T12:00:00+00:00",
-  "data": {},
-  "artifacts": {},
-  "warnings": [],
-  "errors": []
-}
-```
-
-Fields:
-
-- `ok`: command success.
-- `command`: stable MCP tool identifier.
-- `agent_owner`: intended agent allowlist/stewardship label for this tool. It is transport metadata, not artifact
-  authority or authenticated caller identity.
-- `side_effect`: declared side-effect class.
-- `schema_version`: envelope schema version.
-- `generated_at`: UTC timestamp.
-- `data`: machine-readable result.
-- `artifacts`: generated or consumed artifact references.
-- `warnings`: non-fatal issues.
-- `errors`: structured fatal errors when `ok=false`.
-
-Canonical MCP research artifact refs use `research://postgres/{artifact_type}/{artifact_id}`. Their public
-`ArtifactReference` shape keeps `artifact_type` and `uri` at the top level and carries `id`, `domain_owner`,
-`producer_tool`, status, and hashes in bounded `metadata`; it never exposes the stored payload. The agent MCP boundary
-normalizes that transport shape into its strict evidence-ref contract and rejects a canonical URI whose ID or owner is
-missing. New implementation, specification, backtest, optimisation, Evaluation, and Adversarial services require the
-structured store and have no filesystem authority or fallback. Canonical `research_artifacts` rows use required
-`domain_owner` and `producer_tool` columns plus nullable `requested_by` and `actor`. Direct calls leave unavailable
-requester/actor provenance null; orchestration values require both fields. Historical fixed-workflow records carry
-the workflow ID and `workflow_executor` actor as write provenance.
-
-`SpecialistHandoff` is a separate governance contract. It requires non-empty `domain_owner`, `producer_tool`,
-`requested_by` and `actor`, validates domain authority against the artifact type, and carries either a canonical
-artifact reference/payload together with source request, warnings, blockers and provenance refs. It has no
-`agent_owner` field and cannot transfer authority to the coordinator. The reusable specialist graph accepts only the
-canonical-URI form as an output because payload-only handoffs cannot safely satisfy or resume a requested artifact
-slot.
 
 ## Orchestration Contracts
 
@@ -580,6 +576,13 @@ The same boundary applies to paper admission: MCP tools may return or inspect th
 human-owned record.
 
 ## Initial Data Agent Tools
+
+Bar Data results declare OHLCV fields in the manifest and report per-symbol raw-row integrity: duplicate timestamps
+and excess rows, nonfinite/missing/non-numeric fields, invalid price ranges and negative volume. Quality `complete`
+requires both coverage and integrity; `integrity_valid` exposes the latter explicitly. Snapshots retain these measured
+facts. See the [Data contract](../../trader_research/docs/data.md#qualified-replay-identity). Supervisor canonical reads
+request bounded full Data payloads; `include_payload=false` remains an identity-only read for other uses.
+
 
 The `data_create_research_snapshot` transport requires explicit `requested_by` and `actor` attribution. For the
 Agent caller, the native MCP policy boundary owns those fields: it removes them from the model-facing schema, rejects

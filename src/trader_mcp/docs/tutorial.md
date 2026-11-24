@@ -21,52 +21,71 @@ the catalogue and validate evidence at every call.
 {'status': 'ok'}
 ```
 
-The `agent_owner` describes the registered operation owner; it is not caller identity. Caller authorization is checked
-by the role-scoped runtime before dispatch.
-
-The envelope separates four things that are easy to confuse: `ok` describes the service outcome, `agent_owner` names
-the owning capability, `side_effect` describes what the operation may change, and `artifacts` names durable evidence.
-None of these fields says that a scientific conclusion is correct.
+The envelope you just built describes a read-only health result. It was constructed in this process. To find out whether an installed server actually offers that tool and returns the same contract, let a client open a real connection.
 
 ## 2. Configure a local read-only server
 
-Copy the repository example environment, keep every mutation flag false, and point it at a deliberate artifact root.
-The real parser test in `tests/trader_mcp/catalogue_policy/test_environment_and_registration.py` validates the
-environment boundary.
+Run the following block from the repository root after installing the package's MCP dependencies (`uv sync --extra mcp`, or the existing full development environment). The SDK client starts its own child process and connects its stdin and stdout as the protocol channel. Leave stderr available for the server's lifecycle diagnostics. For concurrent workers the host can label that stream with `TRADER_MCP_SERVER_ROLE`. The label carries no execution authority.
 
-<!-- verified: integration:mcp tests/trader_mcp/catalogue_policy/test_environment_and_registration.py -->
+The temporary directory holds the MCP configuration and artifact root for this call. The five required capability switches are disabled. The client supplies an explicit subprocess environment and needs no model, broker, database credentials or durable research work.
+
+<!-- verified: integration:mcp tests/trader_mcp/runtime/test_server_lifecycle.py -->
 ```bash
-uv run python -m trader_mcp.runtime.server --env-path local.env
+uv run python - <<'PY'
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import anyio
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+async def inspect_health(root):
+    config = root / "mcp.env"
+    config.write_text(
+        f"TRADER_MCP_ARTIFACT_ROOT={root}\n"
+        "TRADER_MCP_ENVIRONMENT=local\nTRADER_MCP_TRANSPORT=stdio\n"
+        "TRADER_MCP_ALLOW_BROKER_MUTATION=false\nTRADER_MCP_ALLOW_RAW_SQL=false\n"
+        "TRADER_MCP_ALLOW_SYMBOL_PROVIDER_DISCOVERY=false\n"
+        "TRADER_MCP_ALLOW_DATA_LOADING=false\nTRADER_MCP_ALLOW_BACKTESTS=false\n"
+    )
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "trader_mcp.runtime.server", "--env-path", str(config)],
+        env={},
+    )
+    async with stdio_client(server) as (reader, writer):
+        async with ClientSession(reader, writer) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            if "mcp_health" not in {tool.name for tool in tools.tools}:
+                raise RuntimeError("The connected server did not register mcp_health")
+            reply = await session.call_tool("mcp_health", {})
+            envelope = reply.structuredContent
+            assert envelope and reply.isError is False and envelope["ok"] is True
+            assert envelope["command"] == "mcp_health" and envelope["schema_version"] == "1"
+            assert envelope["agent_owner"] == "MCP Server" and envelope["side_effect"] == "read_only"
+            assert envelope["data"]["status"] == "ok"
+            print(envelope["command"], envelope["side_effect"], envelope["data"]["status"])
+
+
+with TemporaryDirectory() as directory:
+    anyio.run(inspect_health, Path(directory))
+PY
 ```
-
-The process speaks MCP over stdio. Do not write logs or prompts to stdout; stdout is transport-owned.
-
-The process has two channels with different owners:
-
-```text
-stdout -> JSON-RPC / MCP protocol only
-stderr -> bounded INFO or DEBUG lifecycle records
-```
-
-Set `TRADER_MCP_SERVER_ROLE` when inspecting concurrent processes so the diagnostic stream identifies which role made
-each call. The role label does not replace the agent's allowlist or session policy.
 
 ## 3. Discover before calling
 
-An MCP client initializes the session, lists tools, and inspects their schemas. Tool availability reflects environment
-policy and configured adapters. The server's full catalogue is not automatically the current agent's catalogue.
-
-Discovery is a capability check, not an authorization shortcut. A disabled flag removes a tool from registration; a
-registered tool still has to pass role, scope, approval, budget, and state checks in the caller and service.
+Expect the client to print `mcp_health read_only ok`. The first observable step was registration on the initialized session. If discovery omitted the tool, the client stopped before calling. An agent then has another decision: its role, phase, scope, budget and live approvals determine which registered operations that agent may use.
 
 ## 4. Call and validate
 
-Provide schema-valid JSON, inspect `isError` at the MCP layer, then validate the returned envelope. Check `ok`, errors,
-warnings, artifacts, command, owner, side effect, and schema version. Re-read canonical artifact references before using
-them for a later mutation or conclusion.
+The printed command matches the requested operation. The declared effect and status show that the support tool answered a read-only health check. Its stewardship label identifies the registered capability. It conveys neither authenticated caller identity nor scientific validity. Each research operation has its own expected owner, effect, warnings, errors and artifact references. Validate those before using its result.
 
-For a lost response, use the operation or artifact identity and a read capability to reconcile before retrying. A
-transport error is not evidence that a mutating service failed.
+For a later mutation or scientific conclusion, re-read the canonical evidence under the applicable scope and check its identity and content. A returned reference tells you where to perform that check.
+
+If a service rejects a request, inspect its structured `ok=false` envelope even though the outer MCP reply sets `isError=true`. If the connection closes before returning a reply, the client has no outcome to interpret. For a mutating request, use the saved operation identity to reconcile with its owner. See the [caller decision table](usage.md#server-lifecycle).
 
 ## 5. Handle unavailable capability
 

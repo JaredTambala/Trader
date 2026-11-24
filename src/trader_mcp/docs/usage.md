@@ -31,17 +31,17 @@ The server logs bounded lifecycle events to `stderr`. `TRADER_LOG_LEVEL` accepts
 `TRADER_LOG_FORMAT` accepts `human` (default) or `json`. `TRADER_MCP_SERVER_ROLE` labels concurrent subprocesses;
 the agent runtime assigns it automatically. Never redirect MCP diagnostic output into protocol `stdout`.
 
-At call time, inspect both layers of failure: an MCP `isError` can report transport or adapter failure, while an
-envelope with `ok=false` reports a structured application failure. A successful envelope can still contain warnings or
-partial evidence that must be handled by the caller.
+After calling a tool, first establish whether the SDK returned a result. A completed Trader service call has a structured envelope. The adapter sets the outer MCP `isError` to the inverse of the inner `ok`. This lets a caller distinguish an explained rejection from an operation whose result was lost.
 
-| Situation | Meaning | Caller action |
-| --- | --- | --- |
-| tool is absent | registration gate or dependency is unavailable | inspect config and stop; do not invent a fallback |
-| `isError=true` | MCP or adapter call failed | preserve the transport error and reconnect or inspect policy |
-| `isError=false`, `ok=false` | service rejected or could not complete the request | inspect structured errors and change the request or reconcile |
-| `ok=true` with warnings | operation completed with declared caveats | carry warnings with the artifact refs and review them |
-| lost mutation response | terminal state is unknown | read by stable identity before retrying |
+| What the client actually observed | What to inspect or do next |
+| --- | --- |
+| Discovery completed, requested tool absent | Check the server's registration gate and configured adapter. Stop at discovery for this tool. |
+| Matching structured envelope, `isError=false`, `ok=true` | Check the declared side effect, warnings and artifacts. A partially covered dataset can still require further review. |
+| Matching structured envelope, `isError=true`, `ok=false` | Inspect structured errors, warnings and any canonical evidence returned with the rejection. Record the service's reason. Reconnecting cannot resolve a denied request. |
+| An MCP result with no usable Trader envelope, inconsistent flags, or the wrong command, owner or effect | Report the protocol or validation failure. The result cannot establish the requested service outcome. Preserve an existing mutation's operation identity. |
+| Exception, cancellation or timeout while awaiting the reply | There is no observed service result. If dispatch began, use the original operation identity under current authority to read the owner's state before deciding whether any further work is safe. |
+
+For example, the same `isError=true` can accompany a structured refusal with evidence or an unstructured MCP error. Only the first tells the caller what the service decided. The [envelope contract](contracts.md#envelope) gives the fields needed to distinguish them.
 
 ## Adding a tool
 
