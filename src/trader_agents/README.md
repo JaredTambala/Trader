@@ -1,5 +1,9 @@
 # `trader_agents`
 
+Trader's agent runtime turns a research session or a component-authoring brief into decisions by the Supervisor and bounded work by its specialists.
+
+An engineer investigating an agent run usually knows what the model requested and what the operator saw. To find out what changed, follow one candidate-file write. Start with [who can authorise the work](docs/roles_and_authority.md#accepted-retrieval-target-and-current-boundary), predict [which proposal can become a command](docs/model_runtime.md#multiple-tool-proposals-in-one-response), then locate [the point the SDK can send it](docs/mcp_integration.md#model-choice-to-real-mcp-execution). If the reply went missing, the [owner's journal and the bytes in the workspace](docs/checkpointing_and_recovery.md#after-a-candidate-write-loses-its-reply) determine whether the next worker can continue.
+
 Install the `agents` extra for this integration (`uv sync --extra agents`), or `full` for the complete development/runtime toolset.
 
 Console component conversations and strategy-research briefs share a restricted Deep Agents Supervisor.

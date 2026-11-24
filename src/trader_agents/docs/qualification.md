@@ -1,7 +1,14 @@
 # Agent Qualification
 
-Qualification is layered because a scripted graph pass cannot prove model behavior and a good model transcript cannot
-prove security or recovery.
+A maintainer deciding whether to use a model needs to know which part of authoring has been demonstrated. Start with three measurements from the same family of investigations.
+
+| Observation | Question it answers | Evidence still needed for a broader claim |
+| --- | --- | --- |
+| Offline replay shrank one retained post-write context from 59,380 to 23,615 characters. | Could the host supply a smaller context at that point? | A measured model run is needed to establish token use or end-to-end cost. |
+| In `nemotron-momentum-repair-03`, one model response produced bytes that passed nine unchanged independent reference cases. | Could this model repair that retained candidate under this prepared brief? | A fresh supervised journey must also establish delegation, human review, failure handling and continuity. |
+| A scripted recovery test reopens persisted state and checks calls and receipts. | Does the runtime respect the exercised recovery boundary? | Judgement across varied briefs requires a frozen model campaign. Production qualification also needs the applicable system and operational gates. |
+
+Read the prepared request below to see how the second conclusion was earned. The [campaign history](#current-status) retains failures and earlier runtime policies, including runs that made successful HTTP calls and produced no admissible candidate.
 
 ## Inspecting a prepared authoring request
 
@@ -219,21 +226,18 @@ no-inference entrypoint and per-arm accounting checks live in `test_paired_autho
 
 ## Current status
 
-The subsequent prerequisite correction uses Engineering programme v18. The tool menu now requires verified brief
-and current-work reads before catalogue search, and known prerequisite/reused-task failures carry actionable public
+At this stage of the campaign, Engineering programme v18 required verified brief and current-work reads before catalogue search. Known prerequisite and reused-task failures carried actionable public
 messages. One bounded Nemotron confirmation is retained in
 `artifacts/m1/framework-cutover/nemotron-prerequisites-paired-02/`: direct made one call (10,211 tokens, 10.7 seconds),
 supervised made six (92,335 tokens, 73.5 seconds). All seven HTTP responses succeeded and reported zero inference
-cost, but Engineering selected both prerequisite reads in one response, violating the existing single-call contract.
+cost, but Engineering selected both prerequisite reads in one response, violating the single-call contract in that campaign.
 No source or independent admission resulted. The supervised final reused-task message was correctly actionable.
 Preparation `nemotron-prerequisites-paired-01` was superseded before any attempt or inference when readiness review
 corrected model-registry expectations and the Engineering semantic-version field; it is not an additional trial.
 
-A subsequent correction routes batches of valid offered ordinary tool calls through the existing single structural
-correction allowance. Native-graph tests prove no batch effect, continuation after a corrected single call, stopping
-a repeated batch and terminal rejection of unoffered tools. This latest change has offline evidence only: no further
-hosted campaign has run. The earlier paired outcomes remain unchanged and do not qualify the corrected runtime,
-actual numerical authoring, PostgreSQL recovery or the full Console journey.
+An intermediate policy offered one structural correction after a valid multi-call response. Its offline native-graph tests exercised zero effects from the rejected batch, a corrected single call, a repeated batch and an unoffered tool. The earlier paired results belong to that historical sequence. They establish neither actual numerical authoring nor PostgreSQL recovery or the full Console journey.
+
+The [current native admission policy](model_runtime.md#multiple-tool-proposals-in-one-response) validates all proposals in a bounded ordinary batch and lets just the first seek an execution grant. Apply that rule when assessing a present-day lost write. Keep the original campaign's result and programme identity when interpreting an older transcript.
 
 The subsequent explicitly authorized Nemotron 3 Ultra free-route comparison completed both arms on 2026-11-17.
 Direct Engineering made two model calls (27,026 tokens, 17.9 seconds); supervised authoring made twelve
@@ -256,7 +260,7 @@ reservation for missing usage, not confirmed billed cost. A subsequent offline d
 closed set of provider error codes and numeric retry-after seconds without provider messages or account data.
 It does not recover the missing original error detail and does not authorize a retry.
 
-The current programmes are Coordinator-v22, Data-v14, Engineering-v17 and Methods-v12. GPT‑5.5 medium on the
+The source24 campaign used Coordinator-v22, Data-v14, Engineering-v17 and Methods-v12. GPT‑5.5 medium on the
 pinned OpenRouter OpenAI route passed the native Methods smoke and four unchanged Supervisor choices on source24.
 The smoke performed one exact MCP read and returned the seeded definition facts with its canonical evidence pin.
 Earlier GPT‑5.4 mini and GPT‑5.5 repeated-read trials sent the observation as a user-context snapshot without its

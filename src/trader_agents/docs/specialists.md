@@ -1,10 +1,15 @@
 # Current Specialist Agents
 
-The current Data-v14, Engineering-v17 and Methods-v12 instructions explain purpose, inputs, ordered work, decisions,
-checking and return conditions in plain English. Their per-turn instructions come from the same versioned programme
-as their system prompts. Read both in [programs.py](../model_runtime/programs.py); the
-[model-runtime guide](model_runtime.md#reading-and-maintaining-agent-instructions) explains how they reach the model.
-The rewrite preserves the tool, scope, approval and independent-checking boundaries described below.
+Data establishes the evidence available for a scope. Engineering produces and checks an implementation under a bounded grant. Methods makes the proposed mathematical meaning precise enough to check. The Coordinator delegates the work and reviews what each specialist returns. To interpret a run, identify the programme it actually used: each turn receives instructions from its versioned programme.
+
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import first_slice_programs
+>>> [p["program_id"] for p in first_slice_programs().public_manifest()["programs"]]
+['data-research-v15', 'quantitative-methods-v19', 'research-coordinator-v40', 'strategy-engineering-v29']
+```
+
+The registry lists the programmes available in this checkout. An older run retains its own identity. [Programme definitions](../model_runtime/programs.py) hold the per-role instructions. The [model-runtime guide](model_runtime.md#reading-and-maintaining-agent-instructions) shows how a selected programme reaches the model.
 
 ## Data Research Agent
 
@@ -98,11 +103,11 @@ selection unchanged. A delegated or observed definition reference makes definiti
 validation available. A brief read also requires a formal report reference. The tool menu updates after each
 retained result, and execution still checks the exact references and their relationships. The live MCP and role
 policies exclude conversation, implementation, source, data acquisition and outcome tools.
-The model writes a mathematical proposal directly to
-`research_define_component`. The tool policy requires exact operator rules and their event references. New proposed
-fields cite the Methods request. The model supplies these choices. The original-rule path cannot assert external
-source support. A sourced request returns `methods_source_capability_unavailable` until the host admits a
-passed-dossier resolver.
+A valid request carries one `ComponentResearchEntry`, whose discriminator is `component_research`. Provenance belongs to each rule. An `operator_specified` or `trader_proposed` input rule carries its attributed public event. A `source_supported` rule carries an exact observed field binding. It cannot substitute an event ID for the binding. The Supervisor selects the supported field and the host attaches the evidence. Methods chooses semantic values in `research_define_component` under those constraints.
+
+For a newly proposed field in a definition write, Methods cites the admitted request as its origin. Trader binds the provenance of verified source fields from the assignment. Readers can therefore trace an original suggestion and a supported value independently when both appear in a single proposal.
+
+This distinction determines what happens to an incomplete idea. A request containing a supported lookback and an unresolved material timing rule can reach Methods. The specialist may ask the operator to settle the timing. A request with an obsolete entry discriminator or a purported sourced rule with no binding fails contract validation before a model turn. Reopening the conversation to answer a mathematical question helps only in the first case.
 
 The model ends with a typed `MethodsFinal` containing one question or conclusion. The runtime attaches the admitted
 request, delegation and working revision to a question, and surfaces it as `methods_needs_human`. An explicit human

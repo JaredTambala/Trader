@@ -1,5 +1,23 @@
 # Agent Designs
 
+Use this workbook to decide what an agent is designed to do. The [design review register](#design-review-register) identifies each charter and its acceptance state. For a running session, check [Product State](../docs/product_state.md#agent-state), the [implemented role policy](../src/trader_agents/docs/roles_and_authority.md) and the [qualification evidence](../src/trader_agents/docs/qualification.md) before relying on that design.
+
+This is the canonical working record for the architecture of Trader's target model-backed agents. It carries accepted
+boundaries and pending decisions across review, implementation, and qualification, preventing the target from
+collapsing back into a list of responsibilities. An agent is ready for charter acceptance only when every field in the
+standard record has been reviewed. Acceptance here is a planning decision, not an implementation or qualification
+claim. Starting implementation requires a separately authorised work item.
+
+The overall control-plane direction remains in
+[Agentic Research Orchestration Redesign](agentic_orchestration_redesign.md); capability status and dependencies remain
+available as migration context in [Research Capability Roadmap](research_capability_roadmap.md). Live work assignment,
+priority, dependency, and delivery progress are maintained in Notion's
+[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
+[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52). Architecture and design decisions remain
+authoritative in this workbook and its owning records.
+
+## How shared decisions apply to component authoring
+
 For component authoring, the Supervisor selects fields supported by an exact passage. The host owns the binding and Methods owns the semantic proposal. Disputed source values remain available for human review.
 
 The component-authoring design review of 2026-11-17 adopts the
@@ -16,8 +34,6 @@ Usable tool menus must reflect required evidence, not merely role membership: a 
 its accepted brief and current work record through MCP, then receives catalogue/build choices. Preserve actionable
 public policy failures and stop equivalent redelegation after an unchanged prerequisite failure; a new task identity
 must not reset the same blocked work. This uses the existing native loop and authority policy.
-
-Design status: active design workbook; no implementation is authorized by this document.
 
 Evidence review distinguishes content verification from identity verification. The Supervisor's Data path consumes
 bounded digest-verified manifest/quality findings transiently; canonical references and public decisions remain the
@@ -54,23 +70,7 @@ Keep procedural guidance available on demand. A Supervisor skill can help a rese
 timing while reviewing a definition. Its reviewed version belongs to the agent programme. The accepted answer
 belongs to the component and must be available directly to the specialist implementing it.
 
-This is the canonical working record for the architecture of Trader's target model-backed agents. It carries accepted
-boundaries and pending decisions across review, implementation, and qualification, preventing the target from
-collapsing back into a list of responsibilities. An agent is ready for charter acceptance only when every field in the
-standard record has been reviewed. Acceptance here is a planning decision, not an implementation or qualification
-claim.
-
-The overall control-plane direction remains in
-[Agentic Research Orchestration Redesign](agentic_orchestration_redesign.md); capability status and dependencies remain
-available as migration context in [Research Capability Roadmap](research_capability_roadmap.md). Live work assignment,
-priority, dependency, and delivery progress are maintained in Notion's
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52). Architecture and design decisions remain
-authoritative in this workbook and its owning records.
-
-The native loop keeps one executable command per grant. Multiple valid offered calls may use the existing bounded
-structural correction, with no execution from the rejected batch. Repetition stops; no model-selected batch bypasses
-normal authority, accounting or recovery identities.
+The native loop keeps one executable command per grant. For a bounded batch of ordinary proposals it validates all names and input shapes, then considers only the first for sealing and funding. A denied first choice leaves no other candidate to dispatch. Later work needs a new decision after observation. See the [runtime explanation](../src/trader_agents/docs/model_runtime.md#multiple-tool-proposals-in-one-response) for the exact bounds and recovery consequence.
 
 Component-authoring delegation exposes the domain task schema directly to the model. The host owns the translation
 from an admitted task and its grant to the framework's specialist dispatch arguments.
@@ -418,7 +418,7 @@ required/named tool choice. Live qualification found that two combined `Provider
 typed final without using MCP, while the same task and tool without the response schema selected the correct tool.
 The revised candidate uses native `ToolStrategy` with an explicit automatic-choice profile. A narrow `ChatOpenRouter`
 binding override substitutes `auto` for the framework's `any`/`required` choice only for that admitted mode; the framework
-still owns tool messages, final-result schema validation and the loop. Trader rejects missing, multiple or invalid calls.
+still owns tool messages, final-result schema validation and the loop. Trader rejects a missing choice, invalid whole-response shapes and mixed finals. A bounded ordinary batch follows the [native admission rule](../src/trader_agents/docs/model_runtime.md#multiple-tool-proposals-in-one-response).
 This extension addresses a demonstrated provider capability limit and supplies no old protocol or provider fallback.
 The former profile is not silently translated or treated as qualified. Actual combined
 tool/structured-output behavior is a live qualification gate, not inferred from separate capability flags.

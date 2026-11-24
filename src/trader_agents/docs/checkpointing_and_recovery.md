@@ -15,6 +15,38 @@ session content under an existing session ID fails closed. A retry of `start` af
 persisted result without emitting a second terminal event or recording a second decision receipt. The checkpoint and
 canonical decision receipt remain the recovery authority; the diagnostic event stream is not a transactional outbox.
 
+## After a candidate write loses its reply
+
+An Engineering worker disappears while writing a candidate file. Its checkpoint identifies which file and digest the host admitted. The replacement still has to establish whether those bytes are present. The coding service can compare its operation journal with the current contents of the workspace.
+
+1. Reopen the same session, branch, delegation and attempt. Validate the session and programme pins against the retained checkpoint. Recheck the live human grant and writer authority before asking the owner for evidence. A stopped conversation or revoked grant ends the recovery path.
+2. Recover the original workspace, operation identity, relative path and content digest. The host calls `coding_get_candidate_write_status` under that custody. The tool is available to deterministic recovery and excluded from the model menu. A new operation ID would ask about a different write.
+3. Ask what the service saw. It reopens the operation journal and checks the request identity. For a matching record it also hashes the current file. This read leaves the journal untouched.
+4. Use the returned status to decide whether the candidate still supports the next step.
+
+| Status returned by the coding service | Evidence at the time of the lookup | Permitted conclusion |
+| --- | --- | --- |
+| `accepted` | The matching journal entry is accepted and the file has the expected digest. | Continue in the retained workspace. |
+| `materialized` | The journal was prepared, and the file already contains the exact bytes. | Continue using those verified bytes. The lookup leaves the journal prepared. |
+| `prepared` | The matching prepared entry exists, but the file is absent or its bytes do not match. | Intent alone cannot support continuation. Stop candidate work. |
+| `missing` | The owner has no operation entry for that identity. | There is no attributable write to recover. Stop. |
+| `conflict` | The operation belongs to a different request, or its accepted record no longer matches the file. | Stop. An earlier acknowledgement cannot certify a file that has since been replaced. |
+
+The status lookup makes the file comparison at the point where the two crash histories diverge.
+
+<!-- verified: source-excerpt ../../trader_research/coding/workspace.py -->
+```python
+            elif target.is_file() and _candidate_digest_matches(target, content_sha256, self.policy.max_file_bytes):
+                status = "accepted" if operation["status"] == "accepted" else "materialized"
+            else:
+                status = "prepared" if operation["status"] == "prepared" else "conflict"
+```
+
+Two crashes on opposite sides of the same file write illustrate the distinction. In the first, the journal is prepared but the bytes have yet to reach the path. In the second, the bytes reached it before the journal was marked accepted. The retained command and journal state can be identical. Checking the file separates `prepared` from `materialized`. An unavailable workspace or failed status read also supplies no permission to continue.
+
+Evidence for a write answers only the question about the candidate bytes. Compilation and independent admission have their own results. If an isolated check loses its result without durable evidence, its allowance remains charged. Reopening a validated terminal session instead returns its saved result. The sections below explain Data loads, Methods' immutable writes and Coordinator decision receipts.
+
+
 The mutation rule is checkpoint-before-effect where possible and reconcile-after-ambiguity where not. Coordinator
 decision application checkpoints the validated decision before append-only receipt mutation. Tool mutations use stable
 operation records in their owning service. A fresh process reads the last public checkpoint and canonical operation
@@ -124,7 +156,7 @@ not dispatch it again. Raw messages, hidden reasoning, tool attachments and raw 
 channels and pending writes.
 
 Native checkpoint version 3 distinguishes the digest marker for a pending command from a completed message pair.
-An unavailable native tool selection uses the existing tool-schema correction before any dispatch. The checkpoint retains a count and a closed correction reason, `tool_schema` or `final_schema`.
+Schema correction records a count and one of two closed reasons, `tool_schema` or `final_schema`. An out-of-menu selection is structurally correctable before tool dispatch. The runtime must have accounted for the model call, have an unused correction, pass the live guard and fund the next model call. Nine ordinary proposals and a final mixed with extra proposals fail whole-response validation without that correction. A valid ordinary batch follows the single-command admission rule.
 When an offered tool or native final fails shape validation, the native agent can enter its model node again
 if the program and remaining budget permit. The role's advertised MCP schema is checked before tool sealing or
 dispatch, including declared field types, required fields and length bounds. The running middleware can give the
@@ -133,7 +165,7 @@ fixed instruction from the saved reason. The invalid response never creates a pe
 consumes a fresh model allowance and increments the count before dispatch. A replacement process can complete a
 correction that was scheduled but
 unfunded. If the correction's funded call was interrupted, its full allowance remains charged and recovery stops
-without sending another correction. Authority failures and ambiguous multiple choices terminate the invocation.
+without sending another correction. Authority failures stop the work. For multiple ordinary proposals, apply [the current admission rule](model_runtime.md#multiple-tool-proposals-in-one-response) before reasoning about the pending command.
 The host rejects earlier native checkpoint versions.
 
 `tests/trader_agents/checkpointing/test_native_agent_recovery.py` covers unknown model usage with an in-memory saver

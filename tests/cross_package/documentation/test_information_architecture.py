@@ -12,6 +12,7 @@ link, source-excerpt, example, notebook, Mermaid, packaging, and wheel checks.
 from pathlib import Path
 import re
 
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -106,3 +107,35 @@ def test_reader_pages_use_published_routes_for_package_links() -> None:
     for path in pages:
         content = path.read_text(encoding="utf-8")
         assert checkout_link.search(content) is None, path.relative_to(REPO_ROOT)
+
+
+def test_mounted_design_workbook_links_to_published_agent_guide(tmp_path: Path) -> None:
+    """Resolve a checkout link to its nested site route and leave excluded and external hrefs alone."""
+    pytest.importorskip("mkdocs")
+    from mkdocs.config.defaults import MkDocsConfig
+    from mkdocs.structure.files import File, Files, InclusionLevel
+    from mkdocs.structure.pages import Page
+    from tools import mkdocs_repository_links
+
+    args = (str(REPO_ROOT / "docs"), str(tmp_path), True)
+    workbook = File("_plans/agent_designs.md", *args)
+    guide = File("_packages/trader_agents/docs/model_runtime.md", *args)
+    flat_alias = File("_packages/trader_agents/model_runtime.md", *args)
+    internal = File("_plans/documentation_reconstruction/README.md", *args, inclusion=InclusionLevel.EXCLUDED)
+    mkdocs_repository_links.on_files(Files([guide, flat_alias, workbook, internal]))
+    config = MkDocsConfig()
+    config.docs_dir = args[0]
+    config.repo_url = "https://github.com/JaredTambala/Trader"
+    config.edit_uri = "edit/main/"
+    page = Page("Designs", workbook, config)
+    body = (
+        '<a href="../src/trader_agents/docs/model_runtime.md#multiple-tool-proposals-in-one-response">Runtime</a>'
+        '<a href="documentation_reconstruction/README.md">Internal</a>'
+        '<a href="../src/trader_agents/model_runtime/programs.py#L653">Programme</a>'
+        '<a href="https://example.org/guide.md">External</a>'
+    )
+    result = mkdocs_repository_links.on_page_content(body, page=page, config=config)
+    assert 'href="../../_packages/trader_agents/docs/model_runtime/#multiple-tool-proposals-in-one-response"' in result
+    assert 'href="documentation_reconstruction/README.md"' in result
+    assert 'href="https://github.com/JaredTambala/Trader/blob/main/src/trader_agents/model_runtime/programs.py#L653"' in result
+    assert 'href="https://example.org/guide.md"' in result
