@@ -1,101 +1,81 @@
 # Research methods and examples
 
-**Reader question:** what research question does an example address, and what does its evidence establish?
+Suppose two backtests traded the same securities over the same dates and earned different returns. Did one policy allocate capital better, or did it receive a better forecast? Trader can reopen the inputs, decisions and account history for each run. A researcher uses those records to decide which question the comparison can answer.
 
-Research is a deterministic evidence workflow around the core execution contracts. The platform supplies bounded data
-identity, timing and labels, strategy/risk admission, replay, account and execution semantics, persistence, and review
-artifact schemas. The researcher supplies the hypothesis, estimator or model, universe, parameters, null, robustness
-budget, and interpretation. A passing engineering check is evidence that a declared operation ran; it is not a claim of
-alpha, calibration, realistic costs, or deployment readiness.
+Start with the [offline research exercise](_packages/trader_research/tutorial.md#1-produce-a-transport-neutral-outcome). It uses Python to inspect a service result and its warnings. The exercise supplies an illustrative artifact reference. In an actual study, following a reference must recover the named record. Once you can make that distinction, you can [work through a fixed-forecast comparison](#compare-two-allocators-on-one-forecast) or [choose a study by its question](#e1e8-examples-and-e9-validation-boundary).
 
 ## The evidence path
 
+A study starts with a hypothesis and an observation that would count against it. The researcher chooses the universe, estimator, parameters, null hypothesis and budget for challenging the result. Trader records the information available to the strategy and the execution rules that turn decisions into account outcomes. For example, a dataset manifest identifies the securities and observations used. Its calendar, coverage, corporate-action treatment and cutoff establish which observations were available at a decision time. A cohort selected today cannot establish which securities qualified historically. [Data qualifications](_packages/trader_research/data.md)
+
+When a study introduces a calculation, a method contract defines its inputs, outputs, parameter bounds, warm-up behaviour and invariants. Representative fixtures test those promises. Citations establish where the method came from. Before the experiment can use supplied strategy or risk code, each implementation must independently pass admission at its exact revision. The diagram follows a Python implementation through admission, execution and review. A failed revision retains its diagnostics. A correction gets a new identity. [Methodology](_packages/trader_research/methodology.md) · [Research architecture](_packages/trader_research/architecture.md)
+
 --8<-- "diagrams/flow_research_evidence.mmd"
 
-The diagram is sourced from `trader_research.experiments.implementations`, authoring services, governance orchestration,
-and review contexts. Inputs cross one owner at a time:
-
-1. A revisioned hypothesis and data manifest establish the question, falsifier, scope, timing, and expected evidence.
-2. Data services persist source identity, session/calendar coverage, quality findings, action treatment, and bounded load
-   evidence. The researcher chooses the cohort and labels; point-in-time membership is not inferred.
-3. Methodology validates a typed computational contract against declared fixtures. Knowledge citations support the
-   method card, but provenance does not admit code.
-4. Strategy and risk implementations are isolated, versioned, and admitted independently. A failed revision remains a
-   failed revision; editing creates a successor.
-5. Experiments freeze strategy/risk/data/prediction identities, costs, execution policy, account policy, and holdout or
-   comparison scope, then call core's canonical Strategy → StrategyHost → risk → broker → portfolio path.
-6. Core completion and committed evidence are checked before Experiments publishes its own canonical run artifact.
-7. Comparisons, Evaluation, and Adversarial reports consume immutable evidence and record limitations. A human decision
-   can reject, refine, or continue; it cannot authorize paper/live trading by itself.
-
-See [research capability architecture](_packages/trader_research/architecture.md), [data boundaries](_packages/trader_research/data.md),
-[methodology](_packages/trader_research/methodology.md), [experiments](_packages/trader_research/experiments.md), and
-[review](_packages/trader_research/review.md) for the owning contracts.
+The experiment specification pins the admitted implementations, data, forecast, timing, costs and account policy. It identifies the comparison scope or protected holdout. During a replay the host gives the strategy its available observations, risk checks the proposed trades, and the simulated broker and portfolio record what executed. Core records completion after the required execution evidence is committed. Experiments checks that evidence before publishing its own run artifact. Two completed runs are now available for comparison. [Experiment contracts](_packages/trader_research/experiments.md)
 
 ## Method, trial, comparison, and robustness boundaries
 
-A method contract states parameter types and bounds, input/output meaning, warm-up behavior, invariants, and fixtures.
-Its validation report answers “did this implementation satisfy the declared contract?” A trial or backtest specification
-adds an exact implementation revision, data and timing identity, account/risk policy, costs, and a run identity. A
-comparison declares matched scope, null, chronology, statistic, and selection budget; the same forecast identity can be
-replayed through different allocation policies. Robustness varies assumptions that could change the claim—delay, costs,
-parameters, concentration, estimation, or coverage—and retains each result. Evaluation and Adversarial review ask whether
-the evidence supports the stated question and what could weaken it. None of these records rewrites the source run.
+A method validation answers whether a calculation passed its declared cases. A trial answers what happened when a specified implementation traded a particular information set under a particular account policy. To compare trials, state the difference you intend to test, the null against which you will judge it, the primary statistic, the timing of selection and evaluation, and how many alternatives you plan to try. These choices determine what a difference in results could mean.
 
-A lost response is reconciled by stable operation or artifact identity. Read-only status may be retried within its
-bounded deadline; an ambiguous mutation returns `reconciliation_required`. Workers own leases and retries, but an expired
-lease is not a permission to replay a potentially committed run. Canonical records are append-only and digest-pinned.
+### Compare two allocators on one forecast
+
+In E6 the question is how a policy turns a forecast into exposure. Imagine giving one allocator a new forecast model as well as a different position cap. If the account outcome changes, either change could explain it. Instead, give both policies the same forecasts at the same decision times. Keep the universe, starting account, execution delay, risk limits and charged costs fixed. If you intend to vary a cost assumption, identify it as a separate comparison.
+
+The supplied-forecast service has a small two-date example. A proportional rule multiplies each forecast by 100. A second rule applies the same calculation and caps each result at one unit in either direction. Both consumers read the same retained `SuppliedForecastSequence`. On the first date both assign A = 1 and B = −0.5. On the second date they read A at 0.02 and B at −0.01. The proportional targets are A = 2 and B = −1. The capped targets are A = 1 and B = −1. The cap explains the difference before either rule submits an order. These numbers are controlled fixture inputs and targets. They carry no observed return. [Supplied-forecast replay](_packages/trader_research/demonstration_journeys.md#3-freeze-the-experiment)
+
+The portfolio study adds an account to that question. E5 produces a factor-study export containing dated forecasts. E6 selects a forecast variant from that export and checks the common scoring dates. Its allocators receive the same dated forecasts, symbols and market betas. Risk estimates use preceding returns. The allocation function receives no future return labels. The cost-aware policy sees the account's actual holdings marked at the current prices. An earlier fill therefore changes how much it would cost to reach today's target. At a common decision time, follow the requested target through accepted orders and fills to the shares each account actually held. [E5 forecast and exclusions](_packages/trader_research/tutorial.md#explore-factor-residual-reversal-in-jupyter) · [E6 allocation and account evidence](_packages/trader_research/tutorial.md#hold-forecasts-fixed-while-comparing-allocators)
+
+If one proposed order was rejected, use its run and cycle IDs to read the order event. For example, with a 4% short target in BBB and zero shares available to borrow, the controlled account records a sell order with `status=rejected` and `rejection_reason=borrow_unavailable:BBB`. The target was a request for exposure. Crediting it as a short position would assign a return to shares the account never borrowed. Check holdings, capacity and fills to see what the account actually carried. The notebook calls `run_account`, which reads the committed order events before returning a result. [Account runner source](https://github.com/JaredTambala/Trader/blob/main/notebooks/research/account_support.py#L307)
+
+<!-- verified: source-excerpt ../notebooks/research/account_support.py -->
+```python
+        rejected = (
+            store.connection()
+            .execute("SELECT COUNT(*) FROM order_events WHERE status='rejected'")
+            .fetchone()[0]
+        )
+        if result.failed_runs or rejected:
+            raise ValueError(
+                f"Invalid account: {result.failed_runs} failed cycles; {rejected} rejected orders."
+            )
+```
+
+In that example every cycle completed, yet the single rejected order stopped the notebook comparison. Its event can explain the execution failure, but the failed account cannot supply a winning or losing policy result. If both runs complete, reopen their forecast identity and matched account assumptions first. Then compare the declared statistic alongside turnover, gross exposure, charged costs and equity. A policy that held more cash may have incurred lower costs or losses with less exposure. The measured difference describes these policies on this cohort over the scored period. To prefer one more broadly, challenge delay, costs, parameter choices, concentration, estimation and coverage, retain each result, and assess uncertainty on protected data. Evaluation and Adversarial review attach conclusions and limitations to the original run references. A human can then reject, refine or continue the study. Paper or live operation requires separate authority. [Review contracts](_packages/trader_research/review.md)
 
 ## Reproducibility checklist
 
-For a reviewable run, retain and reopen:
+A second reader should be able to reopen the result in a fresh process without rerunning the strategy. Keep the evidence that answers each question.
 
-- source revision and environment identity, including representative behavior cases;
-- dataset manifest, quality report, calendar/session and action evidence, and information cutoff;
-- strategy, risk, prediction/forecast, execution, reservation, financing, and study specifications;
-- run ID, completion receipt, committed prefix, orders, fills, positions, equity, metrics, and rejection evidence;
-- matched comparison, robustness, Evaluation, Adversarial, and human-decision references.
+| Question on reopening | Records to retain |
+| --- | --- |
+| What was known at the decision? | Dataset manifest, quality report, calendar and session coverage, corporate-action evidence, information cutoff, and the forecast or prediction identity. |
+| What could the strategy do? | Source revision, environment, representative behaviour cases, strategy and risk revisions, study specification, execution, reservation and financing policies. |
+| What happened in the account? | Run ID, completion receipt, committed event prefix, order decisions and rejections, fills, positions, equity and metrics. |
+| What conclusion was reached? | Matched comparison, robustness results, Evaluation and Adversarial reports and the human decision referencing them. |
 
-Reopen in a fresh process. If completion or a required artifact is absent, treat the outcome as incomplete and inspect
-before creating a new run identity. The retained receipt demonstrates reproducibility of the declared execution; it does
-not establish a scientific conclusion.
-
-## E1–E8 examples and E9 validation boundary
-
-E1–E8 are linked demonstrations of platform capability. E9 documents the reusable validation process that turns a
-supplied research idea into a controlled campaign around those examples. Each profile states the research question,
-what Trader supplies, what the researcher must implement, evidence to inspect, and the current qualification limit:
-
-- [E1 — equity session momentum](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation) uses
-  session/action-aware labels and delayed execution; its synthetic example proves label construction only.
-- [E2 — single-asset continuation](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  exercises completed-bar timing and matched risk/account evidence; no programme-compliant conclusion is qualified.
-- [E3 — conditional shock response](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  is descriptive event-window evidence unless a separate trading policy is authored.
-- [E4 — portfolio of pairs](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation) tests
-  shared-account, overlapping-leg, borrow, and cost semantics; pair formation remains research work.
-- [E5 — factor-residual statistical arbitrage](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  composes point-in-time data, supplied forecast replay, constrained execution, and independent review; estimator and
-  scientific robustness are still open.
-- [E6 — portfolio allocation and estimation](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  compares allocators under one frozen forecast identity; fitted covariance and acceptance remain open.
-- [E7 — cross-sectional momentum](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  exercises synchronized universe/ranking scheduling; present-selected cohorts do not support market-wide claims.
-- [E8 — dynamic allocation with signal decay](_packages/trader_research/demonstration_journeys.md#e1e9-research-examples-and-e9-validation)
-  is gated on completed E5/E6 forecast and decay evidence; the dynamic model is later research work.
-- [E9 — protocol-driven validation](_packages/trader_research/demonstration_journeys.md#e9--protocol-driven-validation)
-  compiles a declared strategy, data scope, fold policy, robustness budget, and holdout into linked validation runs;
-  baseline, optimisation, sealed holdout, and optimisation-specific audit exist today, while general WFO and broad
-  robustness execution remain open.
-
-Read the full [E1–E8 and E9 validation map](_packages/trader_research/demonstration_journeys.md) before interpreting a
-result. A completed demonstration can claim that named inputs, code, policies, and evidence were accepted and replayed.
-It cannot claim that the strategy has alpha, that a model is calibrated, that costs or borrow are realistic, or that a
-backtest authorizes paper/live deployment.
+A complete chain supports reproduction of the declared execution. If the response was lost or a required record is absent, first determine whether the original operation already committed.
 
 ## Research operations
 
-Research jobs are durable operational records, not scientific evidence. Submit, status, cancel, and reconcile are
-bounded lifecycle commands; workers own leases, scheduling, and resource limits. Core completion and research artifact
-publication are separate barriers. Use the [research operations runbook](workflows/research_operations.md) for commands,
-structured logs, cancellation, restart, and `reconciliation_required` handling.
+Use the existing operation or artifact identity to read status and reopen the original receipt. A read-only status request can be retried within its deadline. A mutation with an uncertain outcome can return `reconciliation_required`. An expired lease alone cannot tell an operator whether the first attempt committed. Keep that identity until the outcome is reconciled. Workers own scheduling, leases, retries and resource limits. Clients submit, read status, request cancellation or reconcile through the supported operations. Job status describes that work. Completion and digest-pinned, append-only run artifacts supply the evidence for a scientific review. [Operations runbook for logs, cancellation and restart](workflows/research_operations.md) · [Callable research workflows](workflows/research.md)
+
+## E1–E8 examples and E9 validation boundary
+
+Choose a study according to what it measures. The examples require different inputs and support different conclusions. The [demonstration matrix](_packages/trader_research/demonstration_journeys.md#e1e8-research-examples-and-e9-validation) records the division between Trader's contracts and researcher-owned work for each one.
+
+**What did a price observation predict?**
+
+- [E1 — equity session momentum](_packages/trader_research/tutorial.md#inspect-e1s-research-target-before-fitting-a-model) uses synthetic sessions to show how exchange sessions, actions and delayed execution determine the return a forecast could earn. This example establishes label construction. A historical estimator needs separate qualification.
+- [E2 — single-asset continuation](_packages/trader_research/tutorial.md#explore-multi-session-continuation-in-jupyter) measures a directional rule on completed bars. Inspect lagged volatility and compare the account to an exposure-matched baseline. A programme-qualified conclusion remains open.
+- [E3 — conditional shock response](_packages/trader_research/tutorial.md#explore-conditional-shock-responses-in-jupyter) aligns observations around a declared event. The response describes the subsequent window. A claim about trading that response needs a separately authored policy.
+- [E7 — cross-sectional momentum](_packages/trader_research/tutorial.md#rank-an-equity-cohort-by-momentum) ranks a declared cohort on common dates. Inspect ranking, rebalancing and fills together. Retrospective cohort selection limits conclusions to the included securities.
+
+**What happened when the account acted on the forecast?**
+
+- [E4 — portfolio of pairs](_packages/trader_research/tutorial.md#investigate-relative-price-correction) separates the measured forward correction of a spread from the returns of a costed entry and exit policy. Pairs can share a leg, so trades net in one account. Pair selection, historical borrow availability and fee assumptions qualify the result. [Costed pairs policies](_packages/trader_research/tutorial.md#compare-costed-trading-policies)
+- [E5 — factor-residual statistical arbitrage](_packages/trader_research/tutorial.md#explore-factor-residual-reversal-in-jupyter) needs a retained snapshot and explicit point-in-time eligibility checks. Inspect forecast chronology, exclusions, constrained allocations and the exported account results. Qualification of the estimator, cohort and scientific robustness requires further study.
+- [E6 — portfolio allocation and estimation](#compare-two-allocators-on-one-forecast) starts with the retained E5 export. Compare the simple, mean–variance and cost-aware policies on matched inputs, then reopen actual account decisions. The exploratory covariance fit and comparison leave scientific acceptance open. [Open the fixed-forecast study](_packages/trader_research/tutorial.md#hold-forecasts-fixed-while-comparing-allocators)
+- [E8 — dynamic allocation with signal decay](_packages/trader_research/tutorial.md#assess-predictive-decay-before-modelling-dynamic-allocation) requires the matching factor result and completed static E6 account. The decay study examines forecast persistence. A dynamic policy still needs modelling and a matched comparison with the static policy.
+
+**How was the study validated?** [E9 — protocol-driven validation](_packages/trader_research/demonstration_journeys.md#e9-protocol-driven-validation) declares the strategy, data scope, fold policy, robustness budget and protected holdout. Baseline execution, parameter optimisation, sealed holdout and optimisation-specific audit have implementations. General walk-forward compilation and broad robustness execution remain open. A reproducible demonstration alone cannot establish alpha, calibration, realistic costs or borrowing, or deployment readiness.

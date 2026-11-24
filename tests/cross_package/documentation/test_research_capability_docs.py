@@ -63,9 +63,14 @@ def test_rich_methodology_operator_guide_covers_required_workflows() -> None:
     operations = _read_doc('operations.md')
     contracts = _read_doc('tool_contracts.md')
     combined = '\n'.join((workflows, operations, contracts)).lower()
-    required_phrases = ('registration and ingestion are deliberately separate', 'full-document ingestion', 'field-level source/chunk/claim-span refs', 'draft cards are still review artifacts', 'source suitability matters', 'pairs trading or cointegration', 'options straddle', 'technical indicator', 'commodity sentiment indicator', 'data agent scope')
-    for phrase in required_phrases:
-        assert phrase in combined
+    for concept in ('full-document ingestion', 'field-level source/chunk/claim-span refs', 'source suitability matters'):
+        assert concept in combined
+    method = workflows.split('### Methodology Operator Workflow', 1)[1].split('\n## ', 1)[0].lower()
+    for step in ('register the source', 'ingest the full document', 'cited claim', 'explicit approval to publish'):
+        assert step in method
+    for example in ('pairs template', 'options straddle', 'rsi', 'commodity sentiment'):
+        assert example in method
+    assert 'independently chosen data scope' in workflows.lower()
 
 
 def test_research_package_readme_links_resolve() -> None:

@@ -1,524 +1,125 @@
-# End-To-End Research Workflows
+# End-to-end research workflows
 
-Research workflows are built as deterministic MCP tool chains first, then composed by LangGraph agents once the tool
-surface is useful. All workflows stay outside live trading.
+Suppose you have a strategy, a risk manager and a period of market data. You want to know what orders that combination would have admitted and what evidence another researcher could reopen. Start with one backtest. Trader needs to identify three things independently before it runs anything: the rows the strategy can see, the code that will act on them, and the assumptions under which those actions become simulated trades.
 
-The procedures in this document describe callable tool graphs, not unrestricted autonomous behavior. Data and
-Experiment Design are specialists on the common resumable task/result boundary. The Research Coordinator selects a
-bounded next action, and composition executes their registered routes, pauses for explicit operator decisions over the
-immutable proposal, then enters the one registered implementation-to-evidence workflow. The fixed executor runs that
-plan mechanically through MCP. See
-[Product State](../product_state.md#agent-state) and the
-[orchestration roadmap](../_plans/research_capability_roadmap.md#orchestration).
-
-## Current Delivery Focus
-
-Knowledge-base creation and bounded methodology extraction are now maintained dependencies, not the active expansion
-track. The Data Agent workflow also remains supported and maintained. New delivery work should concentrate on a direct
-implementation-to-evidence chain:
-
-```text
-handwritten or AI-produced indicator / strategy / risk-manager source
-  -> immutable implementation registration and provenance
-  -> interface, import, source-hash, fixture, and safety validation
-  -> Data Agent dataset manifest and quality report
-  -> immutable strategy/risk and backtest specifications
-  -> canonical baseline or risk-scoped backtest
-  -> optional provider-neutral parameter optimisation over selection data
-  -> sealed untouched-holdout backtest
-  -> ML model-version refs when the strategy uses a model
-  -> Evaluation and independent Adversarial report
-```
-
-The implementation intake must not depend on the platform generating the source. Handwritten code and AI-produced code
-are both untrusted supplied artifacts; both must satisfy the same platform interfaces and deterministic validation
-gates. Bespoke method-card or source refs may be attached as provenance when available, but knowledge extraction is not
-a prerequisite for testing an explicitly supplied implementation.
-
-Implementation intake, specifications, canonical backtests, parameter optimisation, holdout Evaluation, and
-optimisation audit are implemented. ML versioning and broader cost/data perturbation tooling remain planned.
-
-## Target Orchestrated Supplied-Strategy Workflow
-
-This is the target higher-level agent path. Bounded Data-and-design-to-fixed-workflow composition is implemented.
-Optional producer, general Robustness and final Evaluation specialist graphs are not:
-
-```text
-operator brief with supplied strategy and risk-manager refs
-  -> Research Coordinator resolves prerequisites
-  -> Data Agent returns scope and quality evidence
-  -> deterministic services validate the supplied implementations
-  -> Experiment Design Agent proposes an experiment protocol
-  -> operator approves material assumptions
-  -> deterministic compiler creates immutable specifications
-  -> workflow executor runs baseline, optimisation and sealed holdout
-  -> Robustness Agent declares attacks
-  -> workflow executor runs immutable variants
-  -> Robustness Agent reports sensitivity findings
-  -> Evaluation Agent issues the final research-quality assessment
-  -> Research Coordinator returns refs, blockers and permitted next actions
-```
-
-The immutable protocol proposal owns the proposed test design: strategy/risk refs, Data requirements, costs, initial state,
-selection/holdout policy, tunable dimensions, objective, constraints, search budget, robustness requirements,
-evaluation questions and approval points. It cannot be rewritten after observing results. The workflow executor is not
-an agent and makes no design, selection or quality judgment.
-
-Quantitative Methods and ML are optional producers. Neither is required when the operator supplies validated
-strategy/risk implementations and no model lifecycle work is requested.
-
-### Specialist Task And Result Flow
-
-Every specialist integration uses the same bounded connection:
-
-```text
-SpecialistTask
-  -> specialist policy selects a registered action, prerequisite, completion or blocker
-  -> registered handler parses role-specific input and may call MCP
-  -> shell validates canonical handoffs and requested output-slot bindings
-  -> SpecialistResult returns handoffs, prerequisites, blockers or errors
-```
-
-The task permits side-effect classes and policy gates explicitly. Policy decisions bind only registered action IDs,
-canonical input URIs and declared output slots; they cannot inject MCP tool names or arguments. The handler owns the
-role-specific typed request and strips raw transport data before returning. The shell requires canonical artifact URIs
-for accepted handoffs and can use an injected checkpointer. A stable task digest and accepted-action digests prevent
-task drift or accepted-action replay. The Data and Experiment Design action catalogs are operational through the
-default composition routes. The Coordinator selects routes by task identity, authority, digest and version;
-composition performs the calls and validates the returned evidence.
-
-The implemented composition sequence is:
-
-1. The caller supplies one approved objective and explicit specialist tasks; composition never derives Data scope or
-   experiment choices from objective prose. The Design task must reference Data evidence that already exists.
-2. The Coordinator selects the first unaccepted task through the unique code-owned route. The Data graph returns a
-   manifest and quality handoff or a typed prerequisite/blocker.
-3. The Experiment Design graph validates its complete request and exact input refs, calls
-   `research_create_experiment_protocol_proposal`, reloads the immutable proposal and returns its canonical handoff.
-4. Composition resolves the proposal, checkpoints a bounded receipt and pauses for the requested approvals. The
-   operator applies explicit decisions with `apply_experiment_protocol_approvals` and resumes with that unchanged
-   approved protocol. Its design digest and Data refs must match the accepted proposal.
-5. The Coordinator selects the fixed template; composition runs the executor and gives its canonical outcome back to
-   the Coordinator for terminal reporting.
-
-Exact replay does not repeat accepted specialist actions, workflow registration, workflow steps or outcome recording.
-Changed request/task/proposal/protocol content, route ambiguity, invalid handoffs and transition-budget exhaustion fail closed.
-
-### Declaration, Resume, And Deterministic Execution
-
-The target flow has a bounded coordinator policy, a concrete declaration vocabulary, an operational resume shell and
-one executable fixed template:
-
-1. A `ResearchObjective` fixes operator intent, success criteria, supplied refs and constraints.
-2. An `ExperimentProtocol` fixes implementation refs, role-labelled Data requirements, costs, initial state,
-   optimisation design, robustness requirements, falsification criteria and material approval decisions.
-3. The Research Coordinator emits one closed `CoordinationDecision`: execute a registered specialist task, request a
-   prerequisite, request approval, execute a registered workflow, report terminal state or block. It contains no tool
-   arguments or experiment overrides.
-4. A code-owned `WorkflowTemplateCatalog` accepts only registered template IDs and versions. Exactly one eligible
-   template must match an approved protocol before compilation.
-5. A `WorkflowPlan` selects only versioned `CapabilityDefinition` entries, binds their inputs and outputs to typed
-   `ArtifactSlot` values, and names all `Prerequisite` and approval gates.
-6. Plan construction validates the dependency graph and readiness. It rejects invented capabilities or arguments,
-   artifact authority mismatches and dependency cycles before an executor can run.
-7. The fixed-template compiler reads and hashes the supplied canonical refs and deterministically creates the fixed capability
-   DAG. Compilation itself writes nothing.
-8. The workflow executor calls `research_register_experiment_workflow` to persist the approved objective, protocol and
-   ready plan before any plan step runs.
-9. The resume layer compiles the ready plan into a deterministic LangGraph shell. The next step emits a bounded interrupt naming
-   the plan, capability, producer tool, side effect, attempt and configuration digest.
-10. The workflow executor builds arguments only from pinned artifact slots and closed invocation recipes, calls the
-   registered MCP tool, validates its command/owner/side-effect envelope and resolves every returned canonical ref.
-11. The executor adapts the response to a `WorkflowStepResult`. The shell validates identity, attempt, command, side effect and
-   output cardinality, then checkpoints only a bounded summary and canonical refs.
-12. Retryable blockers repeat the same step with an incremented attempt. Exact duplicate result keys are ignored;
-   conflicting content, changed plan digests and invalid refs fail closed.
-13. At terminal state, the executor calls `research_record_workflow_outcome` to persist a `WorkflowOutcome` containing
-    produced refs, Review refs, blockers and next
-    permitted actions.
-
-The Postgres checkpoint can survive a connection restart, but it is operational state rather than research evidence.
-`research_register_experiment_workflow` accepts the approved objective, protocol and compiled `WorkflowPlan`;
-`research_record_workflow_outcome` accepts only a terminal outcome. The executor itself is a Python library over
-`McpToolClient`, not a generic high-level MCP command.
-
-The implemented template is `supplied_implementation_to_evidence` version 1:
-
-```text
-validate strategy and ordered risk implementations
-  -> create and validate strategy/risk specifications
-  -> create, validate and run baseline backtest
-  -> [when optimisation is declared]
-       provider-neutral optimisation
-       -> selected specification on sealed holdout
-       -> Evaluation report
-       -> [when robustness requirements are non-empty]
-            Adversarial plan, immutable variants and robustness report
-  -> canonical workflow outcome
-```
-
-Use `data_create_research_snapshot` to persist each exact Data manifest/quality pair before protocol approval.
-Compilation pins payload hashes; any input drift before use blocks the workflow. Backtest and optimisation gates remain
-authoritative, and a blocked tool prevents later nodes from running. A controlled interruption retains the operational
-checkpoint and resumes without replaying accepted steps. The coordinator can select only catalogued templates and
-typed prerequisite-resolution actions; unrestricted planning is not an intended capability.
-
-The library entry point makes the remaining caller responsibilities explicit:
-
-| Caller supplies | Orchestration supplies |
-| --- | --- |
-| Approved `ResearchObjective` and matching approved `ExperimentProtocol` | A deterministic, content-addressed `WorkflowPlan` |
-| Canonical strategy/risk implementation refs and matching Data snapshot refs | Revalidation, specification construction and registered MCP execution |
-| Passed optimisation-objective validation when optimisation is declared | Selection, sealed holdout, Evaluation and declared robustness branches |
-| Stable workflow ID, `McpToolClient`, artifact store and checkpointer | Bounded retries, resumable progress and one terminal `WorkflowOutcome` |
-
-The artifact store visible to the compiler/executor must resolve the same canonical records returned by the MCP server.
-The workflow ID selects checkpoint state and execution provenance; it is not a substitute for the immutable plan ID.
+The steps below use an authorised client of the Trader MCP server. To set up a server or inspect its configured database, use the [research operations guide](research_operations.md#start-the-server). To interpret a completed study or compare portfolio policies on fixed forecasts, start with the [research guide](../research.md).
 
 ## Worked Implementation-To-Evidence Walkthrough
 
-This is the shortest current journey from supplied strategy and risk-manager code to durable trading evidence.
-A method card is not required. Handwritten, maintained, and externally generated source all enter through the same
-content-addressed implementation boundary. Steps 1-3 prepare approved inputs; steps 4-8 describe what the current
-compiler/executor automates. The same MCP tools remain callable individually for explicit operator-driven procedures.
+### Establish what this client can do
 
-1. **Fix the data scope outside the executor.** Call `data_discover_symbols` when discovery is needed, then
-   `data_create_research_snapshot` to persist an exact Data Agent dataset manifest and matching quality report for each
-   baseline/selection/holdout role. The canonical refs, rather than loose symbol or date arguments, define the rows
-   available to the experiment.
-2. **Register supplied behavior outside the executor.** Call `research_register_strategy_implementation` and
-   `research_register_risk_manager_implementation` for the supplied source. Direct callers may preflight with
-   `research_validate_strategy_implementation` and `research_validate_risk_manager_implementation`; the compiled plan
-   runs those validations again from the pinned implementation refs before creating specifications.
-3. **Propose and approve the design outside the executor.** Build a complete `ExperimentDesignRequest` and run the
-   Experiment Design specialist, or call `research_create_experiment_protocol_proposal` through an explicit operator
-   procedure. Inspect its canonical proposal, decide every requested `Approval`, and use
-   `apply_experiment_protocol_approvals` to obtain the unchanged approved protocol. When optimisation is
-   declared, first use `research_register_optimization_objective` and
-   `research_validate_optimization_objective`; the protocol must pin the passed validation plus separate selection and
-   sealed-holdout Data snapshots.
-4. **Compile without side effects.** `compile_supplied_implementation_workflow` resolves and hashes every supplied ref,
-   builds the fixed capability/artifact DAG, and returns a ready plan. Missing approvals, mismatched identities,
-   unsupported robustness without optimisation, unresolved artifacts or failed objective validation stop here.
-5. **Run the mandatory baseline.** `execute_compiled_research_workflow` registers the objective/protocol/plan, then the
-   plan validates implementations, calls `research_create_strategy_specification` and
-   `research_validate_strategy_specification`, calls `research_create_risk_stack_specification` and
-   `research_validate_risk_stack_specification`, and creates/validates/runs the backtest through
-   `research_create_backtest_specification`, `research_validate_backtest_specification` and
-   `research_run_backtest_specification`.
-6. **Inspect canonical evidence.** The baseline produces a Postgres ref such as
-   `research://postgres/backtest_run/{run_id}`. `research_get_backtest_results` reads its bounded bundle, including
-   trades, performance, final positions, per-symbol measures, exposures, risk decisions and breach evidence. The
-   executor checkpoints the ref and hash, not that full payload.
-7. **Optimise and evaluate only when declared.** The compiled optional branch calls
-   `research_create_parameter_optimization_plan` and `research_run_parameter_optimization`, then creates, validates and
-   runs the selected specification against the sealed holdout. It calls
-   `evaluation_generate_parameter_optimization_report` over the complete optimisation ledger and matching holdout run.
-   The selected specification remains exploratory.
-8. **Challenge the procedure when robustness requirements are declared.** The compiled branch calls
-   `adversarial_create_parameter_optimization_audit_plan`, executes the requested immutable variants through
-   `research_run_parameter_optimization_variants`, and calls
-   `adversarial_generate_parameter_optimization_audit`. Review owns attack selection and sensitivity judgment while
-   deterministic Experiment services execute variants. The terminal workflow outcome collects both Review refs and
-   permits human review; it does not grant deployment.
+Start with MCP tool discovery and `mcp_get_config`. Discovery tells you which names this client can call. The returned configuration describes the server's runtime policy and configured resources. For example, the experiment tools can be visible even when the server has no event-store provider, or when the operator has disabled backtests. In either case a run request stops before execution. An existing result can still be read if the research store is available and the client has access. [Tool catalogue and gates](../_packages/trader_mcp/docs/tools.md#capability-flags-and-gates)
 
-| Evidence stage | What it proves | What it does not prove |
-| --- | --- | --- |
-| Implementation validation | The pinned source satisfies its declared interface, safety checks, and deterministic fixtures. | Profitability or correct economic intent. |
-| Validated backtest run | One immutable strategy/risk/data/cost configuration executed reproducibly and produced inspectable evidence. | Generalisation beyond that data scope. |
-| Optimisation selection | A declared objective selected one configuration from a complete, bounded selection ledger. | Holdout performance or freedom from selection bias. |
-| Holdout Evaluation | The selected configuration's matching untouched-holdout evidence satisfies Evaluation checks. | Robustness to alternative procedures or production readiness. |
-| Adversarial report | Declared variants and stresses support or challenge the optimisation procedure independently. | Permission to deploy or trade live. |
+The next two steps involve research writes. Use a client authorised for the relevant tools and a configured research artifact store. For each response, read the status, warnings, blockers and errors before passing its references onward. A returned artifact can be evidence of a failed validation. Downstream specification tools require the passed validation for that exact version. [MCP response contract](../_packages/trader_mcp/docs/contracts.md#envelope)
 
-No stage in this workflow places an order, mutates the live runtime, or promotes a strategy automatically. Its product is
-a connected graph of immutable Postgres artifacts whose identities and lineage can be queried independently.
+### Data Agent Workflow
 
-## Data Agent Workflow
+Choose the symbols, timeframe and bounded dates for this question. `data_discover_symbols` can help identify symbols. Read `data_get_inventory` and `data_summarize_quality` for the **same** scope. Discovery answers whether a symbol is known. Inventory and quality establish which observations are locally available and whether they cover the request.
 
-```text
-approved objective + normalized bounded Data request
-  -> validate_market_data_scope -> data_discover_symbols
-  -> [optional, separately approved] ensure_market_data_available -> data_ensure_loaded(sample)
-  -> capture_market_data_evidence -> data_create_research_snapshot
-  -> resolve both refs through the canonical store
-  -> completed manifest/quality handoffs, typed prerequisite, or Data-fitness blocker
-```
+If the data are adequate, call `data_create_research_snapshot` to persist the matching manifest and quality report. Retain both references. The manifest identifies the dataset. The quality report records the limitations a reviewer must see alongside its results. An incomplete scope is a reason to narrow the question or acquire data before proceeding.
 
-The deterministic policy names registered responsibilities, never MCP commands or argument bodies. Only checked-in
-sample loading is registered because its writes are replay safe; arbitrary backfill is not a specialist action. The
-snapshot handler validates artifact type, Data ownership, producer, requester, actor, captured status, exact scope,
-payload digest and matching dataset identity. Incomplete evidence blocks the task but retains both canonical refs for
-inspection. Direct Data MCP tools remain available to explicit operator callers.
+Acquisition is a separate decision. Actual sample loading or provider backfill through `data_ensure_loaded` needs loading authority and `TRADER_MCP_ALLOW_DATA_LOADING=true`. Provider backfill also needs a matching, costed dry run within the approved budget. A researcher can stop at the inventory read while the operator decides. After an authorised load, read the resulting evidence and capture the scope that will actually be tested. [Data tool contracts](../_packages/trader_mcp/docs/tools.md#data-agent-tools)
 
-The Data domain is authoritative for symbol discovery, dataset manifests, data-quality reports, and explicit load
-evidence. Downstream strategy, backtest, and evaluation tools should consume Data Agent dataset/quality artifacts
-rather than loose symbols, timeframes, or date windows.
+### Bind the supplied strategy and risk manager
 
-## MLflow Model Lifecycle And Runtime Integration
+Handwritten code and AI-produced code enter the same content-addressed implementation registry. A method card is not required. An approved card or a source reference can explain where an implementation came from. Its execution identity comes from the registered version, source hash and admission evidence.
 
-The feature/training/evaluation/registry stages remain planned under 39A-G, while deployment and model-backed execution
-are implemented by 39H-I. Until 39A-G is delivered, the registered deployment tools require passed feature-set and
-immutable model-version artifacts supplied through controlled direct/test setup rather than a complete MCP-only
-training graph.
+First look up existing versions with `research_search_implementations` and `research_get_implementation`. If you already have matching passed admission evidence, keep its reference. For new source, an authorised caller uses `research_register_strategy_implementation` and `research_register_risk_manager_implementation`, followed by `research_validate_strategy_implementation` and `research_validate_risk_manager_implementation`. A Strategy Engineering agent supplies its immutable Coding Workspace candidate through the admission route. A non-agent caller may supply source through the supported registration interface. Registration identifies the bytes. Validation checks their interface and declared fixtures. A blocked implementation needs attention before it can become the strategy for this run. [Implementation admission](../_packages/trader_mcp/docs/contracts.md#register-and-test-an-implementation)
 
-```text
-configured MLflow tracking and registry instance
-  -> Data Agent dataset and quality refs
-  -> point-in-time feature-set specification and validation
-  -> training dataset, target, chronological folds, purge/embargo, leakage report
-  -> registered and validated training pipeline
-  -> bounded training specification
-  -> gated fitting and MLflow experiment run
-  -> reconciled MLflow run and logged model ref
-  -> time-series model evaluation and incumbent/baseline comparison
-  -> immutable registered-model version
-  -> explicit promotion evidence and optional alias assignment
-  -> alias resolved to an immutable version
-  -> deployment manifest and offline/online inference parity validation
-  -> model-backed strategy and backtest
-  -> prediction monitoring and drift reports
-```
+### Portfolio Risk Toolchain
 
-Feature engineering and fitting are reproducible product stages, not notebook side effects. Feature specs record source
-implementations, hashes, lookbacks, availability times, preprocessing fit scope, schema, and missing/stale policy.
-Training specs record Data Agent refs, point-in-time target construction, chronological folds, purge/embargo, code and
-environment hashes, hyperparameters, resources, seeds, and the configured MLflow experiment. Maintained, handwritten,
-or AI-produced trainer code must be registered and validated before execution.
+Set the strategy parameters and sizing in `research_create_strategy_specification`, then obtain the passed result from `research_validate_strategy_specification`. Specify the risk managers in execution order, each with its admitted version and explicit limits. Call `research_create_risk_stack_specification` and `research_validate_risk_stack_specification`. A prose statement such as “control drawdown” cannot supply a numeric limit. The risk stack helps explain later why a proposed order was resized or rejected.
 
-MLflow is authoritative for ML training telemetry, logged model packages, registered-model versions, tags, and aliases.
-Trader remains authoritative for generic optimisation and trading-specific lineage. A request may name an alias such as
-`champion`, but backtests and runtime deployments pin the immutable version resolved at validation time. Alias movement
-cannot alter an active run.
+These specifications can be reused on different data. Bind them to this run with `research_create_backtest_specification`. Supply the strategy and risk-stack **validation references**, the matching Data manifest and quality **payloads**, and the intended costs, initial cash, positions, benchmark, account admission policy and seed. Then call `research_validate_backtest_specification`. Keep its passed validation reference. If upstream evidence or its identity has changed, resolve the discrepancy before requesting a run. [Research specification contracts](../_packages/trader_mcp/docs/contracts.md#canonical-implementation-specification-and-optimisation-contracts)
 
-The model-backed strategy uses a core prediction interface and the same version-pinned inference/feature adapter in
-backtests and the trading loop. The hot path does not call MCP or perform per-prediction MLflow writes. It emits bounded
-prediction events with feature/model versions so the ML Agent can compute drift later. Initial deployment evidence is
-limited to backtest and paper environments; live runtime changes remain explicit operator actions.
+### Run the baseline
 
-Model evaluation and strategy evaluation remain separate. The ML Agent can establish predictive performance,
-calibration, stability, and leakage status. Only downstream strategy backtests and Evaluation reports can establish
-whether those predictions produce useful trading evidence after costs and risk controls.
+The caller's last preparation step produced a validation reference. Pass that reference to `research_run_backtest_specification`. This registered MCP operation hands execution to the canonical research backtest service. It requires the event store, Trader configuration and the explicit `TRADER_MCP_ALLOW_BACKTESTS=true` runtime gate. The service reopens the validated inputs, runs the simulated account and records the result. No stage in this workflow places an order with a live broker.
 
-The implemented execution segment is:
-
-```text
-persisted immutable model version + passed feature-set validation
-  -> ml_create_deployment_manifest
-  -> ml_validate_deployment, with TRADER_MCP_ALLOW_ML_RUNTIME=true
-  -> strategy implementation declaring prediction_requirements
-  -> research_create_strategy_specification with typed prediction_bindings
-  -> strategy/backtest specification validation
-  -> research_run_backtest_specification with backtest and ML-runtime gates
-  -> prediction_events -> mapped signal_events -> order decision_evidence -> risk/fill/backtest evidence
-```
-
-Manifest creation is DB-only. Validation and backtest inference load the pinned model once through the configured
-adapter; neither resolves a mutable alias or calls MCP/MLflow tracking APIs per decision. Cross-sectional and portfolio
-deployments become `universe_snapshot` strategy decisions and run once only when the complete symbol set shares one
-decision timestamp.
-
-## Parameter Optimisation And Independent Audit
-
-```text
-passed selection-region backtest specification
-  -> sealed later holdout manifest and quality report
-  -> validated closed-input objective
-  -> provider-neutral optimisation plan
-  -> grid, seeded-random, or configured optional Optuna suggestions
-  -> immutable child specifications and canonical selection runs
-  -> complete trial ledger and deterministic exploratory selection
-  -> separately created holdout backtest using the selected strategy specification
-  -> evaluation_generate_parameter_optimization_report
-  -> adversarial_create_parameter_optimization_audit_plan
-  -> Supervisor-executed immutable optimisation variants and backtest stresses
-  -> adversarial_generate_parameter_optimization_audit
-```
-
-Optuna only proposes parameters and stores resumable sampler state in its dedicated schema. Built-in engines and
-canonical result reads do not import it. `research_project_experiment_tracking` may mirror a completed canonical run to
-a configured sink, but that report is explicitly non-authoritative and is not a prerequisite for Evaluation or audit.
-The selected specification is exploratory until its sealed holdout Evaluation and Adversarial audit both pass.
-
-## Deferred Walk-Forward Optimisation Workflow
-
-Chronological walk-forward validation is part of the planned ML training/evaluation workflow above. Full walk-forward
-optimisation is deferred to tasks 58-59, after reproducible backtest specifications, model-backed strategy integration,
-and core robustness variants exist.
-
-```text
-validated immutable strategy or model-backed deployment
-  -> immutable base backtest specification
-  -> walk-forward plan with folds, search space, objective, costs, and budget
-  -> per-fold in-sample fitting or parameter search
-  -> selection from declared in-sample/inner-validation evidence
-  -> locked parameters or immutable model version
-  -> untouched out-of-sample child backtest
-  -> repeat with complete candidate and child-run lineage
-  -> Evaluation-owned stitched OOS report
-  -> Adversarial-owned walk-forward audit
-```
-
-Optimisation procedure artifacts have Experiments-domain authority; neither their current Supervisor tool steward nor
-the workflow coordinator owns the performance or robustness verdict. ML folds delegate
-feature/training/run/version work to ML tools; generic strategy folds create parameterized child backtest specs. The OOS
-result for a fold is never fed back into that fold's selection.
-
-Evaluation reports only stitched out-of-sample evidence. Adversarial independently perturbs fold boundaries, window
-lengths, objectives, neighboring parameter/model choices, costs, data scope, and search budgets, and examines selection
-instability, concentration, in-sample/OOS degradation, and multiple-testing risk. Neither stage mutates selections,
-assigns a model alias, or promotes a deployment.
-
-## Method-To-Backtest Toolchain
-
-```text
-approved source evidence
-  -> methodology candidate discovery
-  -> methodology evidence assembly
-  -> methodology field extraction
-  -> methodology candidate validation
-  -> evidence-backed method-card draft
-  -> approved method card
-  -> optional maintained or external implementation producer
-  -> normal content-addressed implementation registration and validation
-  -> immutable strategy/risk specifications
-  -> Data Agent-scoped backtest specification
-  -> canonical backtest run
-```
-
-Knowledge and method cards remain supported, but candidate artifacts are no longer an execution boundary. Produced
-source enters the same registry as handwritten source, and data scope is supplied only by the backtest specification.
-
-For statistical-arbitrage evidence, an external or maintained producer may use an approved method card to author
-source based on the `pairs_mean_reversion` template. That source still enters the normal implementation registry;
-method-card lineage is optional provenance, while symbols, timeframe, and dates remain Data Agent scope.
-
-The historical 33N regression remains methodology evidence; its candidate/stack handoff is superseded by the canonical
-implementation/specification path.
-
-## Methodology Operator Workflow
-
-Use this workflow when the goal is to turn an ingested source into a complete, cited method description that may inform
-an external implementation producer.
-
-This workflow is maintained at the 33AB functional baseline. It is appropriate for bounded, locally identifiable
-methods and should fail closed when the source cannot support the requested fields. Composite book-scale framework
-method card.
-
-```text
-source registration
-  -> full-document ingestion
-  -> retrieval or source-scoped candidate discovery
-  -> family-role evidence assembly
-  -> methodology field extraction
-  -> methodology candidate validation
-  -> evidence-backed method-card draft
-  -> explicit publish approval
-  -> optional implementation producer
-  -> content-addressed implementation registration and validation
-  -> immutable strategy/risk/backtest specifications
-  -> canonical backtest
-  -> Evaluation or Adversarial report
-```
-
-Registration and ingestion are deliberately separate. Registration records the source reference, type, file hash, and
-operator metadata. Ingestion reads the entire document, creates schema-v2 evidence units across the full source, indexes
-those units, and makes them citeable by `chunk_id` / `evidence_unit_id`. If retrieval cannot find a topic after
-registration, check ingestion status before assuming the knowledge base lacks the method. Legacy broad chunk manifests
-are not translated; reset and reingest the source after the evidence-unit schema change. For a registered source,
-`knowledge_ingest_documents(force=true)` replaces its active evidence units without loading or translating the legacy
-payload first.
-
-The detailed evidence hierarchy, non-exclusive chunk invariant, claim-span model, multi-span synthesis, and semantic
-validation process are defined in [Knowledge Ingestion And Semantic Methodology Extraction](../_packages/trader_research/knowledge.md).
-
-Candidate discovery is not approval. Discovery groups candidate spans by discovered method identity, not by broad
-heading or family proximity, and writes methodology candidate refs with canonical/source names, aliases, abbreviation
-evidence, query alignment, and competing method-label diagnostics. Evidence assembly then applies family-level role
-profiles, not known-target profiles, to find definition, input, formula, parameter, signal, limitation, validation, and
-other role evidence where applicable. Role evidence counts only when the evidence unit contains role terms and is bound
-to the target method identity by direct label, alias, same sentence, same paragraph, or accepted nearby context.
-Competing adjacent methods are carried as rejected packet refs and diagnostics. Extraction fills only supported nullable
-fields from candidate evidence units or accepted assembled role evidence, and every populated field must carry
-source/chunk/locator evidence. Validation blocks candidates with invalid locators, unsupported field names, missing
-family minimums, missing source-backed method identity, packet-less lineage, stale evidence-unit hashes, fields sourced
-from rejected competing-method refs, insufficient high-risk evidence, excessive quotation, or textbook/primary-source
-claims backed only by internal notes.
-
-Draft cards are still review artifacts. Canonical method-card draft materialization requires packet-backed
-implementation readiness and a candidate lineage that matches the validation packet. Caller-provided `method_id`,
-`title`, or `family` values are accepted only when candidate identity or alias evidence supports them. Drafts can be
-searched only when draft visibility is enabled and cannot satisfy strategy/risk generation until they are published.
-Publishing preserves the complete payload. Search derives a compact summary at read time, while methodology engineering
-uses the narrow approved-card read port. There is no writable summary card, alternate card format, or compatibility
-reader for old payloads.
-
-The 33V open-world MCP regression proves this flow with method names that do not exist in the maintained source code.
-It discovers and publishes one technical-indicator card and one statistical-arbitrage card, preserves their stable
-method-card set lineage, and passes the approved statistical-arbitrage card into the maintained pairs strategy template.
-The same regression blocks a definition-only technical method that lacks formula evidence and rejects a target field
-contaminated with evidence from an adjacent named method.
-
-That controlled regression is not sufficient evidence for arbitrary extracted PDF text. Evidence units are
-non-exclusive context containers: one unit may legitimately support several methods, and adjacent method text is not by
-itself a reason to reject the unit. Before materializing a canonical draft, inspect the candidate identity, packet
-diagnostics, cited local claims, and extracted field values. Stop only when a populated field is not supported for the
-selected target by its cited claim text, when required meaning cannot be assembled across cited units, or when
-assumptions and failure modes are absent from accepted target-bound evidence. Do not repair those gaps with title
-overrides, caller-authored prose, or publication; stronger claim-level semantic extraction must produce valid evidence
-first.
-
-Approved method cards can drive only maintained bounded templates. The pairs mean-reversion template requires an approved
-statistical-arbitrage card with strategy-template readiness plus evidence for spread or legs, relationship testing or
-hedge-ratio logic, entry logic, exit logic, and price/input requirements. Risk templates can consume approved risk-model
-or portfolio-construction cards with risk-manager readiness, but numeric limits must be explicit structured values;
-prose does not become a VaR, CVaR, concentration, or drawdown limit.
-
-Operator examples:
-
-- Pairs trading or cointegration: ingest a textbook or paper section covering pairs, spreads, hedge ratios,
-  cointegration or stationarity tests, entry thresholds, and exits. Discover statistical-arbitrage candidates by source
-  ID or query, validate the extracted fields, publish the method card, and use it with the pairs mean-reversion template.
-- Options straddle: ingest a source that describes the option instrument, call/put legs, payoff, strike selection,
-  expiry selection, volatility assumption, and risk. Validate an options/derivatives rich card first; strategy
-  generation remains blocked until a maintained options template exists.
-- RSI or another technical indicator: ingest a source with the indicator formula, input series, lookback period,
-  threshold semantics, warmup behavior, and failure modes. Use the approved rich card as method evidence for indicator
-  implementation or packaging; strategy generation still needs a maintained template or validated signal package.
-- Commodity sentiment indicator: ingest a source that describes the text/news source, raw sentiment signal, entity or
-  commodity mapping, aggregation window, scoring model, lag assumptions, and noise/bias controls. Use the rich card to
-  validate methodology evidence before implementation or signal diagnostics; do not put commodity symbols or data
-  windows in the method card.
+A successful call returns a reference of the form `research://postgres/backtest_run/{run_id}`. Copy the actual URI from the response. It identifies the evidence to reopen even after the caller disconnects. You do not have to register an agent session, start an optimisation or issue an independent review to read that run.
 
 ## Backtest Result Review
 
-```text
-canonical backtest_run ID or URI
-  -> research_get_backtest_results
-  -> research_compare_backtest_results, for explicit run refs
-  -> sealed-holdout Evaluation when the run is an optimisation selection
+Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. The excerpt shows where `_require_saved_completion` begins that check. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py#L666)
+
+<!-- verified: source-excerpt ../../src/trader_research/experiments/backtests/execution.py -->
+```python
+if payload.get("status") == "passed":
+    result = (payload.get("bundle") or {}).get("result") or {}
+    receipt = BacktestCompletion.from_dict(result.get("completion"))
 ```
 
-Comparison reports warn when runs are not like-for-like. Evaluation reports are descriptive and skeptical; missing or
-incomplete data-quality evidence blocks the report status.
+If the returned run is blocked, read its warnings and blockers to find out why it stopped. The lookup can succeed for that record even when there is no completion receipt. If the run cannot be found, or a run marked `passed` has a missing, malformed or mismatched receipt, lookup fails. Reconcile the original run identity and evidence before deciding whether another execution is needed.
 
-## Portfolio Risk Toolchain
+For a passed run, read the positions, trades, per-symbol measures and exposures beside the risk decisions and breaches. A run with no fills, for example, calls for inspection of the proposals and admission decisions before interpreting its return.
 
-```text
-validated strategy and risk implementation versions
-  -> strategy specification and ordered risk-stack specification
-  -> one Data Agent-scoped backtest specification
-  -> canonical risk-scoped backtest
-  -> exposure, decision, breach, and risk-measure evidence
-```
+Once you have verified both runs, decide what was held fixed. Compare the Data scope, costs, execution timing and account admission policy. For an allocator comparison, also check that the allocations consumed the same supplied forecasts. `research_compare_backtest_results` takes 2–50 explicit run references and **writes** a report ordered by a numeric summary metric. A blocked run with that metric can appear in the ranking with its original status. A rank alone therefore cannot certify completion or turn an incomplete comparison into evidence for either policy. [Interpreting a fixed-forecast comparison](../research.md)
 
-Risk limits must be explicit in validated implementation/spec parameters. VaR/CVaR values are never invented from
-prose; Evaluation blocks when required risk telemetry is absent.
+| Evidence | What the reader can establish | What it does not prove |
+| --- | --- | --- |
+| Implementation validation | The identified version passed the declared checks. | Economic intent or profitability. |
+| Completed backtest and its bundle | The identified inputs produced this simulated result under the recorded assumptions. | Performance on another period or account. |
+| Optimisation selection | The declared objective selected a configuration on the selection data. | Holdout performance. |
+| Holdout Evaluation and optimisation audit | Each review reached its recorded conclusion on the stated evidence. | General robustness, live suitability or deployment permission. |
+
+## Submit a prospectively approved study
+
+A formal study adds a question that a direct baseline cannot answer on its own: **did this run execute the design that someone approved before seeing the result?** Start this route before execution. The caller prepares an approved objective and a complete design with canonical implementation and Data references, costs, initial state, checks and the named material decisions. `research_create_experiment_protocol_proposal` validates and stores an immutable proposal. The responsible operator reviews that exact proposal. For an eligible Console proposal the protocol review records the decision and the protocol identity. Approval itself produces no run.
+
+For a backtest within the supported admission scope, `research_submit_approved_experiment_job` accepts digest-pinned proposal and approved-protocol references, the authorised requester and actor, and code and environment identities. Admission needs both the research artifact store and a lease-capable job store. It rechecks the decision and upstream evidence before it saves an `experiment_job_request` and admits the job. The human Console path additionally requires its accepted candidate, one single-symbol dataset, one run and an explicit bound on bars. The admission service rejects an optimisation protocol here. [Approved experiment handoff](../_packages/trader_research/docs/experiments.md) · [Registered admission contract](../_packages/trader_mcp/docs/tools.md#durable-execution-boundary)
+
+The returned job ID is the handoff. A separately running worker claims the job, derives the producer run identity and renews its lease while the producer executes. On completion it verifies the produced references before recording the outcome. If submission or completion has an uncertain response, reopen the same job. Compare the request digest, attempt and producer evidence. A completed matching receipt lets you read the result. An ambiguous outcome requires reconciliation before retry. The [managed operations walkthrough](managed_research_operations.md#3-let-console-and-agents-request-durable-work) follows this boundary through worker recovery.
+
+## Parameter Optimisation And Independent Audit
+
+A baseline asks what one configuration did. Selection asks which of several allowed configurations scored best. Establish the search space, constraints, budget and objective before opening the selection data. Register and validate the closed-input objective with `research_register_optimization_objective` and `research_validate_optimization_objective`. Give `research_create_parameter_optimization_plan` the passed selection-region backtest specification, the later sealed holdout manifest and quality report, and the declared search inputs. The holdout is reserved for measuring the result after selection.
+
+Read `research_get_optimizer_runtime` to see available engines. Running `research_run_parameter_optimization` requires the backtest **and** optimisation gates (`TRADER_MCP_ALLOW_BACKTESTS` and `TRADER_MCP_ALLOW_OPTIMIZATION`). Grid and seeded-random search can run locally. Optuna also requires external-research-write and Optuna-write authority for its sampler state. The research store keeps the immutable child specifications, complete trial ledger and exploratory selection. `research_get_parameter_optimization_results` reopens that evidence even without the optional provider. A tracking projection is an explicitly authorised external write which mirrors already-recorded evidence. [Runtime and write gates](../_packages/trader_mcp/docs/tools.md#capability-flags-and-gates)
+
+A controlled example uses the first six minute bars of the checked-in sample for selection and the following six for holdout. It runs two trials. Only after selection does the caller create, validate and run a separate holdout specification using the selected configuration and original risk lineage.
+
+Pass the completed optimisation ledger and holdout run to `evaluation_generate_parameter_optimization_report`. Evaluation checks that the ledger has a selected trial and the holdout passed without blockers. The holdout's `selection_origin_ref` must identify that optimisation, its dataset hash must match the sealed holdout, and its strategy specification must be the selected one. Even if those identities match, the report is blocked if the run lists missing required risk telemetry. Read the recorded blockers to learn which evidence is missing or inconsistent. A high selection score cannot supply it. [Holdout evaluation source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/review/evaluation/optimization.py)
+
+The example passes these checks. `adversarial_create_parameter_optimization_audit_plan` then declares the challenges. The experiment runner executes the immutable requested variants with `research_run_parameter_optimization_variants`. `adversarial_generate_parameter_optimization_audit` reports the sensitivity of that selection. The example obtains passing review and audit artifacts while the original selected trial stays fixed. The reports concern this declared procedure. A general Robustness Agent and a final scientific verdict on an arbitrary strategy are separate capabilities. [Executable example and assertions](https://github.com/JaredTambala/Trader/blob/main/tests/cross_package/workflows/test_mcp_optimization_evidence_graph.py)
+
+## Method-To-Backtest Toolchain
+
+If the starting material is a paper or a textbook, establish what the source actually specifies before producing code. A researcher who already has admitted code can start with the baseline above. A researcher who needs a citable method first follows the source through ingestion, bounded extraction and publication. A published card can inform a maintained template or an external producer. Any resulting source re-enters the normal registry and is tested against an independently chosen Data scope.
+
+### Methodology Operator Workflow
+
+Register the source reference, type, file hash and operator metadata. Registration does not ingest the text. Ingest the full document and confirm that retrieval returns schema-v2 evidence units with locators before treating a search miss as an absence of evidence. Where a source predates this evidence schema, an explicit forced reingest replaces the active unit set.
+
+Discover a candidate by method identity and assemble its evidence for the relevant roles, such as inputs, formula, entry, exit and failure conditions. An evidence unit may discuss adjacent methods. Check that each extracted field is supported by a cited claim about the selected method. Wrong-method citations, stale hashes, missing family requirements or unsupported high-risk fields can block validation. A draft still requires packet-backed readiness and explicit approval to publish. If the source cannot support a field, keep the limitation. Changing the title or supplying an uncited value would destroy the evidence linking the card to the source. The [knowledge manual](../_packages/trader_research/docs/knowledge.md) explains multi-span evidence, quote limits, accepted aliases, reingestion and the treatment of overlapping claims.
+
+A statistical-arbitrage card can support a maintained pairs template if it supplies spread or leg definitions, the relationship test or hedge ratio, entries, exits and required price inputs. A risk template also needs explicit numeric limits. A card for an options straddle still needs an appropriate implementation. An RSI card needs formula, threshold and warmup evidence. A commodity sentiment card needs the series source, mapping, lags and noise controls. In every case a published description and an admitted implementation answer different questions. [Maintained template contracts](../_packages/trader_mcp/docs/contracts.md#maintained-implementation-template-catalog)
+
+## MLflow Model Lifecycle And Runtime Integration
+
+A model-backed strategy starts here only if an immutable model-version reference and passed feature-set validation already exist. `ml_create_deployment_manifest` records the deployment identity in the research store. `ml_validate_deployment` loads the pinned adapter to test inference parity and requires `TRADER_MCP_ALLOW_ML_RUNTIME`. The strategy specification binds its typed prediction requirements to the validated deployment. Running the backtest then requires both backtest and model-runtime authority. The result links prediction events to strategy signals, order decisions and risk or fill evidence. Cross-sectional decisions wait for the complete symbol set at one decision timestamp.
+
+A moving model alias cannot change the pinned version of an active run. The inference path does not make a tracking write for each decision. The deployment evidence concerns backtest or paper use. The catalogue has no complete MCP-only path that produces the prerequisite feature and model versions from training. The proposed training, registry and monitoring stages have their own design, including chronological folds, leakage checks and independent model evaluation. Predictive performance still has to be tested in the trading strategy after costs and risk. [Registered ML tools and planned ownership](../_packages/trader_mcp/docs/tools.md#ml-agent-tools) · [Model lifecycle](../_packages/trader_research/docs/ml.md)
 
 ## Handoff And Blockers
 
-- Each tool returns warnings for non-fatal caveats and blockers/errors for conditions that make downstream use unsafe.
-- Agent handoffs preserve `domain_owner`, `producer_tool`, `requested_by`, `actor`, warnings, blockers and canonical
-  artifact identity.
-- Coordinator workflows stop early when required specialist artifacts are missing, failed, blocked, or declare the
-  wrong domain authority.
-- Research outputs may become human-reviewed promotion proposals, but they do not trigger live trading.
+Pass the exact canonical reference, its domain owner, producer, requester, actor, warnings and blockers to the next reader or tool. A checkpoint allows operational recovery. The corresponding research record lets another reader inspect what the run produced. If an expected reference is missing, belongs to the wrong owner or fails revalidation, stop at that boundary and retain the issue. An operator can use the resulting evidence in a human-reviewed proposal. These workflows have no authority to change live trading.
+
+## Target Orchestrated Supplied-Strategy Workflow
+
+Design records also describe a coordinator delegating to Data and Experiment Design, pausing for approval, running a fixed plan and handing evidence to independent specialists. That account belongs to the [frozen target design](../product_state.md#target-orchestration-position-frozen). The current model-backed runtime has its own registered specialist capabilities and checks returned evidence by identity. The [agent manual](../_packages/trader_agents/docs/architecture.md) explains its current execution boundary. General Robustness and final Evaluation specialist graphs in the target design are not steps a caller can dispatch after a backtest.
+
+### Specialist Task And Result Flow
+
+In the frozen design, a specialist task named a permitted action and output slot. A role-specific handler parsed the request and a shell validated the returned canonical handoff. Data returned scope and quality evidence. Experiment Design proposed an immutable protocol, and an operator decided its requested approvals. The earlier [deterministic specialist and composition record](../product_state.md#frozen-deterministic-baseline-removed) preserves those contracts, route-selection rules and fail-closed conditions for interpreting old evidence.
+
+### Declaration, Resume, And Deterministic Execution
+
+In that same revision the fixed `supplied_implementation_to_evidence` compiler accepted an approved objective and protocol, checked pinned hashes and built a capability plan without writing. An executor registered the plan, resolved artifact slots and recorded terminal refs. Its checkpoint could resume without repeating accepted steps. That compiler and executor were removed from the current agent package. The registered record tools `research_register_experiment_workflow` and `research_record_workflow_outcome` can still persist qualifying plan and terminal records. Neither record operation executes the historical template. The [contract history](../_packages/trader_mcp/docs/contracts.md#historical-orchestration-records) preserves the vocabulary and replay guarantees.
+
+### Current Delivery Focus
+
+The [research capability roadmap](../_plans/research_capability_roadmap.md) preserves the delivery sequence that established the knowledge, admission, Data, baseline, optimisation and review stages. Earlier candidate/stack regressions document methodology lineage. The current implementation identity and specification route for new work is the [supplied-source walkthrough](#worked-implementation-to-evidence-walkthrough).
+
+## Deferred Walk-Forward Optimisation Workflow
+
+The walk-forward design repeats training or parameter selection **inside each fold**, locks the choice, then runs it on that fold's untouched out-of-sample interval. Evaluation would stitch together only those out-of-sample returns. An independent audit would vary boundaries, windows, choices, costs, data and search budgets, and inspect selection instability or concentration. Neither review would rewrite a prior selection or promote a model. The registered selection and sealed-holdout workflow above supplies one comparison. General walk-forward orchestration and its stitched review remain deferred. [Deferred contracts and fold invariants](../_packages/trader_mcp/docs/contracts.md#deferred-walk-forward-contract-invariants)

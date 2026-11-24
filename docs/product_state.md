@@ -1,100 +1,247 @@
 # Trader Product State
 
-Supervisor source handoffs resolve selected field names against exact PostgreSQL passage reads. The scoped Console integration check exercises selection, Methods attribution, formal recheck and a human decision fixture. Live results are tracked separately against M1.
+This guide records what Trader implements, how it has been exercised and how a caller can use it. Those questions can have different answers for the same capability. Use the [capability matrix](#capability-matrix) to find the operation you need, then follow the evidence for its exact provider, revision and execution path.
 
-A researcher can recheck and accept an unchanged Methods proposal through the Console API. Identical formal
-evidence keeps its original attribution. The PostgreSQL walkthrough covers this step using scripted agent decisions.
+## How To Read Capability State
 
-In the live Console sector-momentum conversation, Supervisor v33 resumed the failed answer with the original
-63-session clarification. Methods saved a definition matching the previously checked momentum calculation and
-its formal checks passed. At that point its implementation was unchecked. Supervisor final review failed to
-account for both specialist returns after a rejected overlong operator question. The saved definition is
-available for inspection in the same conversation. Supervisor v35 subsequently reviewed both Methods attempts
-in that conversation and asked the researcher to accept or revise the saved definition. The production Console
-showed both decision controls. The researcher then accepted the saved definition and authorized Engineering
-in that conversation. Engineering built the selected version. All nine independent implementation checks passed,
-and the researcher adopted that implementation for reuse. A fresh browser verified the adopted Library entry
-and selected it in the signal ingredient picker. The next turn requested a separate five-session reversal
-definition. Methods changed the delegated evidence notes and its proposal was rejected before saving.
-The Supervisor then attempted to repeat the same task and stopped. On resuming that conversation, Trader
-attached the assigned notes to the Methods write. A single delegation saved the five-session reversal definition
-and its formal checks passed. The researcher accepted that reversal definition and authorized Engineering in the
-same conversation. Engineering searched the implementation catalogue, then chose a build path before completing
-the required comparison. Three delegations stopped at that prerequisite before producing a candidate. Momentum remains adopted. Engineering v28 now compares a sole catalogue version
-before choosing a build path. A replay against both saved definitions ruled out direct reuse. Supervisor v37
-reported a verified Engineering blocker in offline Console checks. In the resumed production Console turn, Engineering compared momentum, chose adaptation and produced a
-distinct reversal implementation. All nine independent checks passed under the original grant. A fresh
-browser showed meaning accepted and the checked version awaiting adoption. The Supervisor incorrectly said
-meaning needed accepting again. The researcher subsequently adopted the checked reversal version. The Console Library now shows both
-signals adopted. The original conversation has the composite proposal request with both child definitions
-selected in order for 60% momentum and 40% reversal. In one live proposal turn, Methods saved the weighted
-composite and its formal checks passed. The saved definition and independent reference cases reopened in
-the original Console walkthrough. The researcher accepted the composite definition and authorized one Engineering check. In the live
-execution turn the Supervisor read the composite, then requested a tool absent from its offered set.
-That turn stopped before delegation. On the next turn the Supervisor delegated, but Engineering encountered a definition-read restriction before writing code. Trader now allows Engineering to read the exact direct inputs of an authorized composite. The live specialist then chose authorship and read both adopted signals. After reading repository interfaces it requested a tool outside its offered set. The candidate-writing tool was available and no candidate was written. A fresh browser and worker reopened that result and the unspent grant. A later live turn requested complete implementation but delegated read-only access. Trader refused the workspace operation. The Engineering task contract now binds the explicit build choice to local build operations under the current grant. Catalogue inspection requests only reads. A subsequent live build compiled and retained the composite, then stopped before checking because its requested deadline exceeded the transport ceiling. After deadline binding was corrected, the unchanged source passed all four independent cases on a disposable copy. The original Console record still has zero check reservations. A new attempt cannot submit a package owned by the closed attempt.
+Take a researcher who wants to compare strategy parameters on historical data. A search of the tool catalogue can tell them that a command exists. They still need to establish what was tested and whether their server permits the run. Three independent dimensions describe a capability:
 
-For signal and allocation authoring the Supervisor now receives the specialist task as a structured tool argument.
-The field `task.role` selects Methods or Engineering. Trader builds the internal Deep Agents brief after admitting
-the task. A live structured handoff exposed Methods’ component kind on an Engineering assignment and stopped
-before dispatch. The next live attempt selected Engineering but exceeded the shared agenda question limit.
-Engineering now receives its brief directly through the accepted definition and grant. Its task shape omits the
-question, and redundant prose alone can use one bounded correction. In the v29 live attempt Engineering wrote
-three different candidates in successive workspaces. Each delegation stopped before requesting independent checks.
-Engineering now sees a candidate-specific decision after a write. A repeat, revision-limit or execution-limit stop
-returns the same turn to Supervisor review. With Supervisor v30, Nemotron called the handoff and independently
-passed all nine cases on the accepted momentum component. The last Supervisor reply reported a repeated corpus
-lookup after the pass. Supervisor v31 reached final review with both references but treated an earlier rejected
-component read as unfinished work. Supervisor v32 matches attempts against the accepted build. A verified
-implementation and validation report for that build can fulfil the earlier assignment while preserving its failure
-in conversation history. In the live v32/v27 Nemotron run, Engineering authored the accepted momentum signal
-and all nine independent cases passed. The Supervisor concluded with the implementation and validation references.
-A fresh process reopened the Console decision without inference.
+| Dimension | Values | Question it answers |
+| --- | --- | --- |
+| Implementation | `absent`, `partial`, `implemented` | Which part of the behaviour exists in the product? For a partial capability, identify the working operation and the missing step. |
+| Qualification | `none`, `focused`, `integration`, `controlled` | What is the strongest evidence for that behaviour? A focused check exercises a bounded case. Integration joins specified collaborators. Controlled qualification accepts a frozen revision under a named profile with recorded conditions and exclusions. |
+| Availability | `unregistered`, `registered`, `gated`, `operator_only`, `deferred` | Through which surface and under whose authority can a caller act? A server can list a registered tool while its execution gate is closed. A library operation can be available to Python callers independently of MCP. |
 
-One Deep Agents Supervisor now handles Console component authoring and the existing strategy-research brief.
-In component authoring it can send a definition to Methods or an accepted definition to Engineering. Engineering
-chooses how to build the component and when its candidate is ready for Trader to check. Trader compiles, packages
-and independently tests the locked revision through MCP, then returns the evidence for the Supervisor's review.
-The 18 November offline proof used five scripted model replies and a supplied candidate. All nine independent
-numerical cases passed. A fresh process reopened the same decision and evidence without inference. The largest
-reservation was 148,253 of 150,000 tokens, with final review and one correction funded. In the subsequent live
-Nemotron attempt the Supervisor read the accepted brief, then submitted a specialist task that Trader rejected
-during validation. Engineering received no task. The run stopped after two provider calls and 24,737 measured
-tokens at USD 0. A fresh process reopened the failure without inference. The later v32/v27 pass covers authoring
-from an accepted brief. The complete idea-to-component Console walkthrough still requires qualification. See the
-[component qualification record](_packages/trader_agents/qualification.md#offline-supervised-single-signal-request-budget).
+`Implemented` does not mean autonomously orchestrated. For an agent, identify the registered route and allowed actions. For a Console user, look for a human-facing command and its scope. For a release claim, use the record for the relevant profile and revision.
 
-Nemotron multiline source delivery now uses the v3 automatic-tool-choice profile. Small controls isolated forced
-`required`/named tool selection as the corruption trigger; automatic selection preserved complete multiline source
-through the real LangChain/OpenRouter client. The v3 MCP and Supervisor prerequisite passed. Subsequent supervised authoring produced a complete source file;
-a missing diagnostic check runner was fixed and the exact source compiled in isolation. Independent admission
-initially rejected its `__future__` import. A subsequent one-call Nemotron repair passed all nine unchanged numerical
-reference cases through actual MCP admission (6,816 tokens, USD0). Engineering now stops on unavailable check
-infrastructure, blocks same-turn renamed redelegation and releases older repository source context after a complete
-write. This operator-scoped repair does not prove complete Supervisor authoring, durable recovery, human adoption or
-Console acceptance; those M1 gates remain open. See
-[qualification](_packages/trader_agents/qualification.md).
+### Check a parameter optimisation run
 
-This document is the canonical current-state description of Trader's research product. It explains what the product
-can do, how strongly each capability has been qualified, which agent behavior exists today, and which functional
-limits remain.
+Suppose you want the built-in grid search to try a fixed set of parameters. Trader can run the trials, retain the full ledger and identify the selected trial. That is the implementation claim in the **Parameter optimisation** row. The row's controlled qualification covers the built-in grid and seeded-random providers. The [qualification baseline](#qualification-baselines) identifies the frozen revision `3cd5928`, dated 21 July 2026. Its acceptance record names the providers that passed and records Optuna and MLflow tracking as unqualified in that release. The [archived acceptance procedure](history/research_agents/research_operations_before_package_ownership.md#57s-acceptance-record) names the evidence and gives the read-only inspection query for that verification database. The release verifier records the result for that revision. [Provider acceptance checks](https://github.com/JaredTambala/Trader/blob/main/tests/cross_package/qualification/test_postgres_optimization_acceptance.py)
 
-It does not define request schemas, repeat historical implementation narratives, or prescribe one linear delivery
-sequence. Notion's
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52) are authoritative for work assignments,
-dependencies, and delivery progress. Use the repository
-[capability roadmap](_plans/research_capability_roadmap.md) only for its retained architecture, dependency,
-acceptance, and migration context.
+To check availability on your server, inspect tool discovery and `mcp_get_config`. The run tool requires an event store, Trader configuration and permission to run backtests. The MCP handler's `_runtime_error` applies a further check when the request would execute an optimisation. [Execution gate in the MCP handler](https://github.com/JaredTambala/Trader/blob/main/src/trader_mcp/tools/experiments.py#L230)
 
-Last reviewed: 2026-11-18.
+<!-- verified: source-excerpt ../src/trader_mcp/tools/experiments.py -->
+```python
+if optimization and not environment.allow_optimization:
+    return _blocked(
+        command,
+        "optimization_not_allowed",
+        "Optimization execution requires TRADER_MCP_ALLOW_OPTIMIZATION=true.",
+        SideEffect.LOCAL_MUTATING,
+    )
+```
 
-Backtests now maintain bounded run-local order history for trusted and isolated custom Python risk managers.
-Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
-prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
-[history evidence](_packages/trader/testing.md#risk-history-development-evidence). This is a runtime foundation,
-not completion of the programme models or paper recovery. Asynchronous replay persistence is described below.
-Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
-execution; stale or unavailable authority blocks submission. See the [freshness limits](_packages/trader/operations.md#freshness-and-failure-behavior).
+A caller who sees the tool but receives `optimization_not_allowed` has learned something about this server's policy. No trial ran as a result of that request. A caller with the gates open and validated inputs can run the study, reopen the ledger and inspect the separate holdout and review evidence. A passing provider qualification tells either caller which execution path was tested. The study's own evidence determines what can be said about the selected strategy. [Parameter selection and independent review](workflows/research.md#parameter-optimisation-and-independent-audit)
+
+For a different capability, start with its matrix row and the [known limits](#known-product-limits). Then follow the path you intend to use: [an authenticated Console session](#human-research-entry-boundary), [a research workflow](#supported-research-workflows), or [an equity study](#equity-programme-qualification-boundary). If a result carries several identities, [Product Authority](#product-authority) identifies the owner of the underlying record.
+
+## Capability Matrix
+
+Read the product position alongside all three columns. Some rows name more than one operation: Data inventory is registered while loading is gated, for example. The higher-level orchestration row describes the initial Coordinator–Data–Strategy slice. Later [Console authoring evidence](#console-component-authoring-evidence) records individual model-backed conversations and their outcomes.
+
+| Capability | Implementation | Qualification | Availability | Product position |
+| --- | --- | --- | --- | --- |
+| Data discovery, inventory and quality | implemented | controlled | registered; loading gated | Produces exact dataset manifests, asset-aware quality reports and bounded load evidence. Reports preserve raw bars and distinguish exchange closures, lifecycle bounds, sparse no-trade activity, provider zero-activity bars, provider-wide gaps, and local ingestion loss with per-symbol actions. `data_discover_symbols` publishes explicit complete/partial/stale/unavailable catalogue state plus separate discover-only/load-capable/unavailable loading capability. Console dataset responses preserve the distinction; `data_create_research_snapshot` persists an exact manifest/quality pair for resumable workflows. |
+| Knowledge source registration and ingestion | implemented | integration | registered | Full-document text ingestion, evidence units, embeddings, lexical/vector retrieval and bounded dereferencing are operational. |
+| Methodology extraction and method cards | implemented | integration | registered | Reliable for bounded, locally evidenced methods. Composite book-scale frameworks remain outside the represented model. |
+| Implementation admission | implemented | controlled | registered | Handwritten, maintained, AI-produced and method-produced strategy/risk/objective source enters one content-addressed validation path. |
+| Strategy and risk specifications | implemented | controlled | registered | Parameters and ordered risk behavior are immutable and separate from data scope. |
+| Backtest specifications and execution | implemented | controlled | registered; execution gated | Runs exact Data Agent scope with costs, initial state, risk evidence and canonical Postgres results. |
+| Parameter optimisation | implemented | controlled for built-in grid/random | registered; execution gated | Complete trial ledgers, deterministic selection, sealed holdout, optional lazy Optuna and non-authoritative tracking projection. |
+| Optimisation Evaluation and Adversarial audit | implemented | controlled | registered | Evaluation judges matching holdout evidence; Adversarial plans and judges immutable optimisation variants. |
+| General robustness attacks | partial | focused | partially registered | Optimisation-specific attacks exist. General cost, window, concentration, perturbation and regime attacks remain open. |
+| Runtime prediction contracts | implemented | integration | library capability | Point-in-time feature batches, immutable model identity, typed predictions, failure policy and bounded prediction evidence. |
+| ML deployment and strategy binding | implemented | integration | registered; model loading gated | Loads a pinned local MLflow pyfunc model, validates parity, maps compatible outputs through strategy policy and supports synchronized-universe backtests. |
+| ML feature, training, evaluation and registry lifecycle | absent | none | deferred | MCP cannot yet engineer feature sets, build training datasets, fit models, reconcile runs, evaluate versions or produce immutable registry refs end to end. |
+| Prediction monitoring and drift | absent | none | deferred | Prediction events exist, but summarisation, realized-target joining and drift reports do not. |
+| Walk-forward optimisation | absent | none | deferred | Provider-neutral optimisation can be reused inside folds, but fold planning, locked OOS execution, stitching and audit are not implemented. |
+| Attribution and broad performance critique | partial | focused | partially registered | Backtest and optimisation reports contain substantial measures; general attribution and skeptical evaluation tools remain open. |
+| Higher-level orchestration | first model-backed Coordinator–Data–Strategy slice implemented | focused | branch-only runtime; production gates incomplete | Strict model programs, role-scoped MCP, typed agenda/delegation/return/decision contracts, bounded parallel scheduling, canonical evidence verification, operator interrupts, PostgreSQL checkpoint integration, and a CLI are implemented. Controlled qualification remains outstanding. |
+| Live or paper runtime mutation by research agents | intentionally absent | not applicable | prohibited | Research agents cannot place orders, mutate brokers, clear halts or deploy into an active runtime. |
+
+## Qualification Baselines
+
+The strongest controlled baseline is the 56/57 implementation, specification, backtest and optimisation release:
+
+- Git tag: `verification-57i-freeze-v6`
+- Revision: `3cd5928533bb678cd387955a0efd7dd19f6d046a`
+- Acceptance authority: `verification_control.acceptance_records`
+- Qualified providers: built-in grid and seeded-random optimisation
+- Explicitly not qualified in that release: Optuna and MLflow provider profiles
+
+Runtime prediction and model-backed strategy integration were subsequently implemented in commit `577c774`. They have
+focused, broad-regression, real local MLflow and isolated Postgres integration evidence, but they are not part of the
+v6 controlled acceptance record. A future qualification task must preserve that distinction.
+
+The removed Data/design/fixed-workflow composition surface remains frozen and historically controlled under the
+`controlled_orchestration_v1` profile:
+
+- Git tag: `verification-orchestration-v1-freeze`
+- Revision: `b1f49bd2e8f71bedc4bd66724df756a5935f3eca`
+- Acceptance authority: `verification_control.orchestration_acceptance_records`
+- Acceptance status: `passed`
+- Qualified specialists: Data Agent and Experiment Design Agent under bounded deterministic coordination
+- Qualified workflow: `supplied_implementation_to_evidence`, with operator approval authority
+
+All seven responsibility-named phase records passed on that revision with empty blockers, matching freeze identity,
+passed isolation and unchanged operator fingerprints. The retained call ledger contains 88 calls: 86 accepted calls
+plus one deliberately lost response and its one identical retry with matching argument and result identities. Local
+bounded-scale evidence covers the eight-explicit-task limit and a three-symbol/1,000-bar baseline; these measurements
+are not universal service-level objectives. The acceptance record explicitly excludes prose-to-task inference,
+dynamic specialist-task binding, unavailable specialist routes, optional external providers, deployment, paper
+trading and live trading. This evidence does not apply to the model-backed replacement on the current branch.
+
+## Known Product Limits
+
+- The current Coordinator, Data Research, and Strategy Engineering components invoke a configured model, but focused
+  and production-shaped development tests do not establish controlled behavioral reliability. Frozen production
+  qualification remains outstanding.
+- Research tools do not place live orders or mutate paper/live sessions.
+- Complex source-discovered composite methodologies are not represented faithfully. Current page-text extraction and
+  local deterministic span assembly do not provide structure-aware, iterative, multi-source dossier research or an
+  implementation-brief handoff; the active design is planning-only.
+- ML training, model evaluation, registry promotion and monitoring are not an end-to-end toolchain.
+- General robustness and walk-forward optimisation are not implemented.
+- The first agentic slice stops at exact Data readiness plus an admitted strategy/risk implementation. It does not yet
+  design or execute an experiment, run a backtest, perform robustness/WFO, or recommend paper trading.
+- Coding Workspace defines an operating-system sandbox boundary. Its real Docker path passes development isolation,
+  cleanup, deadline, output, and resource checks but is not controlled until rebuilt from and retained against the
+  exact slice freeze; implementation admission remains a separate deterministic verdict.
+- Backtest, holdout and audit evidence can support a research conclusion; none independently grants deployment
+  permission.
+- A human-owned `paper_candidate_admission` governance artifact now records exact strategy/risk/data versions,
+  evidence digests, risk limits, broker/account scope, monitoring policy, unresolved limitations, expiry, rejection, and
+  append-only revocation.
+  Its validator fails closed on missing or changed evidence and rejects agent/MCP principals. The Console paper
+  operations read model is available through `/api/paper/runtime`; authorized human operators can submit admission-
+  validated commands through `/api/paper/commands`, and the core runtime consumes them through existing halt, stop,
+  and reconciliation primitives. The read projection remains separate from producer runtime mutation. The retained
+  deterministic paper qualification campaign is implemented in
+  `tests/cross_package/qualification/test_paper_trading_admission_campaign.py`; it supports the current paper horizon
+  and does not establish funded-live readiness.
+
+## Supported Research Workflows
+
+### Supplied Strategy To Evidence
+
+This is the strongest current end-to-end workflow:
+
+```text
+Data Agent manifest and quality report
+  -> strategy and risk implementation registration
+  -> implementation validation
+  -> strategy and ordered risk-stack specifications
+  -> backtest specification and validation
+  -> canonical multi-asset backtest
+  -> result retrieval and comparison
+```
+
+The source may be handwritten, externally supplied, or produced by Strategy Engineering in an isolated Coding
+Workspace. Method-card provenance is optional and cannot weaken validation.
+
+### Parameter Selection And Independent Review
+
+```text
+passed selection-region backtest specification
+  -> validated closed-input objective
+  -> provider-neutral optimisation plan
+  -> complete grid, seeded-random or configured Optuna trial ledger
+  -> exploratory selected specification
+  -> separately executed sealed holdout
+  -> Evaluation report
+  -> Adversarial attack plan
+  -> Supervisor-executed immutable variants
+  -> Adversarial report
+```
+
+The optimiser proposes parameters but cannot change data identity, implementation identity, costs, holdout boundaries
+or fold boundaries to obtain a favorable score.
+
+### Source-Backed Methodology
+
+```text
+approved source reference
+  -> complete-document ingestion
+  -> evidence retrieval and bounded text dereferencing
+  -> methodology candidate
+  -> target-conditioned evidence packet
+  -> cited field extraction and validation
+  -> canonical draft
+  -> explicit publication
+  -> optional implementation producer
+  -> normal implementation admission
+```
+
+Blocked extraction is valid product output. The system must not invent unsupported detail to force a method card.
+
+### Model-Backed Backtest
+
+The currently implemented portion starts after model and feature artifacts already exist:
+
+```text
+immutable model-version ref and passed feature-set evidence
+  -> deployment manifest
+  -> gated adapter parity validation
+  -> strategy implementation with typed prediction requirements
+  -> strategy specification with prediction bindings
+  -> backtest specification
+  -> model-backed per-symbol or universe-snapshot backtest
+  -> prediction -> strategy input -> order -> risk -> fill lineage
+```
+
+There is no registered MCP-only path producing the prerequisite model and feature artifacts yet.
+
+## Human research entry boundary
+
+The authenticated Console supports selecting existing stored data or a frozen equity cohort, qualifying the exact
+selection and saving a named scope. The retained symbols, UTC window, source policy and Data evidence are handed to
+run setup without entering lineage JSON. Maintained strategy/risk admission creates real canonical validation reports
+and current installed-source pins; it is a no-data implementation check, separate from replay performance.
+
+The data form selects multiple symbols and an exact UTC window from one compatible retained equity capture.
+Qualification runs in a separate durable worker; the browser can resume its status and restore the saved selection.
+Frozen captures are read in bounded database batches and verified in full, with a one-million-row parent limit.
+The validated parent remains in memory. Ordinary ingestion qualification retains its 250,000-row selection limit.
+An explicit extended-hours acknowledgement permits retained outside-session bars when regular-session coverage is
+complete and the other supported quality checks pass. Original quality warnings remain visible. Preflight counts
+verified observations and warmup for frozen scopes, allowing full calendar years without a continuous-minute estimate.
+See the [stored-data tutorial](_packages/trader_console_api/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope)
+for selection, qualification, recovery and the optional study-eligibility limit.
+
+Named experiments group durable run commands while each command pins its own immutable configuration and data scope.
+The experiment workspace retains queued, running and terminal attempts, including failures with no producer result.
+Run setup preserves a browser draft scoped to the authenticated person, server scope and experiment. Reloading an
+uncertain submission retries its original identity. Worker publication uses core experiment/run records, so run
+review and comparisons consume the same persisted accounting evidence. Human observations attach to exact execution
+identity and remain separate from scientific review decisions.
+
+The ordinary browser journey is verified with retained SPY data: qualification and saved-scope reopening, maintained
+strategy runs with a parameter variation, a registered Python strategy, an explicit same-settings rerun, saved
+comparison and observation, and reopening after API, worker and frontend restart. The identical-settings rerun
+retains identical metrics and fills. This verifies application behaviour for the selected data and assumptions;
+it supplies no evidence of strategy robustness. Retained-source verification can take tens of seconds.
+
+Formal research has a separate explicit entry: accepted hypothesis, candidate, prospective protocol, approval and
+execution. This Console path supports one single-symbol Data requirement and unfiltered replay. Broader hypotheses
+remain editable but cannot proceed through an unsupported candidate workflow. Ordinary named backtests require no
+hypothesis or protocol approval. The formal proposal cost controls currently expose fixed commission and slippage;
+ordinary backtest configuration additionally exposes the supported notional and minimum fee settings.
+
+A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
+That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
+curve expansion is linear, and producer reconstruction now scopes its materialized account calculations to the
+selected run before reading bars. Comparison summaries retain that scope and indicator projection parses each event
+once. These query changes preserve full-run accounting and the existing statement budget. Run review and comparison
+now use a dedicated bounded whole-domain chart with deterministic original-point selection, exact first/last values,
+source counts and extrema. Inclusive UTC window queries retain full-run normalization, null gaps and equal-clock rows.
+Exact fill pages expose complete totals and direct last-fill access; ancillary prefixes declare their coverage. The
+same surface is checked against a large equity study-child fixture and retained BTC producer/API/browser evidence.
+This qualifies complete-result navigation. The ordinary experiment journey is qualified above; the separate
+formal research approval and scientific-decision workflow requires its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
+The target
+manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
+JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
+when manual execution and review succeed. Notion owns the remaining atomic work and acceptance status.
 
 ## Reusable authoring foundations
 
@@ -273,71 +420,6 @@ prerequisites; they do not resolve the user-entry limitations below or qualify E
 Canonical ownership and deployment details are in the
 [Console execution architecture](_packages/trader_console_api/architecture.md#execution-consolidation-design).
 
-## Human research entry boundary
-
-The authenticated Console supports selecting existing stored data or a frozen equity cohort, qualifying the exact
-selection and saving a named scope. The retained symbols, UTC window, source policy and Data evidence are handed to
-run setup without entering lineage JSON. Maintained strategy/risk admission creates real canonical validation reports
-and current installed-source pins; it is a no-data implementation check, separate from replay performance.
-
-The data form selects multiple symbols and an exact UTC window from one compatible retained equity capture.
-Qualification runs in a separate durable worker; the browser can resume its status and restore the saved selection.
-Frozen captures are read in bounded database batches and verified in full, with a one-million-row parent limit.
-The validated parent remains in memory. Ordinary ingestion qualification retains its 250,000-row selection limit.
-An explicit extended-hours acknowledgement permits retained outside-session bars when regular-session coverage is
-complete and the other supported quality checks pass. Original quality warnings remain visible. Preflight counts
-verified observations and warmup for frozen scopes, allowing full calendar years without a continuous-minute estimate.
-See the [stored-data tutorial](_packages/trader_console_api/tutorial.md#4-qualify-existing-data-and-reopen-its-exact-scope)
-for selection, qualification, recovery and the optional study-eligibility limit.
-
-Named experiments group durable run commands while each command pins its own immutable configuration and data scope.
-The experiment workspace retains queued, running and terminal attempts, including failures with no producer result.
-Run setup preserves a browser draft scoped to the authenticated person, server scope and experiment. Reloading an
-uncertain submission retries its original identity. Worker publication uses core experiment/run records, so run
-review and comparisons consume the same persisted accounting evidence. Human observations attach to exact execution
-identity and remain separate from scientific review decisions.
-
-The ordinary browser journey is verified with retained SPY data: qualification and saved-scope reopening, maintained
-strategy runs with a parameter variation, a registered Python strategy, an explicit same-settings rerun, saved
-comparison and observation, and reopening after API, worker and frontend restart. The identical-settings rerun
-retains identical metrics and fills. This verifies application behaviour for the selected data and assumptions;
-it supplies no evidence of strategy robustness. Retained-source verification can take tens of seconds.
-
-Formal research has a separate explicit entry: accepted hypothesis, candidate, prospective protocol, approval and
-execution. This Console path supports one single-symbol Data requirement and unfiltered replay. Broader hypotheses
-remain editable but cannot proceed through an unsupported candidate workflow. Ordinary named backtests require no
-hypothesis or protocol approval. The formal proposal cost controls currently expose fixed commission and slippage;
-ordinary backtest configuration additionally exposes the supported notional and minimum fee settings.
-
-A real 41,004-bar BTC/USD mean-reversion run demonstrated engine execution and exposed a completed-result read timeout.
-That experiment was configured outside Console and is not evidence of the complete human journey. Large-result
-curve expansion is linear, and producer reconstruction now scopes its materialized account calculations to the
-selected run before reading bars. Comparison summaries retain that scope and indicator projection parses each event
-once. These query changes preserve full-run accounting and the existing statement budget. Run review and comparison
-now use a dedicated bounded whole-domain chart with deterministic original-point selection, exact first/last values,
-source counts and extrema. Inclusive UTC window queries retain full-run normalization, null gaps and equal-clock rows.
-Exact fill pages expose complete totals and direct last-fill access; ancillary prefixes declare their coverage. The
-same surface is checked against a large equity study-child fixture and retained BTC producer/API/browser evidence.
-This qualifies complete-result navigation. The ordinary experiment journey is qualified above; the separate
-formal research approval and scientific-decision workflow requires its own acceptance evidence. See the [chart and fill contract](_packages/trader_console_api/usage.md#whole-run-charts-and-exact-fills).
-The target
-manual journey requires no temporary execution scripts, seeded research or approval artifacts, handwritten lineage
-JSON, or assistant-only research preparation. Missing independent scientific reviews remain explicit limitations even
-when manual execution and review succeed. Notion owns the remaining atomic work and acceptance status.
-
-## How To Read Capability State
-
-Three independent dimensions describe a capability:
-
-| Dimension | Values | Meaning |
-| --- | --- | --- |
-| Implementation | `absent`, `partial`, `implemented` | Whether the deterministic product behavior exists. |
-| Qualification | `none`, `focused`, `integration`, `controlled` | The strongest evidence run against the implementation. |
-| Availability | `unregistered`, `registered`, `gated`, `operator_only`, `deferred` | Whether the behavior is exposed and under what operational policy. |
-
-`Implemented` does not mean autonomously orchestrated. `Registered` does not mean enabled. `Integration` does not mean
-the implementation is part of the last controlled release. These distinctions are deliberate.
-
 ## Executive State
 
 ### Human workflow qualification boundary
@@ -362,7 +444,7 @@ real-model gates, and claim-appropriate scientific evidence. The
 
 ### Implemented research foundation
 
-Trader currently provides a strong deterministic research control plane:
+The deterministic research services carry a supplied implementation through these stages:
 
 ```text
 explicit Data Agent scope and quality evidence
@@ -383,6 +465,8 @@ roles, fitting policy, dependence-aware inference plan, search budget, robustnes
 The contract can be frozen before fitting and does not require a strategy, risk stack, portfolio, or order stream. The
 bounded predictive runner now supplies loss inference, descriptive diagnostics and retained search-family
 assessments. Independent scientific review, forecast promotion and allocation remain subsequent boundaries.
+
+#### Console data qualification and run inspection
 
 The first Trader Console foundation is implemented across its database and API boundaries. Core publishes an explicit
 `console_read` contract with stable, allowlisted ordinary views, typed backtest evidence projections, and compatibility metadata. A
@@ -436,6 +520,8 @@ from the replay window without issuing one market-data query per decision; reade
 logged for evidence. Ordinary runtime cycles leave the reader unset and retain their event-store reads. The full-window
 BTC/USD Bollinger persistence qualification completed under TRD-258 with 127,379 successful cycles and direct evidence
 reconciliation.
+
+#### Superset evaluation and retained Console campaigns
 
 The Apache Superset visibility initiative has an implementation slice in `examples/superset_demo/`: a pinned local
 Superset 6.1.0 stack, separate writable metadata PostgreSQL, a synthetic Trader database, and a PostgreSQL-enforced
@@ -492,6 +578,10 @@ chart abstraction or Superset-specific runtime behavior is implied.
 Any future request to make arbitrary backtest results inspectable must first define the general Trader database evidence
 and persistence contract. It must not be framed as adding Superset support to `BacktestRunner` or another core runtime.
 
+#### How saved definitions reached an executing worker
+
+The following delivery record traces the definition, execution request, lease and worker as each became available. The [human research entry boundary](#human-research-entry-boundary) describes the resulting user path.
+
 The next Console tranche now has a concrete definition boundary: `GET /api/backtests/catalogue` exposes the maintained
 typed strategy/risk allowlist, and `POST /api/backtests/preflight` returns normalized definitions, fingerprints,
 coverage/warmup and resource-budget checks, plus explicit warnings. Durable definition persistence and worker execution
@@ -516,6 +606,8 @@ The local `trader-console-worker` entrypoint now supplies that composition path:
 YAML config, uses the maintained catalogue adapter and internal broker, polls the durable queue, and supports bounded
 `--once` execution. The worker still depends on explicit definition/execution schema installation and remains local
 scope only.
+
+#### Review evidence from a formal protocol
 
 The UJ-08 deterministic campaign exercises real MCP proposal/approval registration
 and Supervisor-owned job admission, schema-isolated Postgres execution, and the
@@ -568,6 +660,8 @@ are bounded numeric projections, while each alternative keeps its own quality fi
 and provenance. The Console market-data workspace renders the alternatives without merging bars or silently choosing a
 preferred provider.
 
+### Journeys exercised through the Console
+
 The same audit loop now covers the nine candidate journeys. UJ-01 has a working bounded data explorer with saved-scope
 and alternative-comparison continuity, but discovery completeness and broader quality/provenance continuity remain
 partial. UJ-02 has deterministic
@@ -603,6 +697,8 @@ responses, risk actions, reconciliation results, and incident receipts retained 
 check is optional and separate; no funded-live or profitability claim follows. UJ-06 joins these seams and is tracked
 by the four data-to-backtest work items in its detailed audit.
 
+### Following a result to a human decision
+
 GAP-03-02 now delivers the Console projection for review evidence. Run detail reads expose a typed, producer-owned
 three-part review section for Evaluation, multiple-testing, and Adversarial/robustness artifacts, including exact
 identity, claim scope, protected-data roles, limitations, blockers, and explicit missing/incompatible/blocked states.
@@ -635,6 +731,8 @@ The Console worker also fails closed when a progress lease or terminal receipt i
 failure after execution may have written producer events, so the command requires reconciliation rather than being
 reported as a clean failure. A fresh worker process marks an expired reserved run for reconciliation without replaying
 it; partial and pre-execution failed outcomes remain distinct in focused tests.
+
+### What the subsequent qualification campaigns established
 
 The 4 October feature diagnosis adds one feature-acceptance work item for each of UJ-04, UJ-07, UJ-08, and UJ-09. The
 UJ identifiers remain product features; the linked records are delivery work items that implement or qualify those
@@ -729,6 +827,8 @@ The delivery order is identity contracts, research execution/review, bounded age
 then the professional case-study surface. These are relative sizes, not calendar estimates; the detailed decomposition
 and linked work items live in [product_intent.md](product_intent.md).
 
+### Model-backed development boundary
+
 Trader now has an implemented but unqualified first model-backed orchestration slice. One Research Coordinator model
 creates an agenda containing only the specialist responsibilities materially required by the brief, delegates
 dependency-ready tasks, reviews every selected return against canonical evidence, and records append-only public
@@ -778,6 +878,8 @@ qualify the replacement profile. The LFM profile selected only Data for three eq
 failed the material-ambiguity brief by proposing executable Data work. A later diagnostic execution of the still-gated
 Data specialist contract failed twice at strict turn-schema validation before any MCP call. The complete model-choice
 gate therefore remains failed; neither result qualifies the profile or authorizes the broader campaign.
+
+### Model admission, observed events and evidence readback
 
 TRD-100's profile decision record keeps the implementation baseline and promotion gate separate from model admission.
 The baseline is LangGraph 1.2.2, strict Pydantic/provider-neutral JSON, one schema-only retry, temperature zero, an
@@ -829,6 +931,8 @@ remain separate. The target is in
 The MCP server no longer exposes model-owned Python method generation or imports the agent package. Quantitative
 Methods remains a pre-code evidence and brief authority; Strategy Engineering owns model-directed authoring through
 the isolated Coding Workspace and independent Experiments admission path.
+
+### Specialist designs and their implemented scope
 
 The design/evaluation charter, 12-case `first-agentic-slice-evaluation-v1` dataset, complete first-slice capability
 inventory, and framework/observability decision now precede the active production runtime work. The controlled
@@ -939,6 +1043,148 @@ The ML Signal Research Agent and active ML delivery are intentionally parked. Ex
 and behavior remain part of current product state. Roadmap `ready` labels on individual ML capabilities continue to
 describe dependency state, not selected priority; no new ML agent or ML capability work blocks the non-ML slice.
 
+### Agentic redesign capability plane in progress
+
+The first replacement slice is now an operational model-backed runtime, but it is not yet qualified as a controlled
+capability. Strategy Engineering owns implementation discovery, exact-version comparison, isolated candidate
+authoring, and strategy/risk admission-tool use. Data Research owns full-scope data fitness and bounded remediation.
+The Research Coordinator owns agenda/delegation/review decisions and no specialist artifact authority.
+
+The implementation catalogue distinguishes maintained discovery metadata, unadmitted canonical versions, and exact
+versions with matching passed admission evidence. Bounded search excludes source, exact retrieval exposes source only
+when explicitly requested, and deterministic field comparison supports—but cannot make—the future model's
+reuse/adapt/author decision.
+
+The Coding Workspace surface separates a pinned read-only Trader snapshot from candidate writes. It provides bounded
+repository search/read, complete-file candidate writes, dependency-policy validation without installation,
+allowlisted container checks, inert packaging, and exact cleanup. It is disabled by default and fails closed unless
+the workspace gate, dedicated root, pinned revision, complete digest-pinned image, and container runtime are available.
+Checks use a non-root user, read-only filesystem and workspace mount, disabled network and IPC, dropped capabilities,
+no-new-privileges, bounded CPU, memory, process/file descriptors, deadline, and per-stream output. Generated code is
+never executed on the host, granted network or credentials, admitted by the coding service, backtested, deployed, or
+traded.
+
+The Research Coordinator now has deterministic MCP operations for immutable operator-approved sessions,
+content-addressed append-only public decision receipts, exact session/decision resolution, and bounded canonical
+artifact reads. Session and receipt records have typed Postgres projections. The contracts pin model, agent-program,
+tool-catalog, scope, approval, Python-quality, implementation-input, and budget boundaries; receipts revalidate
+canonical evidence and enforce per-branch sequence, cumulative budget, and terminal-stop invariants. They deliberately
+exclude prompts, hidden reasoning, credentials, raw messages, and complete tool transcripts.
+
+Production composite Data behavior, model programs, dynamic role catalogues, coordinator/specialist loops, bounded
+parallel scheduling, canonical evidence review, interrupts, and the runtime/CLI boundary are implemented. Scripted
+tests trace every case in the 12-scenario fixture to executable evidence and include fresh-process Postgres recovery,
+redacted MLflow, process cancellation, adversarial policy cases, and real Docker isolation. The no-selection 36-run
+campaign and four bounded-scale profiles are composed, but neither has been retained against a candidate freeze. The
+operation inventory, versioned evaluation cases, phase entry points, and acceptance verifier are complete; live status
+and gates are recorded in the
+[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84).
+
+## Console component authoring evidence
+
+The Console records below follow individual signal and allocation proposals. A proposal can pass its formal checks, receive a separate implementation check and then be adopted by a researcher. Each step leaves a different record. Read the outcome for the named component before extending it to the whole journey. The [agent qualification guide](_packages/trader_agents/qualification.md#current-status) records the wider model gate.
+
+### Following a definition from Methods to human adoption
+
+Supervisor source handoffs resolve selected field names against exact PostgreSQL passage reads. The scoped Console integration check exercises selection, Methods attribution, formal recheck and a human decision fixture. Live results are tracked separately against M1.
+
+A researcher can recheck and accept an unchanged Methods proposal through the Console API. Identical formal
+evidence keeps its original attribution. The PostgreSQL walkthrough covers this step using scripted agent decisions.
+
+In the live Console sector-momentum conversation, Supervisor v33 resumed the failed answer with the original
+63-session clarification. Methods saved a definition matching the previously checked momentum calculation and
+its formal checks passed. At that point its implementation was unchecked. Supervisor final review failed to
+account for both specialist returns after a rejected overlong operator question. The saved definition is
+available for inspection in the same conversation. Supervisor v35 subsequently reviewed both Methods attempts
+in that conversation and asked the researcher to accept or revise the saved definition. The production Console
+showed both decision controls. The researcher then accepted the saved definition and authorized Engineering
+in that conversation. Engineering built the selected version. All nine independent implementation checks passed,
+and the researcher adopted that implementation for reuse. A fresh browser verified the adopted Library entry
+and selected it in the signal ingredient picker. The next turn requested a separate five-session reversal
+definition. Methods changed the delegated evidence notes and its proposal was rejected before saving.
+The Supervisor then attempted to repeat the same task and stopped. On resuming that conversation, Trader
+attached the assigned notes to the Methods write. A single delegation saved the five-session reversal definition
+and its formal checks passed. The researcher accepted that reversal definition and authorized Engineering in the
+same conversation. Engineering searched the implementation catalogue, then chose a build path before completing
+the required comparison. Three delegations stopped at that prerequisite before producing a candidate. Momentum remains adopted. Engineering v28 now compares a sole catalogue version
+before choosing a build path. A replay against both saved definitions ruled out direct reuse. Supervisor v37
+reported a verified Engineering blocker in offline Console checks. In the resumed production Console turn, Engineering compared momentum, chose adaptation and produced a
+distinct reversal implementation. All nine independent checks passed under the original grant. A fresh
+browser showed meaning accepted and the checked version awaiting adoption. The Supervisor incorrectly said
+meaning needed accepting again. The researcher subsequently adopted the checked reversal version. The Console Library now shows both
+signals adopted. The original conversation has the composite proposal request with both child definitions
+selected in order for 60% momentum and 40% reversal. In one live proposal turn, Methods saved the weighted
+composite and its formal checks passed. The saved definition and independent reference cases reopened in
+the original Console walkthrough. The researcher accepted the composite definition and authorized one Engineering check. In the live
+execution turn the Supervisor read the composite, then requested a tool absent from its offered set.
+That turn stopped before delegation. On the next turn the Supervisor delegated, but Engineering encountered a definition-read restriction before writing code. Trader now allows Engineering to read the exact direct inputs of an authorized composite. The live specialist then chose authorship and read both adopted signals. After reading repository interfaces it requested a tool outside its offered set. The candidate-writing tool was available and no candidate was written. A fresh browser and worker reopened that result and the unspent grant. A later live turn requested complete implementation but delegated read-only access. Trader refused the workspace operation. The Engineering task contract now binds the explicit build choice to local build operations under the current grant. Catalogue inspection requests only reads. A subsequent live build compiled and retained the composite, then stopped before checking because its requested deadline exceeded the transport ceiling. After deadline binding was corrected, the unchanged source passed all four independent cases on a disposable copy. The original Console record still has zero check reservations. A new attempt cannot submit a package owned by the closed attempt.
+
+### Supervisor handoffs and model-specific checks
+
+For signal and allocation authoring the Supervisor now receives the specialist task as a structured tool argument.
+The field `task.role` selects Methods or Engineering. Trader builds the internal Deep Agents brief after admitting
+the task. A live structured handoff exposed Methods’ component kind on an Engineering assignment and stopped
+before dispatch. The next live attempt selected Engineering but exceeded the shared agenda question limit.
+Engineering now receives its brief directly through the accepted definition and grant. Its task shape omits the
+question, and redundant prose alone can use one bounded correction. In the v29 live attempt Engineering wrote
+three different candidates in successive workspaces. Each delegation stopped before requesting independent checks.
+Engineering now sees a candidate-specific decision after a write. A repeat, revision-limit or execution-limit stop
+returns the same turn to Supervisor review. With Supervisor v30, Nemotron called the handoff and independently
+passed all nine cases on the accepted momentum component. The last Supervisor reply reported a repeated corpus
+lookup after the pass. Supervisor v31 reached final review with both references but treated an earlier rejected
+component read as unfinished work. Supervisor v32 matches attempts against the accepted build. A verified
+implementation and validation report for that build can fulfil the earlier assignment while preserving its failure
+in conversation history. In the live v32/v27 Nemotron run, Engineering authored the accepted momentum signal
+and all nine independent cases passed. The Supervisor concluded with the implementation and validation references.
+A fresh process reopened the Console decision without inference.
+
+One Deep Agents Supervisor now handles Console component authoring and the existing strategy-research brief.
+In component authoring it can send a definition to Methods or an accepted definition to Engineering. Engineering
+chooses how to build the component and when its candidate is ready for Trader to check. Trader compiles, packages
+and independently tests the locked revision through MCP, then returns the evidence for the Supervisor's review.
+The 18 November offline proof used five scripted model replies and a supplied candidate. All nine independent
+numerical cases passed. A fresh process reopened the same decision and evidence without inference. The largest
+reservation was 148,253 of 150,000 tokens, with final review and one correction funded. In the subsequent live
+Nemotron attempt the Supervisor read the accepted brief, then submitted a specialist task that Trader rejected
+during validation. Engineering received no task. The run stopped after two provider calls and 24,737 measured
+tokens at USD 0. A fresh process reopened the failure without inference. The later v32/v27 pass covers authoring
+from an accepted brief. The complete idea-to-component Console walkthrough still requires qualification. See the
+[component qualification record](_packages/trader_agents/qualification.md#offline-supervised-single-signal-request-budget).
+
+Nemotron multiline source delivery now uses the v3 automatic-tool-choice profile. Small controls isolated forced
+`required`/named tool selection as the corruption trigger; automatic selection preserved complete multiline source
+through the real LangChain/OpenRouter client. The v3 MCP and Supervisor prerequisite passed. Subsequent supervised authoring produced a complete source file;
+a missing diagnostic check runner was fixed and the exact source compiled in isolation. Independent admission
+initially rejected its `__future__` import. A subsequent one-call Nemotron repair passed all nine unchanged numerical
+reference cases through actual MCP admission (6,816 tokens, USD0). Engineering now stops on unavailable check
+infrastructure, blocks same-turn renamed redelegation and releases older repository source context after a complete
+write. This operator-scoped repair does not prove complete Supervisor authoring, durable recovery, human adoption or
+Console acceptance; those M1 gates remain open. See
+[qualification](_packages/trader_agents/qualification.md).
+
+### Composite signal and allocator outcomes
+
+The authoring prompt correction prepares Engineering's current work and accepted brief through the existing accounted
+MCP path before model judgment. Engineering-v21 and Coordinator-v24 clarify the checked-result objective and supported
+stopping conditions. Explicit qualification runs can retain exact outbound inputs for inspection. Native tool batches
+admit only their first validated proposal, and exhausted repeated-action allowances are fenced before MCP dispatch.
+Runtime/recovery checks support these mechanics; they do not qualify Nemotron or complete M1. The bounded
+`nemotron-context64-authoring-01` comparison retained a direct repeated-inspection failure and a supervised empty-file
+write followed by a model request cut off at the host's remaining execution deadline. No substantive candidate or
+independent numerical admission was produced. Engineering now explicitly names the programming deliverable and
+public source entry points, but that prompt change remains subject to real-model qualification.
+The same-model version-two profile admits 65,536 context tokens with unchanged output and routing limits. Exact ordered
+Library ingredient selection passed real browser/API/Postgres readback. Actual checked authoring, repair, recovery and
+the complete model-backed Console acceptance remain open; a candidate write alone establishes no correctness claim.
+
+In the original idea-first Console conversation, the accepted 60% sector momentum and 40% sector reversal composite now has a checked implementation. A fresh check of the live Engineering package passed the normal, missing, incompatible and non-finite input cases. The failed source-authoring attempt retains its original outcome. A fresh worker and browser reopened the independent report under the original human grant. The researcher adopted that exact checked version. A fresh authenticated browser verified the adopted implementation in the Library and selected the composite as an example input in the Capital allocation conversation.
+
+For the capped allocator, Methods retained a draft with an empty instrument universe and the formal check rejected it. Its final Supervisor reply incorrectly reported the draft as absent after the specialist exhausted its budget. The saved definition and report remain available in the Library. A manual successor restores the three walkthrough instruments and retains the equal-sizing, two-position, 40% cap and residual cash rules. Its independent reference cases and non-finite input rejection are available for review. The researcher accepted the corrected version and authorized an initial implementation check plus one source-only repair against the same cases. Engineering’s first implementation passed all seven independent checks. For the normal score snapshot it returned 40% XLE, zero XLP, 40% XLU and 20% cash. A fresh browser and worker reopened the same conversation and decision. The allocation review shows the passed check and offers adoption. The Supervisor’s final response failed its decision contract and the dialogue reports only that failure. The researcher adopted the exact checked allocator. A fresh Console session verified its implementation and report in the filtered Library and reopened the allocation review. The source-only repair was unused. A replay of the original failed review now surfaces Engineering’s verified finding separately from the Supervisor failure. The original published decision remains available in the conversation. The stopped
+Methods turn was subsequently replayed offline. The Console linked the saved allocator draft and reported the
+failed universe check and budget stop. The input-only control produced no draft link. A fresh Console read
+reopened both. On a disposable copy, two stale adoption requests were refused and the decision receipts
+and successor state matched exactly after reopening.
+
 ## Product Authority
 
 | Concern | Authority |
@@ -959,30 +1205,8 @@ The governance redesign removed agent identity from canonical artifact authority
 `domain_owner` and `producer_tool`, plus nullable `requested_by` and `actor` provenance. Artifact types are mapped to
 Data, Knowledge/Methodology, Experiments, ML, Review or Orchestration. The MCP `agent_owner` envelope field remains a
 tool-allowlist/stewardship label and is not persisted as artifact authority. Direct pre-orchestration calls honestly
-leave requester/actor null. The deterministic workflow executor supplies the workflow ID and `workflow_executor` actor to every
-orchestrated canonical write through a contextual artifact-store boundary.
-
-## Capability Matrix
-
-| Capability | Implementation | Qualification | Availability | Product position |
-| --- | --- | --- | --- | --- |
-| Data discovery, inventory and quality | implemented | controlled | registered; loading gated | Produces exact dataset manifests, asset-aware quality reports and bounded load evidence. Reports preserve raw bars and distinguish exchange closures, lifecycle bounds, sparse no-trade activity, provider zero-activity bars, provider-wide gaps, and local ingestion loss with per-symbol actions. `data_discover_symbols` publishes explicit complete/partial/stale/unavailable catalogue state plus separate discover-only/load-capable/unavailable loading capability. Console dataset responses preserve the distinction; `data_create_research_snapshot` persists an exact manifest/quality pair for resumable workflows. |
-| Knowledge source registration and ingestion | implemented | integration | registered | Full-document text ingestion, evidence units, embeddings, lexical/vector retrieval and bounded dereferencing are operational. |
-| Methodology extraction and method cards | implemented | integration | registered | Reliable for bounded, locally evidenced methods. Composite book-scale frameworks remain outside the represented model. |
-| Implementation admission | implemented | controlled | registered | Handwritten, maintained, AI-produced and method-produced strategy/risk/objective source enters one content-addressed validation path. |
-| Strategy and risk specifications | implemented | controlled | registered | Parameters and ordered risk behavior are immutable and separate from data scope. |
-| Backtest specifications and execution | implemented | controlled | registered; execution gated | Runs exact Data Agent scope with costs, initial state, risk evidence and canonical Postgres results. |
-| Parameter optimisation | implemented | controlled for built-in grid/random | registered; execution gated | Complete trial ledgers, deterministic selection, sealed holdout, optional lazy Optuna and non-authoritative tracking projection. |
-| Optimisation Evaluation and Adversarial audit | implemented | controlled | registered | Evaluation judges matching holdout evidence; Adversarial plans and judges immutable optimisation variants. |
-| General robustness attacks | partial | focused | partially registered | Optimisation-specific attacks exist. General cost, window, concentration, perturbation and regime attacks remain open. |
-| Runtime prediction contracts | implemented | integration | library capability | Point-in-time feature batches, immutable model identity, typed predictions, failure policy and bounded prediction evidence. |
-| ML deployment and strategy binding | implemented | integration | registered; model loading gated | Loads a pinned local MLflow pyfunc model, validates parity, maps compatible outputs through strategy policy and supports synchronized-universe backtests. |
-| ML feature, training, evaluation and registry lifecycle | absent | none | deferred | MCP cannot yet engineer feature sets, build training datasets, fit models, reconcile runs, evaluate versions or produce immutable registry refs end to end. |
-| Prediction monitoring and drift | absent | none | deferred | Prediction events exist, but summarisation, realized-target joining and drift reports do not. |
-| Walk-forward optimisation | absent | none | deferred | Provider-neutral optimisation can be reused inside folds, but fold planning, locked OOS execution, stitching and audit are not implemented. |
-| Attribution and broad performance critique | partial | focused | partially registered | Backtest and optimisation reports contain substantial measures; general attribution and skeptical evaluation tools remain open. |
-| Higher-level orchestration | first model-backed Coordinator–Data–Strategy slice implemented | focused | branch-only runtime; production gates incomplete | Strict model programs, role-scoped MCP, typed agenda/delegation/return/decision contracts, bounded parallel scheduling, canonical evidence verification, operator interrupts, PostgreSQL checkpoint integration, and a CLI are implemented. Controlled qualification remains outstanding. |
-| Live or paper runtime mutation by research agents | intentionally absent | not applicable | prohibited | Research agents cannot place orders, mutate brokers, clear halts or deploy into an active runtime. |
+leave requester/actor null. In the frozen deterministic workflow, the executor supplied the workflow ID and `workflow_executor` actor to each
+orchestrated canonical write through a contextual artifact-store boundary. The [frozen baseline](#frozen-deterministic-baseline-removed) identifies that runtime.
 
 ## Implemented Orchestration At A Glance
 
@@ -1044,6 +1268,28 @@ limited by model-backed handoff and independent scientific producer maturity.
 The runtime may conclude, stop, request operator input, revise a specialist, revisit earlier work, or fork a new
 lineage. Equivalent low-information loops, policy violations, invalid evidence, exhausted budgets, and out-of-scope
 mutations fail closed.
+
+## Agent State
+
+The current operational column describes this branch. The target column describes the next accepted maturity beyond
+the current first slice.
+
+| Agent | Current operational state | Target state | Main gap |
+| --- | --- | --- | --- |
+| Data Research Agent | A strict model/tool loop investigates complete composite scope through role- and phase-scoped MCP, performs only approved bounded loading, revalidates evidence, and returns exact snapshot refs or typed blockers. Scripted conformance is focused; the rejected Qwen profile failed three repeated ready-scope choice tests. The still-gated LFM contract has now been run diagnostically twice and failed strict turn-schema validation before any MCP call. | Controlled Data specialist with broader calendar/provider coverage and measured behavioral reliability. | Resolve the Coordinator and Data model-choice failures before controlled real-MCP/Postgres recovery, prompt-security, and repeated evaluation. |
+| Experiment Design Agent | No model-backed graph in the clean runtime. Deterministic proposal services remain available through MCP. | Model-backed Experiment Design Agent that converts briefs, candidates, and Data slices into prospective experiment charters with protected-evidence roles, stage gates, specialist authority envelopes, and material approval requests. | Free-form interpretation, staged evidence contracts, scientific replanning, structured agent program, and behavioral evaluation. |
+| Knowledge Research Agent | No separate current identity. Full-document source ingestion, hybrid retrieval, bounded evidence dereferencing, exact claim spans, and method artifacts are currently assigned to the deterministic Quantitative Methods surface. | Optional bounded evidence investigator under the Supervisor; ordinary direct retrieval and component definition review stay with the Supervisor. | Bounded direct Supervisor retrieval for existing component contracts has offline PostgreSQL and MCP coverage. An actual model-backed source handoff remains to be qualified. Deep-worker entry, evidence return, recovery and comparative benefit evaluation are deferred and do not gate M1. |
+| Quantitative Methods Agent | Allowlist, approved decision boundary and deterministic MCP tools exist. No complete specialist graph coordinates them. | Pre-code, outcome-blind specialist that converts a passed dossier into a validated implementation brief with source-backed and engineering decisions separated. | Model policy, brief contract/validation, role-scoped MCP composition, and measured multi-source handoff quality. |
+| Research Coordinator | The user-facing model creates/revises typed agendas, delegates context-isolated Data/Strategy work, schedules disjoint work concurrently, verifies canonical refs, checkpoints decisions before receipt mutation, records decisions, interrupts for authority, supports owning-operator cancellation, and returns grounded terminal results. Scripted behavior is focused; the active LFM profile passed three Data-only selections but failed the material-ambiguity case. | Controlled supervisor extended to later accepted specialists and deterministic experiment execution tools. | Resolve and pass the complete Coordinator model gate, then controlled security/scale/recovery evidence, repeated evaluation, and final acceptance. |
+| Strategy Engineering Agent | A catalogue-first model/tool loop compares prior implementations, reuses only exact admitted versions, or authors/checks/packages/submits code through isolated Coding Workspace and admission MCP tools. An actionable failed admission cleans up the workspace and may consume one bounded new candidate attempt. | Controlled coding specialist with qualified real sandbox execution and robust bounded admission repair. | Frozen real-container, prompt-security, fresh-process repair, and repeated real-model qualification. |
+| ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists. | Parked future ML Signal Research Agent coordinating point-in-time features, training, evaluation, MLflow registry evidence, runtime parity, and drift. | Intentionally deferred until the first non-ML agentic slice is qualified; deterministic ML lifecycle tools and model-backed qualification remain future gaps. |
+| Evaluation Agent | Optimisation Evaluation service/tool exists; no Evaluation graph exists. | Independent model-backed critic of leakage, selection, costs, robustness, completeness, and alternative explanations. | Broader attribution/evaluation tools, isolated context, agent program, and evidence-grounding evaluations. |
+| Adversarial Agent | Optimisation audit planning and judgment tools exist; no Adversarial graph exists. | Robustness & Walk-Forward Agent that synthesizes multi-agent evidence into a staged plan, operates it after approval, inspects sensitivity, and requests successors without issuing the final verdict. | General robustness and WFO tools, canonical multi-agent input contract, staged-plan schema, model policy, and behavioral qualification. |
+| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | No initial standalone agent; hypothesis formation belongs to Experiment Design with Strategy Engineering and Quantitative Methods support. | Reconsider only if isolated divergent ideation produces measured benefit; Console and MCP creation remain future slices. |
+
+## Reading older orchestration records
+
+A saved workflow from the deterministic agent system can still refer to a plan, a specialist result or a checkpoint from that revision. Use the frozen descriptions below to interpret those records. For a new request, the [current orchestration account](#implemented-orchestration-at-a-glance) identifies the runtime that accepts it.
 
 ### Frozen Deterministic Baseline (Removed)
 
@@ -1113,95 +1359,6 @@ strategy/risk/backtest specifications, and runs a baseline. If optimisation is d
 sealed-holdout and Evaluation steps; non-empty robustness requirements add the Adversarial plan, immutable variants and
 robustness report. Policy gates, payload drift, invalid envelopes or terminal blockers stop later steps. Completion
 returns canonical refs and permitted next actions, never deployment or trading permission.
-
-## Supported Research Workflows
-
-### Supplied Strategy To Evidence
-
-This is the strongest current end-to-end workflow:
-
-```text
-Data Agent manifest and quality report
-  -> strategy and risk implementation registration
-  -> implementation validation
-  -> strategy and ordered risk-stack specifications
-  -> backtest specification and validation
-  -> canonical multi-asset backtest
-  -> result retrieval and comparison
-```
-
-The source may be handwritten, externally supplied, or produced by Strategy Engineering in an isolated Coding
-Workspace. Method-card provenance is optional and cannot weaken validation.
-
-### Parameter Selection And Independent Review
-
-```text
-passed selection-region backtest specification
-  -> validated closed-input objective
-  -> provider-neutral optimisation plan
-  -> complete grid, seeded-random or configured Optuna trial ledger
-  -> exploratory selected specification
-  -> separately executed sealed holdout
-  -> Evaluation report
-  -> Adversarial attack plan
-  -> Supervisor-executed immutable variants
-  -> Adversarial report
-```
-
-The optimiser proposes parameters but cannot change data identity, implementation identity, costs, holdout boundaries
-or fold boundaries to obtain a favorable score.
-
-### Source-Backed Methodology
-
-```text
-approved source reference
-  -> complete-document ingestion
-  -> evidence retrieval and bounded text dereferencing
-  -> methodology candidate
-  -> target-conditioned evidence packet
-  -> cited field extraction and validation
-  -> canonical draft
-  -> explicit publication
-  -> optional implementation producer
-  -> normal implementation admission
-```
-
-Blocked extraction is valid product output. The system must not invent unsupported detail to force a method card.
-
-### Model-Backed Backtest
-
-The currently implemented portion starts after model and feature artifacts already exist:
-
-```text
-immutable model-version ref and passed feature-set evidence
-  -> deployment manifest
-  -> gated adapter parity validation
-  -> strategy implementation with typed prediction requirements
-  -> strategy specification with prediction bindings
-  -> backtest specification
-  -> model-backed per-symbol or universe-snapshot backtest
-  -> prediction -> strategy input -> order -> risk -> fill lineage
-```
-
-There is no registered MCP-only path producing the prerequisite model and feature artifacts yet.
-
-## Agent State
-
-The current operational column describes this branch. The target column describes the next accepted maturity beyond
-the current first slice.
-
-| Agent | Current operational state | Target state | Main gap |
-| --- | --- | --- | --- |
-| Data Research Agent | A strict model/tool loop investigates complete composite scope through role- and phase-scoped MCP, performs only approved bounded loading, revalidates evidence, and returns exact snapshot refs or typed blockers. Scripted conformance is focused; the rejected Qwen profile failed three repeated ready-scope choice tests. The still-gated LFM contract has now been run diagnostically twice and failed strict turn-schema validation before any MCP call. | Controlled Data specialist with broader calendar/provider coverage and measured behavioral reliability. | Resolve the Coordinator and Data model-choice failures before controlled real-MCP/Postgres recovery, prompt-security, and repeated evaluation. |
-| Experiment Design Agent | No model-backed graph in the clean runtime. Deterministic proposal services remain available through MCP. | Model-backed Experiment Design Agent that converts briefs, candidates, and Data slices into prospective experiment charters with protected-evidence roles, stage gates, specialist authority envelopes, and material approval requests. | Free-form interpretation, staged evidence contracts, scientific replanning, structured agent program, and behavioral evaluation. |
-| Knowledge Research Agent | No separate current identity. Full-document source ingestion, hybrid retrieval, bounded evidence dereferencing, exact claim spans, and method artifacts are currently assigned to the deterministic Quantitative Methods surface. | Optional bounded evidence investigator under the Supervisor; ordinary direct retrieval and component definition review stay with the Supervisor. | Bounded direct Supervisor retrieval for existing component contracts has offline PostgreSQL and MCP coverage. An actual model-backed source handoff remains to be qualified. Deep-worker entry, evidence return, recovery and comparative benefit evaluation are deferred and do not gate M1. |
-| Quantitative Methods Agent | Allowlist, approved decision boundary and deterministic MCP tools exist. No complete specialist graph coordinates them. | Pre-code, outcome-blind specialist that converts a passed dossier into a validated implementation brief with source-backed and engineering decisions separated. | Model policy, brief contract/validation, role-scoped MCP composition, and measured multi-source handoff quality. |
-| Research Coordinator | The user-facing model creates/revises typed agendas, delegates context-isolated Data/Strategy work, schedules disjoint work concurrently, verifies canonical refs, checkpoints decisions before receipt mutation, records decisions, interrupts for authority, supports owning-operator cancellation, and returns grounded terminal results. Scripted behavior is focused; the active LFM profile passed three Data-only selections but failed the material-ambiguity case. | Controlled supervisor extended to later accepted specialists and deterministic experiment execution tools. | Resolve and pass the complete Coordinator model gate, then controlled security/scale/recovery evidence, repeated evaluation, and final acceptance. |
-| Strategy Engineering Agent | A catalogue-first model/tool loop compares prior implementations, reuses only exact admitted versions, or authors/checks/packages/submits code through isolated Coding Workspace and admission MCP tools. An actionable failed admission cleans up the workspace and may consume one bounded new candidate attempt. | Controlled coding specialist with qualified real sandbox execution and robust bounded admission repair. | Frozen real-container, prompt-security, fresh-process repair, and repeated real-model qualification. |
-| ML Agent | Ownership and deployment MCP tools exist; no ML Agent graph exists. | Parked future ML Signal Research Agent coordinating point-in-time features, training, evaluation, MLflow registry evidence, runtime parity, and drift. | Intentionally deferred until the first non-ML agentic slice is qualified; deterministic ML lifecycle tools and model-backed qualification remain future gaps. |
-| Evaluation Agent | Optimisation Evaluation service/tool exists; no Evaluation graph exists. | Independent model-backed critic of leakage, selection, costs, robustness, completeness, and alternative explanations. | Broader attribution/evaluation tools, isolated context, agent program, and evidence-grounding evaluations. |
-| Adversarial Agent | Optimisation audit planning and judgment tools exist; no Adversarial graph exists. | Robustness & Walk-Forward Agent that synthesizes multi-agent evidence into a staged plan, operates it after approval, inspects sensitivity, and requests successors without issuing the final verdict. | General robustness and WFO tools, canonical multi-agent input contract, staged-plan schema, model policy, and behavioral qualification. |
-| Hypothesis Agent | No standalone graph; the deterministic governance service persists revisioned hypothesis cards and enforces actor authorization. | No initial standalone agent; hypothesis formation belongs to Experiment Design with Strategy Engineering and Quantitative Methods support. | Reconsider only if isolated divergent ideation produces measured benefit; Console and MCP creation remain future slices. |
 
 ## Frozen Decision Architecture
 
@@ -1336,118 +1493,6 @@ accepted result receipts only after task, route and canonical handoff validation
 match the proposal and consume accepted Data refs, and isolates composition, specialist and workflow checkpoint
 threads. Exact replay returns saved terminal state, while changed requests, proposals or protocols fail as identity
 drift. Composition itself adds no generic MCP command.
-
-### Agentic redesign capability plane in progress
-
-The first replacement slice is now an operational model-backed runtime, but it is not yet qualified as a controlled
-capability. Strategy Engineering owns implementation discovery, exact-version comparison, isolated candidate
-authoring, and strategy/risk admission-tool use. Data Research owns full-scope data fitness and bounded remediation.
-The Research Coordinator owns agenda/delegation/review decisions and no specialist artifact authority.
-
-The implementation catalogue distinguishes maintained discovery metadata, unadmitted canonical versions, and exact
-versions with matching passed admission evidence. Bounded search excludes source, exact retrieval exposes source only
-when explicitly requested, and deterministic field comparison supports—but cannot make—the future model's
-reuse/adapt/author decision.
-
-The Coding Workspace surface separates a pinned read-only Trader snapshot from candidate writes. It provides bounded
-repository search/read, complete-file candidate writes, dependency-policy validation without installation,
-allowlisted container checks, inert packaging, and exact cleanup. It is disabled by default and fails closed unless
-the workspace gate, dedicated root, pinned revision, complete digest-pinned image, and container runtime are available.
-Checks use a non-root user, read-only filesystem and workspace mount, disabled network and IPC, dropped capabilities,
-no-new-privileges, bounded CPU, memory, process/file descriptors, deadline, and per-stream output. Generated code is
-never executed on the host, granted network or credentials, admitted by the coding service, backtested, deployed, or
-traded.
-
-The Research Coordinator now has deterministic MCP operations for immutable operator-approved sessions,
-content-addressed append-only public decision receipts, exact session/decision resolution, and bounded canonical
-artifact reads. Session and receipt records have typed Postgres projections. The contracts pin model, agent-program,
-tool-catalog, scope, approval, Python-quality, implementation-input, and budget boundaries; receipts revalidate
-canonical evidence and enforce per-branch sequence, cumulative budget, and terminal-stop invariants. They deliberately
-exclude prompts, hidden reasoning, credentials, raw messages, and complete tool transcripts.
-
-Production composite Data behavior, model programs, dynamic role catalogues, coordinator/specialist loops, bounded
-parallel scheduling, canonical evidence review, interrupts, and the runtime/CLI boundary are implemented. Scripted
-tests trace every case in the 12-scenario fixture to executable evidence and include fresh-process Postgres recovery,
-redacted MLflow, process cancellation, adversarial policy cases, and real Docker isolation. The no-selection 36-run
-campaign and four bounded-scale profiles are composed, but neither has been retained against a candidate freeze. The
-operation inventory, versioned evaluation cases, phase entry points, and acceptance verifier are complete; live status
-and gates are recorded in the
-[Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84).
-
-## Qualification Baselines
-
-The strongest controlled baseline is the 56/57 implementation, specification, backtest and optimisation release:
-
-- Git tag: `verification-57i-freeze-v6`
-- Revision: `3cd5928533bb678cd387955a0efd7dd19f6d046a`
-- Acceptance authority: `verification_control.acceptance_records`
-- Qualified providers: built-in grid and seeded-random optimisation
-- Explicitly not qualified in that release: Optuna and MLflow provider profiles
-
-Runtime prediction and model-backed strategy integration were subsequently implemented in commit `577c774`. They have
-focused, broad-regression, real local MLflow and isolated Postgres integration evidence, but they are not part of the
-v6 controlled acceptance record. A future qualification task must preserve that distinction.
-
-The removed Data/design/fixed-workflow composition surface remains frozen and historically controlled under the
-`controlled_orchestration_v1` profile:
-
-- Git tag: `verification-orchestration-v1-freeze`
-- Revision: `b1f49bd2e8f71bedc4bd66724df756a5935f3eca`
-- Acceptance authority: `verification_control.orchestration_acceptance_records`
-- Acceptance status: `passed`
-- Qualified specialists: Data Agent and Experiment Design Agent under bounded deterministic coordination
-- Qualified workflow: `supplied_implementation_to_evidence`, with operator approval authority
-
-All seven responsibility-named phase records passed on that revision with empty blockers, matching freeze identity,
-passed isolation and unchanged operator fingerprints. The retained call ledger contains 88 calls: 86 accepted calls
-plus one deliberately lost response and its one identical retry with matching argument and result identities. Local
-bounded-scale evidence covers the eight-explicit-task limit and a three-symbol/1,000-bar baseline; these measurements
-are not universal service-level objectives. The acceptance record explicitly excludes prose-to-task inference,
-dynamic specialist-task binding, unavailable specialist routes, optional external providers, deployment, paper
-trading and live trading. This evidence does not apply to the model-backed replacement on the current branch.
-
-## Known Product Limits
-
-- The current Coordinator, Data Research, and Strategy Engineering components invoke a configured model, but focused
-  and production-shaped development tests do not establish controlled behavioral reliability. Frozen production
-  qualification remains outstanding.
-- Research tools do not place live orders or mutate paper/live sessions.
-- Complex source-discovered composite methodologies are not represented faithfully. Current page-text extraction and
-  local deterministic span assembly do not provide structure-aware, iterative, multi-source dossier research or an
-  implementation-brief handoff; the active design is planning-only.
-- ML training, model evaluation, registry promotion and monitoring are not an end-to-end toolchain.
-- General robustness and walk-forward optimisation are not implemented.
-- The first agentic slice stops at exact Data readiness plus an admitted strategy/risk implementation. It does not yet
-  design or execute an experiment, run a backtest, perform robustness/WFO, or recommend paper trading.
-- Coding Workspace defines an operating-system sandbox boundary. Its real Docker path passes development isolation,
-  cleanup, deadline, output, and resource checks but is not controlled until rebuilt from and retained against the
-  exact slice freeze; implementation admission remains a separate deterministic verdict.
-- Backtest, holdout and audit evidence can support a research conclusion; none independently grants deployment
-  permission.
-- A human-owned `paper_candidate_admission` governance artifact now records exact strategy/risk/data versions,
-  evidence digests, risk limits, broker/account scope, monitoring policy, unresolved limitations, expiry, rejection, and
-  append-only revocation.
-  Its validator fails closed on missing or changed evidence and rejects agent/MCP principals. The Console paper
-  operations read model is available through `/api/paper/runtime`; authorized human operators can submit admission-
-  validated commands through `/api/paper/commands`, and the core runtime consumes them through existing halt, stop,
-  and reconciliation primitives. The read projection remains separate from producer runtime mutation. The retained
-  deterministic paper qualification campaign is implemented in
-  `tests/cross_package/qualification/test_paper_trading_admission_campaign.py`; it supports the current paper horizon
-  and does not establish funded-live readiness.
-
-## Canonical References
-
-- Target agent control-plane design: [Agentic Research Orchestration Redesign](_plans/agentic_orchestration_redesign.md)
-- Work assignments and delivery dependencies:
-  [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
-  [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52)
-- Capability architecture and migration snapshot: [research capability roadmap](_plans/research_capability_roadmap.md)
-- Cross-package architecture: [System Architecture](system_architecture.md)
-- Agent identities, decision boundaries, and runtime: [`trader_agents`](_packages/trader_agents/README.md)
-- Callable MCP surface and contracts: [`trader_mcp`](_packages/trader_mcp/README.md)
-- Supported procedures: [Research Workflows](workflows/research.md)
-- Configuration and qualification: [Research And Agent Operations](workflows/research_operations.md)
-- Historical linear tracker: [deprecated tracker](_plans/mcp_trading_research_tools_plan.md)
 
 ## Equity research library capabilities
 
@@ -1634,6 +1679,14 @@ out-of-sample robustness, profitability or scientific programme acceptance, nor 
 
 ## Performance runtime implementation
 
+Backtests now maintain bounded run-local order history for trusted and isolated custom Python risk managers.
+Repeated trials no longer scan prior trials' order rows to construct risk input. Focused real PostgreSQL checks
+prove zero history queries, bounded working state and exact unchanged E1–E8 engineering economics; see the
+[history evidence](_packages/trader/testing.md#risk-history-development-evidence). This is a runtime foundation,
+not completion of the programme models or paper recovery. Asynchronous replay persistence is described below.
+Backtests also use run-local control without halt SQL. Paper service control refresh is independent of strategy
+execution; stale or unavailable authority blocks submission. See the [freshness limits](_packages/trader/operations.md#freshness-and-failure-behavior).
+
 The [code-level walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md) explains the integrated
 runtime in execution order, with source ownership, thread/process, blocking, state and failure boundaries. It covers
 single signal evaluation, bounded history/control, complete gathering and reservations, reusable coordination,
@@ -1697,23 +1750,18 @@ samples alongside the new source/phase/parity comparisons; it is not full releas
 Shared indicator caching had no useful indicative benefit and leaves no retained implementation. Notion owns current
 delivery status. Remaining periodic paper refresh and pre-submit intent work do not block historical E1 research.
 
-The authoring prompt correction prepares Engineering's current work and accepted brief through the existing accounted
-MCP path before model judgment. Engineering-v21 and Coordinator-v24 clarify the checked-result objective and supported
-stopping conditions. Explicit qualification runs can retain exact outbound inputs for inspection. Native tool batches
-admit only their first validated proposal, and exhausted repeated-action allowances are fenced before MCP dispatch.
-Runtime/recovery checks support these mechanics; they do not qualify Nemotron or complete M1. The bounded
-`nemotron-context64-authoring-01` comparison retained a direct repeated-inspection failure and a supervised empty-file
-write followed by a model request cut off at the host's remaining execution deadline. No substantive candidate or
-independent numerical admission was produced. Engineering now explicitly names the programming deliverable and
-public source entry points, but that prompt change remains subject to real-model qualification.
-The same-model version-two profile admits 65,536 context tokens with unchanged output and routing limits. Exact ordered
-Library ingredient selection passed real browser/API/Postgres readback. Actual checked authoring, repair, recovery and
-the complete model-backed Console acceptance remain open; a candidate write alone establishes no correctness claim.
+## Canonical References
 
-In the original idea-first Console conversation, the accepted 60% sector momentum and 40% sector reversal composite now has a checked implementation. A fresh check of the live Engineering package passed the normal, missing, incompatible and non-finite input cases. The failed source-authoring attempt retains its original outcome. A fresh worker and browser reopened the independent report under the original human grant. The researcher adopted that exact checked version. A fresh authenticated browser verified the adopted implementation in the Library and selected the composite as an example input in the Capital allocation conversation.
+- Target agent control-plane design: [Agentic Research Orchestration Redesign](_plans/agentic_orchestration_redesign.md)
+- Work assignments and delivery dependencies:
+  [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) and
+  [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52)
+- Capability architecture and migration snapshot: [research capability roadmap](_plans/research_capability_roadmap.md)
+- Cross-package architecture: [System Architecture](system_architecture.md)
+- Agent identities, decision boundaries, and runtime: [`trader_agents`](_packages/trader_agents/README.md)
+- Callable MCP surface and contracts: [`trader_mcp`](_packages/trader_mcp/README.md)
+- Supported procedures: [Research Workflows](workflows/research.md)
+- Configuration and qualification: [Research And Agent Operations](workflows/research_operations.md)
+- Historical linear tracker: [deprecated tracker](_plans/mcp_trading_research_tools_plan.md)
 
-For the capped allocator, Methods retained a draft with an empty instrument universe and the formal check rejected it. Its final Supervisor reply incorrectly reported the draft as absent after the specialist exhausted its budget. The saved definition and report remain available in the Library. A manual successor restores the three walkthrough instruments and retains the equal-sizing, two-position, 40% cap and residual cash rules. Its independent reference cases and non-finite input rejection are available for review. The researcher accepted the corrected version and authorized an initial implementation check plus one source-only repair against the same cases. Engineering’s first implementation passed all seven independent checks. For the normal score snapshot it returned 40% XLE, zero XLP, 40% XLU and 20% cash. A fresh browser and worker reopened the same conversation and decision. The allocation review shows the passed check and offers adoption. The Supervisor’s final response failed its decision contract and the dialogue reports only that failure. The researcher adopted the exact checked allocator. A fresh Console session verified its implementation and report in the filtered Library and reopened the allocation review. The source-only repair was unused. A replay of the original failed review now surfaces Engineering’s verified finding separately from the Supervisor failure. The original published decision remains available in the conversation. The stopped
-Methods turn was subsequently replayed offline. The Console linked the saved allocator draft and reported the
-failed universe check and budget stop. The input-only control produced no draft link. A fresh Console read
-reopened both. On a disposable copy, two stale adoption requests were refused and the decision receipts
-and successor state matched exactly after reopening.
+Notion owns work assignments, dependencies and delivery progress. The repository [capability roadmap](_plans/research_capability_roadmap.md) retains architecture, dependency, acceptance and migration context. Product baseline last reviewed: 2026-11-18.

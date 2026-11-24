@@ -9,7 +9,11 @@ Jared accepted the [Python replay pilot](packages/TRD-839.md) as the calibrated 
 
 All eight package manuals and their 35 chapters passed independent Phase V review. The [cutover record](packages/TRD-842.md#package-manual-cutover) links the accepted revisions, chapter decisions, combined site and wheel checks and outstanding integration work. The accepted Research manual is isolated on `codex/research-manual-cutover` pending reconciliation with the predictive-research feature.
 
-The [published entry and operational handoff](packages/TRD-854.md#gate) passed independent review at `6b3d718`. This gives a first-time reader a verified choice between opening the Console and replaying twelve bars in Python. The next ready package is [TRD-856, the shared research guide and callable study workflows](https://app.notion.com/p/422e5fade8318182b07de2b5a8fd4184). Start with the [approved research sequence](packages/TRD-838-estate-design.md#proposed-reconstruction-order) and the [three comparison findings](packages/TRD-832.md).
+The [published entry and operational handoff](packages/TRD-854.md#gate) passed independent review at `6b3d718`. This gives a first-time reader a verified choice between opening the Console and replaying twelve bars in Python.
+
+The [shared research chapters](packages/TRD-856.md#decision-and-handoff) passed independent review at `858a3f5`. Their worked comparison and callable workflow verified four findings, bringing the register to 57 of 60.
+
+The [support-status chapters](packages/TRD-857.md#gate-decision-and-handoff) passed independent review at `b3a7e9b`. The register now has 58 verified findings. The next work item is [TRD-858, Phase VI entry and the five estate journeys](https://app.notion.com/p/422e5fade831816bace6c757f8a8935c). Start with the [discovery inventory](inventory.md), the [eight manual decisions](packages/TRD-842.md#package-manual-cutover) and the [original link audit](packages/TRD-833-site-links.json). Pin the combined revision assessed, including the separately accepted Research manual. The open estate findings concern navigation and exposition across chapters.
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)
