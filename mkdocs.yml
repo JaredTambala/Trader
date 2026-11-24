@@ -161,6 +161,7 @@ nav:
           - Tutorial: _packages/trader_mlflow/tutorial.md
           - Usage: _packages/trader_mlflow/usage.md
           - Architecture: _packages/trader_mlflow/architecture.md
+      - Console app: _packages/trader_console/README.md
       - Console API (trader_console_api):
           - README: _packages/trader_console_api/README.md
           - Tutorial: _packages/trader_console_api/tutorial.md

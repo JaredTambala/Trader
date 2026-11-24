@@ -1,4 +1,4 @@
-"""Resolve checkout-relative guide links when MkDocs mounts agent documentation."""
+"""Resolve checkout-relative guide links when MkDocs mounts repository documentation."""
 
 from pathlib import Path
 import re
@@ -10,8 +10,8 @@ from mkdocs.structure.pages import Page
 from mkdocs.utils import get_relative_url
 
 
-_CHECKOUT_LINK = re.compile(r'(<a\s+[^>]*?\bhref=")([^"]+\.(?:md|py)(?:[?#][^"]*)?)(")')
-_MOUNTED_GUIDES = ("_packages/trader_agents/", "_packages/trader_mcp/", "_plans/agent_designs/")
+_CHECKOUT_LINK = re.compile(r'(<a\s+[^>]*?\bhref=")([^"]+\.(?:md|py|tsx?|css|ipynb)(?:[?#][^"]*)?)(")')
+_MOUNTED_GUIDES = ("_packages/", "_plans/agent_designs/", "_examples/console_demo/")
 _WORKBOOKS = {"_plans/agent_designs.md", "_plans/research_capability_roadmap.md"}
 _published_sources: dict[Path, File] = {}
 
@@ -25,7 +25,7 @@ def on_files(files: Files, **kwargs: object) -> None:
 
 
 def on_page_content(html: str, *, page: Page, config: MkDocsConfig, **kwargs: object) -> str:
-    """Link mounted guides to published pages and Python evidence to the configured repository."""
+    """Link mounted guides to published pages and source evidence to the configured repository."""
     uri = page.file.src_uri
     if uri not in _WORKBOOKS and not uri.startswith(_MOUNTED_GUIDES):
         return html
@@ -40,7 +40,11 @@ def on_page_content(html: str, *, page: Page, config: MkDocsConfig, **kwargs: ob
         target = _published_sources.get(source)
         if target is not None:
             href = get_relative_url(target.url, page.url)
-        elif source.suffix == ".py" and source.is_relative_to(repo_root / "src") and source.is_file():
+        elif (
+            source.is_file()
+            and source.is_relative_to(repo_root)
+            and source.relative_to(repo_root).parts[0] in {"src", "apps", "notebooks", "tests", "examples"}
+        ):
             # The site's GitHub edit URI supplies the same branch used by its Edit links.
             edit_uri = (config.edit_uri or "").strip("/")
             if not config.repo_url or not edit_uri.startswith("edit/"):
