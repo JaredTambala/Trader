@@ -464,7 +464,9 @@ zero `latency_ms`. Historical result reads preserve their recorded assumptions. 
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
 
-## 8. Install saved comparison storage when needed
+<a id="8-install-saved-comparison-storage-when-needed"></a>
+
+## Install saved comparison storage when needed
 
 Comparison views are an additive Console-owned feature. Install their table as an explicit operator action after the
 producer `console_read` contract is ready:
@@ -475,6 +477,8 @@ TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
   uv run python -m trader_console_api.repositories.comparison_schema install
 ```
 
+## Reopen a saved comparison and check its eligible runs
+
 Use the API's comparison-view endpoints from [the usage reference](usage.md#saved-comparison-views). The API stores
 the definition only and evaluates selected runs from current published evidence whenever it previews or loads a view.
 Open `/comparisons`, select the experiment and saved view, and inspect the eligibility reasons. For each eligible run,
@@ -484,7 +488,9 @@ reduction and exact source/display counts. It includes the actual last observati
 The request does not load the full backtest's indicator or lifecycle streams. Compare the returned scope with the
 eligibility response before trusting a curve; changed membership or scope must remain excluded.
 
-Open `/backtests`, select that same run, and inspect the full-run overview with exact first/last timestamps and
+## Read a published run’s chart and exact fills
+
+Start with a producer run ID from a completed execution, a saved comparison or the Backtesting list. You can inspect this run without installing saved comparison storage. Open `/backtests`, select the run and inspect the full-run overview with exact first/last timestamps and
 per-series extrema. Apply a UTC range or zoom window to request more detail within the same bounded point budget;
 normalization still begins at the original run start. Empty windows retain whole-run coverage and show no selected
 observations. Reset the range to return to the complete domain. Counts distinguish original observations from displayed
@@ -511,7 +517,7 @@ Read `coverage` before interpreting the chart and `page.total` before navigating
 from this deployment; a 503 is a failed read, not an empty experiment. The browser makes the same requests through
 its same-origin gateway.
 
-### Choose a specialist workflow
+## Choose a specialist workflow
 
 Stop after ordinary review if a run and a retained observation answer your question. For an exact repository Python implementation or a full-year equity capture, use the next two procedures. For a prospective research decision, follow the hypothesis and protocol procedure with the required human identity. Its evidence chain and worker differ from the ordinary experiment above.
 
@@ -709,7 +715,9 @@ The resulting persisted receipt includes the operator, time and exact source run
 load its decision history. A failed or stale submission requires **Refresh persisted evidence** before another
 attempt. Recording a decision does not approve deployment or execute the successor experiment.
 
-## 7. Inspect and govern an agent research session
+<a id="7-inspect-and-govern-an-agent-research-session"></a>
+
+## Inspect and govern an agent research session
 
 The agent workspace is a human-facing read and command boundary over the producer's public session and decision
 projections. Install the Console-owned command-intent table after the research artifact store has created its two
@@ -860,7 +868,9 @@ establishes the execution/recovery mechanism. It does not establish the judgment
 qualification is still open. See [worker configuration](usage.md#serve-research-conversations) before attempting an
 actual local-model walkthrough.
 
-## 9. Shut down and clear local secrets
+<a id="9-shut-down-and-clear-local-secrets"></a>
+
+## Shut down and clear local secrets
 
 Stopping the process closes its one connection pool. Clear the local DSN from the shell afterward:
 
