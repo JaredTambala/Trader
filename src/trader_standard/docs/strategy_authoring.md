@@ -1,7 +1,6 @@
 # Strategy Authoring Workflow
 
-This tutorial runs a small repeatable research loop without the UI or a live broker. It uses the checked-in synthetic
-`DEMO` data, a maintained `trader_standard` strategy, Postgres audit tables, and local JSON/CSV artifacts.
+Start with one question about the maintained trend-following strategy: if its long target grows from one share to two, what will change on the twelve DEMO bars? Run this as a local variant and inspect its identity and decisions. You need the same checkout, local PostgreSQL connection, environment exports and POSIX shell as the [Python replay lesson](../../trader/docs/tutorial.md). The final sections explain the additional evidence needed to take a Python implementation or two candidate runs into controlled research.
 
 ## Mental Model
 
@@ -20,12 +19,7 @@ The engine is split into operational components:
 
 ## 1. Start Postgres
 
-<!-- verified: integration:postgres tests/cross_package/workflows/test_sample_data.py tests/trader/backtest/test_backtest.py -->
-```bash
-docker compose -f docker-compose.postgres.yml up -d
-```
-
-Postgres is the runtime source of truth. DuckDB support remains for tests and local support utilities only.
+Follow [connect the client and load the bars](../../trader/docs/tutorial.md#connect-the-client-and-load-the-bars) in the same shell. It gives the five client settings, starts the local service and waits for TCP readiness. PostgreSQL owns the runtime evidence. DuckDB provides a local test and support backend.
 
 ## 2. Load Sample Data
 
@@ -43,16 +37,41 @@ symbol,asset_class,timeframe,ts,open,high,low,close,volume,trade_count,vwap,sour
 Running the loader multiple times should not duplicate bars because market-data tables are unique on
 `(symbol, timeframe, ts, source)`.
 
+The twelve one-minute DEMO bars identify the local input. They do not by themselves give you an immutable research dataset or an admitted implementation. For the first exercise, use exactly that fixture with the core replay wrapper.
+
+## Run and inspect a local variant
+
+A strategy you constructed in a Python session belongs to that invocation. A wrapper that reads a YAML file builds its own fresh objects. Change the file the wrapper will actually read. From the repository root run the following in the same shell as the loader.
+
+<!-- verified: integration:postgres tests/cross_package/workflows/test_sample_data.py tests/trader/backtest/test_backtest.py -->
+```bash
+variant_dir=$(mktemp -d)
+sed 's/target_qty_when_long: 1.0/target_qty_when_long: 2.0/' \
+  configs/reproducible_backtest.yaml > "$variant_dir/two-share.yaml"
+uv run python examples/run_reproducible_backtest.py "$variant_dir/two-share.yaml" \
+  --output-dir "$variant_dir/result"
+uv run python - "$variant_dir/result/result.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as source:
+    result = json.load(source)
+variant = result["variant"]
+print("run", result["run_id"])
+print("target", variant["parameters"]["target_qty_when_long"])
+print("cycles", result["total_runs"], "fills", len(result["trades"]))
+PY
+```
+
+The target printed from the run should be 2.0. With the unchanged fixture, eleven cycles still produce zero fills. A larger target matters only when an entry fires. Follow the printed run ID into the [core decision query](../../trader/docs/tutorial.md#explain-the-result-from-the-stored-decisions) to see eight warmup cycles and three zero targets. This is a completed, identifiable local variation. If you are adding a calculation of your own, try the Python example below.
+
 ## 3. Run One Canonical Research Backtest
 
-Register and validate the strategy implementation, create and validate its immutable strategy and backtest
-specifications, then call the backtest MCP tool. The run is stored in Postgres as canonical `backtest_run` evidence.
-See [Research Workflows](../../../docs/workflows/research.md) for the exact implementation-to-evidence graph.
+For a research run, first acquire the qualified Data identity for the intended bars and pin the implementation version and validation. The local export and its runtime run ID establish neither. The [research authoring tutorial](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest) follows a known source revision into those records. The [research workflow](../../../docs/workflows/research.md) then creates and validates the strategy, risk stack and backtest specifications and calls `research_run_backtest_specification`. Use its returned `research://postgres/backtest_run/{run_id}` reference to reopen the canonical result through `research_get_backtest_results`.
 
 ## 4. Compare Results
 
-Use the MCP comparison and optimization result tools over explicit `research://postgres/...` refs. Comparisons preserve
-scope and assumption warnings; parameter searches preserve every trial and selected-specification lineage.
+Obtain a second canonical backtest run with an eligible data scope, assumptions and declared variant. Pass the two explicit run references to `research_compare_backtest_results`. Preserve its scope and assumption warnings. An optimisation also retains each trial and the selected specification lineage. If all you hold is the local JSON above, the remaining prerequisites are the admitted implementations, validated specifications and the two canonical run references.
 
 ## 5. Try A Tiny Custom Wrapper
 
@@ -97,7 +116,7 @@ extension path. When indicator persistence is enabled, scalar indicator observat
 - Research runs do not call Alpaca and do not prove live fill quality.
 - Data quality checks report gaps and coverage, but they do not yet enforce a hard gate before every experiment.
 
-### Typed signal evidence
+## Typed signal evidence
 
 `Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
 `IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
@@ -108,6 +127,9 @@ retained with explicit unknown display semantics. Existing persisted payloads re
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
 
 ## Researcher-written modules through admission
+
+The local parameter variation exercised a known implementation. Editing Python source introduces a new question: which revision produced this output, and against which representative inputs was it admitted?
+
 
 Trusted local wrappers remain useful. For canonical custom-code admission, implement core `Strategy.evaluate`
 with closed `StrategyContext` inputs, rather than a raw-store `Strategy` subclass. The
