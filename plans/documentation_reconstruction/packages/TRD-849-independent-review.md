@@ -40,3 +40,9 @@ Scores follow chapters 1–4 in order. The references in each row identify the p
 | Navigability | 4 / 4 / 4 / 4 | Catalogue groups by output, duplicated feature exposition is consolidated, and both direct and historical authoring links resolve. |
 
 **Phase V decision.** All four chapters and the complete maintained-strategies manual pass at `ea7a283`. Neither the direct tests nor the example replay establish strategy profitability.
+
+### Register reconciliation and final decision
+
+The acceptance check against F-831-002 exposed an omission in my earlier reading of the late allocation example. At `ea7a283` the reader still encountered a second policy and an infeasibility result before learning why a score of 0.2 produced a weight of 0.4. Chapter 1 returned to the author. On `5bd6854` the first doctest ends at equal weights of 0.4, 0 and 0.4 with cash of 0.2. The intervening prose explains the signed 60/40 combination, two positive scores, half allocations, 40% cap and retained cash. Only then does the second independently runnable block introduce proportional sizing. The reader can answer the original question without anticipating either later policy. Both example blocks passed (25 and 13 examples), and 33 score/allocation tests passed. The other chapter sources match `ea7a283`. I re-read the chapter and the handoff, confirmed the original finding's acceptance condition and retain its rubric grades on this revision.
+
+**Final Phase V decision.** All four chapters and the complete manual pass at `5bd6854`. The earlier decisions remain evidence of the successive returns, including the omission found during register reconciliation.
