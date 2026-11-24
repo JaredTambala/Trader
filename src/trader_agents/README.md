@@ -16,6 +16,11 @@ Install `uv sync --extra agents` in the checkout, or use the `full` development 
 
 ## Boundaries
 
+In a strategy session, the model-backed Coordinator agenda records which questions to delegate. The structured
+specialist returns carry the findings and exact evidence references. The Supervisor uses canonical artifact reads
+and digest checks before recording its decision. A proposed inventory read alone cannot settle the operator’s
+question about coverage.
+
 Models interpret briefs, propose actions, select specialists and review returned evidence. The host validates the public decisions, supplies the executable identity, accounts for the grant and checks current authority. LangGraph retains bounded state between those steps. Research services reached through MCP own the records and checks. Only the Supervisor addresses the user. This separation keeps agents outside live trading, broker control and direct platform access.
 
 In a component conversation Methods can return an attributed question or a proposition with formal checks. The selected definition carries the Supervisor’s evidence notes. An answer stays linked to its original question and revision. The operator can continue a failed answer with **Propose a change**, or recover a failed final review by selecting the saved proposal and choosing **Explain this**. Explanations use their own operational writer and saved snapshot. A fresh proposal can start in the same conversation. A stopped attempt stays attributable.
