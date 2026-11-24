@@ -3,6 +3,8 @@
 Trader is a Postgres-first Python platform for market-data ingestion, strategy/risk execution, historical backtesting,
 research evidence, model-facing tools, model-backed research coordination, MLflow inference, and Alpaca paper trading.
 
+Read [What is Trader?](docs/start_here.md) for the system overview. The [Getting Started tutorials](docs/workflows/getting_started.md) take you from a checkout to a working Console connection or an inspectable Python replay.
+
 It is distributed as one project but organized into packages with explicit dependency and documentation ownership:
 
 | Package | Responsibility | Start here |

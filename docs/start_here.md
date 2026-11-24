@@ -1,70 +1,45 @@
-# Start here
+# What is Trader?
 
-## What Trader is
+<a id="start-here"></a>
+<a id="what-trader-is"></a>
+<a id="trader-documentation"></a>
 
-Trader is a Python and PostgreSQL platform for running trading strategies
-against market data and inspecting the resulting decisions. A run can use
-historical data with a deterministic backtest broker, or current data with a
-paper or live broker adapter. The platform records the inputs, strategy output,
-risk decisions, orders, fills, portfolio changes, and summary metrics so that a
-run can be inspected after it finishes.
-
-The product supplies execution and evidence infrastructure. A researcher still
-defines the strategy, the risk rules, the data scope, and the assumptions used
-to interpret the result. A completed run is evidence about those definitions;
-it is not a promise of returns or a substitute for research judgement.
+Trader is a Python and PostgreSQL platform for running trading strategies against market data and inspecting the decisions they produce. The same strategy interface can drive a historical replay or an Alpaca paper-trading session. What changes between those runs is where prices come from, how orders are filled and which records you need to explain the account afterwards.
 
 ## How the platform is arranged
 
-The `trader` package is the execution core. It turns bounded inputs and
-strategy code into risk decisions, broker activity, portfolio state, and
-durable run evidence. `trader_standard` supplies maintained strategies,
-signals, indicators, and risk managers that can be passed into that core.
-`trader_research` builds deterministic experiment specifications, validations,
-comparisons, and research artifacts around the same execution contracts.
-`trader_mcp`, `trader_agents`, and `trader_console_api` provide tool, agent, and
-human-facing entry points; they do not create a second execution engine.
+<a id="the-small-set-of-terms-used-here"></a>
 
-The arrows in this diagram show the main data path. A backtest, paper run, and
-live run use the same core sequence and select a different execution host.
+Consider the close of a price bar. The core package, `trader`, prepares the bars available at the decision time and a snapshot of the account. A strategy reads that bounded view and returns a proposal. A maintained strategy from `trader_standard` plugs into the same interface as one supplied by a Python caller. Risk checks the proposed orders before the broker sees them. A historical replay uses a simulated broker; in a paper session, the external broker reports what happened to the order. Fills change cash and positions.
+
+The event store records the run's decisions and their consequences. That distinction matters even for a quiet session. If a strategy requests no orders, the account may finish with no trades, yet its recorded signals can still explain the outcome. A researcher chooses the strategy, inputs and assumptions under which that result can be interpreted.
+
+## Research around a run
+
+A run ID tells you which execution to inspect. Comparing two runs also requires knowing which data, code and assumptions each used. `trader_research` records experiment specifications and validation evidence, can request a backtest through core, and retains results, comparisons and reviews. When a strategy uses a model, the optional `trader_mlflow` adapter supplies predictions through the core prediction interface. The strategy determines what a prediction means for its next decision.
+
+## How people and tools reach the system
+
+A Python application can build a strategy, supply its collaborators and run it locally. In the browser, the Console frontend sends requests to the Console HTTP API. For a read such as connection readiness, the API can return the answer in that request. For a queued execution, the API records the submission. A separately started worker claims the job, performs the work and publishes the outcome that the Console can later reopen.
+
+Research tools use another interface. `trader_mcp` exposes bounded operations supplied by Research, and `trader_agents` uses tools available to the agent's role and session. Broker operations remain with the execution system. An agent's research result supplies evidence for a subsequent decision.
 
 --8<-- "diagrams/trader_overview.mmd"
 
-The core runtime is the part that can submit orders and change portfolio state.
-Research services can request a bounded backtest and retain its result, while
-tool and agent layers can request research operations through their declared
-interfaces. This separation lets a reader inspect a strategy result without
-assuming that every surrounding interface has broker authority.
+<a id="select-a-purpose"></a>
 
-## The small set of terms used here
+Choose a first task in [Getting Started](workflows/getting_started.md). You can open the Console to check its API and database connection, or run the Python replay and explain its empty trades export.
 
-- A **strategy** receives a time-bounded view of data and account state and
-  returns candidate orders and optional signal evidence.
-- **Risk** checks or changes those candidates against configured rules before a
-  broker can receive them.
-- A **broker** represents the execution venue. The backtest broker is
-  deterministic; paper and live adapters communicate with a venue.
-- A **run** is one configured lifecycle. Its cycles, orders, fills, portfolio
-  snapshots, and diagnostics form the evidence for that lifecycle.
+For a closer look, follow [a bar into a strategy decision](concepts.md#where-market-data-comes-from), trace [the API and its worker](system_architecture.md#console-application-boundary), or check [product state and qualification](product_state.md). The [research guide](research.md) explains how E1–E8 illustrate research capabilities and how E9 exercises validation.
 
-These terms are expanded with source excerpts in [Trader concepts](concepts.md).
+??? info "Documentation index and contributor reference"
 
-## Select a purpose
-
-There is no required reading order. Use the route that matches the result you
-need from this repository:
-
-| Purpose | Begin with | Result |
-| --- | --- | --- |
-| Learn the platform vocabulary and boundaries | [Trader concepts](concepts.md) | A description of the data, strategy, risk, broker, portfolio, and evidence flow |
-| Understand where market data comes from | [Market-data lifecycle](concepts.md#where-market-data-comes-from) | The Alpaca, fixture, Postgres, backtest, and strategy-input paths, including availability cutoffs |
-| Run a local example | [Environment and local services](environment.md), then [Getting started](workflows/getting_started.md) | A reproducible local run and the records it produces |
-| Learn the smallest core implementation | [Core tutorial](_packages/trader/tutorial.md) | A strategy, risk configuration, broker, and result path you can trace in code |
-| Write or adapt a maintained strategy | [Strategy authoring](_packages/trader_standard/strategy_authoring.md) | The authoring contract, validation rules, and supported examples |
-| Inspect research capabilities | [Research methods and examples](research.md) | The research workflows, E1–E8 examples, and E9 validation process they exercise |
-| Check whether a capability is ready to rely on | [Product state](product_state.md) | Its implementation state, evidence level, availability, and open limitations |
-
-E1–E8 are demonstrations of platform capability. E9 describes the reusable
-validation process around those examples. They do not form a required learning
-sequence.
-
+    - [Published documentation site](documentation_index.md#published-documentation-site){ #published-documentation-site }
+    - [Planning and delivery](documentation_index.md#planning-and-delivery){ #planning-and-delivery }
+    - [Documentation quality gate](documentation_index.md#documentation-quality-gate){ #documentation-quality-gate }
+    - [Package documentation](documentation_index.md#package-documentation){ #package-documentation }
+    - [Exposition standard](documentation_index.md#exposition-standard){ #exposition-standard }
+    - [Explaining an implementation](documentation_index.md#explaining-an-implementation){ #explaining-an-implementation }
+    - [Maintaining an explanation](documentation_index.md#maintaining-an-explanation){ #maintaining-an-explanation }
+    - [Cross-package documentation](documentation_index.md#cross-package-documentation){ #cross-package-documentation }
+    - [Ownership rule](documentation_index.md#ownership-rule){ #ownership-rule }
