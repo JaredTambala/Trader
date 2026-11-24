@@ -20,6 +20,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Shared research review, 24 November 2026.** The [independent reading of both chapters](packages/TRD-856-independent-review.md) verified F-832-001 through F-832-003 and F-837-007 at `858a3f5`. Of the original 60 findings, 57 are verified. The remaining three concern interpretation of product support (F-837-001), published navigation (F-833-001) and exposition across the estate (F-833-002).
 
+**Support-status review, 24 November 2026.** The [independent first reader](packages/TRD-857-independent-review.md) and [fidelity reviewer](packages/TRD-857-fidelity.md) verified F-837-001 at `b3a7e9b`. The register now has 58 verified dispositions. F-833-001 (published navigation) and F-833-002 (exposition across the estate) remain open for the five-journey integration reading.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
@@ -73,7 +75,7 @@ The [collated analysis](packages/TRD-833.md) covers the four parallel readings. 
 | F-836-006 | Making the first read-only call after starting the stdio MCP server | Major | Verified in [TRD-840](packages/TRD-840.md#package-decision) · [tutorial and working client](packages/TRD-836.md#findings-for-collation) |
 | F-836-007 | Identifying whether MLflow failed during admission, loading or prediction | Minor | Verified for the manual [`8f4b857`](packages/TRD-850-independent-review.md) · [adapter tutorial](packages/TRD-836.md#findings-for-collation) |
 | F-836-008 | Following post-dispatch recovery past an intervening discussion of specialist budgeting | Minor | Verified in [TRD-840](packages/TRD-840.md#package-decision) · [agent/MCP handoff](packages/TRD-836.md#findings-for-collation) |
-| F-837-001 | Interpreting a campaign result before encountering the product qualification vocabulary | Major | Open · [Product State reading](packages/TRD-837.md#findings) |
+| F-837-001 | Interpreting a campaign result before encountering the product qualification vocabulary | Major | Verified on [TRD-857 `b3a7e9b`](packages/TRD-857-independent-review.md) · [Product State reading](packages/TRD-837.md#findings) |
 | F-837-002 | Selecting a first Console startup path after arriving at a design-system reference | Major | Verified for the manual [`ec30c23`](packages/TRD-846-review.md) · [frontend entry reading](packages/TRD-837.md#findings) |
 | F-837-003 | Locating a live blocked-experiment decision under API shutdown instructions | Minor | Verified for the manual [`8a76c5d`](packages/TRD-845-independent-review.md) · [API tutorial](packages/TRD-837.md#findings) |
 | F-837-004 | Distinguishing current global Console navigation from the experiment-local Run stage | Minor | Verified for the manual [`ec30c23`](packages/TRD-846-review.md) · [frontend docs and components](packages/TRD-837.md#findings) |
