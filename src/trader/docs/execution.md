@@ -130,7 +130,7 @@ publishing lifecycle/fill changes and a complete account. It returns recovered r
 `resume` retains resolved outstanding obligations. `fail_closed` refuses a baseline with remaining active obligations.
 Both modes reject unresolved local orders: absence from a complete open-order listing triggers targeted lookup,
 not automatic cancellation. Unknown/missing outcomes block readiness. `pending_cancel` and `done_for_day` remain uncertain.
-See [the recovery algorithm and budgets](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery).
+See [the recovery algorithm and budgets](runtime_hot_path_and_reconciliation.md#bounded-external-paper-account-recovery).
 
 With a positive `trader_service.order_reconciliation_interval_seconds` (Alpaca default 60 seconds), periodic service
 reconciliation repeats that scoped boundary. Human runtime reconciliation uses the same path. Failure invalidates

@@ -631,7 +631,9 @@ what already exists at the broker. Configuration/loading code injects the strate
 retains those objects, its broker and its coordinator across cycles. It records the service session before recovery.
 The runtime does not load arbitrary researcher source itself.
 
-### 4. Bounded external paper account recovery
+<a id="4-bounded-external-paper-account-recovery"></a>
+
+### Bounded external paper account recovery
 
 Alpaca service recovery runs before strategy callbacks, control/metrics worker startup and notification dispatch.
 [Recovery settings](configuration.md#paper-account-recovery) require an explicit account ID and local-history inception.

@@ -130,7 +130,7 @@ Trading uses [fresh host-owned control](docs/operations.md#freshness-and-failure
 read-only global snapshot independently of strategy work, and stale/unavailable authority blocks submission.
 Backtests use explicit local control and perform no halt queries in their cycle/risk loop.
 
-External Alpaca services now use [bounded account recovery](docs/runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
+External Alpaca services now use [bounded account recovery](docs/runtime_hot_path_and_reconciliation.md#bounded-external-paper-account-recovery)
 before strategy execution. Configure actual account identity and complete history coverage, then inspect readiness,
 retained risk counts and outstanding reservations. See [settings](docs/configuration.md#paper-account-recovery) and
 [paper account recovery guide](docs/configuration.md#paper-account-recovery). Recovered paper sessions apply
