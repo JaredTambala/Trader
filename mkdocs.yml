@@ -5,6 +5,11 @@ repo_url: https://github.com/JaredTambala/Trader
 repo_name: JaredTambala/Trader
 edit_uri: edit/main/
 docs_dir: docs
+# _plans is a symlink to the repository's plans directory. Files omitted from nav still publish.
+exclude_docs: |
+  /_plans/documentation_reconstruction/
+  /documentation-estate-review-and-expository-reconstruction.md
+  /codex-programme-infrastructure-kickoff.md
 site_dir: site
 use_directory_urls: true
 strict: true
