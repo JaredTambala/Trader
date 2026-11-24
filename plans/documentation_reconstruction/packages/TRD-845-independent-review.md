@@ -48,3 +48,7 @@ Scores are in chapter order (connection, query, submission, client). Chapter 3 i
 | Navigability | 3 / 3 / 3 / 3 | Four README routes, direct query section, separate comparison/standalone charts with old fragments, and exported wire schema. |
 
 **Phase V pass, 24 November 2026.** Independent reviewer `manual_agents_mcp` re-read chapter 3, its neighbours and the complete manual at `2ea42c4d0b1501facb6dcb19fba73ab256099814`. IV-845-R1 is resolved. All four chapters and the whole manual pass. The lowest applicable grade is 3. The estate integration owner may take this candidate forward subject to the other manual decisions.
+
+### Publication recheck
+
+Combined verification found five existing architecture diagrams missing the required Mermaid ownership comments. The source/scope annotations in `8a76c5d` name the implementing owners. The integration reviewer compared the complete architecture file to `2ea42c4` after removing only those five comment lines. All visible prose, Mermaid declarations, edges, labels, section anchors and handoffs were byte-identical. The complete site's Mermaid check passed all 18 blocks, and the strict render passed. All four chapter decisions apply to this final publication candidate.
