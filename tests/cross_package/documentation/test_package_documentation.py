@@ -20,6 +20,7 @@ import tomllib
 from urllib.parse import unquote
 from zipfile import ZipFile
 
+from markdown.extensions.toc import slugify, unique
 import nbformat
 import pytest
 
@@ -354,6 +355,7 @@ def _active_markdown_docs() -> tuple[Path, ...]:
         REPO_ROOT / "docs" / "README.md",
         REPO_ROOT / "docs" / "environment.md",
         REPO_ROOT / "docs" / "product_state.md",
+        REPO_ROOT / "docs" / "research.md",
         REPO_ROOT / "docs" / "system_architecture.md",
         REPO_ROOT / "docs" / "test_architecture.md",
         REPO_ROOT / "apps" / "trader-console" / "README.md",
@@ -405,8 +407,9 @@ def _executable_fences(
 
 
 def _markdown_anchors(path: Path) -> set[str]:
-    """Return GitHub-style heading anchors from one Markdown document."""
+    """Return checkout heading IDs and their published Python-Markdown counterparts."""
     anchors: set[str] = set()
+    site_anchors: set[str] = set()
     counts: dict[str, int] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         match = re.match(r"^#{1,6}\s+(.+?)\s*#*$", line)
@@ -415,8 +418,9 @@ def _markdown_anchors(path: Path) -> set[str]:
         text = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", match.group(1))
         text = re.sub(r"<[^>]+>", "", text)
         text = re.sub(r"[`*_~]", "", text).strip().lower()
+        unique(slugify(text, "-"), site_anchors)
         anchor = re.sub(r"[^\w\- ]", "", text, flags=re.UNICODE).replace(" ", "-")
         count = counts.get(anchor, 0)
         counts[anchor] = count + 1
         anchors.add(anchor if count == 0 else f"{anchor}-{count}")
-    return anchors
+    return anchors | site_anchors
