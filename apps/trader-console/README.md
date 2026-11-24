@@ -53,6 +53,8 @@ React lint plugin; moving to ESLint 10 currently requires compatible plugin upda
 
 Open **Tools and operations → Connection**. The environment and account label come from the server-configured scope. **API availability** tells you the process responded. **Database readiness** checks that the process can read the expected schema. A successful empty inventory means the selected environment returned no matching datasets. Keep the environment identity visible if the database check fails, read the reported issue and retry the check. A network failure delivers no API report.
 
+On a 390px-wide viewport the current Connection page can extend past the visible edge. Scroll horizontally to reach clipped content, or use a wider viewport to inspect the full connection panel.
+
 For a protected task, sign in and confirm that Connection displays the expected human principal and scope. A configured paper account label establishes configuration only. It supplies neither broker verification nor permission to submit work. For the isolated demo, a synthetic environment, live API, ready database and empty inventory are a valid stopping point. To stop or recreate the fixture, use the [demo runbook](../../examples/console_demo/README.md).
 
 ## Choose data and prepare an experiment
@@ -571,7 +573,7 @@ scope override.
 
 The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
-screens the links become a horizontally scrollable navigation row without adding horizontal page overflow. Supporting
+screens the links form a horizontally scrollable navigation row. The complete Connection page also overflows at a 390px viewport, so check page and navigation widths separately. Supporting
 work stays anchored to its parent journey: on `/data`, exploration remains the page task and qualification or saved-scope
 recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
 returning the user to the exploration context. Build uses the existing strategy/risk stepper; each pane documents its own controls below.
@@ -909,8 +911,7 @@ CONSOLE_BROWSER_TESTS=1 uv run pytest tests/cross_package/workflows/test_console
 ```
 
 This workflow builds against temporary ports, provisions its own PostgreSQL container, and starts the actual API and
-production Next server. Playwright checks healthy desktop/mobile pages, real schema/database failures and a stopped
-API. It removes its own processes, container and volume afterward. It rebuilds `.next` for its temporary API origin;
+production Next server. The Playwright suite defines desktop, narrow-screen, schema-loss, database-loss and stopped-API cases. The current first-screen run stops in the healthy group: its desktop heading selector is ambiguous and the 390px page overflows. Exercise the later failure cases independently when diagnosing connection behaviour. It removes its own processes, container and volume afterward. It rebuilds `.next` for its temporary API origin;
 run `npm run build` again before subsequently using `npm start` against your normal local API. `npm run dev` is unaffected.
 Screenshots/traces under `test-results/` are ignored and supplement, rather than replace, assertions. CI runs this
 workflow and the explicit database workflow in addition to lint, type checking, unit tests and contract checks.
