@@ -16,6 +16,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Package-manual review, 24 November 2026.** Independent reading of all eight manuals verified 31 further observations. Fifty of the original 60 findings now have verified dispositions. The ten remaining open observations concern the root research guide, shared product state, operational and architectural handoffs, concepts, or the complete estate. The isolated research entries identify their accepted baseline and retain their own integration dependency. See the [chapter decisions and verification](packages/TRD-842.md#package-manual-cutover) and the [next published-entry package](https://app.notion.com/p/422e5fade83181a2af4beadb83ba473a).
 
+**Published-entry review, 24 November 2026.** The [independent reader](packages/TRD-854-independent-review.md) verified F-837-005, F-837-006 and F-837-009 at `6b3d718`. Of the original 60 findings, 53 have verified dispositions and seven remain open. Four concern shared research guidance (F-832-001 through F-832-003 and F-837-007). F-837-001 concerns shared product state. F-833-001 and F-833-002 require the full-estate reading.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
@@ -73,8 +75,8 @@ The [collated analysis](packages/TRD-833.md) covers the four parallel readings. 
 | F-837-002 | Selecting a first Console startup path after arriving at a design-system reference | Major | Verified for the manual [`ec30c23`](packages/TRD-846-review.md) · [frontend entry reading](packages/TRD-837.md#findings) |
 | F-837-003 | Locating a live blocked-experiment decision under API shutdown instructions | Minor | Verified for the manual [`8a76c5d`](packages/TRD-845-independent-review.md) · [API tutorial](packages/TRD-837.md#findings) |
 | F-837-004 | Distinguishing current global Console navigation from the experiment-local Run stage | Minor | Verified for the manual [`ec30c23`](packages/TRD-846-review.md) · [frontend docs and components](packages/TRD-837.md#findings) |
-| F-837-005 | Identifying who submits a job and who claims and renews its execution lease | Major | Open · [workflow diagram, prose and worker](packages/TRD-837.md#findings) |
-| F-837-006 | Tracing an implemented queued Console command using a dependency map that labels commands as future | Major | Open · [system architecture and worker](packages/TRD-837.md#findings) |
+| F-837-005 | Identifying who submits a job and who claims and renews its execution lease | Major | Verified on [TRD-854 `6b3d718`](packages/TRD-854-independent-review.md) · [workflow diagram, prose and worker](packages/TRD-837.md#findings) |
+| F-837-006 | Tracing an implemented queued Console command using a dependency map that labels commands as future | Major | Verified on [TRD-854 `6b3d718`](packages/TRD-854-independent-review.md) · [system architecture and worker](packages/TRD-837.md#findings) |
 
 ## Second Phase II reading
 
@@ -102,7 +104,7 @@ The first row records the cross-estate diagnosis. The remaining rows identify se
 | F-836-014 | Identifying which specialist programme versions are current | Minor | Verified in [TRD-840](packages/TRD-840.md#package-decision) · [specialist introduction](packages/TRD-836-second-reading.md#additional-findings) |
 | F-837-007 | Following an executable research workflow through competing delivery, target and current sequences | Major | Open · [shared workflow](packages/TRD-837-second-reading.md#findings) |
 | F-837-008 | Recognising prerequisite, authority, command and result in the Console API's opening capability list | Major | Verified for the manual [`8a76c5d`](packages/TRD-845-independent-review.md) · [Console API](packages/TRD-837-second-reading.md#findings) |
-| F-837-009 | Following an available bar into a strategy context through a detour into product-status vocabulary | Minor | Open · [concepts](packages/TRD-837-second-reading.md#findings) |
+| F-837-009 | Following an available bar into a strategy context through a detour into product-status vocabulary | Minor | Verified on [TRD-854 `6b3d718`](packages/TRD-854-independent-review.md) · [concepts](packages/TRD-837-second-reading.md#findings) |
 
 Use **open** on discovery, **addressed** when a candidate implements a correction and **verified** only after a
 reviewer demonstrates the acceptance condition at the cited revision. Record any **reopened** finding with the
