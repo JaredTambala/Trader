@@ -104,8 +104,11 @@ def test_docs_define_resume_shell_without_claiming_mcp_execution() -> None:
     operations = _read_doc('operations.md')
     roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
     combined = '\n'.join((product_state, architecture, agents, contracts, workflows, operations))
-    for phrase in ('`TRADER_AGENTS_CHECKPOINT_DSN`', 'maintained Postgres LangGraph saver', 'replaceable operational state', 'Exact duplicate', 'plan drift', 'does not call MCP'):
+    for phrase in ('`TRADER_AGENTS_CHECKPOINT_DSN`', 'maintained Postgres LangGraph saver', 'replaceable operational state', 'plan drift', 'does not call MCP'):
         assert phrase in combined
+    frozen = product_state.split('### Frozen Deterministic Baseline (Removed)', 1)[1]
+    assert 'continues at the next unaccepted step' in frozen
+    assert 'Terminal replay similarly reuses' in frozen
     assert '| ORCH-2 | Operational checkpoint and handoff model | complete |' in roadmap
 
 
@@ -120,8 +123,14 @@ def test_docs_define_deterministic_execution_boundary() -> None:
     operations = _read_doc('operations.md')
     roadmap = ROADMAP_PATH.read_text(encoding='utf-8')
     combined = '\n'.join((product_state, architecture, agents, catalog, contracts, workflows, operations, roadmap))
-    for phrase in ('`supplied_implementation_to_evidence`', '`data_create_research_snapshot`', '`research_register_experiment_workflow`', '`research_record_workflow_outcome`', '`workflow_executor`', 'payload hash', 'without replaying accepted steps', 'not a generic high-level MCP', 'research_workflow_outcomes'):
+    for phrase in ('`supplied_implementation_to_evidence`', '`data_create_research_snapshot`', '`research_register_experiment_workflow`', '`research_record_workflow_outcome`', '`workflow_executor`', 'payload hash', 'without replaying accepted steps', 'research_workflow_outcomes'):
         assert phrase in combined
+    current, history = workflows.split('## Target Orchestrated Supplied-Strategy Workflow', 1)
+    assert '`research_run_backtest_specification`' in current
+    assert '`research_submit_approved_experiment_job`' in current
+    assert '`supplied_implementation_to_evidence`' not in current
+    assert '`supplied_implementation_to_evidence`' in history
+    assert '#frozen-deterministic-baseline-removed' in history
     assert '| ORCH-3 | Deterministic implementation-to-evidence workflow | complete |' in roadmap
     assert '| ORCH-4 | Bounded Research Coordinator planning policy | complete |' in roadmap
 
