@@ -260,9 +260,9 @@ selected return.
 
 ## Minimal component-authoring path
 
-The authoring journey turns an idea into an inspected, reusable signal or allocation method. A completed turn is
-not necessarily a completed component: a clarification is useful progress, a failed candidate is retained evidence,
-and only an explicit human adoption places an admitted implementation in the Library. The table maps the current
+The authoring journey turns an idea into an inspected signal or allocation method. A clarification can move the
+discussion forward, and a failed candidate supplies retained evidence. The Library can already show a technically
+checked version awaiting a decision. An explicit human adoption makes that version eligible for reuse. The table maps the current
 path to its code owners; it does not introduce another orchestrator.
 
 | Step and owner | Model judgment | Deterministic work and exit evidence |
