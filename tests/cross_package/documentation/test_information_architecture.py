@@ -118,7 +118,15 @@ def test_status_language_is_visible_before_capability_claims() -> None:
     status = _read("docs/capability_status.md")
     for term in ("Current", "Qualified", "Partial", "Proposed", "Historical"):
         assert term in concepts
-    assert "implemented, qualified, partial, deferred, or retired" in status
+    first_task = "](product_state.md#check-a-parameter-optimisation-run)"
+    introduction, link, _ = status.partition(first_task)
+    assert link, "The status entry must lead to the worked example"
+    for dimension in ("Implementation", "Qualification", "Availability"):
+        assert dimension in introduction
+    product_state = _read("docs/product_state.md")
+    headings = re.findall(r"^## (.+)$", product_state, flags=re.MULTILINE)
+    assert headings[0] == "How To Read Capability State"
+    assert "](product_state.md#capability-matrix)" in status
 
 
 def test_reader_pages_use_published_routes_for_package_links() -> None:
