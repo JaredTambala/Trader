@@ -89,6 +89,15 @@ the canonical event-store record used by research services.
 For a strategy, import `Strategy`, implement `evaluate(context)`, and return a complete `StrategyOutput`. Declare its evaluation scope and lookback so the host can assemble the decision inputs. The [strategy host](strategy_and_risk.md#component-responsibilities) checks the output before it forwards orders to risk. Check signature and output in isolation, then inject the instance into a runner. The [portable-strategy test](../../../tests/cross_package/workflows/test_portable_strategy_backtest.py) shows the host exercising this contract across package boundaries.
 
 
+Try the checkout's [external strategy example](../../../external_strategy_demo.py). It supplies one completed AAPL bar and a flat 1,000-cash account. The host calls `ExternalDemoStrategy.evaluate` with AAPL in scope. The strategy returns one market buy for one share. The cycle uses local replay control and the no-op broker and store selected for the demonstration.
+
+<!-- verified: integration:repository tests/trader/cycle/test_external_strategy_demo.py -->
+```bash
+uv run python external_strategy_demo.py
+```
+
+Find `Cycle order summary` in the diagnostic output. One order was emitted, validated and submitted to the no-op broker. The broker returned zero responses. The final `CycleResult` has status `success`, and the example created no fill or durable trade record. The [cycle test](../../../tests/trader/cycle/test_external_strategy_demo.py) exercises that same script and checks the order's symbol, side and quantity.
+
 - Keep deterministic calculations in value transformations; isolate persistence, clocks, provider calls, and logging
   in adapters or orchestration shells.
 - Normalize provider payloads at the boundary.
