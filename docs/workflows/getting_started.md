@@ -1,17 +1,14 @@
-# Getting Started Workflow
+# Getting Started
 
-For a first Python run, follow [Run and inspect a local Python replay](../_packages/trader/docs/tutorial.md).
-You will load twelve sample bars, run the configured strategy and use the stored signals to explain why the example produced no orders. The tutorial gives the local database settings at the point you need them. For a customised setup, see [Environment](../environment.md#runtime-env).
+Choose the result you want to see. Each tutorial starts from a repository checkout and walks through its own setup.
 
-After the result, choose the question you want to explore:
+| Task | What you need | What you will be able to explain |
+| --- | --- | --- |
+| [Open the local Trader Console](console_connection.md) | Docker Compose, Python 3.12 with `uv`, and the frontend toolchain identified in the tutorial | How to tell that the browser reached the API and its database is ready, even when the demo has no trading records. |
+| [Run and inspect a local Python replay](../_packages/trader/docs/tutorial.md) | Python 3.12 with `uv`, a PostgreSQL client and a local PostgreSQL database. The lesson includes the Docker Compose setup. | Which strategy ran over twelve sample bars, how to reopen its signals by run ID, and why eleven completed cycles produced no orders. |
 
-- How do the platform components fit together? Start with the [core concepts](../concepts.md).
-- How do I compose a different strategy or risk pipeline? Follow the [maintained strategy tutorial](../_packages/trader_standard/docs/tutorial.md). Its examples are independent of the replay configuration.
-- How do I interpret research artifacts? Follow the [research tutorial](../_packages/trader_research/tutorial.md).
-- How do I configure the tool server for a read-only call? Follow the [MCP tutorial](../_packages/trader_mcp/tutorial.md).
-- What can a model-backed agent do? Review current qualification before following the [agents tutorial](../_packages/trader_agents/tutorial.md).
+## After your first result
 
-Paper trading is an operational path with separate controls and evidence
-requirements. The documentation does not treat a successful historical run as
-evidence that those requirements have been met; the current boundary is in
-[Product State](../product_state.md).
+From a working Console connection, [follow a submitted job into execution](managed_research_operations.md#3-let-console-and-agents-request-durable-work). From a completed replay, [follow one decision through core](../_packages/trader/README.md#learning-path) or [compose a different strategy](../_packages/trader_standard/docs/tutorial.md).
+
+The [research tutorial](../_packages/trader_research/tutorial.md) begins with an offline result. The [MCP tutorial](../_packages/trader_mcp/tutorial.md) makes a read-only call, and the [agent manual](../_packages/trader_agents/README.md) explains who may act on the reply. For custom database settings, see the [environment guide](../environment.md#runtime-env). Paper operation has its own controls and qualification evidence in [Product State](../product_state.md).

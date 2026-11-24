@@ -7,7 +7,7 @@ implementation. CI exercises the links, quoted source, runnable examples and dis
 
 ## Diagnostic review
 
-Begin with the reader, their question and the [exposition standard](README.md#exposition-standard). Record the
+Begin with the reader, their question and the [exposition standard](documentation_index.md#exposition-standard). Record the
 revision, scope actually read, prerequisites, sources and limitations. Follow a complete reader task, including
 its later failure or recovery steps. Three scales reveal different defects.
 
@@ -88,7 +88,7 @@ a specific finding, correction and acceptance condition. Review the revised cand
 
 ## What CI proves
 
-The `test` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) performs these checks in order:
+The `test` job in [`.github/workflows/ci.yml`](https://github.com/JaredTambala/Trader/blob/main/.github/workflows/ci.yml) performs these checks in order:
 
 1. `mkdocs build --strict --clean` renders the versioned site and generated `mkdocstrings` API pages. A missing nav
    page, broken configuration, or API import fails the build.

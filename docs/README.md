@@ -1,11 +1,13 @@
-# Trader Documentation
+# Trader documentation and contributor index
+
+For a technical introduction, read [What is Trader?](start_here.md). To open the Console or run a local replay, choose a [Getting Started tutorial](workflows/getting_started.md).
 
 Documentation is owned at the same boundary as the code it explains. Package internals live beside and ship with their
 package; repository docs cover only relationships and workflows that cross package boundaries.
 
 ## Published documentation site
 
-The MkDocs Material site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](../.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt). Because package Markdown keeps repository-relative links, the CI job follows the build with `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`. Its link/anchor verifier resolves local paths and Markdown headings from the canonical root and package sources without rewriting or copying prose.
+The MkDocs site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](https://github.com/JaredTambala/Trader/blob/main/.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt). Because package Markdown keeps repository-relative links, the CI job follows the build with `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`. Its link/anchor verifier resolves local paths and Markdown headings from the canonical root and package sources without rewriting or copying prose.
 
 ## Planning and delivery
 
@@ -128,7 +130,7 @@ revision and the applicable criteria for routine changes.
 - [Product state](product_state.md)
 - [Product intent](product_intent.md)
 - [Environment and local services](environment.md)
-- [Console local demo](_examples/console_demo/README.md) and [frontend application](../apps/trader-console/README.md)
+- [Console local demo](_examples/console_demo/README.md) and [frontend application](_packages/trader_console/README.md)
 - [Apache Superset local evaluation](_examples/superset_demo/README.md)
 - [Getting started workflow](workflows/getting_started.md)
 - [Research workflows](workflows/research.md)

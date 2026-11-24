@@ -161,8 +161,7 @@ one owning source boundary, and one defined relationship to journeys.
 
 **Question:** What is Trader and where should I begin?
 
-**Must contain:** product outcome, supported execution hosts, five-minute path,
-capability status link, and links to the first concept and journey pages.
+**Must contain:** a technical account of the ecosystem, the execution foundation, research and its access points. End with the two task-based tutorials in [Getting Started](workflows/getting_started.md). One reader verifies the Console connection; another reopens the stored signals from a Python replay. The [source index](documentation_index.md) retains contributor and publication conventions.
 
 **Must not contain:** a package inventory or a full API listing.
 
