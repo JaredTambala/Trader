@@ -1,12 +1,8 @@
 # `trader_standard`
 
-`trader_standard` contains the first-party implementations maintained with Trader: technical indicators, signals,
-bar-backed signal generators, risk managers, strategies, policy objects, and model-feature/mapping helpers. It depends
-on `trader` contracts and is intentionally outside the core package so the engine never needs to know which trading
-ideas are installed.
+A maintained indicator can tell you that a short moving average has crossed a long one. A signal represents the crossing as a value, an entry policy decides what it means for a flat account and a strategy can propose a buy. Only then does core evaluate risk and handle execution. `trader_standard` supplies those first-party calculations and policies as Python objects. A wrapper chooses which ones to inject into the engine.
 
-The package does not own runtime orchestration, event-store schemas, experiment protocols, research artifacts, MCP
-schemas, agent tools, or model loading.
+The dependency runs from the maintained package to `trader`. Core can execute a strategy without knowing which trading ideas are installed. Research owns experiment protocols and artifacts, MCP and agents own their respective interfaces, and model loading lives outside the maintained package.
 
 ## Public surface
 
@@ -20,12 +16,10 @@ shows their complete inputs, inspectable stages and retained cash; it does not e
 
 ## Learning path
 
-1. Follow the [tutorial](docs/tutorial.md) to inspect a policy decision and compose a maintained strategy.
-2. Use the [usage reference](docs/usage.md) for supported imports and extension rules.
-3. Read the [catalogue](docs/catalogue.md) to select an implementation by responsibility.
-4. Read the [architecture](docs/architecture.md) before adding maintained behavior.
-5. Follow [strategy authoring](docs/strategy_authoring.md) before implementing a new composition.
-6. Use the [strategy composition notebook](docs/strategy_composition_tutorial.ipynb) for an offline executable path.
+1. [Carry one signal into a decision](docs/tutorial.md). Calculate one crossing and ask an entry policy to consume it. The [composition notebook](docs/strategy_composition_tutorial.ipynb) lets you change the window and inspect the result offline.
+2. [Choose a component by what it produces](docs/catalogue.md). Find the indicator, signal, target producer or risk manager for your task, then use the [usage reference](docs/usage.md) to identify its configuration and reproducibility metadata.
+3. [Hand the result to core](docs/architecture.md). Follow a target that fails its mandate to find who retains the plan and who writes it, even when no orders leave the strategy.
+4. [Author and exercise a variant](docs/strategy_authoring.md). Change a local configuration, run the wrapper that actually consumes it and identify the resulting run before moving into controlled research comparisons.
 
 For engine lifecycle and persistence, use the [`trader` documentation](../trader/README.md). For implementation
 catalogue search and candidate admission exposed to agents, use [`trader_research`](../trader_research/README.md) and

@@ -1,5 +1,41 @@
 # Maintained Implementation Usage Reference
 
+A returning author usually has one of three objects in hand: a window of bars, a desired account or a proposed order. Select a component by what that object must become. Once you have selected it, record its identity and the inputs that made this evaluation reproducible.
+
+## Selection guidance
+
+| Need | Start with |
+| --- | --- |
+| Infrastructure or dry-run behavior | `NoOpStrategy`, `NoOpRiskManager` |
+| Deterministic smoke-test orders | `ToggleUnitStrategy` |
+| Simple scalar signal-to-order mapping | `SimpleStrategy` |
+| Long/flat technical strategy | a `build_*_strategy` helper or `LongFlatSignalStrategy` |
+| Layered runtime risk | `RiskPipeline` from core with standard risk managers |
+| Model-backed decisions | prediction helpers plus `PredictionDrivenStrategy`; loading remains in `trader_mlflow` |
+| Cross-sectional scores and desired weights | `ranked_session_return`, `weighted_score_sum` and `CappedAllocationPolicy` |
+| A book of absolute share targets | `TargetRebalanceStrategy` with a named producer |
+| A charged cash or passive control | `cash_targets` or `PassiveTargets` through the same account path |
+
+## Runtime expectations
+
+The host expects the event store (or an injected replay reader) to contain normalized bars for the strategy's asset
+class, symbols, timeframe, and decision window. Stored reads use core `StoredRecentBarReader`; custom callers of
+`bar_signals.fetch_recent_bars` supply `asset_class`, not a table name. Injected replay readers still require an
+explicit `as_of_ts` and never open a stored-data connection. `StrategyHost` turns those completed bars and the account
+snapshot into a bounded `StrategyContext`, calls `Strategy.evaluate`, validates the returned `StrategyOutput`, and
+records signal/indicator evidence before exposing candidate orders to risk. The core runtime owns risk evaluation,
+submission/simulation, portfolio accounting, and lifecycle evidence.
+
+Backtests also publish the composed risk profile and per-manager decision trace when order evidence is enabled. Use
+the manager descriptors and composition fingerprint in Console review to reproduce which limits were active; a
+rejection reason identifies the manager that blocked an order, while broker rejection and no-fill states remain
+separate lifecycle outcomes.
+
+## Metadata and reproducibility
+
+Use `strategy_info` to inspect the stable identity, source, and parameters recorded with runs. Changing behaviorally
+material defaults or parameter interpretation is a versioned strategy change; do not silently reuse an identity.
+
 ## Session scores and capped allocation
 
 Import `ranked_session_return` and `weighted_score_sum` from `trader_standard.predictions`, and
@@ -49,37 +85,6 @@ subpackage when needed.
 'NoOpRiskManager'
 ```
 
-## Selection guidance
-
-| Need | Start with |
-| --- | --- |
-| Infrastructure or dry-run behavior | `NoOpStrategy`, `NoOpRiskManager` |
-| Deterministic smoke-test orders | `ToggleUnitStrategy` |
-| Simple scalar signal-to-order mapping | `SimpleStrategy` |
-| Long/flat technical strategy | a `build_*_strategy` helper or `LongFlatSignalStrategy` |
-| Layered runtime risk | `RiskPipeline` from core with standard risk managers |
-| Model-backed decisions | prediction helpers plus `PredictionDrivenStrategy`; loading remains in `trader_mlflow` |
-
-## Runtime expectations
-
-The host expects the event store (or an injected replay reader) to contain normalized bars for the strategy's asset
-class, symbols, timeframe, and decision window. Stored reads use core `StoredRecentBarReader`; custom callers of
-`bar_signals.fetch_recent_bars` supply `asset_class`, not a table name. Injected replay readers still require an
-explicit `as_of_ts` and never open a stored-data connection. `StrategyHost` turns those completed bars and the account
-snapshot into a bounded `StrategyContext`, calls `Strategy.evaluate`, validates the returned `StrategyOutput`, and
-records signal/indicator evidence before exposing candidate orders to risk. The core runtime owns risk evaluation,
-submission/simulation, portfolio accounting, and lifecycle evidence.
-
-Backtests also publish the composed risk profile and per-manager decision trace when order evidence is enabled. Use
-the manager descriptors and composition fingerprint in Console review to reproduce which limits were active; a
-rejection reason identifies the manager that blocked an order, while broker rejection and no-fill states remain
-separate lifecycle outcomes.
-
-## Metadata and reproducibility
-
-Use `strategy_info` to inspect the stable identity, source, and parameters recorded with runs. Changing behaviorally
-material defaults or parameter interpretation is a versioned strategy change; do not silently reuse an identity.
-
 ## Custom work
 
 Application-owned custom implementations may depend on `trader` interfaces directly. Agent-authored candidates use the
@@ -95,21 +100,7 @@ then creates the human question/candidate/proposal/approval through the UI befor
 
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` receives a closed `StrategyContext`. The host binding materializes the declared
-lookback from the retained replay reader or stored completed-bar adapter. Custom feature code receives no event store
-or full-history reader. `context.read(RecentBarRequest(...))` rejects future, out-of-scope and oversized requests.
-The returned feature clock must equal the requested decision instant. Programme-specific session eligibility remains
-the study's responsibility; custom providers must migrate to the context signature.
-
-The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
-PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
-signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
-
-Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
-bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
-labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
-why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
-training labels and arbitrary custom data access remain outside this runtime guarantee.
+Choose a maintained bar-feature provider when the forecast can be calculated from the strategy's declared completed-bar window. Supply the feature schema, lookback and named output contract, then check the feature batch's decision instant and input hash before inspecting the prediction or mapped target. If a provider needs wider or later data, change its declared inputs and qualify that choice. The [replay feature call path](architecture.md#prediction-features-during-retained-replay) identifies the exact host and provider methods, cutoff checks and retained-input qualification.
 
 ## Supply a target book through the normal strategy interface
 
@@ -178,7 +169,7 @@ The event writer supplies series identity and signal correlation. Untyped observ
 'ratio'
 ```
 
-### Prediction meaning and producer evidence
+## Prediction meaning and producer evidence
 
 Maintained mappers validate actual output semantics, horizon and units against the admitted contract even outside a
 runtime binding. `identity_numeric:v1` accepts score/return semantics for directional and ranking use.
@@ -198,7 +189,7 @@ kernels receive no logger dependency or new side effects. Use the host run/cycle
 see [runtime operations](../../trader/docs/operations.md#operational-services-storage-and-optional-inference).
 
 
-### Host-owned risk commitments
+## Host-owned risk commitments
 
 Maintained limits consume the host's gathered admission context. `MaxOrdersPerRunRiskManager` uses final run admissions;
 `OpenBuyOrderLimitRiskManager` counts current reserved/submitted/uncertain buys and keeps no private lifetime symbol

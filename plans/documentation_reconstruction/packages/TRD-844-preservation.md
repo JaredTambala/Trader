@@ -1,6 +1,6 @@
 # trader_mcp source and preservation ledger
 
-Compare baseline `5854d42b471da9e01387772e639d95585577bc10` with candidate `161cea15e366ae239c85a67e70466396b1e03389`. All positions below are one-based source lines at those revisions. Each mapping gives the original heading or paragraph start followed by the candidate line where its complete text can be found after whitespace normalization. A range of paragraphs is never inferred from a heading match. The reader enters through the package README. The work-package chapter table supplies the corresponding route, code authorities and checks.
+Compare baseline `5854d42b471da9e01387772e639d95585577bc10` with candidate `30353775ff938a5ecc40d9f91156c5ccf1ea7f8b`. All positions below are one-based source lines at those revisions. Each mapping gives the original heading or paragraph start followed by the candidate line where its complete text can be found after whitespace normalization. A range of paragraphs is never inferred from a heading match. The reader enters through the package README. The work-package chapter table supplies the corresponding route, code authorities and checks.
 
 Re-expressed or corrected passages have separately named destinations below the exact-text mappings. Use Git at the pinned revisions to recover both complete texts, including tables and code blocks.
 
@@ -11,12 +11,14 @@ Canonical comparison surfaces include package facade, `runtime/composition.py`, 
 | Baseline section | Baseline → candidate paragraph starts |
 | --- | --- |
 | `trader_mcp` | 1→1, 3→18, 5→3, 8→6, 15→46, 21→52 |
-| Product boundary | 26→29, 28→31, 30→33, 35→38, 39→42 |
-| Public surface | 43→57, 45→59, 51→65, 54→68 |
+| Product boundary | 26→29, 28→31, 30→see below, 35→38, 39→42 |
+| Public surface | 43→57, 45→see below, 51→65, 54→68 |
 | Learning path | 62→20, 64→see below, 70→84, 74→see below, 77→76 |
 
 | Baseline paragraph | Disposition, candidate passage and scope |
 | --- | --- |
+| 30 | Corrected invocation semantics. See the Product boundary passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
+| 45 | Corrected invocation semantics. See the Product boundary passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
 | 64 | Re-expressed. Learning path maps the tutorial, configuration, reply, catalogue, architecture and client usage to four tasks. |
 | 74 | Consolidated. The closing cross-package handoff and product boundaries route domain meaning to Research and model selection to Agents. |
 
@@ -28,17 +30,23 @@ Canonical comparison surfaces include `tools/coordination.py`, `protocol/adapter
 | --- | --- |
 | MCP Architecture | 1→1 |
 | Position in the system | 3→3, 5→5, 12→12 |
-| Purpose and system principles | 17→84, 19→86, 22→89, 24→91, 32→99 |
-| Composition | 35→102, 37→104, 41→108, 48→115, 54→121 |
-| Source responsibilities | 59→184, 61→186, 69→194 |
+| Purpose and system principles | 17→84, 19→86, 22→89, 24→see below, 32→98 |
+| Composition | 35→101, 37→103, 41→107, 48→114, 54→120 |
+| Source responsibilities | 59→183, 61→see below, 69→193 |
 | Call lifecycle | 72→22, 74→24, 76→26, 87→37 |
-| Verification ownership | 90→206, 92→208, 94→210, 100→216 |
+| Verification ownership | 90→205, 92→207, 94→209, 100→215 |
 | Envelope | 106→57, 108→59 |
-| Side effects | 112→63, 114→65, 119→70 |
+| Side effects | 112→63, 114→65, 119→see below |
 | Recovery | 123→74, 125→76, 129→80 |
-| Extension process | 133→197, 135→199 |
-| Diagnostic request metadata | 142→168, 144→170, 151→177 |
-| Trusted component authoring composition | 158→126, 160→128, 167→135, 172→140, 174→142, 184→152, 190→158, 196→164 |
+| Extension process | 133→196, 135→198 |
+| Diagnostic request metadata | 142→167, 144→169, 151→176 |
+| Trusted component authoring composition | 158→125, 160→127, 167→134, 172→139, 174→141, 184→151, 190→157, 196→163 |
+
+| Baseline paragraph | Disposition, candidate passage and scope |
+| --- | --- |
+| 24 | Corrected invocation semantics. See the Side effects and Purpose and system principles passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
+| 61 | Corrected invocation semantics. See the Side effects and Purpose and system principles passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
+| 119 | Corrected invocation semantics. See the Side effects and Purpose and system principles passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
 
 ## docs/configuration.md
 
@@ -47,10 +55,15 @@ Canonical comparison surfaces include `catalogue/policy.py`, runtime composition
 | Baseline section | Baseline → candidate paragraph starts |
 | --- | --- |
 | MCP Configuration | 1→1, 3→8, 7→12, 9→14, 14→19 |
-| Capability gates | 17→26, 19→28, 23→32, 33→42 |
-| Coding workspace | 37→51, 39→53 |
-| Providers | 43→57, 45→59, 49→63, 52→22 |
-| Backend diagnostics | 56→66, 58→68 |
+| Capability gates | 17→25, 19→27, 23→31, 33→see below |
+| Coding workspace | 37→48, 39→50 |
+| Providers | 43→54, 45→56, 49→60, 52→see below |
+| Backend diagnostics | 56→63, 58→65 |
+
+| Baseline paragraph | Disposition, candidate passage and scope |
+| --- | --- |
+| 33 | Corrected invocation semantics. See the Capability gates and first health call passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
+| 52 | Corrected invocation semantics. See the Capability gates and first health call passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
 
 ## docs/contracts.md
 
@@ -115,7 +128,7 @@ Canonical comparison surfaces include `catalogue/definitions.py`, `runtime/serve
 | Quant Research Supervisor Tools | 208→283, 210→285, 230→305 |
 | Evaluation Tools | 234→329, 236→331 |
 | Adversarial Tools | 240→335, 242→337 |
-| Capability Flags And Gates | 247→28, 249→30, 251→32 |
+| Capability Flags And Gates | 247→28, 249→see below, 251→32 |
 | Planned Tool Ownership | 268→348, 270→350, 275→355, 277→357, 282→362, 290→370 |
 | Remaining Planned MLflow Tool Universe | 293→373, 295→375, 298→378, 311→391 |
 | Durable execution boundary | 316→309, 318→see below |
@@ -124,6 +137,7 @@ Canonical comparison surfaces include `catalogue/definitions.py`, `runtime/serve
 
 | Baseline paragraph | Disposition, candidate passage and scope |
 | --- | --- |
+| 249 | Corrected invocation semantics. See the Capability Flags And Gates passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
 | 318 | Corrected. Durable execution boundary retains bounded control, idempotency, leases and ambiguous recovery. It distinguishes registered approved-experiment admission from planned walk-forward and training tools. Compare the actual registration and deferred catalogue sections. |
 
 ## docs/tutorial.md
@@ -137,14 +151,15 @@ Canonical comparison surfaces include real stdio tutorial block, `tests/trader_m
 | 2. Configure a local read-only server | 26→26, 28→28, 30→30, 32→32, 39→39, 44→44, 73→73 |
 | 3. Discover before calling | 78→78, 80→80 |
 | 4. Call and validate | 82→82, 84→84, 86→86, 88→88 |
-| 5. Handle unavailable capability | 90→90, 92→92 |
-| 6. Compose and extend the boundary | 95→132, 97→134, 102→139 |
-| Trace a tool operation | 105→99, 107→101 |
-| Follow a component through specialist tools | 113→107, 115→109, 121→115, 129→123, 134→128 |
+| 5. Handle unavailable capability | 90→90, 92→see below |
+| 6. Compose and extend the boundary | 95→131, 97→133, 102→138 |
+| Trace a tool operation | 105→98, 107→100 |
+| Follow a component through specialist tools | 113→106, 115→108, 121→114, 129→122, 134→127 |
 
 | Baseline paragraph | Disposition, candidate passage and scope |
 | --- | --- |
 | 3 | Re-expressed. The opening gives the observable read-only result. The local envelope and same-session SDK walkthrough establish how to obtain and interpret it. |
+| 92 | Corrected invocation semantics. See the Handle unavailable capability and concluding Configuration link passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |
 
 ## docs/usage.md
 
@@ -154,8 +169,12 @@ Canonical comparison surfaces include `runtime/server.py`, `runtime/composition.
 | --- | --- |
 | MCP Usage Reference | 1→1 |
 | Entrypoints | 3→29, 5→31, 10→36, 15→41, 17→43 |
-| Server lifecycle | 24→7, 26→9, 30→13, 34→17, 36→19, 44→27 |
+| Server lifecycle | 24→7, 26→9, 30→13, 34→17, 36→see below, 44→27 |
 | Adding a tool | 46→109, 48→111, 55→118 |
 | Prohibited shortcuts | 58→121, 60→123 |
 | Embed a scoped authoring server | 66→50, 68→52, 73→57, 78→62, 81→65, 100→84 |
 | Enable source-backed component review | 105→95, 107→97, 115→105 |
+
+| Baseline paragraph | Disposition, candidate passage and scope |
+| --- | --- |
+| 36 | Corrected invocation semantics. See the Server lifecycle observation table passage. Installed tool registration, adapter execution guards (including configured providers and disabled backtests), and caller role/approval are independently checked. Verified against tools/experiments.py and the default-policy/registration tests. |

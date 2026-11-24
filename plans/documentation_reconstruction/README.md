@@ -7,7 +7,7 @@ page back to its original qualifications, its implementing source and the review
 
 Jared accepted the [Python replay pilot](packages/TRD-839.md) as the calibrated reference on 24 November 2026. The first general package, [agent dispatch, authority and recovery](packages/TRD-840.md#package-decision), passed independent review for that journey.
 
-The [Phase IV/V manual schedule](packages/TRD-842.md) assigns the full 35 chapters to eight manual work packages. Start with the [five-chapter research agents manual](packages/TRD-843.md). Published entry, Console and operational handoff remains the next cross-package journey. The linked Notion items carry live assignment and eligibility.
+All eight package manuals and their 35 chapters passed independent Phase V review. The [cutover record](packages/TRD-842.md#package-manual-cutover) links the accepted revisions, chapter decisions, combined site and wheel checks and outstanding integration work. The accepted Research manual is isolated on `codex/research-manual-cutover` pending reconciliation with the predictive-research feature. The next ready cross-package journey is [TRD-854, published entry, Console tutorial and operational handoff](https://app.notion.com/p/422e5fade83181a2af4beadb83ba473a).
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)

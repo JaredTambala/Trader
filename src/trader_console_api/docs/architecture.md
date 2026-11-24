@@ -413,6 +413,7 @@ checks still apply. Scope/lookback appear as preflight findings; prediction bind
 
 ```mermaid
 flowchart LR
+    %% Source: src/trader_console_api/services/registered_strategies.py, src/trader_console_api/services/catalogue.py; Scope: admitted registered strategy discovery through named execution
     P[Repository Python and helper bundle] --> A[Existing registration and representative admission]
     A --> D[Source-free exact discovery]
     D --> F[Existing preflight: managed initialization and close]
@@ -537,6 +538,7 @@ publication uncertainty without changing core accounting.
 
 ```mermaid
 flowchart LR
+    %% Source: src/trader_console_api/services/named_experiments.py, src/trader_console_api/worker.py; Scope: named experiment membership and worker publication
     S[Saved Data scope] --> D[Immutable definition revision]
     E[Owned named experiment] --> C[Durable execution command]
     D --> C
@@ -688,6 +690,7 @@ of table rows. Stock study child runs use the same review contract as standalone
 
 ```mermaid
 flowchart LR
+    %% Source: src/trader_console_api/routers/resources.py, src/trader_console_api/repositories/resources.py; Scope: bounded whole-run chart and exact fills
     Browser[Run review and comparison] --> Routes[Resource routes]
     Routes --> Service[ResourceService]
     Service --> Repository[ConsoleResourceRepository]
@@ -796,6 +799,7 @@ server-eligible evidence to metrics/curves. This display cannot override scienti
 
 ```mermaid
 flowchart LR
+    %% Source: src/trader_console_api/services/comparison_views.py, apps/trader-console/src/features/comparisons; Scope: live comparison eligibility and selected definition settings
     A[Experiment and saved view URL] --> B[Existing live eligibility]
     B --> C[Bounded selected-run evidence reads]
     C --> D[Exact owner-bound definition revision]
@@ -816,6 +820,7 @@ require the authenticated named owner. Historical producer-only groups confer no
 
 ```mermaid
 flowchart LR
+    %% Source: src/trader_console_api/services/run_observations.py, src/trader_console_api/repositories/run_observations.py; Scope: owner-authorised observation on an exact published execution
     A[Authenticated human observation] --> B[Resolve exact named command]
     B --> C[Validate owner and experiment in same transaction]
     C --> D[Lock command and compare displayed run identity]

@@ -1,7 +1,7 @@
 # MCP Configuration
 
 For the [first health call](tutorial.md#2-configure-a-local-read-only-server), the environment file tells the
-child process where its artifact root lives, which transport to open and which capabilities it can offer. Keep
+child process where its artifact root lives, which transport to open and which capabilities it can execute. Keep
 the provider and mutation switches disabled for that example. A successful health reply establishes that this
 process can answer the support call. It leaves the state of optional providers and research storage open.
 
@@ -20,8 +20,7 @@ Keep the environment file outside tool arguments and never copy credentials into
 documentation example.
 
 For a first local inspection, keep provider and mutation gates disabled and use the read-only `mcp_health`,
-`mcp_get_config`, and catalogue discovery path. Add one gate at a time, then verify the registered tool set and its
-side-effect metadata before an agent can call it.
+`mcp_get_config`, and catalogue discovery path. Discovery shows which names this version registered. Inspect the safety flags and side-effect metadata before interpreting what the server will allow. Enabling execution can change a reply while discovery lists the same names.
 
 ## Capability gates
 
@@ -39,9 +38,7 @@ disabled for research agents. Start from all mutation flags false and enable onl
 | ML runtime | model adapter loading/inference | adapter profile and model identity |
 | coding workspace | isolated candidate writes/checks | dedicated roots, pinned revision, and image |
 
-Gates control registration and composition; they do not grant an agent permission to choose arbitrary scope or bypass
-service validation. A missing optional dependency should appear as an unavailable capability, not as a successful
-in-memory result.
+The experiment adapter registers the backtest execution tool under the default disabled setting. With the required providers configured, a call returns `backtests_not_allowed` before it reads the specification or starts a backtest. Missing execution providers can yield `tool_runtime_configuration_error` earlier. A trusted role still needs the appropriate session scope and grant after the service is enabled. An absent registration is a different observation: this connection offered no such tool to call.
 
 For example, a researcher can learn which symbols a provider reports while still lacking authority to acquire
 bars. Before calling `data_ensure_loaded`, inspect the tool’s [catalogue entry](tools.md#data-agent-tools), the

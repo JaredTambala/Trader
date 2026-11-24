@@ -1,70 +1,27 @@
 # Maintained Strategy Tutorial
 
-## Compose momentum and reversal before allocation
+Start with the last four hourly closes of AAPL. In latest-first order they are 12, 10, 10 and 11. The two-bar average at the latest close is 11. The three-bar average is 32/3. One step earlier the short average was 10 and the long average was 31/3. The short average has just crossed above the long one. Can an entry policy use that calculation to propose a change in exposure?
 
-This offline example isolates the reusable authoring calculation. It declares 64 synthetic daily session closes,
-not a qualified exchange calendar or a historical sample. Sixty-three return intervals need 64 levels; five need six.
-All cells include a completed-close availability instant. The source reference records that these are fixture inputs.
+## Carry a crossover into the decision
 
 <!-- verified: doctest -->
 ```pycon
->>> from datetime import datetime, timedelta, timezone
->>> from decimal import Decimal
->>> from trader.predictions import ObservationProvenance, SessionClose, SessionCloseInput
->>> from trader.portfolio import AllocationInput
->>> from trader_standard.predictions import ranked_session_return, weighted_score_sum
->>> from trader_standard.strategies import CappedAllocationPolicy
->>> last = datetime(2026, 1, 2, 21, tzinfo=timezone.utc)
->>> grid = tuple(SessionClose((last - timedelta(days=63-i)).date(), last - timedelta(days=63-i)) for i in range(64))
->>> clock = last + timedelta(minutes=1)
->>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:synthetic-closes",))
->>> levels = {key: [Decimal(100)] * 64 for key in provenance.subject}
->>> levels["XLE"][-1] = Decimal(120)
->>> levels["XLP"][-6:] = [Decimal(90)] * 6
->>> levels["XLU"][-6], levels["XLU"][-1] = Decimal(125), Decimal(110)
->>> inputs = SessionCloseInput(provenance, last.date(), grid, 21, levels,
-...     {key: tuple(item.close_at for item in grid) for key in provenance.subject})
->>> momentum = ranked_session_return(inputs, lookback_sessions=63)
->>> reversal = ranked_session_return(inputs, lookback_sessions=5, negate=True)
->>> momentum.to_dict()["raw_values"]
-{'return': {'XLE': '0.200000000000', 'XLP': '-0.100000000000', 'XLU': '0.100000000000'}}
->>> reversal.to_dict()["scores"]
-{'XLE': '-1.000000000000', 'XLP': '0.000000000000', 'XLU': '1.000000000000'}
->>> combined = weighted_score_sum((momentum, reversal), weights=(Decimal(".6"), Decimal(".4")))
->>> combined.to_dict()["scores"]
-{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
->>> sorted(combined.raw_values)
-['0:return', '1:return']
->>> combined.constituent_digests == (momentum.digest, reversal.digest)
-True
->>> equal = CappedAllocationPolicy().allocate(AllocationInput(combined))
->>> (equal.to_dict()["weights"], equal.to_dict()["cash"])
-({'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.200000000000')
->>> proportional = CappedAllocationPolicy(sizing="proportional").allocate(AllocationInput(combined))
->>> (proportional.to_dict()["weights"], proportional.to_dict()["cash"])
-({'XLE': '0.333333333333', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.266666666667')
->>> [(item.security_id, item.reason) for item in proportional.decisions]
-[('XLE', 'selected'), ('XLP', 'not_positive'), ('XLU', 'capped')]
->>> impossible = CappedAllocationPolicy().allocate(AllocationInput(combined, require_full_investment=True))
->>> (impossible.status, impossible.reasons, impossible.cash, dict(impossible.weights))
-('infeasible', ('full_investment_infeasible',), None, {})
+>>> from datetime import UTC, datetime, timedelta
+>>> from trader import Bar
+>>> from trader_standard import SmaIndicator, SmaCrossoverSignal, SignalThresholdEntryPolicy, StrategySnapshot
+>>> close_time = datetime(2026, 1, 2, 16, tzinfo=UTC)
+>>> closes = (12.0, 10.0, 10.0, 11.0)
+>>> bars = tuple(Bar(close_time - timedelta(hours=index + 1), price, price, price, price,
+...                  1.0, None, None) for index, price in enumerate(closes))
+>>> signal = SmaCrossoverSignal(short=SmaIndicator(period=2), long=SmaIndicator(period=3))
+>>> observed = signal.evaluate(bars)
+>>> snapshot = StrategySnapshot("AAPL", close_time, closes[0], 0.0, None, {signal.name: observed.value})
+>>> entry = SignalThresholdEntryPolicy(signal_names=(signal.name,))
+>>> observed.value, entry.should_enter(snapshot)
+(1.0, True)
 ```
 
-Momentum ranks the 63-session returns; reversal ranks the negative five-session returns. The 60/40 combination
-preserves their disagreement on XLE instead of treating either score as missing. The result's signed preferences
-are not expected returns. The allocator selects strictly positive scores, sizes them once, clips each at 40 percent
-and retains excess in cash. It never redistributes the excess, requests quantities or reads actual holdings.
-Full investment is a separate explicit requirement: the example reports the contradiction rather than relaxing a cap.
-
-Inspect `raw_values`, `ranked_values`, child digests and the allocator's per-asset decisions during review. A missing
-required child makes the composite unavailable even when that child's coefficient is zero; it does not renormalize
-the remaining weights. A valid zero score remains available. The [usage reference](usage.md#session-scores-and-capped-allocation)
-lists failure states and parameter bounds. This example runs in
-`tests/cross_package/documentation/test_package_documentation.py`; mathematical and failure cases run in
-`tests/trader_standard/predictions/test_cross_sectional_scores.py` and
-`tests/trader_standard/strategies/test_capped_allocation.py`.
-
-This offline tutorial shows how maintained pieces fit together before introducing Postgres-backed bar access.
+The bar labels are interval starts. The newest hour closed at the decision time. The snapshot pairs the actual returned value with a flat position and the latest close. The policy consumes that same value and asks to enter. There is no order until a strategy combines this decision with a target quantity and current holdings. Risk then decides whether an emitted order may proceed. The [offline notebook](strategy_composition_tutorial.ipynb) follows the same calculation and compares it with a factory that selects different signals.
 
 ## 1. Inspect a strategy policy decision
 
@@ -91,7 +48,7 @@ True
 
 ## 2. Compose a maintained strategy
 
-Builders bind indicators, signals, entry/exit policies, and optional stops into a `LongFlatSignalStrategy`.
+A builder packages a different choice of signals with entry, exit and optional stop policies in a `LongFlatSignalStrategy`. The trend-following factory below selects EMA and MACD crossovers. It receives no SMA object from the preceding example.
 
 <!-- verified: doctest -->
 ```pycon
@@ -194,6 +151,8 @@ package boundary.
 
 ## 7. Reproduce the SPY Bollinger backtest
 
+The offline crossover showed how one scalar reaches an entry decision. This run lets you inspect the other part of a maintained signal's return value, its indicator observations. You need the specified SPY stock bars and enough earlier completed bars for the indicator window in your configured development database. The twelve DEMO fixture bars come from a different symbol and session.
+
 The checked-in [`configs/spy_bollinger_backtest.yaml`](../../../configs/spy_bollinger_backtest.yaml) fixes the
 scope to SPY equity `1Min` bars from `2023-01-03T14:30:00Z` through `2023-01-03T20:59:00Z`, uses a 20-period,
 2-standard-deviation Bollinger Band signal, and enables indicator/signal/order/fill/position evidence. Run it through
@@ -216,24 +175,11 @@ SQL. The runner logs the number of replay reader requests and returned bars for 
 reproducible wrapper persists the completed aggregate result as one metrics snapshot so the Console can assemble
 summary metrics from the same run evidence.
 
+The inspectable endpoint is this run's signal and associated indicator evidence: three price-band overlays and a separately scaled bandwidth observation. The maintained Bollinger signal supplies them all. If your next question is how a custom forecast obtains its input window, continue with [prediction features during retained replay](architecture.md#prediction-features-during-retained-replay). The scope, cutoff, provider migration and retained-input integration test are documented there.
+
 ## Prediction features during retained replay
 
-`FeatureProvider.build(context=...)` consumes a closed `StrategyContext`. The host-owned
-`RuntimePredictionBinding.build_strategy_inputs` consumes the host-materialized lookback before calling feature and
-prediction code. The context contains immutable bounded windows, not an event store or a reference
-to the full replay history. `BarFeatureProvider` uses `context.read(RecentBarRequest(...))`; requests cannot expand the
-symbol scope, window limit or decision cutoff. Returned feature batches must retain the exact requested decision
-instant. Custom providers must migrate to this signature; there is no fallback to raw-store callbacks.
-
-The executable workflow check is `tests/cross_package/workflows/test_model_backtest_integration.py`: its retained
-PostgreSQL variant deletes mutable input bars before running the qualified specification and still verifies prediction,
-signal, order and trade evidence. The fixture is synthetic and does not establish a profitable or qualified E1–E8 model.
-
-Maintained bar-derived features and signals now consume completed intervals. During replay the supplied reader is
-bound to the decision cutoff; SQL-backed reads subtract the fixed interval duration from that cutoff. Source bar
-labels remain intact. The [core timing example](../../trader/docs/usage.md#completed-information-reads) demonstrates
-why a 10:00-start minute cannot contribute its close until 10:01. Calendar-dependent bars require explicit timing;
-training labels and arbitrary custom data access remain outside this runtime guarantee.
+Use the [feature provider contract and replay qualification](usage.md#prediction-features-during-retained-replay) when you are introducing a model. A bar-derived Bollinger signal does not need a prediction provider.
 
 ## Combine overlapping ideas in one account
 
@@ -266,6 +212,87 @@ The core [E1–E8 profile matrix](../../trader/docs/backtesting.md#qualified-e1e
 supplied pair legs, forecast-to-target policies, scheduled ranks and stateful first-action plans through the maintained
 target adapter. It preserves actual holdings between declared decisions, including action-adjusted share quantities.
 The experiment author supplies the model, schedule and numerical acceptance; no model is hidden in the adapter.
+
+## Compose momentum and reversal before allocation
+
+This offline example isolates the reusable authoring calculation. It declares 64 synthetic daily session closes,
+not a qualified exchange calendar or a historical sample. Sixty-three return intervals need 64 levels; five need six.
+All cells include a completed-close availability instant. The source reference records that these are fixture inputs.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import datetime, timedelta, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, SessionClose, SessionCloseInput
+>>> from trader.portfolio import AllocationInput
+>>> from trader_standard.predictions import ranked_session_return, weighted_score_sum
+>>> from trader_standard.strategies import CappedAllocationPolicy
+>>> last = datetime(2026, 1, 2, 21, tzinfo=timezone.utc)
+>>> grid = tuple(SessionClose((last - timedelta(days=63-i)).date(), last - timedelta(days=63-i)) for i in range(64))
+>>> clock = last + timedelta(minutes=1)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:synthetic-closes",))
+>>> levels = {key: [Decimal(100)] * 64 for key in provenance.subject}
+>>> levels["XLE"][-1] = Decimal(120)
+>>> levels["XLP"][-6:] = [Decimal(90)] * 6
+>>> levels["XLU"][-6], levels["XLU"][-1] = Decimal(125), Decimal(110)
+>>> inputs = SessionCloseInput(provenance, last.date(), grid, 21, levels,
+...     {key: tuple(item.close_at for item in grid) for key in provenance.subject})
+>>> momentum = ranked_session_return(inputs, lookback_sessions=63)
+>>> reversal = ranked_session_return(inputs, lookback_sessions=5, negate=True)
+>>> momentum.to_dict()["raw_values"]
+{'return': {'XLE': '0.200000000000', 'XLP': '-0.100000000000', 'XLU': '0.100000000000'}}
+>>> reversal.to_dict()["scores"]
+{'XLE': '-1.000000000000', 'XLP': '0.000000000000', 'XLU': '1.000000000000'}
+>>> combined = weighted_score_sum((momentum, reversal), weights=(Decimal(".6"), Decimal(".4")))
+>>> combined.to_dict()["scores"]
+{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
+>>> sorted(combined.raw_values)
+['0:return', '1:return']
+>>> combined.constituent_digests == (momentum.digest, reversal.digest)
+True
+>>> equal = CappedAllocationPolicy().allocate(AllocationInput(combined))
+>>> (equal.to_dict()["weights"], equal.to_dict()["cash"])
+({'XLE': '0.400000000000', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.200000000000')
+```
+
+Momentum ranks the 63-session returns; reversal ranks the negative five-session returns. The models disagree about XLE. Its combined score is 0.6 × 1 + 0.4 × (−1) = 0.2. XLU scores 0.4 and XLP scores −0.6. Their signs and ranks express preferences, not forecasts. Why did XLE receive a weight of 0.4 when its score was only 0.2?
+
+Only XLE and XLU have positive scores. Equal sizing first assigns half the account to each. The 40% per-asset cap reduces each 0.5 allocation to 0.4. XLP gets zero. The policy retains the remaining 0.2 in cash because it does not redistribute the excess. Those are desired weights; the allocator has neither read holdings nor requested quantities.
+
+For proportional sizing the two positive scores have the ratio 1:2. Before running the next example, predict which asset will hit the cap. This independently executable block supplies the same three score values explicitly; the first calculation above retains their original contributor digests.
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import date, datetime, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, ScoreSnapshot
+>>> from trader.portfolio import AllocationInput
+>>> from trader_standard.strategies import CappedAllocationPolicy
+>>> clock = datetime(2026, 1, 2, 21, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:allocation-comparison",))
+>>> combined = ScoreSnapshot(provenance, date(2026, 1, 2), 21, "available",
+...     {"XLE": Decimal(".2"), "XLP": Decimal("-.6"), "XLU": Decimal(".4")})
+>>> proportional = CappedAllocationPolicy(sizing="proportional").allocate(AllocationInput(combined))
+>>> (proportional.to_dict()["weights"], proportional.to_dict()["cash"])
+({'XLE': '0.333333333333', 'XLP': '0.000000000000', 'XLU': '0.400000000000'}, '0.266666666667')
+>>> [(item.security_id, item.reason) for item in proportional.decisions]
+[('XLE', 'selected'), ('XLP', 'not_positive'), ('XLU', 'capped')]
+>>> impossible = CappedAllocationPolicy().allocate(AllocationInput(combined, require_full_investment=True))
+>>> (impossible.status, impossible.reasons, impossible.cash, dict(impossible.weights))
+('infeasible', ('full_investment_infeasible',), None, {})
+```
+
+XLE keeps its uncapped one-third share. XLU's two-thirds share falls to 0.4 and the remaining 0.266666666667 stays in cash. Requiring full investment makes the equal-weight case infeasible under the same cap. The result carries that reason and supplies no replacement weights.
+
+Inspect `raw_values`, `ranked_values`, child digests and the allocator's per-asset decisions during review. A missing
+required child makes the composite unavailable even when that child's coefficient is zero; it does not renormalize
+the remaining weights. A valid zero score remains available. The [usage reference](usage.md#session-scores-and-capped-allocation)
+lists failure states and parameter bounds. This example runs in
+`tests/cross_package/documentation/test_package_documentation.py`; mathematical and failure cases run in
+`tests/trader_standard/predictions/test_cross_sectional_scores.py` and
+`tests/trader_standard/strategies/test_capped_allocation.py`.
+
+This offline tutorial shows how maintained pieces fit together before introducing Postgres-backed bar access.
 
 ## Evaluate a signal once
 

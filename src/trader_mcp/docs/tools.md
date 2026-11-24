@@ -27,7 +27,7 @@ tool and digest can be checked. Acquiring bars is a third operation with its own
 
 ## Capability Flags And Gates
 
-The config envelope reports static registration flags plus runtime policy:
+Read the names returned by discovery alongside the config envelope’s runtime policy. The stock server lists the backtest runner with execution disabled; a caller with the required providers sees a structured backtest denial. Scoped component names can also be listed by an ordinary server and reject calls without a trusted host context. A model-facing role applies its own scope, phase and approval filters before dispatch.
 
 - Broker-mutating and raw SQL tools are not registered.
 - Data, knowledge, math, implementation-catalogue, Coding Workspace, admission, specification, canonical backtest,

@@ -1,6 +1,6 @@
 # trader_agents source and preservation ledger
 
-Compare baseline `5854d42b471da9e01387772e639d95585577bc10` with candidate `e071870b10e61d2a34db48bf2484d66ad9bfbfca`. All positions below are one-based source lines at those revisions. Each mapping gives the original heading or paragraph start followed by the candidate line where its complete text can be found after whitespace normalization. A range of paragraphs is never inferred from a heading match. The reader enters through the package README. The work-package chapter table supplies the corresponding route, code authorities and checks.
+Compare baseline `5854d42b471da9e01387772e639d95585577bc10` with candidate `5baad4bcbfd99d85d3b2070839a044b155c6455e`. All positions below are one-based source lines at those revisions. Each mapping gives the original heading or paragraph start followed by the candidate line where its complete text can be found after whitespace normalization. A range of paragraphs is never inferred from a heading match. The reader enters through the package README. The work-package chapter table supplies the corresponding route, code authorities and checks.
 
 Re-expressed or corrected passages have separately named destinations below the exact-text mappings. Use Git at the pinned revisions to recover both complete texts, including tables and code blocks.
 
@@ -46,7 +46,7 @@ Canonical comparison surfaces include `coordination/coordinator.py`, `applicatio
 | Multi-Agent Architecture | 1→1 |
 | Supervisor runtime | 3→28, 5→30, 12→37, 20→45, 22→292, 28→47, 35→54 |
 | What constitutes an agent | 41→7, 43→9, 48→14, 52→345 |
-| Minimal component-authoring path | 65→261, 67→281, 74→288, 78→263, 83→268, 94→312, 104→322, 106→324, 117→298, 123→304, 129→337, 137→360, 139→362, 148→371, 152→375 |
+| Minimal component-authoring path | 65→261, 67→281, 74→288, 78→see below, 83→268, 94→312, 104→322, 106→324, 117→298, 123→304, 129→337, 137→360, 139→362, 148→371, 152→375 |
 | Responsibility map | 155→87, 157→89, 168→100 |
 | Package composition | 171→103, 173→105, 175→107, 186→see below, 189→120, 196→127, 202→133 |
 | Dependency direction | 208→60, 210→62, 223→75, 226→78, 231→83 |
@@ -68,6 +68,7 @@ Canonical comparison surfaces include `coordination/coordinator.py`, `applicatio
 
 | Baseline paragraph | Disposition, candidate passage and scope |
 | --- | --- |
+| 78 | Corrected after independent review. Minimal component-authoring path now says Library visibility includes checked, human-undecided versions. Explicit human adoption governs reuse. The Console repository test `test_technical_results_do_not_imply_human_adoption_or_leak_source` and the adopted records in Qualification distinguish these facts. |
 | 186 | Corrected. In Package composition, the current public lifecycle includes `interrupt` alongside start, inspect, resume and cancel. `application/runtime.py` and the Usage lifecycle define the operations. |
 
 ## docs/checkpointing_and_recovery.md
@@ -250,17 +251,17 @@ Canonical comparison surfaces include `application/runtime.py`, `model_runtime/p
 | Agent Runtime Tutorial | 1→1, 3→see below, 6→see below, 16→see below, 22→see below |
 | 1. Inspect admitted roles | 27→7, 29→9, 36→see below |
 | 2. Inspect the pinned model profile | 39→18, 41→20, 54→33, 58→37, 61→40 |
-| 3. Inspect a strict model output | 73→54, 75→see below, 80→see below, 82→58, 96→see below, 99→see below, 107→see below |
-| 4. Understand a real session | 111→74, 113→76, 118→81, 122→85, 136→99 |
-| 5. Start, inspect, resume, or cancel | 139→102, 141→104, 146→109, 150→113, 153→116, 158→121 |
-| 6. Read a run as it happens | 164→127, 166→129, 171→134, 173→136, 179→142 |
-| 7. Interpret the result honestly | 183→155, 185→see below |
-| 8. Extend only through a complete agent boundary | 190→294, 192→296 |
-| Follow the operation, then inspect the evidence | 198→146, 200→148 |
-| Follow a reusable component from accepted meaning to checked code | 207→248, 209→250, 214→255, 226→267, 233→274 |
-| Original-rule Methods discussion | 238→168, 240→170, 243→173, 264→194, 269→199, 275→205 |
-| From a saved idea to a continuing discussion | 281→161, 283→163, 288→210, 296→230, 298→232, 300→234, 308→242, 314→218, 319→223, 323→227 |
-| Prepared implementation assignments | 326→283, 328→285 |
+| 3. Inspect a strict model output | 73→54, 75→see below, 80→see below, 82→see below, 96→see below, 99→see below, 107→see below |
+| 4. Understand a real session | 111→108, 113→110, 118→115, 122→119, 136→133 |
+| 5. Start, inspect, resume, or cancel | 139→136, 141→138, 146→143, 150→147, 153→150, 158→155 |
+| 6. Read a run as it happens | 164→161, 166→163, 171→168, 173→170, 179→176 |
+| 7. Interpret the result honestly | 183→189, 185→see below |
+| 8. Extend only through a complete agent boundary | 190→328, 192→330 |
+| Follow the operation, then inspect the evidence | 198→180, 200→182 |
+| Follow a reusable component from accepted meaning to checked code | 207→282, 209→284, 214→289, 226→301, 233→308 |
+| Original-rule Methods discussion | 238→202, 240→204, 243→207, 264→228, 269→233, 275→239 |
+| From a saved idea to a continuing discussion | 281→195, 283→197, 288→244, 296→264, 298→266, 300→268, 308→276, 314→252, 319→257, 323→261 |
+| Prepared implementation assignments | 326→317, 328→319 |
 
 | Baseline paragraph | Disposition, candidate passage and scope |
 | --- | --- |
@@ -271,6 +272,7 @@ Canonical comparison surfaces include `application/runtime.py`, `model_runtime/p
 | 36 | Re-expressed or relocated. §1 distinguishes installed roles, bounded histories and the two session purposes. |
 | 75 | Re-expressed or relocated. §2 hosted profile, credential location and reasoning ceiling. Direct OpenAI configuration retains the exact settings. |
 | 80 | Re-expressed or relocated. §3 constructs the public request and then explains schema, role and scope checks at the dispatch boundary. |
+| 82 | Corrected and extended after independent review. The strict Data request uses the registered symbols collection and bounded dates. Two exact SDK fixture excerpts demonstrate the Supervisor's advertised capability grouping and the native Data turn's post-filter schema. |
 | 96 | Re-expressed or relocated. §3 compares planning, actual menu, proposed call and observation. |
 | 99 | Re-expressed or relocated. Follow a reusable component from accepted meaning to checked code covers post-write read, edit, block, declare ready, packaging, checking and fresh-process recovery. |
 | 107 | Re-expressed or relocated. The same component section and §7 saved-conversation route distinguish prior failures, independently checked reports and human adoption. |

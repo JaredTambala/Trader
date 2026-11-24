@@ -24,7 +24,7 @@ it with `nvm use`. If necessary, run `npm install --global npm@11.19.0` **after*
 that user-local Node installation. Verify `node --version` and `npm --version` before installing dependencies.
 
 To explore the existing local Trader database instead, follow the [real-data API configuration](../../docs/environment.md#existing-local-trader-data)
-before starting this frontend. The frontend consumes the API's published `console_read` views. For protected human workflows, configure the
+before starting this frontend. The frontend calls the Console API over HTTP. The API reads the core-owned `console_read` views under its database role. For protected human workflows, configure the
 [supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
 **Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
 dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
@@ -53,6 +53,8 @@ React lint plugin; moving to ESLint 10 currently requires compatible plugin upda
 
 Open **Tools and operations → Connection**. The environment and account label come from the server-configured scope. **API availability** tells you the process responded. **Database readiness** checks that the process can read the expected schema. A successful empty inventory means the selected environment returned no matching datasets. Keep the environment identity visible if the database check fails, read the reported issue and retry the check. A network failure delivers no API report.
 
+On a 390px-wide viewport the current Connection page can extend past the visible edge. Scroll horizontally to reach clipped content, or use a wider viewport to inspect the full connection panel.
+
 For a protected task, sign in and confirm that Connection displays the expected human principal and scope. A configured paper account label establishes configuration only. It supplies neither broker verification nor permission to submit work. For the isolated demo, a synthetic environment, live API, ready database and empty inventory are a valid stopping point. To stop or recreate the fixture, use the [demo runbook](../../examples/console_demo/README.md).
 
 ## Choose data and prepare an experiment
@@ -63,8 +65,7 @@ Qualification queues work. Retain the command identity, inspect its progress and
 
 ## Qualify and reopen existing data
 
-Sign in through Connection, then use **Qualify an exact data scope** on `/data`. Choose stocks or crypto, symbols
-(up to twenty), timeframe, and an increasing UTC window. The suggested scope name follows those choices; an explicit
+Sign in through Connection. In **Data**, select a stock dataset, then choose **Check and save dataset**. The qualification form accepts up to twenty stock symbols, a timeframe and an increasing UTC window. Choose **Run checks and save** to submit that exact selection. The suggested scope name follows those choices; an explicit
 name remains yours. Qualification has its own dates: chart selection, paging and zoom do not change the scope or its
 retained handoff. The chart still loads bounded 50,000-row browsing pages.
 
@@ -78,8 +79,7 @@ Provider, feed, adjustment, identity and calendar facts remain visible. Missing 
 
 For example, select SPY and QQQ, `1Min`, and `2024-01-01T00:00` through `2025-01-01T00:00` UTC. An existing compatible
 capture can supply that full window independently of the chart page. A requested 2025 window is unavailable when the
-capture ends at 2025-01-01; the form disables submission and retains the requested dates. Single-symbol ordinary stored
-stock/crypto selection remains available; mixed datasets cannot manufacture a frozen equity identity.
+capture ends at 2025-01-01; the form disables submission and retains the requested dates. A single stored stock dataset is also eligible for the ordinary selection path. The current browser form fixes the asset class to stock. Combining datasets cannot create a frozen equity capture.
 
 **Include retained extended-hours observations** starts unchecked. It is an explicit acknowledgement that every
 selected observation, including extended hours, stays in the exact scope. It does not filter observations or waive
@@ -247,6 +247,7 @@ opens a fresh setup while preserving the previous command's membership and resul
 
 ```mermaid
 flowchart LR
+    %% Source: apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx, apps/trader-console/src/features/experiments/experiment-workspace.tsx; Scope: named experiment setup, submission and recovery
     D[Exact saved Data scope] --> S[Named experiment run setup]
     S --> B[Browser draft by human and scope]
     B --> P[Fresh catalogue, Data and preflight checks]
@@ -571,7 +572,7 @@ scope override.
 
 The connection, market-data, experiment, backtest-review, backtest-authoring and comparison pages share one responsive `ConsoleShell` sidebar. It
 provides the same keyboard-accessible routes and marks the active workflow with `aria-current="page"`; on narrow
-screens the links become a horizontally scrollable navigation row without adding horizontal page overflow. Supporting
+screens the links form a horizontally scrollable navigation row. The complete Connection page also overflows at a 390px viewport, so check page and navigation widths separately. Supporting
 work stays anchored to its parent journey: on `/data`, exploration remains the page task and qualification or saved-scope
 recovery opens in an accessible modal wizard. The wizard preserves the exact selection and deep-link behavior while
 returning the user to the exploration context. Build uses the existing strategy/risk stepper; each pane documents its own controls below.
@@ -909,8 +910,7 @@ CONSOLE_BROWSER_TESTS=1 uv run pytest tests/cross_package/workflows/test_console
 ```
 
 This workflow builds against temporary ports, provisions its own PostgreSQL container, and starts the actual API and
-production Next server. Playwright checks healthy desktop/mobile pages, real schema/database failures and a stopped
-API. It removes its own processes, container and volume afterward. It rebuilds `.next` for its temporary API origin;
+production Next server. The Playwright suite defines desktop, narrow-screen, schema-loss, database-loss and stopped-API cases. The current first-screen run stops in the healthy group: its desktop heading selector is ambiguous and the 390px page overflows. Exercise the later failure cases independently when diagnosing connection behaviour. It removes its own processes, container and volume afterward. It rebuilds `.next` for its temporary API origin;
 run `npm run build` again before subsequently using `npm start` against your normal local API. `npm run dev` is unaffected.
 Screenshots/traces under `test-results/` are ignored and supplement, rather than replace, assertions. CI runs this
 workflow and the explicit database workflow in addition to lint, type checking, unit tests and contract checks.

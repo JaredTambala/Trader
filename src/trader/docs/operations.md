@@ -169,7 +169,7 @@ When the service uses the external Alpaca broker:
 
 Failure preserves the prior complete portfolio and prevents strategy dispatch. Existing portfolio history is not
 globally deleted. A periodic/operator reconciliation failure also stops further dispatch and marks the service run
-failed. See [bounded recovery](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery).
+failed. See [bounded recovery](runtime_hot_path_and_reconciliation.md#bounded-external-paper-account-recovery).
 
 ## Global Halt Runbook
 

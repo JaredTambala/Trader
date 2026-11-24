@@ -1,16 +1,11 @@
 # `trader_mlflow`
 
-`trader_mlflow` is the optional MLflow inference adapter for Trader. It resolves an immutable MLflow model version into
-a provider-neutral `trader.predictions.Predictor`, performs parity validation, normalizes supported pyfunc output shapes,
-and reports bounded inference failures.
+A model returns two numbers. To use them, a strategy needs to know which instrument each belongs to, what was predicted, when the input became available and which model produced it. `trader_mlflow` adapts an MLflow Python-function model to the core `Predictor` contract. It returns a typed batch of observations tied to the input hash and model identity.
 
-It does not own feature engineering, strategy mapping, model-training governance, deployment approval, experiment
-tracking authority, or agent decisions. MLflow and pandas are optional imports loaded only at the adapter boundary.
+1. [Normalise a prediction](docs/tutorial.md). Follow two feature rows into the real adapter with an already-loaded, offline model. The [notebook](docs/mlflow_prediction_tutorial.ipynb) lets you test the row-to-symbol mapping yourself.
+2. [Load the pinned model and check parity](docs/architecture.md). Follow a Research deployment into the optional loader and see why a validation call must reproduce the expected output before runtime prediction.
+3. [Interpret or diagnose the returned batch](docs/usage.md). Locate an unavailable dependency, blocked parity check, malformed response or timeout, then decide what can be handed to a caller.
 
-Start with the [tutorial](docs/tutorial.md), then use [usage](docs/usage.md) and [architecture](docs/architecture.md).
-The [prediction notebook](docs/mlflow_prediction_tutorial.ipynb) exercises normalization with a fake already-loaded
-model and therefore needs no MLflow server.
+Importing the package needs neither MLflow nor pandas. Real model loading brings those optional dependencies into the adapter process. Core owns feature and prediction contracts. Research owns model-training and deployment governance and experiment tracking, while a maintained mapper interprets observations for a strategy. Agent decisions stay with the agent package.
 
-Package-owned tests use only core prediction contracts. Verification that composes an approved research deployment
-with a real local MLflow model is a cross-package workflow, because the asserted seam—not either package in
-isolation—is its subject.
+The package's own tests exercise real normalisation against core contracts. A separate cross-package workflow loads a local MLflow model through a Research deployment and verifies parity. The two exercises answer different questions about the same model boundary.

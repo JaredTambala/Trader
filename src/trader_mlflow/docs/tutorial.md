@@ -1,31 +1,27 @@
 # MLflow Prediction Tutorial
 
-This tutorial explains the adapter without a tracking server. A tiny model and dataframe factory stand in for the
-effectful loading boundary while the real predictor performs normalization.
+The [offline notebook](mlflow_prediction_tutorial.ipynb) supplies two feature rows at one decision time. The first symbol has a one-bar return of 0.01 and the second has −0.02. Its already-loaded model doubles each input. Before running the prediction, expect two observations named `alpha`, with values 0.02 and −0.04 in input-symbol order. No tracking server, trained model or broker is needed for this exercise.
 
 ## 1. Keep identity immutable
 
-A predictor is tied to a registered model name/version, content and signature digests, source run, adapter profile, and
-adapter version. The caller also supplies a content-hashed point-in-time `FeatureBatch`.
+Record the registered model name, version and version ID, model and signature digests, source training run, adapter profile and adapter version. Separately, the `FeatureBatch` identifies the feature set, decision time, schema and ordered rows. Its content hash lets you trace a returned prediction to those exact inputs. The example identities and data are fixtures.
 
 ## 2. Predict through the provider-neutral contract
 
-The complete executable example is in [the notebook](mlflow_prediction_tutorial.ipynb) and
-`tests/trader_mlflow/inference/test_pyfunc_inference_adapter.py`. It builds a feature batch, runs a fake loaded pyfunc
-model through `MLflowPyfuncPredictor`, and inspects normalized observations without importing the optional provider.
+In the notebook the real `MLflowPyfuncPredictor` arranges each row in feature-schema order and passes those rows and column names to the supplied frame factory. Its local model receives that frame. It returns a one-column vector for each input row. The predictor assigns the requested output name to that column and looks up its declared meaning, horizon and units.
+
+Read the first observation back. It belongs to the first requested symbol and means expected return over one bar. Its value is a model output. The enclosing batch retains the identity, decision timestamp, feature hash and coverage needed to assess it. Run the maintained normalisation test with:
 
 <!-- verified: integration:repository tests/trader_mlflow/inference/test_pyfunc_inference_adapter.py -->
 ```bash
 uv run pytest tests/trader_mlflow/inference/test_pyfunc_inference_adapter.py -q
 ```
 
+The final notebook exercise supplies a model that returns just one row. Both input rows still reach that model. Normalisation detects the inconsistent count, returns an error batch with zero observations and keeps the input identity for diagnosis.
+
 ## 3. Use real MLflow only at composition
 
-Install the `ml` optional dependency, create `MLflowLocalPyfuncAdapter(profile_name=..., tracking_uri=...)`, register it
-with the research inference adapter registry, and resolve only an approved deployment manifest. The adapter and registry
-share the core `trader.predictions.InferenceAdapterProfile` contract without depending on one another. The adapter loads
-the pinned URI locally and runs its parity fixture before the runtime uses it. That composition is verified separately
-because it crosses the `trader_mlflow` and `trader_research` boundary.
+To replace the fixture model, install the optional dependencies and configure `MLflowLocalPyfuncAdapter(profile_name=..., tracking_uri=...)` in the Research inference registry. Research selects the immutable deployment. The adapter loads its exact model URI and predicts on the deployment's parity fixture. Research uses the validation outcome when deciding admission. The [architecture](architecture.md) walks the transfer, including what an incorrect parity result leaves behind.
 
 <!-- verified: integration:mlflow tests/cross_package/workflows/test_mlflow_inference_adapter.py -->
 ```bash
@@ -34,19 +30,12 @@ uv run pytest tests/cross_package/workflows/test_mlflow_inference_adapter.py -q
 
 ## 4. Handle failure
 
-Missing optional packages make the adapter profile unavailable. Missing outputs, incompatible shapes, row-count
-mismatch, model exceptions, timeouts, and parity mismatch block or return explicit failed batches. The strategy must not
-reuse stale predictions or silently substitute another model.
+Start by asking which call ran. If the optional imports are absent, the adapter profile reports unavailable. A direct build raises before loading the model and there is no prediction. If a parity fixture yields a different digest, the model **has** predicted on the validation fixture. The returned validation report is blocked and contains expected and actual digests. A runtime strategy has yet to receive a prediction from that deployment.
+
+A wrong row count in an ordinary prediction is different again. The model was called with the runtime request, and the caller receives a `PredictionBatch` with status `error`, zero observations and a reason. A model exception also produces an error batch. A completed call that exceeds the elapsed-time budget returns `timeout`. Check the [output and failure reference](usage.md#output-contract) for other malformed shapes and errors that can escape before the model call.
 
 ## 5. Inspect, compose, and extend
 
-Inspect batch status, errors, model identity, feature hash, timestamps, requested output coverage, and normalized
-observations before mapping predictions into signals. New loaders belong behind the same provider-neutral predictor and
-parity boundary; training governance and strategy mapping remain in their owning packages. Continue with the
-[usage reference](usage.md) and [architecture](architecture.md).
+First inspect status and error, then model identity, feature hash, timestamp, requested output names, symbol coverage, semantics and units. Only a usable batch can be passed to the [maintained prediction mapper](../../trader_standard/docs/usage.md#prediction-meaning-and-producer-evidence). A failed request cannot supply an earlier prediction or authorise silently switching models. New loaders must satisfy the same core contract and deployment parity checks. Research retains authority for training and deployment governance.
 
-
-Follow an inference outcome through the [runtime diagnostics](usage.md#runtime-diagnostics): DEBUG reveals a local
-call and its latency; WARNING distinguishes returned error/timeout from successful predictions. Inspect the returned
-`PredictionBatch` to decide whether the strategy may consume it. The fake-model diagnostic example is executable in
-`tests/trader_mlflow/inference/test_pyfunc_runtime_diagnostics.py`, with no MLflow server or provider credentials.
+Follow the [runtime diagnostics](usage.md#runtime-diagnostics) to distinguish a local prediction from a load failure. The fake-model diagnostic test exercises success, error and timeout without provider credentials. The returned batch is the evidence the caller uses to decide what it may consume.

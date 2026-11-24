@@ -1,6 +1,6 @@
 # Broker, Execution, And Portfolio
 
-An approved order is a commitment. A fill is an account change. To see the difference, follow a funded buy with 1,000 cash and an accepted commitment of 700. Before execution, cash is still 1,000, while only 300 is available for another order. When the broker confirms a fill worth 200, cash falls to 800 and the remaining commitment falls to 500. Spendable cash is still 300, assuming no fees. Only a confirmed cancellation frees the remaining 500. The [account commitment examples](#reservation-account-arithmetic) also follow fees and short collateral.
+An approved order is a commitment. A fill is an account change. To see the difference, follow a funded buy with 1,000 cash and an accepted commitment of 700. Before execution, cash is still 1,000, while only 300 is available for another order. When the broker confirms a fill worth 200, cash falls to 800 and the remaining commitment falls to 500. Spendable cash is still 300, assuming no fees. In this example the broker confirms cancellation, releasing the remaining 500. Confirmed expiry or rejection also releases the unfilled commitment. A further fill consumes capacity by changing the actual account. An uncertain outcome keeps the outstanding amount reserved. The [account commitment examples](#reservation-account-arithmetic) also follow fees and short collateral.
 
 ## Component responsibilities
 
@@ -382,7 +382,7 @@ service integration.
 
 ## Scoped paper recovery and cumulative fills
 
-The [runtime recovery boundary](runtime_hot_path_and_reconciliation.md#4-bounded-external-paper-account-recovery)
+The [runtime recovery boundary](runtime_hot_path_and_reconciliation.md#bounded-external-paper-account-recovery)
 verifies an explicit actual broker account ID, universe and declared local-history coverage before a strategy runs.
 Alpaca open orders are requested explicitly with one overflow row; a saturated page cannot claim complete coverage.
 Provider `pending_cancel` and `done_for_day` normalize to uncertain `error`, with raw status retained, rather than
