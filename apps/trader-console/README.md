@@ -4,6 +4,57 @@ A human-facing application for configured environment/account context, read-only
 backtest authoring/execution. It is deliberately separate from the Python API package: the two share the checked
 OpenAPI artifact and run as separate processes.
 
+## Connect to a local Console
+
+To see Trader's configured environment, start the Python API and the Next.js frontend as two separate processes, then open **Connection**. Choose the database that fits your task before starting either process.
+
+| What you want to do | Environment to start |
+| --- | --- |
+| See the first screen and learn what a successful connection proves | The [dedicated demo runbook](../../examples/console_demo/README.md) creates an isolated synthetic fixture and owns its cleanup and recovery. |
+| Explore bars and run an experiment against existing local data | Follow the [existing-database setup](../../docs/environment.md#existing-local-trader-data), including producer-owned schema admission and local human authentication. |
+
+The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#qualify-and-reopen-existing-data), [follow an execution](#run-pane-journey), or [maintain the frontend contract](#contracts-and-checks).
+
+## Start the screen
+
+First start the [dedicated demo database and API](../../examples/console_demo/README.md). Use Node **24.20.0** and
+npm **11.19.0** from a user-local installation; do not replace system Node. From the app directory, `.nvmrc` supplies
+the version to an existing nvm installation. Install the Node version with `nvm install` if necessary, then activate
+it with `nvm use`. If necessary, run `npm install --global npm@11.19.0` **after** activating nvm; this updates only
+that user-local Node installation. Verify `node --version` and `npm --version` before installing dependencies.
+
+To explore the existing local Trader database instead, follow the [real-data API configuration](../../docs/environment.md#existing-local-trader-data)
+before starting this frontend. The frontend consumes the API's published `console_read` views. For protected human workflows, configure the
+[supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
+**Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
+dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
+browser windows to end cached sign-in. No frontend environment variable automatically authenticates a visitor.
+
+<!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
+```bash
+cd apps/trader-console
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:3000`. The frontend and API stay in separate foreground processes.
+`npm run build` and `npm start` provide the production-build local check. Both development and start bind to loopback.
+A production server must keep the `.next` output it started with. Stop that app's existing `next start` process before
+running `npm run build`, then start it again from the same directory after the build succeeds. Do not run browser
+qualification builds against a directory served by another process. Replacing `.next` while an old process is still
+serving can leave HTML referring to removed chunk files and crash routes on navigation or hard refresh. After a restart,
+verify the intended API origin, navigate each route and hard refresh it; readiness alone does not check browser assets.
+Record `.next/BUILD_ID`, the listening process and the API origin with local verification evidence.
+
+The committed app-local lockfile pins the tested dependencies. ESLint 9 is retained for compatibility with Next's
+React lint plugin; moving to ESLint 10 currently requires compatible plugin updates.
+
+### Read the Connection screen
+
+Open **Tools and operations → Connection**. The environment and account label come from the server-configured scope. **API availability** tells you the process responded. **Database readiness** checks that the process can read the expected schema. A successful empty inventory means the selected environment returned no matching datasets. Keep the environment identity visible if the database check fails, read the reported issue and retry the check. A network failure delivers no API report.
+
+For a protected task, sign in and confirm that Connection displays the expected human principal and scope. A configured paper account label establishes configuration only. It supplies neither broker verification nor permission to submit work. For the isolated demo, a synthetic environment, live API, ready database and empty inventory are a valid stopping point. To stop or recreate the fixture, use the [demo runbook](../../examples/console_demo/README.md).
+
 ## Workbench visual foundations
 
 The shared UI follows the approved Astryx-referenced research prototypes: a neutral working canvas, darker application
@@ -326,40 +377,6 @@ hypothesis acceptance and protocol approval are not prerequisites. Existing gove
 exact approved protocol. This path supports exact reuse, one single-symbol Data requirement and
 unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
 `tests/cross_package/workflows/test_console_manual_research_journey.py`.
-
-## Start the screen
-
-First start the [dedicated demo database and API](../../examples/console_demo/README.md). Use Node **24.20.0** and
-npm **11.19.0** from a user-local installation; do not replace system Node. From the app directory, `.nvmrc` supplies
-the version to an existing nvm installation. Install the Node version with `nvm install` if necessary, then activate
-it with `nvm use`. If necessary, run `npm install --global npm@11.19.0` **after** activating nvm; this updates only
-that user-local Node installation. Verify `node --version` and `npm --version` before installing dependencies.
-
-To explore the existing local Trader database instead, follow the [real-data API configuration](../../docs/environment.md#existing-local-trader-data)
-before starting this frontend. The frontend consumes the API's published `console_read` views. For protected human workflows, configure the
-[supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
-**Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
-dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
-browser windows to end cached sign-in. No frontend environment variable automatically authenticates a visitor.
-
-<!-- verified: integration:console tests/cross_package/workflows/test_console_browser.py -->
-```bash
-cd apps/trader-console
-npm ci
-npm run dev
-```
-
-Open `http://127.0.0.1:3000`. The frontend and API stay in separate foreground processes.
-`npm run build` and `npm start` provide the production-build local check. Both development and start bind to loopback.
-A production server must keep the `.next` output it started with. Stop that app's existing `next start` process before
-running `npm run build`, then start it again from the same directory after the build succeeds. Do not run browser
-qualification builds against a directory served by another process. Replacing `.next` while an old process is still
-serving can leave HTML referring to removed chunk files and crash routes on navigation or hard refresh. After a restart,
-verify the intended API origin, navigate each route and hard refresh it; readiness alone does not check browser assets.
-Record `.next/BUILD_ID`, the listening process and the API origin with local verification evidence.
-
-The committed app-local lockfile pins the tested dependencies. ESLint 9 is retained for compatibility with Next's
-React lint plugin; moving to ESLint 10 currently requires compatible plugin updates.
 
 ## Configuration and architecture
 
