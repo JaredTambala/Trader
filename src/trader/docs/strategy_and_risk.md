@@ -1,27 +1,24 @@
 # Strategy And Risk
 
-**Primary reader:** a strategy author or reviewer deciding what user code may read and return.
+If the replay produced a signal and no trade, start by looking for a proposal. A strategy can describe what it observed without asking for an order. An order can also reach risk and be rejected. Those outcomes leave different evidence and neither changes the account by itself.
 
-**Reader question:** how does a bounded strategy evaluation become a candidate order, and who is allowed to approve it?
-
-**Canonical owner:** `trader.strategies` owns `Strategy`, `StrategyContext`, `StrategyOutput`, and `StrategyHost`; `trader.risk` owns risk admission. This page explains their shared boundary. Exact signatures remain in the [generated strategy reference](../../../docs/reference/api/strategies.md).
-
-**Status:** current and implemented for in-process backtest and paper paths. Managed execution and research-agent adapters consume this boundary; they do not change it. Scientific strategy quality, arbitrary training-data honesty, and automatic promotion to live operation remain outside this contract.
-
-The strategy and risk component turns market context into candidate orders and then decides which candidate orders are
-allowed to reach the broker.
+A strategy author implements `Strategy.evaluate(context)`. The context contains the market window and account visible at the decision time. `StrategyOutput` carries the proposed orders and observations. The object can retain strategy-specific state across calls within a run. The wrapper constructs it, injects its configuration and optional research provenance, and supplies a fresh instance when a new trial needs one. Maintained indicators and signals are ordinary Python components that can be composed inside this boundary. See the [public signatures](../../../docs/reference/api/strategies.md).
 
 ## Component responsibilities
 
-- Keep strategy authoring as normal Python code.
-- Keep indicator and signal authoring as normal Python code.
-- Reuse strategy and risk objects across cycles.
-- Compose indicators into signals, and signals into strategies.
-- Generate candidate order intents from market data and portfolio context.
-- Apply risk checks before any broker side effect.
-- Persist accepted and rejected decision records.
-- Keep strategy-specific configuration outside the core loader.
-- Expose strategy metadata for research provenance when available.
+The handoff in `StrategyHost._evaluate` is the same for in-process backtests and paper services. Once the host has built the bounded context, it runs this code.
+
+<!-- verified: source-excerpt ../strategies/host.py -->
+```python
+        context = self._with_provider_inputs(context)
+        result = validate_strategy_output(
+            self._strategy.evaluate(context), context,
+            evaluation_scope=self._evaluation_scope,
+        )
+        self._persist_strategy_plan(event_store, run_id, cycle_id)
+```
+
+The provider inputs arrive before evaluation. The host validates the complete result against the context and scope before recording any retained rebalance plan, input evidence, signals and observations. A projected target can therefore have a plan even when it generates no executable orders. Returned orders continue to risk, which can admit, resize or reject them before any broker effect. To distinguish these cases, inspect the plan and signals for the cycle and then its risk records. The managed-execution and research-agent adapters consume this boundary. Scientific quality, training-data provenance and live promotion require separate decisions.
 
 ## Backtest operation
 

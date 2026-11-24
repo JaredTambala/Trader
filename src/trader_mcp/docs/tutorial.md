@@ -1,8 +1,8 @@
 # MCP Tutorial
 
-This tutorial begins with the public envelope offline, then shows how to inspect the real server. It does not invoke a
-mutating tool. The server is a transport boundary around deterministic research services, so the client should learn
-the catalogue and validate evidence at every call.
+To check a local MCP installation, ask the server one question it can answer without a database. The result you
+want is `mcp_health read_only ok` from a child process you actually contacted. First inspect the small value that
+makes this output meaningful. Then run the same check across an initialized SDK session.
 
 ## 1. Understand what crosses the wire
 
@@ -92,15 +92,9 @@ If a service rejects a request, inspect its structured `ok=false` envelope even 
 An absent registration, disabled capability flag, unavailable adapter, application failure, and transport failure are
 different states. Preserve that distinction. Do not replace a failed real operation with an in-memory result.
 
-## 6. Compose and extend the boundary
-
-Clients should discover first, bind a request to the published schema, validate the response envelope, and carry only
-canonical references into later calls. A new tool requires a deterministic research service, normalized request and
-response models, ownership and side-effect metadata, a default-off gate for mutations, server registration tests, and
-updates to the catalogue and contract page.
-
-Continue with [Tool Contracts](contracts.md) and the [architecture](architecture.md), then the
-[`trader_agents` tutorial](../../trader_agents/docs/tutorial.md) for model-selected tool use.
+A missing health registration stops this example before dispatch. If health succeeds and a later inventory read
+reports unavailable storage, discovery and transport already worked. Read the service reason, then check the
+storage configuration before trying inventory again.
 
 ## Trace a tool operation
 
@@ -134,3 +128,16 @@ history and decision reads. It has no tool to accept, authorize or adopt on the 
 The adapter walkthrough is executable in `tests/trader_mcp/tools/experiments/test_authoring_tools.py`; the actual
 controlled package, managed worker and replay path is verified by `test_managed_component_admission.py` in that
 same directory. These tests use explicitly synthetic operator decisions and make no claim of real human adoption.
+
+## 6. Compose and extend the boundary
+
+Clients should discover first, bind a request to the published schema, validate the response envelope, and carry only
+canonical references into later calls. A new tool requires a deterministic research service, normalized request and
+response models, ownership and side-effect metadata, a default-off gate for mutations, server registration tests, and
+updates to the catalogue and contract page.
+
+Continue with [Tool Contracts](contracts.md) and the [architecture](architecture.md), then the
+[`trader_agents` tutorial](../../trader_agents/docs/tutorial.md) for model-selected tool use.
+
+The [configuration guide](configuration.md#capability-gates) explains how another server can offer a different
+catalogue. The [reply contract](contracts.md#envelope) follows an actual outcome through its two status fields.

@@ -1,28 +1,8 @@
 # Agent Runtime Tutorial
 
-This tutorial first inspects the admitted runtime definition without starting services. The final step explains the
-guarded integration path and its current qualification status.
+A researcher asks whether the stored bars are good enough for a strategy study. Before anyone starts a model, what can the host establish about the investigation? This lesson begins with the installed Python package. You will inspect the roles, the exact model profile and a proposed inventory call. Then you will use the same distinctions to read the public outcome of a real session.
 
-Trader's research agents help investigate signals and portfolio strategies for systematic trading. Read the
-[research glossary](glossary.md) to distinguish a reusable signal from its scores, an allocation method from its
-targets, and checked code from evidence that a strategy is useful. The same text reaches every agent in its system
-instruction. Start by reading
-the shared domain explanation in `model_runtime/programs.py`, then the role's instructions: a new model receives both.
-During a running investigation, inspect the Supervisor's `specialist_capabilities`, the chosen specialist's
-`available_tools`, its proposed call and the returned observation. That sequence distinguishes a proposed plan from
-work the MCP server actually performed. The [execution walkthrough](mcp_integration.md#model-choice-to-real-mcp-execution)
-shows where LangGraph, the model and MCP each participate.
-
-Read the current agent instructions alongside the runtime manifest: the
-[model-runtime guide](model_runtime.md#reading-and-maintaining-agent-instructions) explains each role's purpose,
-operation selection and version identity. The same system prompt can accompany different operations; inspect the
-selected operation as well as the system text when reviewing a model decision. Revising either creates new programme
-evidence and does not upgrade a previous qualification result.
-
-In a Data-only investigation, follow the saved manifest and quality report through Supervisor review. Trader binds
-snapshot ownership to your session and supplies bounded, digest-verified findings. Coverage, duplicates and OHLCV
-validity must be visible before readiness is judged. Reopening a completed result should neither rerun inference
-nor recreate evidence.
+Install the `agents` extra from the checkout (`uv sync --extra agents`), or use the full development environment. The first four examples use local contracts. The [research glossary](glossary.md) explains the distinction between a signal, its observed scores and a portfolio target.
 
 ## 1. Inspect admitted roles
 
@@ -33,8 +13,7 @@ nor recreate evidence.
 ['research_coordinator', 'data_research', 'strategy_engineering', 'quant_methods_agent']
 ```
 
-Those are independently programmed model identities. Specialists do not receive the Coordinator's full context or
-each other's private turn history. Methods receives the semantic request before code or research outcomes.
+The list tells you what this installation can compose. The research Coordinator is the Supervisor the operator addresses. A strategy-research session can delegate to Data to inspect the bars or to Engineering to prepare an implementation; a component-authoring session can instead send an unresolved mathematical rule to Methods. The session purpose narrows that choice again. Each specialist receives its own bounded assignment and history. A Methods turn precedes code or outcome evidence.
 
 ## 2. Inspect the pinned model profile
 
@@ -70,14 +49,11 @@ True
 'ollama-lfm25-8b-native-v1'
 ```
 
+For a hosted candidate, inspect `OPENAI_MODEL_PROFILE_ID` through the [Direct OpenAI configuration](usage.md#direct-openai-configuration). Its key belongs in host configuration. Its medium-reasoning profile counts reasoning tokens within the output limit. In either deployment, a profile identifies which model would be asked; the role programme and the selected operation determine what question that model receives. The [instructions guide](model_runtime.md#reading-and-maintaining-agent-instructions) shows how shared glossary text and role instructions reach it. Changing either produces a new programme identity whose behaviour needs its own evidence.
+
 ## 3. Inspect a strict model output
 
-You can use a hosted model through the same profile boundary. Inspect `OPENAI_MODEL_PROFILE_ID` with the
-[Direct OpenAI setup](usage.md#direct-openai-configuration), configure its secret outside public state, and bind the
-same selected profile to your session or conversation host. The first candidate uses explicit medium reasoning and
-counts reasoning tokens within its output limit. Configuration success is separate from the judgment gate.
-
-LangChain emits native tool calls. Trader normalizes each call to a bounded policy request before dispatch.
+Suppose Data selects an inventory read for AAPL. The following value is an offline example of the public request shape. Constructing it produces no inventory observation.
 
 <!-- verified: doctest -->
 ```pycon
@@ -85,7 +61,8 @@ LangChain emits native tool calls. Trader normalizes each call to a bounded poli
 >>> request = ToolRequest(
 ...     call_id="inspect-1",
 ...     tool_name="data_get_inventory",
-...     arguments={"symbol": "AAPL", "asset_class": "stocks", "timeframe": "1Hour"},
+...     arguments={"symbols": ["AAPL"], "asset_class": "stocks", "timeframe": "1Hour",
+...                "start": "2026-01-02T14:30:00Z", "end": "2026-01-02T20:30:00Z"},
 ... )
 >>> request.tool_name
 'data_get_inventory'
@@ -93,20 +70,40 @@ LangChain emits native tool calls. Trader normalizes each call to a bounded poli
 'forbid'
 ```
 
-The role policy still checks that this exact tool and scope are allowed, that its transport schema matches discovery,
-and that budgets remain before dispatch.
+The request carries a tool name and public inputs, and its contract rejects unrecognised top-level fields. To see
+what an installed role could actually do, compare two bounded SDK fixtures. You can read the following observations
+without starting a server. Each fixture opened an in-process session with its own deliberately chosen registrations.
 
-In component Engineering, the specialist reads the references it needs before writing the entry file.
-It can then inspect its candidate, edit it, report a blocker or select `ready_to_check` with the entry path,
-version, factory and bounded timeout. Trader then invokes the check, package and submission tools through MCP.
-The resulting report tells Engineering whether the candidate implements the accepted definition. The accepted brief stays visible during admission, while older
-repository excerpts are omitted. Passing a compile check or finding a factory name still does not pass independent
-admission. The real MCP/worker boundary, including lost-response recovery, is checked by
-`tests/trader_agents/specialists/test_managed_component_engineering.py` with scripted model choices.
+The Supervisor's planning context calls its role groups `specialist_capabilities`. In a strategy session the
+planning fixture finds the following entries for Data:
 
-Open the conversation history after an independently checked build. The Supervisor's reply carries the checked
-implementation and its validation report. If an earlier attempt to build that component failed, its message
-remains in the history alongside the successful return. Adoption is a separate researcher decision.
+<!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_capability_context.py -->
+```python
+    data = next(group for group in groups if group["role"] == "data_research")
+    entries = {tool["name"]: tool for tool in data["tools"]}
+    assert entries["data_get_inventory"]["registered"]
+    assert entries["data_get_inventory"]["description"] == DATA_TOOL_DESCRIPTIONS["data_get_inventory"]
+    assert not entries["data_create_research_snapshot"]["registered"]
+```
+
+This Supervisor can plan for an inventory read. Its fixture did not register snapshot creation. The specialist’s
+own turn has a narrower question: which native tools can this particular role receive now? A second fixture
+registers the Data snapshot tool and an unrelated operation. It inspects the actual menu returned by
+`for_context(context)` after checking the Data delegation:
+
+<!-- verified: source-excerpt ../../../tests/trader_agents/mcp/test_native_role_tools.py -->
+```python
+            assert tools.registered_names == {_SNAPSHOT, "ungranted"}
+            native_tool, = tools.for_context(context)
+            assert native_tool.name == _SNAPSHOT
+            assert set(native_tool.args_schema["properties"]) == {"symbols", MUTATION_REASON_FIELD}
+```
+
+Here `_SNAPSHOT` names `data_create_research_snapshot`. Data receives one operation and its model-facing schema;
+the unrelated registration is absent. Neither fixture describes the menu on your deployment. Inspect its live
+discovery, grant and phase before treating an operation as available. A proposal still needs argument, scope
+and budget checks before dispatch. Follow the [SDK boundary](mcp_integration.md#model-choice-to-real-mcp-execution)
+to decide whether it reached the service.
 
 ## 4. Understand a real session
 
@@ -180,21 +177,6 @@ The result is the public lifecycle outcome. The event file is diagnostic evidenc
 It never contains raw prompts, model completions, hidden reasoning, source text, credentials, or full MCP payloads.
 Warnings and failures remain visible in either threshold.
 
-## 7. Interpret the result honestly
-
-The current implementation passes scripted contract, policy, persistence, security, recovery, isolation, and focused
-graph tests. The admitted LFM profile did not pass the material-ambiguity coordinator choice gate, so controlled
-behavioral qualification has not run to acceptance. Use the runtime for bounded development/evaluation, not as a
-qualified autonomous research service. See [Qualification](qualification.md).
-
-## 8. Extend only through a complete agent boundary
-
-Adding a specialist requires a model program, strict turn/result schemas, authority and tool policy, isolated state,
-evidence-return and coordinator-review behavior, termination rules, recovery, traces, and behavioral tests. Start with
-[Specialists](specialists.md), then read [Contracts](contracts.md), [MCP Integration](mcp_integration.md), and
-[Checkpointing And Recovery](checkpointing_and_recovery.md). Do not create an agent merely to rename a deterministic
-execution function.
-
 ## Follow the operation, then inspect the evidence
 
 With common JSON logging selected, locate the agent's `agent.tool.execution_started` record and its `call_id`.
@@ -204,36 +186,18 @@ scientific conclusion. A missing database produces a research failure and an err
 The executable seam check is `tests/cross_package/workflows/test_mcp_runtime_diagnostics.py`; it uses no model or
 live provider. See [usage](usage.md#following-a-tool-call-across-processes) for configuration and projection limits.
 
-## Follow a reusable component from accepted meaning to checked code
+## 7. Interpret the result honestly
 
-Start after the researcher has accepted an exact signal/composite/allocator meaning and separately authorized bounded
-source work. The Research tutorial shows those canonical records. The Coordinator passes their references and current
-working revision to Engineering, not an editable copy of the equation. You can inspect that public entry contract
-without granting any work or invoking a model:
+In the Data example, start with the exact manifest and quality report the specialist returned. The Supervisor independently reopens the records in the approved scope and verifies their content digests. Coverage, duplicate timestamps or invalid OHLCV values can change a readiness decision even when an inventory read succeeded. A completed session can reopen that reviewed outcome without a new model call or another snapshot.
 
-<!-- verified: doctest -->
-```pycon
->>> from trader_agents import ComponentEngineeringRequest
->>> fields = ComponentEngineeringRequest.model_fields
->>> fields["entry_kind"].default
-'component'
->>> all(name in fields for name in ("pins", "expected_revision", "authorization_receipt_id", "max_repairs"))
-True
->>> any(name in fields for name in ("parameters", "expected_outputs", "source_code"))
-False
-```
+This is the stopping point for the first session lesson. You have identified its purpose, its possible specialists, the pinned profile, what the proposed operation could do and which evidence would settle the decision. The [qualification guide](qualification.md#evidence-layers) distinguishes the scripted policy, persistence, isolation and recovery checks from actual model judgement. The admitted LFM model missed the material-ambiguity Coordinator gate; a successful local inspection leaves that limitation intact.
 
-Follow the resulting conversation as evidence-producing steps. First, work and brief reads confirm current authority
-and meaning. Second, catalogue comparison can find an adopted exact implementation to reuse or a checked candidate
-already suitable for human review. Third, when source is needed, the model writes and checks a candidate in its own
-workspace, packages it, and asks for independent admission against the retained cases. A failed check keeps its source
-and report; a repair changes code while preserving meaning and expected answers. A successful check returns exact
-implementation/report references and cleans up the workspace, leaving human adoption outstanding.
+## From a saved idea to a continuing discussion
 
-If the response disappears during admission, reopen the same specialist invocation. It resolves the retained operation
-before another model turn, so a completed check is recovered instead of run twice. A reserved or ambiguous operation
-requires reconciliation. The scripted graph qualification covers these transitions; actual model judgment and Docker
-candidate checks remain separate qualification gates rather than being inferred from a successful deterministic test.
+Start with a human proposal in the existing conversation service. No strategy specification or qualified market-data
+scope is required for discussing a pure component. The worker creates one bounded component-authoring session. When
+the Coordinator delegates a missing semantic choice, Methods returns its actual attributed question. Answer that
+question using its retained reference; the next attempt receives the original idea and exact human answer together.
 
 ## Original-rule Methods discussion
 
@@ -277,14 +241,6 @@ controls only public choices while actual MCP, component validation, case genera
 `test_methods_recovery.py` also loses a response after a real write and reopens the same graph. These checks establish
 execution contracts; they do not establish the quality of any local language model.
 
-
-## From a saved idea to a continuing discussion
-
-Start with a human proposal in the existing conversation service. No strategy specification or qualified market-data
-scope is required for discussing a pure component. The worker creates one bounded component-authoring session. When
-the Coordinator delegates a missing semantic choice, Methods returns its actual attributed question. Answer that
-question using its retained reference; the next attempt receives the original idea and exact human answer together.
-
 When Methods instead proposes complete rules, Trader retains the definition, independently validates its mathematics
 and cases, and opens a working root. If Methods exhausts its allowance after saving a draft, use
 **Review definition** on the stopped reply to see the formal finding. An input-only return offers no draft link. The Coordinator rereads the complete content pins and returns them for review.
@@ -292,6 +248,18 @@ Inspect those rules and deliberately accept the meaning before authorizing Engin
 returns as evidence for your decision; source conformance is not Library adoption or market profitability.
 If the Supervisor stops during final review after Engineering has returned its checked result, open the selected
 definition. Compare the implementation report with the accepted cases, then choose whether to adopt the version.
+
+If Methods returns a proposed rule with a question about its input timing, review which observations the rule
+may use and what it should do when an input is missing. An open-meaning turn allows the Supervisor to consult
+its reviewed definition guide while checking the exact proposal and reference cases. Your answer becomes part
+of that discussion. Accept the definition separately once it expresses the rule you intend.
+
+If the proposal is visible but the final Supervisor reply failed, open **Review definition** in that conversation.
+Use **Explain this** to review both the attempted work and the saved proposal. Choose **Accept meaning** to
+confirm the definition, or edit the definition to revise it.
+
+If Methods cannot submit the rule, the Supervisor explains the rejection. Check the reason in the conversation
+before resuming the idea. Resuming creates a new turn and leaves the failed attempt available for inspection.
 
 When you run authorized component work, the Supervisor can delegate it directly to Engineering. A Console message that the model requested an unavailable tool means that call stopped before execution.
 
@@ -311,17 +279,40 @@ executes the complete question/answer and proposal/formal-review paths through i
 module covers interrupted acknowledgements and concurrent explanation workers. Those tests script the model's choices;
 real local-model qualification remains an explicit unmet delivery gate.
 
-If Methods returns a proposed rule with a question about its input timing, review which observations the rule
-may use and what it should do when an input is missing. An open-meaning turn allows the Supervisor to consult
-its reviewed definition guide while checking the exact proposal and reference cases. Your answer becomes part
-of that discussion. Accept the definition separately once it expresses the rule you intend.
+## Follow a reusable component from accepted meaning to checked code
 
-If the proposal is visible but the final Supervisor reply failed, open **Review definition** in that conversation.
-Use **Explain this** to review both the attempted work and the saved proposal. Choose **Accept meaning** to
-confirm the definition, or edit the definition to revise it.
+Start after the researcher has accepted an exact signal/composite/allocator meaning and separately authorized bounded
+source work. The Research tutorial shows those canonical records. The Coordinator passes their references and current
+working revision to Engineering, not an editable copy of the equation. You can inspect that public entry contract
+without granting any work or invoking a model:
 
-If Methods cannot submit the rule, the Supervisor explains the rejection. Check the reason in the conversation
-before resuming the idea. Resuming creates a new turn and leaves the failed attempt available for inspection.
+<!-- verified: doctest -->
+```pycon
+>>> from trader_agents import ComponentEngineeringRequest
+>>> fields = ComponentEngineeringRequest.model_fields
+>>> fields["entry_kind"].default
+'component'
+>>> all(name in fields for name in ("pins", "expected_revision", "authorization_receipt_id", "max_repairs"))
+True
+>>> any(name in fields for name in ("parameters", "expected_outputs", "source_code"))
+False
+```
+
+Follow the resulting conversation as evidence-producing steps. First, work and brief reads confirm current authority
+and meaning. Second, catalogue comparison can find an adopted exact implementation to reuse or a checked candidate
+already suitable for human review. Third, when source is needed, the model writes and checks a candidate in its own
+workspace, packages it, and asks for independent admission against the retained cases. A failed check keeps its source
+and report; a repair changes code while preserving meaning and expected answers. A successful check returns exact
+implementation/report references and cleans up the workspace, leaving human adoption outstanding.
+
+If the response disappears during admission, reopen the same specialist invocation. It resolves the retained operation
+before another model turn, so a completed check is recovered instead of run twice. A reserved or ambiguous operation
+requires reconciliation. The scripted graph qualification covers these transitions; actual model judgment and Docker
+candidate checks remain separate qualification gates rather than being inferred from a successful deterministic test.
+
+During construction the specialist first reads the repository interfaces it needs. It can inspect or edit the acknowledged candidate, report a blocker or select `ready_to_check` with the path, version, factory and bounded timeout. The host invokes check, package and submission through MCP. Independent admission compares the candidate with the accepted definition; discovering a callable factory and compiling it establish earlier prerequisites only. Engineering can still see the accepted brief after older source excerpts leave context. The scripted worker exercises this path in `tests/trader_agents/specialists/test_managed_component_engineering.py`.
+
+On reopening conversation history, find the report for the checked version. Earlier failed attempts retain their messages. Adoption remains the researcher’s decision.
 
 ### Prepared implementation assignments
 
@@ -333,3 +324,11 @@ mathematical decision, unavailable capability or observed failure may require th
 still requires the separate human adoption decision. If preparation is interrupted, reopen the same work rather than
 creating a replacement grant. A complete Engineering build uses the existing work grant to open a workspace and submit the selected component. A catalogue inspection can only read existing versions. The qualification guide explains how to inspect captured model inputs in an explicitly
 instrumented diagnostic; this feature does not add transcript persistence to normal research conversations.
+
+## 8. Extend only through a complete agent boundary
+
+Adding a specialist requires a model program, strict turn/result schemas, authority and tool policy, isolated state,
+evidence-return and coordinator-review behavior, termination rules, recovery, traces, and behavioral tests. Start with
+[Specialists](specialists.md), then read [Contracts](contracts.md), [MCP Integration](mcp_integration.md), and
+[Checkpointing And Recovery](checkpointing_and_recovery.md). Do not create an agent merely to rename a deterministic
+execution function.

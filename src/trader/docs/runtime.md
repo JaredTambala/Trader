@@ -1,17 +1,10 @@
 # Runtime Orchestration
 
-The runtime orchestration component decides when a trading cycle runs, what state is passed into it, and how the run
-is bounded. It is implemented primarily by `BacktestRunner`, `TraderService`, and `run_cycle`.
+An interrupted service can leave an open cycle, a submitted order, or a broker fill that the local store has yet to confirm. Start from the last committed run or cycle record. Check the service's health, the local open orders and the halt state before deciding whether the discrepancy requires a broker read or a local repair.
 
 ## Component responsibilities
 
-- Load the typed runtime config supplied by a wrapper.
-- Establish a run/session audit boundary.
-- Reuse injected strategy and risk objects.
-- Select the correct market-data source for the mode.
-- Provide broker and portfolio objects to each cycle.
-- Record cycle start, finish, status, and errors.
-- Keep backtest mode deterministic and live mode fail-closed.
+`BacktestRunner` owns a bounded historical run. `TraderService` owns a paper session and its injected strategy, risk manager, broker and account state. Each calls `run_cycle` with the appropriate market-data source and records cycle start, finish, status and errors under that run. These identities tell you which history to inspect after an interruption. Historical replay is deterministic under its declared inputs, while a paper service blocks when its account or authority cannot be established.
 
 ## Backtest operation
 
@@ -107,7 +100,9 @@ Startup recovery, broker portfolio validation, duplicate trigger suppression, an
 mechanisms that keep live operation conservative. They reduce the chance of trading against ambiguous state, but they
 also mean the current service favors safety over throughput.
 
-Operator commands are centralized in `run_operator.py`:
+### Inspect the interrupted session
+
+Start with read-only commands from `run_operator.py`. They use the event store and do not require broker access. Compare the latest run and cycle with the service health and the list of locally open orders.
 
 <!-- verified: integration:postgres/provider tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_runtime_status.py -->
 ```bash
@@ -116,14 +111,34 @@ uv run python run_operator.py configs/example.yaml health --json
 uv run python run_operator.py configs/example.yaml positions --json
 uv run python run_operator.py configs/example.yaml open-orders --json
 uv run python run_operator.py configs/example.yaml halt status --json
+```
+
+### Stop further admission
+
+When the condition calls for a safety stop, record its reason. Setting the global halt blocks further admission at the control checks. An order already sent to the broker may remain open and require inspection.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_runtime_status.py -->
+```bash
 uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"
-uv run python run_operator.py configs/example.yaml halt clear
+```
+
+### Reconcile a known discrepancy
+
+If local order history and broker reality disagree, establish the intended account and universe with the [recovery report](operations.md#order-recovery-runbook). Reconciliation reads the configured broker and appends local order or fill evidence where the records differ.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_runtime_status.py -->
+```bash
 uv run python run_operator.py configs/example.yaml reconcile --json
 ```
 
-`status`, `health`, `positions`, `open-orders`, and `halt status` are event-store-first and do not need broker access.
-`reconcile` constructs the configured broker and appends local order/fill events when broker state differs from local
-history.
+### Resume after resolving the cause
+
+A human operator can clear the global halt after checking the account, open orders, fresh control authority and the reason for stopping. Clearing permits later admission checks to proceed. It cannot confirm a previous submission or cancel an open order.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_trader_service.py tests/trader/runtime/test_runtime_status.py -->
+```bash
+uv run python run_operator.py configs/example.yaml halt clear
+```
 
 The Console paper-control boundary is a separate audited request path. A human operator submits a typed `start`,
 `pause`, `stop`, `set_halt`, `clear_halt`, or `reconcile` command with an approved paper-candidate admission and an

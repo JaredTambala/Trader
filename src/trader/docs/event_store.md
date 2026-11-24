@@ -1,14 +1,8 @@
 # Event Store And Audit
 
-**Primary reader:** a contributor or reviewer reopening a run and asking which evidence supports its outcome.
+Suppose a replay produced a target but no fill. To explain it, reopen the run, find the decision by cycle, and inspect the proposal and any risk outcome before searching for a trade. A target seen by the running process is observable in PostgreSQL only after its transaction commits. If the run stopped, you may be looking at a durable prefix of its decisions.
 
-**Reader question:** how can a run be reconstructed from append-only events, snapshots, and result projections?
-
-**Canonical owner:** `trader.event_store` owns runtime persistence, event lineage, typed read projections, and completion receipts. Runtime and research services write through this boundary; Console and other consumers use the versioned read contract rather than constructing the writer.
-
-**Status:** current Postgres persistence, evidence ordering, and typed Console projections are implemented with focused qualification. A missing or deferred evidence stream remains explicit; persisted rows cannot restore provider history or prove a scientific E1–E8 result by themselves.
-
-The event-store/audit component persists runtime facts and makes backtests and live trading reconstructable.
+`trader.event_store` persists runtime facts and their lineage for backtests and paper services. The [data model](data_model.md) connects the domain records, the [schema](schema.md) gives their keys, and the [Console read contract](#console-read-contract) defines the subset published for external inspection.
 
 ## Component responsibilities
 
@@ -39,7 +33,7 @@ Backtest writes:
 - `risk_compositions` and `risk_decisions` for ordered risk-manager evidence
 - `metrics_snapshots` for serialized aggregate results when persisted
 
-Backtest mode does not write `stock_bar_events` or `crypto_bar_events` during the replay loop.
+Backtest mode does not write `stock_bar_events` during the replay loop.
 
 The event store and its typed read projections are Trader domain surfaces, not Superset integration code. Backtest,
 research, Console, SQL clients, and external dashboard tools consume these database surfaces independently. The core
@@ -56,7 +50,7 @@ Live writes:
 - `runs`
 - `trading_sessions`
 - `run_events`
-- `stock_bar_events` / `crypto_bar_events`
+- `stock_bar_events`
 - `signal_events` and `indicator_events` when enabled
 - `order_events`
 - `fill_events`
@@ -114,16 +108,62 @@ The core event-store owner publishes a versioned contract in the `console_read` 
 step; `PostgresEventStore` construction does not install, upgrade, or repair this interface. The Console API uses a
 separate connection pool and must never construct `PostgresEventStore` for reads.
 
-The contract provides stable, ordinary views with producer-defined security options for sessions, runs, cycles, stock and crypto bars, signals,
-indicators, predictions, orders, fills, and position snapshots. Contract version 2 adds typed backtest evidence relations:
-`backtest_runs`, `backtest_performance`, `backtest_exposure`, `backtest_equity_curve`, `backtest_trades`,
-`backtest_positions`, `backtest_assumptions`, `backtest_warnings`, and `backtest_provenance`. Every view selects a fixed
-column list. The backtest relations perform the producer-owned projection from the latest serialized result snapshot
-once at the contract boundary; dashboard SQL consumes ordinary typed columns and never parses the metrics payload. The
-exposure relation is intentionally aggregate/final-state evidence; a time-series exposure curve requires the producer
-to retain those samples explicitly. The contract does not
-expose `config_snapshot`, generic runtime `payload` fields, prediction `value_payload`, order `decision_evidence`,
-research JSON, or `config_kv`. Those fields remain outside the reviewed read surface.
+The installed contract is currently version 13. Start with the [migration impact report](#migration-impact-report): offline status shows the producer and consumer requirements, and connected status inspects the installed version and relations. Then choose the run to inspect. The typed backtest projections prefer retained runtime evidence when present. The producer can use a saved result snapshot as a fallback for supported fields. For example, do not explain a fill by assuming it came from the latest metrics snapshot: check direct fill evidence for the run first. To distinguish a legitimately empty stream from an unavailable stream, read its evidence coverage together with run status.
+
+### Typed backtest read projections
+
+The typed backtest relations use `run_id` as their scope anchor. Experiment-linked rows use `experiment_runs`; standalone
+`BacktestRunner` rows are sourced from `runs` and grouped under the Console-only `standalone_backtests` selector. The
+projections read normalized runtime evidence directly: trade, position, lifecycle, indicator, signal, warning and
+provenance rows retain source event identity, while equity, performance and exposure are derived from initial state,
+fills, fees and bars at read time. `backtest_runs` retains the original experiment, strategy, environment, symbol,
+timeframe, replay-window, status, error, and artifact identifiers. Original run IDs are never inferred from timestamps;
+the standalone group label is only a UI selector context.
+
+`backtest_trades.trade_index` is the stable fill ordinal used by Console's exact trade pages. Direct runtime fills
+sort by fill timestamp, client-order identity, and retained `fill_event_id`; equal timestamps are separate fills.
+Rows with unknown event identity retain an explicit null identity and sort by their published cycle, symbol, side,
+quantity, prices, fees and slippage. Completely identical rows are interchangeable observations; this ordering does
+not invent an event identity. Snapshot fallback fills retain their original array ordinality. Consumers page by the
+published ordinal instead of deduplicating by timestamp or client order.
+
+The producer's ordering is explicit in [console_read_contract.py](../event_store/console_read_contract.py):
+
+<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
+```python
+    ROW_NUMBER() OVER (
+        PARTITION BY fill.run_id
+        ORDER BY fill.fill_ts NULLS LAST, fill.client_order_id NULLS LAST,
+            fill.fill_event_id NULLS LAST, fill.cycle_id NULLS LAST,
+            fill.symbol NULLS LAST, fill.side NULLS LAST,
+            fill.fill_qty NULLS LAST, fill.fill_price NULLS LAST,
+            fill.raw_fill_price NULLS LAST, fill.fee_amount NULLS LAST,
+            fill.slippage_amount NULLS LAST
+    ) - 1 AS trade_index,
+```
+
+The guarded PostgreSQL test `tests/trader/event_store/test_console_trade_order_postgres.py` reverses insertion order
+for equal-clock/order fills and verifies unchanged ordinals, including rows whose event identity is unavailable.
+This changes only deterministic ordering within ties; it changes no accounting number, fill value, view column or
+contract version. Existing deployments explicitly reinstall the current read contract before relying on this ordering;
+API startup never mutates the installed producer views. Completed runs have stable pages while their evidence stays
+unchanged. Independently refreshed pages of an active run can shift as new retained fills arrive.
+
+Optional metrics snapshots may still be written for other consumers, but they are not required for Console evidence.
+External database consumers may consume these views, and the relation names and fields remain independent of any
+dashboard. The initial comparison is strategy versus benchmark within one run; cross-run ranking is intentionally outside
+this contract.
+
+Source reconciliation is bounded to the selected run: compare `console_read.backtest_runs` to `runs` and
+`experiment_runs` on `run_id` and `experiment_run_id`; compare fills, positions, lifecycle, indicator and signal rows to
+their source event tables; and validate the reconstructed equity timeline against the selected bars and signed fills.
+Empty arrays produce no detail rows and remain distinguishable from a missing or incomplete result through the run status
+and evidence coverage. Missing, null, or non-object provenance produces no provenance detail rows rather than failing the
+read contract.
+
+### How the published relations evolved
+
+Version 2 added `backtest_runs`, `backtest_performance`, `backtest_exposure`, `backtest_equity_curve`, `backtest_trades`, `backtest_positions`, `backtest_assumptions`, `backtest_warnings` and `backtest_provenance` alongside the fixed-column sessions, runs, cycles, stock and historical crypto bars, signals, indicators, predictions, orders, fills and position views. At that release the producer projected typed columns from the latest serialised result, and dashboard SQL consumed them without parsing the payload. Exposure represented the aggregate final state. A time series needs explicit retained samples. General config snapshots, raw payloads, prediction values, order decision evidence, research JSON and `config_kv` remain outside the reviewed surface.
 
 Contract version 3 adds producer-owned lifecycle projections: `signal_lifecycle`, `order_lifecycle`, and
 `fill_lifecycle`. Signals receive a deterministic `signal_event_id`; orders retain their existing `order_event_id` and
@@ -336,57 +376,6 @@ installer action. It never installs, repairs, grants, refreshes external assets,
 general `PG_*` credentials. The versioned backtest views therefore do not force an API migration. A database consumer
 that declares those views validates that requirement in its own setup rather than being registered in Trader core.
 
-### Typed backtest read projections
-
-The typed backtest relations use `run_id` as their scope anchor. Experiment-linked rows use `experiment_runs`; standalone
-`BacktestRunner` rows are sourced from `runs` and grouped under the Console-only `standalone_backtests` selector. The
-projections read normalized runtime evidence directly: trade, position, lifecycle, indicator, signal, warning and
-provenance rows retain source event identity, while equity, performance and exposure are derived from initial state,
-fills, fees and bars at read time. `backtest_runs` retains the original experiment, strategy, environment, symbol,
-timeframe, replay-window, status, error, and artifact identifiers. Original run IDs are never inferred from timestamps;
-the standalone group label is only a UI selector context.
-
-`backtest_trades.trade_index` is the stable fill ordinal used by Console's exact trade pages. Direct runtime fills
-sort by fill timestamp, client-order identity, and retained `fill_event_id`; equal timestamps are separate fills.
-Rows with unknown event identity retain an explicit null identity and sort by their published cycle, symbol, side,
-quantity, prices, fees and slippage. Completely identical rows are interchangeable observations; this ordering does
-not invent an event identity. Snapshot fallback fills retain their original array ordinality. Consumers page by the
-published ordinal instead of deduplicating by timestamp or client order.
-
-The producer's ordering is explicit in [console_read_contract.py](../event_store/console_read_contract.py):
-
-<!-- verified: source-excerpt ../event_store/console_read_contract.py -->
-```python
-    ROW_NUMBER() OVER (
-        PARTITION BY fill.run_id
-        ORDER BY fill.fill_ts NULLS LAST, fill.client_order_id NULLS LAST,
-            fill.fill_event_id NULLS LAST, fill.cycle_id NULLS LAST,
-            fill.symbol NULLS LAST, fill.side NULLS LAST,
-            fill.fill_qty NULLS LAST, fill.fill_price NULLS LAST,
-            fill.raw_fill_price NULLS LAST, fill.fee_amount NULLS LAST,
-            fill.slippage_amount NULLS LAST
-    ) - 1 AS trade_index,
-```
-
-The guarded PostgreSQL test `tests/trader/event_store/test_console_trade_order_postgres.py` reverses insertion order
-for equal-clock/order fills and verifies unchanged ordinals, including rows whose event identity is unavailable.
-This changes only deterministic ordering within ties; it changes no accounting number, fill value, view column or
-contract version. Existing deployments explicitly reinstall the current read contract before relying on this ordering;
-API startup never mutates the installed producer views. Completed runs have stable pages while their evidence stays
-unchanged. Independently refreshed pages of an active run can shift as new retained fills arrive.
-
-Optional metrics snapshots may still be written for other consumers, but they are not required for Console evidence.
-External database consumers may consume these views, and the relation names and fields remain independent of any
-dashboard. The initial comparison is strategy versus benchmark within one run; cross-run ranking is intentionally outside
-this contract.
-
-Source reconciliation is bounded to the selected run: compare `console_read.backtest_runs` to `runs` and
-`experiment_runs` on `run_id` and `experiment_run_id`; compare fills, positions, lifecycle, indicator and signal rows to
-their source event tables; and validate the reconstructed equity timeline against the selected bars and signed fills.
-Empty arrays produce no detail rows and remain distinguishable from a missing or incomplete result through the run status
-and evidence coverage. Missing, null, or non-object provenance produces no provenance detail rows rather than failing the
-read contract.
-
 ## Persistence model
 
 Table semantics:
@@ -395,7 +384,7 @@ Table semantics:
 | --- | --- | --- |
 | Lifecycle | `runs`, `trading_sessions`, `run_events` | Start rows are inserted; finish calls update terminal fields. |
 | Research | `experiments`, `experiment_runs` | Experiment names upsert groups; run start/finish calls update per-run status and summaries. |
-| Market data | `stock_bar_events`, `crypto_bar_events` | Idempotent insert on `(symbol, timeframe, ts, source)`. |
+| Market data | `stock_bar_events` | Idempotent insert on `(symbol, timeframe, ts, source)`. |
 | Decision history | `signal_events`, `indicator_events` | Append-oriented when enabled. |
 | Execution history | `order_events`, `fill_events` | Append-oriented order/fill history. |
 | State snapshots | `position_snapshots`, `metrics_snapshots` | Append-oriented observations. |

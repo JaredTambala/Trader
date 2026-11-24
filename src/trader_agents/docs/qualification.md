@@ -10,6 +10,61 @@ A maintainer deciding whether to use a model needs to know which part of authori
 
 Read the prepared request below to see how the second conclusion was earned. The [campaign history](#current-status) retains failures and earlier runtime policies, including runs that made successful HTTP calls and produced no admissible candidate.
 
+## Evidence layers
+
+- contract tests: strict schemas, policy, budgets, identities, envelope normalization, and graph invariants using
+  deterministic fakes
+- model-choice tests: the selected model profile must choose appropriate specialists and stop on materially ambiguous briefs
+- production-boundary tests: real stdio MCP, Postgres roles, Docker isolation, failure injection, recovery, idempotency,
+  redacted traces, and retained public trajectory verification
+- vertical behavioral scenarios: natural-language briefs exercise Data and Strategy selection, evidence review,
+  revision, interruption, loop termination, and prohibited actions
+- bounded scale and final acceptance: repeated runs against one immutable code/model/tool/environment freeze
+
+### Separate acceptance gates
+
+The deterministic gate combines strict contracts, independent cases, actual MCP/managed execution, PostgreSQL
+concurrency and fresh-process recovery. Scripted model collaborators remain explicitly labelled. The browser gate
+uses real HTTP/domain/database behavior and actual checked fixtures; it does not establish conversational judgment.
+The real-model gate first requires the Coordinator's material-ambiguity and three equivalent readiness cases to pass
+under one exact program/profile/schema/catalogue freeze. Each invocation is bounded at 120 seconds, with at most the
+existing single structural repair. A wrong semantic route stops that candidate; question presence alone is insufficient.
+Only then may dependent Methods/Engineering/conversational scenarios run. Retain public decisions, token/call counts,
+elapsed time and failures without rewriting model output. An unqualified candidate is never promoted from scripted
+success. Complete browser-to-model-to-specialist acceptance additionally requires the actual conversation worker and
+its restart/cancellation joins. These engineering and judgment gates do not establish a profitable strategy.
+
+## Agenda shape and question grounding
+
+The provider agenda schema represents question and executable-work alternatives explicitly, and each generated
+alternative retains the common fields. This prevents a valid schema branch from discarding the required public
+summary or permitting tasks alongside declared material ambiguity. The focused schema/runtime agreement tests are
+`tests/trader_agents/contracts_state/test_agenda_response_schema.py`.
+
+A nonempty question is not sufficient evidence of correct judgment. For the material-ambiguity fixture, the question
+must ask for the omitted `implementation_specification.failure_behavior`; requesting Data-loading approval instead
+does not satisfy that case. Read-only investigation is already authorized, and unknown coverage remains a research
+question for the Data specialist. Retain and review the bounded public agenda against those facts. The opt-in local
+test's question-presence/no-tasks assertion is only a structural minimum, not a semantic qualification verdict.
+
+## Read a qualification verdict
+
+Start with the object that passed, the independent observation that established the result and the environment
+that owns it. A browser control can reopen a checked revision before the human has adopted it. A disposable
+database can contain a passing report that the original conversation has never received. Those differences
+determine whether a maintainer can recommend reopening a proposal, requesting another check or selecting a
+component for reuse.
+
+| Question | Evidence in the recorded journey | Consequence for review |
+| --- | --- | --- |
+| Can the researcher select momentum for reuse? | `first-momentum-05` independently checked all nine cases. `first-momentum-06` recorded human adoption and reopened the Library selection. | Cite the adopted momentum version and its report together. |
+| Did momentum qualify the reversal implementation? | The reversal replay found three different meaning pins. The later turn checked `implementation_version_97166faa990a7314`, and a separate receipt adopted reversal. | Use reversal's own independent report and receipt. |
+| Can the composite's retained source pass its four cases? | The production turn stopped before source submission. A disposable PostgreSQL copy later checked the same source hash under a 60-second deadline. | Cite the copy's diagnostic report for source behavior. The production work record still has zero check reservations at the recorded stop. |
+
+Follow the detailed [Console runs](#from-accepted-meaning-to-adoption) to distinguish the transient failures from
+the later human decisions. Consult [Product State](../../../docs/product_state.md) for the platform-wide
+qualification statement.
+
 ## Inspecting a prepared authoring request
 
 The retained-call efficiency audit (`momentum-efficiency-audit-01`) accounts for all 40 calls in the preceding
@@ -36,6 +91,7 @@ one for the journal's additional-repair counter, although it made only its prede
 candidate. Its independent review explains the corrected zero additional attempts; one model-authored source
 replacement remains explicitly reported. No authorization was backdated and no extra request was made.
 
+### Explain a provider-format failure
 
 The provider-format investigation now has a narrow fix: Nemotron's active v3 profile uses automatic tool choice.
 `nemotron-tool-choice-01` returned complete multiline code in both direct automatic-mode probes and an actual
@@ -74,6 +130,7 @@ They isolate a delimiter/escape-sensitive native output problem upstream of Trad
 pre-parser output is unavailable, so the exact generation-versus-parser cause remains unproven. Do not replace this
 finding with a claim that Nemotron cannot code, or silently decode source strings as a product workaround.
 
+### Compare supervised and direct evidence
 
 The paired authoring diagnostic explicitly retains each actual outbound JSON input in its arm's `model-inputs/`
 directory. This is opt-in qualification evidence, not product conversation state. Files are created exclusively with
@@ -115,30 +172,6 @@ The historical version-two Nemotron profile admitted a bounded 65,536-token cont
 medium reasoning, NVIDIA route, 8,192-token output cap and no fallback. This fits within the provider's published
 endpoint capacity; campaign-level call, token, time and cost ceilings still apply. The old profile is not registered
 as a compatibility alias, and its frozen evidence remains unchanged. A larger envelope is not qualification.
-
-## Agenda shape and question grounding
-
-The provider agenda schema represents question and executable-work alternatives explicitly, and each generated
-alternative retains the common fields. This prevents a valid schema branch from discarding the required public
-summary or permitting tasks alongside declared material ambiguity. The focused schema/runtime agreement tests are
-`tests/trader_agents/contracts_state/test_agenda_response_schema.py`.
-
-A nonempty question is not sufficient evidence of correct judgment. For the material-ambiguity fixture, the question
-must ask for the omitted `implementation_specification.failure_behavior`; requesting Data-loading approval instead
-does not satisfy that case. Read-only investigation is already authorized, and unknown coverage remains a research
-question for the Data specialist. Retain and review the bounded public agenda against those facts. The opt-in local
-test's question-presence/no-tasks assertion is only a structural minimum, not a semantic qualification verdict.
-
-## Evidence layers
-
-- contract tests: strict schemas, policy, budgets, identities, envelope normalization, and graph invariants using
-  deterministic fakes
-- model-choice tests: the selected model profile must choose appropriate specialists and stop on materially ambiguous briefs
-- production-boundary tests: real stdio MCP, Postgres roles, Docker isolation, failure injection, recovery, idempotency,
-  redacted traces, and retained public trajectory verification
-- vertical behavioral scenarios: natural-language briefs exercise Data and Strategy selection, evidence review,
-  revision, interruption, loop termination, and prohibited actions
-- bounded scale and final acceptance: repeated runs against one immutable code/model/tool/environment freeze
 
 ## Declared campaigns and stopping
 
@@ -195,6 +228,8 @@ Offline verification is owned by `test_campaign_control.py`, `test_model_campaig
 `test_component_campaign_continuation.py` under `tests/cross_package/qualification/`. They use real journal locks,
 hashes and native HTTP request objects with mocked network responses. They do not consume inference credit.
 
+### Calibrate the verifier and isolate the arms
+
 Before the orchestration comparison, `support/component_verifier_calibration.py` exercises the actual managed
 admission service. Its correct momentum candidate computes ranks by pairwise comparisons while sharing public input
 preprocessing with the maintained producer; the protected oracle is unchanged. The two existing faulty candidates
@@ -224,7 +259,304 @@ driver. These results do not prove Postgres durability, a fresh-process reopen o
 reviews and records each result before the next arm; there is no automatic rerun, model search or promotion. The
 no-inference entrypoint and per-arm accounting checks live in `test_paired_authoring_campaign.py`.
 
+## Reusable-component authoring campaign
+
+This campaign starts with independently reviewed semantics, before generated source or a model is assessed. Its frozen
+answer key is `tests/trader_research/experiments/fixtures/component_reference_v1.json`. The canonical payload digest
+(excluding the digest field itself) is `1efacf55d6d6b76ff382bff99041390065acd314fe733a43b7afef94508c873d`; the
+exact file SHA256 is `0cfd3b57f422d325c1e91684b7920eabb0098c7e168df778f112c7b47c8c308a`. They identify different
+things and must not be interchanged. Each configured definition also pins its independent validator and complete case
+manifest. The authoring worker receives these exact refs; it has no permission to replace the expected answers.
+
+Momentum and reversal each have eight full-output cases plus an invalid-input rejection. Their composite has three
+full-output cases plus a rejection. Equal and proportional capped allocators each have six full-output cases plus a
+rejection. Cases retain the complete typed score/weight result, exact decimal strings, availability/status and cash,
+not just a headline number or success flag. They cover opposing scores, missing ingredients, ties, historical and
+knowledge boundaries, nonfinite input, caps and excess cash. The independent rational calculation yields composite
+XLE score `0.200000000000`, with XLP `-0.600000000000` and XLU `0.400000000000`; capped equal allocation yields
+40% XLE, 40% XLU and 20% cash. Deliberate `.8` and `50/50` source candidates must fail whole-output comparison.
+Correcting only their source creates a new implementation checked against the unchanged semantic/case pins.
+
+`uv run pytest tests/trader_research/experiments/test_component_reference_manifest.py -q` verifies the frozen manifest
+against the independent calculator and the reviewed counterexamples. Actual candidate execution, deliberate wrong
+sources and source-only repair run in `tests/trader_research/experiments/test_component_authoring.py`; all successful
+cases run twice in fresh managed workers. Formal validity and passing those cases establish conformance to the
+reviewed synthetic rule, not market-data fitness or predictive merit.
+
+### Environment and freeze
+
+Local and hosted inference are authorized for both qualification and normal runtime. Direct OpenAI is the first
+explicit hosted candidate; it uses the same role contracts, production structured runner and semantic gates.
+Failed candidates stay failed, and a call never silently switches provider. A changed profile requires a declared
+bounded evaluation and fresh affected cases. Hosted identity is the provider's published and returned model ID;
+it is not a verified local weight digest. Keep public decisions and usage without hidden thinking traces.
+
+For the initial hosted choice check, run the existing material-ambiguity case first, independently review whether
+its question identifies the omitted failure policy, then run the three unchanged readiness briefs only if it passes.
+Use the explicit profile's 120-second invocation limit and existing maximum of one structural repair: at most eight
+provider requests across four cases. Stop on the first failed case. Do not execute specialists or change prompts,
+fixtures, semantic criteria or the default profile during this check. Passing it opens subsequent qualification;
+it does not establish the complete Supervisor, authoring or browser-to-worker acceptance.
+
+Use Linux with the installed `linux_bwrap` worker profile, Python 3.12 from the lockfile environment, Node 24.20.0 and the
+locked Console dependencies. Local PostgreSQL 14.24 development evidence is admitted only through the owned disposable
+cluster helper in [the environment guide](../../../docs/environment.md). Its explicit private manifest binds the
+loopback server, process, data directory, non-superuser test role, UTC and actual cluster identifier. Ordinary operator
+credentials, a missing manifest or a frozen-release marker cannot substitute for it. The helper's real provision,
+inspection and cleanup checks are `tests/cross_package/qualification/test_development_postgres.py`.
+
+Freeze the Python source, dependency lock, generated contracts, tool catalogue, program versions, model digest and
+fixture digest before each managed/model campaign. The managed worker rejects an environment that changes between
+admission and execution. During concurrent development, run verification from a complete isolated source copy and
+record its content digest; do not weaken the environment check or label a dirty development run as release acceptance.
+An evidence directory contains public assertions and exact identities, never credentials or hidden model reasoning.
+The full package documentation gate also executes real managed examples, so it needs the same stable source rule.
+
+The tracked setup helper is `tests.cross_package.qualification.support.source_identity`. From the isolated checkout,
+run `uv run python -m tests.cross_package.qualification.support.source_identity --root /absolute/isolated/checkout`
+before the component campaign's `setup` action. It writes `verification-source-identity.json` once, recording every
+Python source file, the exact bytes of the packaged [glossary](glossary.md) and
+[definition-review guide](model_runtime.md#reviewed-definition-guidance), and the dependency lock. The campaign
+rechecks those pins before each stage. An edited or missing prompt resource invalidates the pin even if every Python
+file is unchanged. Other documentation is outside this identity. Start a new isolated
+checkout for a new version and retain earlier records as captured.
+This setup performs no model calls, database provisioning or credential copying, and does not grant release acceptance.
+`tests/cross_package/qualification/test_source_identity.py` verifies write-once provenance, complete file membership,
+source/lock drift rejection and refusal to create a record implicitly. No ignored local generator is required.
+
+### Repeatable service and browser setup
+
+The composed harness uses the existing development Postgres helper, the real research API fixture and Playwright.
+It does not introduce a second application service or generate assistant replies. Provision an owned disposable
+cluster with `python -m tests.cross_package.qualification.support.development_postgres provision --binary-directory
+<extracted-bin> --root <private-artifacts-run>`, then select its private `runtime.json` through
+`TRADER_DEVELOPMENT_PG_MANIFEST`. The environment guide documents the required extracted binaries and guard; the
+helper refuses unknown or operator-owned instances. Existing tests may share that explicit test cluster, but every
+service fixture owns a unique schema and checks the cluster identity again before dropping that schema.
+
+From the repository root, run `PYTHONPATH=. uv run python apps/trader-console/scripts/research-browser-api.py
+--runtime-dir artifacts/authoring-browser --api-port 8128 --web-port 3128 --checked`. This installs only its owned
+schema, composes actual authenticated routers/services/repositories, and runs the real managed allocator checker
+before publishing fixture readiness. The synthetic operator grant permits at most four attempts of 300 seconds each;
+it is a test fixture, not a product permission. The actual source/check/report/decision refs remain real retained
+records. `--checked` must fail if qualification fails; omitting it explicitly leaves implementation checks absent.
+
+Run the frontend from `apps/trader-console` with `TRADER_CONSOLE_API_ORIGIN=http://127.0.0.1:8128 npm run dev -- --port
+3128`. The API fixture creates a mode 0600 authentication file under its private runtime directory. Browser tests read
+it directly and sign in through normal local Basic authentication; never copy its contents into a command or report.
+Set `CONSOLE_TEST_WEB_ORIGIN=http://127.0.0.1:3128` and `CONSOLE_RESEARCH_RUNTIME` to that runtime's absolute path, then
+run `npx playwright test tests/e2e/research-dialogue-real.spec.ts tests/e2e/component-library-real.spec.ts --reporter=line`.
+`CONSOLE_RESEARCH_SCREENSHOTS` optionally retains visual evidence. Traces are disabled. The Library scenario has a
+120-second total bound and 10-second individual action bound; managed and model budgets are separately enforced.
+
+Stop the browser/frontend and fixture server after verification. API process exit closes its pool but retains the
+owned schema and private credential file for restart. Repeating the same fixture command validates its ownership marker
+and resumes those exact records without rerunning the checked source. After the final consumer finishes, run the fixture
+with the same `--runtime-dir` and explicit `--cleanup`; only its verified owned schema and private credentials are removed.
+Old directories without a valid ownership marker are refused. Stop the database with the same helper's `stop --manifest`
+command only after the final consumer has finished. The API fixture excludes global Console runtime health views; normal
+application wiring has its own startup/OpenAPI checks. Its managed worker proves source conformance. Conversational
+model dispatch remains a separate worker/role qualification, not an implication of saving a queued public turn.
+
+### Failure and recovery matrix
+
+| Injection | Required observation | Owning executable evidence |
+| --- | --- | --- |
+| Wrong `.8` composite or uncapped `50/50` allocator | Retained failed full outputs; new source-only attempt uses the same independent oracle | `test_component_authoring.py` |
+| Manual meaning successor or stale working revision | Old outcome remains inspectable; applicability/authority does not transfer | `test_component_decisions.py` |
+| Duplicate human command after later revisions | Original immutable receipt, no second decision or budget reservation | `test_component_decisions.py`, real PostgreSQL decision tests |
+| Commit before lost browser acknowledgement | Identical saved operation key recovers one public turn after reload | `research-dialogue-real.spec.ts` |
+| Methods semantic write commits before reply loss | Fresh PostgreSQL writer replays the same immutable proposal/check and cannot change the request | `test_postgres_methods_recovery.py` |
+| Engineering source submission loses its reply | Pending exact operation is inspected before any source redispatch; fresh saver retains one effect | `test_postgres_component_engineering.py`, actual managed Engineering proof |
+| Stop races with success | Preserve observed success; stop prevents new queued work and never rewrites a completed outcome | `test_conversations.py` |
+| Ambiguous worker outcome or revoked authority | Retain the pending effect, fence new dispatch and expose the named blocker | `test_component_decisions.py`, `test_postgres_conversations.py` |
+| Page-one transaction commits late | It remains excluded from subsequent cursor pages; explicit refresh starts a new snapshot | Library PostgreSQL and real browser suites |
+| Accepted allocator reopened in a fresh process | Same exact retained source/check refs and explicit human decision, no worker relaunch | `test_postgres_component_authoring.py` |
+
+These injections are executable expectations for state transitions, not additional numeric answers in a source-owned
+oracle. The relevant files live under their owning package test contexts; the frontend specs live in the Console's
+`tests/e2e`. A stopped process, missing return or elapsed timeout is never counted as a successful result.
+
+### Reading approved notes during a proposal
+
+The Supervisor searches the selected corpus by keyword and reads the matching
+passage before attributing a rule to it. An empty search calls for a narrower
+query. If the Supervisor still cannot locate a passage, the Console should say
+what it could not find. After reading a passage, the Supervisor can explain
+which choices it supports and which remain for the researcher. Methods receives
+the supported values through the existing task and cites the saved definition,
+report and cases using the exact references Trader returned.
+
+### Real Data-loop development proof
+
+`tests/cross_package/qualification/test_model_coordinator_data_loop.py` separates fixture readiness from actual
+agent judgment. Its ordinary PostgreSQL test seeds labelled synthetic bars and exercises the registered inventory,
+quality and snapshot tools through an initialized MCP SDK connection. The canonical artifact store starts empty;
+the fixture supplies no agenda, specialist answer or retained readiness evidence. This check proves that the local
+test environment can support the investigation, not that a model can conduct it.
+
+The second test requires `TRADER_RUN_MODEL_COORDINATOR_DATA_LOOP=1`, an explicit
+`TRADER_AGENTS_MODEL_PROFILE_ID`, a verified source copy and the guarded `TRADER_DEVELOPMENT_PG_MANIFEST`.
+`TRADER_MODEL_CHOICE_EVIDENCE` must name the retained four-case result directory; preflight checks its passing reviews,
+source identity, profile digest and current Supervisor programme before any model work. `TRADER_MODEL_LOOP_REPORT`
+selects a new output path; an existing report cannot be overwritten. The opt-in `model_inference` marker applies to
+local and hosted models. The host process must receive any provider credential, for example through the launcher's
+`--env-file .env`; the credential is never added to the public evidence. It uses the ordinary
+production model client, Supervisor and Data graphs, actual tools and PostgreSQL checkpoints, under the session's
+unchanged 600-second accumulated execution budget. Its objective is the original first Data-readiness brief;
+synthetic data supports repeatability and establishes no real-market fitness or predictive merit.
+
+The proof requires a completed Data-only conclusion, exact canonical manifest and quality payload hashes,
+Supervisor rereads of those records, and a checkpointed decision before its receipt write. A separate Python process
+then reopens the terminal checkpoint with collaborators that fail on any attempted inference or MCP call. Its result
+must match exactly and leave the canonical records unchanged. A failed or incomplete run retains a bounded public
+report rather than substituting a scripted answer. The report contains identities, public decisions, call names and
+measurements; it excludes credentials, raw provider messages and hidden reasoning.
+
+The observer also records bounded field comparisons for Data proposals: symbol membership counts, recognized
+timeframe/asset labels and normalized UTC instants against each approved item. Unknown values and unrelated
+arguments are not copied. These diagnostics describe proposals without changing them or authorizing execution;
+the real Data validator remains decisive. Offline checks in
+`tests/cross_package/qualification/test_model_scope_diagnostics.py` cover equivalent instants, mismatches and
+exclusion of arbitrary payloads. An earlier failed report lacking these comparisons cannot establish the exact
+rejected field retroactively.
+
+Use a dedicated owned development database: core event storage owns public-schema relations, while each run's
+canonical artifacts and checkpoints occupy a fresh temporary schema. Cleanup drops only that owned schema and
+the qualification operator stops the owned database after the campaign. This is a development proof for the Data
+journey. It does not qualify Methods, Engineering containers, conversational authoring, browser acceptance or a
+release. The declaration of an opt-in test is not evidence that the model has passed it.
+
+### Inspect a retained run and its exact evidence
+
+The deterministic retained trajectory fixture uses `RetainedTrajectorySink` with the existing event and checkpoint
+projections. Its optional atomic JSON `storage_path` is reloaded by a fresh Python process in the qualification test,
+so process replacement proves recovery from retained public evidence rather than only changing an in-memory process ID.
+It also proves concurrent Data and Strategy branch attribution, terminal decision receipt lineage, recursive redaction,
+duplicate rejection, and fail-closed sink outage handling. The UJ-04 session qualification fixture runs isolated completed,
+failed, and cancelled cases with stable session, branch, run, and artifact identities; it includes a missing-checkpoint
+case whose recovery and terminal-lineage verdicts remain false. This fixture qualifies the public evidence boundary; it
+does not promote a model profile or make diagnostic events canonical research artifacts.
+
+The UJ-09 evidence-graph fixture composes those retained identities with exact
+revisioned artifact references. `SessionEvidenceGraph` preserves branch and
+edge identity while `verify_session_evidence_graph` reports complete, partial,
+or blocked evidence without converting missing, incompatible, or negative
+producer results into a positive claim. Its atomic JSON store is reopened in a
+fresh process by `tests/trader_agents/observability/test_evidence_graph.py`;
+the resulting projection is deterministic for Console rendering and contains
+no prompts, hidden reasoning, or raw tool payloads.
+
+The UJ-04 lifecycle qualification exercises the actual Coordinator runtime with
+two concurrent sessions sharing one checkpointer. It covers the legal creation,
+inspection, operator response, cancellation, and terminal-replay transitions;
+uncreated and foreign-operator commands fail with named checkpoint or authority
+errors. A replacement runtime instance recovers a lost cancellation response
+without another terminal event or canonical receipt. Tampered session content or
+root-branch identity is rejected before inspection or terminal replay. The
+in-process tests use static model and MCP collaborators. A guarded Postgres
+test opens a new operating-system process after a lost cancellation response,
+inspects the exact persisted terminal state, and proves start/cancel retries
+execute no model call, decision write, or terminal event.
+
+`tests/trader_agents/application_runtime/test_postgres_session_writer.py` separately qualifies process writer
+ownership against isolated PostgreSQL. Independent processes contend through real runtime start/resume/interrupt/
+cancel calls while another session completes. Crash recovery uses a verified committed checkpoint. Terminating the
+actual lock backend while its process remains alive proves that obsolete tool admission, checkpoint writes and a
+delayed model result cannot continue after replacement. The fixture records accepted MCP-double calls in SQL without
+deduplication and verifies one terminal receipt across retries. It does not prove exactly-once effects already in
+flight or qualify a third-party model; those remain governed by service journals and the controlled model gates.
+
+The UJ-07 handoff-lineage qualification uses the public two-specialist fixture to exercise the coordinator's actual
+join and checkpoint validators. It rejects run/session, task scope/branch, role, delegation, attempt, and artifact
+revision drift; exact duplicate delivery remains idempotent and changed content conflicts. A fresh Python process
+reconstructs both branch identities and verifies retained return digests from public checkpoint state. These checks
+qualify deterministic admission and recovery, not model judgment or a live canonical-store campaign.
+
+The UJ-07 mixed-outcome qualifier retains ready, partial, failed, blocked, and conditional returns while testing the
+task-level dependency gate. A second task owned by the same specialist role cannot hide a non-ready sibling, and a
+later partial attempt removes eligibility from an earlier ready attempt. A fresh Python process reconstructs a lost
+Strategy response from its validated terminal specialist checkpoint, admits it exactly once, and keeps the partial
+branch ineligible. The generated verifier JSON names the fixture, contract digest, checkout commit, evidence source
+hash, and verdict. Run `uv run pytest tests/trader_agents/coordination/test_uj07_mixed_outcomes.py -q --basetemp=/tmp/trader-uj07-mixed`;
+the report is written beneath that test's temporary directory. This deterministic
+fixture does not prove third-party-model choices, Console presentation, or live MCP/Postgres recovery.
+
+The exact-resolution qualification uses a separately supplied canonical reader
+against each named graph revision. It checks session, branch, run, scope,
+strategy version, URI, owner, hash, and revision before exposing assessment
+facts. The retained graph is reopened, then the cross-package test reads a
+canonical research artifact record; replacing revision one with revision two
+returns `stale` rather than silently using the newer report. Missing,
+incompatible, redacted, and negative evidence remain separate, and review
+uncertainty, exclusions, statistical/robustness status, and blockers remain
+visible. This test does not substitute for independent scientific review or a
+real-model qualification gate.
+
+Run the retained exact-resolution verifier with
+`uv run pytest tests/cross_package/qualification/test_session_review_resolution.py -q --basetemp=/tmp/trader-uj09-resolution`.
+
+The test writes
+
+`/tmp/trader-uj09-resolution/test_retained_graph_resolves_e0/uj09-review-resolution-verifier.json`.
+The bounded JSON names fixture `uj09-exact-review-resolution-v1`, the
+`SessionReviewResolution` contract version, the checkout commit, the named
+artifact revision, and the initial and stale-after-replacement verdicts. It is
+qualification output from the actual retained graph and canonical-store read,
+not a product artifact. Existing Evaluation/Robustness producers do not all
+carry the complete session/branch/scope/strategy attribution required by this
+resolver; they fail closed until a trusted product composition supplies it.
+
+The UJ-09 human-decision campaign records reject and then a bounded refine
+revision against the same exact retained graph and canonical review record.
+It proves actor authority, rationale and successor bounds, changed
+implementation and review revision blockers, idempotent retries, contiguous
+append-only lineage, and a fresh Python process reopening both revisions from
+isolated PostgreSQL. The verifier report names fixture
+`uj09-human-next-decision-v1`, contract `NextResearchDecision/SessionReviewLink`,
+checkout commit, graph digest, and review revision. Run it with
+`TRD326_DECISION_TESTS=1 uv run pytest tests/cross_package/qualification/test_session_review_decision.py -q --basetemp=/tmp/trader-trd326-decision`.
+The retained file appears at
+`/tmp/trader-trd326-decision/test_human_decision_reopens_ex0/uj09-human-next-decision-verifier.json`.
+This qualifies the decision seam; the local graph fixture is not durable
+product graph storage or independent scientific review.
+
+## Governed experiment control qualification
+
+The deterministic public Postgres experiment campaign under
+`tests/cross_package/qualification/test_uj08_postgres_campaign.py` also exercises
+the current Coordinator's public interruption and resume methods against real
+MCP and Postgres checkpoints. The owning operator interrupts an active scripted
+model call; a new process checks the same session and branch before applying a
+typed operator response. A foreign operator cannot resume it. The experiment
+job remains a separate durable operation, so pausing the session does not
+suspend an executing backtest. This evidence qualifies lifecycle mechanics and
+blocked-evidence handling, not an admitted third-party model or an implemented
+Experiment Design/Evaluation/Adversarial agent loop.
+
+## Persisted specialist Console seam
+
+`tests/cross_package/qualification/test_specialist_console_postgres_browser.py`
+qualifies real Data snapshot and implementation-admission artifacts, canonical
+public branch receipts, API reads and Chromium rendering through fresh-process
+recovery. The seven deterministic receipt cases preserve ready, partial, blocked,
+reused, adapted, authored and failed-admission distinctions. Canonical owner,
+producer, requester, actor, type, identity, source hash and payload hash mutations
+fail closed; altered branch/attempt receipt projections are rejected. Nullable
+artifact attribution/source hashes stay explicitly absent and are never invented.
+The verifier identifies the checkout plus every tracked and untracked source hash
+when the checkout is dirty. Five browser phases cover available, stale, missing and incompatible
+evidence and reopening after API restart. These deterministic receipt fixtures do
+not qualify model scheduling, autonomous construction choices, scientific judgment
+or deployment authentication. Existing model campaigns retain those gates.
+
 ## Current status
+
+The following records retain the programme, source, profile, case and stopping condition for each run. A later
+correction can explain an earlier failure. Only evidence from the applicable freeze establishes what a particular
+run accomplished.
+
+### Native tool admission and provider comparisons
 
 At this stage of the campaign, Engineering programme v18 required verified brief and current-work reads before catalogue search. Known prerequisite and reused-task failures carried actionable public
 messages. One bounded Nemotron confirmation is retained in
@@ -290,6 +622,8 @@ each new read and cleared it after unrelated tools. The bounded retention correc
 before this runtime can be qualified. Source25's shared journal retains 40 settled calls and USD 2.739005 charged.
 The corrected brief now exposes every pinned case's disposition rather than leaving the model to infer outcomes
 from names and three examples; this does not alter the mathematical artifacts or excuse the unsupported summary.
+
+### Supervisor choice, live Data and Methods handoff
 
 Data, Engineering and Console framework migrations passed focused MCP, PostgreSQL, managed source repair and
 browser checks. The earlier source18 joined regression passed 485 tests (three skipped and fifteen PostgreSQL tests
@@ -489,6 +823,8 @@ and the wider Console campaign remain separate gates. Its native model uses a se
 `--budget-journal` with the existing full-campaign cap. Reopening forbids model dispatch and verifies both public
 state and journal bytes remain identical; this uses the same production model binding as normal conversation work.
 
+### From a semantic answer to an Engineering candidate
+
 The first `methods-06` implementation request did not reach Engineering. Nine Supervisor calls reread meaning and
 work receipts, the brief and current work through a three-observation context window, then the repetition guard
 stopped the attempt. Both human receipts and the failed conversation reopen unchanged with zero model calls; no
@@ -585,6 +921,8 @@ HTTP repositories, not seeded replies. A fresh API, Console and Chromium process
 history responses and displayed the independent cases. This is partial inspection: repeated definition keys produce
 a React warning, generated names and public technical failures need presentation work, and the full authoring and
 decision walkthrough remains unpassed. Evidence is under `artifacts/m1/authoring-qualification/console-actual/`.
+
+### Reproduce one historical authoring stage
 
 `tests/cross_package/qualification/support/component_model_campaign.py` runs one explicit public stage at a time
 through the production host. It requires a verified source copy, an owned development database and an explicit
@@ -766,299 +1104,6 @@ The qualification host must stop on offload differing from 22, model allocation 
 alongside all semantic gates through the production client. A residency setting or a configuration test is not a
 passing speed measurement, and no prior 16-layer result can promote the revised profile.
 
-### Real Data-loop development proof
-
-`tests/cross_package/qualification/test_model_coordinator_data_loop.py` separates fixture readiness from actual
-agent judgment. Its ordinary PostgreSQL test seeds labelled synthetic bars and exercises the registered inventory,
-quality and snapshot tools through an initialized MCP SDK connection. The canonical artifact store starts empty;
-the fixture supplies no agenda, specialist answer or retained readiness evidence. This check proves that the local
-test environment can support the investigation, not that a model can conduct it.
-
-The second test requires `TRADER_RUN_MODEL_COORDINATOR_DATA_LOOP=1`, an explicit
-`TRADER_AGENTS_MODEL_PROFILE_ID`, a verified source copy and the guarded `TRADER_DEVELOPMENT_PG_MANIFEST`.
-`TRADER_MODEL_CHOICE_EVIDENCE` must name the retained four-case result directory; preflight checks its passing reviews,
-source identity, profile digest and current Supervisor programme before any model work. `TRADER_MODEL_LOOP_REPORT`
-selects a new output path; an existing report cannot be overwritten. The opt-in `model_inference` marker applies to
-local and hosted models. The host process must receive any provider credential, for example through the launcher's
-`--env-file .env`; the credential is never added to the public evidence. It uses the ordinary
-production model client, Supervisor and Data graphs, actual tools and PostgreSQL checkpoints, under the session's
-unchanged 600-second accumulated execution budget. Its objective is the original first Data-readiness brief;
-synthetic data supports repeatability and establishes no real-market fitness or predictive merit.
-
-The proof requires a completed Data-only conclusion, exact canonical manifest and quality payload hashes,
-Supervisor rereads of those records, and a checkpointed decision before its receipt write. A separate Python process
-then reopens the terminal checkpoint with collaborators that fail on any attempted inference or MCP call. Its result
-must match exactly and leave the canonical records unchanged. A failed or incomplete run retains a bounded public
-report rather than substituting a scripted answer. The report contains identities, public decisions, call names and
-measurements; it excludes credentials, raw provider messages and hidden reasoning.
-
-The observer also records bounded field comparisons for Data proposals: symbol membership counts, recognized
-timeframe/asset labels and normalized UTC instants against each approved item. Unknown values and unrelated
-arguments are not copied. These diagnostics describe proposals without changing them or authorizing execution;
-the real Data validator remains decisive. Offline checks in
-`tests/cross_package/qualification/test_model_scope_diagnostics.py` cover equivalent instants, mismatches and
-exclusion of arbitrary payloads. An earlier failed report lacking these comparisons cannot establish the exact
-rejected field retroactively.
-
-Use a dedicated owned development database: core event storage owns public-schema relations, while each run's
-canonical artifacts and checkpoints occupy a fresh temporary schema. Cleanup drops only that owned schema and
-the qualification operator stops the owned database after the campaign. This is a development proof for the Data
-journey. It does not qualify Methods, Engineering containers, conversational authoring, browser acceptance or a
-release. The declaration of an opt-in test is not evidence that the model has passed it.
-
-The deterministic retained trajectory fixture uses `RetainedTrajectorySink` with the existing event and checkpoint
-projections. Its optional atomic JSON `storage_path` is reloaded by a fresh Python process in the qualification test,
-so process replacement proves recovery from retained public evidence rather than only changing an in-memory process ID.
-It also proves concurrent Data and Strategy branch attribution, terminal decision receipt lineage, recursive redaction,
-duplicate rejection, and fail-closed sink outage handling. The UJ-04 session qualification fixture runs isolated completed,
-failed, and cancelled cases with stable session, branch, run, and artifact identities; it includes a missing-checkpoint
-case whose recovery and terminal-lineage verdicts remain false. This fixture qualifies the public evidence boundary; it
-does not promote a model profile or make diagnostic events canonical research artifacts.
-
-The UJ-09 evidence-graph fixture composes those retained identities with exact
-revisioned artifact references. `SessionEvidenceGraph` preserves branch and
-edge identity while `verify_session_evidence_graph` reports complete, partial,
-or blocked evidence without converting missing, incompatible, or negative
-producer results into a positive claim. Its atomic JSON store is reopened in a
-fresh process by `tests/trader_agents/observability/test_evidence_graph.py`;
-the resulting projection is deterministic for Console rendering and contains
-no prompts, hidden reasoning, or raw tool payloads.
-
-The UJ-04 lifecycle qualification exercises the actual Coordinator runtime with
-two concurrent sessions sharing one checkpointer. It covers the legal creation,
-inspection, operator response, cancellation, and terminal-replay transitions;
-uncreated and foreign-operator commands fail with named checkpoint or authority
-errors. A replacement runtime instance recovers a lost cancellation response
-without another terminal event or canonical receipt. Tampered session content or
-root-branch identity is rejected before inspection or terminal replay. The
-in-process tests use static model and MCP collaborators. A guarded Postgres
-test opens a new operating-system process after a lost cancellation response,
-inspects the exact persisted terminal state, and proves start/cancel retries
-execute no model call, decision write, or terminal event.
-
-`tests/trader_agents/application_runtime/test_postgres_session_writer.py` separately qualifies process writer
-ownership against isolated PostgreSQL. Independent processes contend through real runtime start/resume/interrupt/
-cancel calls while another session completes. Crash recovery uses a verified committed checkpoint. Terminating the
-actual lock backend while its process remains alive proves that obsolete tool admission, checkpoint writes and a
-delayed model result cannot continue after replacement. The fixture records accepted MCP-double calls in SQL without
-deduplication and verifies one terminal receipt across retries. It does not prove exactly-once effects already in
-flight or qualify a third-party model; those remain governed by service journals and the controlled model gates.
-
-The UJ-07 handoff-lineage qualification uses the public two-specialist fixture to exercise the coordinator's actual
-join and checkpoint validators. It rejects run/session, task scope/branch, role, delegation, attempt, and artifact
-revision drift; exact duplicate delivery remains idempotent and changed content conflicts. A fresh Python process
-reconstructs both branch identities and verifies retained return digests from public checkpoint state. These checks
-qualify deterministic admission and recovery, not model judgment or a live canonical-store campaign.
-
-The UJ-07 mixed-outcome qualifier retains ready, partial, failed, blocked, and conditional returns while testing the
-task-level dependency gate. A second task owned by the same specialist role cannot hide a non-ready sibling, and a
-later partial attempt removes eligibility from an earlier ready attempt. A fresh Python process reconstructs a lost
-Strategy response from its validated terminal specialist checkpoint, admits it exactly once, and keeps the partial
-branch ineligible. The generated verifier JSON names the fixture, contract digest, checkout commit, evidence source
-hash, and verdict. Run `uv run pytest tests/trader_agents/coordination/test_uj07_mixed_outcomes.py -q --basetemp=/tmp/trader-uj07-mixed`;
-the report is written beneath that test's temporary directory. This deterministic
-fixture does not prove third-party-model choices, Console presentation, or live MCP/Postgres recovery.
-
-The exact-resolution qualification uses a separately supplied canonical reader
-against each named graph revision. It checks session, branch, run, scope,
-strategy version, URI, owner, hash, and revision before exposing assessment
-facts. The retained graph is reopened, then the cross-package test reads a
-canonical research artifact record; replacing revision one with revision two
-returns `stale` rather than silently using the newer report. Missing,
-incompatible, redacted, and negative evidence remain separate, and review
-uncertainty, exclusions, statistical/robustness status, and blockers remain
-visible. This test does not substitute for independent scientific review or a
-real-model qualification gate.
-
-Run the retained exact-resolution verifier with
-`uv run pytest tests/cross_package/qualification/test_session_review_resolution.py -q --basetemp=/tmp/trader-uj09-resolution`.
-
-The test writes
-
-`/tmp/trader-uj09-resolution/test_retained_graph_resolves_e0/uj09-review-resolution-verifier.json`.
-The bounded JSON names fixture `uj09-exact-review-resolution-v1`, the
-`SessionReviewResolution` contract version, the checkout commit, the named
-artifact revision, and the initial and stale-after-replacement verdicts. It is
-qualification output from the actual retained graph and canonical-store read,
-not a product artifact. Existing Evaluation/Robustness producers do not all
-carry the complete session/branch/scope/strategy attribution required by this
-resolver; they fail closed until a trusted product composition supplies it.
-
-The UJ-09 human-decision campaign records reject and then a bounded refine
-revision against the same exact retained graph and canonical review record.
-It proves actor authority, rationale and successor bounds, changed
-implementation and review revision blockers, idempotent retries, contiguous
-append-only lineage, and a fresh Python process reopening both revisions from
-isolated PostgreSQL. The verifier report names fixture
-`uj09-human-next-decision-v1`, contract `NextResearchDecision/SessionReviewLink`,
-checkout commit, graph digest, and review revision. Run it with
-`TRD326_DECISION_TESTS=1 uv run pytest tests/cross_package/qualification/test_session_review_decision.py -q --basetemp=/tmp/trader-trd326-decision`.
-The retained file appears at
-`/tmp/trader-trd326-decision/test_human_decision_reopens_ex0/uj09-human-next-decision-verifier.json`.
-This qualifies the decision seam; the local graph fixture is not durable
-product graph storage or independent scientific review.
-
-## Governed experiment control qualification
-
-The deterministic public Postgres experiment campaign under
-`tests/cross_package/qualification/test_uj08_postgres_campaign.py` also exercises
-the current Coordinator's public interruption and resume methods against real
-MCP and Postgres checkpoints. The owning operator interrupts an active scripted
-model call; a new process checks the same session and branch before applying a
-typed operator response. A foreign operator cannot resume it. The experiment
-job remains a separate durable operation, so pausing the session does not
-suspend an executing backtest. This evidence qualifies lifecycle mechanics and
-blocked-evidence handling, not an admitted third-party model or an implemented
-Experiment Design/Evaluation/Adversarial agent loop.
-
-## Persisted specialist Console seam
-
-`tests/cross_package/qualification/test_specialist_console_postgres_browser.py`
-qualifies real Data snapshot and implementation-admission artifacts, canonical
-public branch receipts, API reads and Chromium rendering through fresh-process
-recovery. The seven deterministic receipt cases preserve ready, partial, blocked,
-reused, adapted, authored and failed-admission distinctions. Canonical owner,
-producer, requester, actor, type, identity, source hash and payload hash mutations
-fail closed; altered branch/attempt receipt projections are rejected. Nullable
-artifact attribution/source hashes stay explicitly absent and are never invented.
-The verifier identifies the checkout plus every tracked and untracked source hash
-when the checkout is dirty. Five browser phases cover available, stale, missing and incompatible
-evidence and reopening after API restart. These deterministic receipt fixtures do
-not qualify model scheduling, autonomous construction choices, scientific judgment
-or deployment authentication. Existing model campaigns retain those gates.
-
-## Reusable-component authoring campaign
-
-This campaign starts with independently reviewed semantics, before generated source or a model is assessed. Its frozen
-answer key is `tests/trader_research/experiments/fixtures/component_reference_v1.json`. The canonical payload digest
-(excluding the digest field itself) is `1efacf55d6d6b76ff382bff99041390065acd314fe733a43b7afef94508c873d`; the
-exact file SHA256 is `0cfd3b57f422d325c1e91684b7920eabb0098c7e168df778f112c7b47c8c308a`. They identify different
-things and must not be interchanged. Each configured definition also pins its independent validator and complete case
-manifest. The authoring worker receives these exact refs; it has no permission to replace the expected answers.
-
-Momentum and reversal each have eight full-output cases plus an invalid-input rejection. Their composite has three
-full-output cases plus a rejection. Equal and proportional capped allocators each have six full-output cases plus a
-rejection. Cases retain the complete typed score/weight result, exact decimal strings, availability/status and cash,
-not just a headline number or success flag. They cover opposing scores, missing ingredients, ties, historical and
-knowledge boundaries, nonfinite input, caps and excess cash. The independent rational calculation yields composite
-XLE score `0.200000000000`, with XLP `-0.600000000000` and XLU `0.400000000000`; capped equal allocation yields
-40% XLE, 40% XLU and 20% cash. Deliberate `.8` and `50/50` source candidates must fail whole-output comparison.
-Correcting only their source creates a new implementation checked against the unchanged semantic/case pins.
-
-`uv run pytest tests/trader_research/experiments/test_component_reference_manifest.py -q` verifies the frozen manifest
-against the independent calculator and the reviewed counterexamples. Actual candidate execution, deliberate wrong
-sources and source-only repair run in `tests/trader_research/experiments/test_component_authoring.py`; all successful
-cases run twice in fresh managed workers. Formal validity and passing those cases establish conformance to the
-reviewed synthetic rule, not market-data fitness or predictive merit.
-
-### Environment and freeze
-
-Local and hosted inference are authorized for both qualification and normal runtime. Direct OpenAI is the first
-explicit hosted candidate; it uses the same role contracts, production structured runner and semantic gates.
-Failed candidates stay failed, and a call never silently switches provider. A changed profile requires a declared
-bounded evaluation and fresh affected cases. Hosted identity is the provider's published and returned model ID;
-it is not a verified local weight digest. Keep public decisions and usage without hidden thinking traces.
-
-For the initial hosted choice check, run the existing material-ambiguity case first, independently review whether
-its question identifies the omitted failure policy, then run the three unchanged readiness briefs only if it passes.
-Use the explicit profile's 120-second invocation limit and existing maximum of one structural repair: at most eight
-provider requests across four cases. Stop on the first failed case. Do not execute specialists or change prompts,
-fixtures, semantic criteria or the default profile during this check. Passing it opens subsequent qualification;
-it does not establish the complete Supervisor, authoring or browser-to-worker acceptance.
-
-Use Linux with the installed `linux_bwrap` worker profile, Python 3.12 from the lockfile environment, Node 24.20.0 and the
-locked Console dependencies. Local PostgreSQL 14.24 development evidence is admitted only through the owned disposable
-cluster helper in [the environment guide](../../../docs/environment.md). Its explicit private manifest binds the
-loopback server, process, data directory, non-superuser test role, UTC and actual cluster identifier. Ordinary operator
-credentials, a missing manifest or a frozen-release marker cannot substitute for it. The helper's real provision,
-inspection and cleanup checks are `tests/cross_package/qualification/test_development_postgres.py`.
-
-Freeze the Python source, dependency lock, generated contracts, tool catalogue, program versions, model digest and
-fixture digest before each managed/model campaign. The managed worker rejects an environment that changes between
-admission and execution. During concurrent development, run verification from a complete isolated source copy and
-record its content digest; do not weaken the environment check or label a dirty development run as release acceptance.
-An evidence directory contains public assertions and exact identities, never credentials or hidden model reasoning.
-The full package documentation gate also executes real managed examples, so it needs the same stable source rule.
-
-The tracked setup helper is `tests.cross_package.qualification.support.source_identity`. From the isolated checkout,
-run `uv run python -m tests.cross_package.qualification.support.source_identity --root /absolute/isolated/checkout`
-before the component campaign's `setup` action. It writes `verification-source-identity.json` once, recording every
-Python source file, the exact bytes of the packaged [glossary](glossary.md) and
-[definition-review guide](model_runtime.md#reviewed-definition-guidance), and the dependency lock. The campaign
-rechecks those pins before each stage. An edited or missing prompt resource invalidates the pin even if every Python
-file is unchanged. Other documentation is outside this identity. Start a new isolated
-checkout for a new version and retain earlier records as captured.
-This setup performs no model calls, database provisioning or credential copying, and does not grant release acceptance.
-`tests/cross_package/qualification/test_source_identity.py` verifies write-once provenance, complete file membership,
-source/lock drift rejection and refusal to create a record implicitly. No ignored local generator is required.
-
-### Repeatable service and browser setup
-
-The composed harness uses the existing development Postgres helper, the real research API fixture and Playwright.
-It does not introduce a second application service or generate assistant replies. Provision an owned disposable
-cluster with `python -m tests.cross_package.qualification.support.development_postgres provision --binary-directory
-<extracted-bin> --root <private-artifacts-run>`, then select its private `runtime.json` through
-`TRADER_DEVELOPMENT_PG_MANIFEST`. The environment guide documents the required extracted binaries and guard; the
-helper refuses unknown or operator-owned instances. Existing tests may share that explicit test cluster, but every
-service fixture owns a unique schema and checks the cluster identity again before dropping that schema.
-
-From the repository root, run `PYTHONPATH=. uv run python apps/trader-console/scripts/research-browser-api.py
---runtime-dir artifacts/authoring-browser --api-port 8128 --web-port 3128 --checked`. This installs only its owned
-schema, composes actual authenticated routers/services/repositories, and runs the real managed allocator checker
-before publishing fixture readiness. The synthetic operator grant permits at most four attempts of 300 seconds each;
-it is a test fixture, not a product permission. The actual source/check/report/decision refs remain real retained
-records. `--checked` must fail if qualification fails; omitting it explicitly leaves implementation checks absent.
-
-Run the frontend from `apps/trader-console` with `TRADER_CONSOLE_API_ORIGIN=http://127.0.0.1:8128 npm run dev -- --port
-3128`. The API fixture creates a mode 0600 authentication file under its private runtime directory. Browser tests read
-it directly and sign in through normal local Basic authentication; never copy its contents into a command or report.
-Set `CONSOLE_TEST_WEB_ORIGIN=http://127.0.0.1:3128` and `CONSOLE_RESEARCH_RUNTIME` to that runtime's absolute path, then
-run `npx playwright test tests/e2e/research-dialogue-real.spec.ts tests/e2e/component-library-real.spec.ts --reporter=line`.
-`CONSOLE_RESEARCH_SCREENSHOTS` optionally retains visual evidence. Traces are disabled. The Library scenario has a
-120-second total bound and 10-second individual action bound; managed and model budgets are separately enforced.
-
-Stop the browser/frontend and fixture server after verification. API process exit closes its pool but retains the
-owned schema and private credential file for restart. Repeating the same fixture command validates its ownership marker
-and resumes those exact records without rerunning the checked source. After the final consumer finishes, run the fixture
-with the same `--runtime-dir` and explicit `--cleanup`; only its verified owned schema and private credentials are removed.
-Old directories without a valid ownership marker are refused. Stop the database with the same helper's `stop --manifest`
-command only after the final consumer has finished. The API fixture excludes global Console runtime health views; normal
-application wiring has its own startup/OpenAPI checks. Its managed worker proves source conformance. Conversational
-model dispatch remains a separate worker/role qualification, not an implication of saving a queued public turn.
-
-### Failure and recovery matrix
-
-| Injection | Required observation | Owning executable evidence |
-| --- | --- | --- |
-| Wrong `.8` composite or uncapped `50/50` allocator | Retained failed full outputs; new source-only attempt uses the same independent oracle | `test_component_authoring.py` |
-| Manual meaning successor or stale working revision | Old outcome remains inspectable; applicability/authority does not transfer | `test_component_decisions.py` |
-| Duplicate human command after later revisions | Original immutable receipt, no second decision or budget reservation | `test_component_decisions.py`, real PostgreSQL decision tests |
-| Commit before lost browser acknowledgement | Identical saved operation key recovers one public turn after reload | `research-dialogue-real.spec.ts` |
-| Methods semantic write commits before reply loss | Fresh PostgreSQL writer replays the same immutable proposal/check and cannot change the request | `test_postgres_methods_recovery.py` |
-| Engineering source submission loses its reply | Pending exact operation is inspected before any source redispatch; fresh saver retains one effect | `test_postgres_component_engineering.py`, actual managed Engineering proof |
-| Stop races with success | Preserve observed success; stop prevents new queued work and never rewrites a completed outcome | `test_conversations.py` |
-| Ambiguous worker outcome or revoked authority | Retain the pending effect, fence new dispatch and expose the named blocker | `test_component_decisions.py`, `test_postgres_conversations.py` |
-| Page-one transaction commits late | It remains excluded from subsequent cursor pages; explicit refresh starts a new snapshot | Library PostgreSQL and real browser suites |
-| Accepted allocator reopened in a fresh process | Same exact retained source/check refs and explicit human decision, no worker relaunch | `test_postgres_component_authoring.py` |
-
-These injections are executable expectations for state transitions, not additional numeric answers in a source-owned
-oracle. The relevant files live under their owning package test contexts; the frontend specs live in the Console's
-`tests/e2e`. A stopped process, missing return or elapsed timeout is never counted as a successful result.
-
-### Separate acceptance gates
-
-The deterministic gate combines strict contracts, independent cases, actual MCP/managed execution, PostgreSQL
-concurrency and fresh-process recovery. Scripted model collaborators remain explicitly labelled. The browser gate
-uses real HTTP/domain/database behavior and actual checked fixtures; it does not establish conversational judgment.
-The real-model gate first requires the Coordinator's material-ambiguity and three equivalent readiness cases to pass
-under one exact program/profile/schema/catalogue freeze. Each invocation is bounded at 120 seconds, with at most the
-existing single structural repair. A wrong semantic route stops that candidate; question presence alone is insufficient.
-Only then may dependent Methods/Engineering/conversational scenarios run. Retain public decisions, token/call counts,
-elapsed time and failures without rewriting model output. An unqualified candidate is never promoted from scripted
-success. Complete browser-to-model-to-specialist acceptance additionally requires the actual conversation worker and
-its restart/cancellation joins. These engineering and judgment gates do not establish a profitable strategy.
-
-
 ### Offline supervised single-signal request budget
 
 The final Deep Agents replay on 18 November used the v26 Supervisor and Engineering programmes, the frozen
@@ -1094,6 +1139,8 @@ physical dispatch and settlement without imposing an attempt-wide call or token 
 limits, specialist delegation rules, the deadline and the one-candidate human grant still apply. The host carries
 large integer grant values because its checkpoint format requires integers. The physical journal records both
 aggregate quotas as null. The strict offline replay remains evidence for the original 12-call, 150,000-token case.
+
+### Follow the live implementation handoff
 
 The genuine single attempt on 18 November ended at the Supervisor handoff. Nemotron first requested the accepted
 component brief, then called the native `task` tool. The outer arguments and JSON description parsed. Trader
@@ -1158,6 +1205,8 @@ references. A fresh process reopened the reply with zero model calls or SDK conn
 used 149,735 tokens across 11 calls at a reported cost of USD 0, with aggregate call and token caps lifted.
 The retained Console conversation and validation results are in
 `artifacts/m1/deepagents-cutover/nemotron-v32-outcome-08/outcome.json`.
+
+### From accepted meaning to adoption
 
 The subsequent idea-first Console run used the same conversation and original answer event. A new revision
 continued the failed answer under Supervisor v33. The first Methods attempt changed delegated evidence notes.
@@ -1235,6 +1284,8 @@ incompatible horizons. A fresh browser reopened the Supervisor summary and propo
 meaning acceptance. No acceptance receipt, work grant or implementation attempt existed on readback. The nine
 model calls used 109,500 tokens at USD 0 reported provider cost. Adoption, selection and proposal evidence are in
 `artifacts/m1/console-idea-walkthrough/first-composite-01/`.
+
+### Locate the last completed composite operation
 
 After the researcher accepted the composite and granted one check, Supervisor v37 ran one execution turn
 on Nemotron. Its first call read the accepted composite. The second requested an unoffered tool. The provider
@@ -1351,12 +1402,6 @@ remains unmeasured. These routes used zero embedding calls and zero source retri
 if chosen, appear as MCP work and their returned text enters the next request bound. Unknown provider outcomes
 retain the physical request's entire allowance across restart. No complete run under this ceiling is substantiated.
 
-### Reading approved notes during a proposal
-
-The Supervisor searches the selected corpus by keyword and reads the matching
-passage before attributing a rule to it. An empty search calls for a narrower
-query. If the Supervisor still cannot locate a passage, the Console should say
-what it could not find. After reading a passage, the Supervisor can explain
-which choices it supports and which remain for the researcher. Methods receives
-the supported values through the existing task and cites the saved definition,
-report and cases using the exact references Trader returned.
+The offline preflight tables measure the requests the specified grants could fund under their stated settlement
+assumptions. To claim that a component was adopted, recover the matching human receipt and independent validation
+report from its owning conversation. Each result answers a different maintenance question.

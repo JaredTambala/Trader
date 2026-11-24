@@ -12,6 +12,40 @@ artifact authority into `domain_owner`, `producer_tool`, `requested_by` and `act
 that provenance and do not authenticate the caller. Approved target decisions are defined in
 [agent roles and authority](../../trader_agents/docs/roles_and_authority.md#approved-decision-boundaries).
 
+Consider the symbol and date range under investigation. In [Data Agent Tools](#data-agent-tools), the inventory
+read inspects what already exists. The snapshot operation writes two Data-domain records for a future review.
+The role’s delegation must admit that effect. The references lead a reviewer to the
+[Research artifact store](../../trader_research/docs/artifacts_and_persistence.md), where the owner, producing
+tool and digest can be checked. Acquiring bars is a third operation with its own plan, cost and provider checks.
+
+## Support Tools
+
+| Tool | Owner | Side effect | Purpose |
+| --- | --- | --- | --- |
+| `mcp_health` | MCP Server | `read_only` | Return MCP server health and registered tool names. |
+| `mcp_get_config` | MCP Server | `read_only` | Return server policy, capability flags, artifact root, research artifact store runtime, and tool metadata. |
+
+## Capability Flags And Gates
+
+The config envelope reports static registration flags plus runtime policy:
+
+- Broker-mutating and raw SQL tools are not registered.
+- Data, knowledge, math, implementation-catalogue, Coding Workspace, admission, specification, canonical backtest,
+  optimisation, Experiment Design, Evaluation, Adversarial and orchestration-record tool families are registered.
+- Backtest execution is separately gated by `TRADER_MCP_ALLOW_BACKTESTS`.
+- Optimisation execution additionally requires `TRADER_MCP_ALLOW_OPTIMIZATION`.
+- Optuna writes require `TRADER_MCP_ALLOW_EXTERNAL_RESEARCH_WRITES` and `TRADER_MCP_ALLOW_OPTUNA_WRITES`.
+- Tracking projection requires `TRADER_MCP_ALLOW_EXTERNAL_RESEARCH_WRITES` and
+  `TRADER_MCP_ALLOW_EXPERIMENT_TRACKING_WRITES`.
+- Deployment parity and model-backed backtest inference require `TRADER_MCP_ALLOW_ML_RUNTIME`; manifest creation is a
+  DB-only operation and remains callable with that gate false.
+- Data loading mutation is separately gated by `TRADER_MCP_ALLOW_DATA_LOADING`.
+- Coding Workspace mutation and isolated checks are separately gated by `TRADER_MCP_ALLOW_CODING_WORKSPACE`; the
+  configured container runtime must also be available for checks.
+- Provider-catalog symbol discovery is separately gated by symbol-provider discovery policy.
+- Mutating method/strategy/risk/portfolio/evaluation MCP flows require a configured or injected research artifact store.
+  Production refs use `research://postgres/{artifact_type}/{artifact_id}`.
+
 ## Backing Service Packages
 
 MCP adapters live in `trader_mcp`; deterministic tool behavior lives in bounded `trader_research` packages.
@@ -32,13 +66,6 @@ MCP adapters live in `trader_mcp`; deterministic tool behavior lives in bounded 
 | Evaluation tools | `trader_research.review` |
 | Adversarial tools | `trader_research.review` |
 | ML Agent deployment tools | `trader_research.ml` plus the optional lazy `trader_mlflow` inference adapter |
-
-## Support Tools
-
-| Tool | Owner | Side effect | Purpose |
-| --- | --- | --- | --- |
-| `mcp_health` | MCP Server | `read_only` | Return MCP server health and registered tool names. |
-| `mcp_get_config` | MCP Server | `read_only` | Return server policy, capability flags, artifact root, research artifact store runtime, and tool metadata. |
 
 ## Orchestration Surface
 
@@ -72,6 +99,54 @@ LangGraph checkpointer, not to MCP or the canonical research store.
 | `data_summarize_quality` | `read_only` | `data_quality_report` payload. | Reports gaps, coverage, and completeness. |
 | `data_create_research_snapshot` | `local_mutating` | Canonical `dataset_manifest` and `data_quality_report` refs. | Runs the same exact inventory/quality scope and persists both Data-domain records for resumable workflows. |
 | `data_ensure_loaded` | `local_mutating` | Costed acquisition plan or canonical `data_load_evidence` plus dataset/quality payloads. | Provider backfill requires a matching prior dry-run `acquisition_plan_id`, an estimate within the session `max_loading_cost`, and runtime-bound operation/requester/actor lineage. Actual sample/backfill mutation also requires `TRADER_MCP_ALLOW_DATA_LOADING=true` and a canonical artifact store. Prepared operations never automatically repeat a provider call: complete post-load evidence recovers a missing terminal receipt, while ambiguous state fails closed for reconciliation. |
+
+## Scoped component authoring and public conversation
+
+These tools remain registered when trusted authoring context is absent and return an explicit denial. Registration is
+not runtime readiness. The embedding host injects `AuthoringToolContext` and canonical service providers; neither
+model arguments nor diagnostic `_meta` grant owner, role or delegation authority.
+
+| Tool | Steward | Side effect | Returned evidence and gate |
+| --- | --- | --- | --- |
+| `research_search_component_evidence` | Research Coordinator | `read_only` | Owner-scoped lexical search across explicitly granted, approved text/Markdown generations. Returns ranked chunk identities and search limits. |
+| `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages and typed field assertions, subject to approval, source and generation integrity. Truncation suppresses field assertions. |
+| `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
+| `research_validate_component` | Quantitative Methods Agent | `local_mutating` | Independent formal report and reference cases; no human acceptance. |
+| `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition. Engineering may also read the direct inputs named by its authorized composite. |
+| `research_get_component_brief` | Strategy Engineering Agent | `read_only` | Exact definition, formal report, all case/rejection outcomes and bounded examples; Engineering requires current human work authority. |
+| `research_submit_python_revision` | Strategy Engineering Agent | `local_mutating` | Controlled source package admitted through the existing managed worker and reserved attempt; public result excludes retained source. |
+| `research_get_conversation` | Research Coordinator | `read_only` | Trusted conversation ID and bounded public snapshot, without its ledger. |
+| `research_get_conversation_history` | Research Coordinator | `read_only` | Public turns, maximum ten per cursor page and a 20 KB content budget. |
+| `research_get_component_work` | Research Coordinator | `read_only` | Current delegated working revision, pins and decision IDs, without growing arrays. |
+| `research_get_component_attempt` | Research Coordinator | `read_only` | One actual reservation and retained outcome; never relaunches it. |
+| `research_get_component_receipt` | Research Coordinator | `read_only` | One immutable human decision from the delegated working record. |
+
+Stewardship is distinct from allowed reads. Coordinator and Engineering may inspect scoped public conversation
+evidence. Methods receives only the six formal reads/writes listed below, with no conversation history. Only Methods
+may define or formally validate;
+only Engineering may use coding or submit code. Coordinator and Engineering can read the scoped implementation
+catalogue. The existing catalogue tools inject the actual decision service for component records; a known URI cannot
+cross the owner/scope boundary. A technical pass alone is never Library adoption.
+
+On a context-bound server, coding operations additionally resolve the actual workspace and match its attempt and
+build-contract identity to the trusted attempt and definition ID. Writes/checks/packaging require current human work
+authority; cleanup of the exact old workspace remains permitted after revocation. The separate strategy-only coding
+workflow remains supported. It does not supply an authority fallback for these component tools.
+
+The `quant_methods_agent` authoring context admits exactly the six formal Methods tools: define, validate, get
+component, get component brief, get component work and get component receipt. Broader component/conversation read
+sets are not inherited by this role. Direct-call denials are verified with the Methods specialist contract tests.
+
+Component authoring descriptions explain argument provenance and the distinction between reading accepted meaning,
+creating a workspace, saving source, packaging and independent checking. The work-record read takes no
+arguments; the trusted delegation supplies its scope. The agent host may execute that read and the exact brief read
+as accounted prerequisites before model judgment. Component workspace custody is host-supplied; a saved package is
+not a passed implementation. These description changes do not change tool inputs, outputs, ownership or permissions.
+
+
+Authoring recovery detail: research_get_component_attempt also supplies the exact pinned,
+hash-verified bounded validation report and failed-case outputs. It is the repair evidence
+read; research_get_implementation supplies implementation metadata/source, not this report.
 
 ## Quantitative Methods Tools
 
@@ -231,6 +306,26 @@ The specification and execution tools consume independently admitted implementat
 coding identity or transfer the reuse/adapt/author decision to the Supervisor. Candidate/stack creation and loose
 `research_run_backtest` / `research_run_portfolio_backtest` request forms are not registered or implemented.
 
+## Durable execution boundary
+
+The registered operation tools remain split into bounded control calls and a separately composed durable worker surface.
+Preflight/validation/compilation, `get` status, cancellation, and reconciliation are synchronous bounded operations.
+
+The durable job contract records the admitted request separately from execution. The registered
+approved-experiment admission takes the pinned evidence and returns a queued job. Its caller can inspect or
+reconcile that job by identity. The deferred walk-forward and MLflow training tools enumerated later are intended
+consumers of durable execution; their presence in a design does not make them discoverable commands.
+
+The caller can disconnect before the worker finishes. The job projection exposes request and execution identities, idempotency, attempt,
+status, canonical child refs, and blockers. A lost response is reconciled before retry, and the execution service is
+not an agent or a source of research judgment. The approved-experiment submission command is the registered admission
+boundary; it requires a configured artifact store and lease-capable job store and fails closed when either is absent.
+
+The existing protocol-proposal tool can receive a canonical `session_ref` with full
+payload and immutable session digests. `requested_by` then names the session and its operator owns material approval.
+Registration, approved job admission and terminal-outcome tools preserve/revalidate this explicit association; the
+capability gates and role ownership are unchanged. See [contracts](contracts.md#canonical-experiment-session-association).
+
 ## Evaluation Tools
 
 | Tool | Side effect | Primary output | Notes |
@@ -244,26 +339,11 @@ coding identity or transfer the reuse/adapt/author decision to the Supervisor. C
 | `adversarial_create_parameter_optimization_audit_plan` | `local_mutating` | Immutable attack plan. | Declares attacks without executing or changing the baseline. |
 | `adversarial_generate_parameter_optimization_audit` | `local_mutating` | Robustness report. | Judges supplied variant/stress refs and cannot rewrite selection. |
 
-## Capability Flags And Gates
+## Interpreting planned operations
 
-The config envelope reports static registration flags plus runtime policy:
-
-- Broker-mutating and raw SQL tools are not registered.
-- Data, knowledge, math, implementation-catalogue, Coding Workspace, admission, specification, canonical backtest,
-  optimisation, Experiment Design, Evaluation, Adversarial and orchestration-record tool families are registered.
-- Backtest execution is separately gated by `TRADER_MCP_ALLOW_BACKTESTS`.
-- Optimisation execution additionally requires `TRADER_MCP_ALLOW_OPTIMIZATION`.
-- Optuna writes require `TRADER_MCP_ALLOW_EXTERNAL_RESEARCH_WRITES` and `TRADER_MCP_ALLOW_OPTUNA_WRITES`.
-- Tracking projection requires `TRADER_MCP_ALLOW_EXTERNAL_RESEARCH_WRITES` and
-  `TRADER_MCP_ALLOW_EXPERIMENT_TRACKING_WRITES`.
-- Deployment parity and model-backed backtest inference require `TRADER_MCP_ALLOW_ML_RUNTIME`; manifest creation is a
-  DB-only operation and remains callable with that gate false.
-- Data loading mutation is separately gated by `TRADER_MCP_ALLOW_DATA_LOADING`.
-- Coding Workspace mutation and isolated checks are separately gated by `TRADER_MCP_ALLOW_CODING_WORKSPACE`; the
-  configured container runtime must also be available for checks.
-- Provider-catalog symbol discovery is separately gated by symbol-provider discovery policy.
-- Mutating method/strategy/risk/portfolio/evaluation MCP flows require a configured or injected research artifact store.
-  Production refs use `research://postgres/{artifact_type}/{artifact_id}`.
+An allowlist reserves a place for a future decision. Before a client offers such a decision, compare the name
+with discovery on the initialized session and the enablement or denial the actual tool reports. The following
+sections retain planned ownership, required evidence and gates for that comparison.
 
 ## Planned Tool Ownership
 
@@ -313,16 +393,6 @@ records but not for creating runs, model versions, tags, or aliases on an extern
 contract uses that external class and separate default-off policy for MLflow writes,
 training execution, and alias promotion. Runtime deployment remains outside agent mutation authority.
 
-## Durable execution boundary
-
-The registered operation tools remain split into bounded control calls and a separately composed durable worker surface.
-Preflight/validation/compilation, `get` status, cancellation, and reconciliation are synchronous bounded operations.
-Backtest, optimisation, walk-forward, and training execution submit through one durable job contract; no MCP caller
-waits for the execution to finish. The job projection exposes request and execution identities, idempotency, attempt,
-status, canonical child refs, and blockers. A lost response is reconciled before retry, and the execution service is
-not an agent or a source of research judgment. The approved-experiment submission command is the registered admission
-boundary; it requires a configured artifact store and lease-capable job store and fails closed when either is absent.
-
 ## Deferred Walk-Forward Tool Universe
 
 No tool in this section is registered. These tools depend on the prospective experiment loop, model-backed strategy
@@ -340,56 +410,3 @@ The optimiser records procedural evidence but does not evaluate its own robustne
 consume the immutable run independently, cannot rewrite selections, and cannot promote a strategy/model. Chronological
 walk-forward validation used for ML correctness is not deferred; repeated optimisation and its independent audit remain
 planned capabilities.
-
-The existing protocol-proposal tool can receive a canonical `session_ref` with full
-payload and immutable session digests. `requested_by` then names the session and its operator owns material approval.
-Registration, approved job admission and terminal-outcome tools preserve/revalidate this explicit association; the
-capability gates and role ownership are unchanged. See [contracts](contracts.md#canonical-experiment-session-association).
-
-## Scoped component authoring and public conversation
-
-These tools remain registered when trusted authoring context is absent and return an explicit denial. Registration is
-not runtime readiness. The embedding host injects `AuthoringToolContext` and canonical service providers; neither
-model arguments nor diagnostic `_meta` grant owner, role or delegation authority.
-
-| Tool | Steward | Side effect | Returned evidence and gate |
-| --- | --- | --- | --- |
-| `research_search_component_evidence` | Research Coordinator | `read_only` | Owner-scoped lexical search across explicitly granted, approved text/Markdown generations. Returns ranked chunk identities and search limits. |
-| `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages and typed field assertions, subject to approval, source and generation integrity. Truncation suppresses field assertions. |
-| `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
-| `research_validate_component` | Quantitative Methods Agent | `local_mutating` | Independent formal report and reference cases; no human acceptance. |
-| `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition. Engineering may also read the direct inputs named by its authorized composite. |
-| `research_get_component_brief` | Strategy Engineering Agent | `read_only` | Exact definition, formal report, all case/rejection outcomes and bounded examples; Engineering requires current human work authority. |
-| `research_submit_python_revision` | Strategy Engineering Agent | `local_mutating` | Controlled source package admitted through the existing managed worker and reserved attempt; public result excludes retained source. |
-| `research_get_conversation` | Research Coordinator | `read_only` | Trusted conversation ID and bounded public snapshot, without its ledger. |
-| `research_get_conversation_history` | Research Coordinator | `read_only` | Public turns, maximum ten per cursor page and a 20 KB content budget. |
-| `research_get_component_work` | Research Coordinator | `read_only` | Current delegated working revision, pins and decision IDs, without growing arrays. |
-| `research_get_component_attempt` | Research Coordinator | `read_only` | One actual reservation and retained outcome; never relaunches it. |
-| `research_get_component_receipt` | Research Coordinator | `read_only` | One immutable human decision from the delegated working record. |
-
-Stewardship is distinct from allowed reads. Coordinator and Engineering may inspect scoped public conversation
-evidence. Methods receives only the six formal reads/writes listed below, with no conversation history. Only Methods
-may define or formally validate;
-only Engineering may use coding or submit code. Coordinator and Engineering can read the scoped implementation
-catalogue. The existing catalogue tools inject the actual decision service for component records; a known URI cannot
-cross the owner/scope boundary. A technical pass alone is never Library adoption.
-
-On a context-bound server, coding operations additionally resolve the actual workspace and match its attempt and
-build-contract identity to the trusted attempt and definition ID. Writes/checks/packaging require current human work
-authority; cleanup of the exact old workspace remains permitted after revocation. The separate strategy-only coding
-workflow remains supported. It does not supply an authority fallback for these component tools.
-
-The `quant_methods_agent` authoring context admits exactly the six formal Methods tools: define, validate, get
-component, get component brief, get component work and get component receipt. Broader component/conversation read
-sets are not inherited by this role. Direct-call denials are verified with the Methods specialist contract tests.
-
-Component authoring descriptions explain argument provenance and the distinction between reading accepted meaning,
-creating a workspace, saving source, packaging and independent checking. The work-record read takes no
-arguments; the trusted delegation supplies its scope. The agent host may execute that read and the exact brief read
-as accounted prerequisites before model judgment. Component workspace custody is host-supplied; a saved package is
-not a passed implementation. These description changes do not change tool inputs, outputs, ownership or permissions.
-
-
-Authoring recovery detail: research_get_component_attempt also supplies the exact pinned,
-hash-verified bounded validation report and failed-case outputs. It is the repair evidence
-read; research_get_implementation supplies implementation metadata/source, not this report.

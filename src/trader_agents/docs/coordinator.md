@@ -4,6 +4,10 @@ The Research Coordinator is the only default user-facing model identity. It inte
 smallest relevant specialist set, constructs a dependency-aware agenda, reviews every selected return, independently
 re-reads cited evidence, and chooses a bounded next action.
 
+Consider a strategy investigation that needs both trustworthy bars and a checked strategy implementation. A Data
+return can establish the first condition. It leaves the implementation requirement open. The Coordinator must
+keep these obligations attached to their agenda tasks as evidence changes.
+
 ## Decisions it may make
 
 It may delegate, revise the current task, revisit an earlier specialist through a new attempt, fork a new approved
@@ -27,6 +31,12 @@ merely every specialist role, to be ready. A later partial revision revokes elig
 The coordinator records a fail-closed decision when its canonical reread cannot verify exact evidence; the specialist
 outcomes remain visible for review.
 
+For example, suppose the first Data attempt returns ready and the operator's next in-scope revision requires a
+new quality check. If that attempt returns partial, the first return remains part of the record. A dependent task
+checks the current Data result and waits. The Supervisor can revise that task within the grant, ask the operator
+for a missing decision or stop with the partial evidence. Concluding from the old ready result would hide an open
+agenda obligation.
+
 Strategy interpretation receives `data_evidence_retention` from the phase- and approval-narrowed catalogue, including
 the exact snapshot tool and its side effect. This is distinct from `data_loading_within_scope_authorized`: saving
 manifest/quality evidence from existing bars writes a research artifact but does not load or alter those bars.
@@ -40,3 +50,8 @@ permissions rather than silently granting more authority.
 Code fingerprints semantically equivalent transitions while ignoring paraphrase and disposable identifiers. A repeated
 decision with no material evidence gain terminates as a low-information loop. Revision, tool, model, token, duration,
 and mutation budgets impose independent ceilings. The coordinator cannot narrate its way around them.
+
+To investigate a stop, compare the latest result for each agenda task with the evidence the Coordinator reread.
+The specialist owns its findings. The Coordinator owns the decision about what those findings permit the session
+to do next. The [authority map](roles_and_authority.md#canonical-artifact-authority) explains the attribution
+fields on both records.

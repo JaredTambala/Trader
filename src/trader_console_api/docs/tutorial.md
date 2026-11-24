@@ -5,6 +5,12 @@ and performs no schema migration. For the first Console screen, start with the d
 [demo walkthrough](../../../examples/console_demo/README.md), then the
 [frontend instructions](../../../apps/trader-console/README.md). The steps below cover independent API configuration.
 
+## Submit work and observe its outcome
+
+Follow one ordinary named experiment from existing bars to a published run. You will encounter three durable identities: the **saved Data scope** fixes the input, the **execution command** records what you asked Trader to do, and the **producer run** identifies the result. Keep each when it first appears. They answer different questions after a browser or worker restart.
+
+Choose the deployment first. Use the dedicated demo for a first connection. To run against your own data, follow the existing-database sign-in below and check that the required storage and workers are available. A successful readiness response admits the schema used by the API. Data qualification, ordinary execution and optional formal research each have their own prerequisites.
+
 ## Sign in against the existing local database
 
 Configure the [supported local human provider](usage.md#supported-local-human-authentication), then start the API
@@ -47,49 +53,6 @@ its configured assumptions. Statistical robustness and independent review requir
 The [repeat-run guide](#repeat-or-vary-an-experiment-run), [Python strategy registration](#register-a-repository-python-strategy-for-console)
 and [observation guide](#retain-an-ordinary-run-observation) explain those steps in detail. The formal workflow below
 adds hypothesis acceptance and explicit protocol approval when that is the workflow you choose.
-
-## Optional formal research: record a hypothesis
-
-For an explicitly governed study, open **Formal research** at `/research`. Record a question, expected mechanism
-and falsifier, then state the intended universe, UTC window and explicit Data requirements. Preserve strategy/risk
-intent, assumptions, expected evidence and the action you would take for supporting, falsified and inconclusive
-results. Saving creates a proposed immutable revision. Review it before choosing **Accept saved hypothesis**;
-acceptance creates a separately attributable revision and does not approve an experiment.
-
-Use **Your hypotheses** to reopen current research, or **Link to this revision** to return to an exact historical
-version. Historical versions are read-only; open the latest before revising. A revised accepted hypothesis is proposed
-again until explicitly accepted. If a save response is lost, **Retry same save** uses the exact original request and
-identity rather than creating another revision. Missing falsifiers and contradictory scope remain actionable errors.
-The full browser/API/PostgreSQL/restart check is
-`tests/cross_package/workflows/test_console_hypothesis_journey.py`.
-
-## Optional formal research: approve and execute a protocol
-
-Choose **Create candidate from this revision**. Select one active saved Data scope matching the accepted requirement,
-then exact admitted strategy and ordered risk versions. Declare required portfolio mode/capabilities and enter the
-supported parameters. **Compare exact selections** retains the compatibility evidence. Read its matches, unknowns
-and blockers, explain what decision the experiment should inform, then **Create reviewed candidate**. Changing a
-selection invalidates the displayed comparison. An interrupted creation retries the exact request.
-
-The candidate view preserves accepted intent, Data, source/admission and specification identities. Specify initial
-cash, commission per order, slippage, seed and maximum bars. Acknowledge the single exploratory claim before choosing
-**Create prospective proposal**. The current path requires one single-symbol Data requirement and explicitly unfiltered Data;
-source-filtered replay, optimization, protected holdout and scientific confirmation are outside this path.
-
-Choose **Review and decide on this proposal** to inspect question, inputs, assumptions, costs and budget. Supply a
-rationale, then approve, deny or request revision. A changed proposal requires a new approval. Return to the candidate,
-refresh approval, then deliberately choose **Run this approved candidate**. A separately configured Research worker
-must claim the queued job. Refresh the receipt and follow **Review this exact backtest run** when that artifact exists.
-The URL retains candidate, proposal and job identities for reopening; an interrupted submission retries those exact pins.
-After the actual run, the decision panel keeps independent scientific review **Not assessed** and names the missing
-producers. Record **Reject** or a bounded **Refine** successor against this exact basis; reopen the receipt to preserve
-what you decided and why. Missing scientific evidence cannot become an implicit approval.
-
-The browser proves manual interaction, deterministic admission and actual execution. Independent scientific review
-and controlled model qualification are separate evidence boundaries. A positive backtest is not authorization to trade.
-The actual PostgreSQL/API/worker/production-browser check is
-`tests/cross_package/workflows/test_console_manual_research_journey.py`; the focused approval/restart check is
-`tests/cross_package/workflows/test_console_protocol_review_journey.py`.
 
 ## 1. Describe the isolated scope
 
@@ -171,6 +134,8 @@ curl --fail 'http://127.0.0.1:8001/api/market-data/evidence?asset_class=stock&sy
 
 The response keeps complete, partial, stale, warning, empty, and unavailable states explicit and references the
 Data-owned manifest and quality artifacts instead of recomputing their findings in the Console API.
+
+The process can now identify itself and answer health checks. The next step establishes what a backtest would consume. Select a bounded window present in this database. If inventory is empty, choose or provision an environment with bars before expecting a publishable result.
 
 ## 4. Qualify existing data and reopen its exact scope
 
@@ -380,208 +345,6 @@ active lease, so the Console can show worker activity as unknown even while its 
 This exercise verifies the user workflow and persisted evidence. Assessing whether the strategy is useful requires
 separate research on sizing, costs, alternative periods and robustness.
 
-### Review and choose the next research action
-
-Open the review page for a published run and inspect the producer-owned Evaluation, multiple-testing, and robustness
-cards before recording a decision. The **Choose what happens next** panel requires the qualified Data artifact ID,
-implementation artifact ID, rationale, and limitations. Select **Reject** when the evidence does not support the
-hypothesis. Select **Refine** or **Continue** only after entering a bounded successor question, UTC evaluation window,
-maximum run count, and success criteria. The API resolves these references again when the command is submitted, so a
-stale or cross-run artifact is a visible blocker rather than a silently widened experiment.
-
-After recording, refresh the review page: the latest immutable revision reopens with its operator/time, exact run and
-Data references, limitations, and successor inputs. Revisions are appended through the API and point to their immediate
-predecessor; this panel never starts a backtest, admits paper trading, or implies profitability.
-For an agent-session review, a trusted graph composition supplies the session and graph digest plus the exact named
-review revisions in `session_review`. The API checks those citations against canonical review records and retains the
-link in the decision. The current review panel remains a run review; graph presentation is a separate UJ-09 step.
-
-### Qualify execution through review
-
-The producer-backed qualification uses a disposable Compose database and separate API, worker, and browser processes.
-It seeds a deterministic bar fixture, saves one exact scope, authors and submits a definition, runs the real
-`trader-console-worker --once` path, and reads the resulting standalone run through `console_read`. The fixture checks
-idempotent command replay, persisted scope and assumptions, fills, risk evidence, explicit comparison exclusion, and a
-human next-decision record. The browser variant opens that same run through the built Next.js application and records
-the decision through the visible review panel.
-
-<!-- verified: integration:console tests/cross_package/workflows/test_console_execution_to_review.py tests/cross_package/workflows/test_console_execution_to_review_browser.py -->
-```bash
-CONSOLE_EXECUTION_TESTS=1 CONSOLE_EXECUTION_BROWSER_TESTS=1 \
-  uv run pytest tests/cross_package/workflows/test_console_execution_to_review.py \
-  tests/cross_package/workflows/test_console_execution_to_review_browser.py -q
-```
-
-The database, schema installation, and processes are test-owned and removed after the run. Failed, ambiguous, stale,
-and unavailable command states remain covered by the focused worker and API suites; this qualification establishes the
-successful producer path and its review evidence boundary only.
-
-## 7. Inspect and govern an agent research session
-
-The agent workspace is a human-facing read and command boundary over the producer's public session and decision
-projections. Install the Console-owned command-intent table after the research artifact store has created its two
-producer relations:
-
-<!-- verified: integration:console tests/trader_console_api/repositories/test_agent_sessions_schema.py -->
-```bash
-TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
-  uv run python -m trader_console_api.repositories.agent_sessions_schema install
-```
-
-Open `/agents/{session_id}` in the Console, or read the same workspace through the API. The response includes the
-session identity, objective, allowlisted scope facts, budget counters, specialist progress, public transitions and
-exact evidence references. It omits prompts, completions, hidden reasoning, raw tool payloads, credentials and source
-code. Only the owning human operator can read or command the session; an agent or MCP principal receives `403`.
-For each concurrent specialist branch, review the outcome badge and any handoff owner, digest, blockers, and artifact
-revision. Complete, partial, failed, blocked, stale, and unavailable outcomes remain distinct. Artifact links show the
-canonical URI, retained revision, source hash, and availability state so a stale or missing handoff cannot be mistaken
-for qualified evidence after a refresh.
-Review the public agenda, available commands, checkpoint, blocker messages, and terminal evidence lineage in the
-workspace. Start with `inspect` if there is no runtime inspection yet. The browser disables commands excluded by
-`available_commands`; the API independently rejects them with `409`. Resume becomes available only at a pending
-operator boundary and requires an explicit decision and answer.
-
-Submit an operator intent with an idempotency key. The runtime consumes the durable intent and remains the authority that
-validates and applies the lifecycle transition:
-
-<!-- verified: integration:console tests/trader_console_api/routers/test_agent_sessions_router.py -->
-```bash
-curl --fail -X POST http://127.0.0.1:8001/api/agent-sessions/$SESSION_ID/commands \
-  -H 'content-type: application/json' \
-  -H 'authorization: Bearer <human-operator-token>' \
-  -d '{"command":"interrupt","idempotency_key":"pause-1","reason":"Review the latest evidence"}'
-```
-
-`inspect` is always read-only. `interrupt`, `resume`, and `cancel` are audited requests. Start the separately composed
-worker to apply one or continuously poll commands:
-
-<!-- verified: integration:console tests/trader_console_api/services/test_agent_session_worker.py -->
-```bash
-TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
-  uv run trader-agent-session-worker --once
-```
-
-The worker refreshes the public checkpoint projection after a completed command, renews its lease for long runs, and
-marks an unobserved runtime result `ambiguous` rather than replaying it. Resume payloads include an explicit
-`approved` value and a bounded answer. The command history remains visible through
-`GET /api/agent-sessions/{session_id}/commands`.
-
-## 8. Install saved comparison storage when needed
-
-Comparison views are an additive Console-owned feature. Install their table as an explicit operator action after the
-producer `console_read` contract is ready:
-
-<!-- verified: integration:console tests/trader_console_api/repositories/test_comparison_schema.py -->
-```bash
-TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
-  uv run python -m trader_console_api.repositories.comparison_schema install
-```
-
-Use the API's comparison-view endpoints from [the usage reference](usage.md#saved-comparison-views). The API stores
-the definition only and evaluates selected runs from current published evidence whenever it previews or loads a view.
-Open `/comparisons`, select the experiment and saved view, and inspect the eligibility reasons. For each eligible run,
-the screen reads `/api/runs/{run_id}/comparison-evidence?section_limit=1000`; its run identity, scope, summary, normalized
-whole-run chart and three review-evidence states are enough to render the comparison. The chart declares its
-reduction and exact source/display counts. It includes the actual last observation, rather than a first-page prefix.
-The request does not load the full backtest's indicator or lifecycle streams. Compare the returned scope with the
-eligibility response before trusting a curve; changed membership or scope must remain excluded.
-
-Open `/backtests`, select that same run, and inspect the full-run overview with exact first/last timestamps and
-per-series extrema. Apply a UTC range or zoom window to request more detail within the same bounded point budget;
-normalization still begins at the original run start. Empty windows retain whole-run coverage and show no selected
-observations. Reset the range to return to the complete domain. Counts distinguish original observations from displayed
-points, and the aggregation label explains what was retained.
-
-The trades tab opens 50 exact fills. Use **Last** to reach the final fill and compare its timestamp, order identity,
-quantity, price and fee with persisted producer evidence. **First**, **Previous** and **Next** navigate the intervening
-pages; total fills remain exact on every page. Other evidence tabs explicitly show their bounded prefix coverage and
-whether more rows exist. A truncated indicator or lifecycle section is not proof that later evidence is absent.
-These controls work for stock study child runs and crypto runs through the same API and interface. A successful run
-review does not establish data quality or independent scientific acceptance.
-
-For an existing published run, the equivalent bounded API reads are below. Set `RUN_ID` to that run's canonical ID;
-the selected API deployment supplies the database scope. The chart request returns an overview, while the fill request
-returns the first 50 exact rows and the complete fill count.
-
-<!-- verified: integration:console tests/trader_console_api/routers/test_run_review_router.py -->
-```bash
-curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/chart?max_points=1000"
-curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/trades?limit=50&offset=0"
-```
-
-Read `coverage` before interpreting the chart and `page.total` before navigating fills. A 404 means the run is absent
-from this deployment; a 503 is a failed read, not an empty experiment. The browser makes the same requests through
-its same-origin gateway.
-
-## 9. Shut down and clear local secrets
-
-Stopping the process closes its one connection pool. Clear the local DSN from the shell afterward:
-
-<!-- verified: integration:console tests/trader_console_api/application/test_lifecycle_and_health.py -->
-```bash
-unset TRADER_CONSOLE_DATABASE_URL
-```
-
-A blocked experiment can also support a human next decision. An API caller supplies `blocked_evidence` with the exact
-canonical outcome and full structured blockers, leaves `review_refs` empty, and preserves `scientific_review_status` as
-`not_assessed`. Reject records a stopping choice; refine and continue additionally require the bounded successor
-contract. The API re-resolves the protocol and all input hashes before recording the immutable choice. This capability
-does not claim a successful scientific review or execute the successor.
-
-### Review a persisted experiment and choose the next step
-
-Open the experiment's exact run in `/backtests`. Inspect the qualified Data scope, implementation evidence,
-claims and limitations, and the human-decision panel's **Verified persisted evidence** result. Expand **Exact
-artifact hashes and revisions** to inspect the references that the command will carry. If canonical evidence is
-unavailable or incompatible, refresh it after resolving the reported issue; the panel does not accept manual
-replacement IDs.
-
-For an executed experiment blocked on absent independent scientific reviews, inspect each unresolved blocker.
-Scientific review remains **Not assessed**. Choose **Reject**, or **Refine** with a question, forward evaluation
-window, maximum runs and success criteria. Enter a rationale and limitations, then select **Record decision**.
-The resulting persisted receipt includes the operator, time and exact source run. Refresh or reopen the run to
-load its decision history. A failed or stale submission requires **Refresh persisted evidence** before another
-attempt. Recording a decision does not approve deployment or execute the successor experiment.
-
-## Maintained-catalogue failure and recovery qualification
-
-`tests/cross_package/workflows/test_console_backtest_qualification.py` exercises the existing `/backtests/new` journey
-through actual PostgreSQL, API, a separate worker and production Chromium. The browser authors a maintained Bollinger
-definition using actual canonical maintained admission from the HTTP command, rejects invalid parameters, submits and
-observes its queued state. The retained matrix distinguishes no-trade, risk block, internal broker rejection and
-explicit partial/failed adapter outcomes. The latter produce no invented run summary.
-API restart, fresh browsers and an empty worker restart preserve the exact identities and SQL reconciliation.
-
-Risk transformation and ordered early rejection remain direct core-pipeline checks in
-`tests/trader/cycle/test_risk.py`; they are not production catalogue substitutions in this campaign. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
-external Alpaca behavior. Existing full-window/cycle-identity release prerequisites remain required for that separate
-real-data claim. This matrix complements the manual Research journey rather than asserting model or scientific maturity.
-
-New Console backtest definitions use the completed-bar close with no execution delay. The unimplemented `next_bar`
-selection and timestamp-only latency control have been removed; request validation accepts only `full_fill` and
-zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
-assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
-policies are available through the core Python runner, not yet through this authoring form.
-
-## Follow a queued run through diagnostics
-
-When submitting a saved backtest or approved research candidate, retain the response's `X-Request-ID` and the
-returned job/execution ID. The API's `console.job.admitted` event links them. In the worker's stderr, follow the
-same `job_id` through claim, execution, heartbeat and terminal receipt. Its `run_id` connects those observations
-to the core replay or research lifecycle. Use `--log-format json` for machine-readable events or the default human
-format; `--log-level DEBUG` also shows each successful heartbeat. Both settings are available on the API and worker
-commands already used in this tutorial.
-
-A quiet INFO interval is not evidence that a job has stalled: renewals below the five-second reporting interval
-still persist. Conversely, a cancelled worker task is not proof that its producer stopped. Read the existing job
-status/progress endpoints and retained run evidence to decide whether the result completed or needs reconciliation.
-For E1–E8 this makes the Console execution path explainable in the same terms as Python. E3 can still produce
-observation/exclusion evidence without orders; no successful scientific conclusion is implied by worker completion.
-
-See [runtime diagnostics](usage.md#runtime-request-and-worker-diagnostics) for exact events and privacy boundaries.
-The executable request and worker diagnostic tests named there verify this sequence and its failure cases.
-
-
 ## Retain a named experiment through the API
 
 The HTTP API retains empty named experiments before any producer run exists. Sign in using the configured
@@ -613,6 +376,30 @@ The executable PostgreSQL journey is
 separately. See the [named experiment reference](usage.md#named-experiments-and-command-membership) for routes,
 authorization, explicit installation and retry behavior.
 
+## Follow a queued run through diagnostics
+
+When submitting a saved backtest or approved research candidate, retain the response's `X-Request-ID` and the
+returned job/execution ID. The API's `console.job.admitted` event links them. In the worker's stderr, follow the
+same `job_id` through claim, execution, heartbeat and terminal receipt. Its `run_id` connects those observations
+to the core replay or research lifecycle. Use `--log-format json` for machine-readable events or the default human
+format; `--log-level DEBUG` also shows each successful heartbeat. Both settings are available on the API and worker
+commands already used in this tutorial.
+
+A quiet INFO interval is not evidence that a job has stalled: renewals below the five-second reporting interval
+still persist. Conversely, a cancelled worker task is not proof that its producer stopped. Read the existing job
+status/progress endpoints and retained run evidence to decide whether the result completed or needs reconciliation.
+For E1–E8 this makes the Console execution path explainable in the same terms as Python. E3 can still produce
+observation/exclusion evidence without orders; no successful scientific conclusion is implied by worker completion.
+
+See [runtime diagnostics](usage.md#runtime-request-and-worker-diagnostics) for exact events and privacy boundaries.
+The executable request and worker diagnostic tests named there verify this sequence and its failure cases.
+
+### Recover from an accepted command with no visible result
+
+Reopen the exact execution in its named experiment. Compare the receipt's definition revision and saved scope with the ones you intended. If the status is queued, check the separately started execution worker and its configuration. If it is running, inspect its claim, persisted progress and producer identity. An expired or ambiguous claim needs reconciliation against the retained run before another execution is attempted. Refreshing a status view is safe. Submitting with a fresh idempotency key requests distinct work.
+
+Follow the terminal result to the published run only when the receipt identifies it. Then inspect the chart coverage, exact fills and missing evidence. A successful replay can produce no orders. A completed replay alone cannot answer whether the strategy is robust.
+
 ## Retain an ordinary run observation
 
 After opening a named experiment execution, choose its review link. Successful and partial producer results keep
@@ -637,20 +424,6 @@ scientific/protocol decisions retain their existing explicit assessment and auth
 HTTP check there verifies persistence and isolation; `tests/run-observations-panel.test.tsx` and
 `tests/backtest-review-workspace.test.tsx` in the frontend verify presentation with API doubles.
 
-### Choosing formal research deliberately
-
-Start at **Experiments** to configure and execute a backtest and retain observations. **Formal research** opens the
-hypothesis → candidate → proposal → explicit approval workflow. Its Console candidate path supports one data
-requirement containing one symbol and unfiltered replay. Broader hypotheses remain editable, but the screen explains
-that their candidate execution is unavailable before asking for implementation selections. Opening a candidate URL
-rechecks the scope. A saved ordinary run or observation grants no protocol approval.
-
-The UI checks are exercised by `tests/hypothesis-workspace.test.tsx`,
-`tests/candidate-maintained-selection.test.tsx` and `tests/candidate-experiment.test.tsx` in the Console app.
-The API retains the same approval enforcement, checked by
-`tests/trader_console_api/services/test_protocol_reviews.py`.
-
-
 ## Repeat or vary an experiment run
 
 Open an execution in its named experiment workspace. Choose **Run again** to start from the same settings, or
@@ -670,6 +443,83 @@ submission response instead exposes **Retry existing submission**, using the ori
 editing stays paused until that receipt is recovered. Return to the experiment workspace to inspect both commands,
 open each actual run's review, and choose **Compare runs** for the exact experiment. No significance or strategy
 approval follows from a completed replay or a parameter difference.
+
+## Maintained-catalogue failure and recovery qualification
+
+`tests/cross_package/workflows/test_console_backtest_qualification.py` exercises the existing `/backtests/new` journey
+through actual PostgreSQL, API, a separate worker and production Chromium. The browser authors a maintained Bollinger
+definition using actual canonical maintained admission from the HTTP command, rejects invalid parameters, submits and
+observes its queued state. The retained matrix distinguishes no-trade, risk block, internal broker rejection and
+explicit partial/failed adapter outcomes. The latter produce no invented run summary.
+API restart, fresh browsers and an empty worker restart preserve the exact identities and SQL reconciliation.
+
+Risk transformation and ordered early rejection remain direct core-pipeline checks in
+`tests/trader/cycle/test_risk.py`; they are not production catalogue substitutions in this campaign. Synthetic bars and an internal broker do not qualify live BTC/USD comparability or
+external Alpaca behavior. Existing full-window/cycle-identity release prerequisites remain required for that separate
+real-data claim. This matrix complements the manual Research journey rather than asserting model or scientific maturity.
+
+New Console backtest definitions use the completed-bar close with no execution delay. The unimplemented `next_bar`
+selection and timestamp-only latency control have been removed; request validation accepts only `full_fill` and
+zero `latency_ms`. Historical result reads preserve their recorded assumptions. Saved definitions with unsupported
+assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
+policies are available through the core Python runner, not yet through this authoring form.
+
+<a id="8-install-saved-comparison-storage-when-needed"></a>
+
+## Install saved comparison storage when needed
+
+Comparison views are an additive Console-owned feature. Install their table as an explicit operator action after the
+producer `console_read` contract is ready:
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_comparison_schema.py -->
+```bash
+TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
+  uv run python -m trader_console_api.repositories.comparison_schema install
+```
+
+## Reopen a saved comparison and check its eligible runs
+
+Use the API's comparison-view endpoints from [the usage reference](usage.md#saved-comparison-views). The API stores
+the definition only and evaluates selected runs from current published evidence whenever it previews or loads a view.
+Open `/comparisons`, select the experiment and saved view, and inspect the eligibility reasons. For each eligible run,
+the screen reads `/api/runs/{run_id}/comparison-evidence?section_limit=1000`; its run identity, scope, summary, normalized
+whole-run chart and three review-evidence states are enough to render the comparison. The chart declares its
+reduction and exact source/display counts. It includes the actual last observation, rather than a first-page prefix.
+The request does not load the full backtest's indicator or lifecycle streams. Compare the returned scope with the
+eligibility response before trusting a curve; changed membership or scope must remain excluded.
+
+## Read a published run’s chart and exact fills
+
+Start with a producer run ID from a completed execution, a saved comparison or the Backtesting list. You can inspect this run without installing saved comparison storage. Open `/backtests`, select the run and inspect the full-run overview with exact first/last timestamps and
+per-series extrema. Apply a UTC range or zoom window to request more detail within the same bounded point budget;
+normalization still begins at the original run start. Empty windows retain whole-run coverage and show no selected
+observations. Reset the range to return to the complete domain. Counts distinguish original observations from displayed
+points, and the aggregation label explains what was retained.
+
+The trades tab opens 50 exact fills. Use **Last** to reach the final fill and compare its timestamp, order identity,
+quantity, price and fee with persisted producer evidence. **First**, **Previous** and **Next** navigate the intervening
+pages; total fills remain exact on every page. Other evidence tabs explicitly show their bounded prefix coverage and
+whether more rows exist. A truncated indicator or lifecycle section is not proof that later evidence is absent.
+These controls work for stock study child runs and crypto runs through the same API and interface. A successful run
+review does not establish data quality or independent scientific acceptance.
+
+For an existing published run, the equivalent bounded API reads are below. Set `RUN_ID` to that run's canonical ID;
+the selected API deployment supplies the database scope. The chart request returns an overview, while the fill request
+returns the first 50 exact rows and the complete fill count.
+
+<!-- verified: integration:console tests/trader_console_api/routers/test_run_review_router.py -->
+```bash
+curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/chart?max_points=1000"
+curl --fail "http://127.0.0.1:8001/api/runs/$RUN_ID/trades?limit=50&offset=0"
+```
+
+Read `coverage` before interpreting the chart and `page.total` before navigating fills. A 404 means the run is absent
+from this deployment; a 503 is a failed read, not an empty experiment. The browser makes the same requests through
+its same-origin gateway.
+
+## Choose a specialist workflow
+
+Stop after ordinary review if a run and a retained observation answer your question. For an exact repository Python implementation or a full-year equity capture, use the next two procedures. For a prospective research decision, follow the hypothesis and protocol procedure with the required human identity. Its evidence chain and worker differ from the ordinary experiment above.
 
 ## Register a repository Python strategy for Console
 
@@ -749,6 +599,173 @@ quality report, its `complete` field and warnings remain unchanged. Scope admiss
 is usable under the chosen policy; it does not establish statistical suitability, corporate-action completeness
 or strategy quality. `tests/trader_console_api/services/test_qualification_findings.py` verifies the narrow acceptance
 rule and that unrelated findings remain blocking.
+
+### Choosing formal research deliberately
+
+Start at **Experiments** to configure and execute a backtest and retain observations. **Formal research** opens the
+hypothesis → candidate → proposal → explicit approval workflow. Its Console candidate path supports one data
+requirement containing one symbol and unfiltered replay. Broader hypotheses remain editable, but the screen explains
+that their candidate execution is unavailable before asking for implementation selections. Opening a candidate URL
+rechecks the scope. A saved ordinary run or observation grants no protocol approval.
+
+The UI checks are exercised by `tests/hypothesis-workspace.test.tsx`,
+`tests/candidate-maintained-selection.test.tsx` and `tests/candidate-experiment.test.tsx` in the Console app.
+The API retains the same approval enforcement, checked by
+`tests/trader_console_api/services/test_protocol_reviews.py`.
+
+## Optional formal research: record a hypothesis
+
+For an explicitly governed study, open **Formal research** at `/research`. Record a question, expected mechanism
+and falsifier, then state the intended universe, UTC window and explicit Data requirements. Preserve strategy/risk
+intent, assumptions, expected evidence and the action you would take for supporting, falsified and inconclusive
+results. Saving creates a proposed immutable revision. Review it before choosing **Accept saved hypothesis**;
+acceptance creates a separately attributable revision and does not approve an experiment.
+
+Use **Your hypotheses** to reopen current research, or **Link to this revision** to return to an exact historical
+version. Historical versions are read-only; open the latest before revising. A revised accepted hypothesis is proposed
+again until explicitly accepted. If a save response is lost, **Retry same save** uses the exact original request and
+identity rather than creating another revision. Missing falsifiers and contradictory scope remain actionable errors.
+The full browser/API/PostgreSQL/restart check is
+`tests/cross_package/workflows/test_console_hypothesis_journey.py`.
+
+## Optional formal research: approve and execute a protocol
+
+Choose **Create candidate from this revision**. Select one active saved Data scope matching the accepted requirement,
+then exact admitted strategy and ordered risk versions. Declare required portfolio mode/capabilities and enter the
+supported parameters. **Compare exact selections** retains the compatibility evidence. Read its matches, unknowns
+and blockers, explain what decision the experiment should inform, then **Create reviewed candidate**. Changing a
+selection invalidates the displayed comparison. An interrupted creation retries the exact request.
+
+The candidate view preserves accepted intent, Data, source/admission and specification identities. Specify initial
+cash, commission per order, slippage, seed and maximum bars. Acknowledge the single exploratory claim before choosing
+**Create prospective proposal**. The current path requires one single-symbol Data requirement and explicitly unfiltered Data;
+source-filtered replay, optimization, protected holdout and scientific confirmation are outside this path.
+
+Choose **Review and decide on this proposal** to inspect question, inputs, assumptions, costs and budget. Supply a
+rationale, then approve, deny or request revision. A changed proposal requires a new approval. Return to the candidate,
+refresh approval, then deliberately choose **Run this approved candidate**. A separately configured Research worker
+must claim the queued job. Refresh the receipt and follow **Review this exact backtest run** when that artifact exists.
+The URL retains candidate, proposal and job identities for reopening; an interrupted submission retries those exact pins.
+After the actual run, the decision panel keeps independent scientific review **Not assessed** and names the missing
+producers. Record **Reject** or a bounded **Refine** successor against this exact basis; reopen the receipt to preserve
+what you decided and why. Missing scientific evidence cannot become an implicit approval.
+
+The browser proves manual interaction, deterministic admission and actual execution. Independent scientific review
+and controlled model qualification are separate evidence boundaries. A positive backtest is not authorization to trade.
+The actual PostgreSQL/API/worker/production-browser check is
+`tests/cross_package/workflows/test_console_manual_research_journey.py`; the focused approval/restart check is
+`tests/cross_package/workflows/test_console_protocol_review_journey.py`.
+
+### Review and choose the next research action
+
+Open the review page for a published run and inspect the producer-owned Evaluation, multiple-testing, and robustness
+cards before recording a decision. The **Choose what happens next** panel requires the qualified Data artifact ID,
+implementation artifact ID, rationale, and limitations. Select **Reject** when the evidence does not support the
+hypothesis. Select **Refine** or **Continue** only after entering a bounded successor question, UTC evaluation window,
+maximum run count, and success criteria. The API resolves these references again when the command is submitted, so a
+stale or cross-run artifact is a visible blocker rather than a silently widened experiment.
+
+After recording, refresh the review page: the latest immutable revision reopens with its operator/time, exact run and
+Data references, limitations, and successor inputs. Revisions are appended through the API and point to their immediate
+predecessor; this panel never starts a backtest, admits paper trading, or implies profitability.
+For an agent-session review, a trusted graph composition supplies the session and graph digest plus the exact named
+review revisions in `session_review`. The API checks those citations against canonical review records and retains the
+link in the decision. The current review panel remains a run review; graph presentation is a separate UJ-09 step.
+
+### Qualify execution through review
+
+The producer-backed qualification uses a disposable Compose database and separate API, worker, and browser processes.
+It seeds a deterministic bar fixture, saves one exact scope, authors and submits a definition, runs the real
+`trader-console-worker --once` path, and reads the resulting standalone run through `console_read`. The fixture checks
+idempotent command replay, persisted scope and assumptions, fills, risk evidence, explicit comparison exclusion, and a
+human next-decision record. The browser variant opens that same run through the built Next.js application and records
+the decision through the visible review panel.
+
+<!-- verified: integration:console tests/cross_package/workflows/test_console_execution_to_review.py tests/cross_package/workflows/test_console_execution_to_review_browser.py -->
+```bash
+CONSOLE_EXECUTION_TESTS=1 CONSOLE_EXECUTION_BROWSER_TESTS=1 \
+  uv run pytest tests/cross_package/workflows/test_console_execution_to_review.py \
+  tests/cross_package/workflows/test_console_execution_to_review_browser.py -q
+```
+
+The database, schema installation, and processes are test-owned and removed after the run. Failed, ambiguous, stale,
+and unavailable command states remain covered by the focused worker and API suites; this qualification establishes the
+successful producer path and its review evidence boundary only.
+
+### When the outcome is blocked
+
+A blocked experiment can also support a human next decision. An API caller supplies `blocked_evidence` with the exact
+canonical outcome and full structured blockers, leaves `review_refs` empty, and preserves `scientific_review_status` as
+`not_assessed`. Reject records a stopping choice; refine and continue additionally require the bounded successor
+contract. The API re-resolves the protocol and all input hashes before recording the immutable choice. This capability
+does not claim a successful scientific review or execute the successor.
+
+### Review a persisted experiment and choose the next step
+
+Open the experiment's exact run in `/backtests`. Inspect the qualified Data scope, implementation evidence,
+claims and limitations, and the human-decision panel's **Verified persisted evidence** result. Expand **Exact
+artifact hashes and revisions** to inspect the references that the command will carry. If canonical evidence is
+unavailable or incompatible, refresh it after resolving the reported issue; the panel does not accept manual
+replacement IDs.
+
+For an executed experiment blocked on absent independent scientific reviews, inspect each unresolved blocker.
+Scientific review remains **Not assessed**. Choose **Reject**, or **Refine** with a question, forward evaluation
+window, maximum runs and success criteria. Enter a rationale and limitations, then select **Record decision**.
+The resulting persisted receipt includes the operator, time and exact source run. Refresh or reopen the run to
+load its decision history. A failed or stale submission requires **Refresh persisted evidence** before another
+attempt. Recording a decision does not approve deployment or execute the successor experiment.
+
+<a id="7-inspect-and-govern-an-agent-research-session"></a>
+
+## Inspect and govern an agent research session
+
+The agent workspace is a human-facing read and command boundary over the producer's public session and decision
+projections. Install the Console-owned command-intent table after the research artifact store has created its two
+producer relations:
+
+<!-- verified: integration:console tests/trader_console_api/repositories/test_agent_sessions_schema.py -->
+```bash
+TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
+  uv run python -m trader_console_api.repositories.agent_sessions_schema install
+```
+
+Open `/agents/{session_id}` in the Console, or read the same workspace through the API. The response includes the
+session identity, objective, allowlisted scope facts, budget counters, specialist progress, public transitions and
+exact evidence references. It omits prompts, completions, hidden reasoning, raw tool payloads, credentials and source
+code. Only the owning human operator can read or command the session; an agent or MCP principal receives `403`.
+For each concurrent specialist branch, review the outcome badge and any handoff owner, digest, blockers, and artifact
+revision. Complete, partial, failed, blocked, stale, and unavailable outcomes remain distinct. Artifact links show the
+canonical URI, retained revision, source hash, and availability state so a stale or missing handoff cannot be mistaken
+for qualified evidence after a refresh.
+Review the public agenda, available commands, checkpoint, blocker messages, and terminal evidence lineage in the
+workspace. Start with `inspect` if there is no runtime inspection yet. The browser disables commands excluded by
+`available_commands`; the API independently rejects them with `409`. Resume becomes available only at a pending
+operator boundary and requires an explicit decision and answer.
+
+Submit an operator intent with an idempotency key. The runtime consumes the durable intent and remains the authority that
+validates and applies the lifecycle transition:
+
+<!-- verified: integration:console tests/trader_console_api/routers/test_agent_sessions_router.py -->
+```bash
+curl --fail -X POST http://127.0.0.1:8001/api/agent-sessions/$SESSION_ID/commands \
+  -H 'content-type: application/json' \
+  -H 'authorization: Bearer <human-operator-token>' \
+  -d '{"command":"interrupt","idempotency_key":"pause-1","reason":"Review the latest evidence"}'
+```
+
+`inspect` is always read-only. `interrupt`, `resume`, and `cancel` are audited requests. Start the separately composed
+worker to apply one or continuously poll commands:
+
+<!-- verified: integration:console tests/trader_console_api/services/test_agent_session_worker.py -->
+```bash
+TRADER_CONSOLE_DATABASE_URL="$TRADER_CONSOLE_DATABASE_URL" \
+  uv run trader-agent-session-worker --once
+```
+
+The worker refreshes the public checkpoint projection after a completed command, renews its lease for long runs, and
+marks an unobserved runtime result `ambiguous` rather than replaying it. Resume payloads include an explicit
+`approved` value and a bounded answer. The command history remains visible through
+`GET /api/agent-sessions/{session_id}/commands`.
 
 ## Reopen reusable research components
 
@@ -850,3 +867,16 @@ worker, opens a fresh one and verifies that the already completed proposal is re
 establishes the execution/recovery mechanism. It does not establish the judgment of the installed local model, whose
 qualification is still open. See [worker configuration](usage.md#serve-research-conversations) before attempting an
 actual local-model walkthrough.
+
+<a id="9-shut-down-and-clear-local-secrets"></a>
+
+## Shut down and clear local secrets
+
+Stopping the process closes its one connection pool. Clear the local DSN from the shell afterward:
+
+<!-- verified: integration:console tests/trader_console_api/application/test_lifecycle_and_health.py -->
+```bash
+unset TRADER_CONSOLE_DATABASE_URL
+```
+
+Keep the saved scope, command identity and published run in your experiment record. On a later visit, first reopen the experiment and the command. Their exact links let you inspect or compare an existing run without asking a worker to repeat it.

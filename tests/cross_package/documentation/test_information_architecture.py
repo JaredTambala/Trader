@@ -139,3 +139,36 @@ def test_mounted_design_workbook_links_to_published_agent_guide(tmp_path: Path) 
     assert 'href="documentation_reconstruction/README.md"' in result
     assert 'href="https://github.com/JaredTambala/Trader/blob/main/src/trader_agents/model_runtime/programs.py#L653"' in result
     assert 'href="https://example.org/guide.md"' in result
+
+
+def test_console_app_manual_links_to_demo_api_and_frontend_source(tmp_path: Path) -> None:
+    """Resolve links from the mounted app README to published manuals and the canonical UI source."""
+    pytest.importorskip("mkdocs")
+    from mkdocs.config.defaults import MkDocsConfig
+    from mkdocs.structure.files import File, Files
+    from mkdocs.structure.pages import Page
+    from tools import mkdocs_repository_links
+
+    args = (str(REPO_ROOT / "docs"), str(tmp_path), True)
+    app = File("_packages/trader_console/README.md", *args)
+    api = File("_packages/trader_console_api/usage.md", *args)
+    demo = File("_examples/console_demo/README.md", *args)
+    assert "Console app: _packages/trader_console/README.md" in _read("mkdocs.yml")
+    assert Path(app.abs_src_path).resolve() == REPO_ROOT / "apps/trader-console/README.md"
+    mkdocs_repository_links.on_files(Files([app, api, demo]))
+    config = MkDocsConfig()
+    config.docs_dir = args[0]
+    config.repo_url = "https://github.com/JaredTambala/Trader"
+    config.edit_uri = "edit/main/"
+    page = Page("Console app", app, config)
+    body = (
+        '<a href="../../examples/console_demo/README.md">Demo</a>'
+        '<a href="../../src/trader_console_api/docs/usage.md">API</a>'
+        '<a href="src/features/shell/console-shell.tsx">Shell</a>'
+        '<a href="../../contracts/trader-console/openapi.json">OpenAPI</a>'
+    )
+    result = mkdocs_repository_links.on_page_content(body, page=page, config=config)
+    assert 'href="../../_examples/console_demo/"' in result
+    assert 'href="../trader_console_api/usage/"' in result
+    assert 'href="https://github.com/JaredTambala/Trader/blob/main/contracts/trader-console/openapi.json"' in result
+    assert 'href="https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/console-shell.tsx"' in result

@@ -1,6 +1,6 @@
 # Backtesting
 
-This guide explains how backtesting works in this system, what data it uses, and how to interpret the output summary.
+A successful replay has two histories to explain. The decision history tells you which strategy calls ran and what became of their proposals. The account history tells you when the model actually exchanged cash and holdings. Start with the input clock and fill model, then read the two histories together before interpreting returns.
 
 ## What a backtest does
 
@@ -13,28 +13,27 @@ window, warmup and valuation reads; the backtest package owns replay selection a
 
 ## Preconditions
 
-- Historical bars must already exist in Postgres (`stock_bar_events` or `crypto_bar_events`).
-- Your YAML config must include a `backtest` section with `start`, `end`, and `timeframe`.
-- Symbols and asset class must match the stored data.
+- For a configuration-driven replay, load historical equity bars into PostgreSQL and provide `backtest.start`, `backtest.end` and `backtest.timeframe`. Choose the same symbols and asset class that you loaded. Older stores may also contain historical `crypto_bar_events` rows. Current market-data acquisition is equities-only.
+- For an injected retained-equity replay, select the exact [capture](#replay-an-immutable-equity-capture). Its bars supply the run and warmup windows.
 
 ## Config basics
 
 <!-- verified: config -->
 ```yaml
 backtest:
-  start: "2026-01-21T00:00:00Z"
-  end: "2026-01-21T00:30:00Z"
+  start: "2026-01-21T15:00:00Z"
+  end: "2026-01-21T15:30:00Z"
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   max_runs: null
   log_cycle_details: false
   initial_cash: 100000
   initial_positions:
-    - symbol: BTC/USD
+    - symbol: SPY
       qty: 0.5
-      avg_price: 40000
+      avg_price: 500
   assumptions:
     fill_model: full_fill
     latency_ms: 0
@@ -246,7 +245,10 @@ data identity and query selection, but it is not treated as proof of a regular o
 
 ## How to interpret the results
 
-- Use `total_runs` as a proxy for how many bars were processed.
+Count decisions using `total_runs`. A per-symbol strategy can evaluate two symbols separately at the same time. A universe strategy evaluates one complete snapshot at that time. In the [three-bar fixture](../../../tests/trader/backtest/test_backtest.py), AAPL has a bar on its own and later AAPL and MSFT both have bars. The first timestamp is incomplete. The second produces one aligned decision: three stored bars, one skipped timestamp and one cycle. The [recorded-open fixture](../../../tests/trader/backtest/test_universe_account_clock.py) also shows that the execution clock can advance while a missing constituent prevents a universe decision. To count observations, inspect the source bars and eligibility window.
+
+Now read the account fields against that decision history.
+
 - A non-zero `failed_runs` means at least one cycle raised an exception.
 - `net_qty` and `gross_qty` help you understand exposure and position sizing.
 - `net_notional` is directional exposure; `gross_notional` is total exposure.
@@ -348,7 +350,7 @@ API, separate worker, runtime and PostgreSQL review. Its synthetic eight-cycle c
 execution ID, deterministic run ID, unique cycle timestamps and unique per-manager decisions after restart. Real core
 risk-pipeline fixtures distinguish transformation and early rejection from the actual internal broker's rejection;
 explicit partial/failed adapter cases require absence of a fabricated run. These tests do not establish full-window
-BTC/USD comparability, external Alpaca execution or strategy efficacy.
+historical crypto comparability, external Alpaca execution or strategy efficacy.
 
 ## Replay an immutable equity capture
 

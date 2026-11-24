@@ -49,6 +49,236 @@ the adapter uses the provider, model and endpoint in that profile. Hosted provid
 `TRADER_AGENTS_LLM_API_KEY`. Credential values stay in the owning process, outside profiles and checkpoints.
 The async factory closes its owned provider clients when the application scope exits.
 
+To trace a run, read its programme identity and operation instruction together. The profile establishes which
+provider configuration the host can use. The programme explains the task presented to that model. Two runs using
+the same provider may consequently admit different tools, demand different evidence and end for different
+reasons.
+
+## Reading and maintaining agent instructions
+
+System prompts begin with Trader's domain purpose and canonical vocabulary. `TRADER_RESEARCH_CONTEXT` provides the complete
+[research glossary](glossary.md), loaded once from the installed package by
+[programs.py](../model_runtime/programs.py):
+
+<!-- verified: source-excerpt ../model_runtime/programs.py -->
+```python
+TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("docs/glossary.md").read_text(encoding="utf-8").strip()
+```
+
+The glossary defines named research concepts before the role procedure uses them. For example, a signal is a reusable
+calculation, its score is an output, a composite combines information, and an allocator produces targets. It explains
+data timing, units, missing values, definition versus implementation, formal checks versus predictive evidence, and
+the separate human decisions. Examples explain relationships without silently selecting a user's formula or policy.
+Engineering and Methods select complete canonical paragraphs for construction and mathematical definition respectively.
+The Supervisor selects component-authoring vocabulary through `program.system_instruction_for("component_turn")`;
+its wider strategy operations retain the complete glossary. Selection changes neither meaning nor authority.
+The actual text, including operation-specific system instructions, enters the programme digest. Required definition,
+interface, timing, units and missing-input rules remain in the exact task brief rather than becoming a permanent
+example-strategy prompt.
+There is no glossary copy per role, retrieval service or fallback file. Missing selected definitions or a missing package
+resource fails construction; wheel verification checks it is distributed with the code.
+
+When adding a named concept to instructions, define it here first or use an existing term consistently. Keep exact
+tool fields and permitted operations in their supplied schemas rather than copying their changing inventories into
+the glossary. Review the complete glossary and role procedure together, including overloaded platform terms.
+Changing glossary meaning or wording changes each programme containing that text: bump its version and qualify the affected
+behavior again. Existing context and cost ceilings still apply to the larger request; no profile limit is raised
+automatically, and clarity is not evidence that a small-context model can execute the whole workflow.
+
+The same opening explains MCP as the execution route. The native model requests an actual bound tool, the framework
+adapter sends the MCP call under Trader's authority checks, and the real observation informs the next choice.
+Methods saves a proposal by calling `research_define_component`. Its system instruction names the two required
+arguments. The `definition` object carries the proposed rules and origins. The `_trader_mutation_reason` string
+explains why Methods is saving the proposal. The native runtime validates that shape before MCP dispatch.
+The adapter supplies the registered names, descriptions and schemas. The Supervisor also receives a separate planning
+view of specialist capabilities, which grants no permission to call another role's tools.
+
+The next model request can carry the last acknowledged scoped read as a LangChain assistant tool call and a
+`ToolMessage` with the same host call ID. Middleware checks that the current role observation projects to the
+retained result before moving it out of the public JSON. The model receives that observation once. Reads with
+source-bearing content, mutations and host-augmented commands are represented by the role's own bounded context.
+
+### Reviewed definition guidance
+
+On a proposal, clarification answer, or revision with meaning still open, the Supervisor receives a one-entry
+skill index. Deep Agents reads the metadata from the packaged [definition-review guide](../skills/definition-review/SKILL.md)
+using Trader's exact-path read-only backend. The index supplies its purpose and the no-argument
+`load_definition_review_skill` tool. The backend exposes only the reviewed Markdown file.
+
+The model can select the tool to review the timing, missing-input behavior, and output rules of a proposed signal,
+combination, or sizing method. Trader seals the reviewed version and SHA-256, charges one read, and retains that
+identity. The next prepared system message contains the guide. Its actual text and the current tool schemas enter
+the same request bound as the rest of the model input, including when the protected final review uses a selected
+guide. The guide supplies a procedure. The public turn and verified scoped MCP reads still supply the exact definition,
+human decisions, and evidence references. Accepted-meaning, strategy-research, and saved-explanation requests omit
+the skill. An open-meaning request can proceed with the index alone when the Supervisor leaves the tool unused.
+
+On package loss or identity drift, Trader stops with the specific missing or changed guide error. A guide revision
+requires review of the new bytes, a version and digest update, and fresh affected qualification. The actual OpenRouter
+request test uses scripted HTTP replies and exercises the Deep Agents discovery, the read tool, scoped MCP,
+checkpoint pinning, and model request accounting in
+`tests/trader_agents/model_runtime/test_definition_review_skill.py`.
+
+The [specialist guide's executable manifest](specialists.md) lists the four programme identities for this checkout. Earlier instruction sets included `research-coordinator-v37`, `data-research-v15`, `strategy-engineering-v28` and `quantitative-methods-v15`. The programmes explain each agent's purpose,
+the information it receives, its work in order, the decisions it owns, and the evidence needed to finish.
+Technical names appear alongside an explanation of how to use them. Clarity and completeness take precedence over
+a word or token target. The Coordinator helps the user decide what research to do next; Data establishes usable
+observations; Methods makes the requested rules precise; Engineering implements and independently checks those rules.
+Trader reads and verifies Engineering's accepted component brief and current work authorization through the existing
+accounted MCP path before the first model choice. The model then receives the verified assignment and can begin
+catalogue investigation. A future operation not yet performed is not a blocker; non-ready returns require an observed
+failure, an explicit unresolved definition decision or a named capability absent from the role. Known policy failures
+use reviewed, fixed public guidance; private exception messages are not copied into model or user context.
+
+Read a system instruction together with its selected operation instruction in
+[programs.py](../model_runtime/programs.py). The operation supplies the immediate task: for example, a Data turn
+chooses between inspecting evidence, moving to remediation or review, and returning a supported conclusion.
+Engineering has separate strategy and component operations. Methods has one definition-authoring operation.
+These texts are part of the programme manifest, rather than extra instructions embedded in specialist call sites.
+Methods uses the glossary distinction between an unresolved rule and a specified proposal awaiting acceptance.
+A complete proposal records its concrete values and their origins, leaves `unresolved_fields` empty, and can
+receive a formal report and independent reference cases before the user decides whether to accept its meaning.
+
+The Data invocation selects the operation and binds it to the actual tools and public state:
+
+<!-- verified: source-excerpt ../specialists/data_research.py -->
+```python
+        return ModelTurn(public, visible, self.program.instruction_for("data_turn"))
+```
+
+The shared middleware attaches the system and operation instructions to each native model request. Changing either
+instruction changes the programme digest. A missing operation fails before model dispatch. Deterministic policy
+checks the selected tool and its effective arguments before MCP execution.
+
+Supervisor planning turns receive `specialist_capabilities`. For an authorized component execution, the Supervisor instead receives `engineering_handoff` naming the available `task` tool, the Engineering role and the accepted work it can delegate. The specialist receives its own tools at dispatch. The MCP runtime
+discovers the connected server's registrations with `list_tools`, then projects the MCP-owned descriptions through
+the existing purpose and role catalogue. Each operation names its specialist, permitted phases, registration status
+and session approval requirement. A missing registration is explicit, and discovery failure stops request construction
+instead of claiming a static list is operational. This is planning information, not a Supervisor call allowlist:
+specialists recheck their own connections and current authority before executing. Snapshot explanations remain tied
+to saved state and perform no discovery or work. See [the MCP execution walkthrough](mcp_integration.md#model-choice-to-real-mcp-execution).
+
+The planning operation explains the scheduler's existing vocabulary. One Data task is a hard-join `complete`
+task covering the approved scope, even if it only reads data. An `investigate` task is part of a split assignment:
+at least two disjoint investigations cover the scope and one hard `reconcile` task depends on all of them.
+The runtime validator continues to reject an invalid plan; it does not relabel a model's output. The same instructions
+explain complete Engineering tasks and catalogue/construction dependencies. This makes a previously implicit rule
+visible without changing the accepted task shapes or granting broader authority.
+
+The earlier programme identities remain historical evidence and are not registered aliases. Old sessions cannot
+silently resume under revised instructions. Readability review and deterministic request tests establish that the
+intended instructions reach the model; they do not establish model judgment. Qualification results belong to the
+specific programme, profile and source recorded with each run.
+
+## Structured invocation
+
+Component authoring uses selected verbatim glossary entries in the Supervisor, Methods and Engineering system
+instructions. The native packet combines those instructions with the current task, authority facts, exact required
+meaning and selected observations. The request breakdown reports the size contributions by input section alongside
+measured provider usage. The offline context checks compare fixed projections for retained meaning and omitted
+repository text. Complete-task cost and decision quality require the separate authoring qualification.
+
+### Reserve the request before the model can act
+
+The Supervisor and authoring specialists derive the native graph's recursion guard from their admitted model and
+tool limits. Preparation and physical inference each traverse the model hooks. A tool choice adds a tool step and
+runtime-owned prerequisites and recovery can reach the tools node without inference.
+
+<!-- verified: source-excerpt ../model_runtime/native_state.py -->
+```python
+    return 7 * budget.max_model_calls + 2 * budget.max_tool_calls + 10
+```
+
+This guard leaves enough graph steps to reach the actual admission checks. Time, tokens, mutations, retries and
+tool calls still use their existing measured allowances.
+
+The independent strategy-agenda prerequisite calls
+`propose_coordinator_agenda` in [agenda.py](../coordination/agenda.py).
+It reserves a native model call, discovers the actual SDK capability descriptions, and gives the Supervisor
+the same approved scope, authority facts and agenda instruction as the strategy graph. In this prerequisite the
+model can publish only a typed `StrategyResearchAgenda`. The caller's ledger receives the observed usage, and
+the same deterministic scope and task-join checks accept or reject the agenda before it reaches that caller.
+
+<!-- verified: source-excerpt ../coordination/agenda.py -->
+```python
+    agent = create_supervisor_agent(
+        model=model, tools=(), final_schema=final_schema, middleware=middleware,
+        checkpointer=None, name=operation,
+    )
+```
+
+The native model middleware sends bounded public context and the selected native tool and response schemas. Each
+physical call uses a durable grant, including errors and invalid outputs. Where the programme admits a structural
+correction, it uses a new grant and bounded schema feedback. For example, an encoded string where the tool requires
+an object produces `definition must be a JSON object with its fields supplied directly (type)`. The expected type
+comes from the trusted schema; submitted values and validator exception text are excluded. This explains how to
+correct the call without translating it or adding another repair. Role policy failures stop the attempt.
+
+### Match the response to the current purpose
+
+The Coordinator agenda schema exposes the same mutually exclusive alternatives as execution policy: a nonempty
+list of material questions with no executable tasks, or a nonempty task list with no material questions. The
+native `StrategyResearchAgenda` tool exposes the object properties at the root and preserves the alternatives
+as JSON Schema `oneOf`. Its nested tasks expose their object properties and the legal role and work names.
+Each generated branch retains the complete field schema,
+required summary and unknown-field denial; providers that compile a selected union branch must not lose those common
+constraints. Schema-constrained generation cannot legitimately combine both alternatives. The runtime still
+validates the agenda before dispatch. This restricts output structure;
+the model remains responsible for noticing missing semantics and choosing the correct alternative. A valid shape
+alone does not establish that its choice is correct.
+
+The component Supervisor offers one structured `task` tool. Its required `task` object names the
+specialist in `role` and carries the expected evidence and expected information gain. The same
+`AuthoringDelegationChoice` defines the provider schema and validates the response. Trader builds the SDK's
+internal string description only after checking authority and sealing the delegation.
+For example, Engineering needs `task.required_evidence` to be a nonempty array of strings.
+An array encoded again as text is a string at this boundary. If the task fails validation, Trader records up to
+four distinct field findings in the rejection events and the terminal Console reply before dispatching a specialist.
+A finding uses a schema-defined path, the expected constraint and, for type errors, the received JSON type.
+Unknown keys are reported against their containing object. Free-form argument values stay out of the saved finding.
+Methods uses `task.question` for a focused question of up to 800 characters. Trader supplies the complete human request and selected evidence separately. If the question length is the only error, the Supervisor can use its existing funded schema correction to shorten it. Methods receives only the valid delegation. For component Engineering, Trader supplies the
+accepted definition, reference cases and work grant. If a Supervisor sends an otherwise valid Engineering task
+with an extra text question, the existing schema correction can ask it once to omit the field. The rejected
+text stays out of the next request and delegation. A repeated error ends the attempt; mixed validation errors
+retain their terminal diagnostics. Each correction consumes its normal model and token allowance.
+Methods requires `task.component_kind` and can receive `task.source_fields`, `task.evidence_notes` and
+`task.unresolved_fields`. Engineering consumes the host’s accepted meaning. Its branch omits all four fields
+and rejects them even when the supplied value is null or empty. Before a verified field read, the Methods declaration omits source rules too. The final `AuthoringDecision` and
+`MethodsFinal` tools expose their typed conclusion fields directly.
+
+The v30 Supervisor reviews an Engineering repeat-limit, revision-limit or execution-limit failure before the turn
+ends. The v27 Engineering programme identifies the recorded candidate as its next decision after a write.
+The Supervisor retains the purpose-specific choices introduced in `research-coordinator-v24` and distinguishes bounded
+Data content review from identity-only verification of other artifact types. Strategy agenda calls
+request `StrategyResearchAgenda`, whose tasks expose only Data and Engineering. Component turns expose only Methods
+and Engineering. The actual graph selects its operation instruction from the same Supervisor programme; generic
+system text contains shared trust/evidence rules, not both workflows' clarification procedures. Public responsibilities,
+task JSON Schema alternatives and deterministic role/work admission use one code-owned definition. The canonical
+retained task shape is unchanged. This is an authority correction, not a semantic repair or model promotion.
+
+Its strategy instruction covers every required authorized local effect, including retaining canonical Data evidence
+from existing bars. `data_evidence_retention` exposes the actual catalogue capability and side effect separately from
+loading authority. The model still chooses whether its task needs that effect; runtime policy neither rewrites the
+flag nor turns retention permission into acquisition permission. The v9 narrow role-choice pass remains historical
+evidence. Current programme changes require fresh affected model checks.
+
+Component turns separately expose `definition_work_authorized`. When true, Methods may retain canonical definitions,
+formal reports and reference cases before human acceptance. The v13 component instruction tells the model to request
+local mutation for these semantic writes, even when human meaning and Engineering work receipts are absent. A question
+alone can remain read-only. The runtime continues to enforce the actual chosen delegation; it never inserts a missing
+mutation flag or treats a saved proposal as human approval.
+
+When the researcher reopens a saved proposal after final review failed, the Supervisor receives the verified
+Methods outcomes in order. Its response has two fields: the outcome and a short explanation. Trader attaches
+the retained delegation and evidence references and publishes the decision question. A new model call does
+not need to reconstruct identifiers that the conversation already owns.
+
+## Reasoning ownership
+
+Models decide interpretations and next actions inside their role. Code decides whether those outputs are safe and
+contract-valid. Deterministic policy does not prescribe which specialist must be selected for every phrase; equally,
+model reasoning cannot override authority, evidence, scheduling, or budget invariants.
+
 ## Provider choices
 
 | Profile | Provider behavior |
@@ -199,227 +429,6 @@ Rejection events carry those details, and a reopened invocation builds a fixed p
 reason. Ordinary unexpected argument fields and authority violations stop the invocation. An otherwise valid Engineering delegation with a redundant text `task.question` is a narrow exception: the Supervisor can spend its funded correction to omit it. For multiple ordinary proposals apply the [batch admission rule](#multiple-tool-proposals-in-one-response). Argument values, undeclared
 keys and exception text stay out of the correction and rejection event. [Recovery](checkpointing_and_recovery.md#native-agent-checkpoints)
 
-## Structured invocation
-
-Component authoring uses selected verbatim glossary entries in the Supervisor, Methods and Engineering system
-instructions. The native packet combines those instructions with the current task, authority facts, exact required
-meaning and selected observations. The request breakdown reports the size contributions by input section alongside
-measured provider usage. The offline context checks compare fixed projections for retained meaning and omitted
-repository text. Complete-task cost and decision quality require the separate authoring qualification.
-
-The Supervisor and authoring specialists derive the native graph's recursion guard from their admitted model and
-tool limits. Preparation and physical inference each traverse the model hooks. A tool choice adds a tool step and
-runtime-owned prerequisites and recovery can reach the tools node without inference.
-
-<!-- verified: source-excerpt ../model_runtime/native_state.py -->
-```python
-    return 7 * budget.max_model_calls + 2 * budget.max_tool_calls + 10
-```
-
-This guard leaves enough graph steps to reach the actual admission checks. Time, tokens, mutations, retries and
-tool calls still use their existing measured allowances.
-
-The independent strategy-agenda prerequisite calls
-`propose_coordinator_agenda` in [agenda.py](../coordination/agenda.py).
-It reserves a native model call, discovers the actual SDK capability descriptions, and gives the Supervisor
-the same approved scope, authority facts and agenda instruction as the strategy graph. In this prerequisite the
-model can publish only a typed `StrategyResearchAgenda`. The caller's ledger receives the observed usage, and
-the same deterministic scope and task-join checks accept or reject the agenda before it reaches that caller.
-
-<!-- verified: source-excerpt ../coordination/agenda.py -->
-```python
-    agent = create_supervisor_agent(
-        model=model, tools=(), final_schema=final_schema, middleware=middleware,
-        checkpointer=None, name=operation,
-    )
-```
-
-The native model middleware sends bounded public context and the selected native tool and response schemas. Each
-physical call uses a durable grant, including errors and invalid outputs. Where the programme admits a structural
-correction, it uses a new grant and bounded schema feedback. For example, an encoded string where the tool requires
-an object produces `definition must be a JSON object with its fields supplied directly (type)`. The expected type
-comes from the trusted schema; submitted values and validator exception text are excluded. This explains how to
-correct the call without translating it or adding another repair. Role policy failures stop the attempt.
-
-The Coordinator agenda schema exposes the same mutually exclusive alternatives as execution policy: a nonempty
-list of material questions with no executable tasks, or a nonempty task list with no material questions. The
-native `StrategyResearchAgenda` tool exposes the object properties at the root and preserves the alternatives
-as JSON Schema `oneOf`. Its nested tasks expose their object properties and the legal role and work names.
-Each generated branch retains the complete field schema,
-required summary and unknown-field denial; providers that compile a selected union branch must not lose those common
-constraints. Schema-constrained generation cannot legitimately combine both alternatives. The runtime still
-validates the agenda before dispatch. This restricts output structure;
-the model remains responsible for noticing missing semantics and choosing the correct alternative. A valid shape
-alone does not establish that its choice is correct.
-
-The component Supervisor offers one structured `task` tool. Its required `task` object names the
-specialist in `role` and carries the expected evidence and expected information gain. The same
-`AuthoringDelegationChoice` defines the provider schema and validates the response. Trader builds the SDK's
-internal string description only after checking authority and sealing the delegation.
-For example, Engineering needs `task.required_evidence` to be a nonempty array of strings.
-An array encoded again as text is a string at this boundary. If the task fails validation, Trader records up to
-four distinct field findings in the rejection events and the terminal Console reply before dispatching a specialist.
-A finding uses a schema-defined path, the expected constraint and, for type errors, the received JSON type.
-Unknown keys are reported against their containing object. Free-form argument values stay out of the saved finding.
-Methods uses `task.question` for a focused question of up to 800 characters. Trader supplies the complete human request and selected evidence separately. If the question length is the only error, the Supervisor can use its existing funded schema correction to shorten it. Methods receives only the valid delegation. For component Engineering, Trader supplies the
-accepted definition, reference cases and work grant. If a Supervisor sends an otherwise valid Engineering task
-with an extra text question, the existing schema correction can ask it once to omit the field. The rejected
-text stays out of the next request and delegation. A repeated error ends the attempt; mixed validation errors
-retain their terminal diagnostics. Each correction consumes its normal model and token allowance.
-Methods requires `task.component_kind` and can receive `task.source_fields`, `task.evidence_notes` and
-`task.unresolved_fields`. Engineering consumes the host’s accepted meaning. Its branch omits all four fields
-and rejects them even when the supplied value is null or empty. Before a verified field read, the Methods declaration omits source rules too. The final `AuthoringDecision` and
-`MethodsFinal` tools expose their typed conclusion fields directly.
-
-The v30 Supervisor reviews an Engineering repeat-limit, revision-limit or execution-limit failure before the turn
-ends. The v27 Engineering programme identifies the recorded candidate as its next decision after a write.
-The Supervisor retains the purpose-specific choices introduced in `research-coordinator-v24` and distinguishes bounded
-Data content review from identity-only verification of other artifact types. Strategy agenda calls
-request `StrategyResearchAgenda`, whose tasks expose only Data and Engineering. Component turns expose only Methods
-and Engineering. The actual graph selects its operation instruction from the same Supervisor programme; generic
-system text contains shared trust/evidence rules, not both workflows' clarification procedures. Public responsibilities,
-task JSON Schema alternatives and deterministic role/work admission use one code-owned definition. The canonical
-retained task shape is unchanged. This is an authority correction, not a semantic repair or model promotion.
-
-Its strategy instruction covers every required authorized local effect, including retaining canonical Data evidence
-from existing bars. `data_evidence_retention` exposes the actual catalogue capability and side effect separately from
-loading authority. The model still chooses whether its task needs that effect; runtime policy neither rewrites the
-flag nor turns retention permission into acquisition permission. The v9 narrow role-choice pass remains historical
-evidence. Current programme changes require fresh affected model checks.
-
-Component turns separately expose `definition_work_authorized`. When true, Methods may retain canonical definitions,
-formal reports and reference cases before human acceptance. The v13 component instruction tells the model to request
-local mutation for these semantic writes, even when human meaning and Engineering work receipts are absent. A question
-alone can remain read-only. The runtime continues to enforce the actual chosen delegation; it never inserts a missing
-mutation flag or treats a saved proposal as human approval.
-
-When the researcher reopens a saved proposal after final review failed, the Supervisor receives the verified
-Methods outcomes in order. Its response has two fields: the outcome and a short explanation. Trader attaches
-the retained delegation and evidence references and publishes the decision question. A new model call does
-not need to reconstruct identifiers that the conversation already owns.
-
-## Reading and maintaining agent instructions
-
-System prompts begin with Trader's domain purpose and canonical vocabulary. `TRADER_RESEARCH_CONTEXT` provides the complete
-[research glossary](glossary.md), loaded once from the installed package by
-[programs.py](../model_runtime/programs.py):
-
-<!-- verified: source-excerpt ../model_runtime/programs.py -->
-```python
-TRADER_RESEARCH_GLOSSARY = files("trader_agents").joinpath("docs/glossary.md").read_text(encoding="utf-8").strip()
-```
-
-The glossary defines named research concepts before the role procedure uses them. For example, a signal is a reusable
-calculation, its score is an output, a composite combines information, and an allocator produces targets. It explains
-data timing, units, missing values, definition versus implementation, formal checks versus predictive evidence, and
-the separate human decisions. Examples explain relationships without silently selecting a user's formula or policy.
-Engineering and Methods select complete canonical paragraphs for construction and mathematical definition respectively.
-The Supervisor selects component-authoring vocabulary through `program.system_instruction_for("component_turn")`;
-its wider strategy operations retain the complete glossary. Selection changes neither meaning nor authority.
-The actual text, including operation-specific system instructions, enters the programme digest. Required definition,
-interface, timing, units and missing-input rules remain in the exact task brief rather than becoming a permanent
-example-strategy prompt.
-There is no glossary copy per role, retrieval service or fallback file. Missing selected definitions or a missing package
-resource fails construction; wheel verification checks it is distributed with the code.
-
-When adding a named concept to instructions, define it here first or use an existing term consistently. Keep exact
-tool fields and permitted operations in their supplied schemas rather than copying their changing inventories into
-the glossary. Review the complete glossary and role procedure together, including overloaded platform terms.
-Changing glossary meaning or wording changes each programme containing that text: bump its version and qualify the affected
-behavior again. Existing context and cost ceilings still apply to the larger request; no profile limit is raised
-automatically, and clarity is not evidence that a small-context model can execute the whole workflow.
-
-The same opening explains MCP as the execution route. The native model requests an actual bound tool, the framework
-adapter sends the MCP call under Trader's authority checks, and the real observation informs the next choice.
-Methods saves a proposal by calling `research_define_component`. Its system instruction names the two required
-arguments. The `definition` object carries the proposed rules and origins. The `_trader_mutation_reason` string
-explains why Methods is saving the proposal. The native runtime validates that shape before MCP dispatch.
-The adapter supplies the registered names, descriptions and schemas. The Supervisor also receives a separate planning
-view of specialist capabilities, which grants no permission to call another role's tools.
-
-The next model request can carry the last acknowledged scoped read as a LangChain assistant tool call and a
-`ToolMessage` with the same host call ID. Middleware checks that the current role observation projects to the
-retained result before moving it out of the public JSON. The model receives that observation once. Reads with
-source-bearing content, mutations and host-augmented commands are represented by the role's own bounded context.
-
-### Reviewed definition guidance
-
-On a proposal, clarification answer, or revision with meaning still open, the Supervisor receives a one-entry
-skill index. Deep Agents reads the metadata from the packaged [definition-review guide](../skills/definition-review/SKILL.md)
-using Trader's exact-path read-only backend. The index supplies its purpose and the no-argument
-`load_definition_review_skill` tool. The backend exposes only the reviewed Markdown file.
-
-The model can select the tool to review the timing, missing-input behavior, and output rules of a proposed signal,
-combination, or sizing method. Trader seals the reviewed version and SHA-256, charges one read, and retains that
-identity. The next prepared system message contains the guide. Its actual text and the current tool schemas enter
-the same request bound as the rest of the model input, including when the protected final review uses a selected
-guide. The guide supplies a procedure. The public turn and verified scoped MCP reads still supply the exact definition,
-human decisions, and evidence references. Accepted-meaning, strategy-research, and saved-explanation requests omit
-the skill. An open-meaning request can proceed with the index alone when the Supervisor leaves the tool unused.
-
-On package loss or identity drift, Trader stops with the specific missing or changed guide error. A guide revision
-requires review of the new bytes, a version and digest update, and fresh affected qualification. The actual OpenRouter
-request test uses scripted HTTP replies and exercises the Deep Agents discovery, the read tool, scoped MCP,
-checkpoint pinning, and model request accounting in
-`tests/trader_agents/model_runtime/test_definition_review_skill.py`.
-
-The [specialist guide's executable manifest](specialists.md) lists the four programme identities for this checkout. Earlier instruction sets included `research-coordinator-v37`, `data-research-v15`, `strategy-engineering-v28` and `quantitative-methods-v15`. The programmes explain each agent's purpose,
-the information it receives, its work in order, the decisions it owns, and the evidence needed to finish.
-Technical names appear alongside an explanation of how to use them. Clarity and completeness take precedence over
-a word or token target. The Coordinator helps the user decide what research to do next; Data establishes usable
-observations; Methods makes the requested rules precise; Engineering implements and independently checks those rules.
-Trader reads and verifies Engineering's accepted component brief and current work authorization through the existing
-accounted MCP path before the first model choice. The model then receives the verified assignment and can begin
-catalogue investigation. A future operation not yet performed is not a blocker; non-ready returns require an observed
-failure, an explicit unresolved definition decision or a named capability absent from the role. Known policy failures
-use reviewed, fixed public guidance; private exception messages are not copied into model or user context.
-
-Read a system instruction together with its selected operation instruction in
-[programs.py](../model_runtime/programs.py). The operation supplies the immediate task: for example, a Data turn
-chooses between inspecting evidence, moving to remediation or review, and returning a supported conclusion.
-Engineering has separate strategy and component operations. Methods has one definition-authoring operation.
-These texts are part of the programme manifest, rather than extra instructions embedded in specialist call sites.
-Methods uses the glossary distinction between an unresolved rule and a specified proposal awaiting acceptance.
-A complete proposal records its concrete values and their origins, leaves `unresolved_fields` empty, and can
-receive a formal report and independent reference cases before the user decides whether to accept its meaning.
-
-The Data invocation selects the operation and binds it to the actual tools and public state:
-
-<!-- verified: source-excerpt ../specialists/data_research.py -->
-```python
-        return ModelTurn(public, visible, self.program.instruction_for("data_turn"))
-```
-
-The shared middleware attaches the system and operation instructions to each native model request. Changing either
-instruction changes the programme digest. A missing operation fails before model dispatch. Deterministic policy
-checks the selected tool and its effective arguments before MCP execution.
-
-Supervisor planning turns receive `specialist_capabilities`. For an authorized component execution, the Supervisor instead receives `engineering_handoff` naming the available `task` tool, the Engineering role and the accepted work it can delegate. The specialist receives its own tools at dispatch. The MCP runtime
-discovers the connected server's registrations with `list_tools`, then projects the MCP-owned descriptions through
-the existing purpose and role catalogue. Each operation names its specialist, permitted phases, registration status
-and session approval requirement. A missing registration is explicit, and discovery failure stops request construction
-instead of claiming a static list is operational. This is planning information, not a Supervisor call allowlist:
-specialists recheck their own connections and current authority before executing. Snapshot explanations remain tied
-to saved state and perform no discovery or work. See [the MCP execution walkthrough](mcp_integration.md#model-choice-to-real-mcp-execution).
-
-The planning operation explains the scheduler's existing vocabulary. One Data task is a hard-join `complete`
-task covering the approved scope, even if it only reads data. An `investigate` task is part of a split assignment:
-at least two disjoint investigations cover the scope and one hard `reconcile` task depends on all of them.
-The runtime validator continues to reject an invalid plan; it does not relabel a model's output. The same instructions
-explain complete Engineering tasks and catalogue/construction dependencies. This makes a previously implicit rule
-visible without changing the accepted task shapes or granting broader authority.
-
-The earlier programme identities remain historical evidence and are not registered aliases. Old sessions cannot
-silently resume under revised instructions. Readability review and deterministic request tests establish that the
-intended instructions reach the model; they do not establish model judgment. Qualification results belong to the
-specific programme, profile and source recorded with each run.
-
-## Reasoning ownership
-
-Models decide interpretations and next actions inside their role. Code decides whether those outputs are safe and
-contract-valid. Deterministic policy does not prescribe which specialist must be selected for every phrase; equally,
-model reasoning cannot override authority, evidence, scheduling, or budget invariants.
-
 ### Engineering investigation and build history
 
 A Nemotron investigation requested workspace creation and repository inspection together before coding. The installed asynchronous tool node can run a batch concurrently. Trader supplies it with the one admitted call described in [Multiple tool proposals in one response](#multiple-tool-proposals-in-one-response). That admission rule describes the runtime; the campaign below records how particular model versions used their menu.
@@ -434,6 +443,12 @@ even though maintained repository files use them. Existing runtime policy remain
 a syntax check; the independent admission result is still required. An unavailable runner stops the invocation
 before another model call, rather than inviting source repair for an infrastructure failure.
 
+### Interpret two provider and schema constraints
+
 Observed source field choices are enumerated in the current task schema. Methods supplies semantic values and proposed field origins. Trader fills source attribution from the sealed assignment and still checks every assigned value before publication.
 
 The direct OpenAI mini tool profile explicitly sets reasoning effort to none. The provider requires this setting for function tools on its Chat Completions endpoint. The versioned profile digest records the request mode; no provider fallback is automatic.
+
+After the provider has returned an admissible choice, inspect the [dispatch
+boundary](mcp_integration.md#model-choice-to-real-mcp-execution). A request accounting record alone cannot
+establish completion of a tool write.

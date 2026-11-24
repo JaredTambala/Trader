@@ -46,7 +46,6 @@ Two crashes on opposite sides of the same file write illustrate the distinction.
 
 Evidence for a write answers only the question about the candidate bytes. Compilation and independent admission have their own results. If an isolated check loses its result without durable evidence, its allowance remains charged. Reopening a validated terminal session instead returns its saved result. The sections below explain Data loads, Methods' immutable writes and Coordinator decision receipts.
 
-
 The mutation rule is checkpoint-before-effect where possible and reconcile-after-ambiguity where not. Coordinator
 decision application checkpoints the validated decision before append-only receipt mutation. Tool mutations use stable
 operation records in their owning service. A fresh process reads the last public checkpoint and canonical operation
@@ -56,6 +55,54 @@ At a specialist join, a replacement process can recover a response lost after th
 saved. It validates the terminal return against the exact active delegation and current attempt, then admits that
 return once. The coordinator retains prior negative and partial returns, but computes downstream eligibility from
 the latest ready return for each task; a stale retry cannot requalify an older revision.
+
+## Operator lifecycle
+
+`inspect` exposes a redacted projection. `resume` requires an actual pending interrupt and the owning operator identity.
+`cancel` stops an in-flight task owned by the runtime, records a terminal cancelled decision, and leaves ambiguous
+provider operations to their reconciliation contracts.
+
+The runtime also exposes `interrupt`, which cancels only the active in-process task after its last completed
+checkpoint and persists a synthetic `operator_pause` boundary. A fresh runtime process materializes the normal
+LangGraph `await_operator` edge before applying a typed `OperatorResponse`; the pause therefore remains resumable
+without replaying provider work. An expired Console worker lease becomes ambiguous and is never retried automatically.
+
+A pause during planning or evidence review retires the interrupted allowance and keeps its full charge. Resuming
+reserves the next authorized step from the remaining budget. A pending canonical write or active specialist dispatch
+must be reconciled before the host can record this pause. An exact already committed decision receipt, including a
+cancellation receipt, can be recovered without creating a second canonical transition.
+
+The human Console workspace reads the public session and decision projections rather than checkpoint blobs. Its
+operator actions are durable command intents, scoped to the session owner and idempotency key; runtime composition
+consumes those intents and applies the same interrupt, resume, or cancellation checks described above. Missing or
+incompatible producer projections fail closed, and a Console command never grants an agent additional authority.
+
+## Cross-process writer ownership
+
+`open_postgres_checkpointer` supplies the session-aware saver required by the application runtime. Each `start`,
+`resume`, `interrupt`, or `cancel` invocation acquires a fail-fast PostgreSQL session advisory lock for the checkpoint
+table and session ID on a dedicated connection. Alternate search paths resolving the same checkpoint table share
+the same lock. All coordinator and specialist checkpoint SQL in that invocation
+uses that same connection. Different sessions use separate connections and may progress concurrently. A raw
+third-party Postgres saver is rejected at the runtime mutation boundary; in-memory component fixtures remain local.
+
+The lock has no timeout, lease expiry or automatic takeover. Another process receives `SessionWriterBusyError`;
+it may inspect public state but cannot cancel a remote task or steal ownership. A pause or cancellation can stop
+an active task owned by the same runtime instance, wait for its connection to close, then acquire ownership itself.
+A worker intent lease does not replace this checkpoint ownership boundary.
+
+Backend loss or context exit irrevocably invalidates the invocation. `SessionWriterLostError` stops subsequent MCP
+admission and rejects a late response; checkpoint SQL cannot reconnect through the base inspection connection.
+Closing or crashing the owning process releases its lock. Recover in a new runtime invocation after inspecting the
+last committed checkpoint. An external mutation dispatched before connection loss may already have been accepted;
+its owning service's stable operation journal and reconciliation remain authoritative. This is not an exactly-once
+network transport guarantee.
+
+## What the replacement process can spend
+
+The right to acquire the writer lock and the right to spend more are independent. First establish which
+invocation owns the session. Then read the allowance retained for its incomplete operation. Even when nothing
+reached the caller, the original process may already have used provider time or issued an MCP request.
 
 ## Accumulated execution allowance
 
@@ -110,6 +157,8 @@ bytes fail closed with a specific blocker. See [reviewed definition guidance](mo
 
 The saved pin binds the guide to that turn. The first check verifies the current turn can still use the skill and
 the pin names the reviewed version. The package read verifies the installed bytes before preparation or recovery.
+
+### Follow the saved command across the native graph
 
 Native choices use LangChain's model and tool nodes. Trader middleware reserves work in the preceding hook and the
 caller invokes the graph with synchronous LangGraph durability. The tool message retained by the model transition
@@ -172,78 +221,6 @@ The host rejects earlier native checkpoint versions.
 and reopens committed semantic effects on independent PostgreSQL connections. It also verifies writer exclusion,
 writer backend termination, and the contents of checkpoint, blob, and pending-write rows. The tests use scripted
 provider choices and an inert effect owner.
-
-## Cross-role failure matrix
-
-Run recovery and authority checks from one frozen source and test inventory. Retain the dependency lock digest,
-test selectors, result log and JUnit report with the run. The matrix covers interruption before dispatch, lost
-acknowledgement, restart before result persistence, stale and duplicate returns, human revisions and rejection,
-provider and tool failures, context and output limits, cancellation, exhaustion, and concurrent writer loss.
-
-LangGraph supplies durable state and interrupted graph position. Trader supplies exact authority pins, charge
-settlement, role admission, atomic Data operation claims, semantic artifact replay, source reconciliation, and
-writer fencing. The matrix uses scripted model responses, controlled effects, actual MCP and guarded PostgreSQL
-where the case requires them. Hosted model judgment and release acceptance remain separate checks.
-
-## Release cutover
-
-1. Pause new research admissions and queued worker consumption on the outgoing runtime. Take a read-only inventory of
-   interrupted sessions, outstanding Console writer attempts and unresolved Data or source operations. Record their exact
-   session, attempt, operation and available receipt identities in the release evidence.
-2. Before changing the running release, let each admitted attempt settle or have its owning operator stop it through the
-   outgoing release. Reconcile each uncertain effect using its original operation and the canonical service receipt.
-   Keep unresolved attempts fenced and defer the switch while any remain. A stopped worker alone leaves uncertainty
-   about writes whose acknowledgements were lost.
-3. Verify terminal outcomes, conversation history, human receipts and Library artifacts through the public readers.
-   Preserve canonical storage and identities. Activate the new dependency lock, program registry, model profile and
-   tool catalogue together. The runtime checks immutable session pins before loading a strategy checkpoint, and the
-   native agent checks its checkpoint version and exact invocation pins before reopening role work. Start new work
-   with a fresh session and invocation. Historic conversations and artifacts remain available through their canonical
-   readers, independently of the retired execution checkpoints.
-4. Record the final old-attempt inventory, clean deployment identity, successful readback and a new-session smoke
-   result. Keep research admissions paused until the release's model and Console qualification evidence has passed.
-
-## Operator lifecycle
-
-`inspect` exposes a redacted projection. `resume` requires an actual pending interrupt and the owning operator identity.
-`cancel` stops an in-flight task owned by the runtime, records a terminal cancelled decision, and leaves ambiguous
-provider operations to their reconciliation contracts.
-
-The runtime also exposes `interrupt`, which cancels only the active in-process task after its last completed
-checkpoint and persists a synthetic `operator_pause` boundary. A fresh runtime process materializes the normal
-LangGraph `await_operator` edge before applying a typed `OperatorResponse`; the pause therefore remains resumable
-without replaying provider work. An expired Console worker lease becomes ambiguous and is never retried automatically.
-
-A pause during planning or evidence review retires the interrupted allowance and keeps its full charge. Resuming
-reserves the next authorized step from the remaining budget. A pending canonical write or active specialist dispatch
-must be reconciled before the host can record this pause. An exact already committed decision receipt, including a
-cancellation receipt, can be recovered without creating a second canonical transition.
-
-The human Console workspace reads the public session and decision projections rather than checkpoint blobs. Its
-operator actions are durable command intents, scoped to the session owner and idempotency key; runtime composition
-consumes those intents and applies the same interrupt, resume, or cancellation checks described above. Missing or
-incompatible producer projections fail closed, and a Console command never grants an agent additional authority.
-
-## Cross-process writer ownership
-
-`open_postgres_checkpointer` supplies the session-aware saver required by the application runtime. Each `start`,
-`resume`, `interrupt`, or `cancel` invocation acquires a fail-fast PostgreSQL session advisory lock for the checkpoint
-table and session ID on a dedicated connection. Alternate search paths resolving the same checkpoint table share
-the same lock. All coordinator and specialist checkpoint SQL in that invocation
-uses that same connection. Different sessions use separate connections and may progress concurrently. A raw
-third-party Postgres saver is rejected at the runtime mutation boundary; in-memory component fixtures remain local.
-
-The lock has no timeout, lease expiry or automatic takeover. Another process receives `SessionWriterBusyError`;
-it may inspect public state but cannot cancel a remote task or steal ownership. A pause or cancellation can stop
-an active task owned by the same runtime instance, wait for its connection to close, then acquire ownership itself.
-A worker intent lease does not replace this checkpoint ownership boundary.
-
-Backend loss or context exit irrevocably invalidates the invocation. `SessionWriterLostError` stops subsequent MCP
-admission and rejects a late response; checkpoint SQL cannot reconnect through the base inspection connection.
-Closing or crashing the owning process releases its lock. Recover in a new runtime invocation after inspecting the
-last committed checkpoint. An external mutation dispatched before connection loss may already have been accepted;
-its owning service's stable operation journal and reconciliation remain authoritative. This is not an exactly-once
-network transport guarantee.
 
 ## Component source submission recovery
 
@@ -317,7 +294,6 @@ reopen returns its exact historical result without model or tool work, after inv
 checkpoint with a changed request is a conflict. These semantics apply only to pure immutable proposal/formal writes;
 authoring execution still requires its explicit-key reservation and unresolved effects cannot be blindly retried.
 
-
 ## Continuing conversation recovery
 
 The public conversation is durable human history; the existing session/specialist checkpoints are execution recovery.
@@ -339,6 +315,8 @@ inspection performs no model or MCP work while the actual source reservation is 
 when the same checkpointed Engineering actor/operation has terminal actual evidence, all intervening reservations are
 attributable, and human meaning/authority remain unchanged. That same session can then read the retained outcome,
 clean up its workspace and publish verified results; it cannot launch a new delegation or a new source attempt.
+
+### Recover an explanation or close a stopped turn
 
 An explanation uses its own deterministic writer identity. `explain_snapshot` normally asks for a
 `SnapshotExplanation`. When the researcher selects a saved Methods proposal after a failed review,
@@ -381,3 +359,38 @@ completed/failed status and exact historical source/report refs, then records ca
 conversation attempt. It neither rewrites a successful source check as failed nor calls another model/tool or changes
 the current selection. Unresolved source effects keep their fence. Historical evidence resolution is separate from
 the stricter unchanged-authority check required to resume research.
+
+## Cross-role failure matrix
+
+Run recovery and authority checks from one frozen source and test inventory. Retain the dependency lock digest,
+test selectors, result log and JUnit report with the run. The matrix covers interruption before dispatch, lost
+acknowledgement, restart before result persistence, stale and duplicate returns, human revisions and rejection,
+provider and tool failures, context and output limits, cancellation, exhaustion, and concurrent writer loss.
+
+LangGraph supplies durable state and interrupted graph position. Trader supplies exact authority pins, charge
+settlement, role admission, atomic Data operation claims, semantic artifact replay, source reconciliation, and
+writer fencing. The matrix uses scripted model responses, controlled effects, actual MCP and guarded PostgreSQL
+where the case requires them. Hosted model judgment and release acceptance remain separate checks.
+
+## Release cutover
+
+1. Pause new research admissions and queued worker consumption on the outgoing runtime. Take a read-only inventory of
+   interrupted sessions, outstanding Console writer attempts and unresolved Data or source operations. Record their exact
+   session, attempt, operation and available receipt identities in the release evidence.
+2. Before changing the running release, let each admitted attempt settle or have its owning operator stop it through the
+   outgoing release. Reconcile each uncertain effect using its original operation and the canonical service receipt.
+   Keep unresolved attempts fenced and defer the switch while any remain. A stopped worker alone leaves uncertainty
+   about writes whose acknowledgements were lost.
+3. Verify terminal outcomes, conversation history, human receipts and Library artifacts through the public readers.
+   Preserve canonical storage and identities. Activate the new dependency lock, program registry, model profile and
+   tool catalogue together. The runtime checks immutable session pins before loading a strategy checkpoint, and the
+   native agent checks its checkpoint version and exact invocation pins before reopening role work. Start new work
+   with a fresh session and invocation. Historic conversations and artifacts remain available through their canonical
+   readers, independently of the retired execution checkpoints.
+4. Record the final old-attempt inventory, clean deployment identity, successful readback and a new-session smoke
+   result. Keep research admissions paused until the release's model and Console qualification evidence has passed.
+
+For a single lost candidate write, return to the [operation-status
+table](#after-a-candidate-write-loses-its-reply). For a service upgrade, use the release inventory above. The
+former settles one operation in its original session. The latter establishes which sessions and checkpoints an
+incoming runtime can safely open.

@@ -82,6 +82,11 @@ call with its existing session, branch, delegation and operation. It grants no a
 
 Immediately before the awaited SDK call, the bridge sets `dispatch.started`. A refusal at either preceding guard leaves this request unsent. Once the flag is set, cancellation or loss of the connection can hide a completed service operation. The flag establishes the point of uncertainty. A matching canonical result or owner record can settle it.
 
+For a lost reply, inspect the last boundary you can establish. The host may have refused the action before the
+SDK, the server may have returned an application error with a valid artifact, or the transport may have failed
+after the service wrote it. Treating all three as a failed tool call would discard evidence in the second case
+and risk repeating a write in the third.
+
 At the adapter's raw-result interceptor, Trader reads the structured MCP result and validates its version, matching
 command, stewardship label, effect, status and canonical references. The reference carries the exact artifact URI,
 registered domain owner and complete payload digest. A structured application error can still contain canonical

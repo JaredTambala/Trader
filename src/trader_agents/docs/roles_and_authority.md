@@ -1,5 +1,10 @@
 # Agent Roles And Authority
 
+An operator who sees a Methods proposal in a session has three different questions. Who chose the rule? Who
+recorded the resulting definition? Who can accept its meaning or fund source work? Those answers come from the
+delegation, the artifact record and the human receipt respectively. The first two tables identify the role and
+its decision. The handoff sections explain how to verify an individual claim.
+
 General tool stewardship is recorded in `trader_research/governance/ownership.py`; `trader_research/governance/artifacts.py` registers the owner of each artifact. Conversational authoring adds the role-specific server policy in `trader_mcp/protocol/authoring.py` and checks the live delegation. To determine what one model can actually call, start with the conversation below.
 
 Ownership definitions do not imply that every named agent has an operational graph. See
@@ -7,17 +12,6 @@ Ownership definitions do not imply that every named agent has an operational gra
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) for remaining agent work.
 
 Use this page for current identity, permitted decisions and artifact authority. The Coordinator, Data Research, Strategy Engineering and Quantitative Methods have implemented model-backed paths with different evidence and limits. Use [qualification](qualification.md) for what has actually been exercised and the [design workbook](../../../plans/agent_designs.md) for accepted charters.
-
-## Accepted retrieval target and current boundary
-
-Suppose a researcher wants to build a signal using a rule from their approved corpus. Four decisions occur before an implementation can be adopted.
-
-1. **The Supervisor investigates.** It calls `research_search_component_evidence` to locate candidate passages and `research_get_component_evidence` to inspect an exact chunk. The read is scoped to the authorised owner, scope and pinned source generation. A search hit makes a passage worth reading. Ordinary prose, even if it mentions a numerical lookback, supplies no machine-verifiable field.
-2. **The host binds the evidence already observed.** Take the signal example in `tests/trader_research/knowledge/test_component_evidence.py`. Its complete `trader-component-fields` assertion identifies `ranked_session_return` and declares `parameters` with `lookback_sessions: 63` and `negate: false`. The Supervisor selects that field. At delegation the host compares the selected binding and value with the exact chunks already observed and records disagreements among those observations. A truncated chunk supplies no binding. The example supports the parameters and leaves the missing-observation policy unresolved.
-3. **Methods formalises the rule.** It receives the bound field, attributed operator rules, evidence notes and unresolved choices in one component request. It can propose a missingness policy as a Trader choice or return a question through the Supervisor. Methods cannot acquire sources or change those notes. Subsequent formal validation reopens the pinned source, verifies the field and value, and checks the other approved assertions. A conflict in a passage the Supervisor never observed can therefore block validation after delegation succeeded. Signals/composites and allocation methods retain their component definitions, evidence and briefs.
-4. **The human decides which meaning to accept.** Formal checking can establish consistency with the stated rule. The operator accepts an exact definition revision and separately authorises bounded implementation. Engineering owns the candidate implementation, an independent checker owns its admission result, and independent Evaluation retains scientific judgment.
-
-The implemented read authority covers these two tools. The [Supervisor design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review) also describes broader bounded knowledge investigation and optional deep research by a knowledge worker. Such a worker would return evidence for review. Neither a generic dossier publication nor that optional worker is a prerequisite for the two current reads. See the [specialist guide](specialists.md#quantitative-methods-agent) for how Methods checks mixed provenance.
 
 ## Agent Map
 
@@ -39,34 +33,6 @@ The research catalogue records stewardship. The component-authoring server and t
 Quantitative-Methods-allowlisted tools can produce either Knowledge/Methodology records or Experiment-domain objective
 implementations. The MCP `agent_owner` label records intended tool stewardship, not artifact authority or actual caller
 identity.
-
-## Alpha Research and Portfolio Boundary
-
-The independent alpha workflow is a research decision path, not a pre-processing step hidden inside a strategy. The
-roles retain these boundaries while the capability is implemented:
-
-- Data Research qualifies point-in-time inputs, outcome maturity, labels, partitions, and data-use limitations.
-- Quantitative Methods owns signal/formula contracts, estimands, inference, diagnostics, calibration, and multiplicity
-  artifacts; it does not decide whether an investment claim is supported.
-- Experiment Design freezes the predictive or portfolio protocol and its comparison budget; it does not execute or
-  adapt the protocol after results.
-- Evaluation and Adversarial review assess the exact predictive or economic evidence and retain negative, inconclusive,
-  invalid, and blocked outcomes.
-- The Quant Research Supervisor coordinates approved research work and preserves specialist ownership; it cannot
-  promote a signal, change a verdict, or grant operational authority.
-- Engineering may inspect the exact direct inputs named in its accepted composite. Reading those definitions grants no authority to build or adopt either input.
-- Allocation policies are deterministic portfolio components. Agents may propose or select an approved policy within a
-  bounded protocol, but they do not calculate outside the service boundary or turn a forecast into broker permission.
-
-The promotion path is therefore `predictive evidence -> typed forecast recipe/tape -> scoped research-use admission ->
-portfolio protocol -> allocation decision -> existing Strategy/RiskManager/execution/accounting`. A portfolio backtest
-cannot replace the predictive evidence step, and a predictive conclusion cannot authorize paper or live trading.
-
-The explicit human Console path may author an accepted hypothesis and derive a bounded unapproved exploratory protocol
-through `trader_research.experiments.human_proposals`. It retains the authenticated human actor and exact candidate,
-brief and Data pins. Human approval and job submission remain separate commands. This adapter neither impersonates
-Experiment Design nor grants an agent new tools, approval authority or access to protected evidence. The existing
-agent-owned proposal entry point and allowlists are unchanged.
 
 ## Approved Decision Boundaries
 
@@ -120,6 +86,12 @@ operational state; the workflow executor propagates the workflow ID and `workflo
 Missing identity is represented as null, never inferred from the MCP allowlist label. Requesting a tool does not transfer
 artifact authority.
 
+## Session evidence ownership
+
+The Data domain owns `session_observation_grid` producer artifacts. Their library service does not add an agent tool or permission: agents must continue to use registered MCP tools and cannot call PostgreSQL retention or artifact adapters directly. A captured grid is evidence of derived observations, not authority to approve an experiment or trade.
+
+Data ownership also covers `equity_return_series` statistical producer artifacts. This adds no direct agent call or SQL permission. Retrospective action knowledge and captured status do not authorize a point-in-time research conclusion or portfolio mutation.
+
 ## Handoff Rules
 
 - Every handoff includes `domain_owner`, `producer_tool`, `requested_by`, `actor`, artifact type, DB artifact URI or
@@ -137,6 +109,69 @@ artifact authority.
   admission record and cannot use it to mutate broker state. Paper runtime controls are exposed only through the
   human-authenticated Console command boundary; agent and MCP principals cannot submit or acknowledge those commands.
 
+## Accepted retrieval target and current boundary
+
+Suppose a researcher wants to build a signal using a rule from their approved corpus. Four decisions occur before an implementation can be adopted.
+
+1. **The Supervisor investigates.** It calls `research_search_component_evidence` to locate candidate passages and `research_get_component_evidence` to inspect an exact chunk. The read is scoped to the authorised owner, scope and pinned source generation. A search hit makes a passage worth reading. Ordinary prose, even if it mentions a numerical lookback, supplies no machine-verifiable field.
+2. **The host binds the evidence already observed.** Take the signal example in `tests/trader_research/knowledge/test_component_evidence.py`. Its complete `trader-component-fields` assertion identifies `ranked_session_return` and declares `parameters` with `lookback_sessions: 63` and `negate: false`. The Supervisor selects that field. At delegation the host compares the selected binding and value with the exact chunks already observed and records disagreements among those observations. A truncated chunk supplies no binding. The example supports the parameters and leaves the missing-observation policy unresolved.
+3. **Methods formalises the rule.** It receives the bound field, attributed operator rules, evidence notes and unresolved choices in one component request. It can propose a missingness policy as a Trader choice or return a question through the Supervisor. Methods cannot acquire sources or change those notes. Subsequent formal validation reopens the pinned source, verifies the field and value, and checks the other approved assertions. A conflict in a passage the Supervisor never observed can therefore block validation after delegation succeeded. Signals/composites and allocation methods retain their component definitions, evidence and briefs.
+4. **The human decides which meaning to accept.** Formal checking can establish consistency with the stated rule. The operator accepts an exact definition revision and separately authorises bounded implementation. Engineering owns the candidate implementation, an independent checker owns its admission result, and independent Evaluation retains scientific judgment.
+
+The implemented read authority covers these two tools. The [Supervisor design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review) also describes broader bounded knowledge investigation and optional deep research by a knowledge worker. Such a worker would return evidence for review. Neither a generic dossier publication nor that optional worker is a prerequisite for the two current reads. See the [specialist guide](specialists.md#quantitative-methods-agent) for how Methods checks mixed provenance.
+
+### Scoped component MCP authority
+
+The component authoring MCP boundary checks actual Governance keys `research_coordinator`, `quant_methods_agent`
+and `strategy_engineering_agent`. Trusted runtime composition explicitly maps model-role identity to that key; MCP
+never imports the agent package or accepts caller role aliases. Delegation capabilities and side effects intersect the
+server policy on every call. A model-supplied owner, actor, scope or diagnostic correlation ID grants no authority.
+
+Methods owns `research_define_component`, `research_validate_component` and `research_get_component`. Engineering
+owns `research_get_component_brief` and `research_submit_python_revision`, with current human work authorization
+required before new implementation work. Coordinator owns bounded public conversation, working-state, attempt and
+receipt reads. Relevant evidence reads may be delegated across these three roles; immutable human decisions remain
+owned by their real principal. No authoring MCP surface accepts meaning, authorizes work or adopts a Library item.
+
+Exact code retries reconcile retained reservations even after revocation. New attempts require current authority and
+remaining budget. A passing managed report proves technical conformance to the retained independent case set, not
+research profitability or human adoption. The [MCP contracts](../../trader_mcp/docs/contracts.md#component-authoring-ingress-custody-and-recovery)
+define the exact request, custody and recovery rules; no additional model profile is qualified by this registration.
+
+### Original-rule Methods authority
+
+The model-backed Governance identity is exactly `quant_methods_agent`. Both the actual MCP server and the Agent
+catalogue admit only `research_define_component`, `research_validate_component`, `research_get_component`,
+`research_get_component_brief`, `research_get_component_work` and `research_get_component_receipt` for this loop.
+Conversation/history, attempt/source/coding, broad artifact browsing and economic outcomes are outside its capability
+set. Proposed meaning and actual human acceptance remain separate; the required host guard resolves current request
+revision and any explicit accepted-ingredient requirement before model work or effects. No per-leaf acceptance is
+invented for ordinary draft ingredients proposed together for review.
+
+## Conversation authoring responsibility
+
+The same Research Coordinator interprets admitted public turns and chooses the genuine Methods or Engineering loop.
+Its provider choices and runtime admission use the same purpose-specific responsibility definition. Strategy agenda
+formation exposes only Data and Engineering, while component turns expose only Methods and Engineering. The shared
+canonical task record is not a grant to dispatch every deployed role in every session. Shared programme identity is
+preserved; operation instructions are separately selected and included in that programme's digest.
+
+For strategy agendas, retaining canonical Data evidence is a separately visible local effect from acquiring bars.
+The narrowed catalogue supplies its availability and side-effect classification. A read-only delegation may inspect
+inventory and quality but cannot save a new snapshot. Delegating snapshot retention grants neither Data loading nor
+scope expansion; those remain governed by their existing independent policy checks.
+It may read scoped semantic/public evidence, independently verify exact returned artifacts and record its synthesis.
+It cannot define mathematics, submit source, accept meaning, authorize work or adopt a component itself. Original
+semantic proposals belong to Methods; checked source and repairs within accepted meaning belong to Engineering.
+Each role receives an independently scoped MCP connection from the host, never identities or capabilities supplied
+by the model. Missing real Data qualification remains a separate prerequisite instead of simulated specialist work.
+
+The explanation action uses the same Coordinator programme with only an immutable public snapshot. It has no tools,
+no research dispatch authority and no power to advance the current working item. Specialist questions remain visibly
+attributed to their actual role even though the Coordinator is the continuing user-facing research partner.
+
+The Console’s saved-candidate check uses Engineering authority narrowed to one exact source submission. Its host verifies the source author, accepted meaning and current human grant. The new checker owns the result and the researcher owns adoption.
+
 ## Model-Backed Orchestration Boundary
 
 The current first-slice connection contract is explicit and evidence-led:
@@ -146,10 +181,10 @@ The current first-slice connection contract is explicit and evidence-led:
 - `CoordinatorAgenda` is model-proposed but schema-validated. Its task DAG is rejected when dependencies cycle.
 - `SpecialistDelegation` carries only the task objective, typed input, approved scope, program/catalog identities,
   branch/attempt identity, limits, and context refs needed by one specialist.
-- Data and Strategy model outputs are strict turn values containing either one proposed tool call or one public
-  conclusion. Code policy authorizes every call before role-scoped MCP dispatch.
+- A native turn may propose ordinary calls in a batch. Middleware checks the batch before execution, seals at most the first ordinary call for dispatch and records its result before another decision. A typed conclusion has its own terminator. A proposed call and a completed effect are separate facts.
 - `SpecialistReturn` carries bounded findings, issues, canonical evidence refs, usage, lineage, and status. It contains
   no raw messages, prompts, hidden reasoning, secrets, or full tool responses.
+
 - Every return rejoins the single-writer Coordinator. The Coordinator resolves each exact ref through
   `research_read_artifact`, then records an append-only `AgentDecisionReceipt` before revising, revisiting, forking,
   asking, stopping, or concluding.
@@ -163,86 +198,33 @@ For component work, Engineering declares its candidate ready and Trader performs
 through the same scoped MCP connection. Failed checks or admission can create a bounded new attempt; the agent cannot admit itself or execute generated code
 on the host. Data Research may load only within the immutable session scope and approval/cost envelope.
 
-### Frozen Deterministic Contract Boundary (Removed)
+## Alpha Research and Portfolio Boundary
 
-The remainder of this subsection documents the frozen deterministic baseline for historical interpretation only. Its
-coordinator, specialist shell, composition runner, and workflow executor packages have been removed from this branch.
+The independent alpha workflow is a research decision path, not a pre-processing step hidden inside a strategy. The
+roles retain these boundaries while the capability is implemented:
 
-The implemented orchestration contracts are declarative governance values, not new agents:
+- Data Research qualifies point-in-time inputs, outcome maturity, labels, partitions, and data-use limitations.
+- Quantitative Methods owns signal/formula contracts, estimands, inference, diagnostics, calibration, and multiplicity
+  artifacts; it does not decide whether an investment claim is supported.
+- Experiment Design freezes the predictive or portfolio protocol and its comparison budget; it does not execute or
+  adapt the protocol after results.
+- Evaluation and Adversarial review assess the exact predictive or economic evidence and retain negative, inconclusive,
+  invalid, and blocked outcomes.
+- The Quant Research Supervisor coordinates approved research work and preserves specialist ownership; it cannot
+  promote a signal, change a verdict, or grant operational authority.
+- Engineering may inspect the exact direct inputs named in its accepted composite. Reading those definitions grants no authority to build or adopt either input.
+- Allocation policies are deterministic portfolio components. Agents may propose or select an approved policy within a
+  bounded protocol, but they do not calculate outside the service boundary or turn a forecast into broker permission.
 
-- the operator supplies a `ResearchObjective`;
-- the Experiment Design Agent persists an immutable `ExperimentProtocolProposal`, but only explicit operator
-  `Approval` decisions can produce the matching approved `ExperimentProtocol`;
-- the Research Coordinator may select an explicit task through a registered specialist route or choose a registered
-  workflow template over typed `Prerequisite` and `ArtifactSlot` values;
-- the non-agent resume shell accepts external `WorkflowStepResult` values and cannot make experiment or
-  review decisions;
-- the non-agent compiler instantiates the one approved supplied-implementation template as a plan, and its executor
-  mechanically obtains the step results through registered MCP tools.
+The promotion path is therefore `predictive evidence -> typed forecast recipe/tape -> scoped research-use admission ->
+portfolio protocol -> allocation decision -> existing Strategy/RiskManager/execution/accounting`. A portfolio backtest
+cannot replace the predictive evidence step, and a predictive conclusion cannot authorize paper or live trading.
 
-Capabilities contain producer-tool names and schema metadata only. They do not contain callables, service instances,
-MCP clients or provider objects. Workflow plans reject undeclared capabilities and configuration, so an agent cannot
-turn prose into an invented action. The resume shell checkpoints plan identity, cursor, retries, bounded attempt/handoff
-summaries and canonical refs through the maintained Postgres LangGraph saver. It does not call MCP or own canonical
-evidence. The workflow executor connects that shell to registered tool execution through a closed compiler and
-`McpToolClient`.
-
-The Research Coordinator graph normalizes objective, explicit specialist tasks and accepted-result receipts, optional
-protocol and optional outcome payloads, then emits one typed `CoordinationDecision`. It selects the first unaccepted
-task through a unique registered authority route; draft objectives and proposed protocols request approval; absent
-protocols or canonical inputs request typed prerequisites; complete approved inputs select the sole registered template
-and return its compiler-produced plan; terminal outcomes are reported without reinterpretation. The decision contract
-contains no tool-name, argument or experiment-configuration fields, rejects unknown fields, and is revalidated against
-the code-owned route or template catalog before execution. The graph itself calls no MCP tool. The separate composition
-runner executes the selected route or workflow and returns its bounded result for the next decision.
-
-### Frozen Specialist Graph Boundary (Removed)
-
-`trader_agents.specialists` defines the shared contract for operational specialist graphs:
-
-- `SpecialistTask` fixes one registered `DecisionAuthority`, objective, canonical input refs, requested output slots,
-  permitted side effects, satisfied policy gates, requester and routing actor.
-- `SpecialistDecision` can run one registered action, request a typed prerequisite, complete or block. It cannot carry
-  a tool name or arguments; action input binds only canonical artifact URIs and output binds only declared task slots.
-- `SpecialistActionCatalog` is code owned and scoped to one authority. A registered handler parses the task's bounded
-  specialist input into a role-specific typed request before it may call MCP. Registrations must be idempotent and
-  declare only configuration dependencies already injected at catalog construction.
-- `SpecialistResult` returns canonical `SpecialistHandoff` values, exact task-slot bindings, prerequisites, warnings,
-  blockers or errors. Successful handoffs must match authority, producer, requester, actor, artifact type and
-  cardinality.
-- The shared shell enforces decision/action budgets and retains no raw MCP result, action arguments, prompt,
-  scratchpad, credentials or hidden reasoning. An injected checkpointer retains the first task digest and accepted
-  action-result digests so exact resume does not repeat accepted work and changed task content fails closed.
-
-This is a reusable invocation boundary, not a new universal agent. The frozen deterministic Data registration selects
-`validate_market_data_scope`, optional
-`ensure_market_data_available`, and `capture_market_data_evidence`; handlers alone construct MCP arguments. The final
-handler resolves both snapshot refs from the canonical store and validates scope, ownership, producer, requester,
-actor, status, payload digest and matching dataset identity before returning handoffs. The composition runner invokes
-this route when the Coordinator selects an explicit Data task, validates the terminal result and handoffs again, and
-stores only a bounded accepted-result receipt. Approval requests remain Coordinator-owned: a specialist reports an
-approval prerequisite or a proposed artifact but cannot approve its own assumptions.
-
-The frozen deterministic Experiment Design registration carries a complete
-`ExperimentDesignRequest` over exact implementation, manifest, quality and optional optimisation-validation refs. Its
-one deterministic policy action calls `research_create_experiment_protocol_proposal`, reloads the canonical
-Experiments-owned proposal, verifies task/objective/design/provenance identity and returns a digest-pinned handoff. A
-missing local-mutation permission becomes a typed prerequisite. The graph cannot decide approvals, execute the
-protocol, write the store directly or retain the protocol payload in checkpoint state.
-
-### Frozen Research Composition Boundary (Removed)
-
-The frozen deterministic composition runner is an operational connector, not a new decision authority. Its immutable request
-contains an approved objective and ordered caller-built specialist tasks. It may execute only the exact route and
-version selected by the Coordinator, and its default catalog registers Data and Experiment Design. A completed result is accepted only
-when task, authority, route, output bindings, provenance and canonical payload digests agree. The approved protocol must
-match the accepted proposal design and consume accepted Data refs before the fixed workflow may begin.
-
-Composition, specialist and workflow checkpoints use isolated thread identities. Parent state contains task/result
-digests, bounded decisions and result summaries, canonical refs, counters and issues—not full tasks, artifacts, MCP
-responses, tool arguments, prompts or hidden reasoning. Exact terminal replay returns saved state. Changed objective,
-task, proposal, protocol or canonical evidence fails closed. Missing Quantitative Methods, ML, general Robustness and
-final Evaluation routes remain typed prerequisites.
+The explicit human Console path may author an accepted hypothesis and derive a bounded unapproved exploratory protocol
+through `trader_research.experiments.human_proposals`. It retains the authenticated human actor and exact candidate,
+brief and Data pins. Human approval and job submission remain separate commands. This adapter neither impersonates
+Experiment Design nor grants an agent new tools, approval authority or access to protected evidence. The existing
+agent-owned proposal entry point and allowlists are unchanged.
 
 ## Methodology Decision Boundary
 
@@ -337,61 +319,88 @@ executable metadata. Update this document when
 `src/trader_research/governance/ownership.py` or `src/trader_research/governance/artifacts.py` changes, and update the
 documentation consistency test so every agent remains covered.
 
-## Session evidence ownership
+## Interpreting records from the retired orchestration path
 
-The Data domain owns `session_observation_grid` producer artifacts. Their library service does not add an agent tool or permission: agents must continue to use registered MCP tools and cannot call PostgreSQL retention or artifact adapters directly. A captured grid is evidence of derived observations, not authority to approve an experiment or trade.
+An older run may refer to a deterministic specialist graph or a composition checkpoint. The following names
+describe those historical contracts. For a current delegation, use the programme, role, catalog and scope above.
 
-Data ownership also covers `equity_return_series` statistical producer artifacts. This adds no direct agent call or SQL permission. Retrospective action knowledge and captured status do not authorize a point-in-time research conclusion or portfolio mutation.
+### Frozen Deterministic Contract Boundary (Removed)
 
-### Scoped component MCP authority
+The remainder of this subsection documents the frozen deterministic baseline for historical interpretation only. Its
+coordinator, specialist shell, composition runner, and workflow executor packages have been removed from this branch.
 
-The component authoring MCP boundary checks actual Governance keys `research_coordinator`, `quant_methods_agent`
-and `strategy_engineering_agent`. Trusted runtime composition explicitly maps model-role identity to that key; MCP
-never imports the agent package or accepts caller role aliases. Delegation capabilities and side effects intersect the
-server policy on every call. A model-supplied owner, actor, scope or diagnostic correlation ID grants no authority.
+The implemented orchestration contracts are declarative governance values, not new agents:
 
-Methods owns `research_define_component`, `research_validate_component` and `research_get_component`. Engineering
-owns `research_get_component_brief` and `research_submit_python_revision`, with current human work authorization
-required before new implementation work. Coordinator owns bounded public conversation, working-state, attempt and
-receipt reads. Relevant evidence reads may be delegated across these three roles; immutable human decisions remain
-owned by their real principal. No authoring MCP surface accepts meaning, authorizes work or adopts a Library item.
+- the operator supplies a `ResearchObjective`;
+- the Experiment Design Agent persists an immutable `ExperimentProtocolProposal`, but only explicit operator
+  `Approval` decisions can produce the matching approved `ExperimentProtocol`;
+- the Research Coordinator may select an explicit task through a registered specialist route or choose a registered
+  workflow template over typed `Prerequisite` and `ArtifactSlot` values;
+- the non-agent resume shell accepts external `WorkflowStepResult` values and cannot make experiment or
+  review decisions;
+- the non-agent compiler instantiates the one approved supplied-implementation template as a plan, and its executor
+  mechanically obtains the step results through registered MCP tools.
 
-Exact code retries reconcile retained reservations even after revocation. New attempts require current authority and
-remaining budget. A passing managed report proves technical conformance to the retained independent case set, not
-research profitability or human adoption. The [MCP contracts](../../trader_mcp/docs/contracts.md#component-authoring-ingress-custody-and-recovery)
-define the exact request, custody and recovery rules; no additional model profile is qualified by this registration.
+Capabilities contain producer-tool names and schema metadata only. They do not contain callables, service instances,
+MCP clients or provider objects. Workflow plans reject undeclared capabilities and configuration, so an agent cannot
+turn prose into an invented action. The resume shell checkpoints plan identity, cursor, retries, bounded attempt/handoff
+summaries and canonical refs through the maintained Postgres LangGraph saver. It does not call MCP or own canonical
+evidence. The workflow executor connects that shell to registered tool execution through a closed compiler and
+`McpToolClient`.
 
-### Original-rule Methods authority
+The Research Coordinator graph normalizes objective, explicit specialist tasks and accepted-result receipts, optional
+protocol and optional outcome payloads, then emits one typed `CoordinationDecision`. It selects the first unaccepted
+task through a unique registered authority route; draft objectives and proposed protocols request approval; absent
+protocols or canonical inputs request typed prerequisites; complete approved inputs select the sole registered template
+and return its compiler-produced plan; terminal outcomes are reported without reinterpretation. The decision contract
+contains no tool-name, argument or experiment-configuration fields, rejects unknown fields, and is revalidated against
+the code-owned route or template catalog before execution. The graph itself calls no MCP tool. The separate composition
+runner executes the selected route or workflow and returns its bounded result for the next decision.
 
-The model-backed Governance identity is exactly `quant_methods_agent`. Both the actual MCP server and the Agent
-catalogue admit only `research_define_component`, `research_validate_component`, `research_get_component`,
-`research_get_component_brief`, `research_get_component_work` and `research_get_component_receipt` for this loop.
-Conversation/history, attempt/source/coding, broad artifact browsing and economic outcomes are outside its capability
-set. Proposed meaning and actual human acceptance remain separate; the required host guard resolves current request
-revision and any explicit accepted-ingredient requirement before model work or effects. No per-leaf acceptance is
-invented for ordinary draft ingredients proposed together for review.
+### Frozen Specialist Graph Boundary (Removed)
 
+`trader_agents.specialists` defines the shared contract for operational specialist graphs:
 
-## Conversation authoring responsibility
+- `SpecialistTask` fixes one registered `DecisionAuthority`, objective, canonical input refs, requested output slots,
+  permitted side effects, satisfied policy gates, requester and routing actor.
+- `SpecialistDecision` can run one registered action, request a typed prerequisite, complete or block. It cannot carry
+  a tool name or arguments; action input binds only canonical artifact URIs and output binds only declared task slots.
+- `SpecialistActionCatalog` is code owned and scoped to one authority. A registered handler parses the task's bounded
+  specialist input into a role-specific typed request before it may call MCP. Registrations must be idempotent and
+  declare only configuration dependencies already injected at catalog construction.
+- `SpecialistResult` returns canonical `SpecialistHandoff` values, exact task-slot bindings, prerequisites, warnings,
+  blockers or errors. Successful handoffs must match authority, producer, requester, actor, artifact type and
+  cardinality.
+- The shared shell enforces decision/action budgets and retains no raw MCP result, action arguments, prompt,
+  scratchpad, credentials or hidden reasoning. An injected checkpointer retains the first task digest and accepted
+  action-result digests so exact resume does not repeat accepted work and changed task content fails closed.
 
-The same Research Coordinator interprets admitted public turns and chooses the genuine Methods or Engineering loop.
-Its provider choices and runtime admission use the same purpose-specific responsibility definition. Strategy agenda
-formation exposes only Data and Engineering, while component turns expose only Methods and Engineering. The shared
-canonical task record is not a grant to dispatch every deployed role in every session. Shared programme identity is
-preserved; operation instructions are separately selected and included in that programme's digest.
+This is a reusable invocation boundary, not a new universal agent. The frozen deterministic Data registration selects
+`validate_market_data_scope`, optional
+`ensure_market_data_available`, and `capture_market_data_evidence`; handlers alone construct MCP arguments. The final
+handler resolves both snapshot refs from the canonical store and validates scope, ownership, producer, requester,
+actor, status, payload digest and matching dataset identity before returning handoffs. The composition runner invokes
+this route when the Coordinator selects an explicit Data task, validates the terminal result and handoffs again, and
+stores only a bounded accepted-result receipt. Approval requests remain Coordinator-owned: a specialist reports an
+approval prerequisite or a proposed artifact but cannot approve its own assumptions.
 
-For strategy agendas, retaining canonical Data evidence is a separately visible local effect from acquiring bars.
-The narrowed catalogue supplies its availability and side-effect classification. A read-only delegation may inspect
-inventory and quality but cannot save a new snapshot. Delegating snapshot retention grants neither Data loading nor
-scope expansion; those remain governed by their existing independent policy checks.
-It may read scoped semantic/public evidence, independently verify exact returned artifacts and record its synthesis.
-It cannot define mathematics, submit source, accept meaning, authorize work or adopt a component itself. Original
-semantic proposals belong to Methods; checked source and repairs within accepted meaning belong to Engineering.
-Each role receives an independently scoped MCP connection from the host, never identities or capabilities supplied
-by the model. Missing real Data qualification remains a separate prerequisite instead of simulated specialist work.
+The frozen deterministic Experiment Design registration carries a complete
+`ExperimentDesignRequest` over exact implementation, manifest, quality and optional optimisation-validation refs. Its
+one deterministic policy action calls `research_create_experiment_protocol_proposal`, reloads the canonical
+Experiments-owned proposal, verifies task/objective/design/provenance identity and returns a digest-pinned handoff. A
+missing local-mutation permission becomes a typed prerequisite. The graph cannot decide approvals, execute the
+protocol, write the store directly or retain the protocol payload in checkpoint state.
 
-The explanation action uses the same Coordinator programme with only an immutable public snapshot. It has no tools,
-no research dispatch authority and no power to advance the current working item. Specialist questions remain visibly
-attributed to their actual role even though the Coordinator is the continuing user-facing research partner.
+### Frozen Research Composition Boundary (Removed)
 
-The Console’s saved-candidate check uses Engineering authority narrowed to one exact source submission. Its host verifies the source author, accepted meaning and current human grant. The new checker owns the result and the researcher owns adoption.
+The frozen deterministic composition runner is an operational connector, not a new decision authority. Its immutable request
+contains an approved objective and ordered caller-built specialist tasks. It may execute only the exact route and
+version selected by the Coordinator, and its default catalog registers Data and Experiment Design. A completed result is accepted only
+when task, authority, route, output bindings, provenance and canonical payload digests agree. The approved protocol must
+match the accepted proposal design and consume accepted Data refs before the fixed workflow may begin.
+
+Composition, specialist and workflow checkpoints use isolated thread identities. Parent state contains task/result
+digests, bounded decisions and result summaries, canonical refs, counters and issues—not full tasks, artifacts, MCP
+responses, tool arguments, prompts or hidden reasoning. Exact terminal replay returns saved state. Changed objective,
+task, proposal, protocol or canonical evidence fails closed. Missing Quantitative Methods, ML, general Robustness and
+final Evaluation routes remain typed prerequisites.

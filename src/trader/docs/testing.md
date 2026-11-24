@@ -1,5 +1,7 @@
 # Testing
 
+A contributor changing strategy logic first needs to demonstrate the calculation on known inputs. A contributor changing the host must also demonstrate which inputs became visible, which proposals reached risk and what the account recorded. Select the test by the boundary it has to exercise. The [usage guide](usage.md#extension-rules) walks from a public extension to its host-level conformance test.
+
 ## Standards
 
 - Use `uv` for dependency management and all local quality commands.
@@ -31,20 +33,6 @@ compatibility metadata. The word `postgres` in a module name identifies the prod
 owner. The bounded scope-migration ACL qualification additionally requires a superuser disposable test profile;
 it creates random temporary roles inside a force-rollback transaction to prove owner and delegated-grant restoration,
 then rolls them back. Other contract tests do not require cluster role creation.
-
-`test_console_scope_migration_postgres.py` installs the retained historical version 9 scope/dependent definitions
-from `support/console_scope_version9.sql` over guarded runtime tables. It proves the exact version 11 layout,
-unchanged source records, preserved existing access rights, canonical per-view security options, and reinstall
-stability. External view consumers and functions accepting the old composite row type must block replacement;
-a later unrelated installer error must also restore old view OIDs, definitions, and version metadata. The
-[producer migration reference](event_store.md#upgrading-an-installed-version-9-scope) explains operational boundaries.
-
-The bounded upgrade qualification ran with an isolated, randomly named database and the standard verification
-marker. The focused Console migration/read-contract/status/API-admission checks passed 41 cases; the five mandatory
-documentation modules passed 45 cases, and touched Python passed Ruff. The optional repository boundary group passed
-15 cases and found two pre-existing short test docstrings in `test_fixed_forecast_allocation_notebook.py` and
-`test_information_architecture.py`; those unrelated files were left unchanged. No general performance campaign or
-full non-Postgres suite was run for this bounded DDL repair.
 
 The market-data suite lives under `tests/trader/market_data/` and separates ingestion, backfill, gap analysis, quality
 summaries, stable quality-report export, query execution, pure query shaping, and streaming. Provider behavior is
@@ -151,6 +139,24 @@ uv run ruff check src tests examples run_*.py external_strategy_demo.py
 uv run mypy
 uv run pytest -m 'not postgres'
 ```
+
+## Earlier Console scope migration qualification
+
+The procedure and results below concern the bounded version 9 to version 11 repair. Use the current [migration impact report](event_store.md#migration-impact-report) to establish the version and environmental requirements for a new installation.
+
+`test_console_scope_migration_postgres.py` installs the retained historical version 9 scope/dependent definitions
+from `support/console_scope_version9.sql` over guarded runtime tables. It proves the exact version 11 layout,
+unchanged source records, preserved existing access rights, canonical per-view security options, and reinstall
+stability. External view consumers and functions accepting the old composite row type must block replacement;
+a later unrelated installer error must also restore old view OIDs, definitions, and version metadata. The
+[producer migration reference](event_store.md#upgrading-an-installed-version-9-scope) explains operational boundaries.
+
+The bounded upgrade qualification ran with an isolated, randomly named database and the standard verification
+marker. The focused Console migration/read-contract/status/API-admission checks passed 41 cases; the five mandatory
+documentation modules passed 45 cases, and touched Python passed Ruff. The optional repository boundary group passed
+15 cases and found two pre-existing short test docstrings in `test_fixed_forecast_allocation_notebook.py` and
+`test_information_architecture.py`; those unrelated files were left unchanged. No general performance campaign or
+full non-Postgres suite was run for this bounded DDL repair.
 
 ## Independent equity account qualification
 
