@@ -1,5 +1,10 @@
 # MCP Configuration
 
+For the [first health call](tutorial.md#2-configure-a-local-read-only-server), the environment file tells the
+child process where its artifact root lives, which transport to open and which capabilities it can offer. Keep
+the provider and mutation switches disabled for that example. A successful health reply establishes that this
+process can answer the support call. It leaves the state of optional providers and research storage open.
+
 `load_local_environment` requires an environment file and lets process variables override file values. It accepts only
 stdio transport. Required values identify the local environment, artifact root, and the baseline safety flags; optional
 values configure providers and gated capabilities.
@@ -13,6 +18,10 @@ Configuration has two stages:
 
 Keep the environment file outside tool arguments and never copy credentials into an envelope, trace, checkpoint, or
 documentation example.
+
+For a first local inspection, keep provider and mutation gates disabled and use the read-only `mcp_health`,
+`mcp_get_config`, and catalogue discovery path. Add one gate at a time, then verify the registered tool set and its
+side-effect metadata before an agent can call it.
 
 ## Capability gates
 
@@ -34,6 +43,11 @@ Gates control registration and composition; they do not grant an agent permissio
 service validation. A missing optional dependency should appear as an unavailable capability, not as a successful
 in-memory result.
 
+For example, a researcher can learn which symbols a provider reports while still lacking authority to acquire
+bars. Before calling `data_ensure_loaded`, inspect the tool’s [catalogue entry](tools.md#data-agent-tools), the
+prior dry run and the approved scope and cost. Reading cached inventory and persisting a new research snapshot
+also have different effects.
+
 ## Coding workspace
 
 Enabling coding requires a dedicated workspace root, a pinned read-only repository root and revision, and a
@@ -48,10 +62,6 @@ not appear in tool results, agent checkpoints, traces, or documentation examples
 
 The root [environment guide](../../../docs/environment.md) contains the repository-level variable inventory and local
 service setup. Exact tool-to-flag mappings are in [Tools](tools.md).
-
-For a first local inspection, keep provider and mutation gates disabled and use the read-only `mcp_health`,
-`mcp_get_config`, and catalogue discovery path. Add one gate at a time, then verify the registered tool set and its
-side-effect metadata before an agent can call it.
 
 ## Backend diagnostics
 
