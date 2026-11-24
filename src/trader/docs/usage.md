@@ -1,60 +1,6 @@
 # Trader Core Usage Reference
 
-Market-data acquisition and broker order entry support equities. Console read contract 13 uses stock bars for charts, positions and backtest results. When upgrading an older installation, explicitly clear retired crypto market data first. The installer refuses to remove a table containing bars and refuses to cascade through unmanaged dependencies.
-
-
-## Pure score and allocation values
-
-`SessionCloseInput` carries a complete expected session calendar, positive total-return-index levels and explicit
-availability for every declared instrument. Each `SessionClose` supplies both its session date and actual close
-instant, including early closes. Missing cells are `None`; omitted instruments or short rows are malformed inputs.
-The producer must qualify the calendar and statistical price meaning before constructing this value.
-
-`SessionSignal.evaluate(SessionCloseInput)` and `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` are the
-runtime-checkable protocols for configured pure producers. Configuration belongs to the producer instance;
-evaluation receives only its declared inputs. The scalar bar `Signal.evaluate` remains a separate supported contract.
-
-`ScoreSnapshot` is a dimensionless signed preference over the exact ordered universe. It is neither an expected
-return nor a target weight. `ObservationProvenance` supplies the shared decision/availability clocks and opaque input
-identities; core never resolves a research artifact. This example consumes already calculated scores:
-
-<!-- verified: doctest -->
-```pycon
->>> from datetime import date, datetime, timezone
->>> from decimal import Decimal
->>> from trader.predictions import ObservationProvenance, ScoreSnapshot
->>> from trader.portfolio import AllocationInput
->>> clock = datetime(2026, 1, 2, 21, 1, tzinfo=timezone.utc)
->>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:reviewed-scores",))
->>> scores = ScoreSnapshot(provenance, date(2026, 1, 2), 21, "available",
-...     {"XLE": Decimal(".2"), "XLP": Decimal("-.6"), "XLU": Decimal(".4")})
->>> inputs = AllocationInput(scores, require_full_investment=False)
->>> restored = AllocationInput.from_dict(inputs.to_dict())
->>> restored.scores.to_dict()["scores"]
-{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
->>> restored.scores.digest == scores.digest
-True
-```
-
-The JSON boundaries are closed: unknown fields, floating JSON numbers, nonfinite or oversized decimal strings,
-boolean horizons and incomplete universes reject with `ValueError`. Output decimals have 12 fractional places;
-inputs retain their supplied finite decimal precision. Arrays/maps are detached and immutable after construction.
-Limits are 256 instruments, 4,096 session labels and 65,536 level cells per input. Calculations use an owned
-34-digit half-even decimal context; target weights explicitly floor to 12 places and cash absorbs the residual.
-
-An `available` score has a complete vector, including genuine zero scores. `unavailable` and `invalid` scores carry
-reason codes and no consumable vector. Raw/ranked stage maps retain inspection values; ordered constituent digests
-pin the attempted children even when a composite cannot produce scores. The full wire value determines its digest.
-
-`AllocationPolicy.allocate(AllocationInput)` returns an `AllocationResult`. An available result includes every
-instrument's desired equity fraction, cash, and one eligibility/selection/cap explanation in subject order. The
-fractions plus cash equal one exactly. Unavailable or infeasible results have no target book and `cash=None`; they
-cannot be interpreted as a request to liquidate. Inputs do not accept holdings, pending orders, capital, FX, risk
-models or costs. Those require an explicitly extended policy contract and the strategy/account execution boundary.
-The [maintained walkthrough](../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation)
-calculates these values from session levels. Executable contract checks are
-`tests/trader/predictions/test_score_contracts.py` and `tests/trader/portfolio/test_allocation_contracts.py`; this
-example is executed by `tests/cross_package/documentation/test_package_documentation.py`.
+Start with the host you need to extend. `BacktestRunner` owns a historical clock and a simulated account. `TraderService` owns a paper session and its recovery boundaries. Both accept caller-constructed strategy and risk instances. The local [replay lesson](tutorial.md) follows one such composition to its stored output. This reference shows how to supply a different component, how to interpret its evidence and where to test the boundary.
 
 ## Installation and imports
 
@@ -140,6 +86,9 @@ the canonical event-store record used by research services.
 
 ## Extension rules
 
+For a strategy, import `Strategy`, implement `evaluate(context)`, and return a complete `StrategyOutput`. Declare its evaluation scope and lookback so the host can assemble the decision inputs. The [strategy host](strategy_and_risk.md#component-responsibilities) checks the output before it forwards orders to risk. Check signature and output in isolation, then inject the instance into a runner. The [portable-strategy test](../../../tests/cross_package/workflows/test_portable_strategy_backtest.py) shows the host exercising this contract across package boundaries.
+
+
 - Keep deterministic calculations in value transformations; isolate persistence, clocks, provider calls, and logging
   in adapters or orchestration shells.
 - Normalize provider payloads at the boundary.
@@ -153,6 +102,61 @@ the canonical event-store record used by research services.
 Postgres-backed paths require the database environment described in the repository
 [environment guide](../../../docs/environment.md). Alpaca paths additionally require paper credentials. Core tests and
 offline documentation never require live credentials. See [Operations](operations.md) for commands and recovery.
+
+Market-data acquisition and broker order entry support equities. Console read contract 13 uses stock bars for charts, positions and backtest results. When upgrading an older installation, explicitly clear retired crypto market data first. The installer refuses to remove a table containing bars and refuses to cascade through unmanaged dependencies.
+
+## Pure score and allocation values
+
+`SessionCloseInput` carries a complete expected session calendar, positive total-return-index levels and explicit
+availability for every declared instrument. Each `SessionClose` supplies both its session date and actual close
+instant, including early closes. Missing cells are `None`; omitted instruments or short rows are malformed inputs.
+The producer must qualify the calendar and statistical price meaning before constructing this value.
+
+`SessionSignal.evaluate(SessionCloseInput)` and `CompositeSignal.evaluate(tuple[ScoreSnapshot, ...])` are the
+runtime-checkable protocols for configured pure producers. Configuration belongs to the producer instance;
+evaluation receives only its declared inputs. The scalar bar `Signal.evaluate` remains a separate supported contract.
+
+`ScoreSnapshot` is a dimensionless signed preference over the exact ordered universe. It is neither an expected
+return nor a target weight. `ObservationProvenance` supplies the shared decision/availability clocks and opaque input
+identities; core never resolves a research artifact. This example consumes already calculated scores:
+
+<!-- verified: doctest -->
+```pycon
+>>> from datetime import date, datetime, timezone
+>>> from decimal import Decimal
+>>> from trader.predictions import ObservationProvenance, ScoreSnapshot
+>>> from trader.portfolio import AllocationInput
+>>> clock = datetime(2026, 1, 2, 21, 1, tzinfo=timezone.utc)
+>>> provenance = ObservationProvenance(("XLE", "XLP", "XLU"), clock, clock, ("fixture:reviewed-scores",))
+>>> scores = ScoreSnapshot(provenance, date(2026, 1, 2), 21, "available",
+...     {"XLE": Decimal(".2"), "XLP": Decimal("-.6"), "XLU": Decimal(".4")})
+>>> inputs = AllocationInput(scores, require_full_investment=False)
+>>> restored = AllocationInput.from_dict(inputs.to_dict())
+>>> restored.scores.to_dict()["scores"]
+{'XLE': '0.200000000000', 'XLP': '-0.600000000000', 'XLU': '0.400000000000'}
+>>> restored.scores.digest == scores.digest
+True
+```
+
+The JSON boundaries are closed: unknown fields, floating JSON numbers, nonfinite or oversized decimal strings,
+boolean horizons and incomplete universes reject with `ValueError`. Output decimals have 12 fractional places;
+inputs retain their supplied finite decimal precision. Arrays/maps are detached and immutable after construction.
+Limits are 256 instruments, 4,096 session labels and 65,536 level cells per input. Calculations use an owned
+34-digit half-even decimal context; target weights explicitly floor to 12 places and cash absorbs the residual.
+
+An `available` score has a complete vector, including genuine zero scores. `unavailable` and `invalid` scores carry
+reason codes and no consumable vector. Raw/ranked stage maps retain inspection values; ordered constituent digests
+pin the attempted children even when a composite cannot produce scores. The full wire value determines its digest.
+
+`AllocationPolicy.allocate(AllocationInput)` returns an `AllocationResult`. An available result includes every
+instrument's desired equity fraction, cash, and one eligibility/selection/cap explanation in subject order. The
+fractions plus cash equal one exactly. Unavailable or infeasible results have no target book and `cash=None`; they
+cannot be interpreted as a request to liquidate. Inputs do not accept holdings, pending orders, capital, FX, risk
+models or costs. Those require an explicitly extended policy contract and the strategy/account execution boundary.
+The [maintained walkthrough](../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation)
+calculates these values from session levels. Executable contract checks are
+`tests/trader/predictions/test_score_contracts.py` and `tests/trader/portfolio/test_allocation_contracts.py`; this
+example is executed by `tests/cross_package/documentation/test_package_documentation.py`.
 
 ## Immutable equity inputs
 
@@ -595,9 +599,9 @@ These public calls and fresh-process readback are executed by `tests/trader/back
 
 ## Reserve account capacity without filling orders
 
-This host-level API is not yet connected to the backtest/paper cycle. It proves the account commitment contract without
-SQL or a broker. Ordinary strategy authors continue using the existing tutorial; runtime integration will introduce
-policy/provenance into that journey. The example is executed by
+In a funded replay the coordinator gathers the complete proposal, applies the configured risk managers and reserves admitted capacity against one run-owned account. A later order sees the remaining capacity even if no fill has arrived. A paper service also has to reconcile its external account and outstanding commitments. Its [startup and cumulative-fill rules](broker_and_portfolio.md#scoped-paper-recovery-and-cumulative-fills) describe that additional boundary.
+
+Work through the account arithmetic below in isolation before changing the admission policy. The example needs no broker or SQL connection. It is exercised by
 `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`.
 
 <!-- verified: doctest -->
