@@ -24,7 +24,7 @@ it with `nvm use`. If necessary, run `npm install --global npm@11.19.0` **after*
 that user-local Node installation. Verify `node --version` and `npm --version` before installing dependencies.
 
 To explore the existing local Trader database instead, follow the [real-data API configuration](../../docs/environment.md#existing-local-trader-data)
-before starting this frontend. The frontend consumes the API's published `console_read` views. For protected human workflows, configure the
+before starting this frontend. The frontend calls the Console API over HTTP. The API reads the core-owned `console_read` views under its database role. For protected human workflows, configure the
 [supported local provider](../../src/trader_console_api/docs/usage.md#supported-local-human-authentication), then choose
 **Connection → Sign in**. Enter the configured username suffix and generated private password in the browser's native
 dialog. Connection displays the exact principal/scope. The browser remembers credentials across reloads; close all
@@ -65,8 +65,7 @@ Qualification queues work. Retain the command identity, inspect its progress and
 
 ## Qualify and reopen existing data
 
-Sign in through Connection, then use **Qualify an exact data scope** on `/data`. Choose stocks or crypto, symbols
-(up to twenty), timeframe, and an increasing UTC window. The suggested scope name follows those choices; an explicit
+Sign in through Connection. In **Data**, select a stock dataset, then choose **Check and save dataset**. The qualification form accepts up to twenty stock symbols, a timeframe and an increasing UTC window. Choose **Run checks and save** to submit that exact selection. The suggested scope name follows those choices; an explicit
 name remains yours. Qualification has its own dates: chart selection, paging and zoom do not change the scope or its
 retained handoff. The chart still loads bounded 50,000-row browsing pages.
 
@@ -80,8 +79,7 @@ Provider, feed, adjustment, identity and calendar facts remain visible. Missing 
 
 For example, select SPY and QQQ, `1Min`, and `2024-01-01T00:00` through `2025-01-01T00:00` UTC. An existing compatible
 capture can supply that full window independently of the chart page. A requested 2025 window is unavailable when the
-capture ends at 2025-01-01; the form disables submission and retains the requested dates. Single-symbol ordinary stored
-stock/crypto selection remains available; mixed datasets cannot manufacture a frozen equity identity.
+capture ends at 2025-01-01; the form disables submission and retains the requested dates. A single stored stock dataset is also eligible for the ordinary selection path. The current browser form fixes the asset class to stock. Combining datasets cannot create a frozen equity capture.
 
 **Include retained extended-hours observations** starts unchecked. It is an explicit acknowledgement that every
 selected observation, including extended hours, stays in the exact scope. It does not filter observations or waive
