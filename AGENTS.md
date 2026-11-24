@@ -136,6 +136,14 @@ Apply [docs/python_code_quality.md](docs/python_code_quality.md) to all Python c
 
 ## Documentation And Planning Rules
 
+- For estate review or reconstruction, start at the [programme handoff](plans/documentation_reconstruction/README.md).
+  Read the linked Notion item, phase decision and work-package evidence before acting. Resume only its authorised
+  scope. Record the candidate revision, findings, checks, decision and next action so another session can resume.
+  The discovery and diagnostic gates precede design. General reconstruction requires the human-accepted pilot
+  reference. Keep programme records in the excluded programme directory.
+- Apply the [diagnostic and independent review method](docs/documentation_quality_gate.md#diagnostic-review) to
+  substantial documentation revisions. For ordinary engineering changes, integrate new concepts and qualifications
+  at their canonical location and record the relevant preservation and fidelity checks.
 - Apply the [exposition standard](docs/README.md#exposition-standard) throughout implementation documentation: explain
   the purpose, quote relevant real source, and walk through inputs, control flow, state changes, outputs and failures.
   Dense inventories and unexplained code dumps do not satisfy contributor or Product Owner understanding. Source

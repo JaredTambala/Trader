@@ -1,0 +1,1754 @@
+{
+  "revision": "1bd823ffdccfdcecf2cdc8c6927a782bbc37474d",
+  "date": "2026-11-24",
+  "method": "One included HTML route per discovery reader source, preferring a navigation placement and then the shortest output path. Distinct labelled body hrefs per source. External URLs, empty labels and heading permalinks excluded. Tested local file existence and decoded HTML fragment IDs or names.",
+  "pages": 109,
+  "checked": 987,
+  "failed": 249,
+  "affected_pages": 63,
+  "failures": [
+    {
+      "source": "docs/README.md",
+      "route": "index.html",
+      "label": ".readthedocs.yaml",
+      "href": "../.readthedocs.yaml",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/README.md",
+      "route": "index.html",
+      "label": "frontend application",
+      "href": "../apps/trader-console/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/architecture.md",
+      "route": "architecture/index.html",
+      "label": "research demonstrations",
+      "href": "../research/#e1e8-demonstration-boundaries",
+      "reason": "missing fragment"
+    },
+    {
+      "source": "docs/documentation_quality_gate.md",
+      "route": "documentation_quality_gate/index.html",
+      "label": ".github/workflows/ci.yml",
+      "href": "../.github/workflows/ci.yml",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/history/README.md",
+      "route": "history/index.html",
+      "label": "MCP catalogue",
+      "href": "../../src/trader_mcp/docs/tools.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/journeys.md",
+      "route": "journeys/index.html",
+      "label": "E9 protocol-driven validation",
+      "href": "../_packages/trader_research/demonstration_journeys/#e9--protocol-driven-validation",
+      "reason": "missing fragment"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "14 November workbench requirements and audit",
+      "href": "#dialogic-research-workbench-requirements-and-audit--14-november-2026",
+      "reason": "missing fragment"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "research-backed implementation",
+      "href": "../plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Coordinator integration target",
+      "href": "../plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "operator-defined Methods entry",
+      "href": "../plans/agent_designs/quantitative_methods.md#operator-defined-workbench-entry",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Engineering admission for reusable components",
+      "href": "../plans/agent_designs/strategy_engineering.md#proposed-reusable-component-authoring-extension",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "shared agent principles",
+      "href": "../plans/agent_designs.md#shared-design-principles",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Coordinator's dialogic target",
+      "href": "../plans/agent_designs/research_coordinator.md#dialogic-research-interaction-target",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Global styles",
+      "href": "../apps/trader-console/src/app/globals.css",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Shell styles",
+      "href": "../apps/trader-console/src/features/shell/console-shell.module.css",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "ConsoleShell",
+      "href": "../apps/trader-console/src/features/shell/console-shell.tsx",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "WorkspaceContext",
+      "href": "../apps/trader-console/src/features/shell/workspace-context.ts",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Quantitative Methods",
+      "href": "../plans/agent_designs/quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Strategy Engineering",
+      "href": "../plans/agent_designs/strategy_engineering.md#authoring-submission-and-admission-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "source excerpts and control-flow explanation",
+      "href": "../plans/agent_designs/strategy_engineering.md#pure-evaluation-and-independent-checking",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "test_python_authoring.py",
+      "href": "../tests/trader_research/experiments/test_python_authoring.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "test_corporate_actions.py",
+      "href": "../tests/trader/market_data/test_corporate_actions.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "test_math_method_contracts.py",
+      "href": "../tests/trader_research/methodology/test_math_method_contracts.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Data acquisition, qualification and correction contract",
+      "href": "../plans/agent_designs/data_research.md#acquisition-qualification-and-correction-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "durable-operation design",
+      "href": "../plans/agent_designs/long_running_operation_model.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "market-data workspace",
+      "href": "../apps/trader-console/src/features/market-data/market-data-workspace.tsx",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "candlestick chart",
+      "href": "../apps/trader-console/src/features/market-data/chart.tsx",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "authoring workspace",
+      "href": "../apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Review workspace",
+      "href": "../apps/trader-console/src/features/backtest-review/backtest-review-workspace.tsx",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Coordinator design",
+      "href": "../plans/agent_designs/research_coordinator.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "Its specification call",
+      "href": "../examples/frozen_study.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/product_intent.md",
+      "route": "product_intent/index.html",
+      "label": "shared authoring helper",
+      "href": "../examples/python_research_journey.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/research.md",
+      "route": "research/index.html",
+      "label": "E1 — equity session momentum",
+      "href": "../_packages/trader_research/demonstration_journeys/#e1e9-research-examples-and-e9-validation",
+      "reason": "missing fragment"
+    },
+    {
+      "source": "docs/research.md",
+      "route": "research/index.html",
+      "label": "E9 — protocol-driven validation",
+      "href": "../_packages/trader_research/demonstration_journeys/#e9--protocol-driven-validation",
+      "reason": "missing fragment"
+    },
+    {
+      "source": "docs/system_architecture.md",
+      "route": "system_architecture/index.html",
+      "label": "Engineering",
+      "href": "../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/system_architecture.md",
+      "route": "system_architecture/index.html",
+      "label": "Coordinator",
+      "href": "../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "docs/test_architecture.md",
+      "route": "test_architecture/index.html",
+      "label": "frontend",
+      "href": "../apps/trader-console/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "examples/console_demo/README.md",
+      "route": "_examples/console_demo/index.html",
+      "label": "frontend",
+      "href": "../../apps/trader-console/README.md#start-the-screen",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs.md",
+      "route": "_plans/agent_designs/index.html",
+      "label": "minimal authoring path",
+      "href": "../src/trader_agents/docs/architecture.md#minimal-component-authoring-path",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs.md",
+      "route": "_plans/agent_designs/index.html",
+      "label": "agent glossary",
+      "href": "../src/trader_agents/docs/glossary.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs.md",
+      "route": "_plans/agent_designs/index.html",
+      "label": "agentic interaction requirements",
+      "href": "../docs/product_intent.md#agentic-interaction-requirements",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs.md",
+      "route": "_plans/agent_designs/index.html",
+      "label": "authoring contract and walkthrough",
+      "href": "../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs.md",
+      "route": "_plans/agent_designs/index.html",
+      "label": "recovery matrix",
+      "href": "../docs/product_intent.md#data-and-recovery-readiness-review",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/data_research.md",
+      "route": "_plans/agent_designs/data_research/index.html",
+      "label": "cross-package recovery matrix and failure scenarios",
+      "href": "../../docs/product_intent.md#data-and-recovery-readiness-review",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/data_research.md",
+      "route": "_plans/agent_designs/data_research/index.html",
+      "label": "loading.py",
+      "href": "../../src/trader_research/data/loading.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/data_research.md",
+      "route": "_plans/agent_designs/data_research/index.html",
+      "label": "backfill.py",
+      "href": "../../src/trader/market_data/ingestion/backfill.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/data_research.md",
+      "route": "_plans/agent_designs/data_research/index.html",
+      "label": "DataQualificationService.execute_claim",
+      "href": "../../src/trader_console_api/services/data_qualifications.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/data_research.md",
+      "route": "_plans/agent_designs/data_research/index.html",
+      "label": "repository",
+      "href": "../../src/trader_console_api/repositories/data_qualifications.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/first_agentic_slice_implementation_plan.md",
+      "route": "_plans/agent_designs/first_agentic_slice_implementation_plan/index.html",
+      "label": "MCP Tool Contracts",
+      "href": "../../src/trader_mcp/docs/contracts.md#first-slice-capability-and-trust-boundary-inventory",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/long_running_operation_model.md",
+      "route": "_plans/agent_designs/long_running_operation_model/index.html",
+      "label": "cross-package recovery matrix",
+      "href": "../../docs/product_intent.md#recovery-matrix",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "route": "_plans/agent_designs/quantitative_methods/index.html",
+      "label": "worked acceptance journey",
+      "href": "../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "route": "_plans/agent_designs/quantitative_methods/index.html",
+      "label": "agent glossary",
+      "href": "../../src/trader_agents/docs/glossary.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "route": "_plans/agent_designs/quantitative_methods/index.html",
+      "label": "strict public contract base",
+      "href": "../../src/trader_agents/contracts/domain.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "minimal authoring review",
+      "href": "../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "offline comparison",
+      "href": "../../src/trader_agents/docs/qualification.md#offline-deep-agents-handoff-comparison",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "agentic workbench requirements",
+      "href": "../../docs/product_intent.md#agentic-interaction-requirements",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "authoring acceptance walkthrough",
+      "href": "../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "agent glossary",
+      "href": "../../src/trader_agents/docs/glossary.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "runtime contract",
+      "href": "../../src/trader_agents/docs/model_runtime.md#direct-openai",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/research_coordinator.md",
+      "route": "_plans/agent_designs/research_coordinator/index.html",
+      "label": "agent budget contract",
+      "href": "../../src/trader_agents/docs/contracts.md#execution-budget-and-recovery",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/strategy_engineering.md",
+      "route": "_plans/agent_designs/strategy_engineering/index.html",
+      "label": "minimal authoring review",
+      "href": "../../src/trader_agents/docs/architecture.md#minimal-component-authoring-path",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/strategy_engineering.md",
+      "route": "_plans/agent_designs/strategy_engineering/index.html",
+      "label": "momentum/reversal and capped-allocator journey",
+      "href": "../../docs/product_intent.md#authoring-contract-and-acceptance-walkthrough",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/strategy_engineering.md",
+      "route": "_plans/agent_designs/strategy_engineering/index.html",
+      "label": "submit_python_revision",
+      "href": "../../src/trader_research/experiments/implementations/authoring.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agent_designs/strategy_engineering.md",
+      "route": "_plans/agent_designs/strategy_engineering/index.html",
+      "label": "agent glossary",
+      "href": "../../src/trader_agents/docs/glossary.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agentic_orchestration_redesign.md",
+      "route": "_plans/agentic_orchestration_redesign/index.html",
+      "label": "codex_trading_research_framework_brief.md",
+      "href": "../docs/history/research_agents/codex_trading_research_framework_brief.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/agentic_orchestration_redesign.md",
+      "route": "_plans/agentic_orchestration_redesign/index.html",
+      "label": "agent operating model",
+      "href": "../docs/history/research_agents/agent_operating_model.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/research_capability_roadmap.md",
+      "route": "_plans/research_capability_roadmap/index.html",
+      "label": "Product State",
+      "href": "../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "plans/research_capability_roadmap.md",
+      "route": "_plans/research_capability_roadmap/index.html",
+      "label": "Knowledge Ingestion And Semantic Methodology Extraction",
+      "href": "../src/trader_research/docs/knowledge.md#planned-agentic-knowledge-to-implementation-path",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/README.md",
+      "route": "_packages/trader/index.html",
+      "label": "product state",
+      "href": "../../docs/product_state.md#equity-programme-qualification-boundary",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/README.md",
+      "route": "_packages/trader/index.html",
+      "label": "root documentation",
+      "href": "../../docs/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/backtesting.md",
+      "route": "_packages/trader/backtesting/index.html",
+      "label": "Research Workflows",
+      "href": "../../../docs/workflows/research.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/backtesting.md",
+      "route": "_packages/trader/backtesting/index.html",
+      "label": "research-service narrative",
+      "href": "../../trader_research/docs/experiments.md#runtime-research-narrative",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/backtesting.md",
+      "route": "_packages/trader/backtesting/index.html",
+      "label": "signal interface",
+      "href": "../../trader_standard/docs/tutorial.md#evaluate-a-signal-once",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/backtesting.md",
+      "route": "_packages/trader/backtesting/index.html",
+      "label": "research account-policy journey",
+      "href": "../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/cycle/stream_pipeline.py",
+      "href": "../cycle/stream_pipeline.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/backtest/core.py",
+      "href": "../backtest/core.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/backtest/recent_bars.py",
+      "href": "../backtest/recent_bars.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/strategies/host.py",
+      "href": "../strategies/host.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/event_store/evidence/writer.py",
+      "href": "../event_store/evidence/writer.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/behavior_atlas.md",
+      "route": "_packages/trader/behavior_atlas/index.html",
+      "label": "src/trader/runtime/account_recovery/core.py",
+      "href": "../runtime/account_recovery/core.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/configuration.md",
+      "route": "_packages/trader/configuration/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/event_store.md",
+      "route": "_packages/trader/event_store/index.html",
+      "label": "console_read_contract.py",
+      "href": "../event_store/console_read_contract.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/execution.md",
+      "route": "_packages/trader/execution/index.html",
+      "label": "Strategy",
+      "href": "../strategies",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/execution.md",
+      "route": "_packages/trader/execution/index.html",
+      "label": "authoring",
+      "href": "../../trader_standard/docs/strategy_authoring.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/execution.md",
+      "route": "_packages/trader/execution/index.html",
+      "label": "product state",
+      "href": "../../../docs/product_state.md#current-integrated-development-evidence",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/market_data.md",
+      "route": "_packages/trader/market_data/index.html",
+      "label": "product state",
+      "href": "../../../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/market_data.md",
+      "route": "_packages/trader/market_data/index.html",
+      "label": "research data guide",
+      "href": "../../trader_research/docs/data.md#equity-feasibility-scope",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/operations.md",
+      "route": "_packages/trader/operations/index.html",
+      "label": "README",
+      "href": "../README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/operations.md",
+      "route": "_packages/trader/operations/index.html",
+      "label": "Research And Agent Operations",
+      "href": "../../../docs/workflows/research_operations.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/operations.md",
+      "route": "_packages/trader/operations/index.html",
+      "label": "backend runtime logging contract",
+      "href": "../../../docs/system_architecture.md#backend-runtime-logging-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/operations.md",
+      "route": "_packages/trader/operations/index.html",
+      "label": "research runtime narrative",
+      "href": "../../trader_research/docs/experiments.md#runtime-research-narrative",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/operations.md",
+      "route": "_packages/trader/operations/index.html",
+      "label": "qualification matrix",
+      "href": "../../../docs/system_architecture.md#qualification-evidence-and-exemptions",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime.md",
+      "route": "_packages/trader/runtime/index.html",
+      "label": "Research Workflows",
+      "href": "../../../docs/workflows/research.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "cycle/core.py",
+      "href": "../cycle/core.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "backtest/core.py",
+      "href": "../backtest/core.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "runtime/service.py",
+      "href": "../runtime/service.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/cycle/coordinator.py",
+      "href": "../cycle/coordinator.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/backtest/recent_bars.py",
+      "href": "../backtest/recent_bars.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/cycle/proposals.py",
+      "href": "../cycle/proposals.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/portfolio/reservations/state.py",
+      "href": "../portfolio/reservations/state.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/cycle/stream_pipeline.py",
+      "href": "../cycle/stream_pipeline.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/backtest/evidence.py",
+      "href": "../backtest/evidence.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader_research/experiments/implementations/isolation/adapters.py",
+      "href": "../../trader_research/experiments/implementations/isolation/adapters.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader_research/experiments/implementations/isolation/window_transport.py",
+      "href": "../../trader_research/experiments/implementations/isolation/window_transport.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "worker protocol",
+      "href": "../../trader_research/docs/architecture.md#causal-managed-python-window-transport",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader_standard/bar_signals.py",
+      "href": "../../trader_standard/bar_signals.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/strategies/host.py",
+      "href": "../strategies/host.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/event_store/evidence/writer.py",
+      "href": "../event_store/evidence/writer.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/event_store/evidence/postgres.py",
+      "href": "../event_store/evidence/postgres.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/runtime/account_recovery/core.py",
+      "href": "../runtime/account_recovery/core.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/cycle/paper_events.py",
+      "href": "../cycle/paper_events.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "src/trader/runtime/order_recovery.py",
+      "href": "../runtime/order_recovery.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/runtime_hot_path_and_reconciliation.md",
+      "route": "_packages/trader/runtime_hot_path_and_reconciliation/index.html",
+      "label": "Console package",
+      "href": "../../trader_console_api/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/strategy_and_risk.md",
+      "route": "_packages/trader/strategy_and_risk/index.html",
+      "label": "generated strategy reference",
+      "href": "../../../docs/reference/api/strategies.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "Repository And Test Architecture",
+      "href": "../../../docs/test_architecture.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "Python Code Quality",
+      "href": "../../../docs/python_code_quality.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "historical controlled qualification runbook",
+      "href": "../../../docs/history/research_agents/research_operations_before_package_ownership.md#isolated-postgres-runtime",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "research account-policy journey",
+      "href": "../../trader_research/docs/tutorial.md#choose-and-observe-account-admission-policy",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "raw paired summary",
+      "href": "../../../artifacts/qualification/writer_lifecycle/summary.json",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "memory soak",
+      "href": "../../../artifacts/qualification/writer_lifecycle/memory-soak.json",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "the proposed boundary",
+      "href": "../../trader_research/docs/architecture.md#measuring-custom-python-transport-before-changing-it",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "verification manifest",
+      "href": "../../../artifacts/qualification/paper_account_recovery/verification.json",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/testing.md",
+      "route": "_packages/trader/testing/index.html",
+      "label": "exposition standard",
+      "href": "../../../docs/README.md#exposition-standard",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/tutorial.md",
+      "route": "_packages/trader/tutorial/index.html",
+      "label": "maintained momentum/reversal walkthrough",
+      "href": "../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/tutorial.md",
+      "route": "_packages/trader/tutorial/index.html",
+      "label": "concepts page",
+      "href": "../../../docs/concepts.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/tutorial.md",
+      "route": "_packages/trader/tutorial/index.html",
+      "label": "trader_standard tutorial",
+      "href": "../../trader_standard/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/tutorial.md",
+      "route": "_packages/trader/tutorial/index.html",
+      "label": "Product State",
+      "href": "../../../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/usage.md",
+      "route": "_packages/trader/usage/index.html",
+      "label": "maintained walkthrough",
+      "href": "../../trader_standard/docs/tutorial.md#compose-momentum-and-reversal-before-allocation",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/usage.md",
+      "route": "_packages/trader/usage/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/usage.md",
+      "route": "_packages/trader/usage/index.html",
+      "label": "standard usage reference",
+      "href": "../../trader_standard/docs/usage.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/usage.md",
+      "route": "_packages/trader/usage/index.html",
+      "label": "executable researcher tutorial",
+      "href": "../../trader_research/docs/tutorial.md#retain-a-forecast-even-when-the-decision-is-not-to-trade",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader/docs/usage.md",
+      "route": "_packages/trader/usage/index.html",
+      "label": "funded admission example",
+      "href": "../../../examples/funded_admission.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/architecture.md",
+      "route": "_packages/trader_agents/architecture/index.html",
+      "label": "Research experiment lineage",
+      "href": "../../trader_research/docs/experiments.md#session-associated-experiment-execution",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/architecture.md",
+      "route": "_packages/trader_agents/architecture/index.html",
+      "label": "dispatch function",
+      "href": "../application/retained_check.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/mcp_integration.md",
+      "route": "_packages/trader_agents/mcp_integration/index.html",
+      "label": "metadata contract",
+      "href": "../../trader_mcp/docs/contracts.md#diagnostic-request-metadata",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/model_runtime.md",
+      "route": "_packages/trader_agents/model_runtime/index.html",
+      "label": "profiles.py",
+      "href": "../model_runtime/profiles.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/model_runtime.md",
+      "route": "_packages/trader_agents/model_runtime/index.html",
+      "label": "providers.py",
+      "href": "../model_runtime/providers.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/model_runtime.md",
+      "route": "_packages/trader_agents/model_runtime/index.html",
+      "label": "programs.py",
+      "href": "../model_runtime/programs.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/model_runtime.md",
+      "route": "_packages/trader_agents/model_runtime/index.html",
+      "label": "agenda.py",
+      "href": "../coordination/agenda.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/model_runtime.md",
+      "route": "_packages/trader_agents/model_runtime/index.html",
+      "label": "definition-review guide",
+      "href": "../skills/definition-review/SKILL.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/qualification.md",
+      "route": "_packages/trader_agents/qualification/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md#engineerings-isolated-coding-workspace",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/qualification.md",
+      "route": "_packages/trader_agents/qualification/index.html",
+      "label": "Product State",
+      "href": "../../../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/qualification.md",
+      "route": "_packages/trader_agents/qualification/index.html",
+      "label": "the environment guide",
+      "href": "../../../docs/environment.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/qualification.md",
+      "route": "_packages/trader_agents/qualification/index.html",
+      "label": "Supervisor design",
+      "href": "../../../plans/agent_designs/research_coordinator.md#deep-agents-supervisor",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/roles_and_authority.md",
+      "route": "_packages/trader_agents/roles_and_authority/index.html",
+      "label": "Product State",
+      "href": "../../../docs/product_state.md#agent-state",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/roles_and_authority.md",
+      "route": "_packages/trader_agents/roles_and_authority/index.html",
+      "label": "Agent Designs",
+      "href": "../../../plans/agent_designs.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/roles_and_authority.md",
+      "route": "_packages/trader_agents/roles_and_authority/index.html",
+      "label": "owning design",
+      "href": "../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/roles_and_authority.md",
+      "route": "_packages/trader_agents/roles_and_authority/index.html",
+      "label": "MCP contracts",
+      "href": "../../trader_mcp/docs/contracts.md#component-authoring-ingress-custody-and-recovery",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/specialists.md",
+      "route": "_packages/trader_agents/specialists/index.html",
+      "label": "programs.py",
+      "href": "../model_runtime/programs.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/usage.md",
+      "route": "_packages/trader_agents/usage/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_agents/docs/usage.md",
+      "route": "_packages/trader_agents/usage/index.html",
+      "label": "research operations",
+      "href": "../../../docs/workflows/research_operations.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/README.md",
+      "route": "_packages/trader_console_api/index.html",
+      "label": "Run the dedicated demo",
+      "href": "../../examples/console_demo/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/README.md",
+      "route": "_packages/trader_console_api/index.html",
+      "label": "Console frontend",
+      "href": "../../apps/trader-console/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "Research persistence boundary",
+      "href": "../../trader_research/docs/artifacts_and_persistence.md#insert-only-component-evidence",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "implementation_admissions.py",
+      "href": "../services/implementation_admissions.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "contracts.py",
+      "href": "../contracts.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "backtest_executions.py",
+      "href": "../repositories/backtest_executions.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "base.py",
+      "href": "../../trader/event_store/base.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "read projection",
+      "href": "../../trader/event_store/console_read_contract.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "named_experiments.py",
+      "href": "../repositories/named_experiments.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "publication integration test",
+      "href": "../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "worker.py",
+      "href": "../worker.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "ConsoleResourceRepository.get_run_chart",
+      "href": "../repositories/resources.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "run_observations.py",
+      "href": "../repositories/run_observations.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "model boundary",
+      "href": "../../trader_agents/docs/model_runtime.md#provider-choices",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "route": "_packages/trader_console_api/architecture/index.html",
+      "label": "conversation_runtime.py",
+      "href": "../conversation_runtime.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/tutorial.md",
+      "route": "_packages/trader_console_api/tutorial/index.html",
+      "label": "demo walkthrough",
+      "href": "../../../examples/console_demo/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/tutorial.md",
+      "route": "_packages/trader_console_api/tutorial/index.html",
+      "label": "frontend instructions",
+      "href": "../../../apps/trader-console/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/tutorial.md",
+      "route": "_packages/trader_console_api/tutorial/index.html",
+      "label": "local environment instructions",
+      "href": "../../../docs/environment.md#existing-local-trader-data",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/tutorial.md",
+      "route": "_packages/trader_console_api/tutorial/index.html",
+      "label": "representative Python admission workflow",
+      "href": "../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "frontend",
+      "href": "../../../apps/trader-console/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "Research storage setup",
+      "href": "../../trader_research/docs/artifacts_and_persistence.md#explicit-postgresql-storage-setup",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "submit_python_revision",
+      "href": "../../trader_research/docs/tutorial.md#check-an-editable-revision-against-your-own-inputs",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "demo walkthrough",
+      "href": "../../../examples/console_demo/README.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "publication contract",
+      "href": "../../trader/docs/backtesting.md#deferred-evidence-and-successful-results",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "canonical decision/recovery contract",
+      "href": "../../trader_research/docs/artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "model setup",
+      "href": "../../trader_agents/docs/usage.md#direct-openai-configuration",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_console_api/docs/usage.md",
+      "route": "_packages/trader_console_api/usage/index.html",
+      "label": "judgment gate",
+      "href": "../../trader_agents/docs/qualification.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/configuration.md",
+      "route": "_packages/trader_mcp/configuration/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "Data contract",
+      "href": "../../trader_research/docs/data.md#qualified-replay-identity",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "agent roles and authority",
+      "href": "../../trader_agents/docs/roles_and_authority.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "definition, submission and receipt shapes",
+      "href": "../../../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "public turn contract",
+      "href": "../../../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "single-backtest Review specifications",
+      "href": "../../trader_research/docs/review.md#bounded-single-backtest-review-contracts",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "MCP integration",
+      "href": "../../trader_agents/docs/mcp_integration.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "research persistence",
+      "href": "../../trader_research/docs/artifacts_and_persistence.md#backtest-completion-and-separate-artifact-publication",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/contracts.md",
+      "route": "_packages/trader_mcp/contracts/index.html",
+      "label": "knowledge extraction",
+      "href": "../../trader_research/docs/knowledge.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/tools.md",
+      "route": "_packages/trader_mcp/tools/index.html",
+      "label": "agent roles and authority",
+      "href": "../../trader_agents/docs/roles_and_authority.md#approved-decision-boundaries",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/tools.md",
+      "route": "_packages/trader_mcp/tools/index.html",
+      "label": "Product State",
+      "href": "../../../docs/product_state.md#implemented-orchestration-at-a-glance",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_mcp/docs/tutorial.md",
+      "route": "_packages/trader_mcp/tutorial/index.html",
+      "label": "trader_agents tutorial",
+      "href": "../../trader_agents/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/README.md",
+      "route": "_packages/trader_research/index.html",
+      "label": "research workflow",
+      "href": "../../docs/workflows/research.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/README.md",
+      "route": "_packages/trader_research/index.html",
+      "label": "Product State",
+      "href": "../../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/architecture.md",
+      "route": "_packages/trader_research/architecture/index.html",
+      "label": "Durable Research Operation Model",
+      "href": "../../../plans/agent_designs/long_running_operation_model.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/architecture.md",
+      "route": "_packages/trader_research/architecture/index.html",
+      "label": "verification protocol",
+      "href": "../../trader/docs/testing.md#managed-python-transport-profile",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/architecture.md",
+      "route": "_packages/trader_research/architecture/index.html",
+      "label": "integration comparison",
+      "href": "../../trader/docs/testing.md#managed-window-transport-integration",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/architecture.md",
+      "route": "_packages/trader_research/architecture/index.html",
+      "label": "core walkthrough",
+      "href": "../../trader/docs/runtime_hot_path_and_reconciliation.md#hot-path-overview",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/artifacts_and_persistence.md",
+      "route": "_packages/trader_research/artifacts_and_persistence/index.html",
+      "label": "PostgresResearchArtifactStore",
+      "href": "../infrastructure/postgres/artifact_store.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/coding.md",
+      "route": "_packages/trader_research/coding/index.html",
+      "label": "CodingWorkspaceService.write_candidate_file",
+      "href": "../coding/workspace.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/coding.md",
+      "route": "_packages/trader_research/coding/index.html",
+      "label": "environment guide",
+      "href": "../../../docs/environment.md#engineerings-isolated-coding-workspace",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/coding.md",
+      "route": "_packages/trader_research/coding/index.html",
+      "label": "test guide",
+      "href": "../../trader/docs/testing.md#managed-python-transport-profile",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/coding.md",
+      "route": "_packages/trader_research/coding/index.html",
+      "label": "current integration measurements",
+      "href": "../../trader/docs/testing.md#managed-window-transport-integration",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/data.md",
+      "route": "_packages/trader_research/data/index.html",
+      "label": "data diagnostic scope",
+      "href": "../../trader/docs/market_data.md#follow-data-acquisition-and-readiness-at-runtime",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/demonstration_journeys.md",
+      "route": "_packages/trader_research/demonstration_journeys/index.html",
+      "label": "Product State",
+      "href": "../../../docs/product_state.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/demonstration_journeys.md",
+      "route": "_packages/trader_research/demonstration_journeys/index.html",
+      "label": "Core backtesting",
+      "href": "../../trader/docs/backtesting.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/experiments.md",
+      "route": "_packages/trader_research/experiments/index.html",
+      "label": "Python research journey",
+      "href": "../../../examples/python_research_journey.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/experiments.md",
+      "route": "_packages/trader_research/experiments/index.html",
+      "label": "receipt",
+      "href": "../../../artifacts/qualification/research_account_policy/receipt.json",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/experiments.md",
+      "route": "_packages/trader_research/experiments/index.html",
+      "label": "verification report",
+      "href": "../../../artifacts/qualification/research_account_policy/verification.json",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/experiments.md",
+      "route": "_packages/trader_research/experiments/index.html",
+      "label": "integrated research release qualification",
+      "href": "../../trader/docs/testing.md#integrated-research-release-qualification",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/experiments.md",
+      "route": "_packages/trader_research/experiments/index.html",
+      "label": "Indicative integrated results",
+      "href": "../../trader/docs/testing.md#indicative-integrated-development-evidence",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/knowledge.md",
+      "route": "_packages/trader_research/knowledge/index.html",
+      "label": "MCP contracts",
+      "href": "../../trader_mcp/docs/contracts.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/knowledge.md",
+      "route": "_packages/trader_research/knowledge/index.html",
+      "label": "MCP tool catalogue",
+      "href": "../../trader_mcp/docs/tools.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/knowledge.md",
+      "route": "_packages/trader_research/knowledge/index.html",
+      "label": "research operations",
+      "href": "../../../docs/workflows/research_operations.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/knowledge.md",
+      "route": "_packages/trader_research/knowledge/index.html",
+      "label": "Agentic Research Orchestration Redesign",
+      "href": "../../../plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/review.md",
+      "route": "_packages/trader_research/review/index.html",
+      "label": "Robustness & Walk-Forward design",
+      "href": "../../../plans/agent_designs/robustness_walk_forward.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "VS Code notebook setup",
+      "href": "../../../docs/environment.md#research-notebooks-in-vs-code",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "trader_mcp tutorial",
+      "href": "../../trader_mcp/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "research workflow",
+      "href": "../../../docs/workflows/research.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "Console research tutorial",
+      "href": "../../trader_console_api/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "E1–E8 extension matrix",
+      "href": "../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "custom signal example",
+      "href": "../../trader_standard/docs/tutorial.md#evaluate-a-signal-once",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "runnable journey",
+      "href": "../../../examples/python_research_journey.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "strategy",
+      "href": "../../../examples/python_research/strategy.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "risk",
+      "href": "../../../examples/python_research/risk.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "qualification matrix",
+      "href": "../../../docs/system_architecture.md#qualification-evidence-and-exemptions",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "core runtime narrative",
+      "href": "../../trader/docs/backtesting.md#follow-a-backtest-while-it-runs",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "core history example",
+      "href": "../../trader/docs/strategy_and_risk.md#bounded-risk-history-values",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "account-policy journey",
+      "href": "../../../examples/research_account_policy_journey.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "strategy",
+      "href": "../../../examples/research_account_policy/strategy.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "risk rule",
+      "href": "../../../examples/research_account_policy/risk.py",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "integrated research release qualification",
+      "href": "../../trader/docs/testing.md#integrated-research-release-qualification",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/tutorial.md",
+      "route": "_packages/trader_research/tutorial/index.html",
+      "label": "indicative integrated results",
+      "href": "../../trader/docs/testing.md#indicative-integrated-development-evidence",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/usage.md",
+      "route": "_packages/trader_research/usage/index.html",
+      "label": "the Console tutorial",
+      "href": "../../trader_console_api/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/usage.md",
+      "route": "_packages/trader_research/usage/index.html",
+      "label": "profile matrix",
+      "href": "../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_research/docs/usage.md",
+      "route": "_packages/trader_research/usage/index.html",
+      "label": "Console registration tutorial",
+      "href": "../../trader_console_api/docs/tutorial.md#register-a-repository-python-strategy-for-console",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/architecture.md",
+      "route": "_packages/trader_standard/architecture/index.html",
+      "label": "core timing example",
+      "href": "../../trader/docs/usage.md#completed-information-reads",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/strategy_authoring.md",
+      "route": "_packages/trader_standard/strategy_authoring/index.html",
+      "label": "Research Workflows",
+      "href": "../../../docs/workflows/research.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/strategy_authoring.md",
+      "route": "_packages/trader_standard/strategy_authoring/index.html",
+      "label": "research tutorial",
+      "href": "../../trader_research/docs/tutorial.md#author-a-custom-python-strategy",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/strategy_authoring.md",
+      "route": "_packages/trader_standard/strategy_authoring/index.html",
+      "label": "public Python authoring and retained backtest journey",
+      "href": "../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/strategy_authoring.md",
+      "route": "_packages/trader_standard/strategy_authoring/index.html",
+      "label": "runtime walkthrough",
+      "href": "../../trader/docs/runtime_hot_path_and_reconciliation.md#one-replay-decision-in-code-order",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/strategy_authoring.md",
+      "route": "_packages/trader_standard/strategy_authoring/index.html",
+      "label": "Console registration tutorial",
+      "href": "../../trader_console_api/docs/tutorial.md#register-a-repository-python-strategy-for-console",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/tutorial.md",
+      "route": "_packages/trader_standard/tutorial/index.html",
+      "label": "trader tutorial",
+      "href": "../../trader/docs/tutorial.md",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/tutorial.md",
+      "route": "_packages/trader_standard/tutorial/index.html",
+      "label": "configs/spy_bollinger_backtest.yaml",
+      "href": "../../../configs/spy_bollinger_backtest.yaml",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/tutorial.md",
+      "route": "_packages/trader_standard/tutorial/index.html",
+      "label": "core timing example",
+      "href": "../../trader/docs/usage.md#completed-information-reads",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/tutorial.md",
+      "route": "_packages/trader_standard/tutorial/index.html",
+      "label": "E1–E8 profile matrix",
+      "href": "../../trader/docs/backtesting.md#qualified-e1e8-public-extension-profiles",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/usage.md",
+      "route": "_packages/trader_standard/usage/index.html",
+      "label": "closed core values",
+      "href": "../../trader/docs/usage.md#pure-score-and-allocation-values",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/usage.md",
+      "route": "_packages/trader_standard/usage/index.html",
+      "label": "core timing example",
+      "href": "../../trader/docs/usage.md#completed-information-reads",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/usage.md",
+      "route": "_packages/trader_standard/usage/index.html",
+      "label": "executable usage",
+      "href": "../../trader/docs/usage.md#assess-a-supplied-portfolio-mandate",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/usage.md",
+      "route": "_packages/trader_standard/usage/index.html",
+      "label": "runtime operations",
+      "href": "../../trader/docs/operations.md#operational-services-storage-and-optional-inference",
+      "reason": "missing file"
+    },
+    {
+      "source": "src/trader_standard/docs/usage.md",
+      "route": "_packages/trader_standard/usage/index.html",
+      "label": "funded admission example",
+      "href": "../../trader/docs/usage.md#select-account-admission-explicitly",
+      "reason": "missing file"
+    }
+  ]
+}

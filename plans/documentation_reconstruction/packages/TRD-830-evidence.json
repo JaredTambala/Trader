@@ -1,0 +1,183 @@
+{
+  "work_item": "TRD-830",
+  "observed_on": "2026-11-24",
+  "git_head": "1bd823ffdccfdcecf2cdc8c6927a782bbc37474d",
+  "conditions": {
+    "site": "Local strict MkDocs build",
+    "execution": "Unmodified examples and default config from this checkout, preinstalled Python dependencies, fresh private Compose PostgreSQL 16",
+    "isolation": "Different Compose project, container, volume, password and ephemeral loopback host port. New working directory with links to the same examples and configs. No ambient runtime .env, PG_* or broker credentials.",
+    "clean_loader_exit": 1,
+    "clean_loader_error": "ValueError: Expected integer value, got '${PG_PORT}'",
+    "configured_loader_rows": 12
+  },
+  "result": {
+    "run_id": "run_6e7473a085a19c3665d70f38a24ff629c6b2ab7b1419afe405e6d89a286e2f4c",
+    "total_runs": 11,
+    "success_runs": 11,
+    "failed_runs": 0,
+    "timeframe": "1Min",
+    "symbols": [
+      "DEMO"
+    ],
+    "asset_class": "stocks",
+    "started_at": "2026-11-24T01:27:32.936330+00:00",
+    "finished_at": "2026-11-24T01:27:33.008998+00:00",
+    "warnings": [],
+    "realized_pnl": null,
+    "total_fees": 0.0,
+    "total_slippage": 0.0,
+    "provenance": null,
+    "completion": {
+      "run_id": "run_6e7473a085a19c3665d70f38a24ff629c6b2ab7b1419afe405e6d89a286e2f4c",
+      "mode": "synchronous",
+      "stream_id": null,
+      "after_sequence": null,
+      "required_sequence": null
+    },
+    "evidence_coverage": {
+      "signal_events": "recorded",
+      "order_events": "recorded",
+      "fill_events": "recorded",
+      "position_snapshots": "recorded"
+    }
+  },
+  "scope": {
+    "replay_start": "2026-01-20T12:00:00+00:00",
+    "replay_end": "2026-01-20T12:11:00+00:00",
+    "initial_cash": 1000.0,
+    "data_snapshot_id": null,
+    "data_scope_id": "sha256:faea1bc44d199bfa6fe7af4cf0fa3617fc3ecf12de87de442200f43e55a927e7",
+    "scope_fingerprint": "sha256:e7757a6c984dc6dfe87a1c82c575af311ad59601e4c1bfd382a86517b634ef17"
+  },
+  "variant": {
+    "strategy_id": "trend_following",
+    "parameters": {
+      "symbols": [
+        "DEMO"
+      ],
+      "asset_class": "stocks",
+      "timeframe": "1Min",
+      "signals": [
+        "ema_crossover_2_4",
+        "macd_crossover_3_6_3"
+      ],
+      "primary_signal": "ema_crossover_2_4",
+      "target_qty_when_long": 1.0
+    }
+  },
+  "strategy_performance": {
+    "trade_count": 0,
+    "total_return": 0.0
+  },
+  "exports": {
+    "equity_curve.csv": {
+      "sha256": "0f5c7c9ea8852af84a9e46df2ca4404d43a4351503afdf10fd332761a8182105",
+      "header": [
+        "ts",
+        "strategy_equity",
+        "benchmark_equity"
+      ],
+      "rows": 11,
+      "first": {
+        "ts": "2026-01-20T12:01:00+00:00",
+        "strategy_equity": "1000.0",
+        "benchmark_equity": "1000.0000000000001"
+      },
+      "last": {
+        "ts": "2026-01-20T12:11:00+00:00",
+        "strategy_equity": "1000.0",
+        "benchmark_equity": "1065.5066530194474"
+      }
+    },
+    "result.json": {
+      "sha256": "13629e7ba701b2e06792e2179bb3420d91028b2135aaa23fe3e6e4ab979d6a0e"
+    },
+    "trades.csv": {
+      "sha256": "660eed432dbbe0379b40c52e9ca35be315ff766be8d966b11685b1d13985953e",
+      "header": [
+        "client_order_id",
+        "cycle_id",
+        "symbol",
+        "side",
+        "fill_ts",
+        "fill_qty",
+        "raw_fill_price",
+        "fill_price",
+        "fee_amount",
+        "slippage_amount",
+        "notional",
+        "realized_pnl"
+      ],
+      "rows": 0,
+      "first": null,
+      "last": null
+    }
+  },
+  "postgresql": {
+    "server_version": "16.11 (Debian 16.11-1.pgdg13+1)",
+    "run_status": "success",
+    "counts_for_run": {
+      "runs": 1,
+      "run_events": 11,
+      "signal_events": 3,
+      "indicator_events": 9,
+      "risk_decisions": 0,
+      "order_events": 0,
+      "fill_events": 0,
+      "position_snapshots": 1,
+      "metrics_snapshots": 1
+    },
+    "signal_cycle_join": [
+      {
+        "cycle_id": "cycle_c4cbc457c64a6354803e8c23c05f2ebe86a5dd859cbf71e50c1c37003bef7c84",
+        "decision_ts": "2026-01-20 12:09:00+00:00",
+        "symbol": "DEMO",
+        "signal_name": "ema_crossover_2_4",
+        "signal_value": 0.0,
+        "target_qty": 0.0
+      },
+      {
+        "cycle_id": "cycle_768eaa0461eac63cb8dba6e7956c0c2254bf6e4c11c7149af25773477ecd62de",
+        "decision_ts": "2026-01-20 12:10:00+00:00",
+        "symbol": "DEMO",
+        "signal_name": "ema_crossover_2_4",
+        "signal_value": -1.0,
+        "target_qty": 0.0
+      },
+      {
+        "cycle_id": "cycle_71e80486dd191e18122d9cb2feaae7f34e39ecb176212470f8fb3278b2c2e912",
+        "decision_ts": "2026-01-20 12:11:00+00:00",
+        "symbol": "DEMO",
+        "signal_name": "ema_crossover_2_4",
+        "signal_value": 0.0,
+        "target_qty": 0.0
+      }
+    ],
+    "stored_snapshot_equals_export": true,
+    "sample_stock_bars": 12
+  },
+  "source_sha256": {
+    "mkdocs.yml": "f8a5531c9d3b16d4f3e90b0b540020f499a18426b42c76612f78f7b819ea48f5",
+    "docs/start_here.md": "3b381072aaf7aa61fe72566687c54d7ea3214bd8b9cf5c1e6d8663dd0c2f8873",
+    "docs/workflows/getting_started.md": "1cf807aa1f00b134d0b150e59613e927c1f297bc7088b3d4bc0b2b2ad6c53519",
+    "docs/environment.md": "5c57592cda324a932677817e32e5d18c1dcae54978400e119c006427d68e4685",
+    "src/trader/docs/tutorial.md": "67bfef76e5e9cf26545e75607ae83fa1bd5d88bde95efdc54d2fee5552842f56",
+    "src/trader_standard/docs/tutorial.md": "f9464c7b1a5a6c7e0290bfb279b161790fc2227bb1ff22d2838b435557942177",
+    "src/trader/docs/backtesting.md": "aff0041f0c5a6c7fcc86c67923eb854f00d2bd6d6c658d36214bf6fb0aae379c",
+    "src/trader/docs/event_store.md": "88a1b50770230f56ace4c47e55fd51a955313704d4e813178797d3528964a4fb",
+    "src/trader/docs/results_and_metrics.md": "28a353220ce2d6edbcc96b069843e86344cb5bfd608ea4aaad694ccfa6609762",
+    "src/trader/docs/configuration.md": "b5e59960ab63eba39906919dec319810f972198d2e4c4fbaf326ed7d599fb025",
+    "examples/load_sample_market_data.py": "860d0feff4ccc6104081df2b18730dded836856b598d462c2443bd832ac45b2d",
+    "examples/run_reproducible_backtest.py": "89756b24a90f3979be35c508df99fa9e7476e7ebb3b3e1ddf9c7561546f92b91",
+    "examples/strategy_library_support.py": "8e9cae5d8cf4e94719ba278e406d227305bbef4b1bc3079d7c8aea3a09ec2775",
+    "configs/reproducible_backtest.yaml": "6f703e7a05dec1ebf915535d74f96b1c302a20e11b8715c51bcaa4d1d965b6f7",
+    "docker-compose.postgres.yml": "d18da8ef99cb91e8dfcb0471961accb1ff83211e557a95c4c782a3c92fbcc86a",
+    "examples/data/demo_stock_1min.csv": "77b64c0cafe8e10a5bbf501c28ae9555d2cb3796a017244f9f5134b97c4a9fca",
+    "tests/cross_package/workflows/test_sample_data.py": "0ad6be9ec82034116f9e4455e9f1e6b620e6481ba0dd353d498a2f5f1f119a4e",
+    "tests/trader/backtest/test_backtest.py": "37c385a4cd8d30abeec2fc41eb3946f00ce96f3f0d7266b3b00bb902a6ab5687"
+  },
+  "limits": [
+    "Agent walkthrough with prior discovery context, no novice participant.",
+    "Observed one clean configuration failure and one successful historical replay. No fresh dependency installation, production website, market data provider, or broker exercised."
+  ]
+}
