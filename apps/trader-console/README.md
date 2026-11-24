@@ -333,6 +333,114 @@ storage, failed checks, recovery and the distinction between an unobserved worke
 
 Experiment variation setup wraps retained source identifiers within narrow screens; keyboard links retain the exact source run.
 
+## Follow execution and interpret the result
+
+Return to the named experiment after submitting a definition. Its execution URL contains `execution_id`. Opening it restores the **Run** stage inside that experiment. The global shell's **Backtesting** workspace opens published evidence. You can therefore return to an unfinished command without submitting it again.
+
+Read the receipt first. Queued means the API accepted the command. A worker claim and attempt identify work in progress. Follow the actual result link when the command completes; it identifies the producer run to inspect. If polling stops or a tab closes, reopen the same execution and refresh its status. An ambiguous worker outcome needs reconciliation against retained evidence before a person attempts another run.
+
+### Run pane journey
+
+The experiment workspace opens a durable execution as the **Run** stage when its URL contains `execution_id`. The
+stage reads the retained command receipt instead of resubmitting the immutable definition. Active executions poll every
+two seconds; the user can refresh, stop polling, or resume polling. The view shows bounded cycle progress, attempt,
+worker claim, definition revision, warnings and terminal errors, then links a completed execution to Review.
+
+```tsx
+<RunPane
+  execution={selectedExecution}
+  polling={polling}
+  onRefresh={refreshExecution}
+  onStop={() => setPolling(false)}
+  onResume={() => setPolling(true)}
+/>
+```
+
+The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
+opening a copied execution URL restores the same experiment context; it does not create another submission.
+**Open run review** carries the run and execution IDs, the execution’s experiment ID, and the selected saved scope
+through the existing workspace URL serializer. Review and its stage links therefore retain the same context on reload.
+
+## Review results and retain observations
+
+`/backtests` places scoped performance, exposure, costs, warnings, whole-range charts and exact fills before the
+risk trace and governed scientific evidence. Tiny nonzero returns retain precision; unavailable producer metrics
+explain the missing basis rather than displaying a fabricated zero. Existing full-range chart controls, exact fill
+paging, configuration and provenance remain reachable.
+
+**Observations and next actions** saves ordinary human prose for the authenticated named experiment owner. The API
+resolves exact experiment/execution/run membership; no artifact entry or independent research assessment is needed.
+Experiment execution links carry `experiment_id` and `execution_id`, optionally the actual `run_id`. A failed execution
+without a producer result still opens its command outcome and notes; **No producer run recorded** never becomes a
+success claim. A direct published run link resolves its owner-bound command through the observations API. Historical
+standalone reads do not grant note ownership.
+
+Notes reopen from additive persisted storage. Interrupted saves retain the same payload and key for **Retry same
+observation**. **Refresh observation context** preserves unsaved prose while explicitly adopting a changed actual
+run identity. Switching execution clears the previous form. Note paging returns twenty records at a time. These are
+human observations, separate from governed scientific decisions; missing independent assessment remains missing.
+The existing [API installer and contract](../../src/trader_console_api/docs/usage.md#ordinary-human-run-observations)
+describe storage setup and owner/scope checks. Component checks are `tests/run-observations-panel.test.tsx` and
+`tests/backtest-review-workspace.test.tsx`; the API's guarded PostgreSQL check verifies real persistence and authority.
+
+### Run again and create a variation
+
+Every experiment execution offers **Run again** and **Create variation**. These open the source's exact saved
+definition revision in the existing editable form and retain the same experiment by default. The source is resolved
+through its authenticated command, and the setup shows differences in strategy/risk parameters, Data, admitted source,
+costs, assumptions and capital. A different saved Data scope can be selected explicitly without widening the source.
+Fresh preflight is required. The same configuration reuses its existing immutable definition; a changed configuration
+uses the normal save path. **Queue backtest** is the only action that creates another command, with a fresh key, exact
+revision and durable `source_execution_id`; source definitions and results are never edited.
+
+The copy action is consumed once in the URL, so refreshing an edited variation resumes its changes. Any pending
+submission takes priority over a newly opened copy link and keeps the original key/source/revision until recovery.
+The workspace's **Compare runs** link carries its exact experiment. Component tests cover source copying, parameter
+differences, unchanged-definition reuse, explicit queueing and preservation of an uncertain request; real PostgreSQL
+tests separately verify immutable source records, explicit revision pins and source ownership rejection.
+
+### Compare pane journey
+
+Compare stays anchored to the selected experiment. It loads the experiment's runs and saved comparison views, lets the
+user edit a bounded definition, previews eligibility, and explains every excluded run before saving a named view. The
+comparison chart and metric table contain only evidence admitted by the server evaluation. Each run label links back to
+its Review pane; the exact run and scope references remain available through the identity inspector.
+
+```tsx
+<a href={`/backtests?experiment_id=${experimentId}&run_id=${runId}`}>
+  Open source run review
+</a>
+```
+
+Saving a view updates the deep link with both `experiment_id` and `view_id`, so a refresh reopens the same definition,
+selection, eligibility state and evidence context.
+
+`/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
+intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
+intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
+in place. The owner can reopen the latest or an exact revision, and interrupted saves retain the same payload and
+identity for deliberate retry. The form preserves every Data requirement and custom decision rule on revision. It
+consumes the generated hypothesis contracts and does not invent an authenticated actor or qualify the requested data.
+
+`/research/protocols/{proposal_id}` displays a prospective experiment for the exact human owner. Approve, deny and
+request-revision commands carry the displayed pins and a rationale. Missing or changed evidence blocks a decision;
+ambiguous responses can be recovered with the same request. A revised design requires a new proposal and approval.
+This screen never executes the experiment or grants broker authority.
+
+`/research/candidates/new` selects an exact accepted brief, saved Data and admitted strategy/risk versions. Compatibility
+is retained before candidate creation. `/research/candidates/{candidate_id}` shows pinned lineage and authors one
+exploratory proposal with explicit costs and budget, links to human approval, and submits the exact approved candidate
+to a separately running Research worker. The URL retains proposal/job identity; queued and failed jobs remain explicit,
+and the canonical run link appears only when produced. The hypothesis screen explains the one-requirement, one-symbol execution limit before authoring. It retains broader
+hypotheses for editing but omits their candidate handoff. Direct candidate URLs recheck that limit before loading
+implementation choices; multi-symbol saved scopes are disabled. Ordinary runs start at **Experiments**, where
+hypothesis acceptance and protocol approval are not prerequisites. Existing governed execution still requires its
+exact approved protocol. This path supports exact reuse, one single-symbol Data requirement and
+unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
+`tests/cross_package/workflows/test_console_manual_research_journey.py`.
+
+At review, check what the chart covers and whether the exact fills or optional review evidence are present. An ordinary observation records a person's interpretation of this run. A formal scientific decision needs separate evidence and authority. For a comparison, inspect eligibility for each run and retain any exclusion when saving the view. Reopening the experiment, execution and saved comparison should return to the same identities.
+
 ## Workbench visual foundations
 
 The shared UI follows the approved Astryx-referenced research prototypes: a neutral working canvas, darker application
@@ -419,8 +527,7 @@ returning the user to the exploration context. Build uses the existing strategy/
 ### Shared workspace context and route ownership
 
 The shared shell now has distinct entries for **Data**, **Signal research**, **Capital allocation**, **Strategy
-composition**, **Backtesting**, **Compare** and **Library**. The duplicate Build/Run navigation and the stage model
-have been removed. An execution stays within the composition route until its result opens in Backtesting. Connection,
+composition**, **Backtesting**, **Compare** and **Library**. Build and Run are no longer global destinations. The named experiment workspace still renders its local Run stage when an execution URL carries `execution_id`. An execution stays within the composition route until its result opens in Backtesting. Connection,
 Formal research, bounded Agent sessions and Paper operations remain discoverable under **Tools and operations**,
 including on narrow screens. Their existing authority boundaries remain unchanged.
 
@@ -510,68 +617,6 @@ For example, a review evidence block keeps its product-facing summary separate f
 The inspector is deliberately the single escape hatch for exact values. It supports copying an identifier when a
 contributor needs to follow an API request or report a persisted record, while the normal journey stays readable.
 
-### Run pane journey
-
-The experiment workspace opens a durable execution as the **Run** stage when its URL contains `execution_id`. The
-stage reads the retained command receipt instead of resubmitting the immutable definition. Active executions poll every
-two seconds; the user can refresh, stop polling, or resume polling. The view shows bounded cycle progress, attempt,
-worker claim, definition revision, warnings and terminal errors, then links a completed execution to Review.
-
-```tsx
-<RunPane
-  execution={selectedExecution}
-  polling={polling}
-  onRefresh={refreshExecution}
-  onStop={() => setPolling(false)}
-  onResume={() => setPolling(true)}
-/>
-```
-
-The exact execution, definition and run references remain available through the shared identity inspector. Refreshing or
-opening a copied execution URL restores the same experiment context; it does not create another submission.
-**Open run review** carries the run and execution IDs, the execution’s experiment ID, and the selected saved scope
-through the existing workspace URL serializer. Review and its stage links therefore retain the same context on reload.
-
-### Compare pane journey
-
-Compare stays anchored to the selected experiment. It loads the experiment's runs and saved comparison views, lets the
-user edit a bounded definition, previews eligibility, and explains every excluded run before saving a named view. The
-comparison chart and metric table contain only evidence admitted by the server evaluation. Each run label links back to
-its Review pane; the exact run and scope references remain available through the identity inspector.
-
-```tsx
-<a href={`/backtests?experiment_id=${experimentId}&run_id=${runId}`}>
-  Open source run review
-</a>
-```
-
-Saving a view updates the deep link with both `experiment_id` and `view_id`, so a refresh reopens the same definition,
-selection, eligibility state and evidence context.
-
-`/research`, labelled **Formal research** in navigation, records the original question, mechanism, falsifier, intended scope, typed Data requirements, strategy/risk
-intent and outcome decision rules. A saved proposed revision must be explicitly accepted before it becomes accepted
-intent. Every edit appends a new proposed revision; historical URLs remain immutable and cannot be edited or accepted
-in place. The owner can reopen the latest or an exact revision, and interrupted saves retain the same payload and
-identity for deliberate retry. The form preserves every Data requirement and custom decision rule on revision. It
-consumes the generated hypothesis contracts and does not invent an authenticated actor or qualify the requested data.
-
-`/research/protocols/{proposal_id}` displays a prospective experiment for the exact human owner. Approve, deny and
-request-revision commands carry the displayed pins and a rationale. Missing or changed evidence blocks a decision;
-ambiguous responses can be recovered with the same request. A revised design requires a new proposal and approval.
-This screen never executes the experiment or grants broker authority.
-
-`/research/candidates/new` selects an exact accepted brief, saved Data and admitted strategy/risk versions. Compatibility
-is retained before candidate creation. `/research/candidates/{candidate_id}` shows pinned lineage and authors one
-exploratory proposal with explicit costs and budget, links to human approval, and submits the exact approved candidate
-to a separately running Research worker. The URL retains proposal/job identity; queued and failed jobs remain explicit,
-and the canonical run link appears only when produced. The hypothesis screen explains the one-requirement, one-symbol execution limit before authoring. It retains broader
-hypotheses for editing but omits their candidate handoff. Direct candidate URLs recheck that limit before loading
-implementation choices; multi-symbol saved scopes are disabled. Ordinary runs start at **Experiments**, where
-hypothesis acceptance and protocol approval are not prerequisites. Existing governed execution still requires its
-exact approved protocol. This path supports exact reuse, one single-symbol Data requirement and
-unfiltered replay; no model generation, holdout or significance claim is implied. Its actual integration check is
-`tests/cross_package/workflows/test_console_manual_research_journey.py`.
-
 ## Configuration and architecture
 
 The frontend is an independent npm package with its own lockfile/build/process; the API is a Python package under
@@ -615,44 +660,6 @@ A paper account with no display label shows **Not specified**, never a fabricate
 Database errors retain configured context. If refreshing context fails, retained context is marked as last known.
 A fresh page without API access shows unavailable context and unknown environment. Known schema issues have readable
 guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separately from a network/proxy failure.
-
-### Run again and create a variation
-
-Every experiment execution offers **Run again** and **Create variation**. These open the source's exact saved
-definition revision in the existing editable form and retain the same experiment by default. The source is resolved
-through its authenticated command, and the setup shows differences in strategy/risk parameters, Data, admitted source,
-costs, assumptions and capital. A different saved Data scope can be selected explicitly without widening the source.
-Fresh preflight is required. The same configuration reuses its existing immutable definition; a changed configuration
-uses the normal save path. **Queue backtest** is the only action that creates another command, with a fresh key, exact
-revision and durable `source_execution_id`; source definitions and results are never edited.
-
-The copy action is consumed once in the URL, so refreshing an edited variation resumes its changes. Any pending
-submission takes priority over a newly opened copy link and keeps the original key/source/revision until recovery.
-The workspace's **Compare runs** link carries its exact experiment. Component tests cover source copying, parameter
-differences, unchanged-definition reuse, explicit queueing and preservation of an uncertain request; real PostgreSQL
-tests separately verify immutable source records, explicit revision pins and source ownership rejection.
-
-## Review results and retain observations
-
-`/backtests` places scoped performance, exposure, costs, warnings, whole-range charts and exact fills before the
-risk trace and governed scientific evidence. Tiny nonzero returns retain precision; unavailable producer metrics
-explain the missing basis rather than displaying a fabricated zero. Existing full-range chart controls, exact fill
-paging, configuration and provenance remain reachable.
-
-**Observations and next actions** saves ordinary human prose for the authenticated named experiment owner. The API
-resolves exact experiment/execution/run membership; no artifact entry or independent research assessment is needed.
-Experiment execution links carry `experiment_id` and `execution_id`, optionally the actual `run_id`. A failed execution
-without a producer result still opens its command outcome and notes; **No producer run recorded** never becomes a
-success claim. A direct published run link resolves its owner-bound command through the observations API. Historical
-standalone reads do not grant note ownership.
-
-Notes reopen from additive persisted storage. Interrupted saves retain the same payload and key for **Retry same
-observation**. **Refresh observation context** preserves unsaved prose while explicitly adopting a changed actual
-run identity. Switching execution clears the previous form. Note paging returns twenty records at a time. These are
-human observations, separate from governed scientific decisions; missing independent assessment remains missing.
-The existing [API installer and contract](../../src/trader_console_api/docs/usage.md#ordinary-human-run-observations)
-describe storage setup and owner/scope checks. Component checks are `tests/run-observations-panel.test.tsx` and
-`tests/backtest-review-workspace.test.tsx`; the API's guarded PostgreSQL check verifies real persistence and authority.
 
 ## Contracts and checks
 
