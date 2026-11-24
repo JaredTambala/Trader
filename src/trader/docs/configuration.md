@@ -1,22 +1,9 @@
 # Configuration
 
-Configuration crosses an untrusted text/environment boundary, so Trader parses and normalizes it before runtime
-composition. `load_yaml_config` owns YAML loading and recursive environment expansion; `build_config` owns defaults,
-coercion, symbol/timeframe normalization, and derived broker defaults.
+A replay starts with choices about data, time and account state. In the [local replay](tutorial.md#identify-the-strategy-you-will-run), the wrapper reads a fixture, builds the strategy and risk manager, and gives them to the runner. Reading the configuration tells you what should happen before you spend time diagnosing a result.
 
-## Sections
+There are two boundaries here. `load_yaml_config` reads the YAML and recursively expands environment references. `build_config` turns the resulting mapping into typed settings, normalises symbols and timeframes and derives broker defaults. You can exercise the second boundary directly with a mapping, without opening a database connection.
 
-| Section | Controls |
-| --- | --- |
-| `runtime` | once, loop, or realtime execution mode |
-| `strategy` | metadata, timeframe, and parameters consumed by wrappers |
-| `market_data` | provider, asset class, feed, symbols, and staleness |
-| `database` | Postgres connection, event-store selection, and buffering |
-| `broker` | no-op, internal, or Alpaca adapter and execution options |
-| `alpaca` | data/trading endpoint and credentials |
-| `logging.persist` | optional high-volume event families |
-| `metrics` | sample interval, window, and snapshot persistence |
-| `trader_service` | recovery, portfolio truth, and reconciliation interval |
 
 ## Minimal normalized mapping
 
@@ -33,15 +20,27 @@ coercion, symbol/timeframe normalization, and derived broker defaults.
 ('SPY', 'QQQ')
 ```
 
-An empty mapping is valid and produces explicit defaults. That is useful for unit tests, but operators should provide
-the database, universe, strategy, broker, and recovery choices rather than rely on implicit values.
+Read the two outputs together. A caller may enter an hour in short form and symbols in lower case. Code that receives this `Config` sees one canonical timeframe and an ordered tuple of symbol names. An empty mapping also constructs a valid default configuration. For an actual replay or service, choose the database, universe, strategy, broker and recovery settings for that run.
+
+## Sections
+
+| Section | Controls |
+| --- | --- |
+| `runtime` | once, loop, or realtime execution mode |
+| `strategy` | metadata, timeframe, and parameters consumed by wrappers |
+| `market_data` | provider, asset class, feed, symbols, and staleness |
+| `database` | Postgres connection, event-store selection, and buffering |
+| `broker` | no-op, internal, or Alpaca adapter and execution options |
+| `alpaca` | data/trading endpoint and credentials |
+| `logging.persist` | optional high-volume event families |
+| `metrics` | sample interval, window, and snapshot persistence |
+| `trader_service` | recovery, portfolio truth, and reconciliation interval |
 
 ## Environment and secrets
 
-YAML may reference environment values; do not commit secrets. Paper-trading credentials belong only at the provider
-adapter boundary. Research agents and their model context must never receive them. Postgres connection settings may be
-provided as a DSN or component fields. See the root [environment guide](../../../docs/environment.md) for supported
-variables and local Docker setup.
+The local replay YAML uses five client settings for PostgreSQL. Export the host, port, database, user and password in the shell that launches the loader and runner. An unresolved port placeholder can fail during conversion, while a valid integer can still point to an unreachable server. The [connection exercise](tutorial.md#connect-the-client-and-load-the-bars) shows both checks.
+
+For other deployments the database settings can use a DSN or component fields. Keep secrets outside versioned YAML. Paper-trading credentials belong at the provider adapter boundary and must stay out of research-agent inputs. The [environment guide](../../../docs/environment.md) gives the supported variables and Docker configuration.
 
 ## Failure behavior
 
@@ -50,6 +49,8 @@ Runtime code may therefore assume the `Config` fields have stable Python types. 
 are separate startup checks; syntactically valid configuration does not prove an external dependency is reachable.
 
 ## Research cash financing is an explicit Python input
+
+The replay example above uses wrapper settings. Economic research adds policies to the runner in Python. Start with the account you want to measure, choose its clock and rate evidence, then use the recorded policy when interpreting the result.
 
 `BacktestRunner(cash_financing=CashFinancingPolicy(...))` accepts explicit rate evidence, coverage, accrual and
 settlement conventions. Supply both cash and borrowing rates, even for a zero-rate scenario, plus explicit initial
