@@ -65,18 +65,21 @@ PY
 
 The target printed from the run should be 2.0. With the unchanged fixture, eleven cycles still produce zero fills. A larger target matters only when an entry fires. Follow the printed run ID into the [core decision query](../../trader/docs/tutorial.md#explain-the-result-from-the-stored-decisions) to see eight warmup cycles and three zero targets. This is a completed, identifiable local variation. If you are adding a calculation of your own, try the Python example below.
 
-## 3. Run One Canonical Research Backtest
+<a id="5-try-a-tiny-custom-wrapper"></a>
 
-For a research run, first acquire the qualified Data identity for the intended bars and pin the implementation version and validation. The local export and its runtime run ID establish neither. The [research authoring tutorial](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest) follows a known source revision into those records. The [research workflow](../../../docs/workflows/research.md) then creates and validates the strategy, risk stack and backtest specifications and calls `research_run_backtest_specification`. Use its returned `research://postgres/backtest_run/{run_id}` reference to reopen the canonical result through `research_get_backtest_results`.
+## Try a tiny custom wrapper
 
-## 4. Compare Results
+The previous shell command chose a factory through the YAML. In an application-owned wrapper, the Python code chooses the object. For example, [the injected backtest](../../../examples/run_injected_backtest.py) explicitly constructs a `ToggleUnitStrategy` and the risk manager. These arguments pass those exact instances into its runner:
 
-Obtain a second canonical backtest run with an eligible data scope, assumptions and declared variant. Pass the two explicit run references to `research_compare_backtest_results`. Preserve its scope and assumption warnings. An optimisation also retains each trial and the selected specification lineage. If all you hold is the local JSON above, the remaining prerequisites are the admitted implementations, validated specifications and the two canonical run references.
+<!-- verified: source-excerpt ../../../examples/run_injected_backtest.py -->
+```python
+        initial_cash=backtest_cfg.get("initial_cash"),
+        strategy=strategy,
+        risk_manager=risk_manager,
+        config_snapshot=config_data,
+```
 
-## 5. Try A Tiny Custom Wrapper
-
-Custom indicators, signals, and strategies stay in explicit Python wrappers. That keeps code ownership clear and avoids
-a general dynamic code loader.
+Changing the toggle instance changes this wrapper's strategy. It has no effect on the trend-following factory in the two-share YAML exercise. A [one-cycle external strategy](../../trader/docs/usage.md#extension-rules) shows the same injection with no database. To create your own calculation, start by testing the value you want to pass into the strategy.
 
 <!-- verified: doctest -->
 ```pycon
@@ -125,31 +128,6 @@ SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying
 The event writer rejects tuple observations before any write. Custom observations without display metadata are
 retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
 indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
-
-## Researcher-written modules through admission
-
-The local parameter variation exercised a known implementation. Editing Python source introduces a new question: which revision produced this output, and against which representative inputs was it admitted?
-
-
-Trusted local wrappers remain useful. For canonical custom-code admission, implement core `Strategy.evaluate`
-with closed `StrategyContext` inputs, rather than a raw-store `Strategy` subclass. The
-[research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
-Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
-Maintained strategies are ordinary implementations of the same portable contract; their availability does not grant
-custom code storage authority.
-
-## Researcher-owned multi-file strategies and risk rules
-
-Custom research code does not need to become a maintained `trader_standard` catalogue entry. Use the
-[public Python authoring and retained backtest journey](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest)
-for source bundles, representative failures, corrected revisions, managed execution, explicit delayed fills and
-fresh-process evidence. That example calls the same canonical research services directly from Python; its controlled
-prices qualify mechanics and accounting rather than the scientific usefulness of a strategy.
-
-For a complete custom `Signal.evaluate` example, follow [evaluate a signal once](tutorial.md#evaluate-a-signal-once).
-Return `SignalEvaluation(value, observations)` and reuse the computed series for both fields. The retired two-method
-signal interface has no compatibility fallback. This does not change arbitrary Python `Strategy` authoring.
-
 
 ## Host execution boundary for authored strategies
 
@@ -225,6 +203,47 @@ producer can stay close to the research idea while the maintained adapter handle
 `TargetContext.windows` and immutable `account` values only. `StrategyHost` supplies pending-order state, persists
 the resulting `rebalance_plans` evidence, and then invokes risk and the selected broker. No producer can write SQL,
 submit an order, or read bars beyond the bounded context.
+
+## Continue into controlled research
+
+Stop here if your goal was to identify which objects ran and inspect a local variant. Continue if you need to register a source revision, run a validated specification or compare two eligible research runs.
+
+## Researcher-written modules through admission
+
+The local parameter variation exercised a known implementation. Editing Python source introduces a new question: which revision produced this output, and against which representative inputs was it admitted?
+
+
+Trusted local wrappers remain useful. For canonical custom-code admission, implement core `Strategy.evaluate`
+with closed `StrategyContext` inputs, rather than a raw-store `Strategy` subclass. The
+[research tutorial](../../trader_research/docs/tutorial.md#author-a-custom-python-strategy) demonstrates the public
+Python registration/validation path and immutable helper-module bundles. No LLM or catalogue entry is required.
+Maintained strategies are ordinary implementations of the same portable contract; their availability does not grant
+custom code storage authority.
+
+## Researcher-owned multi-file strategies and risk rules
+
+Custom research code does not need to become a maintained `trader_standard` catalogue entry. Use the
+[public Python authoring and retained backtest journey](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest)
+for source bundles, representative failures, corrected revisions, managed execution, explicit delayed fills and
+fresh-process evidence. That example calls the same canonical research services directly from Python; its controlled
+prices qualify mechanics and accounting rather than the scientific usefulness of a strategy.
+
+For a complete custom `Signal.evaluate` example, follow [evaluate a signal once](tutorial.md#evaluate-a-signal-once).
+Return `SignalEvaluation(value, observations)` and reuse the computed series for both fields. The retired two-method
+signal interface has no compatibility fallback. This does not change arbitrary Python `Strategy` authoring.
+
+
+<a id="3-run-one-canonical-research-backtest"></a>
+
+### Run one canonical research backtest
+
+For a research run, first acquire the qualified Data identity for the intended bars and pin the implementation version and validation. The local export and its runtime run ID establish neither. The [research authoring tutorial](../../trader_research/docs/tutorial.md#run-your-python-revisions-through-a-real-retained-backtest) follows a known source revision into those records. The [research workflow](../../../docs/workflows/research.md) then creates and validates the strategy, risk stack and backtest specifications and calls `research_run_backtest_specification`. Use its returned `research://postgres/backtest_run/{run_id}` reference to reopen the canonical result through `research_get_backtest_results`.
+
+<a id="4-compare-results"></a>
+
+### Compare canonical results
+
+Obtain a second canonical backtest run with an eligible data scope, assumptions and declared variant. Pass the two explicit run references to `research_compare_backtest_results`. Preserve its scope and assumption warnings. An optimisation also retains each trial and the selected specification lineage. If all you hold is the local JSON above, the remaining prerequisites are the admitted implementations, validated specifications and the two canonical run references.
 
 ## Select an admitted repository strategy in Console
 
