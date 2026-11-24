@@ -1,12 +1,6 @@
 # Agent Runtime Usage Reference
 
-For Data readiness, the Supervisor reviews the saved manifest and quality content after exact digest verification.
-Oversized or absent content blocks review; metadata identity alone cannot establish unseen findings. Review inputs
-are transient. A completed session can be reopened from retained state without another model or tool execution.
-
-For component builds, the first Engineering decision receives a comparison when the catalogue has a single
-candidate. With several candidates Engineering selects which to compare. A verified Engineering blocker goes
-back to the Supervisor for a public explanation in the same conversation.
+Start with a saved research session. The Python lifecycle gives the application a way to start work, inspect its public state and deliver a human decision to the same session. The first handoff below follows a proposed component from Methods back to its operator.
 
 ## Public Python lifecycle
 
@@ -23,17 +17,13 @@ imports are intentionally unsupported; source moves do not leave aliases behind.
 
 ### Inspect a component handoff
 
-When the Supervisor asks you to review a proposed meaning, open **Review definition** and inspect the reference
-cases. If final review failed after Methods saved the proposal, select that definition, choose **Explain this**,
-and request its review again. The reply cites that version. Accepting its meaning and authorizing implementation
-are separate human actions.
+The host loads the immutable session and the current conversation selection. The Supervisor chooses a specialist in `task.role`. For Methods it identifies the component and any mathematical rule still unresolved. For Engineering it selects the work kind and evidence it needs. Trader binds the selected task to the exact request, current grant and accepted definition required for that work.
 
-The Supervisor selects the specialist in `task.role`. On an Engineering assignment it selects the work kind and
-names the evidence it needs. Trader attaches the accepted definition and current authorisation. On a
-Methods assignment the Supervisor can also specify the component kind and rules that still need clarification.
-Trader attaches the question and its saved human answer to the Methods request. If the answer turn failed, choose
-**Propose a change** on the same selection and ask to continue. The earlier answer keeps its original event and revision.
-The following check reads the tool declaration used before any verified source field is available.
+When Methods asks a question, answer it on the selected component. Trader attaches the question identity and answer event to the successor request. If that answer turn failed, choose **Propose a change** on the same selection and ask to continue. The earlier answer keeps its event and revision.
+
+A saved proposal gives you a different decision. Open **Review definition**, read the reference cases and decide whether to accept that version's meaning. If the final review failed after the proposal was saved, select that definition, choose **Explain this** and request review again. The reply should cite the selected version. Accepting the meaning leaves implementation authorisation as a separate human action. Later, independent checks and adoption decide the fate of the resulting implementation. See [Review proposed component meaning](#review-proposed-component-meaning).
+
+The check below inspects the declaration presented before any source field has been verified. Observe which task alternative exposes a question. This checks the shape of the model's choice. The current human grant and the host's evidence checks govern actual dispatch.
 
 <!-- verified: doctest -->
 ```pycon
@@ -43,6 +33,8 @@ The following check reads the tool declaration used before any verified source f
 >>> {branch["properties"]["role"]["const"]: "question" in branch["properties"] for branch in branches}
 {'quant_methods_agent': True, 'strategy_engineering': False}
 ```
+
+Two other returns illustrate what the Supervisor reviews. For Data readiness it verifies the complete bounded manifest and quality content against the digest. Missing or oversized content blocks review. For a component build with one catalogue candidate the first Engineering decision receives a comparison; with several candidates it chooses which to compare. A verified blocker returns to the Supervisor for explanation in the same conversation. A completed session can be reopened from its retained state without another model or tool execution.
 
 ### Explicit model selection
 
@@ -72,7 +64,7 @@ validation is an acceptance record. Local and hosted profiles may run the same w
 ### Direct OpenAI configuration
 
 Put the API key in the untracked `.env` file as `TRADER_AGENTS_LLM_API_KEY`; do not put it in a session, host policy,
-profile manifest or chat. Set `TRADER_AGENTS_MODEL_PROFILE_ID=openai-gpt61-sol-medium-json-v1` for the runtime CLI.
+profile manifest or chat. Set `TRADER_AGENTS_MODEL_PROFILE_ID=openai-gpt61-sol-medium-native-v1` for the runtime CLI.
 Launch it with `uv run --env-file .env trader-agent ...` so the existing process-configuration boundary receives the
 secret. Python hosts can supply the same environment mapping to `runtime_from_environment`. The conversation worker
 selects the profile through its required policy's `model_profile_id`; launch with
@@ -84,7 +76,9 @@ Inspect the candidate without making a request (verified by the package document
 <!-- verified: doctest -->
 ```pycon
 >>> from trader_agents import OPENAI_MODEL_PROFILE_ID, development_model_profiles
->>> hosted = development_model_profiles().get(OPENAI_MODEL_PROFILE_ID)
+>>> hosted = development_model_profiles().get("openai-gpt61-sol-medium-native-v1")
+>>> hosted.profile_id == OPENAI_MODEL_PROFILE_ID
+True
 >>> (hosted.provider, hosted.model, hosted.reasoning_effort, hosted.temperature)
 ('openai', 'gpt-6.1-sol', 'medium', None)
 >>> 'api_key' in hosted.to_dict()
@@ -181,7 +175,7 @@ retained by pytest.
 ## Public observability contract
 
 Use the event builder rather than assigning level or authority at a call site. The semantic event name fixes those
-values, while the caller supplies the runtime clock, process-local sequence, and exact correlation identities.
+values, while the caller supplies the runtime clock, process-local sequence and exact correlation identities. The following is a historical event fixture with the programme and profile labels of its example session.
 
 <!-- verified: doctest -->
 ```pycon
@@ -266,7 +260,7 @@ cannot issue the human command.
 
 ## Required services
 
-- Ollama serving the exact admitted `lfm2.5:8b` digest
+- a provider matching the admitted profile: Ollama serving the pinned digest for the local default, or the configured hosted endpoint and credentials for a hosted candidate
 - local stdio `trader_mcp` configured for the required capability flags
 - canonical research Postgres with the required role separation
 - separate LangGraph checkpoint Postgres/role
@@ -361,7 +355,7 @@ allows a latest explicit source read to remain transiently complete. Reopening d
 Compose `QuantitativeMethodsAgent` with a native `BaseChatModel`, an initialized role-bound `McpSessionBinding`, the
 catalogue and a required async `request_guard(request)`. Call
 `run(session=..., request=..., program=..., profile=..., checkpointer=...)` using an explicit component-authoring session
-and `quantitative-methods-v12`. The host must construct the request from actual
+and the Methods programme resolved for that session's role and pinned model profile. Read the [registry manifest](specialists.md) to inspect the current identity. The host must construct the request from actual
 public conversation/working state. Check owner, scope, revision, cancellation, writer ownership and the frozen
 `interface_contract.validator_sha256` inside the guard. If the request claims previously accepted ingredients, also
 verify their actual receipt evidence. Ordinary proposed children do not require invented extra acceptance steps.

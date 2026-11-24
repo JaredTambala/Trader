@@ -323,9 +323,7 @@ surface.
 
 ## Current Ready Queue
 
-The selected delivery focus remains the first Coordinator–Data–Strategy capability slice, but integration follows the
-[bounded contract-test implementation register](agent_designs/first_agentic_slice_implementation_plan.md#bounded-contract-test-implementation-register)
-rather than treating all capabilities as one initial test. Work proceeds in this order:
+**Migration snapshot · 3 September 2026.** At the cutover the selected focus was the Coordinator–Data–Strategy slice. Read the order below as a dependency argument: a Data or Strategy result had to be checked independently before a joined run could establish correct attribution. The [bounded contract-test register](agent_designs/first_agentic_slice_implementation_plan.md#bounded-contract-test-implementation-register) records those gates. For today's eligible work, consult [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52). The recorded sequence follows.
 
 1. Preserve the accepted Research Coordinator, Data Research, Strategy Engineering, and shared first-slice pattern
    records as implementation constraints.
@@ -345,12 +343,9 @@ rather than treating all capabilities as one initial test. Work proceeds in this
    with repeated real-model runs before extending into Experiment Design and coordinator-invoked deterministic
    experiment execution.
 
-Knowledge-backed authoring, RWFO, and Evaluation design may continue without expanding the first implementation slice.
-All ML agent and ML capability work is parked. Independent non-ML deterministic frontiers remain available only when
-they directly unblock the selected slice.
+At the snapshot date, knowledge-backed authoring, RWFO and Evaluation design could proceed within their own boundaries. ML agent and ML capability work was parked. Independent non-ML frontiers were eligible where they directly unblocked the selected slice. Those were scheduling decisions at migration. The dependencies still explain why the slice was ordered that way.
 
-This is a choice of parallel frontiers inside the selected slice, not an instruction to reactivate parked work or
-execute every dependency-ready capability.
+This is a choice of parallel frontiers within the September 2026 slice. The Notion work items record subsequent scheduling decisions.
 
 ## Target Agent Capability Map
 
