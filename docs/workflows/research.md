@@ -40,7 +40,7 @@ A successful call returns a reference of the form `research://postgres/backtest_
 
 ## Backtest Result Review
 
-Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py)
+Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. The excerpt shows where `_require_saved_completion` begins that check. [Result reader source](../../src/trader_research/experiments/backtests/execution.py#L666)
 
 <!-- verified: source-excerpt ../../src/trader_research/experiments/backtests/execution.py -->
 ```python
