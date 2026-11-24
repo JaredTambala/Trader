@@ -1,55 +1,41 @@
 # Agent Roles And Authority
 
-This document describes current agent identities, approved decision boundaries, and tool allowlists. The implementation
-source of truth for tool allowlists and decision authorities is `src/trader_research/governance/ownership.py`;
-bounded-context artifact authority is registered in `src/trader_research/governance/artifacts.py`.
+General tool stewardship is recorded in `trader_research/governance/ownership.py`; `trader_research/governance/artifacts.py` registers the owner of each artifact. Conversational authoring adds the role-specific server policy in `trader_mcp/protocol/authoring.py` and checks the live delegation. To determine what one model can actually call, start with the conversation below.
 
 Ownership definitions do not imply that every named agent has an operational graph. See
 [Product State](../../../docs/product_state.md#agent-state) for current graph maturity and the
 [Trader Development Roadmap](https://app.notion.com/p/d1453b7a4da6468babead2a5cda7ef84) for remaining agent work.
 
-This document is authoritative for current identities, allowlists, decision boundaries, and artifact authority. The
-accepted model-backed responsibilities are defined in [Agent Designs](../../../plans/agent_designs.md). The first
-Research Coordinator, Data Research, and Strategy Engineering loops are implemented on the agentic-build branch, but
-they remain an unqualified capability until the Notion roadmap's production gates pass.
+Use this page for current identity, permitted decisions and artifact authority. The Coordinator, Data Research, Strategy Engineering and Quantitative Methods have implemented model-backed paths with different evidence and limits. Use [qualification](qualification.md) for what has actually been exercised and the [design workbook](../../../plans/agent_designs.md) for accepted charters.
 
 ## Accepted retrieval target and current boundary
 
-The 2026-11-18 design assigns ordinary bounded knowledge retrieval and research-question synthesis to the Supervisor.
-It may delegate an extended investigation to an optional knowledge worker, which returns supporting evidence rather
-than an approved component definition. Signals/composites and allocation methods own their definitions, evidence and
-briefs; a generic method-card or dossier publication is not a mandatory authoring stage. The Supervisor alone calls the two scoped component evidence tools. Methods receives exact checked field rules
-and delegates no source acquisition. The Supervisor records source conflicts and gaps on the assignment;
-Trader carries those notes into the definition. Methods cannot author or replace those notes through its model tool.
-Quantitative Methods retains
-formalisation/checking, Engineering retains implementation, independent Evaluation retains scientific judgment, and
-the human accepts exact definition revisions.
+Suppose a researcher wants to build a signal using a rule from their approved corpus. Four decisions occur before an implementation can be adopted.
 
-This is a target authority change, not an executable allowlist change. The current conversational authoring policy in
-`src/trader_mcp/protocol/authoring.py` does not expose knowledge retrieval to the Supervisor. It needs actual scoped MCP
-integration and evidence validation; broad catalogue stewardship does not grant that access. No separate Knowledge
-Research runtime is required for M1. See the
-[owning design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review).
-The Agent Map below continues to describe implemented capabilities.
+1. **The Supervisor investigates.** It calls `research_search_component_evidence` to locate candidate passages and `research_get_component_evidence` to inspect an exact chunk. The read is scoped to the authorised owner, scope and pinned source generation. A search hit makes a passage worth reading. Ordinary prose, even if it mentions a numerical lookback, supplies no machine-verifiable field.
+2. **The host binds the evidence already observed.** Take the signal example in `tests/trader_research/knowledge/test_component_evidence.py`. Its complete `trader-component-fields` assertion identifies `ranked_session_return` and declares `parameters` with `lookback_sessions: 63` and `negate: false`. The Supervisor selects that field. At delegation the host compares the selected binding and value with the exact chunks already observed and records disagreements among those observations. A truncated chunk supplies no binding. The example supports the parameters and leaves the missing-observation policy unresolved.
+3. **Methods formalises the rule.** It receives the bound field, attributed operator rules, evidence notes and unresolved choices in one component request. It can propose a missingness policy as a Trader choice or return a question through the Supervisor. Methods cannot acquire sources or change those notes. Subsequent formal validation reopens the pinned source, verifies the field and value, and checks the other approved assertions. A conflict in a passage the Supervisor never observed can therefore block validation after delegation succeeded. Signals/composites and allocation methods retain their component definitions, evidence and briefs.
+4. **The human decides which meaning to accept.** Formal checking can establish consistency with the stated rule. The operator accepts an exact definition revision and separately authorises bounded implementation. Engineering owns the candidate implementation, an independent checker owns its admission result, and independent Evaluation retains scientific judgment.
+
+The implemented read authority covers these two tools. The [Supervisor design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review) also describes broader bounded knowledge investigation and optional deep research by a knowledge worker. Such a worker would return evidence for review. Neither a generic dossier publication nor that optional worker is a prerequisite for the two current reads. See the [specialist guide](specialists.md#quantitative-methods-agent) for how Methods checks mixed provenance.
 
 ## Agent Map
 
-| Agent | Mission | Current tool-produced outputs | Current MCP/tool access |
+| Agent or operating context | Mission | Tool-produced outputs | Registered capabilities or planned access |
 | --- | --- | --- | --- |
 | Research Coordinator | Preserve an operator-approved session, create and revise an evidence-led agenda, delegate bounded work, review every return, and choose the next permitted action. | Immutable research-session and append-only agent-decision-receipt records; bounded exact reads of canonical specialist evidence. | Support tools plus the registered session, public-decision, and canonical-evidence-read family through a role-scoped MCP client. The model-backed loop is implemented but not yet qualified. |
 | Quant Research Supervisor Agent | Coordinate the frozen deterministic workflows and synthesize specialist-owned evidence. | Immutable strategy/risk/backtest specifications, canonical backtest runs, optimisation plans/runs/trials, tracking projection reports, comparisons, and planned walk-forward runs. Orchestration-domain objective/plan/outcome records are separately produced through its workflow persistence allowlist. | Registered specification/backtest/optimisation/projection `research_*` tools plus `research_register_experiment_workflow` and `research_record_workflow_outcome`. |
 | Data Research Agent | Determine whether the complete approved multi-asset data scope is available and suitable, and remediate only within the approved loading envelope. | Symbol discovery reports, dataset manifests, data-quality reports, load result envelopes, and exact research snapshots. | `mcp_health`, `mcp_get_config`, `data_discover_symbols`, `data_get_inventory`, `data_summarize_quality`, `data_create_research_snapshot`, `data_ensure_loaded` through a dynamic role/phase policy. The model-backed loop is implemented but not yet qualified. |
 | Strategy Engineering Agent | Compare, construct, check, package, and submit inert strategy or risk candidates without efficacy authority. | Compatibility evidence, candidate packages, implementation versions, and independent admission reports. | Read-only implementation catalogue and repository tools; isolated Coding Workspace tools; strategy/risk registration and validation. |
 | Experiment Design Agent | Formulate a fair reproducible test over supplied implementations and canonical Data evidence. | Immutable Experiments-owned protocol proposals carrying requested approvals. | `mcp_health`, `mcp_get_config`, `research_create_experiment_protocol_proposal`. |
-| Quantitative Methods Agent | Produce auditable deterministic methods, method evidence, diagnostics, and statistical inference artifacts. | Knowledge manifests, methodology candidates, methodology evidence packets, methodology extraction/validation reports, canonical method cards and derived summaries, implementation manifests, validation reports, diagnostics, multiple-testing reports, method packages, optional kernel manifests. | `mcp_health`, `mcp_get_config`, `knowledge_*`, and current `math_*` tools. |
+| Quantitative Methods, deterministic catalogue stewardship | Produce auditable methods, diagnostics and statistical inference artifacts. | Knowledge manifests, methodology candidates, evidence packets, extraction/validation reports, method cards and derived summaries, implementation manifests, validation reports, diagnostics, multiple-testing reports, method packages and optional kernel manifests. | Support tools, `knowledge_*` and registered `math_*` tools in the research catalogue. |
+| Quantitative Methods, conversational component authoring | Formalise an admitted component request under its grant. | A typed question or definition proposal and independently checked formal evidence. | Up to six scoped component tools: get definition, brief, work or receipt, define, and validate. Selected references, phase and live authority further restrict the turn. |
 | ML Agent | Coordinate point-in-time feature engineering, fitting, MLflow recording/registry, model evaluation, deployment evidence, predictions, and drift. | Current deployment manifests and validation reports; planned feature/training/run/evaluation/version/promotion/drift artifacts. Runtime prediction events are platform evidence carrying ML lineage. | Registered `ml_create_deployment_manifest` and `ml_validate_deployment`; remaining lifecycle tools are planned. |
 | Hypothesis Agent | Produce explicit falsifiable strategy hypothesis cards. | Hypothesis cards. | Planned `hypothesis_create_card`. |
 | Evaluation Agent | Produce skeptical critique and performance evidence from research artifacts. | Untouched-holdout optimisation reports and planned stitched out-of-sample walk-forward reports. | `evaluation_generate_parameter_optimization_report` plus planned broader critique/walk-forward tooling. |
 | Adversarial Agent | Produce robustness and stress-test evidence for strategies and research procedures. | Parameter-optimisation audit plans/reports and planned walk-forward audits. | Registered parameter-optimisation audit tools; broader robustness remains planned. |
 
-The table above describes executable identities and their current tool allowlists. An identity may expose only
-deterministic evidence capabilities while its target model loop remains absent. The table does not assign canonical
-artifact ownership. For example, Strategy-Engineering-allowlisted tools currently produce Experiment-domain records, while
+The research catalogue records stewardship. The component-authoring server and the specialist's current turn apply narrower executable menus. A deterministic evidence capability can exist before a role has a model loop. The four-step example above identifies the restrictions on conversational Methods and Supervisor work. Durable artifacts have separate owners. For example, Strategy-Engineering-allowlisted tools currently produce Experiment-domain records, while
 Quantitative-Methods-allowlisted tools can produce either Knowledge/Methodology records or Experiment-domain objective
 implementations. The MCP `agent_owner` label records intended tool stewardship, not artifact authority or actual caller
 identity.

@@ -34,8 +34,7 @@ The system-level review has already established these starting constraints:
 - Unsupported equations, defaults, timing, initialization, or other material method semantics cannot be supplied from
   model memory. They block or branch the brief.
 - Strategy Engineering, not this agent, authors executable code and submits it for independent admission.
-- The agent may choose from role-scoped dossier, method-contract, formal-validation, reference-calculation, and
-  implementation-brief MCP capabilities. Deterministic services calculate, validate, persist, and enforce policy.
+- The implemented Methods tool menu admits scoped component reads, definition proposals and authorised formal checks. The Supervisor owns source investigation. Deterministic services calculate, validate, persist and enforce policy.
 - Source fidelity is not evidence of profitability. Experiment Design, execution, Robustness, walk-forward analysis,
   and Evaluation retain their own decisions.
 
@@ -51,8 +50,7 @@ The agent is pre-code and outcome-blind. It does not serve as a general post-res
 
 ## Accepted responsibility boundary
 
-The agent receives one of the two explicit entry variants below and relevant Trader interface constraints. It produces
-a proposed implementation brief containing:
+The agent receives one component research entry and the relevant Trader interface constraints. Each rule carries its own provenance, so a brief can combine original and source-supported material. It produces a proposed implementation brief containing:
 
 - method and variant identity plus component ordering;
 - typed inputs, outputs, units, timing, and data-frequency requirements;
@@ -117,14 +115,9 @@ material; an agent-authored suggestion is neither sourced fact nor approval. Cla
 require independently checked source evidence, whether retrieved by the Supervisor or an optional worker. A mixed brief must distinguish source-supported, operator-specified and proposed
 adaptation fields rather than assign one misleading provenance label to the whole method.
 
-Both entries end at an independently validated and accepted implementation brief before Engineering authors code.
-Validation checks completeness and formal consistency, not profitability. Model/tool contexts remain pre-code and
-outcome-blind; result-motivated successors preserve exposure and selection history outside that context. A specialist
-question returns through the Coordinator with the exact unresolved field and affected version. The complete entry,
-approval, validation and recovery requirements below must pass their implementation tests before this entry is
-executable. The two entry variants serve distinct current research needs; they are not compatibility formats. Replaced
-schemas and readers are removed together with their callers and fixtures. No alias, fallback interpretation, dual
-write, or silent dossier-to-operator translation is part of this design.
+A mixed-provenance entry can carry, for example, a lookback supported by an observed passage and a timing rule specified in a public operator event. Trader checks each against its own evidence. The strict entry discriminator is `component_research`. A request labelled as an older dossier entry fails validation at the boundary. An admitted request with a material gap instead reaches the Methods loop, which can return an attributed question through the Coordinator. These two failures require different interventions.
+
+Before Engineering authors code the definition still needs independent formal validation, exact human acceptance and the applicable implementation grant. Validation checks completeness and formal consistency. Model/tool contexts stay pre-code and outcome-blind. Result-motivated successors preserve exposure and selection history outside that context. Replaced schemas and readers are removed with their callers; there is no translation from an old dossier request.
 
 ### Exclusive decisions and reserved authority
 
@@ -164,7 +157,7 @@ schema bounds, and unknown fields fail validation.
 | `interface_contract` | Exact supported input/output kinds, numerical/contract version and required full `validator_sha256`, supplied by trusted host composition; not an arbitrary package import or executable expression. |
 | `question_answers` | Exact question ID, field path, asked-against revision, human answer event and resulting request revision. Unrelated chat text is not an answer. |
 | `authority` | Verified scope for bounded formal-definition work, including any retained semantic acceptance receipt; no model-supplied actor impersonation. |
-| `budget` | Positive limits on model/tool calls, tokens, elapsed time, artifact bytes and revisions. Missing budget is not unlimited authority. |
+| Resource limits | The session/delegation bounds calls and tokens. The Methods request additionally limits duration (1–600 seconds), artifact bytes (1,000–64,000) and revisions (0–8). The tighter applicable limit controls execution. |
 
 An original rule records the originating public event. A source-backed rule carries the exact field value from a
 complete, owner-authorized Supervisor read. The Supervisor validates that observation before handing off to Methods.
@@ -373,9 +366,7 @@ ignore outcomes.
 The model context contains the role/program identity, normalized `MethodsRequest`, bounded relevant definition and
 source-claim projections, formal-validation findings, attributed questions/answers and remaining budget. It omits the
 complete user conversation, other specialists' private state, executable candidate code, environment credentials,
-database rows and unrestricted resource handles. A source-backed entry may read only the exact evidence admitted for
-the component, including an optional dossier and declared claim spans; an operator-defined entry starts with its
-attributed public inputs and compatible ingredients.
+database rows and unrestricted resource handles. Within one admitted entry, source-supported fields carry their observed bindings. Original and proposed fields keep their public provenance. Compatible ingredients are pinned separately. The Supervisor's evidence notes preserve conflicts and gaps.
 `CanonicalEvidenceRef` is necessary but not sufficient authority: reads must also match owner, scope, allowed artifact
 kind and the exact digest admitted to the delegation.
 
@@ -436,8 +427,7 @@ revised instructions require fresh affected model evidence.
 
 The specialist is a real model/tool loop: the model interprets the bounded request, identifies missing decisions,
 selects permitted reference or validation capabilities, observes their actual results and chooses whether to ask,
-propose, revise or return. Its instructions identify Methods' exclusive decisions, per-field provenance, the two entry
-variants, exact-pin invariants, outcome isolation and the prohibition on human impersonation. A runtime that maps a
+propose, revise or return. Its instructions identify Methods' exclusive decisions, per-field provenance within the component entry, exact-pin invariants, outcome isolation and the prohibition on human impersonation. A runtime that maps a
 few prompt phrases to prebuilt briefs does not implement this agent.
 
 The existing [strict public contract base](../../src/trader_agents/contracts/domain.py), `StrictPublicModel`, already
@@ -615,8 +605,7 @@ terminal return to make that return retroactively accepted.
 
 Every invocation is bounded by the delegated limits and stricter deployment policy. All model calls, one schema-only
 repair if used, tool calls, semantic revisions, elapsed time and cumulative tokens count toward those limits. The
-profile and delegation must explicitly supply nonzero upper bounds; there is no unlimited default, automatic budget
-increase or recursive specialist fan-out from Methods. A tool's own payload/time/collection limits apply in addition.
+profile, session and delegation bound requests and available resources. A zero revision allowance admits no revisions. Additional Methods limits bound duration, revisions and artifact size. Tool payload, time and collection limits also apply. The role cannot increase its budget or start recursive specialist work.
 
 | Outcome | Observable cause and permitted continuation |
 | --- | --- |
@@ -701,11 +690,6 @@ dialogue and one accountable decision about which required evidence is still mis
 
 ## Architecture record review
 
-This record now covers every required field of the standard role architecture: mission and exclusive decisions;
-typed dual entry and readiness; context/trust; model program and strict outputs; bounded MCP/resources; the real
-model/validation loop; durable state and receipt-based recovery; verified evidence returns; termination and budgets;
-independent evaluation/promotion; and concurrency/handoffs. The implementation lead reviewed it alongside the shared
-authoring contracts and accepted the architecture record on 2026-11-15. Concrete registration/schema tests and actual-model
-campaigns remain required deliverables of the runtime implementation, not proof supplied by this document.
+The implementation lead accepted the architecture record on 15 November 2026. That review covered mission, decisions, entry and readiness, context and trust, the programme and strict outputs, scoped tools, the validation loop, durable state and recovery, verified returns, termination, budgets, independent evaluation and handoffs. The review then distinguished two entry forms. The current public contract uses one component entry with provenance per field. See [Operator-defined workbench entry](#operator-defined-workbench-entry). Registration and schema tests establish executable contracts. Actual-model campaigns supply separate evidence for qualification.
 
 Source-attributed material fields are explicitly named in the host origin policy. Methods supplies their exact values but omits their attribution entries; Trader binds those entries from the approved source evidence. The model describes origins only for its proposed interpretations and observed operator decisions.
