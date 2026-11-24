@@ -1,19 +1,12 @@
 # Results And Metrics
 
-The results/metrics component turns runtime history into review artifacts. It covers backtest result objects, JSON/CSV
-exports, metrics snapshots, and the API result serializer.
+A completed replay can report a nonzero return with no closed trades. For example, if the account still holds an asset whose mark has risen, its equity has increased, while there is no closing fill from which to calculate realised profit. Start with the question you are trying to answer before choosing a result field.
 
 ## Component responsibilities
 
-- Build structured `BacktestResult` objects.
-- Serialize result payloads consistently for API and exports.
-- Export stable JSON, equity-curve CSV, and trade CSV files.
-- Export research bundles for experiment runs.
-- Compare persisted experiment results from the CLI.
-- Generate conservative recommendation artifacts for tool-assisted signal discovery.
-- Build dry-run paper-promotion packets linked to recommendation and run IDs.
-- Persist metrics snapshots for backtests and live service runs.
-- Make run outputs inspectable without reading Python internals.
+Core assembles the strategy equity curve from account observations, calculates a separate frictionless buy-and-hold benchmark, and builds the `BacktestResult`. JSON and the API serializer carry the result, while the equity-curve and trades CSVs let you examine its constituents. Runtime metrics snapshots also record backtest and live-service observations.
+
+Research can bundle experiment outputs, compare persisted results with the CLI, produce conservative recommendations and assemble dry-run paper-promotion packets linked to recommendation and run IDs. Those activities consume execution evidence. To assess the underlying result, start with the fill ledger, the opening and closing account values and the assumptions that produced them.
 
 ## Backtest operation
 
@@ -190,6 +183,8 @@ policy, so retained-position and liquidated runs are not silently treated as com
 marked capital, not their historical purchase cost. No external cash-flow/subscription/redemption model is implied.
 
 ## Common exchange-session account observations
+
+The event-time curve answers what the account was worth at successive events. For a daily series, two runs need observations at comparable times, even when their strategies made decisions at different times. This is a second calculation with its own retained inputs.
 
 `trader.backtest.accounts.publish_daily_account_series` derives durable account evidence after a successful funded
 replay. Supply the run ID, its exact retained raw `EquitySnapshot`, a complete `ExchangeCalendar` and

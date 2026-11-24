@@ -1,6 +1,6 @@
 # Backtesting
 
-This guide explains how backtesting works in this system, what data it uses, and how to interpret the output summary.
+A successful replay has two histories to explain. The decision history tells you which strategy calls ran and what became of their proposals. The account history tells you when the model actually exchanged cash and holdings. Start with the input clock and fill model, then read the two histories together before interpreting returns.
 
 ## What a backtest does
 
@@ -13,9 +13,8 @@ window, warmup and valuation reads; the backtest package owns replay selection a
 
 ## Preconditions
 
-- Historical bars must already exist in Postgres (`stock_bar_events` or `crypto_bar_events`).
-- Your YAML config must include a `backtest` section with `start`, `end`, and `timeframe`.
-- Symbols and asset class must match the stored data.
+- For a configuration-driven replay, load historical equity bars into PostgreSQL and provide `backtest.start`, `backtest.end` and `backtest.timeframe`. Choose the same symbols and asset class that you loaded. Older stores may also contain historical `crypto_bar_events` rows. Current market-data acquisition is equities-only.
+- For an injected retained-equity replay, select the exact [capture](#replay-an-immutable-equity-capture). Its bars supply the run and warmup windows.
 
 ## Config basics
 
@@ -246,7 +245,10 @@ data identity and query selection, but it is not treated as proof of a regular o
 
 ## How to interpret the results
 
-- Use `total_runs` as a proxy for how many bars were processed.
+Count decisions using `total_runs`. A per-symbol strategy can evaluate two symbols separately at the same time. A universe strategy evaluates one complete snapshot at that time. In the [universe-clock test](../../../tests/trader/backtest/test_universe_account_clock.py), a missing B bar leaves A present at one timestamp. The replay clock advances through that timestamp, but the strategy receives only the three complete snapshots. Its result records three cycle executions. To count observations, inspect the source bars and eligibility window.
+
+Now read the account fields against that decision history.
+
 - A non-zero `failed_runs` means at least one cycle raised an exception.
 - `net_qty` and `gross_qty` help you understand exposure and position sizing.
 - `net_notional` is directional exposure; `gross_notional` is total exposure.

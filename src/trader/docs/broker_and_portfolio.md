@@ -1,26 +1,12 @@
 # Broker, Execution, And Portfolio
 
-**Primary reader:** a researcher or operator interpreting an accepted order, fill, and account balance.
-
-**Reader question:** how does an approved order become a fill and a portfolio state that can be audited or recovered?
-
-**Canonical owner:** `trader.broker` owns submission and broker-status normalization; `trader.portfolio` owns deterministic cash and position transitions; runtime recovery owns reconciliation of external paper state. This page is the canonical explanation of the seam.
-
-**Status:** deterministic backtest accounting and Alpaca paper recovery are implemented. A bar-based simulation is not venue microstructure, paper fills are not live-fill evidence, and conditional financing or borrowing assumptions require explicit supplied evidence.
-
-The broker/execution/portfolio component turns approved orders into broker responses or simulated fills, then updates
-cash and positions.
+An approved order is a commitment. A fill is an account change. To see the difference, follow a funded buy with 1,000 cash and an accepted commitment of 700. Before execution, cash is still 1,000, while only 300 is available for another order. When the broker confirms a fill worth 200, cash falls to 800 and the remaining commitment falls to 500. Spendable cash is still 300, assuming no fees. Only a confirmed cancellation frees the remaining 500. The [account commitment examples](#reservation-account-arithmetic) also follow fees and short collateral.
 
 ## Component responsibilities
 
-- Normalize order submission across internal, noop, and Alpaca paper brokers.
-- Preserve deterministic order IDs and lifecycle records.
-- Apply backtest fee/slippage assumptions.
-- Record fills with effective execution prices.
-- Update portfolio cash and positions.
-- Refresh live portfolio truth from the broker when configured.
-- Support startup reconciliation for broker-open orders.
-- Support periodic open-order reconciliation in live loop/realtime service modes.
+`trader.broker` turns order requests into internal, no-op or Alpaca paper responses and normalises their statuses. Deterministic IDs tie the request to later updates. `trader.portfolio` updates cash and positions from confirmed executions. In a backtest, the internal broker supplies those fills under declared price, fee and latency rules. In a paper service, startup and periodic reconciliation align local open orders and account state with the external broker. The service can refresh portfolio truth from that broker when configured.
+
+These are different sources of evidence. The simulator demonstrates the declared bar-based model. Paper execution gives evidence about the paper account. Conditional financing and borrowing also require explicit inputs before their costs can be interpreted.
 
 ## Backtest operation
 
