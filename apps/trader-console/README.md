@@ -13,7 +13,7 @@ To see Trader's configured environment, start the Python API and the Next.js fro
 | See the first screen and learn what a successful connection proves | The [dedicated demo runbook](../../examples/console_demo/README.md) creates an isolated synthetic fixture and owns its cleanup and recovery. |
 | Explore bars and run an experiment against existing local data | Follow the [existing-database setup](../../docs/environment.md#existing-local-trader-data), including producer-owned schema admission and local human authentication. |
 
-The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#qualify-and-reopen-existing-data), [follow an execution](#run-pane-journey), or [maintain the frontend contract](#contracts-and-checks).
+The first tutorial ends when you can explain a ready, empty environment. You can then [choose data](#choose-data-and-prepare-an-experiment), [follow an execution](#follow-execution-and-interpret-the-result), or [maintain the frontend contract](#maintain-a-screen-and-its-contract).
 
 ## Start the screen
 
@@ -441,6 +441,58 @@ unfiltered replay; no model generation, holdout or significance claim is implied
 
 At review, check what the chart covers and whether the exact fills or optional review evidence are present. An ordinary observation records a person's interpretation of this run. A formal scientific decision needs separate evidence and authority. For a comparison, inspect eligibility for each run and retain any exclusion when saving the view. Reopening the experiment, execution and saved comparison should return to the same identities.
 
+## Maintain a screen and its contract
+
+Suppose a database outage reaches the Connection screen. Start at [Connection's client](src/features/connection/client.ts). Its `loadReadiness` uses the generated `paths` type to call `GET /health/ready`. It returns either the ready payload from HTTP 200 or the unavailable payload from HTTP 503. An unexpected response or transport failure reaches the error path. The [Connection panel](src/features/connection/connection-panel.tsx) stores readiness independently of context and renders the returned issue codes. A reachable API can therefore explain a database failure while leaving the scope visible.
+
+Trace a wire change in the opposite direction. Change the API-owned model and export [OpenAPI](../../contracts/trader-console/openapi.json); generate [the TypeScript contract](src/generated/api.d.ts); update the feature client, then its presentation. The [API reference](../../src/trader_console_api/docs/usage.md#integrate-a-client) identifies both readiness responses in the schema. Follow the [application contributor instructions](AGENTS.md) when changing the Next.js implementation.
+
+A component or route-mocked browser check can force a 503 and verify that the person sees its issues and can retry. An integrated check must start the API against the guarded database to establish which issue it really returns. For a completed experiment, the analogous proof needs the worker to publish evidence that a real browser can reopen. Keep those two assertions separate when recording results.
+
+## Configuration and architecture
+
+The frontend is an independent npm package with its own lockfile/build/process; the API is a Python package under
+`src/trader_console_api`, included in the Trader Python distribution. They share this repository and an OpenAPI
+artifact, not application code or a runtime process. The Python package build does not include this frontend.
+
+`TRADER_CONSOLE_API_ORIGIN` is a **server-only** HTTP(S) origin, default `http://127.0.0.1:8001` (see `.env.example`).
+Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/market-data/snapshots`, `/api/market-data/qualifications` and its receipt/status routes, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
+its saved-scope/revalidation routes, the experiment/run review, next-decision,
+and comparison-view resources, hypothesis, candidate/comparison/proposal/execution and protocol-decision resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
+the production app, after changing it. No browser-supplied upstream, wildcard proxy, extra gateway or CORS policy exists.
+The rewrite transport has a global seventy-second forwarding ceiling, allowing the API’s sixty-second retained-source
+verification workflow to return through Next. This transport ceiling does not extend ordinary browser read deadlines
+or API/SQL budgets. A production rebuild/restart is required when changing it. Independent backtest preflight still
+requires its own successful evidence; this transport setting does not qualify that downstream workflow.
+This unauthenticated setup is for local development, not remote exposure.
+
+The root route renders `features/connection`; `/data` renders `features/market-data`; `/backtests` renders
+`features/backtest-review`; `/comparisons` renders `features/comparisons`. CSS Modules and global CSS
+variables provide the visual shell. Both features use `openapi-fetch` with generated types from the API's checked
+schema; no response models are copied into the frontend. Ordinary Console reads use independent ten-second deadlines,
+abort stale work on unmount, and expose API errors without inventing values. Bars are loaded in bounded 50,000-row
+windows: the chart's inside/slider data zoom works across the loaded window, while explicit previous/next controls
+make the remaining dataset visible without pretending a large result is complete. Empty ranges, unavailable datasets,
+and unavailable bars are explicit states. Data qualification submission and status retrieval each use ten-second
+requests. A durable server command continues after navigation; the panel polls its cheap status every two seconds
+without rescanning the capture. Explicit retained-source revalidation has a separate sixty-second budget. Browser
+recovery stores only the submitted public request under authenticated principal/scope identity and preserves its
+idempotency key. Selection edits invalidate the displayed handoff; chart browsing remains independent. No shared state
+framework is introduced.
+
+`/agents/{session_id}` renders the API's redacted public session projection: identity and runtime pins, agenda,
+budgets, specialist and blocker progress, recovery checkpoint, and terminal evidence lineage. Each specialist branch
+also exposes a typed outcome and handoff artifact revisions, hashes, and availability states, so refresh and recovery
+retain exact evidence identity. Its controls use the
+API-provided `available_commands`; a missing inspection or terminal state disables invalid lifecycle actions. The
+API independently enforces the same policy and the agent runtime rechecks state when consuming an intent.
+
+`synthetic_demo` is explicitly labelled **Synthetic demo**; backtest and demo broker bindings show **Not applicable**.
+A paper account with no display label shows **Not specified**, never a fabricated alias or verification claim.
+Database errors retain configured context. If refreshing context fails, retained context is marked as last known.
+A fresh page without API access shows unavailable context and unknown environment. Known schema issues have readable
+guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separately from a network/proxy failure.
+
 ## Workbench visual foundations
 
 The shared UI follows the approved Astryx-referenced research prototypes: a neutral working canvas, darker application
@@ -617,49 +669,148 @@ For example, a review evidence block keeps its product-facing summary separate f
 The inspector is deliberately the single escape hatch for exact values. It supports copying an identifier when a
 contributor needs to follow an API request or report a persisted record, while the normal journey stays readable.
 
-## Configuration and architecture
+### Inspect a specialist screen
 
-The frontend is an independent npm package with its own lockfile/build/process; the API is a Python package under
-`src/trader_console_api`, included in the Trader Python distribution. They share this repository and an OpenAPI
-artifact, not application code or a runtime process. The Python package build does not include this frontend.
+A component may have independently recorded technical, formal and human decisions. Follow the search result to its exact version before changing a detail or rendering a decision. The Library and research workspaces below show why a selected version, a retained conversation and the authenticated actor must each keep their own identity through a page change or reload.
 
-`TRADER_CONSOLE_API_ORIGIN` is a **server-only** HTTP(S) origin, default `http://127.0.0.1:8001` (see `.env.example`).
-Next rewrites exactly `/api/context`, `/api/market-data/datasets`, `/api/market-data/bars`, `/api/market-data/evidence`, `/api/market-data/snapshots`, `/api/market-data/qualifications` and its receipt/status routes, `/api/data-scopes`, `/api/agent-sessions/:session_id`, `/api/agent-sessions/:session_id/commands`, and `/api/paper/commands` plus its detail routes, and
-its saved-scope/revalidation routes, the experiment/run review, next-decision,
-and comparison-view resources, hypothesis, candidate/comparison/proposal/execution and protocol-decision resources, `/health/live`, and `/health/ready` to that origin. Restart development, or rebuild
-the production app, after changing it. No browser-supplied upstream, wildcard proxy, extra gateway or CORS policy exists.
-The rewrite transport has a global seventy-second forwarding ceiling, allowing the API’s sixty-second retained-source
-verification workflow to return through Next. This transport ceiling does not extend ordinary browser read deadlines
-or API/SQL budgets. A production rebuild/restart is required when changing it. Independent backtest preflight still
-requires its own successful evidence; this transport setting does not qualify that downstream workflow.
-This unauthenticated setup is for local development, not remote exposure.
+## Component Library
 
-The root route renders `features/connection`; `/data` renders `features/market-data`; `/backtests` renders
-`features/backtest-review`; `/comparisons` renders `features/comparisons`. CSS Modules and global CSS
-variables provide the visual shell. Both features use `openapi-fetch` with generated types from the API's checked
-schema; no response models are copied into the frontend. Ordinary Console reads use independent ten-second deadlines,
-abort stale work on unmount, and expose API errors without inventing values. Bars are loaded in bounded 50,000-row
-windows: the chart's inside/slider data zoom works across the loaded window, while explicit previous/next controls
-make the remaining dataset visible without pretending a large result is complete. Empty ranges, unavailable datasets,
-and unavailable bars are explicit states. Data qualification submission and status retrieval each use ten-second
-requests. A durable server command continues after navigation; the panel polls its cheap status every two seconds
-without rescanning the capture. Explicit retained-source revalidation has a separate sixty-second budget. Browser
-recovery stores only the submitted public request under authenticated principal/scope identity and preserves its
-idempotency key. Selection edits invalidate the displayed handoff; chart browsing remains independent. No shared state
-framework is introduced.
+Open **Library** to browse signals, composite signals and allocation methods. Apply name/purpose search, type, meaning
+check, implementation check and human-decision filters; ordering is newest first or name A–Z. All filters and ordering
+run on the server across the whole collection. Thirty versions occupy each bounded scrolling page. **Next page** carries
+the server snapshot cursor, **First page** starts a fresh collection, and browser Back/Forward restores the URL's page
+and filters. Refresh also restarts paging so newly committed evidence appears. The footer reports the visible page
+count without inventing a total for a cursor-based collection.
 
-`/agents/{session_id}` renders the API's redacted public session projection: identity and runtime pins, agenda,
-budgets, specialist and blocker progress, recovery checkpoint, and terminal evidence lineage. Each specialist branch
-also exposes a typed outcome and handoff artifact revisions, hashes, and availability states, so refresh and recovery
-retain exact evidence identity. Its controls use the
-API-provided `available_commands`; a missing inspection or terminal state disables invalid lifecycle actions. The
-API independently enforces the same policy and the agent runtime rechecks state when consuming an intent.
+Select a name to inspect its exact retained meaning, separate formal/technical/human states, blockers and independently
+paged reference/actual check outputs. **Version history** traverses the canonical predecessor lineage, including failed,
+rejected and superseded versions. A newer version never silently replaces the selected one. **Open in Signal research**
+or **Open in Capital allocation** restores that exact definition in its owning workspace; an unrelated conversation is
+not attached to it. Technical identities remain behind the existing inspector. A later failed implementation can coexist
+with an earlier human adoption, and the detail pane says when the adoption applies to different code. No Library action
+adopts, dispatches work or upgrades scientific status.
 
-`synthetic_demo` is explicitly labelled **Synthetic demo**; backtest and demo broker bindings show **Not applicable**.
-A paper account with no display label shows **Not specified**, never a fabricated alias or verification claim.
-Database errors retain configured context. If refreshing context fails, retained context is marked as last known.
-A fresh page without API access shows unavailable context and unknown environment. Known schema issues have readable
-guidance; unknown codes remain escaped text. A typed HTTP 503 is handled separately from a network/proxy failure.
+The URL owns collection/selection state; authenticated no-store reads own names, evidence and access. Abortable reads
+clear stale rows on a query change or denial. No local filtering of a partial collection, mutable latest-version alias
+or second definition store is used. `tests/component-library.test.tsx` verifies query, exact navigation and failure
+behavior. `tests/e2e/component-library-real.spec.ts` creates45 meanings and a successor through actual authenticated
+HTTP in the guarded disposable schema, then verifies late-commit exclusion, reload/Back/Forward, filter and exact
+history reopening, keyboard scrolling and narrow-screen overflow. It shares the research browser fixture above and
+does not simulate API responses or model output. Screenshots are optional through `CONSOLE_RESEARCH_SCREENSHOTS`.
+
+In a research conversation, select the component and choose **Check saved candidate** if its last Engineering build packaged the source but timed out before check dispatch. The system reply links the independent result. Open **Review** and use **Adopt checked version** when you want that exact implementation available for reuse.
+
+### Continuing dialogue and exact component review
+
+`ResearchAuthoringWorkspace` connects the Signal and Capital allocation entries to the real authenticated authoring
+API. A new investigation begins with the user's public idea and no fabricated component. The conversation pane shows
+only retained public turns, attributed specialist questions and actual dispatch/attempt state. A saved `ready` turn is
+labelled **Saved · awaiting dispatch**; it is never presented as a running model or a completed check. The explicit
+intent selector separates exploration, explanation, proposed changes and requests to run already authorized work.
+Enter keeps a newline; Ctrl/Cmd+Enter submits. Answer actions carry the actual specialist's exact question reference.
+The server supplies open/answered/stale status even when an answer is on another page.
+**Add signal ingredient** opens the existing filterable, paged Library picker. The selected list preserves order;
+removing and re-adding a signal moves it to the end. Sending attaches those exact version hashes as conversation
+evidence, without accepting meaning or adopting an implementation. Failed saves retain the selection. Answers and
+stop requests retain their original context rather than substituting the composer's ingredients.
+The real browser test `dialogue retains exact ordered Library ingredients after removal and refresh` verifies
+keyboard submission and persisted readback through HTTP and PostgreSQL.
+Turn labels map the actual public `AgentRole` identities and `human`; tool-context authority names are not role aliases.
+An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
+reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
+and resolves the exact owned definition for review. Opening it does not accept meaning or retarget active work.
+
+The working pane resolves the selected definition through the owned Library detail and then reads its canonical
+lineage-root working state. Reading opens nothing. **Open for review** explicitly establishes a missing operational
+root. Historical selections require an explicit current-version decision before editing or receiving new acceptance.
+Meaning acceptance, finite work permission and exact checked implementation adoption are separate facts and controls.
+A green technical check alone never marks an implementation adopted. Rejection and adoption carry the particular
+implementation/report pins supplied by the owned service. Stop records intent and waits for the actual observed outcome;
+changing the selected definition does not retarget an already running attempt.
+
+Domain panes use `renderDefinition(DefinitionWorkspaceContext)` to display their canonical semantic fields and edit
+forms. The shared context supplies `detail`, `working`, `editing`, `busy`, `saveDefinition` and `cancelEdit`.
+`saveDefinition` creates an original meaning or submits the canonical atomic successor/CAS command; it does not mutate
+an existing version in place. There is no product JSON editor or duplicate approval state. The shared review's Edit
+control appears only when a domain renderer is supplied and the viewed version is current.
+
+`CheckEvidence` opens immutable definition checks, complete independent reference cases and actual implementation
+outputs on demand through the bounded Library evidence endpoint. It never rechecks on read. Cases have independently
+scrolling rows, paging and an explicitly labelled filter for the current page. Individual inputs, expected results,
+actual outputs and classified failure receipts are expandable; exact identities stay in the inspector. The API owns
+page size and returns whole cases even when its byte bound reduces a page. There is no source-code or provider-trace
+payload in this surface.
+
+Every command is constructed once. Before posting, its public body and operation key are retained in this tab's session
+storage, keyed by the authenticated human and scope. A missing reply preserves an **outcome uncertain** recovery action;
+**Retry saved command** reuses the identical body rather than launching new work. Definitive client/authority conflicts
+clear that retry and require a fresh decision against refreshed state. A completed acknowledgement clears the retained
+command. Storage failure prevents submission because recovery could not be guaranteed. Session storage contains no
+credentials, generated source or model transcript. Reopening and five-second visible-tab reads retrieve actual retained
+state; they never dispatch a model or adopt a result.
+
+`tests/research-authoring.test.tsx` and `tests/research-recovery.test.tsx` cover exact review pins, permission bounds,
+question attribution, historical selection, keyboard composition and duplicate/lost-response recovery with typed service
+fixtures. `tests/e2e/research-dialogue-real.spec.ts` is the actual HTTP/Postgres browser qualification. Its repeatable
+`scripts/research-browser-api.py` fixture requires `TRADER_DEVELOPMENT_PG_MANIFEST`, imports repository test fixtures with
+`PYTHONPATH` set to the repository root, and accepts `--runtime-dir`, `--api-port`, `--web-port` and optional `--checked`.
+It creates one guarded disposable schema, real services and normal local Basic authentication. `--checked` runs actual
+managed allocator checks; its explicit synthetic operator permissions are engineering fixtures, not user approval.
+The API fixture deliberately excludes global runtime health views. The normal application wiring has separate API
+startup/contract tests. Stopping the fixture closes its pool but retains its schema and private credential file.
+Restarting with the same runtime directory verifies its stored ownership marker and resumes the same records without
+rerunning source checks. Explicit `--cleanup` verifies that marker before dropping only the owned schema and removing
+its private credentials. An older directory without that ownership manifest is refused; it is never silently adopted.
+For concurrent development, a frozen application source copy can supply `PYTHONPATH`'s first entry, followed by the
+repository root for its guarded database harness. Qualification evidence records that source snapshot separately;
+it does not claim that later source changes have been checked.
+
+The browser spec consumes `CONSOLE_RESEARCH_RUNTIME`, `CONSOLE_TEST_WEB_ORIGIN` and optional
+`CONSOLE_RESEARCH_SCREENSHOTS`. Tracing is disabled so authentication details cannot enter evidence. One interception
+intentionally drops a real committed HTTP reply; all persisted behavior and returned records come from the actual API.
+It also verifies separate acceptance/grant state, actual checked rejection/adoption, refresh recovery and keyboard focus.
+Model-backed Supervisor/specialist dispatch has its own execution qualification; no scripted assistant reply is
+substituted for it in this shared surface.
+
+### Inspect and revise signals and allocation methods
+
+Signal research begins with the idea-first conversation. After you send your first message, the Console opens the saved
+conversation and returns keyboard focus to **Message**. Once a retained proposal is selected, **Meaning** shows its
+research purpose, exact constituent versions, declared weights or signed return formula, universe, horizon and missing-input
+policy. The input/output disclosure explains the observation clock, required history and numeric policy. An incomplete
+proposal stays visibly unresolved. **Examples** loads independently retained reference cases; it never evaluates a signal
+in JavaScript. A composite's table keeps each child's raw values and ranked scores beside the resulting combined score.
+Opposing valid contributions may produce zero, while missing required input shows an unavailable snapshot without a
+consumable score table. Child names are resolved through scoped Library reads and checked against their exact pins.
+
+Capital allocation uses **Rules** and **Target examples**. Its rules distinguish eligibility, selection, sizing, caps,
+tie-breaking and cash treatment. Examples show the retained score, eligibility and selection decision, weight before the
+cap, cap reduction, target fraction and reason for every asset. A complete input with no positive scores legitimately
+produces all cash. Missing input or an infeasible requirement produces no target book; neither is presented as an order
+to liquidate positions. Equal and proportional sizing remain separate meanings that can be compared in later research.
+The allocation method describes a compatible score contract without embedding one particular signal producer.
+
+Both views label synthetic engineering cases and separate independent expected behavior from actual managed implementation
+outputs. Select **Actual implementation outputs** only when a retained technical report exists, then inspect each repeat
+execution. Case pages come from the bounded exact Library evidence endpoint; instrument tables filter and page the complete
+selected case in groups of twelve within their own keyboard-scrollable surface. Currency fractions are formatted from
+retained decimal text, without recomputing portfolio arithmetic. These examples establish deterministic implementation
+behavior, not empirical profitability or permission to trade.
+
+**Edit definition** exposes domain fields for the current selected version: signal lookback and direction, composite
+constituents and weights, or allocation sizing, position limit and cap, plus the shared universe/horizon and rationale.
+The constituent picker searches and pages the actual Library and retains exact selected pins. The supported completed-close,
+missing-input, precision and cash policies are explicit beside the fields. Saving sends one atomic immutable successor
+command, records changed material fields as operator-specified, and resets applicable acceptance and permission. Check that
+new definition before accepting its meaning. A blocked definition remains inspectable and editable; repairing it creates
+another version while the earlier proposal and rejection evidence remain intact. The browser supplies neither generated
+implementation code nor a second meaning model.
+
+`tests/component-definition.test.tsx` checks the frozen momentum/reversal/composite and allocator examples, exact formatting,
+unavailable-versus-all-cash behavior, paged instruments and structured revision origins. The real browser qualification in
+`tests/e2e/research-dialogue-real.spec.ts` also creates a bad composite weighting, retains its blocked check, repairs it to
+equal weights, and reopens the unchanged predecessor. Its allocation walkthrough creates a proportional successor and
+checks normal, one-positive, none-positive, missing and infeasible cases through the actual HTTP/domain/Postgres path.
 
 ## Contracts and checks
 
@@ -786,141 +937,4 @@ zero `latency_ms`. Historical result reads preserve their recorded assumptions. 
 assumptions must be explicitly revised before new execution; they are not silently converted. Actual delayed-open
 policies are available through the core Python runner, not yet through this authoring form.
 
-### Continuing dialogue and exact component review
-
-`ResearchAuthoringWorkspace` connects the Signal and Capital allocation entries to the real authenticated authoring
-API. A new investigation begins with the user's public idea and no fabricated component. The conversation pane shows
-only retained public turns, attributed specialist questions and actual dispatch/attempt state. A saved `ready` turn is
-labelled **Saved · awaiting dispatch**; it is never presented as a running model or a completed check. The explicit
-intent selector separates exploration, explanation, proposed changes and requests to run already authorized work.
-Enter keeps a newline; Ctrl/Cmd+Enter submits. Answer actions carry the actual specialist's exact question reference.
-The server supplies open/answered/stale status even when an answer is on another page.
-**Add signal ingredient** opens the existing filterable, paged Library picker. The selected list preserves order;
-removing and re-adding a signal moves it to the end. Sending attaches those exact version hashes as conversation
-evidence, without accepting meaning or adopting an implementation. Failed saves retain the selection. Answers and
-stop requests retain their original context rather than substituting the composer's ingredients.
-The real browser test `dialogue retains exact ordered Library ingredients after removal and refresh` verifies
-keyboard submission and persisted readback through HTTP and PostgreSQL.
-Turn labels map the actual public `AgentRole` identities and `human`; tool-context authority names are not role aliases.
-An agent's proposed definition appears as **Review definition** on its actual public reply. This action uses that
-reply's evidence reference even when the conversation has no selected component, keeps the same conversation open,
-and resolves the exact owned definition for review. Opening it does not accept meaning or retarget active work.
-
-The working pane resolves the selected definition through the owned Library detail and then reads its canonical
-lineage-root working state. Reading opens nothing. **Open for review** explicitly establishes a missing operational
-root. Historical selections require an explicit current-version decision before editing or receiving new acceptance.
-Meaning acceptance, finite work permission and exact checked implementation adoption are separate facts and controls.
-A green technical check alone never marks an implementation adopted. Rejection and adoption carry the particular
-implementation/report pins supplied by the owned service. Stop records intent and waits for the actual observed outcome;
-changing the selected definition does not retarget an already running attempt.
-
-Domain panes use `renderDefinition(DefinitionWorkspaceContext)` to display their canonical semantic fields and edit
-forms. The shared context supplies `detail`, `working`, `editing`, `busy`, `saveDefinition` and `cancelEdit`.
-`saveDefinition` creates an original meaning or submits the canonical atomic successor/CAS command; it does not mutate
-an existing version in place. There is no product JSON editor or duplicate approval state. The shared review's Edit
-control appears only when a domain renderer is supplied and the viewed version is current.
-
-`CheckEvidence` opens immutable definition checks, complete independent reference cases and actual implementation
-outputs on demand through the bounded Library evidence endpoint. It never rechecks on read. Cases have independently
-scrolling rows, paging and an explicitly labelled filter for the current page. Individual inputs, expected results,
-actual outputs and classified failure receipts are expandable; exact identities stay in the inspector. The API owns
-page size and returns whole cases even when its byte bound reduces a page. There is no source-code or provider-trace
-payload in this surface.
-
-Every command is constructed once. Before posting, its public body and operation key are retained in this tab's session
-storage, keyed by the authenticated human and scope. A missing reply preserves an **outcome uncertain** recovery action;
-**Retry saved command** reuses the identical body rather than launching new work. Definitive client/authority conflicts
-clear that retry and require a fresh decision against refreshed state. A completed acknowledgement clears the retained
-command. Storage failure prevents submission because recovery could not be guaranteed. Session storage contains no
-credentials, generated source or model transcript. Reopening and five-second visible-tab reads retrieve actual retained
-state; they never dispatch a model or adopt a result.
-
-`tests/research-authoring.test.tsx` and `tests/research-recovery.test.tsx` cover exact review pins, permission bounds,
-question attribution, historical selection, keyboard composition and duplicate/lost-response recovery with typed service
-fixtures. `tests/e2e/research-dialogue-real.spec.ts` is the actual HTTP/Postgres browser qualification. Its repeatable
-`scripts/research-browser-api.py` fixture requires `TRADER_DEVELOPMENT_PG_MANIFEST`, imports repository test fixtures with
-`PYTHONPATH` set to the repository root, and accepts `--runtime-dir`, `--api-port`, `--web-port` and optional `--checked`.
-It creates one guarded disposable schema, real services and normal local Basic authentication. `--checked` runs actual
-managed allocator checks; its explicit synthetic operator permissions are engineering fixtures, not user approval.
-The API fixture deliberately excludes global runtime health views. The normal application wiring has separate API
-startup/contract tests. Stopping the fixture closes its pool but retains its schema and private credential file.
-Restarting with the same runtime directory verifies its stored ownership marker and resumes the same records without
-rerunning source checks. Explicit `--cleanup` verifies that marker before dropping only the owned schema and removing
-its private credentials. An older directory without that ownership manifest is refused; it is never silently adopted.
-For concurrent development, a frozen application source copy can supply `PYTHONPATH`'s first entry, followed by the
-repository root for its guarded database harness. Qualification evidence records that source snapshot separately;
-it does not claim that later source changes have been checked.
-
-The browser spec consumes `CONSOLE_RESEARCH_RUNTIME`, `CONSOLE_TEST_WEB_ORIGIN` and optional
-`CONSOLE_RESEARCH_SCREENSHOTS`. Tracing is disabled so authentication details cannot enter evidence. One interception
-intentionally drops a real committed HTTP reply; all persisted behavior and returned records come from the actual API.
-It also verifies separate acceptance/grant state, actual checked rejection/adoption, refresh recovery and keyboard focus.
-Model-backed Supervisor/specialist dispatch has its own execution qualification; no scripted assistant reply is
-substituted for it in this shared surface.
-
-### Inspect and revise signals and allocation methods
-
-Signal research begins with the idea-first conversation. After you send your first message, the Console opens the saved
-conversation and returns keyboard focus to **Message**. Once a retained proposal is selected, **Meaning** shows its
-research purpose, exact constituent versions, declared weights or signed return formula, universe, horizon and missing-input
-policy. The input/output disclosure explains the observation clock, required history and numeric policy. An incomplete
-proposal stays visibly unresolved. **Examples** loads independently retained reference cases; it never evaluates a signal
-in JavaScript. A composite's table keeps each child's raw values and ranked scores beside the resulting combined score.
-Opposing valid contributions may produce zero, while missing required input shows an unavailable snapshot without a
-consumable score table. Child names are resolved through scoped Library reads and checked against their exact pins.
-
-Capital allocation uses **Rules** and **Target examples**. Its rules distinguish eligibility, selection, sizing, caps,
-tie-breaking and cash treatment. Examples show the retained score, eligibility and selection decision, weight before the
-cap, cap reduction, target fraction and reason for every asset. A complete input with no positive scores legitimately
-produces all cash. Missing input or an infeasible requirement produces no target book; neither is presented as an order
-to liquidate positions. Equal and proportional sizing remain separate meanings that can be compared in later research.
-The allocation method describes a compatible score contract without embedding one particular signal producer.
-
-Both views label synthetic engineering cases and separate independent expected behavior from actual managed implementation
-outputs. Select **Actual implementation outputs** only when a retained technical report exists, then inspect each repeat
-execution. Case pages come from the bounded exact Library evidence endpoint; instrument tables filter and page the complete
-selected case in groups of twelve within their own keyboard-scrollable surface. Currency fractions are formatted from
-retained decimal text, without recomputing portfolio arithmetic. These examples establish deterministic implementation
-behavior, not empirical profitability or permission to trade.
-
-**Edit definition** exposes domain fields for the current selected version: signal lookback and direction, composite
-constituents and weights, or allocation sizing, position limit and cap, plus the shared universe/horizon and rationale.
-The constituent picker searches and pages the actual Library and retains exact selected pins. The supported completed-close,
-missing-input, precision and cash policies are explicit beside the fields. Saving sends one atomic immutable successor
-command, records changed material fields as operator-specified, and resets applicable acceptance and permission. Check that
-new definition before accepting its meaning. A blocked definition remains inspectable and editable; repairing it creates
-another version while the earlier proposal and rejection evidence remain intact. The browser supplies neither generated
-implementation code nor a second meaning model.
-
-`tests/component-definition.test.tsx` checks the frozen momentum/reversal/composite and allocator examples, exact formatting,
-unavailable-versus-all-cash behavior, paged instruments and structured revision origins. The real browser qualification in
-`tests/e2e/research-dialogue-real.spec.ts` also creates a bad composite weighting, retains its blocked check, repairs it to
-equal weights, and reopens the unchanged predecessor. Its allocation walkthrough creates a proportional successor and
-checks normal, one-positive, none-positive, missing and infeasible cases through the actual HTTP/domain/Postgres path.
-
-## Component Library
-
-Open **Library** to browse signals, composite signals and allocation methods. Apply name/purpose search, type, meaning
-check, implementation check and human-decision filters; ordering is newest first or name A–Z. All filters and ordering
-run on the server across the whole collection. Thirty versions occupy each bounded scrolling page. **Next page** carries
-the server snapshot cursor, **First page** starts a fresh collection, and browser Back/Forward restores the URL's page
-and filters. Refresh also restarts paging so newly committed evidence appears. The footer reports the visible page
-count without inventing a total for a cursor-based collection.
-
-Select a name to inspect its exact retained meaning, separate formal/technical/human states, blockers and independently
-paged reference/actual check outputs. **Version history** traverses the canonical predecessor lineage, including failed,
-rejected and superseded versions. A newer version never silently replaces the selected one. **Open in Signal research**
-or **Open in Capital allocation** restores that exact definition in its owning workspace; an unrelated conversation is
-not attached to it. Technical identities remain behind the existing inspector. A later failed implementation can coexist
-with an earlier human adoption, and the detail pane says when the adoption applies to different code. No Library action
-adopts, dispatches work or upgrades scientific status.
-
-The URL owns collection/selection state; authenticated no-store reads own names, evidence and access. Abortable reads
-clear stale rows on a query change or denial. No local filtering of a partial collection, mutable latest-version alias
-or second definition store is used. `tests/component-library.test.tsx` verifies query, exact navigation and failure
-behavior. `tests/e2e/component-library-real.spec.ts` creates45 meanings and a successor through actual authenticated
-HTTP in the guarded disposable schema, then verifies late-commit exclusion, reload/Back/Forward, filter and exact
-history reopening, keyboard scrolling and narrow-screen overflow. It shares the research browser fixture above and
-does not simulate API responses or model output. Screenshots are optional through `CONSOLE_RESEARCH_SCREENSHOTS`.
-
-In a research conversation, select the component and choose **Check saved candidate** if its last Engineering build packaged the source but timed out before check dispatch. The system reply links the independent result. Open **Review** and use **Adopt checked version** when you want that exact implementation available for reuse.
+After a screen change, follow the same action twice. First exercise the empty, unavailable and successful response shapes in a controlled browser or component test. Then follow the supported integrated flow for the dependency whose behaviour you claim. Keep the exact environment, command and result identifiers with that run's evidence. Use the [API query chapter](../../src/trader_console_api/docs/architecture.md#follow-a-query-through-the-application) if the screen and producer appear to disagree.
