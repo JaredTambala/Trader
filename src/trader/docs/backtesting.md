@@ -21,19 +21,19 @@ window, warmup and valuation reads; the backtest package owns replay selection a
 <!-- verified: config -->
 ```yaml
 backtest:
-  start: "2026-01-21T00:00:00Z"
-  end: "2026-01-21T00:30:00Z"
+  start: "2026-01-21T15:00:00Z"
+  end: "2026-01-21T15:30:00Z"
   timeframe: 1Min
   symbols:
-    - BTC/USD
-  asset_class: crypto
+    - SPY
+  asset_class: stocks
   max_runs: null
   log_cycle_details: false
   initial_cash: 100000
   initial_positions:
-    - symbol: BTC/USD
+    - symbol: SPY
       qty: 0.5
-      avg_price: 40000
+      avg_price: 500
   assumptions:
     fill_model: full_fill
     latency_ms: 0
@@ -245,7 +245,7 @@ data identity and query selection, but it is not treated as proof of a regular o
 
 ## How to interpret the results
 
-Count decisions using `total_runs`. A per-symbol strategy can evaluate two symbols separately at the same time. A universe strategy evaluates one complete snapshot at that time. In the [universe-clock test](../../../tests/trader/backtest/test_universe_account_clock.py), a missing B bar leaves A present at one timestamp. The replay clock advances through that timestamp, but the strategy receives only the three complete snapshots. Its result records three cycle executions. To count observations, inspect the source bars and eligibility window.
+Count decisions using `total_runs`. A per-symbol strategy can evaluate two symbols separately at the same time. A universe strategy evaluates one complete snapshot at that time. In the [three-bar fixture](../../../tests/trader/backtest/test_backtest.py), AAPL has a bar on its own and later AAPL and MSFT both have bars. The first timestamp is incomplete. The second produces one aligned decision: three stored bars, one skipped timestamp and one cycle. The [recorded-open fixture](../../../tests/trader/backtest/test_universe_account_clock.py) also shows that the execution clock can advance while a missing constituent prevents a universe decision. To count observations, inspect the source bars and eligibility window.
 
 Now read the account fields against that decision history.
 
@@ -350,7 +350,7 @@ API, separate worker, runtime and PostgreSQL review. Its synthetic eight-cycle c
 execution ID, deterministic run ID, unique cycle timestamps and unique per-manager decisions after restart. Real core
 risk-pipeline fixtures distinguish transformation and early rejection from the actual internal broker's rejection;
 explicit partial/failed adapter cases require absence of a fabricated run. These tests do not establish full-window
-BTC/USD comparability, external Alpaca execution or strategy efficacy.
+historical crypto comparability, external Alpaca execution or strategy efficacy.
 
 ## Replay an immutable equity capture
 

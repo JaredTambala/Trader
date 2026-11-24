@@ -140,7 +140,7 @@ trader_service:
   order_reconciliation_interval_seconds: 60
   initial_cash: 100000
   initial_positions:
-    - symbol: BTC/USD
+    - symbol: SPY
       qty: 0
 ```
 

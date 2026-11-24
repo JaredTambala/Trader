@@ -151,8 +151,7 @@ For Alpaca-backed paper trading:
 - Unknown/conflicting evidence blocks further admission for reconciliation. Account mismatch still fails closed.
 - Existing periodic/human reconciliation supplies a replacement baseline. The metrics worker defaults to retained snapshots.
 
-Equivalent Alpaca forms such as `BTCUSD` and enum-style asset classes like `assetclass.crypto` are
-normalized into the canonical runtime model before validation.
+Broker updates can contain provider-specific symbol and enum spellings. Normalisation lets recovery identify a previously recorded execution. New Alpaca orders support equities and reject crypto-class or crypto-shaped symbols before building a request.
 
 ## Status
 

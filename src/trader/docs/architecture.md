@@ -187,7 +187,7 @@ configuration-digest, capability, and availability contract used to select an ad
 MLflow loading and maintained feature/mapper/strategy implementations live outside core in `trader_mlflow` and
 `trader_standard` respectively.
 
-## Pure component values before execution
+#### Pure component values before execution
 
 Core owns `predictions.scoring` for `SessionCloseInput`, `SessionClose`, `ScoreSnapshot` and the configured
 `SessionSignal`/`CompositeSignal` evaluation protocols, and
