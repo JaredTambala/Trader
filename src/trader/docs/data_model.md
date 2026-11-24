@@ -2,7 +2,9 @@
 
 ## Overview
 
-The runtime tracks two related lifecycle concepts:
+Start with a `run_id`. It identifies a replay or trading run and gives you a common key for the account, decisions and events. Within that run, a `cycle_id` narrows the question to one decision. For example, a rejected target can leave a retained rebalance plan at that key while producing no order or fill. The [plan record](#rebalance-targets-and-contributor-attribution) explains which absence you can interpret.
+
+Four related lifecycle records supply the surrounding context.
 
 - `runs`: backtest and trading run records
 - `trading_sessions`: trading-only session records keyed by `session_id`
@@ -44,7 +46,7 @@ trading_sessions (session_id PK)
 - `order_events` is append-only application history for order lifecycle transitions.
 - `fill_events` allows multiple rows per `client_order_id` and records effective fill price plus optional raw
   price, fee, and slippage fields.
-- `stock_bar_events` and `crypto_bar_events` are idempotent on `(symbol, timeframe, ts, source)`.
+- Stock bar writes to `stock_bar_events` are idempotent on `(symbol, timeframe, ts, source)`.
 - `experiments` groups local backtest research by stable name-derived ID.
 - `experiment_runs` stores queryable comparison fields plus JSON parameters, assumptions, provenance, data-quality
   summary, result summary, and artifact path.
@@ -90,6 +92,16 @@ database sequence. Position rows carry this snapshot ID. Recovery joins one grou
 rejects unidentified legacy history or incomplete membership. See [Schema](schema.md) and
 [Broker and Portfolio](broker_and_portfolio.md) for persistence and supported action conventions.
 
+## Typed signal evidence
+
+`Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
+`IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
+scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
+SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
+The event writer rejects tuple observations before any write. Custom observations without display metadata are
+retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
+indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
+
 ## Rebalance targets and contributor attribution
 
 `TargetContribution` identifies an idea, stable security, absolute signed share target and optional source reference.
@@ -99,6 +111,17 @@ pending-order blockers and zero targets, so absence of an order does not erase t
 scoped by `(run_id, cycle_id)`; the content ID may be shared by identical plans in different runs. Each derived order
 links back through its existing decision-evidence field. Target attribution must not be presented as realised P&L.
 
+The `rebalance_plans.plan` JSON includes nullable `mandate_assessment`. A supplied mandate retains complete limits,
+point-in-time price/sector/beta inputs, cost reserve, source identity, calculated measures and explicit rejection
+codes. Rejected plans remain inspectable even when they produce no order. The assessment is part of plan identity.
+
+Target intent (`rebalance_plans`) and actual complete-basket outcome (`rebalance_executions`) are distinct records.
+The latter binds the real execution clock/prices/costs and assessed final account; rejected outcomes contain no
+fills. The rebalance execution policy participates in review-scope identity so independent-leg and complete-basket
+runs are not silently treated as equivalent.
+
+For a rejected target, follow the host's handoff. The strategy constructs a plan, the host takes it from the adapter, and the cycle's evidence writer records it under the run and cycle. Its presence tells you what the strategy considered. The [schema](schema.md#retained-rebalance-plans) identifies the fields to inspect and distinguishes rejection before risk, risk rejection and an actual broker outcome.
+
 ## Cash rate and charge semantics
 
 `CashRatePoint` keeps annual credit/debit rates separate from effective and available timestamps and a source ref.
@@ -107,10 +130,7 @@ links back through its existing decision-evidence field. Target attribution must
 Rate changes split accrual; absent coverage is an error. The state is posted into the existing complete cash/holdings
 account rather than a parallel model portfolio. Short-sale cash treatment remains separately gated.
 
-
-The `rebalance_plans.plan` JSON includes nullable `mandate_assessment`. A supplied mandate retains complete limits,
-point-in-time price/sector/beta inputs, cost reserve, source identity, calculated measures and explicit rejection
-codes. Rejected plans remain inspectable even when they produce no order. The assessment is part of plan identity.
+## Funded capital and daily account observations
 
 Funded replay boundaries are separate from trade P&L: `backtest_account_boundaries` identifies capital before entry
 and the actual terminal policy outcome. Complete account snapshots still own restart holdings/cash; boundary evidence
@@ -121,29 +141,17 @@ original funded capital, actual terminal outcome, source capture, calendar/rate/
 account snapshot references, accepted marks, excluded sessions, adjacent net returns and separately labelled partial
 periods. Missing marks produce null NAV/returns rather than fabricated zero observations.
 
-Target intent (`rebalance_plans`) and actual complete-basket outcome (`rebalance_executions`) are distinct records.
-The latter binds the real execution clock/prices/costs and assessed final account; rejected outcomes contain no
-fills. The rebalance execution policy participates in review-scope identity so independent-leg and complete-basket
-runs are not silently treated as equivalent.
+## Conditional short accounts
 
 Conditional short accounts keep trading cash in the ordinary portfolio while explicitly retaining a collateral
 reserve and stock-loan expense ledger. Reserve is not an external cash flow or separate capital contribution. Daily
 short evidence requires an exact charged snapshot and preserves the loan policy's conditional-research classification.
 
+## Matched economic comparisons
 
 Matched economic comparisons retain actual counterfactual execution/account streams in `matched_account_comparisons`.
 The identity covers every policy result, daily observation, scope constraint and pairing. Runtime ledgers remain the
 underlying execution authority; the comparison is immutable derived evidence, not a replacement account state.
-
-### Typed signal evidence
-
-`Signal.evaluate(bars)` returns one `SignalEvaluation(value, observations)`; its observation tuple contains only
-`IndicatorObservation` objects computed from the same series as the scalar. Maintained signals declare display pane,
-scale group, unit and series kind in each observation's payload; names are identifiers, not chart-type heuristics.
-SMA stretch is a dimensionless ratio on a secondary pane, while its accompanying SMA remains a price series.
-The event writer rejects tuple observations before any write. Custom observations without display metadata are
-retained with explicit unknown display semantics. Existing persisted payloads remain readable; no historical
-indicator rows are rewritten. Numeric signal calculations and event/series identities are unchanged.
 
 ## Ordered evidence identities
 
@@ -152,7 +160,4 @@ sequence. `evidence_streams` stores ownership and the confirmed durable prefix; 
 canonical content digest and operation count. Both change in the same transaction as the domain rows. These identities
 support exact retry after an ambiguous acknowledgment without changing order/fill/account semantics.
 
-An admission `GroupTicket` differs from a `CommitReceipt`. The latter confirms the complete prefix, including in-flight
-work. The ledger is internal storage metadata, not a research artifact, complete-run marker, broker intent guarantee or
-strategy checkpoint. A stream may order multiple run lifecycles; future replay integration must bind run ranges before
-exposing prefix-aware research inspection. Existing domain run/cycle identifiers remain authoritative for event lineage.
+A `GroupTicket` acknowledges admission to the writer. A `CommitReceipt` confirms the committed prefix. A stream can serve multiple run lifecycles, so a watermark by itself cannot identify the completed work of this run. Replay binds the run to its writer and records its required prefix and final lifecycle status. Use `read_backtest_persistence(store, run_id)` to inspect a partial run and `require_backtest_completion` to establish the publication precondition for a successful result. The [run-bound contract](event_store.md#run-bound-completion-receipts) gives the ordering. Domain run and cycle IDs remain the event lineage. A commit receipt supplies neither a broker guarantee nor a restart checkpoint for Python strategy state.

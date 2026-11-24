@@ -1,7 +1,6 @@
 # Schema
 
-This document describes the current Postgres runtime schema. Postgres is the authoritative runtime store.
-DuckDB remains a test/support backend only.
+PostgreSQL is the authoritative runtime store. DuckDB provides a test and support backend. When tracing a decision, start with the run and cycle, then choose the table for the event you expect to see. A plan can be durable even if it produced zero orders. For that case, go directly to the [retained plan](#retained-rebalance-plans) and follow its keys across the account records.
 
 ## Table Semantics
 
@@ -40,7 +39,6 @@ These tables are append-oriented at the application level:
 These tables accept inserts with a unique constraint on `(symbol, timeframe, ts, source)`:
 
 - `stock_bar_events`
-- `crypto_bar_events`
 
 Duplicate inserts with the same uniqueness tuple are ignored.
 
@@ -146,6 +144,8 @@ runtime `runs.run_id`; failed sweep members can still be recorded even when no c
 
 ### `crypto_bar_events`
 
+Historical schema only. Contract 13 retires the crypto bar relation. The installer checks that an older table is empty before dropping it and refuses to cascade through unmanaged dependencies. These columns identify an older installation during migration.
+
 - `symbol` (TEXT)
 - `timeframe` (TEXT)
 - `ts` (TIMESTAMPTZ)
@@ -210,6 +210,12 @@ indicators independently observable without forcing every output into one float.
 - `status` (TEXT)
 - `error_message` (TEXT, nullable)
 - `payload` (TEXT, JSON-encoded, nullable)
+
+Custom research producers also use `prediction_events`. Their `value_payload` is the complete `PredictionObservation`,
+including optional `provenance` (subject, decision/availability times, source references and fit reference). `payload`
+identifies `producer_kind=custom_strategy`, strategy ID, admitted implementation reference and typed diagnostics.
+Deployment/model/feature IDs are null for these rows. Diagnostics-only decisions have null `value_payload`, symbol,
+output, semantics and horizon; no-trade evidence does not require an order row. No schema change is required.
 
 ### `order_events`
 
@@ -340,7 +346,7 @@ failure is intentionally ambiguous because the broker's remote state cannot be i
 - `order_events.order_event_id` is unique.
 - `config_kv.key` is unique.
 - `stock_bar_events` has a unique index on `(symbol, timeframe, ts, source)`.
-- `crypto_bar_events` has a unique index on `(symbol, timeframe, ts, source)`.
+- The retired crypto table used the same natural key in older installations.
 - Session and run indexes exist on the major runtime event tables.
 - Timestamps are stored in UTC.
 
@@ -356,7 +362,6 @@ runtime bootstrap and is installed explicitly. The current contract contains sta
 | `runs` | `runs` | `config_snapshot` |
 | `cycles` | `run_events` | None; every current scalar column is allowlisted. |
 | `stock_bars` | `stock_bar_events` | None; every current scalar column is allowlisted. |
-| `crypto_bars` | `crypto_bar_events` | None; every current scalar column is allowlisted. |
 | `signals` | `signal_events` | `payload`, `prediction_event_refs` |
 | `indicators` | `indicator_events` | `payload` |
 | `predictions` | `prediction_events` | `value_payload`, `payload` |
@@ -400,11 +405,12 @@ ORDER BY finished_at DESC NULLS LAST, started_at DESC
 LIMIT 1;
 ```
 
-Latest complete account (a null symbol represents cash-only state):
+For a selected replay, bind its run ID as parameter 1 in a PostgreSQL prepared query. First choose the latest complete snapshot within that run. The left join then preserves a cash-only snapshot as a row with a null symbol.
 
 ```sql
 WITH latest AS (
     SELECT * FROM portfolio_snapshots
+    WHERE run_id = $1
     ORDER BY asof_ts DESC, snapshot_sequence DESC LIMIT 1
 )
 SELECT p.symbol, p.qty, p.avg_price, h.cash_balance, h.asof_ts
@@ -421,7 +427,7 @@ WHERE timeframe = '1Min'
 ORDER BY symbol, ts DESC;
 ```
 
-Latest crypto bar per symbol and timeframe:
+Historical installations only: inspect the latest retained crypto bar per symbol and timeframe before migration. This table is absent after contract 13 installation.
 
 ```sql
 SELECT DISTINCT ON (symbol) symbol, close, ts
@@ -485,6 +491,17 @@ A transaction inserts the manifest and all observations. Identical saves verify 
 no hidden reasoning or model message trace. Inserts are immutable and duplicate decisions fail explicitly. The
 cycle's signal logging retains these plans; the maintained target adapter requires both target and order evidence.
 
+`rebalance_plans.plan.mandate_assessment` retains supplied limits/model inputs and whole-account measures or rejection
+reasons. It is null when the caller did not request a mandate check. No separate table or inferred default mandate
+is introduced; see [strategy and risk](strategy_and_risk.md#validate-the-aggregate-mandate).
+
+A strategy can reject its aggregate mandate before returning executable orders. To investigate, locate `(run_id, cycle_id)`, read `plan_id` and inspect the assessment in `plan`. If orders did leave the strategy, inspect the risk decisions for the same cycle before looking for a broker outcome. A missing fill alone cannot distinguish those two cases. In a deferred run, queue admission precedes SQL visibility. Use the [commit ledger](#evidence-commit-ledger) and the [run-bound receipt](event_store.md#run-bound-completion-receipts) to interpret an incomplete read.
+
+`rebalance_executions` retains `(run_id, cycle_id)` as primary key, nullable `plan_id`, `execution_at TIMESTAMPTZ`,
+`outcome` and `evidence JSONB`. Evidence records reference exclusions or raw marks, actual costs, execution-time
+mandate assessment and submitted securities. Its transaction includes all corresponding fills and complete account
+snapshots. All-risk-rejected groups produce ordinary risk evidence without reaching this broker table.
+
 ## Cash financing evidence
 
 - `cash_financing_policies`: one row per `run_id`, with `policy_id` and the complete source/coverage/rate/convention
@@ -496,10 +513,7 @@ cycle's signal logging retains these plans; the maintained target adapter requir
 
 These core research-account relations add no Console read projection or agent write authority.
 
-
-`rebalance_plans.plan.mandate_assessment` retains supplied limits/model inputs and whole-account measures or rejection
-reasons. It is null when the caller did not request a mandate check. No separate table or inferred default mandate
-is introduced; see [strategy and risk](strategy_and_risk.md#validate-the-aggregate-mandate).
+## Funded account boundaries and daily series
 
 `backtest_account_boundaries` stores `(run_id, kind)` as its primary key, `occurred_at TIMESTAMPTZ` and `evidence JSONB`.
 The `funded` boundary retains initial NAV/marks/cash/holdings and terminal policy. The `terminal` boundary retains
@@ -512,10 +526,7 @@ same-clock account evidence. Its content hash covers the complete payload. Multi
 series from one run; exact publication retries reuse the existing identity. See
 [the observation contract](results_and_metrics.md#common-exchange-session-account-observations).
 
-`rebalance_executions` retains `(run_id, cycle_id)` as primary key, nullable `plan_id`, `execution_at TIMESTAMPTZ`,
-`outcome` and `evidence JSONB`. Evidence records reference exclusions or raw marks, actual costs, execution-time
-mandate assessment and submitted securities. Its transaction includes all corresponding fills and complete account
-snapshots. All-risk-rejected groups produce ordinary risk evidence without reaching this broker table.
+## Conditional borrowing evidence
 
 `short_borrow_policies(run_id PRIMARY KEY, policy_id, policy JSONB)` binds one immutable conditional loan model to a
 run. `borrow_charge_events` retains event/run/policy IDs, start/end timestamps, cash before/after the fee, positive
@@ -523,16 +534,11 @@ run. `borrow_charge_events` retains event/run/policy IDs, start/end timestamps, 
 entry is in `cash_accrual_events`; both ledgers and the resulting complete snapshot share one transaction. Committed
 retries do not double-charge. Existing policies cannot silently change within a run.
 
+## Matched account comparisons
 
 `matched_account_comparisons` has `comparison_id TEXT PRIMARY KEY` and `payload JSONB NOT NULL`. The content-hashed
 payload retains actual run results, daily series, plans/executions, matched input scope and paired comparison decisions.
 It is written only after all replays and matching checks succeed; reread verifies its identity.
-
-Custom research producers also use `prediction_events`. Their `value_payload` is the complete `PredictionObservation`,
-including optional `provenance` (subject, decision/availability times, source references and fit reference). `payload`
-identifies `producer_kind=custom_strategy`, strategy ID, admitted implementation reference and typed diagnostics.
-Deployment/model/feature IDs are null for these rows. Diagnostics-only decisions have null `value_payload`, symbol,
-output, semantics and horizon; no-trade evidence does not require an order row. No schema change is required.
 
 ## Evidence commit ledger
 
