@@ -5,44 +5,38 @@ cross-package workflow: package documents remain the authoritative reference for
 the hand-offs a contributor or Product Owner needs to understand. E1–E8 are illustrative demonstrations of these
 capabilities, not shipped product features or scientific conclusions.
 
-The boundary is simple: researcher code proposes bounded strategy or risk behaviour; Trader validates and runs that
-behaviour; MCP and Console expose the operation with policy and durable lifecycle; agents may coordinate those tools
-but cannot bypass them or acquire broker authority.
+A research author can supply code and representative cases for admission. Once a human approves a prospective protocol, a separately authorised submission can request the backtest. The submitting client, the worker that tested the code and the worker that runs the study each leave different evidence.
 
 ## Start with a task and an expected result
 
-**Starting question:** can one named strategy/risk revision move from authored Python to a retained, reviewable
-backtest without losing authority or evidence at a package boundary? **Expected result:** a source revision, admission
-report, role-scoped request, durable job/run identity, terminal receipt, and reopenable artifacts—or a named blocker at
-the first failed boundary.
-
-The researcher supplies the question, data scope, source bundle, behavior cases, and interpretation. Trader supplies
-bounded contexts, managed execution, immutable lineage, persistence, and failure states. A successful admission is not
-an execution approval; a successful backtest is not paper/live approval. For the broader task map, see the
-[task-led journeys](../journeys.md).
+Follow a named strategy or risk revision to the point at which a reviewer can reopen its run. Start with the source bundle, bounded inputs, behaviour cases and research question. A successful handoff gives the researcher an admission report, a pinned request, a durable job identity, and eventually a terminal receipt linked to the produced artifacts. A blocker identifies the stage the request reached. See the [task-led journeys](../journeys.md) or the [ordinary Console backtest](../_packages/trader_console_api/tutorial.md#submit-work-and-observe-its-outcome) if the starting point is a saved definition.
 
 ```mermaid
-%% Source: docs/workflows/managed_research_operations.md; Scope: managed research request and recovery ownership
+%% Source: src/trader_research/experiments, src/trader_console_api/worker.py; Scope: admission of managed code and execution of an approved research backtest
 sequenceDiagram
-    participant R as Researcher
-    participant A as Agent or Console
-    participant M as MCP envelope
-    participant S as trader_research service
-    participant W as Isolated worker
-    participant J as Durable ResearchJob
-    participant C as Core backtest / paper host
-    R->>A: submit source, inputs, and bounded request
-    A->>M: invoke role-scoped operation
-    M->>S: validate owner, side effect, and payload
-    S->>W: run behavior cases under resource bounds
-    W-->>S: bounded output or blocker
-    S->>J: retain immutable request and implementation lineage
-    A->>J: claim with lease
-    J->>C: execute admitted specification
-    C-->>J: artifacts, events, metrics, or ambiguous outcome
-    J-->>A: terminal receipt / reconciliation_required
-    A-->>R: evidence and explicit limits
+    participant A as Research author
+    participant S as Research services
+    participant I as Isolated admission worker
+    participant H as Authorised submitting client
+    participant J as Research job store
+    participant W as ResearchJobWorker
+    participant C as Backtest producer
+    A->>S: Submit source revision and behaviour cases
+    S->>I: Run bounded checks
+    I-->>S: Return observations or blocker
+    S-->>A: Return retained report and revision identity
+    H->>S: Submit exact approved protocol and proposal references
+    S->>J: Admit request with its pinned inputs
+    S-->>H: Return job identity
+    W->>J: Claim next job under a lease
+    W->>C: Execute admitted request with derived run ID
+    W->>J: Renew claim using worker and lease identity
+    C-->>W: Return outcome and produced references or blocker
+    W->>J: Finish this attempt if the lease still holds
+    H->>S: Read job and inspect its produced evidence
 ```
+
+The first worker tests authored code under isolation. After approval, the Console sends the human's command through its HTTP service; an authorised agent uses a role-scoped MCP tool. Both paths reach Research admission. Disconnecting the client after admission leaves the job available for a separately composed execution worker. That worker supplies the producer with an exact request and run identity. Read the job record to find which attempt claimed it and what the producer returned.
 
 ## 1. Author and admit custom Python
 
@@ -83,7 +77,7 @@ place an order, prove alpha, or certify that a dataset is scientifically suitabl
 ## 2. Preserve MCP authority at the wire boundary
 
 MCP does not expose arbitrary Python objects or an unscoped database handle. Every operation returns one envelope with
-the command, owning agent identity, declared side-effect class, bounded data, artifact references, warnings, and
+the command, tool stewardship role, declared side-effect class, bounded data, artifact references, warnings, and
 structured errors.
 
 [`ToolEnvelope`](https://github.com/JaredTambala/Trader/blob/main/src/trader_mcp/protocol/contracts.py)
@@ -104,17 +98,16 @@ class ToolEnvelope:
     errors: Sequence[Mapping[str, Any]] = field(default_factory=tuple)
 ```
 
-The operation registry resolves `agent_owner` and `side_effect` from the command. A caller cannot claim that a
+The operation registry resolves `agent_owner` and `side_effect` from the command. A role label describes the tool’s intended stewardship. The caller’s authenticated identity and the canonical artifact’s producer must be checked at their respective boundaries. A caller cannot claim that a
 broker-mutating or raw-SQL operation is a research read. The research configuration keeps broker mutation and raw SQL
 disabled for the research surface. A tool failure remains an error in the envelope; it is not hidden in an agent
 message or converted into a successful empty result.
 
 ## 3. Let Console and agents request durable work
 
-Console and agent code submit an admitted research request rather than calling the backtest runner directly. The
-durable job records the request digest, code and environment identities, idempotency key, attempt, lease, produced
-artifacts, warnings, and blockers. It deliberately contains no prompts, credentials, hidden reasoning, or checkpoint
-bytes.
+First identify which operation was submitted. For an ordinary Console experiment, the API submits a saved definition and returns an execution command ID. `trader-console-worker` polls the Console command table using its own database connection. To follow that route, [reopen the exact execution](../_packages/trader_console_api/tutorial.md#recover-from-an-accepted-command-with-no-visible-result).
+
+For a formal study, approving a prospective protocol records the human decision. Submitting the approved request is a separate action. Research re-reads the pinned proposal, protocol and input evidence, retains an immutable request and admits a durable `ResearchJob`. The initial receipt lets the caller ask for job status. The record carries the request digest, code and environment identities, idempotency key, attempt, lease, produced artifacts, warnings and blockers. Inspect those fields after an interruption.
 
 [`ResearchJob`](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/governance/orchestration/operations.py)
 
@@ -136,10 +129,7 @@ class ResearchJob:
     request_digest: str
 ```
 
-The Console worker claims queued work with a lease, derives a deterministic run identity from the job and request
-digest, and renews the lease while the backtest runs. A lease loss is an ambiguous producer outcome, not permission to
-retry blindly: the job becomes `reconciliation_required` until the operator establishes whether the run published
-artifacts or broker effects.
+`ResearchJobWorker` claims the job from its store and receives a lease ID. It derives the producer run ID from the job ID and request digest. During execution its progress callback renews that lease. To record the terminal outcome, the store must still recognise the worker and lease ID. A rejected renewal or terminal write leaves the producer outcome uncertain to the worker.
 
 [`ResearchJobWorker._prepare`](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/worker.py)
 
@@ -149,8 +139,7 @@ run_id = deterministic_research_run_id(job.job_id, job.request_digest)
 identities = {"job_id": job.job_id, "attempt_id": str(job.attempt), "run_id": run_id}
 ```
 
-This means a Console restart can inspect the same durable identity instead of silently creating a second run. A
-successful terminal receipt is the hand-off to review; it is not an approval to deploy the strategy.
+After a client or worker restart, read the same job ID. Compare the attempt, lease and request digest with the producer run and any canonical artifact references. A matching terminal receipt and published evidence let review proceed. An unconfirmed terminal write can leave an older status visible; a missing reply alone cannot establish failure. Reconcile an uncertain result before requesting another attempt. Separate decisions govern scientific acceptance and deployment.
 
 ## 4. Keep agent authority below the platform boundary
 
@@ -214,8 +203,7 @@ revision, and event/run IDs. Challenge costs, delay, parameters, concentration, 
 using a declared comparison scope. Evaluation and Adversarial reports remain separate artifacts; `not_assessed` is a
 visible state.
 
-If a worker response is lost, inspect the durable job and producer evidence first. An expired lease, missing artifact,
-or conflicting broker outcome stays `reconciliation_required`; a retry is a new attempt with the same request lineage.
+If the worker response is lost, inspect the durable job and the producer evidence first. For a backtest, check the pinned request, run identity and published artifacts. An ambiguous outcome can produce a `reconciliation_required` receipt. If the terminal write itself was rejected, the job may still show its earlier state. Check the retained evidence and the owning service’s reconciliation decision before requesting another attempt. For a separate paper-account interruption, use the operator runbook to compare broker and local evidence.
 The [E1–E8 profiles](../_packages/trader_research/demonstration_journeys.md) show the expected evidence and
 researcher-owned limitation for each demonstration.
 

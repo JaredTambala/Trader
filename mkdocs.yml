@@ -9,6 +9,8 @@ hooks:
   - tools/mkdocs_repository_links.py
 # _plans is a symlink to the repository's plans directory. Files omitted from nav still publish.
 exclude_docs: |
+  # README remains the checkout index. Its published alias is documentation_index.md.
+  /README.md
   /_plans/documentation_reconstruction/
   /documentation-estate-review-and-expository-reconstruction.md
   /codex-programme-infrastructure-kickoff.md
@@ -56,13 +58,11 @@ markdown_extensions:
   - toc:
       permalink: true
 nav:
-  - Start here:
-      - Trader documentation: README.md
-      - Start here: start_here.md
-      - Getting started: workflows/getting_started.md
-      - Environment and local services: environment.md
-      - Product state: product_state.md
-      - Product intent: product_intent.md
+  - What is Trader?: index.md
+  - Getting Started:
+      - Choose a tutorial: workflows/getting_started.md
+      - Open the local Trader Console: workflows/console_connection.md
+      - Run a local Python replay: _packages/trader/docs/tutorial.md
   - Concepts:
       - Concepts: concepts.md
       - System architecture: system_architecture.md
@@ -86,6 +86,7 @@ nav:
       - Research architecture: _packages/trader_research/architecture.md
       - Agent architecture: _packages/trader_agents/architecture.md
   - Reference:
+      - Documentation and contributor index: documentation_index.md
       - Behavioural diagram conventions: diagrams/README.md
       - Generated API:
           - Strategy contracts: reference/api/strategies.md
@@ -95,7 +96,7 @@ nav:
       - Repository and test architecture: test_architecture.md
       - Core platform (trader):
           - README: _packages/trader/README.md
-          - Tutorial: _packages/trader/docs/tutorial.md
+          - Tutorial: _packages/trader/tutorial.md
           - Usage: _packages/trader/usage.md
           - Architecture: _packages/trader/architecture.md
           - Backtesting: _packages/trader/backtesting.md

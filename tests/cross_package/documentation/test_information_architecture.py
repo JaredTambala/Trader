@@ -26,7 +26,8 @@ def test_mkdocs_has_one_reader_led_top_level_structure() -> None:
     """Keep the rendered site organized by reader intent and stable concepts."""
     nav = _read("mkdocs.yml")
     for section in (
-        "  - Start here:",
+        "  - What is Trader?: index.md",
+        "  - Getting Started:",
         "  - Concepts:",
         "  - Journeys:",
         "  - Architecture:",
@@ -39,6 +40,27 @@ def test_mkdocs_has_one_reader_led_top_level_structure() -> None:
     assert "  - Operate:" not in nav
     assert "E1–E8 demonstration journeys: _packages/trader_research/demonstration_journeys.md" in nav
     assert "Historical documentation surface inventory (superseded): documentation_surface.md" in nav
+
+
+def test_published_entry_offers_two_independent_first_tasks() -> None:
+    """Keep the site home and both Getting Started tutorials tied to their canonical sources."""
+    docs = REPO_ROOT / "docs"
+    assert (docs / "index.md").resolve() == (docs / "start_here.md").resolve()
+    assert (docs / "documentation_index.md").resolve() == (docs / "README.md").resolve()
+    nav = _read("mkdocs.yml")
+    first_section = nav.split("  - Getting Started:\n", 1)[1].split("  - Concepts:", 1)[0]
+    destinations = [
+        line.split(": ", 1)[1] for line in first_section.splitlines() if line.strip()
+    ]
+    assert destinations == [
+        "workflows/getting_started.md",
+        "workflows/console_connection.md",
+        "_packages/trader/docs/tutorial.md",
+    ]
+    landing = _read("docs/workflows/getting_started.md")
+    assert "](console_connection.md)" in landing
+    assert "](../_packages/trader/docs/tutorial.md)" in landing
+    assert all((docs / dest).is_file() for dest in destinations)
 
 
 def test_representative_reader_tasks_have_entry_evidence_and_limits() -> None:

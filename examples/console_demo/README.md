@@ -13,8 +13,8 @@ from the repository root. The Compose project, database and volume are separate 
 <!-- verified: integration:console tests/cross_package/workflows/test_console_demo_postgres.py -->
 ```bash
 docker compose -f examples/console_demo/compose.yml up -d --wait
-uv run python -m examples.console_demo bootstrap
-uv run python -m examples.console_demo api
+uv run --extra console python -m examples.console_demo bootstrap
+uv run --extra console python -m examples.console_demo api
 ```
 
 The last command runs the API in the foreground on `127.0.0.1:8001`. In another terminal, start the
@@ -42,8 +42,8 @@ port, for example 25432. Use the same override for **every** Compose command and
 <!-- verified: integration:console tests/cross_package/workflows/test_console_demo_postgres.py -->
 ```bash
 CONSOLE_DEMO_DATABASE_PORT=25432 docker compose -f examples/console_demo/compose.yml up -d --wait
-uv run python -m examples.console_demo bootstrap --database-port 25432
-uv run python -m examples.console_demo api --database-port 25432
+uv run --extra console python -m examples.console_demo bootstrap --database-port 25432
+uv run --extra console python -m examples.console_demo api --database-port 25432
 ```
 
 For the exercises below, likewise add `--database-port 25432` to `break-schema` and `restore-schema`, and prefix
@@ -55,7 +55,7 @@ Expected API responses for this fixture:
 | --- | --- |
 | `/api/context` | 200; `scope_id: console-demo`, `display_name: Local Console demo`, `environment: synthetic_demo`, `broker_account_display_label: null`, `broker_account_binding: not_applicable`. |
 | `/health/live` | 200; `status: alive`, `service: trader-console-api`, independently of runtime database availability. |
-| `/health/ready` (healthy) | 200; `status: ready`, `scope_id: console-demo`, `contract_version: 5`, `issues: []`. |
+| `/health/ready` (healthy) | 200; `status: ready`, `scope_id: console-demo`, `contract_version: 13`, `issues: []`. |
 | `/health/ready` (database stopped) | 503; `status: unavailable`, `contract_version: null`, `issues: [database_unavailable]`. |
 | `/health/ready` (metadata removed) | 503; `status: unavailable`, `contract_version: null`, `issues: [schema_metadata_missing]`. |
 
@@ -78,8 +78,8 @@ Keep the API/frontend running; use Refresh/Retry after each step.
 ```bash
 docker compose -f examples/console_demo/compose.yml stop postgres
 docker compose -f examples/console_demo/compose.yml up -d --wait
-uv run python -m examples.console_demo break-schema
-uv run python -m examples.console_demo restore-schema
+uv run --extra console python -m examples.console_demo break-schema
+uv run --extra console python -m examples.console_demo restore-schema
 ```
 
 Run the steps individually to observe each state. `break-schema` removes only the demo's `trader_console`

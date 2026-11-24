@@ -1,34 +1,31 @@
 # Trader System Architecture
 
-Trader is one Python distribution currently containing seven bounded packages and repository-level application
-entrypoints. The Console API and its separate frontend now implement a minimal local connection/context journey.
+Trader’s seven Python packages ship in one distribution. The browser Console, the HTTP API and the execution worker run as separate processes. To see where a request stops, follow one read and one command across those boundaries.
 
 ## Dependency map
 
-```text
-trader_standard -----> trader <----- trader_mlflow
-       ^                 ^                 ^
-       |                 |                 |
-       +------ trader_research ------------+
-                       ^
-                       |
-                   trader_mcp
-                       ^
-                       |
-                  trader_agents
+The Python packages have the following inward dependencies:
 
-trader --publishes current query schema--> console_read <-- trader_console_api
-trader_console_api -. future application commands .-> trader
+```text
+trader_agents -> trader_mcp -> trader_research -> trader, trader_standard
+trader_standard -> trader
+trader_mlflow -> trader.predictions
 ```
 
-`trader` is the core dependency root. `trader_standard` implements its extension contracts. `trader_research` composes
-core and maintained behavior into deterministic evidence-producing services. `trader_mcp` adapts those services to a
-policy-aware protocol boundary. `trader_agents` reaches platform capabilities only through MCP. `trader_mlflow` bridges
-MLflow pyfunc inference into core prediction contracts and may be composed by research infrastructure. Its adapter
-profile is also core-owned, so `trader_mlflow` never imports `trader_research` merely to describe itself.
-The implemented `trader_console_api` health and schema-compatibility slice has no Python dependency on `trader`; its
-current seam is the producer-owned PostgreSQL schema. Future API capabilities may depend on stable Trader application
-interfaces through explicit services rather than direct transport-to-runtime coupling.
+Research infrastructure can compose the optional MLflow adapter. Core defines the prediction profile shared by Research and MLflow. Agent tools reach deterministic research services through MCP. The browser and its API use a separate application boundary.
+
+```text
+Read a published run
+  Console -> HTTP API -> query service and repository -> console_read views
+  Trader event store -> publishes run, trade and metric evidence in those views
+
+Submit an ordinary backtest
+  Console -> HTTP API -> command service and repository -> console_app.backtest_executions
+  trader-console-worker -> claims the queued command -> core BacktestRunner
+  core -> publishes run evidence; worker -> records the execution outcome
+```
+
+A run read names an existing producer run. The API returns the visible rows in the configured scope. A submission instead names an immutable definition revision. The command service stores the request or returns its existing idempotent command. An HTTP 202 response lets the caller poll that execution ID. The separately started worker owns the lease, replay and terminal write. If the receipt is still queued, there may be no run to review yet. The [Console API walkthrough](_packages/trader_console_api/tutorial.md#submit-work-and-observe-its-outcome) shows both the command and the later producer identity. The [managed research journey](workflows/managed_research_operations.md#3-let-console-and-agents-request-durable-work) follows the separate approved-protocol path.
 
 The one deliberate outer dependency exception is `trader_mcp.runtime.composition`: it constructs the MCP process's
 concrete stores, providers, optional adapters, and maintained implementations. Protocol registration and capability
@@ -38,7 +35,7 @@ adapters consume its typed dependency bundle and cannot import those concrete su
 
 The Console architecture contains `trader_console_api` as a seventh bounded package under `src/` and
 `apps/trader-console/` as a separate Next.js application. They run as separate processes; the local frontend rewrites
-the context, health, market-dataset and market-bars paths to a server-configured origin. A deployment gateway and
+supported API paths, including context, health, market data and experiment commands, to a server-configured origin. A deployment gateway and
 remote IAM remain later work.
 
 `trader_console_api` owns the outward-facing HTTP application boundary: request and response contracts, scope and
@@ -51,9 +48,7 @@ features.
 
 Inside the package, dependency direction is `routers` → `services` → `repositories`. The composition root wires those
 layers and owns lifespan resources; routers contain HTTP translation only, services orchestrate outcomes, and
-repositories own persistence access and transaction policy. Current compatibility queries use PostgreSQL read-only
-transactions. Future mutation paths require dedicated command services, explicit authority, and operation-specific
-tests; read-only is not the identity of the package.
+repositories own persistence access and transaction policy. Compatibility queries use PostgreSQL read-only transactions. The execution command service uses a write transaction to record admitted work. Additional commands require their own authority and operation-specific tests.
 
 The authenticated existing-data qualification command crosses the public Research Data boundary explicitly. It supplies
 exact bounded stored records, stages genuine canonical artifacts, then atomically retains them with a Console-owned
@@ -68,8 +63,7 @@ Their relation names remain stable while compatibility metadata carries the vers
 process owns installation and rollback but does not provision roles, credentials, grants, or database-wide policy.
 Runtime and API startup never install or repair this schema. API configuration and the deployment boundary expose the
 later IAM integration point; current local schema queries rely on bounded read-only transactions rather than premature RBAC.
-The app factory accepts a pool factory and request-principal provider. The current local scaffold invokes neither
-authorization policy nor broker access.
+The app factory accepts a pool factory and a request-principal provider. Protected routes apply the configured principal and scope. Checking schema readiness requires no broker access.
 
 The current contract also publishes typed backtest evidence relations (`backtest_runs`, performance, exposure, equity-curve,
 trade, position, assumption, warning, provenance, lifecycle, comparison, `indicator_series`, `signal_markers`, and
@@ -81,9 +75,9 @@ discovery and run-detail resources; this does not imply that backtest evidence i
 The Console also exposes a versioned, allowlisted strategy/risk catalogue and a side-effect-free backtest preflight
 surface. Preflight normalizes typed parameters and UTC timestamps, checks published bar coverage, strategy warmup and
 resource budgets, and returns a content fingerprint plus field-level warnings/errors. It does not persist a definition
-or enqueue execution; those command boundaries are planned separately.
+or enqueue execution. To request a run, save the validated definition, then submit its immutable revision through the command service described below.
 
-The first Console-owned command boundary is now immutable backtest definition storage. An explicit installer creates
+Saving the backtest definition records what the operator intends to run. An explicit installer creates
 `console_app.backtest_definitions`; API create/revision requests require successful preflight, append JSONB revisions,
 and return server-owned IDs plus content fingerprints. The table is separate from producer evidence and from the
 durable execution command record; startup performs no DDL.
@@ -119,9 +113,7 @@ the configured manager chain and deterministic fingerprint for every run, then r
 rejections with reason codes and normalized before/after order fields. The Console keeps risk blocks distinct from
 broker rejections, no-signal/no-fill outcomes, and legacy runs where risk evidence is unavailable.
 
-Release impact is declared in the producer package and exposed through a non-mutating contract status report. The
-Console API keeps consumer compatibility version `1` but declares its complete current relation manifest across producer
-releases 1–9; historical databases without the resources required by current API routes fail closed. External database
+Release impact is declared in the producer package and exposed through a non-mutating contract status report. Releases 4–9 above explain when those projections appeared. The current API declares consumer version `13` and checks its required relation and column manifest against the installed producer contract. Missing resources or an incompatible contract prevent readiness. External database
 consumers keep their own relation manifests and validate them during their setup, so a future additive producer release
 does not automatically make every consumer migrate.
 
@@ -262,8 +254,8 @@ meaning/configuration and formal validation; Experiments owns isolated code/admi
 conversation and human decisions. HTTP and MCP adapt those services, and genuine role-scoped agents consume MCP.
 An implementation brief is a projection of the canonical definition plus exact validation/acceptance references,
 not another editable meaning store. The concrete authoring and turn contracts are in the
-[Engineering](../plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary) and
-[Coordinator](../plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract) records.
+[Engineering](_plans/agent_designs/strategy_engineering.md#canonical-reusable-component-boundary) and
+[Coordinator](_plans/agent_designs/research_coordinator.md#public-conversation-and-turn-contract) records.
 This is the authorized implementation boundary; product-state evidence determines which parts are delivered.
 
 When Trader replaces an internal process, contract, schema, import surface, or persisted state, the replacement is a
