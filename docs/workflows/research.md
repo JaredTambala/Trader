@@ -40,17 +40,20 @@ A successful call returns a reference of the form `research://postgres/backtest_
 
 ## Backtest Result Review
 
-Call `research_get_backtest_results` with either the run ID or the URI. This operation reads the research store. It checks that the saved completion belongs to the result before it returns the summary and bundle. The two statements below are the boundary between locating something under a known identity and accepting it as a completed backtest. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py)
+Call `research_get_backtest_results` with either the run ID or the URI. A successful lookup means the stored record could be read. Look at `data.backtest_run.status` before interpreting its summary. For a run marked `passed`, the reader checks that the completion receipt is well formed and that its run ID agrees with both the record and the bundled result. [Result reader source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/backtests/execution.py)
 
 <!-- verified: source-excerpt ../../src/trader_research/experiments/backtests/execution.py -->
 ```python
-payload = load_artifact_ref(artifact_store, BACKTEST_RUN, str(backtest_run_uri or run_id or ""))
-_require_saved_completion(payload)
+if payload.get("status") == "passed":
+    result = (payload.get("bundle") or {}).get("result") or {}
+    receipt = BacktestCompletion.from_dict(result.get("completion"))
 ```
 
-Read the positions, trades, per-symbol measures and exposures beside the risk decisions and breaches. For example, a run with no fills calls for inspection of proposals and admission evidence before interpreting its return. A missing run or a failed completion check calls for recovery of the original record. Neither observation warrants another run merely to obtain a nicer result.
+If the returned run is blocked, read its warnings and blockers to find out why it stopped. The lookup can succeed for that record even when there is no completion receipt. If the run cannot be found, or a run marked `passed` has a missing, malformed or mismatched receipt, lookup fails. Reconcile the original run identity and evidence before deciding whether another execution is needed.
 
-With two completed runs, decide what was held fixed before ranking them. `research_compare_backtest_results` accepts 2–50 explicit run references and a numeric summary metric; it **writes** a comparison report. Its ranking orders the observed values. The caller must check the Data scope, costs, execution timing, account admission and comparable inputs. For an allocator comparison that includes the supplied forecasts. A stored rank supplies no assurance that those controls match. [Interpreting a fixed-forecast comparison](../research.md)
+For a passed run, read the positions, trades, per-symbol measures and exposures beside the risk decisions and breaches. A run with no fills, for example, calls for inspection of the proposals and admission decisions before interpreting its return.
+
+Once you have verified both runs, decide what was held fixed. Compare the Data scope, costs, execution timing and account admission policy. For an allocator comparison, also check that the allocations consumed the same supplied forecasts. `research_compare_backtest_results` takes 2–50 explicit run references and **writes** a report ordered by a numeric summary metric. A blocked run with that metric can appear in the ranking with its original status. A rank alone therefore cannot certify completion or turn an incomplete comparison into evidence for either policy. [Interpreting a fixed-forecast comparison](../research.md)
 
 | Evidence | What the reader can establish | What it does not prove |
 | --- | --- | --- |
@@ -73,7 +76,11 @@ A baseline asks what one configuration did. Selection asks which of several allo
 
 Read `research_get_optimizer_runtime` to see available engines. Running `research_run_parameter_optimization` requires the backtest **and** optimisation gates (`TRADER_MCP_ALLOW_BACKTESTS` and `TRADER_MCP_ALLOW_OPTIMIZATION`). Grid and seeded-random search can run locally. Optuna also requires external-research-write and Optuna-write authority for its sampler state. The research store keeps the immutable child specifications, complete trial ledger and exploratory selection. `research_get_parameter_optimization_results` reopens that evidence even without the optional provider. A tracking projection is an explicitly authorised external write which mirrors already-recorded evidence. [Runtime and write gates](../_packages/trader_mcp/docs/tools.md#capability-flags-and-gates)
 
-A controlled example uses the first six minute bars of the checked-in sample for selection and the following six for holdout. It runs two trials. Only after selection does the caller create, validate and run a separate holdout specification using the selected configuration and original risk lineage. `evaluation_generate_parameter_optimization_report` reads the complete ledger and matching holdout. `adversarial_create_parameter_optimization_audit_plan` declares the challenges. The experiment runner executes the immutable requested variants with `research_run_parameter_optimization_variants`. `adversarial_generate_parameter_optimization_audit` reports the sensitivity of that selection. The example obtains passing review and audit artifacts while the original selected trial stays fixed. The reports concern this declared procedure. A general Robustness Agent and a final scientific verdict on an arbitrary strategy are separate capabilities. [Executable example and assertions](https://github.com/JaredTambala/Trader/blob/main/tests/cross_package/workflows/test_mcp_optimization_evidence_graph.py)
+A controlled example uses the first six minute bars of the checked-in sample for selection and the following six for holdout. It runs two trials. Only after selection does the caller create, validate and run a separate holdout specification using the selected configuration and original risk lineage.
+
+Pass the completed optimisation ledger and holdout run to `evaluation_generate_parameter_optimization_report`. Evaluation checks that the ledger has a selected trial and the holdout passed without blockers. The holdout's `selection_origin_ref` must identify that optimisation, its dataset hash must match the sealed holdout, and its strategy specification must be the selected one. Even if those identities match, the report is blocked if the run lists missing required risk telemetry. Read the recorded blockers to learn which evidence is missing or inconsistent. A high selection score cannot supply it. [Holdout evaluation source](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/review/evaluation/optimization.py)
+
+The example passes these checks. `adversarial_create_parameter_optimization_audit_plan` then declares the challenges. The experiment runner executes the immutable requested variants with `research_run_parameter_optimization_variants`. `adversarial_generate_parameter_optimization_audit` reports the sensitivity of that selection. The example obtains passing review and audit artifacts while the original selected trial stays fixed. The reports concern this declared procedure. A general Robustness Agent and a final scientific verdict on an arbitrary strategy are separate capabilities. [Executable example and assertions](https://github.com/JaredTambala/Trader/blob/main/tests/cross_package/workflows/test_mcp_optimization_evidence_graph.py)
 
 ## Method-To-Backtest Toolchain
 
