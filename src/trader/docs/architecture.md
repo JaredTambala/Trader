@@ -1,65 +1,12 @@
 # Trader Core Architecture
 
-## Pure component values before execution
-
-Core owns `predictions.scoring` for `SessionCloseInput`, `SessionClose`, `ScoreSnapshot` and the configured
-`SessionSignal`/`CompositeSignal` evaluation protocols, and
-`portfolio.allocation` for `AllocationInput`, `AllocationDecision`, `AllocationResult` and the `AllocationPolicy`
-protocol. They reuse `ObservationProvenance` for ordered subject, decision/availability instants and source identities.
-These frozen values have no Research artifact dependency, store, clock service, network client or broker authority.
-Research can bind them to retained definitions and validations without making those records part of core arithmetic.
-
-The allocation input intentionally exposes only these calculation dependencies:
-
-<!-- verified: source-excerpt ../portfolio/allocation.py -->
-```python
-    scores: ScoreSnapshot
-    require_full_investment: bool = False
-```
-
-The caller supplies an entire score snapshot; the policy returns desired equity fractions and explicit cash.
-An unavailable/infeasible result contains no weights, so missing input cannot become a flatten instruction.
-Conversion into quantities, holdings deltas, reservations, risk admission and order execution remains owned by the
-existing strategy/account boundary. No implicit adapter to the scalar bar `Signal.evaluate` hot path is added:
-that supported capability and a complete cross-sectional score have different input and output meanings.
-
-Core validates closed wire shapes, finite Decimal values, complete universes, immutable copies and result
-conservation. The maintained package owns return/rank/blend/cap algorithms. No mutable process state is retained:
-repeating the exact input and configuration is the recovery mechanism. The
-[usage reference](usage.md#pure-score-and-allocation-values) describes clocks, missingness, bounds and numeric
-precision; focused core checks live under `tests/trader/predictions/test_score_contracts.py` and
-`tests/trader/portfolio/test_allocation_contracts.py`.
-
-This document describes the core trading engine as a reviewable software system rather than as a user guide.
-It focuses on component boundaries, runtime contracts, state ownership, and the reasoning behind the current
-architecture.
+A replay and a paper service ask the same question at a decision time. Given the observations already available and the account as it stands, what would this strategy propose? The host gathers the whole proposal before risk sees it. The broker handles an admitted order, the account owner applies any fill, and the store records the decision and its outcome. The [behaviour atlas](behavior_atlas.md#the-invariants-a-cycle-must-preserve) walks that sequence with a missing observation, a rejected order and an interrupted run.
 
 ## Purpose and Product Boundary
 
-`trader` is a **core trading engine**. It is intentionally narrower than the complete Trader platform.
+Core owns market-data ingestion, event persistence, strategy evaluation, risk filtering, broker execution, backtesting, Alpaca paper execution, observability and operator recovery. A Python application can compose those primitives directly. The Console is a separate client boundary with its own API and deployment.
 
-The system must be understandable and operable without:
-
-- a dedicated client application
-- a frontend control surface
-- a deployment productization layer
-
-The active system is therefore defined around:
-
-- market-data ingestion
-- event persistence
-- strategy execution
-- risk filtering
-- broker execution
-- backtesting
-- live paper execution through Alpaca
-- runtime observability and operator recovery
-
-The runtime is **Postgres-first**.
-
-Postgres-first does not mean every Postgres schema belongs to core. Research knowledge sources, evidence units,
-embeddings, ingestion reports, and method-card records are owned by `trader_research.infrastructure`; `trader` neither
-defines nor exports that research persistence surface.
+PostgreSQL owns durable runtime evidence. Research knowledge sources, evidence units, embeddings, ingestion reports and method cards belong to `trader_research.infrastructure`. That division matters when a reader follows a research result back to core: the research service identifies the run and core defines the evidence available for it.
 
 Core does own the versioned `console_read` projections over its runtime evidence. Their stable names and compatibility
 metadata are installed explicitly rather than constructed by the runtime. The migration does not provision roles or
@@ -239,6 +186,36 @@ model cannot emit orders directly. `InferenceAdapterProfile` supplies the creden
 configuration-digest, capability, and availability contract used to select an adapter without importing it. Optional
 MLflow loading and maintained feature/mapper/strategy implementations live outside core in `trader_mlflow` and
 `trader_standard` respectively.
+
+## Pure component values before execution
+
+Core owns `predictions.scoring` for `SessionCloseInput`, `SessionClose`, `ScoreSnapshot` and the configured
+`SessionSignal`/`CompositeSignal` evaluation protocols, and
+`portfolio.allocation` for `AllocationInput`, `AllocationDecision`, `AllocationResult` and the `AllocationPolicy`
+protocol. They reuse `ObservationProvenance` for ordered subject, decision/availability instants and source identities.
+These frozen values have no Research artifact dependency, store, clock service, network client or broker authority.
+Research can bind them to retained definitions and validations without making those records part of core arithmetic.
+
+The allocation input intentionally exposes only these calculation dependencies:
+
+<!-- verified: source-excerpt ../portfolio/allocation.py -->
+```python
+    scores: ScoreSnapshot
+    require_full_investment: bool = False
+```
+
+The caller supplies an entire score snapshot; the policy returns desired equity fractions and explicit cash.
+An unavailable/infeasible result contains no weights, so missing input cannot become a flatten instruction.
+Conversion into quantities, holdings deltas, reservations, risk admission and order execution remains owned by the
+existing strategy/account boundary. No implicit adapter to the scalar bar `Signal.evaluate` hot path is added:
+that supported capability and a complete cross-sectional score have different input and output meanings.
+
+Core validates closed wire shapes, finite Decimal values, complete universes, immutable copies and result
+conservation. The maintained package owns return/rank/blend/cap algorithms. No mutable process state is retained:
+repeating the exact input and configuration is the recovery mechanism. The
+[usage reference](usage.md#pure-score-and-allocation-values) describes clocks, missingness, bounds and numeric
+precision; focused core checks live under `tests/trader/predictions/test_score_contracts.py` and
+`tests/trader/portfolio/test_allocation_contracts.py`.
 
 ### 4. Risk Layer
 
@@ -453,8 +430,7 @@ execution so operators can reason about state repair without implicitly sending 
 
 ### Why UI and client concerns are out of phase
 
-The current phase proves engine correctness, safety, and auditability. Human-facing control surfaces are later-phase
-consumers of the engine, not part of its core architectural boundary.
+The engine can replay and recover without a client. A Console reader consumes the explicitly installed read projections. Its transport, connection policy and authorisation live in the Console API, so adding a client operation need not give the runtime or the client a new execution capability.
 
 ## Retained research inputs
 
@@ -656,7 +632,7 @@ control mutation authority. Late reads cannot reauthorize a retired owner. Local
 wall time nor consumes the paper halt. A standalone trading cycle loads once; continued refresh requires the owning
 service. Control refresh is independent of pending account-state/reservation and asynchronous evidence work.
 
-### Ordered storage ownership
+## Ordered storage ownership
 
 `event_store.evidence.models` owns immutable serialized operations and ticket/receipt values; `writer` owns queue
 coordination, builder reservations, the worker and an independent watchdog; `postgres` owns transactional group
@@ -698,7 +674,7 @@ Research and Console retain separate application publication boundaries. An inde
 incomplete status plus the durable stream prefix in one statement. See [backtesting](backtesting.md#deferred-evidence-and-successful-results).
 
 
-### Account commitment state
+## Account commitment state
 
 `portfolio.reservations` owns a pure `ReservationBook`, separating confirmed `PortfolioState` from outstanding
 commitments. `models` defines normalized host inputs and explicit policies, `capacity` assesses cash/exposure/quantity
@@ -718,7 +694,7 @@ and arbitrary dataclass replacement still validate all retained rows. This avoid
 while making refresh cost independent of completed-order retention.
 
 
-### Paper startup ownership
+## Paper startup ownership
 
 `runtime.account_recovery` owns the bounded broker/PostgreSQL recovery adapter, settings and recovered account result.
 Its repository reads only at startup or reconciliation boundaries under explicit row/time budgets. It initializes the

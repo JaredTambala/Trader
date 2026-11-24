@@ -1,15 +1,10 @@
 # Market Data
 
-**Primary reader:** a strategy author or researcher checking whether an observation is eligible at a decision time.
+Suppose two symbols have bars stamped with the same exchange time. Before a universe strategy can compare them, the host must know whether both observations were actually available at its decision time. A stored timestamp alone cannot answer that question. Start with the provider or fixture, identify the meaning of its timestamps, and follow the bars into the bounded window given to the strategy.
 
-**Reader question:** what market information can a strategy see at its information cutoff, and what data remains out of scope?
+`trader.market_data` owns the trip from provider payload to stored reads, quality evidence and retained equity inputs. The [strategy host](strategy_and_risk.md) owns the context passed to user code. Provider entitlements, unretained corrections and arbitrary SQL or feature construction limit what the runtime can guarantee. Dataset qualification for an experiment requires separate evidence. See [product state](../../../docs/product_state.md).
 
-**Canonical owner:** `trader.market_data` owns provider normalization, stored reads, bounded recent-bar windows, quality reports, and retained equity inputs. `StrategyContext` is the host-owned consumer boundary described in [strategy and risk](strategy_and_risk.md).
-
-**Status:** current bounded reads and completed-information checks are implemented. Provider entitlements, unretained corrections, arbitrary SQL or feature construction, and full E1–E8 dataset qualification remain limitations; see [product state](../../../docs/product_state.md).
-
-`trader.market_data` owns the journey from provider bars to inputs that execution and research can inspect.
-It does not own trading ideas, experiment orchestration or account economics. Choose the subpackage by the operation:
+Use the operation you need to find its implementation.
 
 | Subpackage | Responsibility | Starting point |
 | --- | --- | --- |
@@ -305,6 +300,8 @@ on when a stored bar's full OHLCV is available to a strategy.
 Pass the loaded capture as `BacktestRunner(data_snapshot=...)`. Replay and warmup use only retained observations within the declared capture; symbols/timeframes/windows outside it fail. Capture sufficient pre-window history for the strategy's warmup. This is a library capability; provider ingestion does not automatically retain captures or infer feed facts for older rows.
 
 ## Exchange-session observation grids
+
+Once a capture can be reopened by ID, its remaining question is coverage. A timestamp present in storage can still fall outside the intended session. A scheduled session can also lack a bar. The exchange grid supplies the expected observations so those two cases can be distinguished before a signal is evaluated.
 
 `ExchangeCalendar.from_local_records` normalizes a complete, explicitly bounded provider calendar response into New York session dates and UTC opens/closes using `zoneinfo`. The calendar identity retains source, extraction time, covered dates and every session boundary. Missing dates mean closure only inside that complete declared coverage; the producer does not guess holidays from weekdays.
 

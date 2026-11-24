@@ -1,12 +1,8 @@
 # Execution
 
-This document describes the execution loop semantics, idempotency rules, and order lifecycle
-expectations for the current core runtime.
+A bar arrival can wake a paper service. It cannot by itself authorise a trade. The service decides whether a cycle may run, the strategy host evaluates eligible inputs, and risk considers the gathered orders against one account. A broker call only becomes possible once admission and current control authority allow it.
 
-For architecture-level review, this operational reference is complemented by:
-
-- [Architecture](architecture.md)
-- [Runtime Hot Path And Reconciliation](runtime_hot_path_and_reconciliation.md)
+The two processes below explain how a new bar reaches that decision. For a specific blocked or interrupted cycle, use the [architecture](architecture.md) to identify its owner and the [hot-path walkthrough](runtime_hot_path_and_reconciliation.md) to trace the last evidence it could have written.
 
 ## Architecture (Two Processes)
 
@@ -182,10 +178,9 @@ reusable (e.g., SMA, RSI, ML model score).
 
 ## Implemented strategy and signal interfaces
 
-The core [`Strategy`](../strategies) interface supports injected trusted strategies and async order generation.
-`Strategy` instead consumes a closed `StrategyContext` and returns a `StrategyOutput`; maintained adapters
-carry it through the same host admission boundary. A universe decision can combine signals across assets and emit
-multiple orders. It is not one decision per order or one independent account per symbol.
+The package-root `Strategy` and [`trader.strategies.Strategy`](../strategies) expose one authoring contract. Its `evaluate` method takes a closed `StrategyContext` and returns a `StrategyOutput`. The host can gather an asynchronous runtime proposal before admission. That orchestration belongs to the host. It changes neither the author method nor the information available to it.
+
+A universe decision can combine several assets and return several orders. Each of those orders proceeds through risk against the same run-owned account. Counting orders therefore tells you neither how many decision calls ran nor how many independent accounts were used.
 
 Maintained indicators, scalar signals and generators belong to `trader_standard`, not core orchestration.
 `SimpleBarsSignalGenerator` and `InMemoryBarsSignalGenerator` are pure evaluators over host-materialized latest-first
