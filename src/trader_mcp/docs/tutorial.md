@@ -89,8 +89,7 @@ If a service rejects a request, inspect its structured `ok=false` envelope even 
 
 ## 5. Handle unavailable capability
 
-An absent registration, disabled capability flag, unavailable adapter, application failure, and transport failure are
-different states. Preserve that distinction. Do not replace a failed real operation with an in-memory result.
+Discovery tells you whether a name can be requested on this session. The normal server can list the backtest runner even when backtest execution is disabled. With the providers configured, requesting that runner under the disabled flag yields a structured `backtests_not_allowed` reply. A scoped component operation can likewise be present and deny a call without trusted authoring context. Check the request’s role and grant separately. A transport failure provides no service reply.
 
 A missing health registration stops this example before dispatch. If health succeeds and a later inventory read
 reports unavailable storage, discovery and transport already worked. Read the service reason, then check the
@@ -139,5 +138,4 @@ updates to the catalogue and contract page.
 Continue with [Tool Contracts](contracts.md) and the [architecture](architecture.md), then the
 [`trader_agents` tutorial](../../trader_agents/docs/tutorial.md) for model-selected tool use.
 
-The [configuration guide](configuration.md#capability-gates) explains how another server can offer a different
-catalogue. The [reply contract](contracts.md#envelope) follows an actual outcome through its two status fields.
+The [configuration guide](configuration.md#capability-gates) explains how to distinguish the installed catalogue from the gates checked at invocation. The [reply contract](contracts.md#envelope) follows an actual outcome through its two status fields.

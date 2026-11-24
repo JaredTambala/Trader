@@ -31,7 +31,7 @@ Install the `mcp` extra for this integration (`uv sync --extra mcp`), or `full` 
 The package adds four transport concerns around a research service:
 
 1. `catalogue` names a capability, describes its schema, records its owner, and declares its side-effect class.
-2. `policy` resolves environment flags and decides which capabilities can be registered in this process.
+2. `policy` resolves the environment flags checked by composition and by individual operations. A registered operation can return a refusal while its execution flag is disabled.
 3. `tools` normalizes MCP arguments and maps service results into the public wire envelope.
 4. `runtime` composes concrete dependencies and owns the stdio process lifecycle.
 
@@ -57,7 +57,7 @@ research conclusion is scientifically sound.
 ## Public surface
 
 - `trader_mcp.protocol`: stable envelopes, conversion to MCP results and bounded diagnostic request metadata
-- `trader_mcp.catalogue`: tool definitions and environment-derived registration policy
+- `trader_mcp.catalogue`: tool definitions and environment-derived capability policy
 - `trader_mcp.tools`: registration adapters grouped by research capability
 - `trader_mcp.runtime`: concrete dependency composition and the stdio server
 - `trader_mcp.observability`: protocol-safe lifecycle logging

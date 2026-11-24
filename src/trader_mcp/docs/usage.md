@@ -18,7 +18,7 @@ After calling a tool, first establish whether the SDK returned a result. A compl
 
 | What the client actually observed | What to inspect or do next |
 | --- | --- |
-| Discovery completed, requested tool absent | Check the server's registration gate and configured adapter. Stop at discovery for this tool. |
+| Discovery completed, requested tool absent | Check the installed catalogue version, server composition and connection. There was no registered tool to call on this session. |
 | Matching structured envelope, `isError=false`, `ok=true` | Check the declared side effect, warnings and artifacts. A partially covered dataset can still require further review. |
 | Matching structured envelope, `isError=true`, `ok=false` | Inspect structured errors, warnings and any canonical evidence returned with the rejection. Record the service's reason. Reconnecting cannot resolve a denied request. |
 | An MCP result with no usable Trader envelope, inconsistent flags, or the wrong command, owner or effect | Report the protocol or validation failure. The result cannot establish the requested service outcome. Preserve an existing mutation's operation identity. |

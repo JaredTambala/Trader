@@ -67,7 +67,7 @@ The active research server registers no live broker mutation surface. Environmen
 flag alone does not grant an agent access: the agent package independently narrows the discovered catalogue by role,
 session authority, budgets, and current state.
 
-Capability flags are registration policy, not a bypass around service validation. Enabling backtests does not approve a
+Discovery reports the tool names that this server registered. For example, the experiment adapter registers its backtest runner and checks the environment at invocation. With the providers present and backtests disabled, a call returns `backtests_not_allowed`. Without the required providers the earlier runtime check returns `tool_runtime_configuration_error`. Enabling backtests does not approve a
 data scope, enabling data loading does not approve an arbitrary provider request, and enabling coding workspace does
 not permit filesystem escape or unbounded execution.
 
@@ -89,8 +89,7 @@ operation discoverable and callable over MCP while preserving the owning service
 The boundary follows four principles:
 
 - **Transport neutrality:** application services return `ApplicationResult`; only the adapter adds MCP metadata.
-- **Policy before dispatch:** environment gates decide what can register, and role/session policy decides what a caller
-  may use after discovery.
+- **Authority at each boundary:** discovery describes actual registration, the agent narrows its menu by role and session, and the server checks operation-specific configuration and authority when invoked.
 - **Explicit side effects:** each operation declares read-only, local-mutating, external-research-mutating, broker-read,
   or broker-mutating behavior. A successful response never hides that classification.
 - **Protocol hygiene:** JSON-RPC owns `stdout`; bounded lifecycle records use diagnostic `stderr` and contain no
@@ -186,7 +185,7 @@ Verification: `tests/trader_mcp/observability/test_dispatch_diagnostics.py` and
 | Area | Owned modules | Responsibility |
 | --- | --- | --- |
 | `protocol` | `contracts`, `adapters` | Stable public envelopes and MCP result conversion |
-| `catalogue` | `definitions`, `policy` | Tool names/descriptions and environment-derived registration gates |
+| `catalogue` | `definitions`, `policy` | Tool names/descriptions and environment-derived capability policy |
 | `tools` | `coordination`, `coding`, `methodology`, `experiments`, `experiment_design`, `ml`, `evaluation`, `adversarial` | Capability-owned request normalization and tool registration |
 | `runtime` | `composition`, `server` | Concrete dependency selection, complete registration, and stdio lifecycle |
 | `observability` | `console` | Bounded human/JSON lifecycle records on diagnostic `stderr` |
