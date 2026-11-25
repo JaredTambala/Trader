@@ -159,9 +159,9 @@ risk:
 
 The core runtime does not instantiate strategy, signal, or indicator classes from YAML. Wrapper code interprets these
 sections and constructs objects. This keeps research code ownership explicit and avoids dynamic loading complexity in
-the core engine. The research CLI intentionally supports only the maintained `trader_standard` path from YAML. Custom
-indicator, signal, or strategy research should use an explicit wrapper so the source and construction logic stay
-reviewable Python code.
+the core engine. The [library backtest wrapper](../../../examples/run_library_backtest.py) selects maintained `trader_standard`
+strategies from YAML. For custom indicators, signals or strategies, construct the objects in an explicit Python
+wrapper so their source and construction logic are reviewable.
 
 Persistence flags:
 

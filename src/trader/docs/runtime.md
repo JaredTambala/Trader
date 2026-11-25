@@ -214,11 +214,10 @@ backtest:
   log_cycle_details: false
 ```
 
-Strategy and risk construction is not configured by the orchestration component. It is owned by user wrapper code.
-The research CLI is the narrow exception: it supports config-defined `trader_standard` strategies only, so it can run
-repeatable local experiments without a general Python code loader.
-The Sprint 5 discovery CLI keeps the same constraint and exposes only `trend_following`, `mean_reversion`, and
-`bollinger_band` strategy families.
+Python callers construct the strategy and risk manager before handing them to the runner. For a repeatable replay
+with maintained components, the [library wrapper](../../../examples/run_library_backtest.py) reads the selected
+configuration and constructs one of three strategy families: `trend_following`, `mean_reversion` or `bollinger_band`.
+A named Console run uses the [saved-definition executor](event_store.md#when-a-run-belongs-to-an-experiment).
 
 ## Current limits
 

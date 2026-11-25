@@ -338,9 +338,7 @@ Timeframes are normalized, so `1h`, `1Hour`, and `1H` are treated the same.
 - Use an injected wrapper such as `examples/run_injected_backtest.py`.
 - Use `examples/run_library_backtest.py` if you want the maintained `trader_standard` trend-following,
   mean-reversion, or Bollinger Band compositions.
-- API/UI-triggered backtests exist as a compatibility path and use the shared serializer, but the primary research
-  workflow is either injected Python wrappers or the `trader_standard` research CLI. The API request shape does not
-  expose the full backtest assumptions surface yet, so API-triggered backtests use default assumptions.
+- To run a saved Console definition, submit its execution command. The worker translates its frozen inputs and assumptions into the Core replay request. When the owner selects a named experiment, the executor also [publishes the run membership](event_store.md#when-a-run-belongs-to-an-experiment).
 
 ## Console workflow qualification
 
