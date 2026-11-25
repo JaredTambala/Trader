@@ -6,7 +6,7 @@ already delivers. [Product State](product_state.md) records implemented and qual
 behavior. The synchronized Notion copy is [Trader Product
 Intent](https://app.notion.com/p/3ede5fad-e831-815a-a559-e89534eefe62).
 
-The [14 November workbench requirements and audit](#dialogic-research-workbench-requirements-and-audit--14-november-2026)
+The [14 November workbench requirements and audit](#dialogic-research-workbench-requirements-and-audit-14-november-2026)
 consolidate the later interactive discovery, source-backed gaps and linked build items. That dated section is maintained
 here; the older Notion intent copy should not be assumed to include this update.
 
@@ -32,7 +32,7 @@ M1 adds bounded retrieval from an approved indexed corpus, appropriate per-call 
 to the existing author/inspect/accept/reject/retain/reopen journey. It does not require autonomous acquisition, textbook
 parsing or a separate deep-research runtime. Actual specialist authoring, recovery and the complete Console walkthrough
 still determine M1 completion. The canonical architecture is in
-[research-backed implementation](../plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture);
+[research-backed implementation](_plans/agentic_orchestration_redesign.md#research-backed-implementation-architecture);
 the [programme](https://app.notion.com/p/405e5fade83181059dd2e1fa36f2c65c) owns delivery sequencing. This revision changes
 design and planning only; implemented capability remains recorded in Product State.
 
@@ -247,7 +247,7 @@ no separate chat-owned strategy configuration that can drift from the workbench.
 
 ### Specialist responsibilities in the workbench
 
-The [Coordinator integration target](../plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation)
+The [Coordinator integration target](_plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation)
 defines the role matrix, delegation/return contract, human questions, event-driven continuation, joins and worked
 momentum/reversal-to-allocator handoffs. These responsibilities serve all four research journeys. They are not a fixed
 pipeline requiring every specialist for every question, and there is no new allocation or experiment-execution agent.
@@ -259,9 +259,9 @@ experiment returns to independent scientific assessment and a justified next dec
 repair whose unstated objective is to produce a profitable backtest.
 
 Two gaps are explicit proposals in the owning records: an
-[operator-defined Methods entry](../plans/agent_designs/quantitative_methods.md#operator-defined-workbench-entry)
+[operator-defined Methods entry](_plans/agent_designs/quantitative_methods.md#operator-defined-workbench-entry)
 for original signal/allocation rules, distinct from the accepted source-dossier route; and
-[Engineering admission for reusable components](../plans/agent_designs/strategy_engineering.md#proposed-reusable-component-authoring-extension).
+[Engineering admission for reusable components](_plans/agent_designs/strategy_engineering.md#proposed-reusable-component-authoring-extension).
 Human-authored rules must not acquire fabricated source citations, and a broader implementation enum does not prove
 independent authoring/admission support. Their detailed contracts and design acceptance remain prerequisites to use.
 
@@ -305,8 +305,8 @@ services, not the absence of all model-directed machinery.
 The [runtime](https://github.com/JaredTambala/Trader/blob/main/src/trader_agents/application/runtime.py) still treats resume as an operator-interrupt operation over
 one bounded session. Public conversation storage and UI alone do not extend that model loop into idea-first turns,
 shared draft editing, author/check/repair, post-run diagnosis and further real execution. The target interaction
-boundary is recorded in the [shared agent principles](../plans/agent_designs.md#shared-design-principles) and the
-[Coordinator's dialogic target](../plans/agent_designs/research_coordinator.md#dialogic-research-interaction-target).
+boundary is recorded in the [shared agent principles](_plans/agent_designs.md#shared-design-principles) and the
+[Coordinator's dialogic target](_plans/agent_designs/research_coordinator.md#dialogic-research-interaction-target).
 Those are target requirements; detailed contracts and model qualification remain implementation work.
 
 | Work | Responsibility and completion evidence |
@@ -381,8 +381,8 @@ checking them against the new contracts; replace their composition and styling w
 
 | Surface | Current evidence | Replacement work and acceptance owner |
 | --- | --- | --- |
-| Shared visual language | [Global styles](../apps/trader-console/src/app/globals.css) define the current blue-grey palette. [Shell styles](../apps/trader-console/src/features/shell/console-shell.module.css) use 10–11px section/hint/context text. | TRD-702 owns the approved neutral workbench tokens/primitives and visual verification. Existing dark styling alone does not meet UI-02/03. |
-| Shell, navigation and current object | [ConsoleShell](../apps/trader-console/src/features/shell/console-shell.tsx) implements Data/Build/Run/Review/Compare with separate Formal research/Agent sessions links and generic selected-context labels. [WorkspaceContext](../apps/trader-console/src/features/shell/workspace-context.ts) lacks the full research object/conversation set. | Existing TRD-645 now explicitly owns replacement shell/navigation/context, consuming the new design system. Historical shell/context tasks remain complete for their earlier scope. |
+| Shared visual language | [Global styles](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/app/globals.css) define the current blue-grey palette. [Shell styles](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/console-shell.module.css) use 10–11px section/hint/context text. | TRD-702 owns the approved neutral workbench tokens/primitives and visual verification. Existing dark styling alone does not meet UI-02/03. |
+| Shell, navigation and current object | [ConsoleShell](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/console-shell.tsx) implements Data/Build/Run/Review/Compare with separate Formal research/Agent sessions links and generic selected-context labels. [WorkspaceContext](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/workspace-context.ts) lacks the full research object/conversation set. | Existing TRD-645 now explicitly owns replacement shell/navigation/context, consuming the new design system. Historical shell/context tasks remain complete for their earlier scope. |
 | Data exploration | Current market-data components implement genuine candles, inventory, qualification and saved scopes. | TRD-703 replaces the presentation and transitions against UI-06 while reusing those services. Earlier Data delivery does not qualify this new layout. |
 | Signal and allocation | The existing planned TRD-686 covers signal protocol/evidence UI; no complete reusable allocation-method workspace exists. | TRD-686 retains the distinct signal screens. TRD-704 owns allocation screens as a child of TRD-687's integrated research adapter work. |
 | Strategy composition | The current backtest authoring form selects strategy/risk implementations and assumptions. It does not present the approved independent signal/composite plus allocator recipe. | TRD-705 owns the replacement composition view, also under TRD-687. Backend contract/admission work remains separately tracked. |
@@ -450,10 +450,10 @@ UI prototype is delivered here. Numerical/clock details newly specified below ar
 review, not a record that a human has already approved an executable artifact.
 
 The canonical mathematical contract lives with
-[Quantitative Methods](../plans/agent_designs/quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract).
+[Quantitative Methods](_plans/agent_designs/quantitative_methods.md#momentum-reversal-and-capped-allocation-semantic-contract).
 The canonical build, validation, adoption and recovery contract lives with
-[Strategy Engineering](../plans/agent_designs/strategy_engineering.md#authoring-submission-and-admission-contract).
-The [Coordinator](../plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation) carries
+[Strategy Engineering](_plans/agent_designs/strategy_engineering.md#authoring-submission-and-admission-contract).
+The [Coordinator](_plans/agent_designs/research_coordinator.md#specialists-in-the-continuing-conversation) carries
 questions, delegates permitted work and reviews actual returns. This section defines the human acceptance scenario
 and maps it to existing code; it does not create a second set of formulas or wire schemas.
 
@@ -550,11 +550,11 @@ The code inspected for this contract establishes useful foundations but not the 
 | [`NextResearchDecision`](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/governance/next_decisions.py) records human decisions after an exact run and requires a backtest reference. | Add a pre-run component decision with its own evidence prerequisites; never fabricate a run or relax the post-run decision invariant. TRD-695. |
 | [`net_rebalance_targets`](https://github.com/JaredTambala/Trader/blob/main/src/trader/portfolio/targets/models.py) nets absolute desired quantities and treats omitted in-scope instruments as flat. | Preserve this execution meaning. New allocation outputs are weights and unavailable is not a book; a guarded weight-to-quantity bridge remains TRD-679/682/683, outside this authoring slice. |
 
-The [source excerpts and control-flow explanation](../plans/agent_designs/strategy_engineering.md#pure-evaluation-and-independent-checking)
+The [source excerpts and control-flow explanation](_plans/agent_designs/strategy_engineering.md#pure-evaluation-and-independent-checking)
 show why the existing order oracle cannot verify the requested component results. Existing independent tests are
-[`test_python_authoring.py`](../tests/trader_research/experiments/test_python_authoring.py),
-[`test_corporate_actions.py`](../tests/trader/market_data/test_corporate_actions.py) and
-[`test_math_method_contracts.py`](../tests/trader_research/methodology/test_math_method_contracts.py).
+[`test_python_authoring.py`](https://github.com/JaredTambala/Trader/blob/main/tests/trader_research/experiments/test_python_authoring.py),
+[`test_corporate_actions.py`](https://github.com/JaredTambala/Trader/blob/main/tests/trader/market_data/test_corporate_actions.py) and
+[`test_math_method_contracts.py`](https://github.com/JaredTambala/Trader/blob/main/tests/trader_research/methodology/test_math_method_contracts.py).
 Their retained source, action-knowledge and registry boundaries are relevant evidence, not proof of the future slice.
 
 Build order is explicit: settle the Methods entry and semantic/result contracts (TRD-69/54,694,679), fix provider
@@ -568,9 +568,9 @@ qualification remain prerequisites. No implementation item is completed by this 
 
 The 14 November follow-up defines what must be trustworthy beneath the replacement Console before the new research
 journey can use real data. It is design/audit work only. The canonical
-[Data acquisition, qualification and correction contract](../plans/agent_designs/data_research.md#acquisition-qualification-and-correction-contract)
+[Data acquisition, qualification and correction contract](_plans/agent_designs/data_research.md#acquisition-qualification-and-correction-contract)
 owns detailed requests, authority, source identity, publication and correction semantics. The
-[durable-operation design](../plans/agent_designs/long_running_operation_model.md) owns common execution principles.
+[durable-operation design](_plans/agent_designs/long_running_operation_model.md) owns common execution principles.
 The review does not propose rewriting ingestion merely because it is old, or consolidating all meanings of
 “reconciliation” into one service.
 
@@ -704,18 +704,18 @@ rerun. A navigation entry, type name or passing test with doubles is not a compl
 
 | Requirements | Existing behaviour and evidence | Gap exposed by this audit |
 | --- | --- | --- |
-| RW-01–04, RW-27 | [Workspace context](../apps/trader-console/src/features/shell/workspace-context.ts), [market-data workspace](../apps/trader-console/src/features/market-data/market-data-workspace.tsx), [candlestick chart](../apps/trader-console/src/features/market-data/chart.tsx), and [saved-scope routes](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/routers/saved_data_scopes.py) implement substantive browsing, qualification, save/reopen and handoff. | Reuse those paths. Context lacks conversation, signal/allocator revisions and source-decision selection. The general research Library is absent. Comparison discovery loads only the first 50 runs/views; review discovery is bounded at 100 without a complete collection browser. Saved-scope filtering only covers loaded items. |
+| RW-01–04, RW-27 | [Workspace context](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/shell/workspace-context.ts), [market-data workspace](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/market-data/market-data-workspace.tsx), [candlestick chart](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/market-data/chart.tsx), and [saved-scope routes](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/routers/saved_data_scopes.py) implement substantive browsing, qualification, save/reopen and handoff. | Reuse those paths. Context lacks conversation, signal/allocator revisions and source-decision selection. The general research Library is absent. Comparison discovery loads only the first 50 runs/views; review discovery is bounded at 100 without a complete collection browser. Saved-scope filtering only covers loaded items. |
 | RW-05, RW-20 | [Hypothesis services](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/services/hypothesis_briefs.py) retain immutable human briefs; [next decisions](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/governance/next_decisions.py) retain post-run reject/refine/continue choices with exact evidence. | Add pre-run reusable-item adoption and working-item associations. A post-run decision requires a backtest and review/blocked basis; inventing those records to accept a signal definition would misstate its meaning. |
 | RW-06–08, RW-11 | [Implementation kinds](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/implementations/domain.py), methodology signal manifests/fixtures, [closed strategy inputs](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/inputs.py) and [function adapter](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/implementations/function_adapter.py) provide reusable components and universe-level Python extension seams. | These foundations do not deliver versioned cross-sectional composite authoring, independent allocator selection or their full lifecycle. [Public representative authoring](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/implementations/authoring.py) explicitly says “Python authoring supports strategy or risk_manager”; extend the managed author/check/revise boundary rather than claim all signal infrastructure is absent. |
 | RW-06–08, RW-15 | [StrategyHost](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/host.py) materializes bounded history and builds declared providers before strategy evaluation; [StrategyInput](https://github.com/JaredTambala/Trader/blob/main/src/trader/strategies/inputs.py) validates its own timestamps and output size. | A reproduced correctness defect: the host uses the strategy's lookback without satisfying a larger provider requirement, and does not cross-check returned input cutoff/scope against the actual context. Future-dated and wrong-scope values reached the strategy in the audit probe. This needs a separate fix before relying on the boundary for composites. |
-| RW-09–10 | The working-tree [predictive evaluator](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/predictive/) supplies a bounded single-symbol continuous-return profile, prospective protocol, chronology, inference, diagnostics and search history. The [product-state boundary](product_state.md#independent-alpha-evaluation-boundary) limits the claim explicitly. | Multi-instrument component/composite evaluation, independent review and product integration remain. Existing notebooks illustrate cross-sectional research; they do not qualify a reusable service or the new Console workflow. |
-| RW-11–13 | [Supplied forecast replay](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/experiments/forecasts/) retains immutable inputs; [target strategy](https://github.com/JaredTambala/Trader/blob/main/src/trader_standard/strategies/target_rebalance.py) and [target-book contracts](https://github.com/JaredTambala/Trader/blob/main/src/trader/portfolio/targets/models.py) translate declared targets using account/pending state. The [fixed-forecast allocation tutorial](_packages/trader_research/tutorial.md#hold-forecasts-fixed-while-comparing-allocators) demonstrates a notebook comparison. | Supplied forecast replay is return-valued, so it cannot silently become a signed-rank tape. Extend typed observations/admission for score policies, reusable AllocationPolicy contracts, managed authoring and retained allocation traces. Keep unavailable input distinct from the adapter's valid flat target book. |
-| RW-13–16 | [BacktestDefinition](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/contracts.py), [authoring workspace](../apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx), immutable strategy/risk specifications and core recorded-open replay are reusable. | Console composition selects admitted strategy/risk implementations, not independent signal and allocator versions. Its authoring contract/UI still fixes completed-bar-close execution with zero latency. Add explicit recorded-open policy integration and component binding; arbitrary latency is not a substitute. |
+| RW-09–10 | The 14 November audit inspected an uncommitted evaluator at `src/trader_research/experiments/predictive/`. Its scope was one symbol and a continuous-return outcome, with prospective protocol, chronology, inference, diagnostics and search history. | Multi-instrument component/composite evaluation, independent review and product integration remain. The [equity programme qualification boundary](product_state.md#equity-programme-qualification-boundary) explains what the forecast and allocation demonstrations establish. The cross-sectional notebooks do not qualify a reusable evaluation service or the proposed Console workflow. |
+| RW-11–13 | [Supplied forecast replay](https://github.com/JaredTambala/Trader/tree/main/src/trader_research/experiments/forecasts) retains immutable inputs; [target strategy](https://github.com/JaredTambala/Trader/blob/main/src/trader_standard/strategies/target_rebalance.py) and [target-book contracts](https://github.com/JaredTambala/Trader/blob/main/src/trader/portfolio/targets/models.py) translate declared targets using account/pending state. The [fixed-forecast allocation tutorial](_packages/trader_research/tutorial.md#hold-forecasts-fixed-while-comparing-allocators) demonstrates a notebook comparison. | Supplied forecast replay is return-valued, so it cannot silently become a signed-rank tape. Extend typed observations/admission for score policies, reusable AllocationPolicy contracts, managed authoring and retained allocation traces. Keep unavailable input distinct from the adapter's valid flat target book. |
+| RW-13–16 | [BacktestDefinition](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/contracts.py), [authoring workspace](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/backtest-authoring/backtest-authoring-workspace.tsx), immutable strategy/risk specifications and core recorded-open replay are reusable. | Console composition selects admitted strategy/risk implementations, not independent signal and allocator versions. Its authoring contract/UI still fixes completed-bar-close execution with zero latency. Add explicit recorded-open policy integration and component binding; arbitrary latency is not a substitute. |
 | RW-17 | [Execution routes](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/routers/backtest_executions.py) and worker persist submit/status/progress. ResearchJob and agent-session lifecycles already have cancellation/recovery machinery within their own boundaries. | Ordinary Console backtests expose submit/get/list and a UI “Stop polling” control, not durable producer cancellation. Worker task cancellation explicitly does not establish producer stop. Reuse suitable lifecycle machinery behind an authenticated command with race/restart and partial-evidence semantics. |
-| RW-18–19 | [Review workspace](../apps/trader-console/src/features/backtest-review/backtest-review-workspace.tsx) exposes account/performance, risk, fills, observations and human decisions; [comparison services](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/services/comparison_views.py) retain compatible run selections and exclusions. | Add the component-score → composite → allocation decision projection and source-candle drilldown. Saved comparison compatibility does not prove the same signal sequence or declared comparison axis. Diagnostic plans need deterministic producers, independent review and bounded Coordinator integration. |
+| RW-18–19 | [Review workspace](https://github.com/JaredTambala/Trader/blob/main/apps/trader-console/src/features/backtest-review/backtest-review-workspace.tsx) exposes account/performance, risk, fills, observations and human decisions; [comparison services](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/services/comparison_views.py) retain compatible run selections and exclusions. | Add the component-score → composite → allocation decision projection and source-candle drilldown. Saved comparison compatibility does not prove the same signal sequence or declared comparison axis. Diagnostic plans need deterministic producers, independent review and bounded Coordinator integration. |
 | RW-20, RW-24–25 | Exact artifact identity, immutable hypothesis/next-decision lineage, actor-derived human commands, public-state projection and worker receipts already exist. | Extend these patterns to reusable signal/allocator adoption, retained comparisons and public conversations. Preserve negative, rejected, failed, partial and superseded records; adoption and scientific status cannot collapse into one “Accepted” flag. |
 | RW-21–23 | [ResearchSession](https://github.com/JaredTambala/Trader/blob/main/src/trader_research/governance/agentic/domain.py) is an immutable boundary for one agentic run; [runtime resume](https://github.com/JaredTambala/Trader/blob/main/src/trader_agents/application/runtime.py) handles pending interrupts and returns an existing terminal result. The actual [Coordinator](https://github.com/JaredTambala/Trader/blob/main/src/trader_agents/coordination/coordinator.py) injects Data Research and Strategy Engineering. | Add continuing conversation/turn context that can begin before an implementation exists. Session schema2 now requires explicit purpose: component authoring begins without an implementation, while strategy research retains exactly one implementation specification/ref; resume rejects “research session is not awaiting operator input”. Methods, Experiment Design and independent Evaluation are target responsibilities, not all runnable branches of this graph. |
-| RW-24–26 | [Console agent commands](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/services/agent_sessions.py), [agent worker](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/agent_session_worker.py), checkpoint ownership/fencing and typed MCP policy preserve bounded authority and ambiguous outcomes. | Reuse them; do not introduce a competing writer or persist hidden reasoning. Real-model qualification remains open: the [Coordinator design](../plans/agent_designs/research_coordinator.md) records failed ambiguity/profile gates. The complete dialogic research loop needs its own real-service/browser/restart and genuine-model evidence. |
+| RW-24–26 | [Console agent commands](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/services/agent_sessions.py), [agent worker](https://github.com/JaredTambala/Trader/blob/main/src/trader_console_api/agent_session_worker.py), checkpoint ownership/fencing and typed MCP policy preserve bounded authority and ambiguous outcomes. | Reuse them; do not introduce a competing writer or persist hidden reasoning. Real-model qualification remains open: the [Coordinator design](_plans/agent_designs/research_coordinator.md) records failed ambiguity/profile gates. The complete dialogic research loop needs its own real-service/browser/restart and genuine-model evidence. |
 
 The input-provider defect is narrower than “closed inputs are absent.” `StrategyHost.required_lookback` returns the
 strategy requirement; `_evaluate` passes that value to context materialization; `_with_provider_inputs` verifies the
@@ -725,11 +725,11 @@ claim both dates are in the future relative to the host. The regression must exe
 requiring 20 observations and a strategy requiring two, then reject future/wrong-scope outputs before strategy code,
 evidence persistence or orders. Normal valid-provider and provider-free behaviour must remain covered.
 
-A separate verification defect affects the public frozen-study example. [Its specification call](../examples/frozen_study.py)
-passes `parameters={}` after the [shared authoring helper](../examples/python_research_journey.py) has declared `qty`
-required. With worker isolation functioning, the service correctly rejects the missing parameter and ten study-protocol
-fixtures cannot reach their assertions. TRD-701 owns the explicit parameter binding and restored example qualification;
-it is not evidence that the protocol's freeze/amend protections themselves failed.
+At the audited revision, a separate verification defect affected the public frozen-study example. [Its specification call](https://github.com/JaredTambala/Trader/blob/f165e4e70f458e18dab3e99427c5e63e7d7be2f8/examples/frozen_study.py#L61)
+passed `parameters={}` after the [shared authoring helper](https://github.com/JaredTambala/Trader/blob/f165e4e70f458e18dab3e99427c5e63e7d7be2f8/examples/python_research_journey.py#L75) declared `qty`
+required. With worker isolation functioning, the service rejected the missing parameter and ten study-protocol
+fixtures could not reach their assertions. TRD-701 tracked explicit parameter binding and restored example qualification.
+This failure occurred before the fixtures exercised the protocol's freeze/amend protections.
 
 ### Planning reconciliation and build boundaries
 
