@@ -1,4 +1,4 @@
-"""Verify that a built Trader wheel contains every package-owned document.
+"""Verify that a built Trader wheel contains only formal package documentation.
 
 This script is documentation-test infrastructure and operates only on the wheel
 path supplied by the caller; it does not build or install distributions.
@@ -37,18 +37,15 @@ def verify_wheel(wheel_path: Path) -> None:
                    and not (REPO_ROOT / 'src' / name).is_file())
     if stale:
         raise SystemExit("Wheel contains retired source files:\n" + "\n".join(stale))
-    expected: set[str] = set()
-    for package_name in PACKAGE_NAMES:
-        source_package = REPO_ROOT / "src" / package_name
-        expected.add(f"{package_name}/README.md")
-        expected.update(
-            f"{package_name}/docs/{path.name}"
-            for path in (source_package / "docs").iterdir()
-            if path.is_file() and path.suffix in {".md", ".ipynb"}
-        )
-    missing = sorted(expected - names)
-    if missing:
-        raise SystemExit("Wheel is missing package documentation:\n" + "\n".join(missing))
+    expected = {f"{package}/docs/formal/{page}.md" for package in PACKAGE_NAMES for page in ("index", "api")}
+    shipped = {
+        name for name in names
+        if name.split("/")[0] in PACKAGE_NAMES and name != _DEFINITION_REVIEW
+        and ("/docs/" in name or name.endswith("/README.md"))
+        and name.endswith((".md", ".ipynb"))
+    }
+    if shipped != expected:
+        raise SystemExit(f"Formal wheel documentation mismatch: missing={sorted(expected - shipped)}, extra={sorted(shipped - expected)}")
 
 
 def main(arguments: list[str] | None = None) -> None:

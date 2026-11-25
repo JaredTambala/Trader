@@ -13,19 +13,16 @@ _CONTENT_TAGS = {"article", "div", "main"}
 
 
 class _Page(HTMLParser):
-    """Collect fragment targets, article links, local navigation and Reference entries."""
+    """Collect fragment targets, article links and local navigation."""
 
     def __init__(self, path: Path) -> None:
         super().__init__()
         self.anchors: set[str] = set()
         self.article_links: set[str] = set()
-        self.reference_links: set[str] = set()
         self.local_menu_links: set[str] = set()
         self._menu_depth = 0
         self.has_article = False
         self._content_depth = 0
-        self._list_items: list[bool] = []
-        self._menu_title: list[str] | None = None
         self.feed(path.read_text(encoding="utf-8"))
         self.close()
 
@@ -40,8 +37,6 @@ class _Page(HTMLParser):
             self.has_article = True
         if tag == "ul" and (self._menu_depth or "navbar-nav" in (attributes.get("class") or "").split()):
             self._menu_depth += 1
-        if tag == "li":
-            self._list_items.append(False)
         if tag != "a" or not (href := attributes.get("href")):
             return
         if self._menu_depth and href != "#":
@@ -51,24 +46,10 @@ class _Page(HTMLParser):
         if self._content_depth:
             if "headerlink" not in (attributes.get("class") or "").split():
                 self.article_links.add(href)
-        elif self._list_items:
-            if attributes.get("role") == "button":
-                self._menu_title = []
-            elif any(self._list_items):
-                self.reference_links.add(href)
-
-    def handle_data(self, data: str) -> None:
-        if self._menu_title is not None:
-            self._menu_title.append(data)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "a" and self._menu_title is not None:
-            self._list_items[-1] = "".join(self._menu_title).strip() == "Reference"
-            self._menu_title = None
         if tag == "ul" and self._menu_depth:
             self._menu_depth -= 1
-        if tag == "li" and self._list_items:
-            self._list_items.pop()
         if tag in _CONTENT_TAGS and self._content_depth:
             self._content_depth -= 1
 
@@ -82,28 +63,16 @@ def _site_target(site: Path, source: Path, href: str) -> tuple[Path, str]:
 
 
 def verify_site(site: Path, repo_root: Path = REPO_ROOT) -> list[str]:
-    """Return broken rendered destinations and a missing homepage Reference entry."""
+    """Return broken rendered destinations."""
     site = site.resolve()
     repo_root = repo_root.resolve()
     home = site / "index.html"
-    chooser = site / "reference" / "index.html"
     if not home.is_file():
         return [f"Missing site homepage: {home}"]
     pages = {path: _Page(path) for path in sorted(site.rglob("*.html"))}
     failures: list[str] = []
     if not pages[home].has_article:
         failures.append("Homepage has no rendered article")
-    menu_targets = [
-        _site_target(site, home, href)
-        for href in pages[home].reference_links
-        if not urlsplit(href).netloc and not urlsplit(href).scheme
-    ]
-    if chooser not in pages or not any(
-        target == chooser and (not fragment or fragment in pages[chooser].anchors)
-        for target, fragment in menu_targets
-    ):
-        failures.append("Homepage Reference menu does not link to reference/index.html")
-
     for source, page in pages.items():
         for href in sorted(page.article_links | page.local_menu_links):
             url = urlsplit(href)
@@ -136,4 +105,4 @@ if __name__ == "__main__":
     errors = verify_site(args.site)
     if errors:
         raise SystemExit("\n".join(errors))
-    print("Published article links, local navigation and the homepage Reference menu passed.")
+    print("Published article links and local navigation passed.")

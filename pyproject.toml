@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "trader"
 version = "0.1.0"
-description = "Remote paper trading system skeleton"
+description = "Quantitative research ecosystem for discovering, testing and exploiting stock trading strategies"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = {text = "MIT"}
@@ -21,7 +21,7 @@ dependencies = [
 
 [project.urls]
 Repository = "https://github.com/JaredTambala/Trader"
-Documentation = "https://github.com/JaredTambala/Trader/tree/main/docs"
+Documentation = "https://trader.readthedocs.io/"
 
 [project.scripts]
 trader-agent = "trader_agents.application.cli:main"
@@ -63,13 +63,13 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-trader = ["README.md", "docs/*.md", "docs/*.ipynb"]
-trader_standard = ["README.md", "docs/*.md", "docs/*.ipynb"]
-trader_research = ["README.md", "docs/*.md", "docs/*.ipynb", "method_contracts_seed.json"]
-trader_mcp = ["README.md", "docs/*.md", "docs/*.ipynb"]
-trader_agents = ["README.md", "docs/*.md", "docs/*.ipynb", "skills/definition-review/SKILL.md"]
-trader_mlflow = ["README.md", "docs/*.md", "docs/*.ipynb"]
-trader_console_api = ["README.md", "docs/*.md", "docs/*.ipynb"]
+trader = ["docs/formal/*.md"]
+trader_standard = ["docs/formal/*.md"]
+trader_research = ["docs/formal/*.md", "method_contracts_seed.json"]
+trader_mcp = ["docs/formal/*.md"]
+trader_agents = ["docs/formal/*.md", "skills/definition-review/SKILL.md"]
+trader_mlflow = ["docs/formal/*.md"]
+trader_console_api = ["docs/formal/*.md"]
 "trader_standard.indicators" = ["cpp/*.cpp.template", "bindings/*.json"]
 
 [tool.pytest.ini_options]

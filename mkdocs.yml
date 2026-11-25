@@ -1,263 +1,81 @@
-site_name: Trader Documentation
-site_description: Cross-package architecture, workflows, and package-owned references for Trader.
+site_name: Trader
+site_description: Discover, research and exploit stock trading strategies as a quantitative researcher.
 site_url: https://trader.readthedocs.io/
-repo_url: https://github.com/JaredTambala/Trader
-repo_name: JaredTambala/Trader
-edit_uri: edit/main/
-docs_dir: docs
+docs_dir: docs/manual
+site_dir: site
+strict: true
 theme:
   name: mkdocs
   custom_dir: tools/mkdocs_theme
 hooks:
-  - tools/mkdocs_repository_links.py
-# _plans is a symlink to the repository's plans directory. Files omitted from nav still publish.
-exclude_docs: |
-  # README remains the checkout index. Its published alias is documentation_index.md.
-  /README.md
-  /_plans/documentation_reconstruction/
-  /documentation-estate-review-and-expository-reconstruction.md
-  /codex-programme-infrastructure-kickoff.md
-site_dir: site
-use_directory_urls: true
-strict: true
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
-  - javascripts/mermaid.js
-extra_css:
-  - stylesheets/extra.css
-watch:
-  - docs
-  - src
-  - examples
-  - plans
-extra:
-  reader_menu:
-    What is Trader?:
-      Trader ecosystem: "./"
-      How a strategy decision works: "concepts/"
-      System architecture: "system_architecture/"
-      Package ownership and authority: "architecture/"
-    Getting Started:
-      Choose a tutorial: "workflows/getting_started/"
-      Open the local Trader Console: "workflows/console_connection/"
-      Run and inspect a local Python replay: "_packages/trader/docs/tutorial/"
-    Using Trader:
-      Develop a strategy: "journeys/#1-author-a-plain-or-class-based-strategy"
-      Run a backtest: "journeys/#3-run-a-backtest"
-      Inspect the result of a run: "journeys/#4-inspect-evidence-and-challenge-the-result"
-      Conduct and compare research: "research/"
-      Operate and recover a run: "operations/"
-      Run a managed research job: "workflows/managed_research_operations/"
-      Set up the local environment: "environment/"
-    Package Manuals:
-      Core platform (trader): "_packages/trader/"
-      Standard implementations (trader_standard): "_packages/trader_standard/"
-      Research (trader_research): "_packages/trader_research/"
-      Research tools (trader_mcp): "_packages/trader_mcp/"
-      Agents (trader_agents): "_packages/trader_agents/"
-      MLflow (trader_mlflow): "_packages/trader_mlflow/"
-      Console frontend: "_packages/trader_console/"
-      Console API (trader_console_api): "_packages/trader_console_api/"
-    Reference:
-      Contract lookup: "reference/"
-      Strategy evaluation and return type: "_packages/trader/strategy_and_risk/#closed-custom-strategy-evaluations"
-      Generated strategy API: "reference/api/strategies/"
-      Risk API: "reference/api/risk/"
-      Backtest API: "reference/api/backtest/"
-      Research API: "reference/api/research/"
-      Runtime configuration: "_packages/trader/configuration/"
-      Database schema and record keys: "_packages/trader/schema/"
-      MCP tool contracts: "_packages/trader_mcp/contracts/"
-  utility_menu:
-    Capability status: "capability_status/"
-    Project documentation:
-      Contributor index: "documentation_index/"
-      Documentation quality gate: "documentation_quality_gate/"
-      Test architecture: "test_architecture/"
-      Engineering standards: "python_code_quality/"
-      Development harness: "development_harness/"
-      Design plans: "_plans/agent_designs/"
-      Research capability roadmap: "_plans/research_capability_roadmap/"
-      Documentation history: "history/"
-      Documentation migration map: "documentation_migration_map/"
-  version:
-    provider: mike
+  - tools/mkdocs_console_reference.py
 plugins:
   - search
   - mkdocstrings:
       handlers:
         python:
-          paths:
-            - src
+          paths: [src]
           options:
+            show_root_heading: true
             show_source: false
+            show_signature_annotations: true
+            separate_signature: true
             docstring_section_style: table
             members_order: source
-            filters:
-              - "!^_"
+            filters: ["!^_"]
 markdown_extensions:
   - admonition
   - attr_list
-  - pymdownx.details
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-          format: !!python/name:mkdocs_mermaid.mermaid_fence_format
-  - pymdownx.snippets:
-      base_path: [docs]
-      check_paths: true
+  - pymdownx.superfences
   - toc:
       permalink: true
-# Preserve the page titles and Previous/Next chapter sequence independently of the site menus.
+extra_css:
+  - stylesheets/extra.css
+extra:
+  reader_menu:
+    Trader ecosystem: "./"
+    Getting Started: "getting-started/"
+    Package Manuals:
+      Trading and backtesting: "packages/trader/"
+      Standard strategies and risk: "packages/trader_standard/"
+      Quantitative research: "packages/trader_research/"
+      Research tools: "packages/trader_mcp/"
+      Research agents: "packages/trader_agents/"
+      Model inference: "packages/trader_mlflow/"
+      Console API: "packages/trader_console_api/"
+      Trader Console: "packages/trader_console/"
 nav:
-  - What is Trader?: index.md
-  - Getting Started:
-      - Choose a tutorial: workflows/getting_started.md
-      - Open the local Trader Console: workflows/console_connection.md
-      - Run a local Python replay: _packages/trader/docs/tutorial.md
-  - Concepts:
-      - Concepts: concepts.md
-      - System architecture: system_architecture.md
-      - Strategy and risk: _packages/trader/strategy_and_risk.md
-      - Market data: _packages/trader/market_data.md
-      - Broker and portfolio: _packages/trader/broker_and_portfolio.md
-      - Event store and evidence: _packages/trader/event_store.md
-  - Journeys:
-      - Journeys: journeys.md
-      - Research workflows: workflows/research.md
-      - Research and agent operations: workflows/research_operations.md
-      - Managed research, MCP, Console, and recovery: workflows/managed_research_operations.md
-      - Console local demo: _examples/console_demo/README.md
-      - Superset local evaluation: _examples/superset_demo/README.md
-  - Architecture:
-      - Architecture: architecture.md
-      - Full-cycle runtime: _packages/trader/runtime.md
-      - Hot path and reconciliation: _packages/trader/runtime_hot_path_and_reconciliation.md
-      - Backtesting: _packages/trader/backtesting.md
-      - Event store: _packages/trader/event_store.md
-      - Research architecture: _packages/trader_research/architecture.md
-      - Agent architecture: _packages/trader_agents/architecture.md
-  - Reference:
-      - Contract lookup: reference.md
-      - Documentation and contributor index: documentation_index.md
-      - Behavioural diagram conventions: diagrams/README.md
-      - Generated API:
-          - Strategy contracts: reference/api/strategies.md
-          - Risk contracts: reference/api/risk.md
-          - Backtest contracts: reference/api/backtest.md
-          - Research implementation and evidence: reference/api/research.md
-      - Repository and test architecture: test_architecture.md
-      - Core platform (trader):
-          - README: _packages/trader/README.md
-          - Tutorial: _packages/trader/tutorial.md
-          - Usage: _packages/trader/usage.md
-          - Architecture: _packages/trader/architecture.md
-          - Backtesting: _packages/trader/backtesting.md
-          - Strategy And Risk: _packages/trader/strategy_and_risk.md
-          - Runtime: _packages/trader/runtime.md
-          - Market Data: _packages/trader/market_data.md
-          - Event Store: _packages/trader/event_store.md
-          - Broker And Portfolio: _packages/trader/broker_and_portfolio.md
-          - Configuration: _packages/trader/configuration.md
-          - Data Model: _packages/trader/data_model.md
-          - Execution: _packages/trader/execution.md
-          - Operations: _packages/trader/operations.md
-          - Results And Metrics: _packages/trader/results_and_metrics.md
-          - Runtime Hot Path And Reconciliation: _packages/trader/runtime_hot_path_and_reconciliation.md
-          - Execution and backtest behaviour atlas: _packages/trader/behavior_atlas.md
-          - Schema: _packages/trader/schema.md
-          - Testing: _packages/trader/testing.md
-      - Standard implementations (trader_standard):
-          - README: _packages/trader_standard/README.md
-          - Tutorial: _packages/trader_standard/docs/tutorial.md
-          - Usage: _packages/trader_standard/usage.md
-          - Architecture: _packages/trader_standard/architecture.md
-          - Catalogue: _packages/trader_standard/catalogue.md
-          - Strategy Authoring: _packages/trader_standard/strategy_authoring.md
-      - Research (trader_research):
-          - README: _packages/trader_research/README.md
-          - Tutorial: _packages/trader_research/tutorial.md
-          - Usage: _packages/trader_research/usage.md
-          - Architecture: _packages/trader_research/architecture.md
-          - Demonstration journeys: _packages/trader_research/demonstration_journeys.md
-          - Experiments: _packages/trader_research/experiments.md
-          - Review: _packages/trader_research/review.md
-          - Artifacts And Persistence: _packages/trader_research/artifacts_and_persistence.md
-          - Coding: _packages/trader_research/coding.md
-          - Data: _packages/trader_research/data.md
-          - Knowledge: _packages/trader_research/knowledge.md
-          - Methodology: _packages/trader_research/methodology.md
-          - Ml: _packages/trader_research/ml.md
-      - MCP (trader_mcp):
-          - README: _packages/trader_mcp/README.md
-          - Tutorial: _packages/trader_mcp/tutorial.md
-          - Usage: _packages/trader_mcp/usage.md
-          - Architecture: _packages/trader_mcp/architecture.md
-          - Contracts: _packages/trader_mcp/contracts.md
-          - Tools: _packages/trader_mcp/tools.md
-          - Configuration: _packages/trader_mcp/configuration.md
-      - Agents (trader_agents):
-          - README: _packages/trader_agents/README.md
-          - Research vocabulary: _packages/trader_agents/glossary.md
-          - Tutorial: _packages/trader_agents/tutorial.md
-          - Usage: _packages/trader_agents/usage.md
-          - Architecture: _packages/trader_agents/architecture.md
-          - Roles And Authority: _packages/trader_agents/roles_and_authority.md
-          - Checkpointing And Recovery: _packages/trader_agents/checkpointing_and_recovery.md
-          - Contracts: _packages/trader_agents/contracts.md
-          - Coordinator: _packages/trader_agents/coordinator.md
-          - Mcp Integration: _packages/trader_agents/mcp_integration.md
-          - Model Runtime: _packages/trader_agents/model_runtime.md
-          - Qualification: _packages/trader_agents/qualification.md
-          - Specialists: _packages/trader_agents/specialists.md
-      - MLflow (trader_mlflow):
-          - README: _packages/trader_mlflow/README.md
-          - Tutorial: _packages/trader_mlflow/tutorial.md
-          - Usage: _packages/trader_mlflow/usage.md
-          - Architecture: _packages/trader_mlflow/architecture.md
-      - Console app: _packages/trader_console/README.md
-      - Console API (trader_console_api):
-          - README: _packages/trader_console_api/README.md
-          - Tutorial: _packages/trader_console_api/tutorial.md
-          - Usage: _packages/trader_console_api/usage.md
-          - Architecture: _packages/trader_console_api/architecture.md
-  - Operations:
-      - Operations: operations.md
-      - Local environment: environment.md
-      - Runtime operations: _packages/trader/operations.md
-      - Research operations: workflows/research_operations.md
-      - Documentation quality gate: documentation_quality_gate.md
-      - Development harness: development_harness.md
-      - Python code quality: python_code_quality.md
-      - Functional refactoring control: functional_refactoring_control_document.md
-  - Research methods and examples:
-      - Research methods and examples: research.md
-      - Research workflows: workflows/research.md
-      - E1–E8 demonstration journeys: _packages/trader_research/demonstration_journeys.md
-      - Data and temporal boundaries: _packages/trader_research/data.md
-      - Methodology and review: _packages/trader_research/methodology.md
-      - Experiments and artifacts: _packages/trader_research/experiments.md
-  - Capability status and history:
-      - Capability status: capability_status.md
-      - Product state: product_state.md
-      - Product intent: product_intent.md
-      - Historical documentation surface inventory (superseded): documentation_surface.md
-      - Documentation migration map: documentation_migration_map.md
-      - Documentation reconciliation: documentation_reconciliation.md
-      - History: history/README.md
-  - Plans:
-      - Agent designs: _plans/agent_designs.md
-      - Research capability roadmap: _plans/research_capability_roadmap.md
-  - History:
-      - History index: history/README.md
-# Package Markdown keeps repository-relative links; navigation validation remains strict while
-# cross-tree links are checked by the package documentation suite.
+  - Trader ecosystem: index.md
+  - Getting Started: getting-started.md
+  - Package Manuals:
+      - Trading and backtesting:
+          - Concepts, architecture and functions: packages/trader/index.md
+          - API reference: packages/trader/api.md
+      - Standard strategies and risk:
+          - Concepts, architecture and functions: packages/trader_standard/index.md
+          - API reference: packages/trader_standard/api.md
+      - Quantitative research:
+          - Concepts, architecture and functions: packages/trader_research/index.md
+          - API reference: packages/trader_research/api.md
+      - Research tools:
+          - Concepts, architecture and functions: packages/trader_mcp/index.md
+          - API reference: packages/trader_mcp/api.md
+      - Research agents:
+          - Concepts, architecture and functions: packages/trader_agents/index.md
+          - API reference: packages/trader_agents/api.md
+      - Model inference:
+          - Concepts, architecture and functions: packages/trader_mlflow/index.md
+          - API reference: packages/trader_mlflow/api.md
+      - Console API:
+          - Concepts, architecture and functions: packages/trader_console_api/index.md
+          - API reference: packages/trader_console_api/api.md
+      - Trader Console:
+          - Concepts, architecture and functions: packages/trader_console/index.md
+          - API reference: packages/trader_console/api.md
 validation:
   nav:
-    omitted_files: ignore
+    omitted_files: warn
   links:
-    not_found: ignore
-    anchors: ignore
-    absolute_links: ignore
-    unrecognized_links: ignore
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn

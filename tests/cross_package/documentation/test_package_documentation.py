@@ -11,6 +11,7 @@ Non-goals: External-provider availability, prose style scoring, or notebook kern
 from __future__ import annotations
 
 import doctest
+import os
 from pathlib import Path
 import re
 import shlex
@@ -82,7 +83,7 @@ def test_every_package_owns_required_learning_documents() -> None:
 
 
 def test_package_readmes_index_every_owned_document() -> None:
-    """Make every shipped package document discoverable from its package README."""
+    """Keep the earlier checkout documents discoverable from the package README."""
     for package_name in PACKAGE_NAMES:
         package_root = REPO_ROOT / "src" / package_name
         readme = (package_root / "README.md").read_text(encoding="utf-8")
@@ -109,6 +110,9 @@ def test_active_markdown_links_and_anchors_resolve() -> None:
                 continue
             path_text, _, anchor = target.partition("#")
             target_path = source_path if not path_text else source_path.parent / unquote(path_text)
+            if source_path.is_relative_to(REPO_ROOT / "docs" / "manual"):
+                # Resolve links in the mounted publication tree before following package symlinks.
+                target_path = Path(os.path.normpath(target_path))
             if not target_path.exists():
                 failures.append(
                     f"{source_path.relative_to(REPO_ROOT)} -> {raw_target} (missing path)"
@@ -344,7 +348,8 @@ def test_package_data_declares_every_document_family() -> None:
     package_data = project["tool"]["setuptools"]["package-data"]
     for package_name in PACKAGE_NAMES:
         patterns = set(package_data[package_name])
-        assert {"README.md", "docs/*.md", "docs/*.ipynb"} <= patterns
+        assert "docs/formal/*.md" in patterns
+        assert patterns.isdisjoint({"README.md", "docs/*.md", "docs/*.ipynb"})
 
 
 def test_retired_central_documentation_paths_are_absent() -> None:
@@ -395,6 +400,8 @@ def _active_markdown_docs() -> tuple[Path, ...]:
         REPO_ROOT / "examples" / "console_demo" / "README.md",
         REPO_ROOT / "examples" / "superset_demo" / "README.md",
         *(REPO_ROOT / "docs" / "workflows").glob("*.md"),
+        *(REPO_ROOT / "docs" / "manual").glob("*.md"),
+        *(REPO_ROOT / "docs" / "manual" / "packages").glob("*/*.md"),
     )
     return tuple(sorted({*root_docs, *_package_markdown_docs()}))
 
