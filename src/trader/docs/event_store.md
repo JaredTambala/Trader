@@ -8,7 +8,7 @@ Suppose a replay produced a target but no fill. To explain it, reopen the run, f
 
 - Bootstrap the runtime schema.
 - Persist lifecycle rows, event rows, snapshots, and metrics.
-- Persist research experiment and experiment-run records.
+- Persist experiment groups and their published run memberships when a caller supplies them.
 - Enforce idempotency for bar ingestion.
 - Provide Postgres notifications for realtime market-data triggers.
 - Preserve append-only order and fill history.
@@ -20,10 +20,9 @@ Suppose a replay produced a target but no fill. To explain it, reopen the run, f
 
 Backtest mode uses Postgres as the source of historical bars and as the audit sink for trading events.
 
-Backtest writes:
+Start with the `run_id` printed by the [Python replay tutorial](tutorial.md). Use that ID to find the run and its committed evidence:
 
 - `runs`
-- `experiments` and `experiment_runs` when run through the research CLI
 - `run_events`
 - `signal_events` when enabled
 - `indicator_events` when enabled
@@ -33,7 +32,37 @@ Backtest writes:
 - `risk_compositions` and `risk_decisions` for ordered risk-manager evidence
 - `metrics_snapshots` for serialized aggregate results when persisted
 
-Backtest mode does not write `stock_bar_events` during the replay loop.
+The replay reads existing bars. It does not insert `stock_bar_events` during the replay loop.
+
+### When a run belongs to an experiment
+
+A standalone replay has a run ID even when there is no experiment membership row. In that case the Console read
+view lists the run under `standalone_backtests`. This selector lets you find ungrouped runs while keeping their
+original IDs. To answer what happened during a run, follow its `run_id` to the committed lifecycle and event rows.
+
+For a named Console backtest, begin with the experiment the owner selected. The API retains the
+authorised experiment and frozen definition on the execution command. The worker loads that membership when it
+claims the command. Before starting the Core replay, the Console backtest executor upserts the group in
+`experiments` and starts its membership in `experiment_runs`. This write records the experiment's ID, the
+producer run ID and the saved data scope. The start call shows how the executor identifies the membership.
+
+<!-- verified: source-excerpt ../../trader_console_api/backtest_executor.py -->
+```python
+        store.record_experiment_run_start(
+            experiment_run_id=run_id, experiment_id=str(experiment.experiment_id), run_id=run_id,
+```
+
+Here the executor uses the same value for the membership key (`experiment_run_id`) and the key for runtime
+evidence (`run_id`). The experiment's UUID groups its members. The [Superset demo fixture](../../../examples/superset_demo/backtest_fixtures.py)
+uses the same store operations in its dedicated database but supplies a distinct membership key.
+Use the [stored identifiers](schema.md#identifier-guarantees) when inspecting older or fixture rows.
+
+If Core execution fails, the named executor attempts to mark the membership `failed`. An interrupted execution
+requires reconciliation. On success the executor persists the completion-checked Core result before it finishes the membership as `completed`
+or `partial`. If that last metadata write fails, the executor returns a warning and the committed result remains
+available under its run ID. A queued command or a started membership alone cannot establish that a replay finished
+or that an order filled. Use the [Console command and read endpoints](../../trader_console_api/docs/usage.md#named-experiments-and-command-membership)
+to find the owned command, then inspect the [typed backtest read projections](#typed-backtest-read-projections) for the run.
 
 The event store and its typed read projections are Trader domain surfaces, not Superset integration code. Backtest,
 research, Console, SQL clients, and external dashboard tools consume these database surfaces independently. The core
@@ -383,7 +412,7 @@ Table semantics:
 | Table group | Tables | Write behavior |
 | --- | --- | --- |
 | Lifecycle | `runs`, `trading_sessions`, `run_events` | Start rows are inserted; finish calls update terminal fields. |
-| Research | `experiments`, `experiment_runs` | Experiment names upsert groups; run start/finish calls update per-run status and summaries. |
+| Experiment membership | `experiments`, `experiment_runs` | The caller upserts a group by `experiment_id`. Start and finish target a member by `experiment_run_id`; its `run_id` links to the runtime evidence. |
 | Market data | `stock_bar_events` | Idempotent insert on `(symbol, timeframe, ts, source)`. |
 | Decision history | `signal_events`, `indicator_events` | Append-oriented when enabled. |
 | Execution history | `order_events`, `fill_events` | Append-oriented order/fill history. |
