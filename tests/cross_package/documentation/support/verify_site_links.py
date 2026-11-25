@@ -1,4 +1,4 @@
-"""Verify the reader's article links and Reference menu in a rendered MkDocs site."""
+"""Verify the reader's article links and navigation menus in a rendered MkDocs site."""
 
 from __future__ import annotations
 
@@ -13,13 +13,15 @@ _CONTENT_TAGS = {"article", "div", "main"}
 
 
 class _Page(HTMLParser):
-    """Collect fragment targets, article links and links under the Reference menu."""
+    """Collect fragment targets, article links, local navigation and Reference entries."""
 
     def __init__(self, path: Path) -> None:
         super().__init__()
         self.anchors: set[str] = set()
         self.article_links: set[str] = set()
         self.reference_links: set[str] = set()
+        self.local_menu_links: set[str] = set()
+        self._menu_depth = 0
         self.has_article = False
         self._content_depth = 0
         self._list_items: list[bool] = []
@@ -36,10 +38,16 @@ class _Page(HTMLParser):
         if tag in _CONTENT_TAGS and (self._content_depth or tag in {"main", "article"} or attributes.get("role") == "main"):
             self._content_depth += 1
             self.has_article = True
+        if tag == "ul" and (self._menu_depth or "navbar-nav" in (attributes.get("class") or "").split()):
+            self._menu_depth += 1
         if tag == "li":
             self._list_items.append(False)
         if tag != "a" or not (href := attributes.get("href")):
             return
+        if self._menu_depth and href != "#":
+            url = urlsplit(href)
+            if not url.scheme and not url.netloc:
+                self.local_menu_links.add(href)
         if self._content_depth:
             if "headerlink" not in (attributes.get("class") or "").split():
                 self.article_links.add(href)
@@ -57,6 +65,8 @@ class _Page(HTMLParser):
         if tag == "a" and self._menu_title is not None:
             self._list_items[-1] = "".join(self._menu_title).strip() == "Reference"
             self._menu_title = None
+        if tag == "ul" and self._menu_depth:
+            self._menu_depth -= 1
         if tag == "li" and self._list_items:
             self._list_items.pop()
         if tag in _CONTENT_TAGS and self._content_depth:
@@ -95,7 +105,7 @@ def verify_site(site: Path, repo_root: Path = REPO_ROOT) -> list[str]:
         failures.append("Homepage Reference menu does not link to reference/index.html")
 
     for source, page in pages.items():
-        for href in sorted(page.article_links):
+        for href in sorted(page.article_links | page.local_menu_links):
             url = urlsplit(href)
             error = ""
             if url.netloc.casefold() == "github.com" and url.path.startswith("/JaredTambala/Trader/"):
@@ -126,4 +136,4 @@ if __name__ == "__main__":
     errors = verify_site(args.site)
     if errors:
         raise SystemExit("\n".join(errors))
-    print("Published article links and the homepage Reference menu passed.")
+    print("Published article links, local navigation and the homepage Reference menu passed.")

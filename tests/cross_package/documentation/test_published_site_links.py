@@ -1,6 +1,6 @@
 """Verify the published documentation as a reader following local destinations.
 
-Subject: Rendered article routes, fragments, source paths and the Reference menu.
+Subject: Rendered article routes, fragments, source paths and local navigation.
 Level: Documentation verifier unit tests.
 Collaborators: Temporary HTML pages, static files and repository source paths.
 Guarantees: Diagnostics identify the referring page and its broken destination.
@@ -51,3 +51,23 @@ def test_article_links_resolve_against_their_own_page_and_checkout(tmp_path: Pat
     assert len(failures) == len(broken)
     for href in broken:
         assert any(item.startswith(f"reference/index.html: {href} (") for item in failures)
+
+
+def test_nested_primary_and_utility_links_use_the_rendered_page_as_their_base(tmp_path: Path) -> None:
+    """Catch a menu target or fragment that fails from a nested page."""
+    site = tmp_path / "site"
+    chooser = site / "reference"
+    chooser.mkdir(parents=True)
+    (site / "index.html").write_text(
+        '<ul class="nav navbar-nav"><li><a href="#" role="button">Reference</a>'
+        '<ul><li><a href="reference/">Contract lookup</a></li></ul></li></ul><main>Home</main>'
+    )
+    (chooser / "index.html").write_text(
+        '<ul class="nav navbar-nav"><li><a href="../#absent">Home section</a></li></ul>'
+        '<ul class="nav navbar-nav ms-md-auto"><li><a href="capability_status/">Capability status</a></li></ul>'
+        '<main>Reference</main>'
+    )
+    assert verify_site(site, tmp_path) == [
+        "reference/index.html: ../#absent (missing HTML fragment 'absent')",
+        "reference/index.html: capability_status/ (missing site file)",
+    ]
