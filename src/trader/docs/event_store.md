@@ -53,9 +53,10 @@ producer run ID and the saved data scope. The start call shows how the executor 
 ```
 
 Here the executor uses the same value for the membership key (`experiment_run_id`) and the key for runtime
-evidence (`run_id`). The experiment's UUID groups its members. The [Superset demo fixture](../../../examples/superset_demo/backtest_fixtures.py)
-uses the same store operations in its dedicated database but supplies a distinct membership key.
-Use the [stored identifiers](schema.md#identifier-guarantees) when inspecting older or fixture rows.
+evidence (`run_id`). The experiment's UUID groups its members. One older example illustrates why those keys must be read from the row:
+the [Superset demo fixture](../../../examples/superset_demo/backtest_fixtures.py) supplies a separate membership key
+ending in `_experiment`. Its setup expects the retired crypto bar table and cannot seed a current contract 13
+database. Use the [stored identifiers](schema.md#identifier-guarantees) when inspecting historical or fixture rows.
 
 If Core execution fails, the named executor attempts to mark the membership `failed`. An interrupted execution
 requires reconciliation. On success the executor persists the completion-checked Core result before it finishes the membership as `completed`

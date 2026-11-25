@@ -533,10 +533,11 @@ comparison sessions apply it before any read or write, including saved definitio
 is treated as missing rather than exposing its scope. Missing ownership metadata fails closed with 503 because
 producer evidence may outlive application storage; explicit installation restores supported historical reads.
 
-The guarded [publication integration test](../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py)
-executes actual maintained profiles, compares economic outputs to direct core execution and verifies owner/scope,
-restart, metadata-loss, source-drift and lease-loss behavior. The focused executor tests prove partial results and
-publication uncertainty without changing core accounting.
+The guarded [publication integration tests](../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py)
+cover the intended comparison with direct Core execution, owner and scope checks, restart, metadata loss, source
+drift and lease loss. Their shared seed still queries the retired crypto bar table, so fixture setup stops on a
+fresh contract 13 database. The [focused executor tests](../../../tests/trader_console_api/services/test_backtest_executor.py)
+exercise partial results and publication uncertainty.
 
 ```mermaid
 flowchart LR
