@@ -130,8 +130,13 @@ owns both operations.
 ### Reconcile when local history must follow the broker
 
 Choose this branch to resume with the broker's order accounted for. Reconciliation can append a missing local
-record for an in-scope broker-open order, update a local order from broker status, or close a stale local open
-record when the broker lookup finds no order. Confirm the broker evidence before treating a missing order as closed.
+record for an in-scope broker-open order or update a known local order from its broker status.
+
+An earlier submission may already have filled and disappeared from the broker's open list. Check its individual
+order status and fills in the intended account before choosing reconciliation. If the helper finds no match in the
+open list and has no broker order ID to look up, or that lookup fails, it can append a local `canceled` event
+with reason `reconciled_missing`. That event alone cannot establish what happened at the venue. While the broker
+outcome is unknown, keep the halt in place and continue investigating.
 
 <!-- verified: integration:postgres/provider tests/trader/runtime/test_order_recovery.py -->
 ```bash
