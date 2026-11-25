@@ -60,7 +60,10 @@ database. Use the [stored identifiers](schema.md#identifier-guarantees) when ins
 
 If Core execution fails, the named executor attempts to mark the membership `failed`. An interrupted execution
 requires reconciliation. On success the executor persists the completion-checked Core result before it finishes the membership as `completed`
-or `partial`. If that last metadata write fails, the executor returns a warning and the committed result remains
+or `partial`. On the named Console path, the start row carries the saved scope in `experiment_runs.provenance`.
+The finish write replaces that JSON with an empty object. To recover the saved scope after completion, read
+`backtest.data_scope.saved_scope_id` in the run's `config_snapshot`. The group metadata retains the Console scope.
+If only the final membership update fails, the executor returns a warning and the committed result remains
 available under its run ID. A queued command or a started membership alone cannot establish that a replay finished
 or that an order filled. Use the [Console command and read endpoints](../../trader_console_api/docs/usage.md#named-experiments-and-command-membership)
 to find the owned command, then inspect the [typed backtest read projections](#typed-backtest-read-projections) for the run.
