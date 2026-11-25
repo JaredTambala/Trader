@@ -1,5 +1,7 @@
 # Trader Console API Tutorial
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The API requires the producer-owned `console_read` schema in a local isolated database. It starts no trading runtime
 and performs no schema migration. For the first Console screen, start with the dedicated
 [demo walkthrough](../../../examples/console_demo/README.md), then the

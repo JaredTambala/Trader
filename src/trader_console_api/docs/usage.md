@@ -1,5 +1,7 @@
 # Trader Console API Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 ## Establish who is connected and what is ready
 
 A Console process serves one configured scope. When a new client opens Connection, it needs three answers. Which environment did this process identify? Can the API answer now? Can it read the expected PostgreSQL schema? A fourth question, whether that environment contains any bars or runs, needs a resource query.

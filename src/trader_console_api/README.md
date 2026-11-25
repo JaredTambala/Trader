@@ -1,5 +1,7 @@
 # Trader Console API
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The Console API is the HTTP boundary between a person using Trader and the database, services and workers that own the work. One running API serves one configured environment through one bounded PostgreSQL connection pool. The [Console frontend](../../apps/trader-console/README.md) runs in a separate process. A client can discover a dataset, ask Trader to run a backtest against it, and later read the evidence from the same environment.
 
 ## Documentation
