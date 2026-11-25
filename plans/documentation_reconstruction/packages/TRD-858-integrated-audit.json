@@ -1,0 +1,185 @@
+{
+  "candidate": "2f196e859be864cbca86d30edeb0de640d525fe2",
+  "candidate_tree": "9c54cbd256e5e5bfa649af923135347751118de1",
+  "committed_main_comparison": "989cadcc4884bf51265b1762df98e118529eecca",
+  "source_ledger": "TRD-858-source-coverage.json",
+  "source_delta_basis": "Replace candidate_sha256 for the following source paths in the earlier ledger. Keep the earlier owner, routes and discovery digest. All other source digests carry at the earlier values.",
+  "source_delta": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "dc9f360b13f3aae684cc3049751c05009901a8b886086d28fe95816c84620a61"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "6e75788152db6614aef9336b040ad00d6c76debd9a0464b7f753b5b79bb7f2f5"
+    },
+    {
+      "path": "docs/diagrams/flow_research_evidence.mmd",
+      "sha256": "fac79f1222eff08d4a05c4aead586025487fe6e306bceda57c03db11c1fad7e6"
+    },
+    {
+      "path": "docs/documentation_quality_gate.md",
+      "sha256": "59060e3f50c14a6091a8622c29c5f3ef80ddc25d9773b59941830051aba4292e"
+    },
+    {
+      "path": "docs/documentation_reconciliation.md",
+      "sha256": "c0948f5462f259a51780600e71c4a6fa7bbd5dd33792f80b6ae950f8abb5a814"
+    },
+    {
+      "path": "docs/documentation_surface.md",
+      "sha256": "19806ac29c3310176c1005cf9b8274c3c38acf430d1d9a0b1807f2cb8d9d504e"
+    },
+    {
+      "path": "docs/history/README.md",
+      "sha256": "a00996adbde571873d06f5472982426018f9583997e8db13303c82f130676e70"
+    },
+    {
+      "path": "docs/history/platform_audit_2026-05-03.md",
+      "sha256": "75c7c9646dc4eefedc3095e0e8bd059d75c63a32d55e22351acc5120e58da011"
+    },
+    {
+      "path": "docs/history/platform_sprint_task_breakdown_2026-05-03.md",
+      "sha256": "737924d5ec587e5579a0087d457d6e722f9d3bc121d7a8b838ae04dd0d80ded8"
+    },
+    {
+      "path": "docs/history/research_agents/agents_mcp_user_guide.md",
+      "sha256": "858c0a64b2de3148d2778708ebde213bd6496bd5bb7b7be8df273d38ee745f99"
+    },
+    {
+      "path": "docs/history/research_agents/ai_tool_workflows.md",
+      "sha256": "449a0fa076ae985b76d2cf612cc8f13b7a5c5d81b31fcea5f18c93f152ea7dec"
+    },
+    {
+      "path": "docs/history/research_agents/mcp_trading_research_tools.md",
+      "sha256": "c37b249c2c4deeafbef7faf48c857fdec3e3c281e2267c1ce7346992eacedc9a"
+    },
+    {
+      "path": "docs/history/research_agents/research_operations_before_package_ownership.md",
+      "sha256": "cb25c0c10cb08f9c6784e63c685b7bccce9b8805793e7a209262f9d432ba9fe1"
+    },
+    {
+      "path": "docs/journeys.md",
+      "sha256": "f9cfafc99e6b1bbc008567199cd73e23b9d687fc66c0ca501e13538cc9e1d2aa"
+    },
+    {
+      "path": "docs/operations.md",
+      "sha256": "f615e80892d094570cc3b9e1996eaa667172d579cc7e02d5ff0a109aaaa9f0b8"
+    },
+    {
+      "path": "docs/product_intent.md",
+      "sha256": "7a08cf526ed94585c0d539f9e23440699042f834e8f0f882b0c1b41339556147"
+    },
+    {
+      "path": "docs/product_state.md",
+      "sha256": "8cf1ceef5cfb2f0146d00b5cd28ea6d385d9bfee63e07fdc4745a4c5988de8b9"
+    },
+    {
+      "path": "docs/reference.md",
+      "sha256": "0abcdc9dcbc299b138b86759fde3153bb0cc52fa68f65322d5cd5774d4366224"
+    },
+    {
+      "path": "docs/research.md",
+      "sha256": "f0cdb14ef432e0b05f815006f5f969b2effa3d49379a10d373f0db3930fcd348"
+    },
+    {
+      "path": "docs/test_architecture.md",
+      "sha256": "a11d3e4d819ba15f6bca58bc049b611a152e58837905822dadf9a5e10cd6627d"
+    },
+    {
+      "path": "mkdocs.yml",
+      "sha256": "0793780091ea831b8a7ab96e6c1f9f3b01d02827c32994a1ce742da530e13154"
+    },
+    {
+      "path": "plans/agent_designs/quantitative_methods.md",
+      "sha256": "46a66e85e72954c3d29c90da6791fc0f8f1f53716e86d36bf182e2362e21266c"
+    },
+    {
+      "path": "plans/documentation_reconstruction/README.md",
+      "sha256": "00f20d3a96345777117a4e5cde0ae174749a08c38b559430a789845707ae6614"
+    },
+    {
+      "path": "plans/documentation_reconstruction/findings.md",
+      "sha256": "542a088cd90a882fc8e4f68e70d9689f2e9216352eb1c2ad065ffd49dd36d8ae"
+    },
+    {
+      "path": "src/trader/docs/backtesting.md",
+      "sha256": "5567a9ab8f40bc10218288dd78d5e8ebbb83dacd79ba50584a014f58f641e5d5"
+    },
+    {
+      "path": "src/trader/docs/data_model.md",
+      "sha256": "589a113fb3a3b29c7fc4170504005781d3840423225580453fc7d4c3ad4bde47"
+    },
+    {
+      "path": "src/trader/docs/event_store.md",
+      "sha256": "8f6de2a5ad8749d671e1cfd9e264ffc143aa583b01893a51774df5874a7f4233"
+    },
+    {
+      "path": "src/trader/docs/results_and_metrics.md",
+      "sha256": "0f824c4859ddfb341a1cb03cb878afc8e05f6a8b43d7397944ca0435f789f191"
+    },
+    {
+      "path": "src/trader/docs/runtime.md",
+      "sha256": "b9d010af26ec52acaf01dca8de52ae894c3fe90f8d94bfa7e9883b275101fdfe"
+    },
+    {
+      "path": "src/trader/docs/schema.md",
+      "sha256": "1350f60b4a26ebcb340fba7deeef542c5d02384bcaab085ee6875e8867ed0f93"
+    },
+    {
+      "path": "src/trader/docs/strategy_and_risk.md",
+      "sha256": "b86a0501edc2a6283ed449187a0673968ab79a017f6a6a324ac14ef55e227617"
+    },
+    {
+      "path": "src/trader_console_api/docs/architecture.md",
+      "sha256": "927ce50b55d40350029c64bf3498ab23957d7d6a114639e5e0384b1ea539292d"
+    },
+    {
+      "path": "src/trader_console_api/docs/usage.md",
+      "sha256": "dda358d55e42d1019adf7df465c206217485fbb60ea036de37cda670156fb984"
+    },
+    {
+      "path": "src/trader_research/docs/demonstration_journeys.md",
+      "sha256": "7c19f690a4345f700ec20889f4cf9b85813a255a866266d3af92e1059ad228ac"
+    },
+    {
+      "path": "src/trader_standard/docs/strategy_authoring.md",
+      "sha256": "d8e0b96ccc0f3cd16d80c1856f6e42a0ba74fc93fd29f2514f4517d81de1534b"
+    }
+  ],
+  "navigation_ledger": "TRD-860-original-link-crosswalk.json",
+  "historical_keys": "Source path and original href identify a handoff. The four direct links below still reach their recorded target after a label edit. All non-direct dispositions retain the recorded path to evidence.",
+  "current_labels": [
+    {
+      "source": "src/trader_console_api/docs/architecture.md",
+      "original_href": "../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py",
+      "earlier_label": "publication integration test",
+      "current_labels": [
+        "publication integration tests"
+      ]
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "original_href": "../",
+      "earlier_label": "Agent Designs",
+      "current_labels": [
+        "Agent Designs workbook"
+      ]
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "original_href": "../#selected-framework-bindings",
+      "earlier_label": "binding and recovery contract",
+      "current_labels": [
+        "binding and recovery check"
+      ]
+    },
+    {
+      "source": "plans/agent_designs/quantitative_methods.md",
+      "original_href": "../#framework-integration-and-replacement-boundary",
+      "earlier_label": "replacement boundary",
+      "current_labels": [
+        "framework replacement"
+      ]
+    }
+  ]
+}
