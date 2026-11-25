@@ -4,8 +4,8 @@ Date: 2026-05-03
 
 Source audit: `docs/history/platform_audit_2026-05-03.md`
 
-> Historical planning backlog. Use [../core/operations/README.md](../core/operations/README.md), [../core/backtesting.md](../core/backtesting.md),
-> [../core/schema.md](../core/schema.md), and [../core/testing.md](../core/testing.md) for the current operating documentation.
+> Historical planning backlog. Use [Core operations](../_packages/trader/operations.md), [backtesting](../_packages/trader/backtesting.md),
+> [the database schema](../_packages/trader/schema.md), and [Core testing](../_packages/trader/testing.md) for the current operating documentation.
 
 ## Working Rules
 

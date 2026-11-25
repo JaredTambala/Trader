@@ -16,7 +16,7 @@ operator context, but they must not start trading, clear halt state, reconcile b
 SQL.
 
 For agent responsibilities and owned artifacts, see [agent_operating_model.md](agent_operating_model.md). For envelope
-and tool boundary details, see [tool_contracts.md](tool_contracts.md).
+and tool boundary details, see [the tool contracts at this revision](https://github.com/JaredTambala/Trader/blob/2654338af25aab3dba3fae64d7c01b16efe53c9d/docs/research_agents/tool_contracts.md).
 
 ## Workflow Rule
 
@@ -498,5 +498,5 @@ Documentation is part of the implementation workflow. Each tool or graph slice m
 
 - this workflow document when behavior changes
 - [agent_operating_model.md](agent_operating_model.md) when agent boundaries change
-- [tool_contracts.md](tool_contracts.md) when tool shape or side effects change
+- [the tool contracts at this revision](https://github.com/JaredTambala/Trader/blob/2654338af25aab3dba3fae64d7c01b16efe53c9d/docs/research_agents/tool_contracts.md) when tool shape or side effects change
 - [mcp_trading_research_tools.md](mcp_trading_research_tools.md) with runnable evidence
