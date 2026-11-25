@@ -1,5 +1,7 @@
 # Isolated Coding Workspaces
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The Coding context provides an ephemeral, policy-bounded workspace for comparing, adapting, or authoring strategy
 candidates. It exposes a pinned repository read-only and a separate candidate write area. Search, reads, writes,
 dependency resolution, allowed checks, packaging, and destruction are explicit operations.

@@ -1,5 +1,7 @@
 # Knowledge Ingestion And Semantic Methodology Extraction
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 ## Purpose
 
 Semantic methodology extraction turns citeable source text into validated, nullable method-card fields. It is the
