@@ -14,7 +14,12 @@ _CHECKOUT_LINK = re.compile(r'(<a\s+[^>]*?\bhref=")([^"]+)(")')
 _SOURCE_FILES = {".md", ".py", ".ts", ".tsx", ".css", ".ipynb", ".yaml", ".yml", ".json"}
 _SOURCE_TREES = {"src", "apps", "notebooks", "tests", "examples", "contracts", "configs"}
 _MOUNTED_GUIDES = ("_packages/", "_plans/agent_designs/", "_examples/console_demo/")
-_WORKBOOKS = {"_plans/agent_designs.md", "_plans/research_capability_roadmap.md"}
+_WORKBOOKS = {
+    "_plans/agent_designs.md",
+    "_plans/agentic_orchestration_redesign.md",
+    "_plans/mcp_trading_research_tools_plan.md",
+    "_plans/research_capability_roadmap.md",
+}
 _published_sources: dict[Path, File] = {}
 
 
