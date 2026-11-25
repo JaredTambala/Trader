@@ -3,7 +3,7 @@
 **Reader question:** how do I start, observe, stop, recover, or reconcile a run?
 
 This page is the cross-package runbook. The detailed core procedure is in [core operations](_packages/trader/operations.md);
-research worker lifecycle and publication are in [research operations](workflows/research_operations.md). Research and MCP
+research worker lifecycle and publication are in [managed research operations](workflows/managed_research_operations.md). Research and MCP
 operations run outside the live trading hot path and cannot clear a halt, reconcile a broker, or write core runtime state.
 
 ## Start and pre-flight
@@ -93,8 +93,8 @@ Expect `"halted": false` with an empty reason. Recheck the order report for any 
 A stored clearance alone establishes neither service health nor the outcome of an earlier submission.
 
 Research job cancellation has a different owner. A worker observes cancellation at a safe boundary and records
-`cancelled`. An expired lease requires reconciliation. Follow the [research operations guide](workflows/research_operations.md)
-to inspect the attempt and its publication evidence.
+`cancelled`. An expired lease requires reconciliation. Follow the [managed worker procedure](workflows/managed_research_operations.md#3-let-console-and-agents-request-durable-work)
+to inspect the attempt, lease and publication evidence.
 
 ## Failure and recovery decision tree
 
@@ -172,8 +172,8 @@ obligation is still open even though the latest local event says `canceled`. Res
 ### After an interrupted run
 
 If a broker response, storage commit or research publication is ambiguous, read back the result by its stable
-operation, run or artifact identity before taking further action. Repeating the mutation under that identity can
-duplicate work. A killed process can leave a started or failed run with a durable prefix. Retain that evidence,
+operation, run or artifact identity before taking further action. Do not repeat the mutation under that identity.
+A killed process can leave a started or failed run with a durable prefix. Retain that evidence,
 fix the cause and use a fresh run ID. An arbitrary strategy's Python state cannot be restored automatically.
 
 ## Research operations and duplicate-work limits
@@ -195,4 +195,5 @@ run still needs the separate research artifact publication barrier.
 
 The package runbooks contain the exact state transitions, configuration, resource limits, and persistence failure matrix:
 [core operations](_packages/trader/operations.md), [runtime recovery walkthrough](_packages/trader/runtime_hot_path_and_reconciliation.md),
-and [managed research operations](workflows/research_operations.md).
+and [managed research operations](workflows/managed_research_operations.md). For the model-backed agent session and its
+checkpoints, see [research and agent operations](workflows/research_operations.md).
