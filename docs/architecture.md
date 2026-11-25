@@ -86,7 +86,7 @@ corporate actions, and financing are explicit policies owned by core; research b
 
 This timing boundary is why a research label cannot silently become an executable return and why a present-selected cohort
 cannot be presented as market-wide historical membership. See [backtest timing](_packages/trader/backtesting.md),
-[data timing](_packages/trader_research/data.md), and [research demonstrations](research.md#e1e8-demonstration-boundaries).
+[data timing](_packages/trader_research/data.md), and [research demonstrations](research.md#e1e8-examples-and-e9-validation-boundary).
 
 ## Canonical implementation pages
 

@@ -13,7 +13,7 @@ the following evidence in this checkout:
 
 | Question | Evidence | Result |
 |---|---|---|
-| Is there one discoverable site and navigation? | [`mkdocs.yml`](../mkdocs.yml), `.readthedocs.yaml`, strict build | Current site configuration is implemented. |
+| Is there one discoverable site and navigation? | [`mkdocs.yml`](https://github.com/JaredTambala/Trader/blob/main/mkdocs.yml), `.readthedocs.yaml`, strict build | Current site configuration is implemented. |
 | Are package pages canonical rather than copied? | `docs/_packages/` symlinks and package-documentation verifier | Package Markdown remains the source of truth. |
 | Do public strategy names match code? | `trader.strategies` exports and `src/trader/strategies/{decision,result,host}.py` | `Strategy`, `StrategyContext`, `StrategyOutput`, `SignalObservation`, and `StrategyHost` are current names. |
 | Are behavior diagrams source-backed? | `docs/diagrams/*.mmd`, Mermaid validator, linked architecture pages | Runtime, state, evidence, and component diagrams are checked in and validated. |
