@@ -5,6 +5,8 @@ It identifies the current deliverable and its linked Trader Work Items. The repo
 package specifications, technical evidence and gate decisions. The Product Owner can trace a claim in a revised
 page back to its original qualifications, its implementing source and the review that accepted it.
 
+**Current publication scope.** Jared’s quantitative researcher thesis supersedes the five-entry menu and the execution-led entry journey below. [TRD-873](packages/TRD-873.md) records the formal ecosystem introduction, whole-Trader Getting Started guide, eight package manuals, publication checks and open reference coverage. The [former-page register](packages/TRD-873-page-status.tsv) gives every former article a disposition. Treat earlier approvals as historical evidence when considering reuse.
+
 Jared accepted the [Python replay pilot](packages/TRD-839.md) as the calibrated reference on 24 November 2026. The first general package, [agent dispatch, authority and recovery](packages/TRD-840.md#package-decision), passed independent review for that journey.
 
 All eight package manuals and their 35 chapters passed independent Phase V review. The [cutover record](packages/TRD-842.md#package-manual-cutover) links the accepted revisions, chapter decisions, combined site and wheel checks and outstanding integration work. The accepted Research manual is isolated on `codex/research-manual-cutover` pending reconciliation with the predictive-research feature.
