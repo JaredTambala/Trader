@@ -1,5 +1,7 @@
 # Research And Agent Operations
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This document covers local operation for the research MCP server and related verification commands.
 
 ## Maintenance Posture

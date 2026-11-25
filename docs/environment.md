@@ -1,5 +1,7 @@
 # Environment And Local Services
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This repository uses local env files for machine-specific runtime settings. Do not commit populated env files.
 
 The maintained Console frontend is installed from `apps/trader-console/package-lock.json`. There is no Python

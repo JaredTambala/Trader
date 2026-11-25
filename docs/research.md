@@ -1,5 +1,7 @@
 # Research methods and examples
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Suppose two backtests traded the same securities over the same dates and earned different returns. Did one policy allocate capital better, or did it receive a better forecast? Trader can reopen the inputs, decisions and account history for each run. A researcher uses those records to decide which question the comparison can answer.
 
 Start with the [offline research exercise](_packages/trader_research/tutorial.md#1-produce-a-transport-neutral-outcome). It uses Python to inspect a service result and its warnings. The exercise supplies an illustrative artifact reference. In an actual study, following a reference must recover the named record. Once you can make that distinction, you can [work through a fixed-forecast comparison](#compare-two-allocators-on-one-forecast) or [choose a study by its question](#e1e8-examples-and-e9-validation-boundary).

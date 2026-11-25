@@ -1,5 +1,7 @@
 # Open the local Trader Console
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Open **Connection** to answer two questions about the system in front of you. Which environment is the browser showing? Can its API read a compatible PostgreSQL database? The local demo gives you a known answer to both. It creates a synthetic environment with an empty trading inventory. You can finish this tutorial without loading prices, starting a worker or connecting a broker account.
 
 ## Start the demo database and API

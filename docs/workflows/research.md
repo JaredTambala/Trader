@@ -1,5 +1,7 @@
 # End-to-end research workflows
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Suppose you have a strategy, a risk manager and a period of market data. You want to know what orders that combination would have admitted and what evidence another researcher could reopen. Start with one backtest. Trader needs to identify three things independently before it runs anything: the rows the strategy can see, the code that will act on them, and the assumptions under which those actions become simulated trades.
 
 The steps below use an authorised client of the Trader MCP server. To set up a server or inspect its configured database, use the [research operations guide](research_operations.md#start-the-server). To interpret a completed study or compare portfolio policies on fixed forecasts, start with the [research guide](../research.md).

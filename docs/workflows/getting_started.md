@@ -1,5 +1,8 @@
 # Getting Started
 
+> **Work In Progress** — Earlier checkout guide. Read the [formal Trader manual](../manual/getting-started.md) for the current researcher journey.
+
+
 Choose the result you want to see. Each tutorial starts from a repository checkout and walks through its own setup.
 
 | Task | What you need | What you will be able to explain |

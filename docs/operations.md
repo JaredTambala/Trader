@@ -1,5 +1,7 @@
 # Operations
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 **Reader question:** how do I start, observe, stop, recover, or reconcile a run?
 
 This page is the cross-package runbook. The detailed core procedure is in [core operations](_packages/trader/operations.md);

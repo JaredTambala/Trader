@@ -1,5 +1,7 @@
 # Concepts
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 **Primary reader:** a researcher or contributor who needs to predict what a Trader run will do.
 
 **Reader question:** how do bounded information, strategy intent, risk, execution, account state, and evidence become one reproducible run?

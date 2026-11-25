@@ -1,5 +1,7 @@
 # Task-led journeys
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This is the cross-package starting point for a researcher or Product Owner who has a concrete task. It answers four
 questions before sending the reader into a package tutorial: **what question am I answering, what should I receive,
 where is state retained, and what would stop or invalidate the work?** Package pages remain the authority for request
