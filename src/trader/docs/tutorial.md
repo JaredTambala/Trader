@@ -1,5 +1,7 @@
 # Run and inspect a local Python replay
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 You can finish a backtest successfully and have an empty trades file. In this lesson you will run Trader against twelve historical price bars, then use the run's stored signals to explain whether it had any reason to order. You need a repository checkout, Python 3.12, `uv`, Docker with Compose, and a POSIX shell. Run the commands from the repository root in the same shell. The sample uses local data and a simulated broker. It requires no market-data or broker credentials.
 
 Read the sample configuration first, then [connect the client and load the bars](#connect-the-client-and-load-the-bars).

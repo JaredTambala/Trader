@@ -35,6 +35,7 @@ jobs:
         run: >-
           uv run pytest
           tests/cross_package/documentation/test_package_documentation.py
+          tests/cross_package/documentation/test_information_architecture.py
           tests/cross_package/documentation/test_published_site_links.py
           tests/cross_package/documentation/test_source_excerpts.py
           tests/cross_package/documentation/test_tutorial_notebooks.py

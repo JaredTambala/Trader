@@ -1,5 +1,7 @@
 # Managed research, MCP, Console, and recovery journey
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This page follows one research request from authored Python to a retained, reviewable result. It is deliberately a
 cross-package workflow: package documents remain the authoritative reference for each contract, while this page shows
 the hand-offs a contributor or Product Owner needs to understand. E1–E8 are illustrative demonstrations of these

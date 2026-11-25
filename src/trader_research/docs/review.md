@@ -1,5 +1,7 @@
 # Independent Review
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The Review context owns skeptical evaluation and adversarial evidence. It consumes immutable run, comparison,
 robustness, and optimisation references and produces a separate verdict. It does not rewrite specialist artifacts or
 selectively omit negative findings.

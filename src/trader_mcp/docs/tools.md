@@ -1,5 +1,7 @@
 # MCP Tool Catalogue
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This is the canonical catalog for the currently registered research-agent MCP tools. Tool names, descriptions, groups,
 and capability flags are defined in `src/trader_mcp/catalogue/definitions.py`; owner lookup is defined in
 `src/trader_research/governance/ownership.py`.

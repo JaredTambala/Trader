@@ -1,5 +1,7 @@
 # Results And Metrics
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A completed replay can report a nonzero return with no closed trades. For example, if the account still holds an asset whose mark has risen, its equity has increased, while there is no closing fill from which to calculate realised profit. Start with the question you are trying to answer before choosing a result field.
 
 ## Component responsibilities

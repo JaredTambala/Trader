@@ -1,5 +1,7 @@
 # Trader Core Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Start with the host you need to extend. `BacktestRunner` owns a historical clock and a simulated account. `TraderService` owns a paper session and its recovery boundaries. Both accept caller-constructed strategy and risk instances. The local [replay lesson](tutorial.md) follows one such composition to its stored output. This reference shows how to supply a different component, how to interpret its evidence and where to test the boundary.
 
 ## Installation and imports

@@ -1,5 +1,7 @@
 # Research implementation and evidence contracts
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Research contracts are generated from the package-owned public modules. The foundation page covers stable artifact, identity, result, and persistence contracts; governance covers ownership, handoffs, orchestration, and evidence decisions.
 
 ## Foundation contracts

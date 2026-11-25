@@ -1,5 +1,7 @@
 # Current Specialist Agents
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Data establishes the evidence available for a scope. Engineering produces and checks an implementation under a bounded grant. Methods makes the proposed mathematical meaning precise enough to check. The Coordinator delegates the work and reviews what each specialist returns. To interpret a run, identify the programme it actually used: each turn receives instructions from its versioned programme.
 
 <!-- verified: doctest -->

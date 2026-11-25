@@ -1,5 +1,7 @@
 # Checkpointing And Recovery
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Operational checkpoints use `langgraph-checkpoint-postgres` through a dedicated DSN and role. They are distinct from
 canonical research artifacts: checkpoints answer where execution can resume, while canonical records answer what
 research evidence and decisions exist.

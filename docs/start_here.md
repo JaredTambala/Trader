@@ -1,5 +1,8 @@
 # What is Trader?
 
+> **Work In Progress** — Earlier checkout guide. Read the [formal Trader manual](manual/index.md) for the current researcher journey.
+
+
 <a id="start-here"></a>
 <a id="what-trader-is"></a>
 <a id="trader-documentation"></a>

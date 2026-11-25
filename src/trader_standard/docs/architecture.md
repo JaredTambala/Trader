@@ -1,5 +1,7 @@
 # Maintained Implementation Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A target producer can ask for 100 shares, yet the run can retain a complete record of that request without placing an order. To explain this, follow the value through three owners. The maintained strategy calculates a plan from its bounded inputs. The core host validates the complete output and records its evidence. Risk and the account then decide what can reach the broker.
 
 The maintained package depends on core's public contracts. User wrappers, examples and research services choose which implementations to compose. Core can execute any compatible strategy without importing `trader_standard`.

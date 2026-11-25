@@ -1,5 +1,7 @@
 # MCP Tool Contracts
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This document defines the active contract for research-agent tools. The current direction is:
 
 ```text

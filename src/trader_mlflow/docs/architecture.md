@@ -1,5 +1,7 @@
 # MLflow Adapter Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A successful offline prediction demonstrates that two input rows can be normalised into two observations. Deployment asks another question. If Research resolves a particular registered version in this environment, does its loaded model still produce the expected observations from a known fixture? A different output must stop admission before a strategy relies on it.
 
 ## Resolving a deployment

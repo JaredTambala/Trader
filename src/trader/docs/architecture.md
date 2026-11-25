@@ -1,5 +1,7 @@
 # Trader Core Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A replay and a paper service ask the same question at a decision time. Given the observations already available and the account as it stands, what would this strategy propose? The host gathers the whole proposal before risk sees it. The broker handles an admitted order, the account owner applies any fill, and the store records the decision and its outcome. The [behaviour atlas](behavior_atlas.md#the-invariants-a-cycle-must-preserve) walks that sequence with a missing observation, a rejected order and an interrupted run.
 
 ## Purpose and Product Boundary

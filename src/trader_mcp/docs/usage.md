@@ -1,5 +1,7 @@
 # MCP Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Start with the client’s observation. A completed call has a wire result. A connection error at the same point in
 the program can leave the service outcome unknown. Before acting on either, match the session, operation and
 returned envelope to the request that was actually sent.

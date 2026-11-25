@@ -1,5 +1,7 @@
 # MLflow Prediction Tutorial
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The [offline notebook](mlflow_prediction_tutorial.ipynb) supplies two feature rows at one decision time. The first symbol has a one-bar return of 0.01 and the second has −0.02. Its already-loaded model doubles each input. Before running the prediction, expect two observations named `alpha`, with values 0.02 and −0.04 in input-symbol order. No tracking server, trained model or broker is needed for this exercise.
 
 ## 1. Keep identity immutable

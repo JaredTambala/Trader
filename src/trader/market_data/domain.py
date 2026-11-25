@@ -49,9 +49,6 @@ class StockBarEvent:
 
         Returns:
             Dictionary with event fields suitable for insertion.
-
-        Raises:
-            None.
         """
         if self.timing is not None:
             start = utc_timestamp(self.ts)
@@ -138,9 +135,6 @@ class StaticMarketDataSource(MarketDataSource):
 
         Args:
             events: Iterable of MarketDataEvent entries.
-
-        Raises:
-            None.
         """
         self._events = tuple(events)
 
@@ -149,9 +143,6 @@ class StaticMarketDataSource(MarketDataSource):
 
         Returns:
             Sequence of MarketDataEvent instances.
-
-        Raises:
-            None.
         """
         return list(self._events)
 
@@ -170,9 +161,6 @@ class MarketDataIngestor:
         Args:
             event_store: Event store to persist to.
             source: Market data source to fetch from.
-
-        Raises:
-            None.
         """
         self._event_store = event_store
         self._source = source

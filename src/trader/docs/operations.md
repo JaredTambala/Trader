@@ -1,5 +1,7 @@
 # Operations
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 When a run stops unexpectedly, preserve the last run and cycle identifiers. Use status and health to establish what the local store knows. If a paper submission may already have reached the broker, establish the remote account and order state before choosing a repair. For the wider path from a decision to this point, use the [core manual](../README.md).
 
 ## Deployment Baseline

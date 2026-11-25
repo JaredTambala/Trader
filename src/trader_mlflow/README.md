@@ -1,5 +1,7 @@
 # `trader_mlflow`
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A model returns two numbers. To use them, a strategy needs to know which instrument each belongs to, what was predicted, when the input became available and which model produced it. `trader_mlflow` adapts an MLflow Python-function model to the core `Predictor` contract. It returns a typed batch of observations tied to the input hash and model identity.
 
 1. [Normalise a prediction](docs/tutorial.md). Follow two feature rows into the real adapter with an already-loaded, offline model. The [notebook](docs/mlflow_prediction_tutorial.ipynb) lets you test the row-to-symbol mapping yourself.

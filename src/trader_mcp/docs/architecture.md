@@ -1,5 +1,7 @@
 # MCP Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 ## Position in the system
 
 ```text

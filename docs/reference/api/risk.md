@@ -1,5 +1,7 @@
 # Risk contracts
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 These pages are generated from the public exports in `trader.risk`; signatures and member documentation remain in the owning package.
 
 ::: trader.risk.RiskContext

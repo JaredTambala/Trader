@@ -1,5 +1,7 @@
 # Runtime Orchestration
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 An interrupted service can leave an open cycle, a submitted order, or a broker fill that the local store has yet to confirm. Start from the last committed run or cycle record. Check the service's health, the local open orders and the halt state before deciding whether the discrepancy requires a broker read or a local repair.
 
 ## Component responsibilities

@@ -1,13 +1,12 @@
 # Trader documentation and contributor index
 
-For a technical introduction, read [What is Trader?](start_here.md). To open the Console or run a local replay, choose a [Getting Started tutorial](workflows/getting_started.md).
-
-Documentation is owned at the same boundary as the code it explains. Package internals live beside and ship with their
-package; repository docs cover only relationships and workflows that cross package boundaries.
+Read [Trader as a research ecosystem](manual/index.md) and [Getting Started](manual/getting-started.md) for the formal manual. This checkout index also serves contributors.
 
 ## Published documentation site
 
-The MkDocs site is built from this repository and the package-owned Markdown under `src/*/docs`, plus each package README. `docs/_packages/` exposes those canonical files through symlinks so the site has one source for every package page. Build it locally with `uv run mkdocs build --strict`; Read the Docs uses [`.readthedocs.yaml`](https://github.com/JaredTambala/Trader/blob/main/.readthedocs.yaml) and the pinned [documentation requirements](requirements.txt). Because package Markdown keeps repository-relative links, the CI job follows the build with `uv run pytest tests/cross_package/documentation/test_package_documentation.py -q`. Its link/anchor verifier resolves local paths and Markdown headings from the canonical root and package sources without rewriting or copying prose.
+MkDocs and Read the Docs publish only `docs/manual/`. Its package directories mount the owning package’s `docs/formal/` sources. The site contains the ecosystem introduction, a researcher’s Getting Started guide and eight package manuals. Each manual explains concepts, architecture and functions, then links to an API reference generated from the public source. Build with `uv run --group docs mkdocs build --strict`. The publication test checks the actual HTML, local links, search and sitemap.
+
+Older pages remain available for engineering and research in the checkout. The [page disposition register](../plans/documentation_reconstruction/packages/TRD-873-page-status.tsv) identifies the former public pages that are Work In Progress and those outside the formal scope. Plans, capability status and the numbered experimental campaigns belong outside the published manual.
 
 ## Planning and delivery
 

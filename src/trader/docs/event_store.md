@@ -1,5 +1,7 @@
 # Event Store And Audit
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Suppose a replay produced a target but no fill. To explain it, reopen the run, find the decision by cycle, and inspect the proposal and any risk outcome before searching for a trade. A target seen by the running process is observable in PostgreSQL only after its transaction commits. If the run stopped, you may be looking at a durable prefix of its decisions.
 
 `trader.event_store` persists runtime facts and their lineage for backtests and paper services. The [data model](data_model.md) connects the domain records, the [schema](schema.md) gives their keys, and the [Console read contract](#console-read-contract) defines the subset published for external inspection.

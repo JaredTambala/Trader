@@ -1,5 +1,7 @@
 # Testing
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A contributor changing strategy logic first needs to demonstrate the calculation on known inputs. A contributor changing the host must also demonstrate which inputs became visible, which proposals reached risk and what the account recorded. Select the test by the boundary it has to exercise. The [usage guide](usage.md#extension-rules) walks from a public extension to its host-level conformance test.
 
 ## Standards

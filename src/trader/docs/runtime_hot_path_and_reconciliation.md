@@ -1,5 +1,7 @@
 # Runtime Hot Path And Reconciliation
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This walkthrough explains how a research decision becomes orders, an updated account and durable evidence. Its
 purpose is to let you predict what Trader will do, identify where it can wait, and find the statements that enforce
 that behavior. It follows the current implementation through completion and then explains the differences when an

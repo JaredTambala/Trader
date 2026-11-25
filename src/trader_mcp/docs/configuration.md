@@ -1,5 +1,7 @@
 # MCP Configuration
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 For the [first health call](tutorial.md#2-configure-a-local-read-only-server), the environment file tells the
 child process where its artifact root lives, which transport to open and which capabilities it can execute. Keep
 the provider and mutation switches disabled for that example. A successful health reply establishes that this

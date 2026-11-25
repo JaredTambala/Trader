@@ -1,5 +1,7 @@
 # Trader Console
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A human-facing application for configured environment/account context, read-only evidence exploration, and bounded local
 backtest authoring/execution. It is deliberately separate from the Python API package: the two share the checked
 OpenAPI artifact and run as separate processes.

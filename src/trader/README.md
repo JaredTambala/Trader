@@ -1,5 +1,7 @@
 # `trader`
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A Trader run turns market observations into a record of decisions and account changes. The `trader` package owns that sequence. In a replay, a Python application supplies a strategy, a risk manager, a broker and an event store. At each eligible decision time, the host prepares the inputs, evaluates the strategy and passes its proposed orders through risk. A fill changes the account. A decision that proposes nothing still leaves evidence you can inspect.
 
 The same contracts serve a paper-trading service. The external broker then owns the live account state, and recovery must reconcile that state with the local record. PostgreSQL is the durable runtime store. Tests and deliberately bounded examples can use in-memory or no-op implementations.

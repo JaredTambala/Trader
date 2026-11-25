@@ -1,5 +1,7 @@
 # `trader_agents`
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Trader’s research Supervisor turns an operator’s brief into bounded work for Data, Quantitative Methods or Strategy Engineering. For example, an operator can ask whether there are enough usable bars for a strategy. The Supervisor can delegate that question to Data. The host limits the scope of the read; the specialist returns evidence; the Supervisor reopens it before answering the operator. A different brief, such as defining a momentum signal, can raise a mathematical choice that only the operator can settle.
 
 Install `uv sync --extra agents` in the checkout, or use the `full` development environment. The first lesson inspects the local installation before introducing a provider, MCP server or database.

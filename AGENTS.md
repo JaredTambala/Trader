@@ -5,9 +5,9 @@ checklist, not a replacement for the project documentation.
 
 ## System Purpose
 
-Trader is a Postgres-first trading platform for market-data ingestion, strategy/risk execution, backtesting, research
-experiments, AI/tool-facing signal discovery, and Alpaca paper-trading operations. Research-agent work is deliberately
-outside the live trading hot path: agents produce deterministic, inspectable artifacts and must not place live orders.
+Trader is an ecosystem for discovering, researching and exploiting stock trading strategies from the perspective of a quantitative researcher. Data, methods, hypothesis testing, evidence review and the decision to use a strategy give the trading runtime its context. Research agents produce inspectable artifacts and have no authority to place live orders.
+
+The [formal manual](docs/manual/index.md) owns the product introduction. Its publication boundary is the ecosystem, [Getting Started](docs/manual/getting-started.md), and the eight package manuals with concepts, architecture, functions and source-generated API references. Publish from `docs/manual/` only. Keep planning, capability status and numbered experimental campaigns in the checkout. Record a page that still needs review as **Work In Progress** in the [page disposition register](plans/documentation_reconstruction/packages/TRD-873-page-status.tsv). Keep such drafts outside the formal site until reviewed.
 
 Use the existing documentation as the source of truth:
 

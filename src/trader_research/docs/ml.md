@@ -1,5 +1,7 @@
 # ML Research Capability
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The ML context owns feature, model, prediction, deployment, and drift artifact contracts plus the registry that resolves
 provider-neutral adapters. The credential-free `InferenceAdapterProfile` value is a core prediction contract under
 `trader.predictions`, shared by research and concrete provider packages. Point-in-time availability, chronological

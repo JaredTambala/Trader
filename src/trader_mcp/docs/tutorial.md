@@ -1,5 +1,7 @@
 # MCP Tutorial
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 To check a local MCP installation, ask the server one question it can answer without a database. The result you
 want is `mcp_health read_only ok` from a child process you actually contacted. First inspect the small value that
 makes this output meaningful. Then run the same check across an initialized SDK session.

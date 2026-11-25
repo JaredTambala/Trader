@@ -1,5 +1,7 @@
 # Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 **Reader question:** how do components exchange data and authority across a path?
 
 Trader has two cooperating systems with a hard authority boundary. The `trader` package owns the trading runtime and

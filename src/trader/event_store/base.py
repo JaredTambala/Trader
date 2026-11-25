@@ -423,9 +423,6 @@ class EventStore(ABC):
 
     def close(self) -> None:
         """Release any resources held by the store implementation after use.
-
-        Raises:
-            None.
         """
         return None
 

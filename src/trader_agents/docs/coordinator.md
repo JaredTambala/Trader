@@ -1,5 +1,7 @@
 # Research Coordinator
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 The Research Coordinator is the only default user-facing model identity. It interprets the approved brief, selects the
 smallest relevant specialist set, constructs a dependency-aware agenda, reviews every selected return, independently
 re-reads cited evidence, and chooses a bounded next action.

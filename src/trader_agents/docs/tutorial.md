@@ -1,5 +1,7 @@
 # Agent Runtime Tutorial
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A researcher asks whether the stored bars are good enough for a strategy study. Before anyone starts a model, what can the host establish about the investigation? This lesson begins with the installed Python package. You will inspect the roles, the exact model profile and a proposed inventory call. Then you will use the same distinctions to read the public outcome of a real session.
 
 Install the `agents` extra from the checkout (`uv sync --extra agents`), or use the full development environment. The first four examples use local contracts. The [research glossary](glossary.md) explains the distinction between a signal, its observed scores and a portfolio target.

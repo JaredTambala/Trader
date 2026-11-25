@@ -1,9 +1,8 @@
 # Trader
 
-Trader is a Postgres-first Python platform for market-data ingestion, strategy/risk execution, historical backtesting,
-research evidence, model-facing tools, model-backed research coordination, MLflow inference, and Alpaca paper trading.
+Trader is an ecosystem for the discovery, research and exploitation of stock trading strategies. Quantitative researchers use it to define an investable hypothesis, examine the data behind it, test a rule under stated execution and risk assumptions, and decide whether the evidence supports using it.
 
-Read [What is Trader?](docs/start_here.md) for the system overview. The [Getting Started tutorials](docs/workflows/getting_started.md) take you from a checkout to a working Console connection or an inspectable Python replay.
+Read the [Trader ecosystem](docs/manual/index.md) for the product overview and the [Getting Started guide](docs/manual/getting-started.md) to try a first research decision. The package table below identifies the engineering owners in this checkout.
 
 It is distributed as one project but organized into packages with explicit dependency and documentation ownership:
 
@@ -31,7 +30,7 @@ Copy `env.template` to ignored `local.env` for MCP/agent control-plane configura
 from a separate ignored `.env`. See [Environment and local services](docs/environment.md) before enabling provider or
 mutation capabilities.
 
-## Choose a learning path
+## Additional checkout material
 
 - Core and backtesting: [`trader` tutorial](src/trader/docs/tutorial.md)
 - Maintained strategy composition: [`trader_standard` tutorial](src/trader_standard/docs/tutorial.md)

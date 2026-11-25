@@ -1,5 +1,7 @@
 # Agent Contracts And State
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 When a researcher reopens a session, the public turn, the saved execution state and the evidence it cites answer
 different questions. A turn records the decision that was presented. A checkpoint records which operation the
 runtime can continue. A canonical artifact or decision receipt identifies what its owner actually recorded. Start

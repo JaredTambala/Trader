@@ -1,5 +1,7 @@
 # Trader Console API Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 ## Follow a query through the application
 
 A person comparing two runs asks for evidence by run ID. The request reads rows that the producer already published. Trace one run through the API before considering the command that could have produced it.
