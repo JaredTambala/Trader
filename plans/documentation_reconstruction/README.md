@@ -25,7 +25,9 @@ The [quantitative researcher reread](packages/TRD-861.md#independent-decision) p
 
 The [Methods contributor reread](packages/TRD-862.md#independent-decision) passed at combined revision `6f5000f`. The charter opens with its mission and concludes with the qualification decision. Its two [Product State handoffs](packages/TRD-862.md#revisions-and-integration) are on the clean support branch pending reconciliation of that file with the predictive-research work. The charter itself is on local main.
 
-The next package is [TRD-863, correct the Core event-store guide's attribution](https://app.notion.com/p/423e5fade8318128b109c7f9cbfe587e). Follow a replay reader from retained evidence to the scoped producer of the experiment and group records. The [Phase VI assignment](packages/TRD-858.md#correction-ownership-and-rereading) names the Core and Console executor owners and the independent reread.
+The [Core evidence attribution reread](packages/TRD-863.md#independent-decision) passed on combined revision `2f196e8`. A replay reader can distinguish the standalone selector from published named membership and reopen committed evidence after a metadata warning. The [PostgreSQL observations](packages/TRD-863.md#postgresql-readback) record the exact scope fields before and after completion.
+
+All five bounded Phase VI corrections have independent decisions. The next authorised work is the [TRD-858 integrated reread](https://app.notion.com/p/422e5fade831816bace6c757f8a8935c) on `codex/trd-863-estate-review` at `2f196e8`. Follow the [scope and remaining integration dependency](packages/TRD-863.md#phase-vi-handoff), rewalk the five journeys and reconcile navigation before presenting the estate assessment for human review. F-833-002 remains open.
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)
