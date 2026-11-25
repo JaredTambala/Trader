@@ -22,6 +22,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Support-status review, 24 November 2026.** The [independent first reader](packages/TRD-857-independent-review.md) and [fidelity reviewer](packages/TRD-857-fidelity.md) verified F-837-001 at `b3a7e9b`. The register now has 58 verified dispositions. F-833-001 (published navigation) and F-833-002 (exposition across the estate) remain open for the five-journey integration reading.
 
+**Phase VI estate review.** On the [combined assessment revision](packages/TRD-858.md), the first-time developer completed both first-task readings. Four journeys returned for correction. The [navigation comparison](packages/TRD-858.md#navigation-evidence) and [five reader decisions](packages/TRD-858.md#what-the-five-readers-could-do) give current counterexamples for the two open major findings. Earlier verified decisions retain their recorded scope. The [work items and rereading conditions](packages/TRD-858.md#correction-ownership-and-rereading) include the operational procedure and a secondary Core attribution correction. The register remains at 58 verified and two open.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
@@ -53,7 +55,7 @@ The [collated analysis](packages/TRD-833.md) covers the four parallel readings. 
 
 | ID | Reader decision affected | Severity | Disposition and evidence |
 | --- | --- | --- | --- |
-| F-833-001 | Following a published handoff to the next guide, heading or implementation example | Major | Open · [rendered-site assessment](packages/TRD-833.md#estate-finding-and-verification) |
+| F-833-001 | Following a published handoff to the next guide, heading or implementation example | Major | Open · [Phase VI navigation evidence](packages/TRD-858.md#navigation-evidence) · [rendered-site assessment](packages/TRD-833.md#estate-finding-and-verification) |
 | F-834-001 | Identifying which source supplies the trade rows reopened in Console | Major | Verified for the manual [`97f2c1e`](packages/TRD-847-independent-review.md) · [core evidence](packages/TRD-834.md#findings-submitted-for-review) |
 | F-834-002 | Turning loaded bars and supplied code into an identified experiment that another run can be compared with | Major | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [strategy authoring](packages/TRD-834.md#findings-submitted-for-review) |
 | F-834-003 | Understanding why a worked SMA signal gives way to an EMA/MACD strategy | Minor | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [composition notebook](packages/TRD-834.md#findings-submitted-for-review) |
@@ -88,7 +90,7 @@ The first row records the cross-estate diagnosis. The remaining rows identify se
 
 | ID | Reader decision affected | Severity | Disposition and evidence |
 | --- | --- | --- | --- |
-| F-833-002 | Building a coherent understanding across a chapter when its structure follows accumulated features, package boundaries or project history | Major | Open · [estate judgement and whole-document check](packages/TRD-833-second-reading.md#finding-and-review-evidence) |
+| F-833-002 | Building a coherent understanding across a chapter when its structure follows accumulated features, package boundaries or project history | Major | Open · [Phase VI reader returns](packages/TRD-858.md#what-the-five-readers-could-do) · [estate judgement and whole-document check](packages/TRD-833-second-reading.md#finding-and-review-evidence) |
 | F-834-009 | Interpreting control, financing, mandate, signal and daily-account ownership from the hierarchy of three core guides | Major | Verified for the manual [`97f2c1e`](packages/TRD-847-independent-review.md) · [core hierarchy](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |
 | F-834-010 | Following the Bollinger lesson as it gives way to a prediction-provider migration and then another task | Minor | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [maintained tutorial](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |
 | F-834-011 | Identifying which actor persists an assessed rebalance plan before orders are emitted | Major | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [maintained architecture](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |
