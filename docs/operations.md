@@ -92,8 +92,9 @@ uv run python run_operator.py configs/example.yaml halt status --json
 Expect `"halted": false` with an empty reason. Recheck the order report for any change at the broker.
 A stored clearance alone establishes neither service health nor the outcome of an earlier submission.
 
-Research job cancellation has a different owner. A worker observes cancellation at a safe boundary and records
-`cancelled`. An expired lease requires reconciliation. Follow the [managed worker procedure](workflows/managed_research_operations.md#3-let-console-and-agents-request-durable-work)
+For a research job, an authorised cancellation records a terminal `cancelled` decision. An interruption of the
+worker alone leaves the producer outcome uncertain. If its lease expires, the attempt requires reconciliation.
+Follow the [managed worker procedure](workflows/managed_research_operations.md#3-let-console-and-agents-request-durable-work)
 to inspect the attempt, lease and publication evidence.
 
 ## Failure and recovery decision tree
