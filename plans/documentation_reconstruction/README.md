@@ -15,7 +15,7 @@ The [shared research chapters](packages/TRD-856.md#decision-and-handoff) passed 
 
 The [support-status chapters](packages/TRD-857.md#gate-decision-and-handoff) passed independent review at `b3a7e9b`. At that point, 58 of the 60 original findings had verified dispositions.
 
-The [Phase VI assessment](packages/TRD-858.md) is ready for Product Owner review. On the combined eight-manual revision `44393e8`, a new developer could choose a first task and inspect local replay evidence. The researcher, engineer, maintainer and contributor journeys returned for correction. Both the navigation and exposition findings were open at that revision. Phase VII requires acceptance of the integrated assessment after correction and rereading.
+The [first Phase VI assessment](packages/TRD-858.md) recorded the initial return for correction. On the combined eight-manual revision `44393e8`, a new developer could choose a first task and inspect local replay evidence. The researcher, engineer, maintainer and contributor journeys returned for correction. Both the navigation and exposition findings were open at that revision. Phase VII requires acceptance of the integrated assessment after correction and rereading.
 
 The [maintainer correction](packages/TRD-859.md#independent-decision) passed at `a6b1aa5`. A maintainer can keep a halt set, account for an open broker order and choose reconciliation or a deliberate local cleanup.
 
@@ -27,7 +27,7 @@ The [Methods contributor reread](packages/TRD-862.md#independent-decision) passe
 
 The [Core evidence attribution reread](packages/TRD-863.md#independent-decision) passed on combined revision `2f196e8`. A replay reader can distinguish the standalone selector from published named membership and reopen committed evidence after a metadata warning. The [PostgreSQL observations](packages/TRD-863.md#postgresql-readback) record the exact scope fields before and after completion.
 
-All five bounded Phase VI corrections have independent decisions. The next authorised work is the [TRD-858 integrated reread](https://app.notion.com/p/422e5fade831816bace6c757f8a8935c) on `codex/trd-863-estate-review` at `2f196e8`. Follow the [scope and remaining integration dependency](packages/TRD-863.md#phase-vi-handoff), rewalk the five journeys and reconcile navigation before presenting the estate assessment for human review. F-833-002 remains open.
+The [integrated Phase VI reread](packages/TRD-858-integrated-review.md) on `2f196e8` passed the quantitative-research journey and returned four journeys for five corrections. The initial Console and Python tasks and the Reference chooser pass. The next authorised package is [TRD-866](https://app.notion.com/p/423e5fade831812dac77d0562070beb0). Establish the full local write scope before an operator chooses reconciliation. The [correction table](packages/TRD-858-integrated-review.md#correction-ownership-and-independent-acceptance) identifies the remaining owners, controlled counterexamples and independent acceptance conditions. F-833-002 remains open. A further integrated assessment and human acceptance precede Phase VII.
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)
