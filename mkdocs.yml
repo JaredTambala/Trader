@@ -86,6 +86,7 @@ nav:
       - Research architecture: _packages/trader_research/architecture.md
       - Agent architecture: _packages/trader_agents/architecture.md
   - Reference:
+      - Contract lookup: reference.md
       - Documentation and contributor index: documentation_index.md
       - Behavioural diagram conventions: diagrams/README.md
       - Generated API:

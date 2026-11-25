@@ -1,11 +1,21 @@
 # Reference
 
-**Reader question:** what are the exact fields, options, signatures, and schemas
-after I understand the behavior I need?
+Use this index to look up a field, configuration option, signature or schema. If you are writing a strategy, the
+[strategy concepts](concepts.md) follow one bar into a decision. The first row below takes you from that decision
+to the host behaviour and the Python interface you implement.
 
-Reference pages answer syntax questions. They do not replace the concept pages
-that explain ownership and invariants or the journey pages that explain what to
-do in sequence.
+## Contract lookup
+
+Choose a question, then follow the behavioural explanation or open the exact contract.
+
+| Question | Reference destination |
+| --- | --- |
+| What does a strategy receive and return? | [Strategy evaluation and risk](_packages/trader/strategy_and_risk.md) explains what the host supplies and checks. The [Strategy API](reference/api/strategies.md) gives the signatures. |
+| Which fields can a backtest specification contain? | [Backtest API](reference/api/backtest.md) and [backtesting journey](journeys.md) |
+| How are risk decisions represented? | [Risk API](reference/api/risk.md) and [risk concepts](_packages/trader/strategy_and_risk.md) |
+| Which events and payloads are persisted? | [Core data model](_packages/trader/data_model.md) and [event store](_packages/trader/event_store.md) |
+| Which MCP tool envelope should a client send? | [MCP contracts](_packages/trader_mcp/contracts.md) |
+| Which Console endpoint or schema is available? | [Console usage](_packages/trader_console_api/usage.md) |
 
 ## Generated Python API
 
@@ -35,19 +45,6 @@ below are the canonical package pages; the root site provides the entry point.
 | `trader_agents` | [Contracts](_packages/trader_agents/contracts.md), [Usage](_packages/trader_agents/usage.md) | Agent state, tool permissions, and invocation contracts |
 | `trader_mlflow` | [Usage](_packages/trader_mlflow/usage.md) | Optional model loading and prediction normalization |
 | `trader_console_api` | [Usage](_packages/trader_console_api/usage.md) | HTTP request, response, and API operation contracts |
-
-## Contract lookup
-
-Use the first matching question:
-
-| Question | Reference destination |
-| --- | --- |
-| What does a strategy receive and return? | [Strategy API](reference/api/strategies.md) and [strategy concepts](concepts.md) |
-| Which fields can a backtest specification contain? | [Backtest API](reference/api/backtest.md) and [backtesting journey](journeys.md) |
-| How are risk decisions represented? | [Risk API](reference/api/risk.md) and [risk concepts](_packages/trader/strategy_and_risk.md) |
-| Which events and payloads are persisted? | [Core data model](_packages/trader/data_model.md) and [event store](_packages/trader/event_store.md) |
-| Which MCP tool envelope should a client send? | [MCP contracts](_packages/trader_mcp/contracts.md) |
-| Which Console endpoint or schema is available? | [Console usage](_packages/trader_console_api/usage.md) |
 
 ## Source and verification rules
 
