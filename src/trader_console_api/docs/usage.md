@@ -739,11 +739,11 @@ whole-run chart, exact trades, risk trace, comparison evidence and saved compari
 producer groups remain readable. The explicit metadata installation is required for all experiment/run reads; missing
 ownership storage returns 503 with an installation explanation, including when producer rows outlive that storage.
 
-The guarded executable verification is
-`tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py`: actual admitted maintained
-Bollinger/risk runs in two experiments and a deliberate same-definition rerun match direct `BacktestRunner` orders,
-fills, positions, full equity curves and metrics. It also checks fresh API reopening, absent metadata, foreign access,
-canonical source drift and reserved-lease loss. Focused executor tests cover partial and uncertain publication outcomes.
+The guarded PostgreSQL suite compares two named Bollinger/risk runs and a same-definition rerun with direct
+Core orders, fills, positions, equity and metrics. It also defines checks for fresh API readback, missing metadata,
+foreign access, source drift and lease loss. Its shared seed expects a retired bar table and currently stops
+before those checks on a fresh contract 13 database. The [publication verification notes](architecture.md#minimum-named-experiment-integration)
+identify the affected suite and the focused executor checks for partial and uncertain outcomes.
 
 #### Run again or create a variation
 
