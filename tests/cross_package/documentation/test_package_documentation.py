@@ -13,6 +13,7 @@ from __future__ import annotations
 import doctest
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -120,6 +121,38 @@ def test_active_markdown_links_and_anchors_resolve() -> None:
                         f"{source_path.relative_to(REPO_ROOT)} -> {raw_target} (missing anchor)"
                     )
     assert not failures, "\n".join(failures)
+
+
+@pytest.mark.parametrize(
+    ("action", "opposing_action"),
+    [
+        ("halt set", "halt clear"),
+        ("halt clear", "halt set"),
+        ("reconcile", "clean-start"),
+        ("clean-start", "reconcile"),
+    ],
+)
+def test_operation_examples_separate_opposing_actions(action: str, opposing_action: str) -> None:
+    """Copying an operator procedure preserves the chosen outcome and verifies halt changes."""
+    guide = REPO_ROOT / "docs" / "operations.md"
+    shell = frozenset({"bash", "sh", "shell"})
+    matching_blocks = []
+    for line_number, _, body, _ in _executable_fences(guide.read_text(encoding="utf-8").splitlines(), languages=shell):
+        words = shlex.split(body, comments=True)
+        commands = []
+        for index, word in enumerate(words):
+            if Path(word).name in {"run_operator.py", "run_order_recovery.py"}:
+                verb = words[index + 2]  # The config path comes before the subcommand.
+                commands.append(" ".join(words[index + 2 : index + 4]) if verb == "halt" else verb)
+        if action in commands:
+            matching_blocks.append((line_number, commands))
+
+    assert matching_blocks, f"The guide needs a copyable procedure for {action}"
+    for line_number, commands in matching_blocks:
+        assert opposing_action not in commands, f"Line {line_number} combines {action} with {opposing_action}"
+        if action.startswith("halt "):
+            halt_commands = [command for command in commands if command.startswith("halt ")]
+            assert halt_commands[-1] == "halt status", f"Line {line_number} omits final halt readback"
 
 
 def test_executable_fences_are_declared() -> None:
