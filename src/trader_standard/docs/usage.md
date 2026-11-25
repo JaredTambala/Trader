@@ -1,5 +1,7 @@
 # Maintained Implementation Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A returning author usually has one of three objects in hand: a window of bars, a desired account or a proposed order. Select a component by what that object must become. Once you have selected it, record its identity and the inputs that made this evaluation reproducible.
 
 ## Selection guidance

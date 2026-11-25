@@ -1,5 +1,7 @@
 # `trader_standard`
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A maintained indicator can tell you that a short moving average has crossed a long one. A signal represents the crossing as a value, an entry policy decides what it means for a flat account and a strategy can propose a buy. Only then does core evaluate risk and handle execution. `trader_standard` supplies those first-party calculations and policies as Python objects. A wrapper chooses which ones to inject into the engine.
 
 The dependency runs from the maintained package to `trader`. Core can execute a strategy without knowing which trading ideas are installed. Research owns experiment protocols and artifacts, MCP and agents own their respective interfaces, and model loading lives outside the maintained package.

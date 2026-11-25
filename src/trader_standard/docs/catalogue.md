@@ -1,5 +1,7 @@
 # Maintained Implementation Catalogue
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Choose by the value your next caller needs. A price average is an indicator. A crossover interpreted from that average is a signal. A desired portfolio is an input to a target strategy. Only the strategy returns candidate orders, and a risk manager can change what is admitted. The [tutorial](tutorial.md#carry-a-crossover-into-the-decision) follows one calculation through its policy consumer.
 
 ## Indicators

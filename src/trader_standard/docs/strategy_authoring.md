@@ -1,5 +1,7 @@
 # Strategy Authoring Workflow
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Start with one question about the maintained trend-following strategy: if its long target grows from one share to two, what will change on the twelve DEMO bars? Run this as a local variant and inspect its identity and decisions. You need the same checkout, local PostgreSQL connection, environment exports and POSIX shell as the [Python replay lesson](../../trader/docs/tutorial.md). The final sections explain the additional evidence needed to take a Python implementation or two candidate runs into controlled research.
 
 ## Mental Model

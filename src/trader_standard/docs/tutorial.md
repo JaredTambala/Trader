@@ -1,5 +1,7 @@
 # Maintained Strategy Tutorial
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Start with the last four hourly closes of AAPL. In latest-first order they are 12, 10, 10 and 11. The two-bar average at the latest close is 11. The three-bar average is 32/3. One step earlier the short average was 10 and the long average was 31/3. The short average has just crossed above the long one. Can an entry policy use that calculation to propose a change in exposure?
 
 ## Carry a crossover into the decision
