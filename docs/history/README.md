@@ -48,7 +48,7 @@ it does not assert byte-for-byte or complete workflow parity.
 
 The prototype's experiment runner was plan-only. Its registry, role policy, audit storage and CLI are superseded by
 Research/MCP governance and the `trader_agents` runtime; they should not be reintroduced as competing authority paths.
-Current service ownership is described in the [MCP catalogue](../../src/trader_mcp/docs/tools.md).
+Current service ownership is described in the [MCP catalogue](../_packages/trader_mcp/tools.md).
 
 Three explicit follow-ups preserve the outstanding workflows:
 [family discovery](https://app.notion.com/p/404e5fade83181e1a0d5fd2d020b45b0),

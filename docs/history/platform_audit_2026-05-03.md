@@ -2,8 +2,8 @@
 
 Date: 2026-05-03
 
-> Historical audit baseline. Use [../core/operations/README.md](../core/operations/README.md), [../core/backtesting.md](../core/backtesting.md),
-> [../core/schema.md](../core/schema.md), and [../core/testing.md](../core/testing.md) for the current operating documentation.
+> Historical audit baseline. Use [Core operations](../_packages/trader/operations.md), [backtesting](../_packages/trader/backtesting.md),
+> [the database schema](../_packages/trader/schema.md), and [Core testing](../_packages/trader/testing.md) for the current operating documentation.
 
 ## Audit Purpose
 

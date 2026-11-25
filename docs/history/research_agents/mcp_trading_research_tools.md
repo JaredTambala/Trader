@@ -11,8 +11,8 @@ Update it in the same change as each tool or graph slice:
 - Quantitative Methods, ML, Hypothesis, Evaluation, and Adversarial tool/identity evidence
 - safety boundaries and tool allowlists
 
-The task register and detailed implementation sequence currently live in
-[../../plans/mcp_trading_research_tools_plan.md](../../plans/mcp_trading_research_tools_plan.md).
+The [implementation plan at the time](https://github.com/JaredTambala/Trader/blob/2654338af25aab3dba3fae64d7c01b16efe53c9d/plans/mcp_trading_research_tools_plan.md) records the task register and sequence for this work.
+The [deprecation notice](../../_plans/mcp_trading_research_tools_plan.md) identifies the sources that took over planning and product status.
 
 ## Boundary Recon
 

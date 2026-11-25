@@ -279,7 +279,7 @@ The Console demo workflows are an explicit exception to the shared database iden
 the demo's fixed local database identity. They never consume `PG_*` or `PG_TEST_*` credentials. Process/database
 orchestration lives under `tests/cross_package/workflows/`; TypeScript unit tests and Playwright browser assertions
 live under `apps/trader-console/tests/`. See the [demo](_examples/console_demo/README.md) and
-[frontend](../apps/trader-console/README.md) for the executable checks and prerequisites.
+[frontend](_packages/trader_console/README.md) for the executable checks and prerequisites.
 
 The UJ-09 execution-to-decision campaign in
 `tests/cross_package/qualification/test_uj09_postgres_browser_campaign.py` uses only its explicit `UJ09_PG_*`

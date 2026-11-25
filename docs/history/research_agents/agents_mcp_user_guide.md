@@ -55,14 +55,14 @@ Current safety boundaries:
 ## Start The MCP Server
 
 The MCP server runs over stdio and reads local defaults from an ignored `local.env` file. Create it from the tracked
-[../../env.template](../../env.template):
+[environment template used by this guide](https://github.com/JaredTambala/Trader/blob/2654338af25aab3dba3fae64d7c01b16efe53c9d/env.template):
 
 ```bash
 cp env.template local.env
 ```
 
-See [../../README_ENV.md](../../README_ENV.md) for the full local environment setup, including Data Agent LLM provider
-configuration.
+The [environment setup guide at this revision](https://github.com/JaredTambala/Trader/blob/2654338af25aab3dba3fae64d7c01b16efe53c9d/README_ENV.md) explains the Data Agent LLM provider settings used here.
+For a current installation, use [Environment and local services](../../environment.md).
 
 ```bash
 uv run python -m trader_mcp.server

@@ -382,7 +382,7 @@ This section documents the accepted deterministic orchestration freeze. The cont
 exist at `verification-orchestration-v1-freeze`, not on the clean agentic-build branch. Its acceptance evidence must not
 be cited as qualification for the model-backed runtime.
 
-The 57I-57S baseline summarized in [Product State](../product_state.md) is the release-qualification procedure
+The 57I-57S baseline summarized in [Product State at the orchestration freeze](https://github.com/JaredTambala/Trader/blob/b1f49bd2e8f71bedc4bd66724df756a5935f3eca/docs/research_agents/product_state.md#qualification-baselines) is the release-qualification procedure
 for the implementation/specification/backtest/optimisation cutover. Run them in order. Use one frozen Git
 revision. Record the exact revision, dependency lock hash, credential-free environment/profile digests, commands,
 results, evidence refs, and database fingerprints. A code, schema, fixture, lockfile, or policy change invalidates its
