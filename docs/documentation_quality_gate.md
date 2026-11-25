@@ -91,7 +91,8 @@ a specific finding, correction and acceptance condition. Review the revised cand
 The `test` job in [`.github/workflows/ci.yml`](https://github.com/JaredTambala/Trader/blob/main/.github/workflows/ci.yml) performs these checks in order:
 
 1. `mkdocs build --strict --clean` renders the versioned site and generated `mkdocstrings` API pages. A missing nav
-   page, broken configuration, or API import fails the build.
+   page, broken configuration, or API import fails the build. The rendered-site verifier follows article links to local files and fragments,
+   checks repository source paths against the checkout, and opens the Reference chooser from the homepage menu.
 2. `validate_mermaid.py` parses editable `.mmd` files and fenced Mermaid blocks, checking declarations, IDs, and
    delimiters.
 3. The documentation quality pytest command runs package link/anchor and executable-fence checks, source-excerpt
@@ -116,9 +117,11 @@ Run the same checks before opening a pull request:
 
 ```bash
 uv run mkdocs build --strict --clean --site-dir /tmp/trader-mkdocs
+uv run python tests/cross_package/documentation/support/verify_site_links.py /tmp/trader-mkdocs
 uv run python tests/cross_package/documentation/support/validate_mermaid.py
 uv run pytest \
   tests/cross_package/documentation/test_package_documentation.py \
+  tests/cross_package/documentation/test_published_site_links.py \
   tests/cross_package/documentation/test_source_excerpts.py \
   tests/cross_package/documentation/test_tutorial_notebooks.py \
   tests/cross_package/documentation/test_session_return_notebook.py \
