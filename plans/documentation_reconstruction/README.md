@@ -23,7 +23,9 @@ The [published navigation decision](packages/TRD-860.md#independent-engineering-
 
 The [quantitative researcher reread](packages/TRD-861.md#independent-decision) passed on the isolated Research manual `c940b34` and combined review `9daeffb`. A reader can now find E3 observations, E5/E6 account exports and the separate records required for governed independent review. The shared guide and diagram are on main. [TRD-855](https://app.notion.com/p/422e5fade831810f9c56f0d7e592a6e8) owns integration of the isolated package chapter with the predictive-research feature.
 
-The next package is [TRD-862, resequence the Quantitative Methods charter](https://app.notion.com/p/423e5fade831817e8b6ae9f4e5ed7df6). Begin at the charter as a direct entrant. Establish its mission, design status and authority before teaching attribution or recovery. The [Phase VI correction assignments](packages/TRD-858.md#correction-ownership-and-rereading) retain the Core attribution return and the integrated reread.
+The [Methods contributor reread](packages/TRD-862.md#independent-decision) passed at combined revision `6f5000f`. The charter opens with its mission and concludes with the qualification decision. Its two [Product State handoffs](packages/TRD-862.md#revisions-and-integration) are on the clean support branch pending reconciliation of that file with the predictive-research work. The charter itself is on local main.
+
+The next package is [TRD-863, correct the Core event-store guide's attribution](https://app.notion.com/p/423e5fade8318128b109c7f9cbfe587e). Follow a replay reader from retained evidence to the scoped producer of the experiment and group records. The [Phase VI assignment](packages/TRD-858.md#correction-ownership-and-rereading) names the Core and Console executor owners and the independent reread.
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)

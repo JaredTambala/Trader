@@ -30,6 +30,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Phase VI quantitative researcher reread, 25 November 2026.** [TRD-861](packages/TRD-861.md#independent-decision) verifies the Research evidence route on the committed isolated manual `c940b34` and combined review `9daeffb`. The reader distinguished descriptive observations, notebook account exports and independently produced reports. F-833-002 remains open for the Methods charter and integrated reread. Of the 60 original findings, 59 remain verified.
 
+**Phase VI Methods contributor reread, 25 November 2026.** [TRD-862](packages/TRD-862.md#independent-decision) verifies the direct charter and support routes at `6f5000f`. The two Product State corrections await the [shared-file integration](packages/TRD-862.md#revisions-and-integration). F-833-002 remains open for the integrated estate reread. Of the 60 original findings, 59 are verified.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
