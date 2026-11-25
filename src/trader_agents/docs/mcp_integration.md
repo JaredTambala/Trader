@@ -1,5 +1,7 @@
 # Agent-To-MCP Integration
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 An agent receives the research tools registered by its MCP server that it can use in its current role and phase. Trader
 checks live authority before dispatch and interprets the returned evidence. LangChain converts the discovered tools and
 runs the model/tool exchange. The MCP server remains the execution boundary for Research operations.

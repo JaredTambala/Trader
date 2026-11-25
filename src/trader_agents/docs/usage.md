@@ -1,5 +1,7 @@
 # Agent Runtime Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Start with a saved research session. The Python lifecycle gives the application a way to start work, inspect its public state and deliver a human decision to the same session. The first handoff below follows a proposed component from Methods back to its operator.
 
 ## Public Python lifecycle

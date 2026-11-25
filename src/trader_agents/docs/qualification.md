@@ -1,5 +1,7 @@
 # Agent Qualification
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A maintainer deciding whether to use a model needs to know which part of authoring has been demonstrated. Start with three measurements from the same family of investigations.
 
 | Observation | Question it answers | Evidence still needed for a broader claim |

@@ -1,5 +1,7 @@
 # Multi-Agent Architecture
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 To understand an agent session, begin with the operator’s question. If it concerns a strategy’s inputs, the Supervisor can delegate to Data. If it concerns the meaning of a new signal, it can ask Methods. In each case the model chooses work. The application has to show why this session can fund that work and what evidence came back before it can move on.
 
 First identify the programme, session and scope. Then follow a specialist’s return through the join. The component-authoring sections show what changes when the return raises a human question or an implementation crosses a process boundary.

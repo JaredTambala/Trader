@@ -1,5 +1,7 @@
 # Model Runtime
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A model response expresses a choice. To establish what that choice can change, follow Engineering through a write to its candidate workspace. The model can suggest two writes in one response. Only one can receive a command identity, and even that command still needs current authority and a funded grant before dispatch.
 
 ## Multiple tool proposals in one response

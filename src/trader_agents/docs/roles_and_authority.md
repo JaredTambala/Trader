@@ -1,5 +1,7 @@
 # Agent Roles And Authority
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 An operator who sees a Methods proposal in a session has three different questions. Who chose the rule? Who
 recorded the resulting definition? Who can accept its meaning or fund source work? Those answers come from the
 delegation, the artifact record and the human receipt respectively. The first two tables identify the role and

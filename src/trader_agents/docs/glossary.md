@@ -1,5 +1,7 @@
 # Trader research vocabulary
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Trader is a platform for researching signals and portfolio strategies for systematic trading: making investment
 decisions with explicit, repeatable rules. The purpose of research is to find out whether an idea is useful, under
 which conditions, and with what uncertainty. A rejected idea or an identified limitation is a useful result.
