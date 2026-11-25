@@ -58,19 +58,43 @@ A backtest's `computed_cycles` is progress, not saved success. During draining, 
 
 ## Stop, halt, and cancel
 
-Stop a process safely, then inspect its final status. To block new trading decisions:
+### Set a halt and check it
 
-<!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
+If new orders must stop while you investigate, set the global halt in the event store used by the paper service.
+Use the same configuration for the readback. These commands leave the halt in place.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_operator_control.py tests/trader/runtime/test_runtime_status.py -->
 ```bash
 uv run python run_operator.py configs/example.yaml halt set --reason "manual safety stop"
-uv run python run_operator.py configs/example.yaml halt clear
+uv run python run_operator.py configs/example.yaml halt status --json
 ```
 
-The halt is stored in Postgres `config_kv`. The cycle checks the service-owned control snapshot at entry, risk
-construction, proposal admission, and immediately before broker invocation. A late halt can race a final external
-submission, so reconcile broker orders after clearing or setting a halt. Research job cancellation is a lifecycle
-transition at a safe boundary; a worker cancellation or lost lease is retained as `cancelled` or
-`reconciliation_required`, never silently treated as success.
+Look for `"halted": true`, the reason you supplied and an `updated_at` timestamp. This is the flag stored in
+PostgreSQL `config_kv`. The running service refreshes its control snapshot and checks it at cycle entry, during
+risk construction, at proposal admission and immediately before broker invocation. A submission can already have
+passed the last check when the halt is set. Leave the halt set and use the [order report](#inspect-orders-before-choosing-a-repair)
+to see what reached the broker. If you also stop the process, inspect its final run and cycle status.
+
+### Clear a halt when the incident is resolved
+
+Clearance allows a running service to admit new work once it observes the change. Before clearing, establish why
+the halt was set, confirm that the cause is resolved, and account for outstanding orders in the intended broker
+account and event store. If an order is still unexplained, keep the halt set. The
+[Core halt runbook](_packages/trader/operations.md#global-halt-runbook) explains what the service does if it cannot
+read fresh control state.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_operator_control.py tests/trader/runtime/test_runtime_status.py -->
+```bash
+uv run python run_operator.py configs/example.yaml halt clear
+uv run python run_operator.py configs/example.yaml halt status --json
+```
+
+Expect `"halted": false` with an empty reason. Recheck the order report for any change at the broker.
+A stored clearance alone establishes neither service health nor the outcome of an earlier submission.
+
+Research job cancellation has a different owner. A worker observes cancellation at a safe boundary and records
+`cancelled`. An expired lease requires reconciliation. Follow the [research operations guide](workflows/research_operations.md)
+to inspect the attempt and its publication evidence.
 
 ## Failure and recovery decision tree
 
@@ -80,26 +104,68 @@ health --json
   ├─ exit 1: degraded/safe-stopped → read JSON reasons and runtime logs
   └─ exit 2: unhealthy → inspect latest run/cycle and stale-data reasons
        ├─ missing or stale data → restart stream/backfill/replay, then recheck health
-       ├─ stale local orders → open-orders --json, then reconcile --json
+       ├─ stale local orders → compare local and broker orders in the order report below
        ├─ broker universe mismatch → resolve broker-side state, then restart service
        ├─ failed latest run/cycle → inspect run_events.error_message and order/fill events
        └─ evidence writer failure → inspect storage.queue.health and committed prefix
 ```
 
-For local order repair:
+### Inspect orders before choosing a repair
 
-<!-- verified: integration:postgres/provider tests/trader/operator/test_operator_cli.py tests/trader/runtime/test_order_recovery.py -->
+Start with the paper account, configured symbols and asset class for the incident. Run the report with the service
+configuration. It displays the latest local open orders and separates broker-open orders inside and outside the
+configured universe. Reading the report writes no order events.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_order_recovery.py -->
 ```bash
-uv run python run_order_recovery.py configs/example.yaml reconcile
-# local-only cleanup before a fresh run, after the operator has inspected the state
-uv run python run_order_recovery.py configs/example.yaml clean-start
+uv run python run_order_recovery.py configs/example.yaml report
 ```
 
-`reconcile` appends repair evidence from broker reality. `clean-start` only removes local open-order state and never
-cancels a broker order. If a broker response, storage commit, or research publication is ambiguous, read by its stable
-operation/run/artifact identity first. Do not repeat a mutation under the same identity. A killed process leaves a
-started or failed run with its durable prefix; retain that evidence and use a fresh run ID after the cause is fixed.
-There is no automatic restoration of arbitrary strategy Python state.
+Compare the same `client_order_id` in `local_open`, `broker_open_in_scope` and `broker_open_out_of_scope`.
+For example, an accepted order visible only in the broker's in-scope list is still an open broker obligation.
+If the account, scope or broker response is uncertain, keep the halt in place and resolve that uncertainty before
+choosing either procedure. The [Core order recovery runbook](_packages/trader/operations.md#order-recovery-runbook)
+owns both operations.
+
+### Reconcile when local history must follow the broker
+
+Choose this branch to resume with the broker's order accounted for. Reconciliation can append a missing local
+record for an in-scope broker-open order, update a local order from broker status, or close a stale local open
+record when the broker lookup finds no order. Confirm the broker evidence before treating a missing order as closed.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_order_recovery.py -->
+```bash
+uv run python run_order_recovery.py configs/example.yaml reconcile
+uv run python run_order_recovery.py configs/example.yaml report
+```
+
+For the broker-only example, inspect the adoption action and find the same client order ID in both open lists.
+That is the expected result of the repair. Stop here. If reconciliation reports an error, inspect the order events
+and rerun the report before deciding what to do. Local repairs can already have been appended when an out-of-scope
+broker order causes reconciliation to fail.
+
+### Clean up local records for a deliberate fresh start
+
+Choose this branch only when you have handled the broker obligations separately and intend to close the remaining
+local open records for the configured symbols and asset class. Clean-start appends local cancellation events and
+preserves earlier history. It never contacts the broker. If you still need an open broker order represented locally,
+use the reconciliation branch above.
+
+<!-- verified: integration:postgres/provider tests/trader/runtime/test_order_recovery.py -->
+```bash
+uv run python run_order_recovery.py configs/example.yaml clean-start
+uv run python run_order_recovery.py configs/example.yaml report
+```
+
+The affected IDs should disappear from `local_open`. If an ID still appears in a broker-open list, the broker
+obligation is still open even though the latest local event says `canceled`. Resolve it before restarting.
+
+### After an interrupted run
+
+If a broker response, storage commit or research publication is ambiguous, read back the result by its stable
+operation, run or artifact identity before taking further action. Repeating the mutation under that identity can
+duplicate work. A killed process can leave a started or failed run with a durable prefix. Retain that evidence,
+fix the cause and use a fresh run ID. An arbitrary strategy's Python state cannot be restored automatically.
 
 ## Research operations and duplicate-work limits
 
