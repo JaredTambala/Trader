@@ -516,8 +516,10 @@ The worker loads the selected named metadata in its existing claim transaction. 
 checks, the executor publishes membership **before** invoking core execution, preventing an active named run from
 appearing in the historical standalone group. The exact existing `run_id` identifies the experiment-run row too.
 On success, existing completion-checked metrics persist before the existing experiment finish method records the
-actual completed/partial result. Construction failures publish failed membership; interrupted execution and uncertain
-publication preserve reconciliation authority. Command leases, reservation, heartbeats and terminal writes retain
+actual completed/partial result. Setup can fail before any producer membership exists. After membership starts,
+a known execution failure attempts to record `failed`; interrupted execution or uncertainty about the durable result
+requires reconciliation. If only the terminal membership write fails after result persistence, the executor returns the
+completed or partial outcome with a warning. Command leases, reservation, heartbeats and terminal writes retain
 their existing authority and diagnostics. No approval, Research `backtest_run`, evaluation, account calculation or
 second result store is introduced. Console metadata remains the authority for later name/question edits; producer
 metadata is a publication-time copy under the same stable identity.

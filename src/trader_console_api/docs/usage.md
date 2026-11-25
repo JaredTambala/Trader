@@ -723,7 +723,9 @@ only commands in that owned experiment; ordinary list/get hide other owners' nam
 retain standalone history without leaking named identities or counts. A queued membership receipt alone is not
 published run evidence: the worker revalidates current implementation admission, publishes membership before starting
 the producer, persists its existing completion-checked metrics, and then publishes the actual terminal result.
-An interrupted producer or failure before a durable result becomes `reconciliation_required`; it never authorizes a duplicate run.
+A known producer failure can finish as `failed`. An interrupted producer or an uncertain durable result requires
+reconciliation against the reserved run ID. If the result is already durable and only the final membership update fails,
+the worker reports the completed or partial outcome with a warning. Reopen the existing run before considering any retry.
 When canonical completion evidence and the exact deterministic `run_id` are later verified, the existing command repository
 supports one fenced reconciliation update to `completed` without a lease or producer replay. The verifier must inspect the
 configured event store first; run identity, scope, status and one-way command transition are checked in the update. An
