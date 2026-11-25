@@ -24,6 +24,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Phase VI estate review.** On the [combined assessment revision](packages/TRD-858.md), the first-time developer completed both first-task readings. Four journeys returned for correction. The [navigation comparison](packages/TRD-858.md#navigation-evidence) and [five reader decisions](packages/TRD-858.md#what-the-five-readers-could-do) give current counterexamples for the two open major findings. Earlier verified decisions retain their recorded scope. The [work items and rereading conditions](packages/TRD-858.md#correction-ownership-and-rereading) include the operational procedure and a secondary Core attribution correction. The register remains at 58 verified and two open.
 
+**Phase VI maintainer reread, 25 November 2026.** The [independent decision at `a6b1aa5`](packages/TRD-859.md#independent-decision) verifies the shared halt and order-recovery correction. F-833-001 and F-833-002 retain their estate scope. The next correction addresses the published navigation returns.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
