@@ -1,5 +1,7 @@
 # Execution and backtest behaviour atlas
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 This atlas is the scenario-led map of the execution platform. It answers a concrete question for each stage: **what
 runs, what state changes, what evidence is written, and what happens when the stage cannot complete?** The examples
 below describe platform behaviour that E1–E8 demonstrations can use; those labels are demonstrations, not product

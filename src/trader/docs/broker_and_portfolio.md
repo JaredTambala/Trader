@@ -1,5 +1,7 @@
 # Broker, Execution, And Portfolio
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 An approved order is a commitment. A fill is an account change. To see the difference, follow a funded buy with 1,000 cash and an accepted commitment of 700. Before execution, cash is still 1,000, while only 300 is available for another order. When the broker confirms a fill worth 200, cash falls to 800 and the remaining commitment falls to 500. Spendable cash is still 300, assuming no fees. In this example the broker confirms cancellation, releasing the remaining 500. Confirmed expiry or rejection also releases the unfilled commitment. A further fill consumes capacity by changing the actual account. An uncertain outcome keeps the outstanding amount reserved. The [account commitment examples](#reservation-account-arithmetic) also follow fees and short collateral.
 
 ## Component responsibilities

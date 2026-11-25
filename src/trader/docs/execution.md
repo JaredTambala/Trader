@@ -1,5 +1,7 @@
 # Execution
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A bar arrival can wake a paper service. It cannot by itself authorise a trade. The service decides whether a cycle may run, the strategy host evaluates eligible inputs, and risk considers the gathered orders against one account. A broker call only becomes possible once admission and current control authority allow it.
 
 The two processes below explain how a new bar reaches that decision. For a specific blocked or interrupted cycle, use the [architecture](architecture.md) to identify its owner and the [hot-path walkthrough](runtime_hot_path_and_reconciliation.md) to trace the last evidence it could have written.

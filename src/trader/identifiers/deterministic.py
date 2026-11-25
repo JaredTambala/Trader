@@ -54,9 +54,6 @@ def deterministic_cycle_id(strategy_id: str, decision_ts: datetime) -> str:
 
     Returns:
         Deterministic cycle identifier string.
-
-    Raises:
-        None.
     """
     normalized_ts = _normalize_timestamp(decision_ts)
     payload = f"{strategy_id}:{normalized_ts.isoformat()}"
@@ -98,9 +95,6 @@ def deterministic_run_session_id(run_type: str, started_at: datetime) -> str:
 
     Returns:
         Deterministic run session identifier string.
-
-    Raises:
-        None.
     """
     normalized_ts = _normalize_timestamp(started_at)
     payload = f"{run_type}:{normalized_ts.isoformat()}"

@@ -1,5 +1,7 @@
 # Configuration
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A replay starts with choices about data, time and account state. In the [local replay](tutorial.md#identify-the-strategy-you-will-run), the wrapper reads a fixture, builds the strategy and risk manager, and gives them to the runner. Reading the configuration tells you what should happen before you spend time diagnosing a result.
 
 There are two boundaries here. `load_yaml_config` reads the YAML and recursively expands environment references. `build_config` turns the resulting mapping into typed settings, normalises symbols and timeframes and derives broker defaults. You can exercise the second boundary directly with a mapping, without opening a database connection.

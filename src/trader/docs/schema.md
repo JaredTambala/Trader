@@ -1,5 +1,7 @@
 # Schema
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 PostgreSQL is the authoritative runtime store. DuckDB provides a test and support backend. When tracing a decision, start with the run and cycle, then choose the table for the event you expect to see. A plan can be durable even if it produced zero orders. For that case, go directly to the [retained plan](#retained-rebalance-plans) and follow its keys across the account records.
 
 ## Table Semantics

@@ -1,5 +1,7 @@
 # Data Model
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 ## Overview
 
 Start with a `run_id`. It identifies a replay or trading run and gives you a common key for the account, decisions and events. Within that run, a `cycle_id` narrows the question to one decision. For example, a rejected target can leave a retained rebalance plan at that key while producing no order or fill. The [plan record](#rebalance-targets-and-contributor-attribution) explains which absence you can interpret.

@@ -1,5 +1,7 @@
 # Backtesting
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 A successful replay has two histories to explain. The decision history tells you which strategy calls ran and what became of their proposals. The account history tells you when the model actually exchanged cash and holdings. Start with the input clock and fill model, then read the two histories together before interpreting returns.
 
 ## What a backtest does
