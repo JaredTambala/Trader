@@ -13,7 +13,11 @@ The [published entry and operational handoff](packages/TRD-854.md#gate) passed i
 
 The [shared research chapters](packages/TRD-856.md#decision-and-handoff) passed independent review at `858a3f5`. Their worked comparison and callable workflow verified four findings, bringing the register to 57 of 60.
 
-The [support-status chapters](packages/TRD-857.md#gate-decision-and-handoff) passed independent review at `b3a7e9b`. The register now has 58 verified findings. The next work item is [TRD-858, Phase VI entry and the five estate journeys](https://app.notion.com/p/422e5fade831816bace6c757f8a8935c). Start with the [discovery inventory](inventory.md), the [eight manual decisions](packages/TRD-842.md#package-manual-cutover) and the [original link audit](packages/TRD-833-site-links.json). Pin the combined revision assessed, including the separately accepted Research manual. The open estate findings concern navigation and exposition across chapters.
+The [support-status chapters](packages/TRD-857.md#gate-decision-and-handoff) passed independent review at `b3a7e9b`. Of 60 original findings, 58 have verified dispositions.
+
+The [Phase VI assessment](packages/TRD-858.md) is ready for Product Owner review. On the combined eight-manual revision `44393e8`, a new developer could choose a first task and inspect local replay evidence. The researcher, engineer, maintainer and contributor journeys returned for correction. The original navigation and exposition findings remain open. Phase VII requires acceptance of the integrated assessment after correction and rereading.
+
+Start with [TRD-859, correct the shared halt and reconciliation procedures](https://app.notion.com/p/423e5fade83181419778e1ec4850c116). The [correction assignments](packages/TRD-858.md#correction-ownership-and-rereading) identify the other owners, their evidence and the Research integration dependency. Resume a Ready item through Notion and use its named baseline.
 
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)
