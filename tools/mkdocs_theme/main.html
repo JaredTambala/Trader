@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% macro menu_items(items, align_end=false) %}
+  {% for label, destination in items.items() %}
+    {% if destination is mapping %}
+      <li class="nav-item dropdown">
+        <a href="#" class="nav-link dropdown-toggle" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ label }}</a>
+        <ul class="dropdown-menu{% if align_end %} dropdown-menu-lg-end{% endif %}">
+          {% for title, target in destination.items() %}
+            <li><a href="{{ target|url }}" class="dropdown-item"{% if page and (page.url or './') == target %} aria-current="page"{% endif %}>{{ title }}</a></li>
+          {% endfor %}
+        </ul>
+      </li>
+    {% else %}
+      <li class="nav-item"><a href="{{ destination|url }}" class="nav-link"{% if page and page.url == destination %} aria-current="page"{% endif %}>{{ label }}</a></li>
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+{% block site_nav %}
+  <ul class="nav navbar-nav">{{ menu_items(config.extra.reader_menu) }}</ul>
+{% endblock %}
+
+{% block search_button %}
+  {{ menu_items(config.extra.utility_menu, align_end=true) }}
+  {{ super() }}
+{% endblock %}

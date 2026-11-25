@@ -5,6 +5,9 @@ repo_url: https://github.com/JaredTambala/Trader
 repo_name: JaredTambala/Trader
 edit_uri: edit/main/
 docs_dir: docs
+theme:
+  name: mkdocs
+  custom_dir: tools/mkdocs_theme
 hooks:
   - tools/mkdocs_repository_links.py
 # _plans is a symlink to the repository's plans directory. Files omitted from nav still publish.
@@ -28,6 +31,55 @@ watch:
   - examples
   - plans
 extra:
+  reader_menu:
+    What is Trader?:
+      Trader ecosystem: "./"
+      How a strategy decision works: "concepts/"
+      System architecture: "system_architecture/"
+      Package ownership and authority: "architecture/"
+    Getting Started:
+      Choose a tutorial: "workflows/getting_started/"
+      Open the local Trader Console: "workflows/console_connection/"
+      Run and inspect a local Python replay: "_packages/trader/docs/tutorial/"
+    Using Trader:
+      Develop a strategy: "journeys/#1-author-a-plain-or-class-based-strategy"
+      Run a backtest: "journeys/#3-run-a-backtest"
+      Inspect the result of a run: "journeys/#4-inspect-evidence-and-challenge-the-result"
+      Conduct and compare research: "research/"
+      Operate and recover a run: "operations/"
+      Run a managed research job: "workflows/managed_research_operations/"
+      Set up the local environment: "environment/"
+    Package Manuals:
+      Core platform (trader): "_packages/trader/"
+      Standard implementations (trader_standard): "_packages/trader_standard/"
+      Research (trader_research): "_packages/trader_research/"
+      Research tools (trader_mcp): "_packages/trader_mcp/"
+      Agents (trader_agents): "_packages/trader_agents/"
+      MLflow (trader_mlflow): "_packages/trader_mlflow/"
+      Console frontend: "_packages/trader_console/"
+      Console API (trader_console_api): "_packages/trader_console_api/"
+    Reference:
+      Contract lookup: "reference/"
+      Strategy evaluation and return type: "_packages/trader/strategy_and_risk/#closed-custom-strategy-evaluations"
+      Generated strategy API: "reference/api/strategies/"
+      Risk API: "reference/api/risk/"
+      Backtest API: "reference/api/backtest/"
+      Research API: "reference/api/research/"
+      Runtime configuration: "_packages/trader/configuration/"
+      Database schema and record keys: "_packages/trader/schema/"
+      MCP tool contracts: "_packages/trader_mcp/contracts/"
+  utility_menu:
+    Capability status: "capability_status/"
+    Project documentation:
+      Contributor index: "documentation_index/"
+      Documentation quality gate: "documentation_quality_gate/"
+      Test architecture: "test_architecture/"
+      Engineering standards: "python_code_quality/"
+      Development harness: "development_harness/"
+      Design plans: "_plans/agent_designs/"
+      Research capability roadmap: "_plans/research_capability_roadmap/"
+      Documentation history: "history/"
+      Documentation migration map: "documentation_migration_map/"
   version:
     provider: mike
 plugins:
@@ -57,6 +109,7 @@ markdown_extensions:
       check_paths: true
   - toc:
       permalink: true
+# Preserve the page titles and Previous/Next chapter sequence independently of the site menus.
 nav:
   - What is Trader?: index.md
   - Getting Started:

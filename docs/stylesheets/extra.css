@@ -9,3 +9,10 @@
   max-width: none;
   height: auto;
 }
+
+@media (max-width: 991.98px) {
+  #navbar-collapse .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -22,24 +23,54 @@ def _read(path: str) -> str:
     return (REPO_ROOT / path).read_text(encoding="utf-8")
 
 
+def _site_menus() -> dict:
+    """Read the authored menu data without constructing MkDocs plugin objects."""
+    return yaml.load(_read("mkdocs.yml"), Loader=yaml.BaseLoader)["extra"]
+
+
 def test_mkdocs_has_one_reader_led_top_level_structure() -> None:
-    """Keep the rendered site organized by reader intent and stable concepts."""
-    nav = _read("mkdocs.yml")
-    for section in (
-        "  - What is Trader?: index.md",
-        "  - Getting Started:",
-        "  - Concepts:",
-        "  - Journeys:",
-        "  - Architecture:",
-        "  - Reference:",
-        "  - Operations:",
-        "  - Research methods and examples:",
-        "  - Capability status and history:",
-    ):
-        assert section in nav
-    assert "  - Operate:" not in nav
-    assert "E1–E8 demonstration journeys: _packages/trader_research/demonstration_journeys.md" in nav
-    assert "Historical documentation surface inventory (superseded): documentation_surface.md" in nav
+    """Preserve the five reader entrances, two utilities and direct manual routes."""
+    menus = _site_menus()
+    primary = menus["reader_menu"]
+    assert list(primary) == ["What is Trader?", "Getting Started", "Using Trader", "Package Manuals", "Reference"]
+    assert list(menus["utility_menu"]) == ["Capability status", "Project documentation"]
+    assert menus["utility_menu"]["Capability status"] == "capability_status/"
+    assert menus["utility_menu"]["Project documentation"]["Contributor index"] == "documentation_index/"
+    assert primary["What is Trader?"]["Package ownership and authority"] == "architecture/"
+    assert primary["Using Trader"]["Operate and recover a run"] == "operations/"
+    assert primary["Reference"]["Contract lookup"] == "reference/"
+    assert primary["Reference"]["Strategy evaluation and return type"] == (
+        "_packages/trader/strategy_and_risk/#closed-custom-strategy-evaluations"
+    )
+    assert list(primary["Package Manuals"].values()) == [
+        f"_packages/{package}/" for package in (
+            "trader", "trader_standard", "trader_research", "trader_mcp", "trader_agents",
+            "trader_mlflow", "trader_console", "trader_console_api",
+        )
+    ]
+
+
+def test_normal_build_exposes_reader_menus_on_nested_and_error_pages(tmp_path: Path) -> None:
+    """Require the normal theme to emit every configured reader destination at both depths."""
+    pytest.importorskip("mkdocs")
+    from mkdocs.commands.build import build
+    from mkdocs.config import load_config
+    from urllib.parse import urljoin
+
+    from tests.cross_package.documentation.support.verify_site_links import _Page
+
+    site = tmp_path / "site"
+    config = load_config(config_file=str(REPO_ROOT / "mkdocs.yml"), site_dir=str(site))
+    build(config)
+    destinations = []
+    for menu in (config.extra["reader_menu"], config.extra["utility_menu"]):
+        for entry in menu.values():
+            destinations.extend(entry.values() if isinstance(entry, dict) else [entry])
+    expected = {urljoin("/", target) for target in destinations}
+    for path in ("reference/api/strategies/index.html", "404.html"):
+        page = _Page(site / path)
+        rendered = {urljoin("/" + path, href) for href in page.local_menu_links}
+        assert expected <= rendered, (path, expected - rendered)
 
 
 def test_published_entry_offers_two_independent_first_tasks() -> None:
@@ -47,20 +78,16 @@ def test_published_entry_offers_two_independent_first_tasks() -> None:
     docs = REPO_ROOT / "docs"
     assert (docs / "index.md").resolve() == (docs / "start_here.md").resolve()
     assert (docs / "documentation_index.md").resolve() == (docs / "README.md").resolve()
-    nav = _read("mkdocs.yml")
-    first_section = nav.split("  - Getting Started:\n", 1)[1].split("  - Concepts:", 1)[0]
-    destinations = [
-        line.split(": ", 1)[1] for line in first_section.splitlines() if line.strip()
-    ]
+    destinations = list(_site_menus()["reader_menu"]["Getting Started"].values())
     assert destinations == [
-        "workflows/getting_started.md",
-        "workflows/console_connection.md",
-        "_packages/trader/docs/tutorial.md",
+        "workflows/getting_started/",
+        "workflows/console_connection/",
+        "_packages/trader/docs/tutorial/",
     ]
     landing = _read("docs/workflows/getting_started.md")
     assert "](console_connection.md)" in landing
     assert "](../_packages/trader/docs/tutorial.md)" in landing
-    assert all((docs / dest).is_file() for dest in destinations)
+    assert all((docs / (dest.rstrip("/") + ".md")).is_file() for dest in destinations)
 
 
 def test_representative_reader_tasks_have_entry_evidence_and_limits() -> None:
@@ -183,7 +210,7 @@ def test_console_app_manual_links_to_demo_api_and_frontend_source(tmp_path: Path
     app = File("_packages/trader_console/README.md", *args)
     api = File("_packages/trader_console_api/usage.md", *args)
     demo = File("_examples/console_demo/README.md", *args)
-    assert "Console app: _packages/trader_console/README.md" in _read("mkdocs.yml")
+    assert _site_menus()["reader_menu"]["Package Manuals"]["Console frontend"] == "_packages/trader_console/"
     assert Path(app.abs_src_path).resolve() == REPO_ROOT / "apps/trader-console/README.md"
     mkdocs_repository_links.on_files(Files([app, api, demo]))
     config = MkDocsConfig()
