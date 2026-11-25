@@ -413,13 +413,14 @@ Three earlier programme revisions explain the decisions a model must make on thi
 - Version 10 supplied the canonical [agent glossary](../../src/trader_agents/docs/glossary.md) once in
   `TRADER_RESEARCH_CONTEXT` before the role-specific instructions. It distinguishes a signal rule from its
   observations and relates signal, composite and allocation definitions. Methods uses that vocabulary for field
-  origins and for proposed or unresolved values. Formulas, parameters and assumptions remain explicit choices.
+  origins and for proposed or unresolved values. When a brief introduces a new term, Methods defines it before
+  using it in a rule. Formulas, parameters and assumptions remain explicit choices.
 - Version 12 specified how to save the proposed rules. `research_define_component` takes a `definition` object
   holding the rules and their origins, and a `_trader_mutation_reason` string explaining the write. The runtime
   rejects additional top-level arguments before MCP dispatch.
 
-Changing the instructions or shared glossary changes the programme identity and requires fresh model evidence
-for the affected decisions. Human acceptance, independent reference cases and scientific review each require
+Changing the instructions or shared glossary changes the programme version and digest. The affected model
+decisions require fresh evidence. Human acceptance, independent reference cases and scientific review each require
 their own evidence.
 
 The specialist is a real model/tool loop: the model interprets the bounded request, identifies missing decisions,
