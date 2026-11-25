@@ -1,5 +1,7 @@
 # MLflow Adapter Usage Reference
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 Use `MLflowLocalPyfuncAdapter` when your input is an immutable deployment manifest. Use `MLflowPyfuncPredictor` when you already hold the loaded model, its identity, the frame factory and its output contract. A caller that receives only a returned batch can start at the [output contract](#output-contract).
 
 ## Public classes
