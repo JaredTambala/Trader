@@ -26,6 +26,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Phase VI maintainer reread, 25 November 2026.** The [independent decision at `a6b1aa5`](packages/TRD-859.md#independent-decision) verifies the shared halt and order-recovery correction. F-833-001 and F-833-002 retain their estate scope. The next correction addresses the published navigation returns.
 
+**Phase VI navigation reread, 25 November 2026.** [TRD-860](packages/TRD-860.md) verifies F-833-001 on the corrected combined revision `d177cc9`. All 249 originally failed handoffs were followed successfully. The [179 current returns](packages/TRD-860-publication-returns.json) have individual dispositions, including the checkout-only predictive boundary. A fresh engineer found the menu chooser unaided. Of the original 60 findings, 59 are verified. F-833-002 remains open for estate exposition, and the integrated decision must recheck the navigation at its eventual revision.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
@@ -57,7 +59,7 @@ The [collated analysis](packages/TRD-833.md) covers the four parallel readings. 
 
 | ID | Reader decision affected | Severity | Disposition and evidence |
 | --- | --- | --- | --- |
-| F-833-001 | Following a published handoff to the next guide, heading or implementation example | Major | Open · [Phase VI navigation evidence](packages/TRD-858.md#navigation-evidence) · [rendered-site assessment](packages/TRD-833.md#estate-finding-and-verification) |
+| F-833-001 | Following a published handoff to the next guide, heading or implementation example | Major | Verified on [TRD-860 `d177cc9`](packages/TRD-860.md#independent-engineering-decision) · [Phase VI navigation evidence](packages/TRD-858.md#navigation-evidence) · [rendered-site assessment](packages/TRD-833.md#estate-finding-and-verification) |
 | F-834-001 | Identifying which source supplies the trade rows reopened in Console | Major | Verified for the manual [`97f2c1e`](packages/TRD-847-independent-review.md) · [core evidence](packages/TRD-834.md#findings-submitted-for-review) |
 | F-834-002 | Turning loaded bars and supplied code into an identified experiment that another run can be compared with | Major | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [strategy authoring](packages/TRD-834.md#findings-submitted-for-review) |
 | F-834-003 | Understanding why a worked SMA signal gives way to an EMA/MACD strategy | Minor | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [composition notebook](packages/TRD-834.md#findings-submitted-for-review) |
