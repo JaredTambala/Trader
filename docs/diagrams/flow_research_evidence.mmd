@@ -35,10 +35,12 @@ flowchart LR
         decision[research recommendation / next experiment]
         events --> artifact
         metrics --> artifact
-        artifact --> report
+        artifact -->|supported review and required evidence| report
+        artifact -->|independent producer unavailable| no_verdict[blocked review / not_assessed]
         report --> decision
+        no_verdict --> decision
     end
     reject --> blocked[blocked implementation; no experiment claim]
     run -->|lease loss, failed persistence, or ambiguous outcome| incomplete[partial / failed / reconciliation_required]
-    incomplete --> report
+    incomplete --> inspect[inspect the attempt and retained evidence]
 ```

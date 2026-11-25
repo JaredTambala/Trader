@@ -106,9 +106,9 @@ Changing the toggle instance changes this wrapper's strategy. It has no effect o
 ```
 
 Use this pattern for a pure custom indicator, then compose it behind a signal and strategy that implement the core
-contracts. Inject the completed strategy into `BacktestRunner` as shown in the core tutorial.
-The current research CLI does not instantiate arbitrary custom indicators from YAML; Python wrappers are the supported
-extension path. When indicator persistence is enabled, scalar indicator observations are written to
+contracts. Construct the custom indicator in your Python wrapper and inject the composed strategy into
+`BacktestRunner` as shown in the [Core tutorial](../../trader/docs/tutorial.md). The maintained library wrapper
+selects its predefined strategy families from YAML. When indicator persistence is enabled, scalar observations are written to
 `indicator_events.value` and structured observations are written to `indicator_events.payload`.
 
 ## Modeling Limits

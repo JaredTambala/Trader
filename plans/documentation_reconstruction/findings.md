@@ -28,6 +28,28 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Phase VI navigation reread, 25 November 2026.** [TRD-860](packages/TRD-860.md) verifies F-833-001 on the corrected combined revision `d177cc9`. All 249 originally failed handoffs were followed successfully. The [179 current returns](packages/TRD-860-publication-returns.json) have individual dispositions, including the checkout-only predictive boundary. A fresh engineer found the menu chooser unaided. Of the original 60 findings, 59 are verified. F-833-002 remains open for estate exposition, and the integrated decision must recheck the navigation at its eventual revision.
 
+**Phase VI quantitative researcher reread, 25 November 2026.** [TRD-861](packages/TRD-861.md#independent-decision) verifies the Research evidence route on the committed isolated manual `c940b34` and combined review `9daeffb`. The reader distinguished descriptive observations, notebook account exports and independently produced reports. F-833-002 remains open for the Methods charter and integrated reread. Of the 60 original findings, 59 remain verified.
+
+**Phase VI Methods contributor reread, 25 November 2026.** [TRD-862](packages/TRD-862.md#independent-decision) verifies the direct charter and support routes at `6f5000f`. The two Product State corrections await the [shared-file integration](packages/TRD-862.md#revisions-and-integration). F-833-002 remains open for the integrated estate reread. Of the 60 original findings, 59 are verified.
+
+**Phase VI Core evidence reread, 25 November 2026.** [TRD-863](packages/TRD-863.md#independent-decision) verifies the optional replay-to-membership handoff on `2f196e8`. The reviewer traced the named writer, standalone selector and committed result. This secondary correction closes the fifth returned work item. It adds no closure to the original 60 findings. The integrated reread under TRD-858 still owns F-833-002, leaving 59 verified and one open.
+
+**Integrated Phase VI reread, 25 November 2026.** The [five-journey assessment](packages/TRD-858-integrated-review.md) upheld the navigation correction on `2f196e8`. The researcher passed. The developer, engineer, maintainer and contributor encountered five additional material counterexamples. F-833-002 remains open. The 59 verified dispositions among the original 60 remain intact.
+
+### Findings from the integrated reread
+
+The [correction and acceptance table](packages/TRD-858-integrated-review.md#correction-ownership-and-independent-acceptance) gives the document and passage, observed behaviour, defect codes and independent acceptance condition for each major finding. Each row below is open on `2f196e8`.
+
+| Finding | Reader decision and owner | Evidence |
+| --- | --- | --- |
+| F-858-001 | Identify all locally open orders reconciliation may change. [TRD-866](https://app.notion.com/p/423e5fade831812dac77d0562070beb0) owns the shared and Core operations instructions. | [Two-symbol comparison](packages/TRD-858-integrated-engineer-maintainer.md) |
+| F-858-002 | Predict strict restart with a terminal local order still open at the broker. [TRD-867](https://app.notion.com/p/423e5fade83181da9cbbf0b287962b54) owns the Core runtime walkthrough. | [Strict resolver comparison](packages/TRD-858-integrated-engineer-maintainer.md) |
+| F-858-003 | Choose current equity-only setup for an existing Console database and recognise the populated legacy-table blocker. [TRD-868](https://app.notion.com/p/423e5fade83181b5ad7ece589ff555df) owns the environment handoff. | [First-time developer](packages/TRD-858-integrated-developer-research.md) |
+| F-858-004 | Separate accepted Methods architecture from the remaining model qualification. [TRD-869](https://app.notion.com/p/423e5fade83181478a86cf0b43272051) owns the Product State introduction. | [Contributor reading](packages/TRD-858-integrated-contributor-manuals.md) |
+| F-858-005 | Establish what a run retained before interpreting zero order or risk-decision rows. [TRD-870](https://app.notion.com/p/423e5fade83181099131f5d023e265f9) owns the Core strategy and event-store guides. | [Paired rejection cases](packages/TRD-858-integrated-engineer-maintainer.md) |
+
+## Recording a finding
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
@@ -94,7 +116,7 @@ The first row records the cross-estate diagnosis. The remaining rows identify se
 
 | ID | Reader decision affected | Severity | Disposition and evidence |
 | --- | --- | --- | --- |
-| F-833-002 | Building a coherent understanding across a chapter when its structure follows accumulated features, package boundaries or project history | Major | Open · [Phase VI reader returns](packages/TRD-858.md#what-the-five-readers-could-do) · [estate judgement and whole-document check](packages/TRD-833-second-reading.md#finding-and-review-evidence) |
+| F-833-002 | Building a coherent understanding across a chapter when its structure follows accumulated features, package boundaries or project history | Major | Open · [current integrated reread](packages/TRD-858-integrated-review.md#where-the-exposition-breaks) · [first Phase VI reader returns](packages/TRD-858.md#what-the-five-readers-could-do) · [estate judgement and whole-document check](packages/TRD-833-second-reading.md#finding-and-review-evidence) |
 | F-834-009 | Interpreting control, financing, mandate, signal and daily-account ownership from the hierarchy of three core guides | Major | Verified for the manual [`97f2c1e`](packages/TRD-847-independent-review.md) · [core hierarchy](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |
 | F-834-010 | Following the Bollinger lesson as it gives way to a prediction-provider migration and then another task | Minor | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [maintained tutorial](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |
 | F-834-011 | Identifying which actor persists an assessed rebalance plan before orders are emitted | Major | Verified for the manual [`5bd6854`](packages/TRD-849-independent-review.md) · [maintained architecture](packages/TRD-834-second-reading.md#findings-added-on-second-reading) |

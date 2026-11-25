@@ -516,8 +516,10 @@ The worker loads the selected named metadata in its existing claim transaction. 
 checks, the executor publishes membership **before** invoking core execution, preventing an active named run from
 appearing in the historical standalone group. The exact existing `run_id` identifies the experiment-run row too.
 On success, existing completion-checked metrics persist before the existing experiment finish method records the
-actual completed/partial result. Construction failures publish failed membership; interrupted execution and uncertain
-publication preserve reconciliation authority. Command leases, reservation, heartbeats and terminal writes retain
+actual completed/partial result. Setup can fail before any producer membership exists. After membership starts,
+a known execution failure attempts to record `failed`; interrupted execution or uncertainty about the durable result
+requires reconciliation. If only the terminal membership write fails after result persistence, the executor returns the
+completed or partial outcome with a warning. Command leases, reservation, heartbeats and terminal writes retain
 their existing authority and diagnostics. No approval, Research `backtest_run`, evaluation, account calculation or
 second result store is introduced. Console metadata remains the authority for later name/question edits; producer
 metadata is a publication-time copy under the same stable identity.
@@ -531,10 +533,11 @@ comparison sessions apply it before any read or write, including saved definitio
 is treated as missing rather than exposing its scope. Missing ownership metadata fails closed with 503 because
 producer evidence may outlive application storage; explicit installation restores supported historical reads.
 
-The guarded [publication integration test](../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py)
-executes actual maintained profiles, compares economic outputs to direct core execution and verifies owner/scope,
-restart, metadata-loss, source-drift and lease-loss behavior. The focused executor tests prove partial results and
-publication uncertainty without changing core accounting.
+The guarded [publication integration tests](../../../tests/trader_console_api/repositories/test_named_experiment_publication_postgres.py)
+cover the intended comparison with direct Core execution, owner and scope checks, restart, metadata loss, source
+drift and lease loss. Their shared seed still queries the retired crypto bar table, so fixture setup stops on a
+fresh contract 13 database. The [focused executor tests](../../../tests/trader_console_api/services/test_backtest_executor.py)
+exercise partial results and publication uncertainty.
 
 ```mermaid
 flowchart LR

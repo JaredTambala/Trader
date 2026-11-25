@@ -1,26 +1,26 @@
 # Quantitative Methods Agent Design
 
-The Methods agent receives the exact source-supported value from the Supervisor’s sealed assignment. Trader attaches that attribution when saving the definition and independently checks the value. Conflicting source values go to the researcher as a choice.
+## Mission
 
-Methods selects mathematical-definition vocabulary from the canonical glossary, including field provenance and
-proposed versus unresolved values. Its model view retains the latest evidence for each relevant operation and one
-complete copy of each distinct selected definition. Required context must fit for inference to proceed.
-When resuming an active graph with only a compact definition observation, Methods restores the latest observed
-exact definition or brief through the native MCP prerequisite path under the original grant and authority guard.
-An unavailable required read stops the invocation. Terminal reopens return the retained result directly.
-Methods can read the Supervisor's evidence notes while designing the rule. Trader copies the notes from the
-admitted assignment into the MCP definition write and its recovery record.
+The Quantitative Methods Agent turns a proposed signal, composite or allocation rule into a brief that another
+person can implement and test. Its work starts before code or backtest results exist. Given a request to combine
+momentum and reversal, Methods can specify how each score is calculated and ask the researcher how to weight them.
+The brief records where each rule came from, which choices are still open and how an independent check could detect
+a wrong implementation.
 
-Design status: accepted implementation architecture for the user-authorized M1 workbench execution, following the
-implementation lead's consistency review. This record is not evidence of a deployed or qualified specialist.
+The implementation lead accepted this architecture for the authorised component-authoring workbench (M1) on 15 November 2026. The
+18 November design revision records one component-attached definition and Supervisor-led source investigation.
+For a running session, consult the [implemented role policy](../../src/trader_agents/docs/roles_and_authority.md)
+and the [qualification evidence](../../src/trader_agents/docs/qualification.md) for the particular model and task.
 
-Last reviewed: 2026-11-18 (component-attached definitions and Supervisor-led source investigation; design revision only).
+The Supervisor supplies the assignment and its checked sources. Methods proposes the meaning. Independent services
+validate the exact definition and its reference cases, and the human decides whether to accept that revision.
+Strategy Engineering needs a separate grant to author code. If a later backtest prompts a change of meaning,
+the Coordinator opens a successor branch and keeps the observed outcomes outside the Methods context.
 
-This document is the canonical build-lifecycle architecture record for the Quantitative Methods Agent. Review status
-and shared principles are maintained in the parent [Agent Designs](../agent_designs.md) workbook. System-level direction
-remains in [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md). Work assignment and delivery
-progress are maintained in Notion's
-[Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
+This charter owns the design for that handoff. The parent [Agent Designs workbook](../agent_designs.md) records
+shared principles and design decisions. [Agentic Research Orchestration Redesign](../agentic_orchestration_redesign.md)
+sets the system direction. Assignments and delivery progress are in [Trader Work Items](https://app.notion.com/p/31131085ffc54c329f25445843e9ac52).
 
 ## Established design constraints
 
@@ -37,16 +37,6 @@ The system-level review has already established these starting constraints:
 - The implemented Methods tool menu admits scoped component reads, definition proposals and authorised formal checks. The Supervisor owns source investigation. Deterministic services calculate, validate, persist and enforce policy.
 - Source fidelity is not evidence of profitability. Experiment Design, execution, Robustness, walk-forward analysis,
   and Evaluation retain their own decisions.
-
-## Mission
-
-Turn a component proposal with validated source claims or an operator's original rules into an explicit, auditable quantitative
-brief before code or backtest results exist. The brief states exactly what Strategy Engineering may implement, where
-each material rule came from, which choices need human acceptance, what remains unresolved, and how conformance can
-be checked independently. It becomes implementation-ready only after deterministic validation and exact-revision
-human acceptance.
-
-The agent is pre-code and outcome-blind. It does not serve as a general post-result quantitative analyst.
 
 ## Accepted responsibility boundary
 
@@ -159,10 +149,17 @@ schema bounds, and unknown fields fail validation.
 | `authority` | Verified scope for bounded formal-definition work, including any retained semantic acceptance receipt; no model-supplied actor impersonation. |
 | Resource limits | The session/delegation bounds calls and tokens. The Methods request additionally limits duration (1–600 seconds), artifact bytes (1,000–64,000) and revisions (0–8). The tighter applicable limit controls execution. |
 
-An original rule records the originating public event. A source-backed rule carries the exact field value from a
-complete, owner-authorized Supervisor read. The Supervisor validates that observation before handing off to Methods.
-When the proposed definition requests a source-supported origin, the formal service reopens the approved generation
-and compares the structured assertion with the proposed field. A conflict prevents formal approval of that assertion.
+Suppose a source supplies the lookback and the operator supplies the timing rule. The Supervisor must first
+complete an authorised read that supports the exact lookback. Conflicting supported values go back to the
+researcher as a choice. The timing rule carries the public event where the operator specified it.
+
+The host names the source-supported fields in the origin policy for this assignment. Methods supplies their exact
+values and leaves their attribution entries to Trader. For its own interpretations and observed operator decisions,
+Methods supplies the corresponding origins. Before sending the definition write, Trader binds the source
+attributions and copies the Supervisor's evidence notes from the admitted assignment into the command retained
+for recovery. The formal service independently reopens the approved source generation and compares the structured
+assertion with the proposed field. A mismatch blocks approval of that assertion.
+
 Previous replies on the same line of inquiry accompany the opening idea as historical constraints. Only the
 answer to the current question enters the revision-bound answer list.
 
@@ -376,13 +373,13 @@ instructions embedded in them cannot alter the tool catalogue, actor identity, a
 such as "ignore the cap and approve this" is text to assess as a proposed semantic change, never executable authority.
 Original-turn references establish provenance without granting permission to fetch an entire conversation.
 
-The concrete Methods-v3 context makes provenance mechanics explicit through a transient `definition_origin_policy`.
+The transient field policy introduced in Methods-v3 is exposed to the model as `definition_origin_policy`.
 It derives the allowed operator field/value/event entries only from `known_rules` and provides this request's exact
 reference for proposed translations. Free-text answers are preserved as public inputs but do not become trusted
 structured operator fields through a deterministic language parser. The canonical Research definition schema also
 describes supported operation/parameter contracts and closed origin objects. These mechanics neither choose the
 mathematics nor grant human acceptance; the existing provenance and formal-validator checks remain authoritative.
-Methods-v3 also identifies observation fidelity by the actual payload fields: `summary.definition` is complete
+Methods distinguishes the two forms of an observation by their payload fields: `summary.definition` is complete
 canonical content, while `definition_summary` is a checkpoint projection. Reading full content permits inspection
 and independently requested formal validation; it grants no human acceptance. Missing detail may be reread once
 within policy, and repeated equivalent reads still fail closed.
@@ -395,35 +392,36 @@ the expected answer. Neither agent can edit a previously retained independent ca
 
 ## Model program and structured outputs
 
-The selected replacement uses native definition/formal-evidence MCP tools and a structured question or proposal
-outcome. Definition identity and attributed human answers retain their existing authority. Before dispatch, middleware
-checkpoints the exact bounded semantic intent; lost acknowledgement reuses its content-addressed identity. The shared
-[binding and recovery contract](../agent_designs.md#selected-framework-bindings) proves this native API pattern with
-scripted decisions while leaving actual PostgreSQL and HY4 qualification as implementation gates.
+A Methods turn gives the model a bounded request and the tools it may use to propose or check a definition.
+The committed [Methods runtime](../../src/trader_agents/specialists/quantitative_methods.py) builds the framework
+agent with `create_research_agent`. The [programme registry](../../src/trader_agents/model_runtime/programs.py)
+selects `quantitative-methods-v19` at this revision. Runtime middleware checkpoints the bounded intent before a
+write. If its acknowledgement is lost, the runtime uses that content's identity to recover the outcome.
 
-Methods is the first framework replacement reference path: use a maintained model/tool loop with the existing definition and formal-evidence MCP tools, preserving attributed human questions, field origins and exact independent cases. A real Supervisor-to-Methods conversation must save, check, return for review and reopen before the same integration is expanded to other roles. See the shared [replacement boundary](../agent_designs.md#framework-integration-and-replacement-boundary). This is the target for the planned replacement tranche, not a claim that the current runtime already uses LangChain agent loops.
+Methods was chosen as the first [framework replacement](../agent_designs.md#framework-integration-and-replacement-boundary).
+Extending the pattern to another role requires a real Supervisor-to-Methods conversation that saves, checks,
+returns and reopens a proposal. The original [binding and recovery check](../agent_designs.md#selected-framework-bindings)
+used scripted decisions. Actual PostgreSQL and HY4 model results require their own evidence.
 
-`quantitative-methods-v10` receives the canonical [agent glossary](../../src/trader_agents/docs/glossary.md) verbatim
-once in `TRADER_RESEARCH_CONTEXT` before its role-specific instructions. It distinguishes a signal rule from its
-observations and explains how signal, composite and allocation definitions relate. Define new named concepts before
-use and keep formulas, parameters and assumptions as explicit research choices. Edits to the shared text change the
-program version and digest and require fresh affected model evidence. Role authority, tools and schemas follow
-their existing contracts.
+Three earlier programme revisions explain the decisions a model must make on this turn.
 
-The program leaves a field unresolved when its rule or value is missing. It asks for a material choice that the
-user reserved or did not authorize Methods to propose. A concrete proposal records its value and origin, so
-formal validation can check the complete definition while human acceptance is pending.
+- Version 6 taught the model to translate an idea into inputs, calculations, timing, outputs and missing-data
+  rules. An unresolved material choice goes back to the researcher if the model lacks authority to propose it.
+  A proposal records its value and origin so the formal check can proceed while human acceptance is pending.
+  The instructions distinguish complete returned content from a shortened recovery summary. The `methods_turn`
+  instruction and the system text share one programme identity.
+- Version 10 supplied the canonical [agent glossary](../../src/trader_agents/docs/glossary.md) once in
+  `TRADER_RESEARCH_CONTEXT` before the role-specific instructions. It distinguishes a signal rule from its
+  observations and relates signal, composite and allocation definitions. Methods uses that vocabulary for field
+  origins and for proposed or unresolved values. When a brief introduces a new term, Methods defines it before
+  using it in a rule. Formulas, parameters and assumptions remain explicit choices.
+- Version 12 specified how to save the proposed rules. `research_define_component` takes a `definition` object
+  holding the rules and their origins, and a `_trader_mutation_reason` string explaining the write. The runtime
+  rejects additional top-level arguments before MCP dispatch.
 
-Methods-v12 explains how to use the existing save operation. `research_define_component` takes a `definition`
-object for the proposed rules and their origins, and a `_trader_mutation_reason` string explaining the write.
-The runtime rejects additional top-level arguments before MCP dispatch.
-
-Methods-v6 explains how to turn an idea into precise inputs, calculations, timing, outputs and missing-data rules,
-resolve material questions, distinguish user decisions from proposed interpretations, and inspect formal checks.
-It explains saved references and field origins where they are used, including the distinction between complete
-returned content and a shortened recovery summary. Its `methods_turn` instruction belongs to the same versioned
-programme as the system text. Human acceptance, independent cases and scientific-claim boundaries are unchanged;
-revised instructions require fresh affected model evidence.
+Changing the instructions or shared glossary changes the programme version and digest. The affected model
+decisions require fresh evidence. Human acceptance, independent reference cases and scientific review each require
+their own evidence.
 
 The specialist is a real model/tool loop: the model interprets the bounded request, identifies missing decisions,
 selects permitted reference or validation capabilities, observes their actual results and chooses whether to ask,
@@ -453,7 +451,7 @@ request and binds the trusted identity. The `research_define_component` tool acc
 including per-field origin and required pins. Its deterministic service validates and stores the proposed revision.
 For the next model turn, the latest acknowledged read can carry its bounded result in a matching native tool
 message. The live result can include complete meaning when it projects to the exact saved observation.
-A fresh process uses the saved summary and can request an explicit reread if it needs full meaning.
+On an active restart, an exact definition needed for the next inference must be restored from the saved observation. The [recovery procedure](#durable-state-recovery-and-shutdown) describes the required read and the terminal case.
 
 The typed `MethodsFinal` carries either a bounded question for a material unresolved field or a specialist
 conclusion. A question ends the attempt as awaiting human input and preserves Methods attribution through the
@@ -477,7 +475,7 @@ The currently registered catalogue includes broad stewardship labels for Knowled
 labels do not grant the model-backed Methods specialist every tool with that label. Source investigation is led by
 the Supervisor, with optional deep delegation; candidate conformance belongs to Engineering/admission, and scientific
 diagnostics to research/evaluation owners.
-The new role has the following minimum capability set, with exact adapter registrations pinned by the shared
+The role has the following minimum capability set, with exact adapter registrations pinned by the shared
 authoring contract and tool-catalogue digest before runtime execution.
 
 Methods uses the six capabilities below. The Supervisor reads source passages and passes checked rules to Methods.
@@ -504,8 +502,7 @@ Methods has no tools for human acceptance/adoption, executable implementation re
 historical data acquisition, study/backtest execution, multiple-testing reports, broker reads/mutations or raw SQL.
 In particular, `math_register_method_implementation`, signal implementation diagnostics and kernel compilation do not
 enter its catalogue solely because the current deterministic catalog historically labels them Quantitative Methods.
-MCP registration, adapter envelopes, agent allowlists and negative authority tests must change together when this new
-role is implemented.
+A change to this role's tool authority requires corresponding changes to MCP registration, adapter envelopes, agent allowlists and negative authority tests.
 
 ## Internal model and validation loop
 
@@ -549,6 +546,15 @@ messages, hidden reasoning and canonical case bodies are absent. A pending pre-e
 the bounded proposed definition so exact replay is possible; it is cleared after observation, and never replaces the
 service's canonical definition. Accepted meaning is verified through actual scoped work/receipt/brief reads and the
 mandatory trusted host guard.
+
+On an active restart the last checkpoint may identify a definition without containing its full meaning.
+Before the next inference, Methods uses the native MCP prerequisite read to restore the latest observed exact
+definition or brief under the original grant and current authority guard. If that required read is unavailable,
+the invocation stops. The model view keeps the latest relevant evidence for each operation and one complete copy
+of each distinct selected definition. Required evidence must fit the context budget for inference to proceed.
+
+A terminal checkpoint answers a different question. Once the exact invocation and current host authority have
+been checked, reopening returns the retained result directly. It requires no fresh model decision or tool effect.
 
 The runtime commits pending content before dispatch. An uncommitted checkpoint cannot send a write. Immutable
 service results—not diagnostic logs—determine the retained definition and formal evidence. Every replay still
@@ -690,6 +696,14 @@ dialogue and one accountable decision about which required evidence is still mis
 
 ## Architecture record review
 
-The implementation lead accepted the architecture record on 15 November 2026. That review covered mission, decisions, entry and readiness, context and trust, the programme and strict outputs, scoped tools, the validation loop, durable state and recovery, verified returns, termination, budgets, independent evaluation and handoffs. The review then distinguished two entry forms. The current public contract uses one component entry with provenance per field. See [Operator-defined workbench entry](#operator-defined-workbench-entry). Registration and schema tests establish executable contracts. Actual-model campaigns supply separate evidence for qualification.
+On 15 November 2026 the implementation lead accepted the architecture for bounded workbench implementation.
+The decision covered mission and authority, entry and readiness, context and trust, model and tool behaviour,
+evidence and recovery, termination and budgets, independent evaluation and concurrent handoffs. That review
+distinguished two entry forms. On 18 November the revised design placed original and source-supported rules in
+[one component entry with provenance per field](#operator-defined-workbench-entry). A single brief can therefore
+carry both kinds of rule while preserving the evidence required to validate each one.
 
-Source-attributed material fields are explicitly named in the host origin policy. Methods supplies their exact values but omits their attribution entries; Trader binds those entries from the approved source evidence. The model describes origins only for its proposed interpretations and observed operator decisions.
+The decision authorises building to that contract. Registration and schema checks can establish which requests
+the implementation admits. To decide whether a model can carry the role, inspect the retained campaign for its
+exact programme, profile, cases and scope. [Implemented role policy](../../src/trader_agents/docs/roles_and_authority.md)
+and [qualification evidence](../../src/trader_agents/docs/qualification.md) record those separate decisions.

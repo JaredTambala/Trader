@@ -6,7 +6,7 @@ A completed replay can report a nonzero return with no closed trades. For exampl
 
 Core assembles the strategy equity curve from account observations, calculates a separate frictionless buy-and-hold benchmark, and builds the `BacktestResult`. JSON and the API serializer carry the result, while the equity-curve and trades CSVs let you examine its constituents. Runtime metrics snapshots also record backtest and live-service observations.
 
-Research can bundle experiment outputs, compare persisted results with the CLI, produce conservative recommendations and assemble dry-run paper-promotion packets linked to recommendation and run IDs. Those activities consume execution evidence. To assess the underlying result, start with the fill ledger, the opening and closing account values and the assumptions that produced them.
+To assess a replay, start with its fill ledger, opening and closing account values, and declared assumptions. To compare published runs in the Console, follow their [experiment memberships](event_store.md#when-a-run-belongs-to-an-experiment) and check that their scopes are comparable. Historical research commands also used stored run IDs to bundle outputs, compare results, produce recommendations and assemble dry-run paper-promotion packets linked to both recommendation and run IDs. Those records describe subsequent research decisions.
 
 ## Backtest operation
 

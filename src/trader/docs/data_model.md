@@ -8,8 +8,8 @@ Four related lifecycle records supply the surrounding context.
 
 - `runs`: backtest and trading run records
 - `trading_sessions`: trading-only session records keyed by `session_id`
-- `experiments`: research group records keyed by `experiment_id`
-- `experiment_runs`: per-backtest research records linked to `runs.run_id`
+- `experiments`: published group records keyed by `experiment_id`
+- `experiment_runs`: published membership records keyed by `experiment_run_id`, linked to the group by `experiment_id` and to runtime evidence by `run_id`
 
 Most runtime event tables carry both `run_id` and `session_id` so trading activity can be grouped either by the
 generic run lifecycle or by a long-lived trading session.
@@ -28,7 +28,7 @@ runs (run_id PK)
 
 experiments (experiment_id PK)
   └─< experiment_runs.experiment_id
-        └─ runs.run_id
+        └─ experiment_runs.run_id → runs.run_id
 
 trading_sessions (session_id PK)
   ├─< run_events.session_id
@@ -47,7 +47,7 @@ trading_sessions (session_id PK)
 - `fill_events` allows multiple rows per `client_order_id` and records effective fill price plus optional raw
   price, fee, and slippage fields.
 - Stock bar writes to `stock_bar_events` are idempotent on `(symbol, timeframe, ts, source)`.
-- `experiments` groups local backtest research by stable name-derived ID.
+- A [named Console execution](event_store.md#when-a-run-belongs-to-an-experiment) publishes its experiment UUID. A standalone replay can be inspected by run ID without a membership row.
 - `experiment_runs` stores queryable comparison fields plus JSON parameters, assumptions, provenance, data-quality
   summary, result summary, and artifact path.
 - `config_kv` stores operational flags such as the global halt flag, halt reason, and halt update timestamp.

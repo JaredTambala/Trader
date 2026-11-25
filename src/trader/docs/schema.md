@@ -17,7 +17,7 @@ These tables use insert-or-update behavior through helper methods in `EventStore
 `record_run_session_start(...)` and `record_cycle_start(...)` create initial rows.
 `record_run_session_finish(...)` and `record_cycle_finish(...)` update terminal status fields.
 `upsert_experiment(...)`, `record_experiment_run_start(...)`, and `record_experiment_run_finish(...)` maintain the
-research grouping and run-summary records.
+group metadata and per-member status and summaries. The [event-store guide](event_store.md#when-a-run-belongs-to-an-experiment) traces the named Console writer.
 
 ### Append-oriented event tables
 
@@ -84,8 +84,8 @@ Duplicate inserts with the same uniqueness tuple are ignored.
 - `updated_at` (TIMESTAMPTZ)
 - `metadata` (JSONB, nullable)
 
-`experiments` groups research runs by a stable name-derived identifier. Re-running the same experiment name updates
-description, tags, timestamp, and metadata without creating a second group.
+The writer supplies `experiment_id` when upserting the group. A named Console experiment uses its generated UUID.
+The store updates metadata on conflict with that ID. The name is a separate unique column.
 
 ### `experiment_runs`
 
@@ -111,8 +111,9 @@ description, tags, timestamp, and metadata without creating a second group.
 - `artifact_dir` (TEXT, nullable)
 - `error_message` (TEXT, nullable)
 
-`experiment_runs` stores queryable comparison fields plus full JSON provenance. It links one research member to its
-runtime `runs.run_id`; failed sweep members can still be recorded even when no complete backtest result was produced.
+`experiment_runs` records a member's comparison fields and provenance. Read `experiment_id` for the group and
+`run_id` for the associated runtime evidence. A failed historical sweep member can still have a membership row
+when no complete backtest result exists.
 
 ### `run_events`
 
@@ -385,10 +386,10 @@ parameterized queries against these views and preserve explicit session/data-sou
 
 ## Identifier Guarantees
 
-- `run_id` is `run_<sha256>` derived from `run_type` and the run session `started_at` (UTC).
+- `run_id` identifies the producer run. By default the Core runner uses `run_<sha256>` derived from the run type and UTC start time. It also accepts a supplied ID. The Console saved-definition worker derives its ID from the execution command ID and definition fingerprint.
 - `cycle_id` is `cycle_<sha256>` derived from strategy identity and `decision_ts` (UTC).
-- `experiment_id` is `exp_<normalized-name-slug>` derived from the normalized experiment name.
-- `experiment_run_id` is `exp_run_<sha256-prefix>` derived from `experiment_id` and `run_id`.
+- `experiment_id` is the group key supplied by the producer. The named Console executor publishes the UUID of the selected experiment. Historical research commands used `exp_<normalized-name-slug>`.
+- `experiment_run_id` is the membership key. The named Console executor uses the producer run ID. Historical research commands derived `exp_run_<sha256-prefix>` from the experiment and run IDs. Use each row's stored `run_id` to reopen runtime evidence.
 - `client_order_id` is `order_<sha256>` derived from `cycle_id`, normalized `symbol`, normalized `side`, and normalized `target_qty`.
 - `order_event_id` is `order_evt_<uuid>` generated per order lifecycle row.
 - `signal_event_id` is deterministic for a run/cycle/symbol/signal identity; legacy signal rows may not have one.
