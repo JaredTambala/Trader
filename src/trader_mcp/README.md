@@ -1,5 +1,7 @@
 # `trader_mcp`
 
+> **Work In Progress** — This checkout page awaits review for the formal quantitative research manual.
+
 `trader_mcp` is the Model Context Protocol transport and policy adapter for Trader research capabilities. It gives a
 role-scoped client a discoverable, JSON-safe route into deterministic `trader_research` services:
 
