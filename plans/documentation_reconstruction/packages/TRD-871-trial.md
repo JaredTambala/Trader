@@ -2,7 +2,7 @@
 
 **Recommendation, 25 November 2026. Accept the revised five-entry menu for implementation.** Readers of the current and revised menus made equally appropriate first choices on eleven tasks. The revised menu presents 31 entries under five primary headings, compared with 122 under eleven headings in the current menu. It gives all eight manuals a named entrance. Current capability status and project documentation sit in the utility navigation. The articles, chapter sequences and their links are identical in the three views.
 
-The Product Owner saw the [side-by-side local preview](http://127.0.0.1:8001/) before the trial and described the first proposal as “massively improved”. The first proposal subsequently returned for two navigation corrections. This record submits the [revised preview](http://127.0.0.1:8001/revised/) for Jared's design decision. The [current site](http://127.0.0.1:8001/current/) and [first proposal](http://127.0.0.1:8001/proposed/) remain available for comparison.
+The Product Owner saw the [side-by-side local preview](http://127.0.0.1:8001/) before the trial and described the first proposal as “massively improved”. The first proposal subsequently returned for two navigation corrections. Jared subsequently accepted the [revised preview](http://127.0.0.1:8001/revised/), as recorded in the decision below. The [current site](http://127.0.0.1:8001/current/) and [first proposal](http://127.0.0.1:8001/proposed/) remain available for comparison.
 
 ## What the comparison established
 
@@ -74,4 +74,4 @@ The eight suites passed 68 tests with one upstream websockets deprecation warnin
 
 ## Product Owner decision
 
-[TRD-871](https://app.notion.com/p/423e5fade83181cbbdbfd8f472944550) is in design review. Jared can accept the revised menu for implementation, return specific labels or retain the current menu. Record the decision against the revised menu definition and this report. Acceptance opens a bounded implementation package for the global navigation and the tests that encode it. The integrated Phase VI assessment and its five content corrections retain their own gates.
+On 25 November 2026 Jared approved the revised five-entry menu for implementation and required preservation of the text and pacing. His decision applies to the [revised definition](TRD-871-menu.json) at `9177736`. The [cutover and independent checks](TRD-872.md) record its delivery. The integrated Phase VI assessment and the five passage corrections retain their own gates.
