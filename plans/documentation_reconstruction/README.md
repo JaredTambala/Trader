@@ -29,6 +29,8 @@ The [Core evidence attribution reread](packages/TRD-863.md#independent-decision)
 
 The [integrated Phase VI reread](packages/TRD-858-integrated-review.md) on `2f196e8` passed the quantitative-research journey and returned four journeys for five corrections. The initial Console and Python tasks and the Reference chooser pass. The next authorised package is [TRD-866](https://app.notion.com/p/423e5fade831812dac77d0562070beb0). Establish the full local write scope before an operator chooses reconciliation. The [correction table](packages/TRD-858-integrated-review.md#correction-ownership-and-independent-acceptance) identifies the remaining owners, controlled counterexamples and independent acceptance conditions. F-833-002 remains open. A further integrated assessment and human acceptance precede Phase VII.
 
+The separate [navigation design review](packages/TRD-871.md) compares the reviewed menu with five proposed entrances. Jared asked to preserve the text and pacing. The next navigation step is a private contents comparison and first-click trial. Jared decides the design before a site cutover. This can proceed alongside TRD-866 and the other scoped passage corrections.
+
 The [Phase III decision](packages/TRD-838.md#phase-iii-acceptance) records approval of the estate structure and package manuals. The [package manual designs](packages/TRD-838-package-manuals.md)
 show the proposed contents of each package guide and the Console frontend guide. The [Phase II diagnosis and exit](packages/TRD-833-second-reading.md)
 establish the evidence for that discussion. The [first submission](packages/TRD-833.md)
