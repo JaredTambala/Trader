@@ -28,6 +28,8 @@ total to 60 open observations and identifies the governing structural concern in
 
 **Phase VI navigation reread, 25 November 2026.** [TRD-860](packages/TRD-860.md) verifies F-833-001 on the corrected combined revision `d177cc9`. All 249 originally failed handoffs were followed successfully. The [179 current returns](packages/TRD-860-publication-returns.json) have individual dispositions, including the checkout-only predictive boundary. A fresh engineer found the menu chooser unaided. Of the original 60 findings, 59 are verified. F-833-002 remains open for estate exposition, and the integrated decision must recheck the navigation at its eventual revision.
 
+**Phase VI quantitative researcher reread, 25 November 2026.** [TRD-861](packages/TRD-861.md#independent-decision) verifies the Research evidence route on the committed isolated manual `c940b34` and combined review `9daeffb`. The reader distinguished descriptive observations, notebook account exports and independently produced reports. F-833-002 remains open for the Methods charter and integrated reread. Of the 60 original findings, 59 remain verified.
+
 Use one row per material finding. Allocate IDs within the originating Notion item, for example
 `F-<TRD number>-<sequence>`, and keep the ID through moves, splits and closure. A later reviewer of the same
 defect links to its existing ID. Link related findings when their causes or acceptance conditions differ. Record
