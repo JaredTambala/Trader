@@ -30,6 +30,10 @@ Implementation briefs must also make the programming deliverable concrete: ident
 allow a suitable maintained-library adapter, and distinguish an empty file from substantive implementation. Source
 locations guide MCP reads; they neither prescribe new mathematical meaning nor confer independent admission.
 
+For an ordinary research question, the Coordinator can return a public conversational reply without invoking
+a specialist. A completed research conclusion has its own evidence requirement. The
+[conversation contract](agent_designs/research_coordinator.md#public-conversation-and-turn-contract) defines both outcomes.
+
 Usable tool menus must reflect required evidence, not merely role membership: a component specialist first verifies
 its accepted brief and current work record through MCP, then receives catalogue/build choices. Preserve actionable
 public policy failures and stop equivalent redelegation after an unchanged prerequisite failure; a new task identity

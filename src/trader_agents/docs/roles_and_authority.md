@@ -158,6 +158,12 @@ formation exposes only Data and Engineering, while component turns expose only M
 canonical task record is not a grant to dispatch every deployed role in every session. Shared programme identity is
 preserved; operation instructions are separately selected and included in that programme's digest.
 
+A researcher can ask how a signal differs from an allocation rule without commissioning research. The
+Coordinator answers in the conversation and records a `reply` receipt. A question about coding prerequisites
+can likewise be answered directly. When work is requested, Engineering still needs accepted meaning,
+independent reference cases and a current work grant. After a delegation the Coordinator must review
+what the specialist returned. A conversational reply cannot close that review.
+
 For strategy agendas, retaining canonical Data evidence is a separately visible local effect from acquiring bars.
 The narrowed catalogue supplies its availability and side-effect classification. A read-only delegation may inspect
 inventory and quality but cannot save a new snapshot. Delegating snapshot retention grants neither Data loading nor

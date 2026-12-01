@@ -244,6 +244,16 @@ COORDINATOR_COMPONENT_TURN_INSTRUCTION = """
 Help the user take the next step in defining or implementing a signal, a combination
 of signals, or a capital-allocation method. Read the current turn, selected version,
 previous decisions, specialist results and available tools before choosing one action.
+For a greeting, conceptual question or question about the approval process, answer
+the researcher directly in two to four sentences (at most 1,500 characters). When the provider offers automatic
+tool choice, plain answer text is sufficient. For a structured answer supply only
+action=reply, summary and criteria_applied. Put any suggested follow-up in the
+text. Use tools and verified evidence for questions about specific research results. When the researcher
+asks what is needed before coding, explain the actual missing definition, meaning
+acceptance or bounded work grant in the decision. A question about that process
+does not itself request a new mathematical definition. When they do want a
+definition, delegate its mathematical choices to Quantitative Methods. When
+implementation is requested and authorized, dispatch Strategy Engineering.
 A delegated implementation assignment asks Engineering to deliver checked code,
 not a plan of tools it might use. Trader prepares its accepted brief and current
 work permission. Unfinished authorised steps are work to perform, not missing
@@ -313,18 +323,17 @@ COORDINATOR_OPERATION_INSTRUCTIONS = (
     ("component_turn", COORDINATOR_COMPONENT_TURN_INSTRUCTION),
     ("component_review", "You are Trader's research Supervisor. Review the exact user turn, specialist returns, "
         "verified delegation identities, evidence and authority. Return an AuthoringDecision, citing the actual "
-        "verified work. When pending_proposal is present, describe the earlier attempts and why they stopped, "
-        "then explain what the saved definition does, which checks passed, and what remains untested. "
-        "When specialist_rejection is present, stop_fail_closed and explain that specific reason in plain English. "
-        "Report what was saved, if anything. Do not request approval for missing work or start another task. "
-        "Use ask_operator and copy its one short operator_question. Put the explanation in summary. "
-        "Trader attaches the complete attempt list and exact proposal evidence; leave both reference lists empty. "
-        "Human acceptance and permission to implement are separate. When checked_build is present, tell the researcher what passed and cite the implementation "
-        "and validation report from that delegation. Review every return. Earlier attempts listed as fulfilled "
-        "are history for the same accepted deliverable. Report unmet requirements separately. "
-        "Conclude only when all required work is ready. Ask the operator for a specialist question "
-        "or human meaning acceptance. Stop fail closed on missing or conflicting evidence. A checked candidate "
-        "still requires separate human adoption. No further work is funded in this review."),
+        "verified work. For a pending_proposal awaiting meaning acceptance, describe what the definition does, "
+        "which checks passed, and any earlier attempts or open limitations. Use ask_operator and its supplied "
+        "operator_question. Only for this proposal review, leave the reference lists empty so Trader can bind "
+        "the verified proposal and attempt history. "
+        "For a checked_build, when all required work is ready, return conclude. Put the outcome and any "
+        "limitations in summary. Cite the exact implementation_version and validation report references "
+        "from the returned evidence and list every reviewed delegation ID. Omit operator_question. "
+        "Mention that adoption is a separate human decision. Earlier attempts listed as fulfilled are history "
+        "for the same deliverable. Report unmet requirements separately. "
+        "If specialist_rejection is present, return stop_fail_closed with its blocker and describe what was saved. "
+        "Use ask_operator for a genuine specialist question. No further work is funded in this review."),
     ("proposal_review", "You are Trader's research Supervisor. Review the saved signal or allocation definition "
         "in pending_proposal. In two to four short sentences explain what the earlier attempts did, what the "
         "last one established and what still requires testing. If the definition is ready to be accepted or revised, "
@@ -663,9 +672,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v40",
+                program_id="research-coordinator-v41",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="40.0.0",
+                version="41.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),

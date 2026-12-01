@@ -451,3 +451,41 @@ def test_console_answer_retries_only_malformed_choice_then_runs_real_methods(
     assert checkpoint["budget_usage"]["output_tokens"] == len(proposal_steps) * 9
     assert private_detail not in repr([event.to_dict() for event in sink.events])
     assert private_detail not in result.model_dump_json()
+
+
+
+def test_public_answer_completes_one_conversation_turn_without_a_delegation(authoring_host):
+    """Only public assistant content reaches the saved turn when the model chooses to answer."""
+    host, _ = authoring_host
+    profile = development_model_profiles().get(HY4_FLASH_EVALUATION_MODEL_PROFILE_ID)
+    policy = AuthoringHostPolicy(model_profile_id=profile.profile_id, budget=BUDGET,
+        validator_sha256=component_validator_digest(), python_quality_guide="docs/python_code_quality.md")
+    answer = "A signal assigns a score. An allocation rule uses scores and constraints to choose weights."
+    state, _ = host.conversations.start(TurnCommand(operation_key="dialogue", expected_revision=0,
+        intent=PublicIntent.PROPOSE, text="How does an allocation rule use a signal?"))
+
+    def provider_reply(request):
+        payload = _completion(profile.model, 1, "unused", {}).json()
+        payload["choices"] = [{"index": 0, "finish_reason": "stop", "message": {
+            "role": "assistant", "content": answer, "reasoning": "private provider detail"}}]
+        return httpx.Response(200, json=payload)
+
+    async def exercise():
+        dsn = host.settings.database_url.get_secret_value()
+        await provision(settings=host.settings, checkpoint_dsn=dsn)
+        async with (
+            open_chat_model(profile, environment={"TRADER_AGENTS_LLM_API_KEY": "fixture"},
+                            transport=httpx.MockTransport(provider_reply)) as model,
+            open_conversation_runtime(settings=host.settings, requested_by=OWNER,
+                environment=host.environment, policy=policy, checkpoint_dsn=dsn,
+                model_environment={}, model=model) as worker,
+        ):
+            result = await worker.run_pending(state.conversation_id)
+            checkpoint = await worker._checkpoint(result.attempts[-1].session_id)
+        assert result.attempts[-1].status is AttemptStatus.SUCCEEDED
+        assert [(turn.role, turn.text) for turn in result.turns[1:]] == [("research_coordinator", answer)]
+        assert checkpoint["decision"]["action"] == "reply" and not checkpoint["delegations"]
+        assert checkpoint["budget_usage"]["model_calls"] == 1
+        assert "private provider detail" not in result.model_dump_json()
+
+    asyncio.run(exercise())

@@ -7,11 +7,16 @@ Guarantees: Final response arguments contain only the admitted public fields.
 Non-goals: Model judgment, tool execution and checkpoint recovery.
 """
 
+from langchain.agents.structured_output import StructuredOutputValidationError, ToolStrategy
+from langchain_core.messages import AIMessage
+from pydantic import ValidationError
+
 from jsonschema import Draft202012Validator
 from langchain_core.utils.function_calling import convert_to_openai_tool
 import pytest
 
 from trader_agents.contracts.authoring import AuthoringDecision, SnapshotExplanation
+from trader_agents.model_runtime.middleware import _schema_repair_reason, _structured_output_diagnostic
 
 
 def test_snapshot_explanation_has_an_exact_native_tool_object():
@@ -43,4 +48,29 @@ def test_authoring_decision_exposes_only_terminal_actions_at_its_root():
     schema = convert_to_openai_tool(AuthoringDecision)["function"]["parameters"]
     assert schema["type"] == "object"
     assert {"action", "summary", "cited_evidence_refs"} <= set(schema["properties"])
-    assert set(schema["properties"]["action"]["enum"]) == {"conclude", "ask_operator", "stop_fail_closed"}
+    assert set(schema["properties"]["action"]["enum"]) == {"reply", "conclude", "ask_operator", "stop_fail_closed"}
+
+
+def test_conversation_reply_and_evidence_review_are_distinct():
+    """An ordinary answer needs no evidence and cannot claim research or grant implementation."""
+    fields = {"summary": "A signal describes an observation.", "criteria_applied": ["conceptual question"]}
+    assert AuthoringDecision(action="reply", **fields).summary == fields["summary"]
+    with pytest.raises(ValueError, match="requires canonical evidence"):
+        AuthoringDecision(action="conclude", **fields)
+    for effects in ({"reviewed_delegation_ids": ["engineering"]}, {"permitted_next_actions": ["implement"]}):
+        with pytest.raises(ValueError, match="conversational reply"):
+            AuthoringDecision(action="reply", **fields, **effects)
+
+@pytest.mark.parametrize("question, repair", [("Would you like to adopt it?", "final_schema"), (None, None)])
+def test_final_field_correction_preserves_research_evidence_requirement(question, repair):
+    """An irrelevant question field can be corrected while missing canonical evidence remains terminal."""
+    payload = {"action": "conclude", "summary": "The candidate passed.", "criteria_applied": ["checked"],
+               "operator_question": question}
+    with pytest.raises(ValidationError) as rejected:
+        AuthoringDecision.model_validate(payload)
+    message = AIMessage(content="", tool_calls=[{"name": "AuthoringDecision", "args": payload, "id": "review"}])
+    error = StructuredOutputValidationError("AuthoringDecision", rejected.value, message)
+    strategy = ToolStrategy(AuthoringDecision)
+    assert _schema_repair_reason(error, strategy) == repair
+    if repair:
+        assert "Omit it for conclude" in _structured_output_diagnostic(error, strategy)

@@ -66,7 +66,7 @@ def test_vocabulary_programmes_replace_previous_names_without_aliases():
     """The glossary cutover cannot silently select a previous prompt identity."""
     programs = first_slice_programs().public_manifest()["programs"]
     assert {item["program_id"] for item in programs} == {
-        "research-coordinator-v40", "data-research-v15",
+        "research-coordinator-v41", "data-research-v15",
         "strategy-engineering-v29", "quantitative-methods-v19",
     }
 

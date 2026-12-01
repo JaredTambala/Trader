@@ -414,6 +414,16 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             proposal = ProposalReview.from_checkpoint(role)
             _validate_decision(proposal.bind(final) if proposal else final, lifecycle(role), role)
 
+        def public_reply(text, role):
+            current = lifecycle(role)
+            if not _can_reply(current, role):
+                return None
+            answer = text.strip()
+            if not 0 < len(answer) <= 1500 or answer.startswith(("{", "[", "<", "```")):
+                return None
+            return AuthoringDecision(action=CoordinatorAction.REPLY, summary=answer,
+                                     criteria_applied=["Answered the researcher's current question"])
+
         def allowance(command, role):
             if command.tool_name == DEFINITION_REVIEW_TOOL:
                 return BudgetUsage(tool_calls=1, duration_ms=1_000)
@@ -428,7 +438,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             await binding.guard()
 
         middleware = ResearchAgentMiddleware(pins=pins, profile=profile, program=program, budget=session.budget,
-            lifecycle=AgentLifecycle(prepare, seal, execute, validate_final, allowance, guard),
+            lifecycle=AgentLifecycle(prepare, seal, execute, validate_final, allowance, guard, public_reply=public_reply),
             capture_model_response=capture_model_response, correlation=correlation(state),
             model_support_duration_ms=tool_time,
             event_emitter=coordinator.event_emitter)
@@ -473,7 +483,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         receipt = await coordinator._record_decision(session=session, state=state, decision=decision,
             program_id=program.program_id, ledger=ledger, metadata={"authoring_invocation_id": invocation.invocation_id,
                 "conversation_id": invocation.conversation_id, "turn_id": invocation.turn_id})
-        status = {CoordinatorAction.CONCLUDE: "completed", CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
+        status = {CoordinatorAction.REPLY: "completed", CoordinatorAction.CONCLUDE: "completed", CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
                   CoordinatorAction.STOP_FAIL_CLOSED: "blocked"}[decision.action]
         returns = [SpecialistReturn.model_validate(item) for item in state["specialist_returns"]]
         result = AgenticSliceResult(session_id=session.session_id, branch_id=state["branch_id"], status=status,
@@ -820,7 +830,16 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
     return issue
 
 
+def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
+    return (not state["delegations"] and not state["specialist_returns"]
+            and not current.verification_issue and not current.observations
+            and current.invocation.intent.value in {"propose", "revise"})
+
+
 def _validate_decision(decision, lifecycle, state):
+    if decision.action is CoordinatorAction.REPLY and not _can_reply(lifecycle, state):
+        raise PolicyViolation("authoring_review_required",
+                              "Review the research work or explain its blocker before finishing this turn.")
     returns = [SpecialistReturn.model_validate(item) for item in state["specialist_returns"]]
     ids = {item.delegation_id for item in returns}
     if set(decision.reviewed_delegation_ids) != ids or not ids <= set(lifecycle.verified_delegation_ids):

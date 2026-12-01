@@ -38,7 +38,7 @@ from referencing import Registry
 from trader_agents.checkpointing.budget import ExecutionReservation, add_usage, reserve_execution
 from trader_agents.checkpointing.postgres import SessionPostgresSaver
 from trader_agents.checkpointing.session_writer import SessionWriterLostError, check_session_writer, current_session_writer
-from trader_agents.contracts.authoring import AuthoringDelegationChoice
+from trader_agents.contracts.authoring import AuthoringDecision, AuthoringDelegationChoice
 from trader_agents.contracts.domain import BudgetUsage, PublicIssue
 from trader_agents.model_runtime.schema_diagnostics import DelegationSchemaViolation, schema_field_path
 from trader_agents.mcp.policy import BudgetLedger, PolicyViolation, execution_budget_limit
@@ -152,6 +152,8 @@ class AgentLifecycle:
             before spending a model call. It must not perform external work.
         prepare_final: Return a terminal conclusion already established by verified
             role evidence. The ordinary final validator and current authority still apply.
+        public_reply: Bind a provider's public answer to a typed conversational outcome
+            on an eligible turn. Specialist and evidence-review roles omit this hook.
     """
 
     prepare_model: Callable[[PublicState, BudgetLedger], Awaitable[ModelTurn]]
@@ -162,6 +164,7 @@ class AgentLifecycle:
     guard: Callable[[PublicState], Awaitable[None]]
     prepare_tool: Callable[[PublicState], tuple[str, dict[str, Any]] | None] | None = None
     prepare_final: Callable[[PublicState], BaseModel | None] | None = None
+    public_reply: Callable[[str, PublicState], BaseModel | None] | None = None
 
 
 class _ProviderUsage(Protocol):
@@ -537,6 +540,19 @@ class ResearchAgentMiddleware(AgentMiddleware[ResearchAgentState]):
             for call in ai.tool_calls:
                 _validate_tool_arguments(offered[call["name"]], call["args"])
         final_count_invalid = response.structured_response is not None and len(ai.tool_calls) != int(not provider_final)
+        if (self.lifecycle.public_reply and self._final_schema is not None
+                and self.profile.response_strategy == "tool_strategy_auto" and not ai.invalid_tool_calls
+                and response.structured_response is None and not ai.tool_calls):
+            if isinstance(ai.content, str):
+                final = self.lifecycle.public_reply(ai.content, role_state)
+                if final is not None:
+                    self.lifecycle.validate_final(final, role_state)
+                    return _model_update(settled, final=final)
+            raise _NativeToolSchemaError(
+                f"Plain text was returned without a tool choice. Call {self._final_schema.__name__} "
+                "to deliver a public answer, or select one currently offered tool for research work.",
+                structural=True,
+            )
         if ai.invalid_tool_calls or final_count_invalid or (response.structured_response is None and not ai.tool_calls):
             raise ValueError("native model output must contain exactly one structured choice")
         if response.structured_response is not None:
@@ -686,6 +702,8 @@ def _structured_output_diagnostic(error: Exception, strategy: object) -> str | N
     source = _output_validation_cause(error)
     if not isinstance(source, ValidationError):
         return "Native final schema parsing failed."
+    if schema is AuthoringDecision and _misplaced_operator_question(source):
+        return "Only ask_operator takes operator_question. Omit it for conclude, or return JSON null."
     return _schema_diagnostic(source, schema, "Native final schema rejected ")
 
 
@@ -693,6 +711,12 @@ def _output_validation_cause(error: StructuredOutputValidationError) -> BaseExce
     source = error.source
     # LangChain's schema adapter wraps the original parser exception in a ValueError.
     return source if isinstance(source, (ValidationError, json.JSONDecodeError)) else source.__cause__
+
+
+def _misplaced_operator_question(error: ValidationError) -> bool:
+    issues = error.errors(include_input=False, include_context=False, include_url=False)
+    return (len(issues) == 1 and issues[0]["type"] == "value_error"
+            and issues[0]["msg"] == "Value error, operator_question is allowed only for ask_operator")
 
 
 def _is_structural(error: ValidationError) -> bool:
@@ -789,6 +813,8 @@ def _schema_repair_reason(error: Exception, strategy: object) -> SchemaRepairRea
     elif message.tool_calls:
         return None
     source = _output_validation_cause(error)
+    if schema is AuthoringDecision and isinstance(source, ValidationError) and _misplaced_operator_question(source):
+        return "final_schema"
     if isinstance(source, json.JSONDecodeError) or (isinstance(source, ValidationError) and _is_structural(source)):
         return "final_schema"
     return None

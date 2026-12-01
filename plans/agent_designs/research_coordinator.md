@@ -191,6 +191,11 @@ public turns. A turn binds an operation key, expected revision, public intent (`
 identity. Agent replies name their actual role/delegation and evidence. Hidden reasoning, unrestricted provider
 transcripts and whole tool payloads are not product state.
 
+A greeting or conceptual question can finish with a public `reply`. The Coordinator supplies its own answer
+and records a decision receipt. A request to explain what Engineering needs can take this path before a grant.
+Once the Coordinator delegates work, or receives an execution turn with an active work grant, it must review
+the outcome or explain a blocker. A research conclusion still requires verified evidence.
+
 An exact command retry returns its receipt after a lost acknowledgement. Changed content under the same key or a stale
 expected revision conflicts. One writer owns an actionable attempt. Explanation while work runs uses a bounded,
 labelled public snapshot; a competing mutation is explicitly queued or rejected busy, never dispatched as a second
