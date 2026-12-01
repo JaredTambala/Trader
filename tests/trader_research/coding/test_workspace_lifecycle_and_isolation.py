@@ -105,6 +105,41 @@ def test_workspace_is_idempotent_and_packages_inert_source(tmp_path: Path) -> No
     )
 
 
+def test_bound_investigation_exposes_exact_candidate_and_retains_source_after_cleanup(tmp_path: Path) -> None:
+    """The editor sees the packaged bytes and cannot address another investigation through its binding."""
+    policy = _service(tmp_path).policy
+    sources = tmp_path / "visible"
+    service = CodingWorkspaceService(policy, investigation_sources=sources)
+    other = CodingWorkspaceService(policy, investigation_sources=tmp_path / "other")
+    identity = {"attempt_id": "attempt-visible", "build_contract_id": "contract-visible"}
+    workspace = service.create_workspace(**identity).data["workspace"]["workspace_id"]
+    assert other.create_workspace(**identity).data["workspace"]["workspace_id"] != workspace
+    source = "def build_strategy(**kwargs): return kwargs\n"
+    assert service.write_candidate_file(workspace, "implementation.py", source).ok
+    visible = sources / workspace / "candidate" / "implementation.py"
+    assert visible.read_text() == source
+    assert [path for path in sources.rglob("*") if path.is_file()] == [visible]
+    assert not other.write_candidate_file(workspace, "implementation.py", "pass").ok
+    package = service.package_candidate(workspace).data["candidate_package"]
+    assert package["source_hash"] == sha256(visible.read_bytes()).hexdigest()
+    assert service.destroy_workspace(workspace).ok
+    assert visible.read_text() == source
+    assert not service.create_workspace(**identity).ok
+
+
+def test_bound_revision_rejects_a_redirected_candidate_folder(tmp_path: Path) -> None:
+    """A revision remains bound to its own source folder if the host directory changes."""
+    service = CodingWorkspaceService(_service(tmp_path).policy, investigation_sources=tmp_path / "visible")
+    workspace = service.create_workspace(attempt_id="redirect", build_contract_id="contract").data["workspace"]["workspace_id"]
+    candidate = tmp_path / "visible" / workspace / "candidate"
+    elsewhere = tmp_path / "other-source"
+    elsewhere.mkdir()
+    candidate.rmdir()
+    candidate.symlink_to(elsewhere, target_is_directory=True)
+    assert not service.write_candidate_file(workspace, "implementation.py", "pass").ok
+    assert not (elsewhere / "implementation.py").exists()
+
+
 def test_packaging_lists_declarations_without_executing_or_claiming_a_valid_factory(tmp_path: Path) -> None:
     """Inert packaging reports module declarations, excluding class methods and nested functions."""
     service = _service(tmp_path)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -289,6 +290,7 @@ def build_research_artifact_store_provider(
 
 def build_coding_workspace_service_provider(
     environment: McpEnvironment | None = None,
+    *, investigation_sources: Path | None = None,
 ) -> CodingWorkspaceServiceProvider | None:
     """Build the lazy isolated Coding Workspace service provider."""
     local_env = environment or load_local_environment()
@@ -318,6 +320,7 @@ def build_coding_workspace_service_provider(
             service = CodingWorkspaceService(
                 policy,
                 runner=DockerContainerRunner(policy.container_image),
+                investigation_sources=investigation_sources,
             )
         return service
 

@@ -47,7 +47,7 @@ from trader_research.methodology.component_reference import component_validator_
 
 from .configuration import ConsoleApiSettings
 from .diagnostics import emit
-from .research_authoring_contracts import ConversationActivity
+from .research_authoring_contracts import ConversationActivity, ObservedAgentActivity
 
 if TYPE_CHECKING:
     from trader_agents.application.conversation import ConversationAuthoringWorker
@@ -70,7 +70,7 @@ class _ConversationActivitySink:
     catalogue: ToolCatalogue
 
     def emit(self, event: AgentObservabilityEvent) -> None:
-        """Keep one closed activity snapshot for the active exact session."""
+        """Record the latest public observation for each participating runtime role."""
         if event.correlation.role not in {role.value for role in AgentRole}:
             return
         role = AgentRole(event.correlation.role)
@@ -82,18 +82,21 @@ class _ConversationActivitySink:
                 return
         elif event.name is AgentEventName.MODEL_CALL_STARTED:
             stage = "working"
+        elif event.name is AgentEventName.MODEL_CALL_FAILED:
+            stage = "model_failed"
         elif event.name is AgentEventName.SPECIALIST_RETURNED:
             stage = "returned"
         else:
             return
         activity = ConversationActivity(role=role.value, stage=stage, tool_name=tool_name)
         try:
-            self._write(event.correlation.session_id, activity)
+            self._write(event.correlation.session_id, activity,
+                        ObservedAgentActivity(**activity.model_dump(), observed_at=event.timestamp))
         except psycopg.Error:
             emit("console.conversation.activity_unavailable", "Current conversation activity could not be updated",
                  level="WARNING")
 
-    def _write(self, session_id: str, activity: ConversationActivity) -> None:
+    def _write(self, session_id: str, activity: ConversationActivity, observed: ObservedAgentActivity) -> None:
         scope_authoring = "session.payload->'scope_envelope'->'authoring'"
         self.connection.execute(
             "INSERT INTO console_app.agent_session_public_states AS stored "
@@ -109,10 +112,15 @@ class _ConversationActivitySink:
             "WHERE attempt->>'attempt_id' = c.projection->>'active_attempt_id' "
             "AND attempt->>'session_id' = session.session_id AND attempt->>'status' = 'running') "
             "ON CONFLICT (scope_id, session_id) DO UPDATE "
-            "SET public_state = stored.public_state || EXCLUDED.public_state, updated_at = transaction_timestamp() "
-            "WHERE stored.operator_id = EXCLUDED.operator_id AND stored.session_digest = EXCLUDED.session_digest",
-            [Jsonb({"conversation_activity": activity.model_dump(mode="json")}),
-             session_id, self.owner, self.scope_id],
+            "SET public_state = stored.public_state || EXCLUDED.public_state || jsonb_build_object('agent_activities', "
+            "COALESCE(stored.public_state->'agent_activities', '{}'::jsonb) || (EXCLUDED.public_state->'agent_activities')), "
+            "updated_at = transaction_timestamp() "
+            "WHERE stored.operator_id = EXCLUDED.operator_id AND stored.session_digest = EXCLUDED.session_digest "
+            "AND COALESCE((stored.public_state->'agent_activities'->%s->>'observed_at')::timestamptz, "
+            "'-infinity'::timestamptz) <= %s",
+            [Jsonb({"conversation_activity": activity.model_dump(mode="json"),
+                    "agent_activities": {activity.role: observed.model_dump(mode="json")}}),
+             session_id, self.owner, self.scope_id, activity.role, observed.observed_at],
         )
 
 
@@ -178,7 +186,14 @@ class PostgresAuthoringHost:
         async with _connection(self.settings) as connection:
             artifacts, decisions, conversations = _services(connection, self.settings, self.requested_by,
                                                             actor=context.actor)
-            coding = build_coding_workspace_service_provider(self.environment)
+            source_root = self.settings.research_editor_source_root
+            sources = None
+            if source_root is not None and invocation.conversation_id in self.settings.research_editor_ports:
+                root = source_root.resolve()
+                sources = root / invocation.conversation_id
+                if sources.parent != root or sources.resolve() != sources:
+                    raise AuthoringToolDenied("Investigation source directory is outside its configured root")
+            coding = build_coding_workspace_service_provider(self.environment, investigation_sources=sources)
             provider = build_authoring_service_provider(artifact_store_provider=lambda: artifacts,
                 component_decision_store=decisions.store, conversation_store=conversations.store,
                 coding_workspace_service_provider=coding,

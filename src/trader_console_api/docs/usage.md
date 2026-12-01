@@ -10,6 +10,10 @@ For example, the dedicated demo can return a synthetic context, a live process a
 
 ### First-screen contract
 
+The authenticated research conversation response includes an optional `editor_port` when the server has
+bound a local code-server instance to that exact conversation. The conversation read checks the owner and
+scope before returning the binding. The editor uses its own browser login and receives no Console credentials.
+
 The initial journey identifies configured context and connection availability; it does not show sessions, positions
 or charts. Fetch `GET /api/context` for the existing `ConsoleScope`, and use the health endpoints below for availability.
 All three responses use `Cache-Control: no-store`; context performs no database or broker query.
@@ -1405,6 +1409,12 @@ request, exact context and human receipts again. Selected and cited component re
 across HTTP and MCP; foreign or changed evidence cannot enter through an evidence-only context. Decision graphs
 receive service ports and MCP clients, never a PostgreSQL handle. Engineering verification can inject a scripted
 native chat model. The actual graph, MCP connection and source evidence checks still run in that composition.
+
+While an attempt is running, `agent_activities` returns the last observed event per participating role,
+newest first. Each event carries its time, role, stage and an optional authorized tool name. The worker
+checks the owner, scope and active session before recording an event. When an attempt ends the activity
+list clears and the dialogue retains its outcome. Source inspection uses the same conversation binding
+as the editor. See the [local setup](../../../docs/environment.md) for the worker and editor mounts.
 
 Startup parsing, hosted composition and consistent role/profile binding are exercised by
 `tests/trader_console_api/application/test_conversation_worker_configuration.py`. The real PostgreSQL/MCP walkthrough

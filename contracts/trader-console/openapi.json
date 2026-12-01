@@ -4907,18 +4907,16 @@
         "description": "Latest observed activity from the currently admitted research session.",
         "properties": {
           "role": {
-            "enum": [
-              "research_coordinator",
-              "quant_methods_agent",
-              "data_research",
-              "strategy_engineering"
-            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
             "title": "Role",
             "type": "string"
           },
           "stage": {
             "enum": [
               "working",
+              "model_failed",
               "tool_started",
               "tool_completed",
               "tool_failed",
@@ -5184,12 +5182,33 @@
               }
             ]
           },
+          "agent_activities": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ObservedAgentActivity"
+            },
+            "title": "Agent Activities",
+            "type": "array"
+          },
           "context": {
             "$ref": "#/components/schemas/ConversationContext-Output"
           },
           "conversation_id": {
             "title": "Conversation Id",
             "type": "string"
+          },
+          "editor_port": {
+            "anyOf": [
+              {
+                "maximum": 65535.0,
+                "minimum": 1024.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editor Port"
           },
           "revision": {
             "title": "Revision",
@@ -8762,6 +8781,56 @@
           "page"
         ],
         "title": "NextResearchDecisionsResponse",
+        "type": "object"
+      },
+      "ObservedAgentActivity": {
+        "additionalProperties": false,
+        "description": "Latest public event for one runtime role in this exact active session.",
+        "properties": {
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Role",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "working",
+              "model_failed",
+              "tool_started",
+              "tool_completed",
+              "tool_failed",
+              "returned"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          }
+        },
+        "required": [
+          "role",
+          "stage",
+          "observed_at"
+        ],
+        "title": "ObservedAgentActivity",
         "type": "object"
       },
       "PageInfo": {

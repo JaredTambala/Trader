@@ -265,15 +265,23 @@ class CodingWorkspaceService:
         policy: CodingWorkspacePolicy,
         *,
         runner: ContainerRunner | None = None,
+        investigation_sources: Path | None = None,
     ) -> None:
         """Initialize the service without creating a workspace.
 
         Args:
             policy: Validated coding workspace policy.
             runner: Optional container runner for allowlisted checks.
+            investigation_sources: Dedicated source directory mounted read-only by the researcher's editor.
         """
         self.policy = policy
         self.runner = runner
+        self.investigation_sources = investigation_sources.resolve() if investigation_sources is not None else None
+        private = policy.workspace_root
+        public = self.investigation_sources
+        if public is not None and (private.is_relative_to(public) or public.is_relative_to(private)):
+            raise ValueError("Investigation source and private workspace directories must be separate")
+        self._source_binding = sha256(str(public).encode()).hexdigest() if public is not None else None
 
     def create_workspace(
         self,
@@ -307,6 +315,8 @@ class CodingWorkspaceService:
                         "repository_revision": self.policy.repository_revision}
             if candidate_revision:
                 identity["candidate_revision"] = candidate_revision
+            if self._source_binding is not None:
+                identity["investigation_binding"] = self._source_binding
             workspace_id = stable_research_id(
                 "coding_workspace",
                 identity,
@@ -328,7 +338,10 @@ class CodingWorkspaceService:
                         "workspace identity resolves to conflicting manifest"
                     )
             else:
-                (workspace_path / _CANDIDATE_DIRECTORY).mkdir(parents=True)
+                candidate = self._candidate_root(workspace_id)
+                if candidate.exists() and any(candidate.iterdir()):
+                    raise ValueError("Candidate source already exists without its private manifest")
+                candidate.mkdir(parents=True, exist_ok=True)
                 self._write_manifest(workspace_path, manifest)
         except (OSError, ValueError) as exc:
             return error_result(
@@ -698,7 +711,7 @@ class CodingWorkspaceService:
                 raise RuntimeError("isolated container runner is not configured")
             timeout = timeout_seconds or self.policy.default_timeout_seconds
             execution = self.runner.run(
-                workspace_path=self._workspace_path(workspace_id),
+                workspace_path=self._candidate_root(workspace_id).parent,
                 check_name=normalized_check,
                 timeout_seconds=int(timeout),
                 max_output_bytes=self.policy.max_output_bytes,
@@ -931,7 +944,13 @@ class CodingWorkspaceService:
         return path
 
     def _candidate_root(self, workspace_id: str) -> Path:
-        return self._workspace_path(workspace_id) / _CANDIDATE_DIRECTORY
+        workspace = self._workspace_path(workspace_id)
+        if self.investigation_sources is not None:
+            workspace = self.investigation_sources / workspace.name
+            candidate = workspace / _CANDIDATE_DIRECTORY
+            if candidate.resolve() != candidate:
+                raise ValueError("Investigation revision must use its own candidate directory")
+        return workspace / _CANDIDATE_DIRECTORY
 
     def _load_manifest(self, workspace_id: str) -> dict[str, Any]:
         path = self._workspace_path(workspace_id) / _MANIFEST_NAME
@@ -939,6 +958,7 @@ class CodingWorkspaceService:
         if (
             not isinstance(payload, Mapping)
             or payload.get("workspace_id") != workspace_id
+            or payload.get("investigation_binding") != self._source_binding
         ):
             raise ValueError("workspace manifest identity mismatch")
         return dict(payload)
@@ -966,6 +986,7 @@ class CodingWorkspaceService:
         if (
             not isinstance(payload, Mapping)
             or payload.get("workspace_id") != workspace_id
+            or payload.get("investigation_binding") != self._source_binding
         ):
             raise ValueError("workspace tombstone identity mismatch")
         if payload.get("status") not in {"destroying", "destroyed"}:

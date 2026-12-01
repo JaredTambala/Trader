@@ -18,7 +18,7 @@ vi.mock("../src/features/research-authoring/client", async importOriginal => ({
 }));
 const result: CommandResult = { kind: "conversation", value: {
   receipt: { disposition: "ready", operation_key: "retained", request_sha256: "a".repeat(64), revision: 1, turn_id: "turn-one" },
-  conversation: { conversation_id: "conversation_one", revision: 1, context: { selected_ref: null }, active_attempt: null,
+  conversation: { conversation_id: "conversation_one", revision: 1, context: { selected_ref: null }, active_attempt: null, agent_activities: [],
     snapshot: { revision: 1, selected: { selected_ref: null }, active_attempt_id: null, attempt_status: null, last_turn_sequence: 1 } },
 } };
 

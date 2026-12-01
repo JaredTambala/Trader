@@ -28,7 +28,7 @@ from trader_research.knowledge.component_evidence import configured_component_ev
 
 from ..research_authoring_contracts import (
     ComponentAttemptPage, ComponentReceiptPage, ComponentWorkingView,
-    ConversationActivity, ConversationHistoryItem, ConversationHistoryPage, ConversationView,
+    ConversationActivity, ConversationHistoryItem, ConversationHistoryPage, ConversationView, ObservedAgentActivity,
 )
 from .database import ConsoleDatabase
 from ..contracts import ConsoleDatabaseUnavailable
@@ -119,9 +119,10 @@ class ResearchAuthoringRepository:
             context = ConversationContext.model_validate(selected)
             active = ConversationAttempt.model_validate(active_payload) if active_payload is not None else None
             activity = None
+            agents = ()
             if active is not None and active.session_id is not None and active.status is AttemptStatus.RUNNING:
                 cursor = await connection.execute(
-                    "SELECT state.public_state->'conversation_activity' "
+                    "SELECT state.public_state->'conversation_activity', state.public_state->'agent_activities' "
                     "FROM console_app.agent_session_public_states state JOIN research_agent_sessions session "
                     "ON session.session_id=state.session_id AND session.operator_id=state.operator_id "
                     "AND session.payload->>'session_digest'=state.session_digest "
@@ -130,10 +131,14 @@ class ResearchAuthoringRepository:
                 observed = await cursor.fetchone()
                 if observed is not None and observed[0] is not None:
                     activity = ConversationActivity.model_validate(observed[0])
+                if observed is not None and observed[1]:
+                    agents = tuple(sorted((ObservedAgentActivity.model_validate(item) for item in observed[1].values()),
+                                          key=lambda item: item.observed_at, reverse=True))
             return ConversationView(conversation_id=conversation_id, revision=revision, context=context,
                 snapshot=PublicSnapshot(revision=revision, active_attempt_id=active_id,
                     attempt_status=active.status if active is not None else None,
-                    selected=context, last_turn_sequence=last_sequence), active_attempt=active, activity=activity)
+                    selected=context, last_turn_sequence=last_sequence), active_attempt=active,
+                activity=activity, agent_activities=agents)
 
     async def receipts(self, working_id: str, owner: str, after: int, limit: int) -> ComponentReceiptPage:
         """Authorize the root, then load at most one bounded immutable receipt page."""

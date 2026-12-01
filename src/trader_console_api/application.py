@@ -244,7 +244,8 @@ def create_app(
         )
         app.state.research_authoring_service = ResearchAuthoringService(
             ResearchAuthoringRepository(database, configured_settings.scope.scope_id,
-                                       component_corpus_path=configured_settings.component_corpus_path)
+                                       component_corpus_path=configured_settings.component_corpus_path),
+            editor_ports=configured_settings.research_editor_ports,
         )
         app.state.strategy_candidate_service = StrategyCandidateService(
             StrategyCandidateRepository(database),

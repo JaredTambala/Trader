@@ -1,0 +1,29 @@
+services:
+  editor:
+    build:
+      context: .
+      args:
+        TRADER_CODING_IMAGE: ${TRADER_CODING_IMAGE:?Set the pinned Trader coding image}
+    platform: linux/amd64
+    user: "${RESEARCH_UID:-1000}:${RESEARCH_GID:-1000}"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    network_mode: none
+    volumes:
+      - type: bind
+        source: ${RESEARCH_CANDIDATE_DIR:?Set the candidate directory}
+        target: /workspace
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RESEARCH_EDITOR_HOME:?Set a private editor home outside the candidate directory}
+        target: /home/researcher
+        bind:
+          create_host_path: false

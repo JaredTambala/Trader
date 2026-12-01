@@ -44,9 +44,10 @@ class ResearchAuthoringService:
     calls a model, launches generated code, or publishes a pretend worker status.
     """
 
-    def __init__(self, repository: ResearchAuthoringRepository) -> None:
+    def __init__(self, repository: ResearchAuthoringRepository, *, editor_ports: dict[str, int] | None = None) -> None:
         """Bind the server-owned repository and transactional scope."""
         self._repository = repository
+        self._editor_ports = dict(editor_ports or {})
 
     async def create_component(self, request: ComponentCreateRequest, principal: TraderPrincipal) -> ComponentWorkingView:
         """Retain canonical original meaning and open its root in one transaction."""
@@ -134,12 +135,16 @@ class ResearchAuthoringService:
         owner = _owner(principal)
         def start(session: ResearchAuthoringSession) -> ConversationCommandResponse:
             state, receipt = session.conversations.start(request)
-            return ConversationCommandResponse(receipt=receipt, conversation=_conversation_view(state))
+            return ConversationCommandResponse(receipt=receipt, conversation=self._with_editor(_conversation_view(state)))
         return await self._repository.execute(owner, start)
 
     async def read_conversation(self, conversation_id: str, principal: TraderPrincipal) -> ConversationView:
         """Read bounded public context without returning the complete transcript."""
-        return await self._repository.conversation(conversation_id, _owner(principal))
+        return self._with_editor(await self._repository.conversation(conversation_id, _owner(principal)))
+
+    def _with_editor(self, conversation: ConversationView) -> ConversationView:
+        port = self._editor_ports.get(conversation.conversation_id)
+        return conversation.model_copy(update={"editor_port": port})
 
     async def submit_turn(self, conversation_id: str, request: TurnCommand,
                           principal: TraderPrincipal) -> ConversationCommandResponse:
@@ -148,7 +153,7 @@ class ResearchAuthoringService:
         def submit(session: ResearchAuthoringSession) -> ConversationCommandResponse:
             receipt = session.conversations.submit(conversation_id, request)
             return ConversationCommandResponse(receipt=receipt,
-                conversation=_conversation_view(session.conversations.read(conversation_id)))
+                conversation=self._with_editor(_conversation_view(session.conversations.read(conversation_id))))
         return await self._repository.execute(owner, submit)
 
     async def conversation_history(self, conversation_id: str, principal: TraderPrincipal, *,

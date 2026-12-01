@@ -278,6 +278,10 @@ def test_actual_worker_publishes_formal_proposal_and_fresh_process_does_not_repe
                                 "role": "quant_methods_agent", "stage": "tool_started",
                                 "tool_name": "research_define_component",
                             }
+                            roles = {item["role"]: item for item in public["agent_activities"]}
+                            assert roles["quant_methods_agent"]["stage"] == "tool_started"
+                            assert roles["quant_methods_agent"]["observed_at"]
+                            assert "research_coordinator" in roles
                             app.state.authentication_provider.principal = "human:other"
                             try:
                                 assert (await client.get(base)).status_code == 404
@@ -301,7 +305,8 @@ def test_actual_worker_publishes_formal_proposal_and_fresh_process_does_not_repe
             completed = await worker.run_pending(state.conversation_id)
             checkpoint = await worker._checkpoint(completed.attempts[-1].session_id)
             assert len(observed_activity) == 1
-            assert (await client.get(base)).json()["activity"] is None
+            final = (await client.get(base)).json()
+            assert final["activity"] is None and final["agent_activities"] == []
             first = (await client.get(base + "/turns", params={"limit": 1})).json()
             second = (await client.get(base + "/turns", params={
                 "limit": 1, "after_sequence": first["next_after_sequence"]})).json()

@@ -24,6 +24,8 @@ from trader_agents.mcp.runtime import McpSessionBinding, MUTATION_REASON_FIELD
 from trader_agents.model_runtime.middleware import NativeEffectUncertain
 from trader_agents.model_runtime.profiles import development_model_profiles
 from trader_agents.model_runtime.programs import first_slice_programs
+from trader_mcp.catalogue.policy import load_local_environment
+from trader_mcp.runtime.composition import build_coding_workspace_service_provider
 from trader_research.coding import ContainerExecution
 from trader_research.governance import AgentBudget, ComponentPins
 from tests.trader_agents.support.native_model import ScriptedChatModel, native_tool_call
@@ -107,7 +109,14 @@ def _steps(sdk, request, delegation, *, source=SIGNAL, version="1"):
 @pytest.mark.parametrize("loss", [_WRITE, _SUBMIT, "repair", "rejected_reply_loss"])
 def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_path, loss):
     """Recover exact effects or admit a fresh revision against the original managed checks."""
-    ctx, server, trusted, _, _, coding = _setup(tmp_path, "strategy_engineering_agent", accepted=True, selected=True, timeout=120)
+    sources = tmp_path / "visible"
+    environment = replace(load_local_environment("env.template"), allow_coding_workspace=True,
+        coding_workspace_root=tmp_path / "private", coding_repository_root=tmp_path / "repository",
+        coding_repository_revision="review-fixture", coding_container_image="test@sha256:" + "a" * 64)
+    (tmp_path / "repository").mkdir()
+    coding = build_coding_workspace_service_provider(environment, investigation_sources=sources)()
+    ctx, server, trusted, _, _, _ = _setup(tmp_path, "strategy_engineering_agent", accepted=True,
+        selected=True, timeout=120, coding_service=coding)
     coding.runner = _CandidateCheckDouble()
     catalogue = first_slice_tool_catalogue()
     program = first_slice_programs().for_role(_ROLE)
@@ -195,6 +204,9 @@ def test_actual_component_graph_recovers_checked_source_without_reexecution(tmp_
     if repaired:
         assert sdk.outputs["coding_create_workspace"]["data"]["workspace"]["candidate_revision"] == 1
         assert sdk.calls.count("coding_destroy_workspace") == 2
+    visible_revisions = list(sources.glob("*/candidate/implementation.py"))
+    assert len(visible_revisions) == (2 if repaired else 1)
+    assert any(path.read_text() == SIGNAL for path in visible_revisions)
     assert state.adoption_receipt_id is None
     assert sdk.calls[-1] == "coding_destroy_workspace"
     assert result.budget_used.tool_calls <= delegation.reserved_tool_calls == 24

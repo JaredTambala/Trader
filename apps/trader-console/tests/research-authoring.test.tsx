@@ -26,7 +26,7 @@ const detail: DefinitionDetail = { definition: { name: "Composite momentum" }, f
 } };
 const working: Working = { working_id: "component_one", revision: 2, definition_ref: definition, definition: detail.definition,
   meaning_receipt_id: null, authorization_receipt_id: null, adoption_receipt_id: null, latest_attempt: null };
-const conversation: Conversation = { conversation_id: "conversation_one", revision: 3,
+const conversation: Conversation = { agent_activities: [], conversation_id: "conversation_one", revision: 3,
   context: { selected_ref: definition }, snapshot: { revision: 3, active_attempt_id: null, attempt_status: null, selected: { selected_ref: definition }, last_turn_sequence: 2 }, active_attempt: null };
 const history: History = { next_after_sequence: null, items: [{ question_status: null, dispatch: { turn_id: "one", status: "ready" }, turn: {
   turn_id: "one", sequence: 1, revision: 1, actor: "human:fixture", role: "human", text: "Investigate momentum and reversal.",
@@ -129,6 +129,20 @@ describe("Actual public dialogue projections", () => {
     fireEvent.keyDown(screen.getByLabelText("Your answer"), { key: "Enter", ctrlKey: true });
     expect(run.mock.calls[0]![0].body).toMatchObject({ intent: "answer", question: history.items[1]!.turn.question, context: { selected_ref: definition }, text: "Abstain", expected_revision: 3 });
     await waitFor(() => expect(screen.getByLabelText("Message")).toHaveFocus());
+  });
+
+  it("shows the last observed event for each agent, including a newly registered role", async () => {
+    render(<ConversationPane input={createRef<HTMLTextAreaElement>()} conversation={{ ...conversation,
+      active_attempt: { attempt_id: "attempt", turn_id: "one", writer_id: "worker", context: {}, job_ids: [], status: "running", stop_requested: false },
+      agent_activities: [
+        { role: "strategy_engineering", stage: "tool_started", tool_name: "research_write_candidate_file", observed_at: "2026-12-01T10:15:00Z" },
+        { role: "allocation_research", stage: "returned", observed_at: "2026-12-01T10:14:00Z" },
+      ],
+    }} selection={null} busy={false} refresh={vi.fn()} run={vi.fn()} reviewDefinition={vi.fn()} />);
+    expect(screen.getByRole("list", { name: "Latest activity by agent" }).children).toHaveLength(2);
+    expect(screen.getByText(/Strategy Engineering · Write candidate file in progress/)).toBeVisible();
+    expect(screen.getByText(/allocation research returned findings/)).toBeVisible();
+    await screen.findByText("How should a missing signal be handled?");
   });
 
   it("shows bounded specialist activity, preserves the original context and reports stop as a request", async () => {
