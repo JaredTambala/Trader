@@ -6,6 +6,13 @@ The Coding context provides an ephemeral, policy-bounded workspace for comparing
 candidates. It exposes a pinned repository read-only and a separate candidate write area. Search, reads, writes,
 dependency resolution, allowed checks, packaging, and destruction are explicit operations.
 
+When the host binds an investigation editor, the service writes each revision’s candidate files under the
+conversation’s dedicated source directory. The bytes inspected in the editor are the bytes read by the check
+runner and packaged by the service. Manifests, write receipts, packages and cleanup records stay in the
+private workspace. The binding contributes to workspace identity, so another conversation cannot reopen
+that revision. Closing the agent workspace seals it against further writes. The read-only editor view of
+the same files remains available for inspection until the operator removes the investigation directory.
+
 A candidate write records its operation ID, workspace, normalized path, and content digest before replacing the
 file. An exact retry can recover a prepared receipt when the destination already holds those bytes. If the file has
 yet to be replaced, the exact retry can finish the write. Reusing the operation ID for a different path conflicts

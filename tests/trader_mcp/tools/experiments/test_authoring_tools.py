@@ -35,7 +35,7 @@ from tests.trader_research.methodology.component_fixtures import definition_payl
 
 
 def _setup(tmp_path, role="quant_methods_agent", *, accepted=False, selected=False, timeout=30,
-           component_evidence_provider=None):
+           component_evidence_provider=None, coding_service=None):
     ctx = decision_context()
     grant = authorize(ctx, timeout=timeout) if accepted else None
     conversations = InMemoryConversationStore()
@@ -44,7 +44,7 @@ def _setup(tmp_path, role="quant_methods_agent", *, accepted=False, selected=Fal
         intent=PublicIntent.PROPOSE, text="Combine momentum and reversal, then cap allocations"))
     repo = tmp_path / "repository"
     repo.mkdir(exist_ok=True)
-    coding = CodingWorkspaceService(CodingWorkspacePolicy(workspace_root=tmp_path / "workspaces",
+    coding = coding_service or CodingWorkspaceService(CodingWorkspacePolicy(workspace_root=tmp_path / "workspaces",
         repository_root=repo, repository_revision="test-revision", container_image="test@sha256:" + "a" * 64))
     trusted = AuthoringToolContext(requested_by=OWNER, scope_id=SCOPE, actor="agent:test-specialist", role=role,
         conversation_id=state.conversation_id, attempt_id="attempt_test", delegation_id="delegation_test",

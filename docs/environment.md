@@ -101,6 +101,19 @@ the conversation in Signal Research or Capital Allocation on the local Console a
 The conversation stays beside the editor. The editor handles its own login. **Research review** returns to
 the definition. After starting a stopped editor, **Reload editor** reconnects the frame.
 
+For a live worker, configure the conversation worker with the same port map and set
+`TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT` to an absolute directory outside its private coding workspace.
+Create a directory beneath it named for the exact conversation ID. Set `RESEARCH_AUTHORED_DIR` to that
+directory in the editor’s Compose environment. Add `-f containers/research-workspace/authored.yaml` after the
+base Compose file when starting the editor. The worker needs its usual approved coding capability and pinned
+check image. The API and editor by themselves do not start an agent.
+
+During authorized implementation, open **authored** in the editor. Each candidate revision has its own
+directory. Its `candidate` folder contains the files written through the coding tools. The mount is read-only.
+Run tests there for inspection, or copy the files into the writable investigation folder to try a change.
+The dialogue shows the most recent reported action and time for each participating agent while the attempt
+runs. A queued turn can wait before the first agent reports. The conversation retains the outcome after it ends.
+
 Stop the browser listener with `systemctl --user stop trader-volume-pilot-http.socket trader-volume-pilot-http.service`
 and repeat the Compose command with `down` in place of `up -d --build`. Both local directories remain available for
 the next start.

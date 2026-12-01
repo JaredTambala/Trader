@@ -1,5 +1,6 @@
 """Source-free HTTP projections over canonical component and conversation services."""
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
@@ -100,9 +101,15 @@ class ComponentAttemptPage(_Closed):
 class ConversationActivity(_Closed):
     """Latest observed activity from the currently admitted research session."""
 
-    role: Literal["research_coordinator", "quant_methods_agent", "data_research", "strategy_engineering"]
-    stage: Literal["working", "tool_started", "tool_completed", "tool_failed", "returned"]
+    role: str = Field(min_length=1, max_length=100, pattern=r"^[a-z][a-z0-9_]*$")
+    stage: Literal["working", "model_failed", "tool_started", "tool_completed", "tool_failed", "returned"]
     tool_name: str | None = Field(default=None, min_length=1, max_length=150)
+
+
+class ObservedAgentActivity(ConversationActivity):
+    """Latest public event for one runtime role in this exact active session."""
+
+    observed_at: datetime
 
 
 class ConversationView(_Closed):
@@ -114,6 +121,7 @@ class ConversationView(_Closed):
     snapshot: PublicSnapshot
     active_attempt: ConversationAttempt | None
     activity: ConversationActivity | None = None
+    agent_activities: tuple[ObservedAgentActivity, ...] = ()
     editor_port: int | None = Field(default=None, ge=1024, le=65535)
 
 

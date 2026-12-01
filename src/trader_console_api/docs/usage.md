@@ -1410,6 +1410,12 @@ across HTTP and MCP; foreign or changed evidence cannot enter through an evidenc
 receive service ports and MCP clients, never a PostgreSQL handle. Engineering verification can inject a scripted
 native chat model. The actual graph, MCP connection and source evidence checks still run in that composition.
 
+While an attempt is running, `agent_activities` returns the last observed event per participating role,
+newest first. Each event carries its time, role, stage and an optional authorized tool name. The worker
+checks the owner, scope and active session before recording an event. When an attempt ends the activity
+list clears and the dialogue retains its outcome. Source inspection uses the same conversation binding
+as the editor. See the [local setup](../../../docs/environment.md) for the worker and editor mounts.
+
 Startup parsing, hosted composition and consistent role/profile binding are exercised by
 `tests/trader_console_api/application/test_conversation_worker_configuration.py`. The real PostgreSQL/MCP walkthrough
 in `test_conversation_runtime_postgres.py` verifies proposal creation, exact evidence, stop/replacement fencing,

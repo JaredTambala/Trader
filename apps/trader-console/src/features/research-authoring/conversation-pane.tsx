@@ -1,30 +1,14 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { AgentActivity, roles } from "./agent-activity";
 import { ChildPicker } from "../component-definition/child-picker";
 import { WorkbenchButton, WorkbenchField, WorkbenchStatus } from "../workbench/workbench";
 import { exactReference, loadHistory, referenceId, sameReference, type Conversation, type ExactReference, type History, type ResearchCommand, type Schema } from "./client";
 import styles from "./research-authoring.module.css";
 
-const roles: Record<string, string> = {
-  human: "You", research_coordinator: "Research Supervisor", data_research: "Data Research",
-  quant_methods_agent: "Quantitative Methods", strategy_engineering: "Strategy Engineering",
-};
 const dispatchLabels: Record<string, string> = { ready: "Saved · awaiting dispatch", queued: "Queued", dispatched: "Dispatched", cancelled: "Cancelled", stale: "Superseded before execution" };
 const attemptLabels: Record<string, string> = { reserved: "Execution reserved", running: "Research in progress", succeeded: "Completed", failed: "Failed", cancelled: "Cancelled", ambiguous: "Outcome uncertain · recovery required" };
-
-function activityLabel(activity: NonNullable<Conversation["activity"]>) {
-  const role = roles[activity.role];
-  const name = activity.tool_name?.replace(/^research_/, "").replaceAll("_", " ");
-  const tool = name && name.charAt(0).toUpperCase() + name.slice(1);
-  switch (activity.stage) {
-    case "working": return `${role} is working.`;
-    case "returned": return `${role} returned findings.`;
-    case "tool_started": return `${role} · ${tool} in progress`;
-    case "tool_completed": return `${role} · ${tool} completed`;
-    case "tool_failed": return `${role} · ${tool} failed`;
-  }
-}
 
 export function ConversationPane({ input, conversation, selection, busy, refresh, run, reviewDefinition }: {
   input: RefObject<HTMLTextAreaElement | null>; conversation: Conversation | null; selection: ExactReference | null; busy: boolean; refresh(): void;
@@ -93,8 +77,9 @@ export function ConversationPane({ input, conversation, selection, busy, refresh
       <select aria-label="Filter this page of conversation" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">All turns</option><option value="human">Your turns</option><option value="specialist">Agent turns</option></select>
       <WorkbenchButton variant="subtle" disabled={busy} onClick={refresh}>Refresh</WorkbenchButton>
     </div>
+    {conversation && !active && <p className={styles.dispatch}>No agent running</p>}
     {active && <div className={styles.execution} role="status"><WorkbenchStatus tone={active.status === "failed" || active.status === "ambiguous" ? "warning" : "neutral"}>{attemptLabels[active.status]}</WorkbenchStatus>
-      {conversation?.activity && <p>{activityLabel(conversation.activity)}</p>}
+      {conversation && <AgentActivity conversation={conversation} />}
       {active.stop_requested && <p>Stop requested; waiting for the actual outcome.</p>}
       {active.outcome && <p>{active.outcome}</p>}
       {activeRunning && !sameReference(exactReference(active.context.selected_ref), selection) && (selection || active.context.selected_ref) && <p>This attempt remains pinned to its original definition.</p>}

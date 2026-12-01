@@ -53,6 +53,7 @@ class ConsoleApiSettings(BaseModel):
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
     component_corpus_path: Path | None = None
     research_editor_ports: dict[str, Annotated[int, Field(strict=True, ge=1024, le=65535)]] = Field(default_factory=dict)
+    research_editor_source_root: Path | None = None
     equity_calendar_path: str | None = Field(default=None, min_length=1, max_length=1000)
 
     @model_validator(mode="after")
@@ -64,6 +65,8 @@ class ConsoleApiSettings(BaseModel):
             raise ValueError("An editor requires an exact conversation identity")
         if len(set(self.research_editor_ports.values())) != len(self.research_editor_ports):
             raise ValueError("Each investigation editor requires its own local port")
+        if self.research_editor_source_root is not None and not self.research_editor_source_root.is_absolute():
+            raise ValueError("The local investigation source root must be absolute")
         return self
 
     @classmethod
@@ -122,6 +125,7 @@ class ConsoleApiSettings(BaseModel):
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
             component_corpus_path=values.get("TRADER_MCP_COMPONENT_CORPUS_PATH") or None,
             research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
+            research_editor_source_root=values.get("TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT") or None,
             equity_calendar_path=values.get("TRADER_CONSOLE_EQUITY_CALENDAR_PATH", "").strip() or None,
             pool_min_size=_integer(values, "TRADER_CONSOLE_POOL_MIN_SIZE", 1),
             pool_max_size=_integer(values, "TRADER_CONSOLE_POOL_MAX_SIZE", 4),

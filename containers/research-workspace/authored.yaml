@@ -1,0 +1,9 @@
+services:
+  editor:
+    volumes:
+      - type: bind
+        source: ${RESEARCH_AUTHORED_DIR:?Set the trusted source directory for this conversation}
+        target: /workspace/authored
+        read_only: true
+        bind:
+          create_host_path: false

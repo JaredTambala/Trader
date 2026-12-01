@@ -3525,16 +3525,13 @@ export interface components {
          * @description Latest observed activity from the currently admitted research session.
          */
         ConversationActivity: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "research_coordinator" | "quant_methods_agent" | "data_research" | "strategy_engineering";
+            /** Role */
+            role: string;
             /**
              * Stage
              * @enum {string}
              */
-            stage: "working" | "tool_started" | "tool_completed" | "tool_failed" | "returned";
+            stage: "working" | "model_failed" | "tool_started" | "tool_completed" | "tool_failed" | "returned";
             /** Tool Name */
             tool_name?: string | null;
         };
@@ -3627,6 +3624,11 @@ export interface components {
         ConversationView: {
             active_attempt: components["schemas"]["ConversationAttempt"] | null;
             activity?: components["schemas"]["ConversationActivity"] | null;
+            /**
+             * Agent Activities
+             * @default []
+             */
+            agent_activities: components["schemas"]["ObservedAgentActivity"][];
             context: components["schemas"]["ConversationContext-Output"];
             /** Conversation Id */
             conversation_id: string;
@@ -5026,6 +5028,26 @@ export interface components {
             /** Items */
             items: components["schemas"]["NextResearchDecisionRecord"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * ObservedAgentActivity
+         * @description Latest public event for one runtime role in this exact active session.
+         */
+        ObservedAgentActivity: {
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+            /** Role */
+            role: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "working" | "model_failed" | "tool_started" | "tool_completed" | "tool_failed" | "returned";
+            /** Tool Name */
+            tool_name?: string | null;
         };
         /**
          * PageInfo
