@@ -504,6 +504,7 @@ def test_discovery_pages_actual_work_and_keeps_ambiguity_fenced(authoring_host):
                                           requested_by=OWNER, scope_id=SCOPE)
     first_page = repository.pending(limit=1)
     second_page = repository.pending(after=first_page[-1], limit=1)
+    assert repository.pending(held=first_page, limit=1) == second_page
     assert set(first_page + second_page) == {invocation.conversation_id, second.conversation_id}
     assert not ConversationWorkRepository(host.conversations.store._connection,
                                          requested_by="human:another", scope_id=SCOPE).pending()
@@ -527,7 +528,7 @@ def _attempt_context(invocation):
         capabilities=frozenset(), effects=frozenset({SideEffect.READ_ONLY}))
 
 
-def test_explicit_setup_and_once_host_consume_only_owned_ledger_work(authoring_host, monkeypatch):
+def test_explicit_setup_and_once_host_consume_only_owned_ledger_work(authoring_host, monkeypatch, capsys):
     """The actual poll entrypoint serves retained owner turns and leaves foreign work untouched."""
     from pathlib import Path
     from trader_console_api import conversation_worker_entrypoint as entrypoint
@@ -556,6 +557,14 @@ def test_explicit_setup_and_once_host_consume_only_owned_ledger_work(authoring_h
 
     async def exercise():
         await entrypoint.provision(settings=host.settings, checkpoint_dsn=host.settings.database_url.get_secret_value())
+        await entrypoint.show_pending(policy, held=(first.conversation_id,))
+        preview = json.loads(capsys.readouterr().out)
+        assert preview["held"] == [first.conversation_id] and preview["eligible"] == []
+        await entrypoint.show_pending(policy, held=())
+        preview = json.loads(capsys.readouterr().out)
+        assert preview["eligible"] == [first.conversation_id] and not preview["more_eligible"]
+        assert preview["model_profile_id"] == policy.model_profile_id and preview["turn_budget"] == policy.budget.to_dict()
+        assert not script.requests
         assert host.conversations.read(first.conversation_id) == first
         await entrypoint.run_worker(policy=policy, env_path=Path("env.template"), once=True)
         completed = host.conversations.read(first.conversation_id)

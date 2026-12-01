@@ -13,7 +13,7 @@ class ConversationWorkRepository:
         self.requested_by = requested_by
         self.scope_id = scope_id
 
-    def pending(self, *, after: str = "", limit: int = 100) -> tuple[str, ...]:
+    def pending(self, *, after: str = "", limit: int = 100, held: tuple[str, ...] = ()) -> tuple[str, ...]:
         """Read a keyset page of dispatchable work, recoverable attempts or explanations.
 
         Discovery does not claim work. The existing conversation reservation and
@@ -27,6 +27,7 @@ class ConversationWorkRepository:
             rows = cursor.execute("""
                 SELECT c.conversation_id FROM research_conversations c
                 WHERE c.requested_by = %s AND c.scope_id = %s AND c.conversation_id > %s
+                  AND NOT (c.conversation_id = ANY(%s::text[]))
                   AND (
                     (c.projection->>'active_attempt_id' IS NULL AND EXISTS (
                         SELECT 1 FROM jsonb_array_elements(c.projection->'dispatches') d
@@ -44,5 +45,5 @@ class ConversationWorkRepository:
                               AND r.payload->>'in_reply_to_turn_id' = t.turn_id
                               AND r.payload->>'role' <> 'human'))
                   ) ORDER BY c.conversation_id LIMIT %s
-                """, [self.requested_by, self.scope_id, after, limit]).fetchall()
+                """, [self.requested_by, self.scope_id, after, list(held), limit]).fetchall()
         return tuple(row["conversation_id"] for row in rows)

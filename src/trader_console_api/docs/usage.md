@@ -1361,6 +1361,18 @@ and [canonical decision/recovery contract](../../trader_research/docs/artifacts_
 
 ### Serve research conversations
 
+The signed-in Console saves a human turn before a separate worker picks it up. **Saved · awaiting dispatch**
+means that the turn is waiting in its owner’s queue. Starting code-server or opening its tab does not consume it.
+Before serving the queue, run the conversation worker with `--show-pending` and the same `--policy` as the
+deployment. It prints the owner, scope, model profile, per-turn resource limits, and up to 100 eligible conversation
+IDs. This read makes no provider call. On a copied review database, use a repeated `--hold-conversation ID` for
+unrelated historical conversations in both the preview and the actual worker command. New conversations in the
+selected owner and scope are then eligible even when they have no editor. An editor binding only selects where
+to inspect files. For the Nemotron pilot, select `openrouter-nemotron3-ultra-free-medium-native-v3` in the
+worker policy and supply the OpenRouter credential to the worker as `TRADER_AGENTS_LLM_API_KEY`. The editor
+and test container continue to run locally. The queue preview reports configured limits without validating
+the provider credential or estimating charges.
+
 `python -m trader_console_api.conversation_worker_entrypoint` is the separate host for saved research turns. It reads
 the existing conversation ledger, calls `ConversationAuthoringWorker.run_pending`, and publishes deliberate public
 replies. It does not create a second queue or run inside the HTTP request. Normal startup never installs schemas.

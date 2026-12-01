@@ -55,8 +55,28 @@ async def provision(*, settings: ConsoleApiSettings, checkpoint_dsn: str) -> Non
         pass
 
 
+def _conversation_owner() -> str:
+    owner = os.environ.get("TRADER_CONVERSATION_OWNER", "").strip()
+    if not is_human_operator_principal(owner):
+        raise ValueError("TRADER_CONVERSATION_OWNER must name the authenticated human owner")
+    return owner
+
+
+async def show_pending(policy: AuthoringHostPolicy, held: tuple[str, ...]) -> None:
+    """Print the selected owner, scope, model and eligible work without claiming it or calling a provider."""
+    owner = _conversation_owner()
+    settings = ConsoleApiSettings.from_environment()
+    async with _connection(settings) as connection:
+        queue = ConversationWorkRepository(connection, requested_by=owner, scope_id=settings.scope.scope_id)
+        candidates = queue.pending(held=held)
+        more = len(candidates) == 100 and bool(queue.pending(after=candidates[-1], held=held, limit=1))
+    print(json.dumps({"owner": owner, "scope": settings.scope.scope_id, "model_profile_id": policy.model_profile_id,
+                      "turn_budget": policy.budget.to_dict(), "eligible": candidates,
+                      "more_eligible": more, "held": held}, indent=2))
+
+
 async def run_worker(*, policy: AuthoringHostPolicy, env_path: Path, once: bool,
-                     poll_seconds: float = 2) -> None:
+                     poll_seconds: float = 2, held: tuple[str, ...] = ()) -> None:
     """Poll the actual conversation ledger with host-owned identities and resources.
 
     A pass scans bounded keyset pages, so busy early conversations cannot starve
@@ -65,9 +85,7 @@ async def run_worker(*, policy: AuthoringHostPolicy, env_path: Path, once: bool,
     """
     if not 0.1 <= poll_seconds <= 300:
         raise ValueError("poll_seconds must be between 0.1 and 300")
-    owner = os.environ.get("TRADER_CONVERSATION_OWNER", "").strip()
-    if not is_human_operator_principal(owner):
-        raise ValueError("TRADER_CONVERSATION_OWNER must name the authenticated human owner")
+    owner = _conversation_owner()
     checkpoint_dsn = checkpoint_dsn_from_env()
     settings = ConsoleApiSettings.from_environment()
     environment = load_local_environment(env_path)
@@ -77,7 +95,7 @@ async def run_worker(*, policy: AuthoringHostPolicy, env_path: Path, once: bool,
             repository = ConversationWorkRepository(connection, requested_by=owner, scope_id=settings.scope.scope_id)
             after = ""
             while True:
-                pending = repository.pending(after=after)
+                pending = repository.pending(after=after, held=held)
                 for identity in pending:
                     try:
                         await worker.run_pending(identity)
@@ -100,6 +118,9 @@ def main(arguments: list[str] | None = None) -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--setup", action="store_true", help="install canonical schemas and exit; never execute research")
     mode.add_argument("--once", action="store_true", help="make one bounded-page pass over currently pending conversations")
+    mode.add_argument("--show-pending", action="store_true", help="show the queue and model budget without executing work")
+    parser.add_argument("--hold-conversation", action="append", default=[], metavar="ID",
+                        help="leave this saved conversation untouched during this run; repeat for other IDs")
     parser.add_argument("--policy", type=Path, help="explicit JSON host policy required for execution")
     parser.add_argument("--env-file", type=Path, default=Path("local.env"))
     parser.add_argument("--poll-seconds", type=float, default=2)
@@ -108,15 +129,19 @@ def main(arguments: list[str] | None = None) -> None:
     options = parser.parse_args(arguments)
     if not options.setup and options.policy is None:
         parser.error("--policy is required for conversation execution")
+    held = tuple(options.hold_conversation)
     if options.setup:
         def factory():
             return provision(settings=ConsoleApiSettings.from_environment(),
                              checkpoint_dsn=checkpoint_dsn_from_env())
+    elif options.show_pending:
+        def factory():
+            return show_pending(load_policy(options.policy), held)
     else:
         policy = load_policy(options.policy)
         def factory():
             return run_worker(policy=policy, env_path=options.env_file,
-                              once=options.once, poll_seconds=options.poll_seconds)
+                              once=options.once, poll_seconds=options.poll_seconds, held=held)
     run_worker_command(factory, level=options.log_level, format=options.log_format)
 
 
