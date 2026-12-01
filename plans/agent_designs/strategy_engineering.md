@@ -591,6 +591,14 @@ packaging, admission, persistence, idempotency, cleanup, and canonical-ref valid
 
 ## Sandbox authority
 
+For researcher-observed authoring, each investigation has a local code-server editor. The researcher sees the same
+candidate files that Engineering writes through its existing tools and can rerun a named test in the container's
+terminal while the specialist works. The Console should open the signed-in researcher's exact investigation.
+Editor access belongs to the researcher. The agent keeps its existing bounded tool authority. A human edit creates a
+changed working copy; capture exact source and test bytes before independent verification. Retain the earlier run
+with its original inputs and record any new revision separately. Closing the browser or replacing the editor
+container preserves the investigation files. See the [local editor setup](../../docs/environment.md#local-code-server-investigation).
+
 The accepted coding boundary is an ephemeral, resource-bounded container provisioned for one candidate attempt:
 
 - A pinned Trader repository snapshot is read-only. Only a separate candidate workspace is writable.

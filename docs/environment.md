@@ -66,6 +66,39 @@ results belong in the campaign evidence, rather than becoming a machine-specific
 from the frozen source revision: a successfully isolated older image can still lack the component interfaces that
 new source requires. Check the required imports in that exact image before model-driven Engineering work.
 
+### Local code-server investigation
+
+The researcher opens the candidate directory in a browser editor and runs Python in its integrated terminal. The
+editor uses the same Python base image as the coding runner. Its writable mounts contain the selected investigation
+and a separate private editor home. Keep the editor home outside the candidate directory so packaging a candidate
+cannot collect the editor password. Files survive container replacement on these two local mounts.
+
+The [Compose service](../containers/research-workspace/compose.yaml) targets Linux/amd64 with Docker Compose and a
+systemd user session in WSL. For a new investigation, create two private directories owned by the WSL user. Set
+`TRADER_CODING_IMAGE` to the installed Trader coding image's repository and digest, `RESEARCH_CANDIDATE_DIR` to
+the absolute path the author writes to, and `RESEARCH_EDITOR_HOME` to the other directory. The default UID and GID
+are 1000. Override `RESEARCH_UID` and `RESEARCH_GID` for a different owner. These four identity/path settings and
+the image reference can live in a private Compose environment file.
+
+For the volume demonstration, the project is `trader-volume-pilot` and the environment file is
+`.trader-development/volume-workspace/compose.env`. From the repository root launch
+`docker compose -p trader-volume-pilot --env-file .trader-development/volume-workspace/compose.env -f containers/research-workspace/compose.yaml up -d --build`.
+The first build fetches the upstream code-server archive and verifies its SHA-256 digest. Execution remains local.
+The editor listens on `editor.sock` inside its private home and has no container network. With the absolute
+editor-home path set in the shell as `RESEARCH_EDITOR_HOME`, run
+`systemd-run --user --unit=trader-volume-pilot-http --socket-property=ListenStream=127.0.0.1:18843 /lib/systemd/systemd-socket-proxyd "$RESEARCH_EDITOR_HOME/editor.sock"`
+once per user-session start. This relays the Windows localhost connection to the Unix socket. A second editor needs
+its own directories, project name, service name and loopback port.
+
+Open `http://127.0.0.1:18843/?folder=/workspace`. The generated login password is in
+`.config/code-server/config.yaml` under the private editor home. Open **Terminal → New Terminal**. The terminal
+starts in the candidate directory and uses the container's Python. Interactive runs help diagnose the current working
+copy. Independent admission uses a separately identified source snapshot and its fixed cases.
+
+Stop the browser listener with `systemctl --user stop trader-volume-pilot-http.socket trader-volume-pilot-http.service`
+and repeat the Compose command with `down` in place of `up -d --build`. Both local directories remain available for
+the next start.
+
 ### Model connection
 
 The active development profile uses an exact digest of local Ollama `lfm2.5:8b`. The package profile, environment, and
