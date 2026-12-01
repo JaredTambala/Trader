@@ -56,7 +56,7 @@ function Workspace({ kind, title, renderDefinition }: Props) {
       {state.notice && <p className={styles.notice} role="status">{state.notice}</p>}
       {!state.loaded && !state.error && <p role="status">Opening research…</p>}
       {state.loaded && !matchingKind && <p>This definition belongs to {detail!.item.kind === "allocation" ? "capital allocation" : "signal research"}. <Link href={workspaceHref(detail!.item.kind === "allocation" ? "allocation" : "signals", state.context)}>Open its workspace</Link>.</p>}
-      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} port={state.conversation?.editor_port}>
+      {state.loaded && matchingKind && !state.unavailable && <InvestigationEditor key={state.conversation?.conversation_id ?? "new"} conversation={state.conversation ?? null}>
         {renderDefinition ? renderDefinition({ detail, working, editing, busy: disabled, saveDefinition, cancelEdit: () => setEditingId(null) })
           : detail ? <section className={styles.meaning}><h2>{detail.item.name}</h2><p>{detail.item.purpose}</p></section>
           : <section className={styles.start}><h2>Start with a research idea</h2><p>Use the conversation to develop {kind === "signal" ? "a signal" : "an allocation method"}. Review the proposed definition here before authorizing its implementation.</p></section>}
