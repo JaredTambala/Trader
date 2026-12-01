@@ -10,6 +10,10 @@ For example, the dedicated demo can return a synthetic context, a live process a
 
 ### First-screen contract
 
+The authenticated research conversation response includes an optional `editor_port` when the server has
+bound a local code-server instance to that exact conversation. The conversation read checks the owner and
+scope before returning the binding. The editor uses its own browser login and receives no Console credentials.
+
 The initial journey identifies configured context and connection availability; it does not show sessions, positions
 or charts. Fetch `GET /api/context` for the existing `ConsoleScope`, and use the health endpoints below for availability.
 All three responses use `Cache-Control: no-store`; context performs no database or broker query.

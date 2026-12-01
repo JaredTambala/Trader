@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
 import os
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
@@ -50,6 +52,7 @@ class ConsoleApiSettings(BaseModel):
     research_code_identity: str | None = Field(default=None, min_length=1, max_length=500)
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
     component_corpus_path: Path | None = None
+    research_editor_ports: dict[str, Annotated[int, Field(strict=True, ge=1024, le=65535)]] = Field(default_factory=dict)
     equity_calendar_path: str | None = Field(default=None, min_length=1, max_length=1000)
 
     @model_validator(mode="after")
@@ -57,6 +60,10 @@ class ConsoleApiSettings(BaseModel):
         """Reject a minimum pool size larger than its hard cap."""
         if self.pool_min_size > self.pool_max_size:
             raise ValueError("pool_min_size must not exceed pool_max_size")
+        if any(not key or key.strip() != key for key in self.research_editor_ports):
+            raise ValueError("An editor requires an exact conversation identity")
+        if len(set(self.research_editor_ports.values())) != len(self.research_editor_ports):
+            raise ValueError("Each investigation editor requires its own local port")
         return self
 
     @classmethod
@@ -114,6 +121,7 @@ class ConsoleApiSettings(BaseModel):
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
             component_corpus_path=values.get("TRADER_MCP_COMPONENT_CORPUS_PATH") or None,
+            research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
             equity_calendar_path=values.get("TRADER_CONSOLE_EQUITY_CALENDAR_PATH", "").strip() or None,
             pool_min_size=_integer(values, "TRADER_CONSOLE_POOL_MIN_SIZE", 1),
             pool_max_size=_integer(values, "TRADER_CONSOLE_POOL_MAX_SIZE", 4),

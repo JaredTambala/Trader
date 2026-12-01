@@ -21,6 +21,18 @@ from trader_console_api import (
 )
 
 
+@pytest.mark.parametrize("bindings", ['{"one":80}', '{"one":"remote.example"}', '{"one":18843,"two":18843}'])
+def test_editor_configuration_rejects_invalid_or_shared_ports(bindings: str) -> None:
+    """Each conversation may resolve only to its own configured local editor port."""
+    with pytest.raises(ValueError):
+        ConsoleApiSettings.from_environment({
+            "TRADER_CONSOLE_DATABASE_URL": "postgresql://localhost/trader",
+            "TRADER_CONSOLE_SCOPE_ID": "research",
+            "TRADER_CONSOLE_SCOPE_ENVIRONMENT": "paper",
+            "TRADER_CONSOLE_RESEARCH_EDITOR_PORTS": bindings,
+        })
+
+
 def test_environment_settings_normalize_one_paper_scope_without_exposing_dsn() -> None:
     """Normalize server values while keeping connection secrets outside public scope data."""
     settings = ConsoleApiSettings.from_environment(

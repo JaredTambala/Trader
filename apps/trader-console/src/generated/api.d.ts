@@ -3630,6 +3630,8 @@ export interface components {
             context: components["schemas"]["ConversationContext-Output"];
             /** Conversation Id */
             conversation_id: string;
+            /** Editor Port */
+            editor_port?: number | null;
             /** Revision */
             revision: number;
             snapshot: components["schemas"]["PublicSnapshot"];

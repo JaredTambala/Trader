@@ -95,6 +95,12 @@ Open `http://127.0.0.1:18843/?folder=/workspace`. The generated login password i
 starts in the candidate directory and uses the container's Python. Interactive runs help diagnose the current working
 copy. Independent admission uses a separately identified source snapshot and its fixed cases.
 
+To embed that editor, set the API's `TRADER_CONSOLE_RESEARCH_EDITOR_PORTS` to a JSON object mapping the
+research conversation's exact ID to its editor's loopback port. Give each investigation a distinct port. Open
+the conversation in Signal Research or Capital Allocation on the local Console and select **Code workspace**.
+The conversation stays beside the editor. The editor handles its own login. **Research review** returns to
+the definition. After starting a stopped editor, **Reload editor** reconnects the frame.
+
 Stop the browser listener with `systemctl --user stop trader-volume-pilot-http.socket trader-volume-pilot-http.service`
 and repeat the Compose command with `down` in place of `up -d --build`. Both local directories remain available for
 the next start.

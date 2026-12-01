@@ -19,6 +19,10 @@ The first tutorial ends when you can explain a ready, empty environment. You can
 
 ## Start the screen
 
+In a research conversation with a [configured investigation editor](../../docs/environment.md#local-code-server-investigation),
+choose **Code workspace** to open the local files and integrated terminal alongside the conversation. Use
+**Research review** to return to the definition.
+
 First start the [dedicated demo database and API](../../examples/console_demo/README.md). Use Node **24.20.0** and
 npm **11.19.0** from a user-local installation; do not replace system Node. From the app directory, `.nvmrc` supplies
 the version to an existing nvm installation. Install the Node version with `nvm install` if necessary, then activate

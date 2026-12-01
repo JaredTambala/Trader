@@ -114,6 +114,7 @@ class ConversationView(_Closed):
     snapshot: PublicSnapshot
     active_attempt: ConversationAttempt | None
     activity: ConversationActivity | None = None
+    editor_port: int | None = Field(default=None, ge=1024, le=65535)
 
 
 class ConversationCommandResponse(_Closed):
