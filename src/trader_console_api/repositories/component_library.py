@@ -18,6 +18,7 @@ from trader_research.foundation import json_payload_hash
 from trader_research.foundation.artifacts import research_artifact_uri
 from trader_research.governance.artifacts import DOMAIN_OWNER_BY_ARTIFACT_TYPE
 from trader_research.methodology import ComponentDefinition
+from trader_research.methodology.numerical_review import OPERATION as NUMERICAL_OPERATION, numerical_review
 
 from ..component_library_contracts import (
     ComponentEvidenceKind, ComponentEvidencePage, ComponentLibraryDetail, ComponentLibraryItem,
@@ -140,7 +141,8 @@ def _detail(row: dict[str, Any], owner: str, scope: str) -> ComponentLibraryDeta
             human_implementation_ref=receipt["command"]["implementation_ref"] if receipt else None,
             has_successor=row["has_successor"],
         )
-        return ComponentLibraryDetail(item=item, definition=definition.to_dict(),
+        examples = numerical_review(definition).outcomes() if definition.operation == NUMERICAL_OPERATION else {}
+        return ComponentLibraryDetail(item=item, definition=definition.to_dict(), numerical_examples=examples,
                                       formal_blockers=tuple(formal["payload"]["blockers"]) if formal else (),
                                       technical_blockers=_public_blockers(report["payload"]["blockers"]) if report else ())
     except (KeyError, TypeError, ValueError) as exc:
@@ -311,8 +313,10 @@ class ComponentLibraryRepository:
                 bound = (payload.get("definition_id") == definition_id
                          and payload.get("definition_digest") == definition_ref["metadata"]["payload_sha256"])
                 metadata = {key: payload[key] for key in ("schema_version", "validator", "validator_sha256", "numeric_policy",
-                    "definition_id", "definition_digest", "provenance", "required_case_names") if key in payload}
-                cases = [*payload["cases"], *payload["rejections"]]
+                    "definition_id", "definition_digest", "provenance", "required_case_names",
+                    "implementation_check_available", "selected") if key in payload}
+                cases = (payload["worked_examples"] if payload.get("implementation_check_available") is False
+                         else [*payload["cases"], *payload["rejections"]])
             else:
                 implementation = await load("implementation_version", payload["implementation_version_id"])
                 binding = implementation["payload"]["runtime_requirements"]["component"]

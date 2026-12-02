@@ -304,6 +304,10 @@ Unknown fields or contract versions, changed-key payloads, stale revisions, unav
 fail explicitly. Replaced shapes have no fallback reader or alias. A lost response is reconciled by operation receipt
 before repeating effects. Fixture-derived evidence is labelled and cannot grant historical or scientific admission.
 
+A numerical meaning brief returns the versioned named-observation definition and `worked_examples` for the
+selected variant. The manifest records `implementation_check_available=false`. The meaning receipt pins these
+examples. Coding requires separately admitted implementation evidence.
+
 A conversation-bound exploratory book grant admits the existing search and read tools over a pinned
 textbook generation. A successful book search reports `retrieval_mode=hybrid` and `embedding_calls=1`.
 An exact read returns the PDF page, `exploratory_book=true` and an empty field-binding map. Researcher

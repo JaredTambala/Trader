@@ -511,6 +511,8 @@ according to session state, permissions, and remaining budget.
 
 ## Control loop
 
+When a researcher asks to save a numerical rule from a passage already identified, the Coordinator gives Methods the passage locator, the researcher’s choice and the named observations. It returns the exact checked proposal for discussion or revision.
+
 ```text
 interpret or clarify brief
   -> establish/revise visible agenda

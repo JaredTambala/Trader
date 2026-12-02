@@ -783,6 +783,12 @@ substituted for it in this shared surface.
 
 ### Inspect and revise signals and allocation methods
 
+For a numerical signal, open **Review definition** in the conversation. **Compare calculations** previews the
+same worked observations under each proposed formula. Expand a row to inspect its inputs. To keep a different
+choice, open the definition for review, choose **Edit definition**, and save a new version with a reason.
+Run **Check definition** on that version before **Accept meaning**. The visible figures are worked examples.
+Historical data availability and predictive performance require their own evidence.
+
 Signal research begins with the idea-first conversation. After you send your first message, the Console opens the saved
 conversation and returns keyboard focus to **Message**. Once a retained proposal is selected, **Meaning** shows its
 research purpose, exact constituent versions, declared weights or signed return formula, universe, horizon and missing-input

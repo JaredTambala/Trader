@@ -8,6 +8,7 @@ import { useWorkspaceContext } from "../shell/console-shell";
 import { workspaceHref } from "../shell/workspace-context";
 import { ResearchAuthoringWorkspace, type DefinitionWorkspaceContext } from "../research-authoring/research-authoring-workspace";
 import { loadDefinition, referenceId, sameReference } from "../research-authoring/client";
+import { NumericalSignalReview } from "./numerical-signal-review";
 import { DefinitionEvidence } from "./definition-evidence";
 import { DefinitionEditor } from "./definition-editor";
 import { ReferenceBehavior, type BehaviorCase } from "./reference-behavior";
@@ -64,6 +65,7 @@ export function SignalDefinition({ context }: { context: DefinitionWorkspaceCont
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [childKey]);
   if (!detail) return <section className={styles.definition}><h2>Start with a signal idea</h2><p className={styles.purpose}>Describe the relationship you want to investigate in the conversation. Its proposed meaning, constituent signals and examples will appear here.</p></section>;
+  if (definition.operation === "numerical_signal_v1") return <NumericalSignalReview key={`${detail.item.definition_id}:${context.editing}`} context={context} />;
   if (context.editing) return <DefinitionEditor key={detail.item.definition_id} context={context} childNames={childNames} />;
   const input = record(definition.input_contract);
   const output = record(definition.output_contract);

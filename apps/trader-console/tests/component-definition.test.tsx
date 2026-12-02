@@ -6,6 +6,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import frozen from "../../../tests/trader_research/experiments/fixtures/component_reference_v1.json";
+import { NumericalSignalReview } from "../src/features/component-definition/numerical-signal-review";
 import { SignalScores } from "../src/features/component-definition/signal-workspace";
 import { AllocationTargets } from "../src/features/component-definition/allocation-workspace";
 import { DefinitionEditor } from "../src/features/component-definition/definition-editor";
@@ -122,6 +123,30 @@ describe("Capital allocation outcomes", () => {
       parameters: { sizing: "proportional", max_positions: 2, cap: "0.4", redistribute: false },
       children: [], field_origins: expect.objectContaining({ parameters: { origin: "operator_specified", reference: "Compare proportional sizing later." } }),
     }), "Compare proportional sizing later.");
+  });
+
+  it("previews the same worked inputs under another formula and saves only the selected variant", () => {
+    const props = context("momentum");
+    const detail = props.detail!;
+    detail.definition = { name: "Volume response", kind: "signal", operation: "numerical_signal_v1",
+      evidence_notes: ["Textbook section 5.10, PDF page 207. The score is proposed."],
+      input_contract: { history_sessions: 2, horizon_sessions: 1 },
+      parameters: { observations: { activity: "Observed activity" }, selected: "turnover", variants: [
+        { key: "turnover", label: "Turnover", raw: "activity", score: "-sign(raw)" },
+        { key: "volume", label: "Share volume", raw: "activity", score: "sign(raw)" }] } };
+    const row = { name: "Rising activity", inputs: { activity: "1" }, raw: "1", status: "available" as const };
+    detail.numerical_examples = { turnover: [{ ...row, score: "-1" }], volume: [{ ...row, score: "1" }] };
+    render(<NumericalSignalReview context={props} />);
+    expect(screen.getByText(/Textbook section 5.10/)).toBeVisible();
+    expect(screen.getByRole("cell", { name: "-1" })).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Calculation for the new revision"), { target: { value: "volume" } });
+    expect(screen.queryByRole("cell", { name: "-1" })).toBeNull();
+    expect(props.saveDefinition).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Reason for this revision"), { target: { value: "Compare share volume" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save new version" }));
+    expect(props.saveDefinition).toHaveBeenCalledWith(expect.objectContaining({ operation: "numerical_signal_v1",
+      parameters: expect.objectContaining({ selected: "volume" }), field_origins: { "parameters.selected": {
+        origin: "operator_specified", reference: "Compare share volume" } } }), "Compare share volume");
   });
 
   it("formats retained fractions exactly without binary floating-point rounding", () => {

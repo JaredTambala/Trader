@@ -147,6 +147,11 @@ define the exact request, custody and recovery rules; no additional model profil
 
 ### Original-rule Methods authority
 
+For a numerical signal the Coordinator can delegate the named-observation interface to Methods. Methods supplies
+the calculation variants, units and worked inputs through the definition tool. Trader binds the interface,
+provenance and predecessor to the assignment. The resulting review can be accepted by the researcher. Its
+illustrative cases do not grant Engineering permission to write or test a candidate.
+
 The model-backed Governance identity is exactly `quant_methods_agent`. Both the actual MCP server and the Agent
 catalogue admit only `research_define_component`, `research_validate_component`, `research_get_component`,
 `research_get_component_brief`, `research_get_component_work` and `research_get_component_receipt` for this loop.

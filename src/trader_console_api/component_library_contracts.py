@@ -65,12 +65,23 @@ class ComponentLibraryPage(BaseModel):
     next_cursor: str | None
 
 
+class NumericalExampleResult(BaseModel):
+    """One worked meaning example calculated from a named proposal variant."""
+
+    name: str
+    inputs: dict[str, str | None]
+    raw: str | None
+    score: str | None
+    status: Literal["available", "unavailable"]
+
+
 class ComponentLibraryDetail(BaseModel):
     """Canonical meaning and latest evidence, without source code or model traces."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
     item: ComponentLibraryItem
     definition: dict[str, Any]
+    numerical_examples: dict[str, list[NumericalExampleResult]] = Field(default_factory=dict)
     formal_blockers: tuple[str, ...]
     technical_blockers: tuple[str, ...]
 

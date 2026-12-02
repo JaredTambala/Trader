@@ -1,5 +1,9 @@
 # Quantitative Methods Agent Design
 
+A numerical-signal assignment can produce a review over named, close-available observations. Methods proposes
+the raw measure, score and illustrative cases and retains the source interpretation with the definition. The
+researcher can compare variants in the Console before accepting the exact revision.
+
 ## Mission
 
 The Quantitative Methods Agent turns a proposed signal, composite or allocation rule into a brief that another

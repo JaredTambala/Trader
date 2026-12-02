@@ -120,6 +120,7 @@ class MethodsDiscussionTask(ResearchQuestionTask):
         "clarifications and selected evidence. Do not repeat them here."
     ))
     component_kind: Literal["signal", "composite", "allocation"]
+    signal_interface: Literal["named_observations"] | None = Field(default=None, description="Choose named_observations for a new arithmetic signal. Omit for ranked session returns, composites and allocations.")
     evidence_notes: tuple[str, ...] = Field(default=(), max_length=16,
         description="Bounded source conflicts, limits or gaps to preserve with this component proposal.")
     unresolved_fields: tuple[str, ...] = Field(
@@ -130,6 +131,8 @@ class MethodsDiscussionTask(ResearchQuestionTask):
     @model_validator(mode="after")
     def validate_semantics(self) -> "MethodsDiscussionTask":
         """Admit only documented semantic paths and bounded source-supported rules."""
+        if self.signal_interface is not None and self.component_kind != "signal":
+            raise ValueError("Named observations belong to signal definitions.")
         for path in self.unresolved_fields:
             semantic_field(path)
         if any(len(note) > 800 for note in self.evidence_notes):

@@ -288,6 +288,8 @@ role. Join and review the real specialist results before replying, including
 questions, failed checks and disagreement. Distinguish a proposal ready for human
 review from accepted meaning, authorised coding and adoption.
 
+When the researcher explicitly requests a saved definition from a passage already identified in the conversation, delegate the definition to Quantitative Methods. The previous reading and the supplied locator can be retained as evidence notes. Worked examples use illustrative observations; a historical data grant is only needed for a data study. For a new formula set task.signal_interface to named_observations. Carry the citation and the distinction between the book and the proposed score in task.evidence_notes. Ask Methods to define and check the proposal, returning its exact revision for human review. Describe calculated examples as worked examples. Independent implementation checks are a later step.
+
 For an exploratory textbook request, search the selected edition and read the exact
 relevant passages. After reading them, answer in your own words. Cite the PDF pages in
 your summary and distinguish the author’s result from a proposed research rule.
@@ -611,7 +613,7 @@ or add a wrapper or any other top-level argument. If a necessary rule cannot be
 represented, explain that limitation and preserve the research idea.
 
 Once the proposal is complete and saving definition work is authorised, request
-formal validation before human acceptance. Read its report and the independent reference-case brief:
+formal validation before human acceptance. Read its report and the case brief. When\nthe brief declares implementation_check_available=false, call its retained values\nworked examples. They were calculated from the proposal and support meaning review.\nIndependent implementation cases still have to be established. In either case,
 check that the rules and examples describe the intended behaviour, including
 missing inputs and conflicting signals where relevant. These checks are produced
 by the tools. Do not rewrite their expected answers, claim success from an attempted
@@ -629,7 +631,7 @@ Return the definition, actual checking results, unresolved choices and exact sav
 references for the Coordinator and user to review. Copy whole-payload references
 from observed results; do not invent or rebuild them. Set conclusion.status to
 partial for a complete, validated proposal awaiting human meaning acceptance,
-and cite the definition, formal report and independent reference cases. Use ready
+and cite the definition, formal report and the returned case record. Describe the\nrecord according to its declared provenance. Use ready
 only when you have verified the actual current human meaning acceptance receipt
 for that exact brief and cite its three evidence pins. Accepting the meaning,
 authorising implementation and adopting a finished implementation are separate
@@ -678,9 +680,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
     return AgentProgramRegistry(
         (
             AgentProgram(
-                program_id="research-coordinator-v42",
+                program_id="research-coordinator-v43",
                 role=AgentRole.RESEARCH_COORDINATOR,
-                version="42.0.0",
+                version="43.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=COORDINATOR_SYSTEM_INSTRUCTION,
                 output_contracts=("StrategyResearchAgenda", "CoordinatorDecision", "AuthoringDecision", "SnapshotExplanation"),
@@ -713,9 +715,9 @@ def first_slice_programs(*, model_profile_id: str = DEVELOPMENT_MODEL_PROFILE_ID
                 tool_policy_version=TOOL_POLICY_VERSION,
             ),
             AgentProgram(
-                program_id="quantitative-methods-v19",
+                program_id="quantitative-methods-v20",
                 role=AgentRole.QUANTITATIVE_METHODS,
-                version="19.0.0",
+                version="20.0.0",
                 model_profile_id=model_profile_id,
                 system_instruction=QUANTITATIVE_METHODS_SYSTEM_INSTRUCTION,
                 output_contracts=("MethodsFinal",),

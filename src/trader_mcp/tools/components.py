@@ -261,6 +261,10 @@ def register_component_tools(
                 return result
             data = dict(result.data)
             manifest = data["reference_cases"]
+            if manifest.get("implementation_check_available") is False:
+                if len(json.dumps(jsonable(data)).encode()) > 24_000:
+                    raise ValueError("numerical meaning review exceeds the bounded authoring brief")
+                return result
             summary = {key: value for key, value in manifest.items() if key not in {"cases", "rejections"}}
             examples = []
             for case in manifest["cases"][:3]:

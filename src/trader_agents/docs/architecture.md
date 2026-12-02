@@ -410,6 +410,8 @@ snapshot; it has its own writer and does not acquire the active research fence.
 
 ## Original-rule semantic loop
 
+For a numerical proposal, the Coordinator selects the named-observation interface. Methods supplies the formula variants and example inputs. The host adds the admitted contract and provenance before the existing MCP definition call. This keeps model-authored mathematics inspectable alongside the exact definition returned to the conversation.
+
 The Methods specialist uses LangChain's `create_agent` for its model/tool loop. The model receives actual MCP tools
 through `langchain-mcp-adapters` and finishes with `MethodsFinal`: either a public question or an evidence-backed
 conclusion. `ResearchAgentMiddleware` applies the exact request's provenance/resource policy, saves a bounded grant

@@ -4454,6 +4454,16 @@
           "item": {
             "$ref": "#/components/schemas/ComponentLibraryItem"
           },
+          "numerical_examples": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/NumericalExampleResult"
+              },
+              "type": "array"
+            },
+            "title": "Numerical Examples",
+            "type": "object"
+          },
           "technical_blockers": {
             "items": {
               "type": "string"
@@ -8781,6 +8791,68 @@
           "page"
         ],
         "title": "NextResearchDecisionsResponse",
+        "type": "object"
+      },
+      "NumericalExampleResult": {
+        "description": "One worked meaning example calculated from a named proposal variant.",
+        "properties": {
+          "inputs": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Inputs",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "inputs",
+          "raw",
+          "score",
+          "status"
+        ],
+        "title": "NumericalExampleResult",
         "type": "object"
       },
       "ObservedAgentActivity": {

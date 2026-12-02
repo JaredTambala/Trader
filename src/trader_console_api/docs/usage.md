@@ -1267,6 +1267,10 @@ Library searches return versions to inspect. Editing a component, retaining a hu
 
 ### Reusable-component Library
 
+The detail response for a numerical signal includes `numerical_examples` keyed by calculation variant. Each row
+contains the named inputs, raw value, score and availability for that exact version. Comparing variants uses
+this read-only projection. A revision and a human meaning receipt still use the existing component command routes.
+
 Authenticated human reads enter through `/api/library/components`. `GET` accepts `search` (name or purpose),
 `kind` (`signal`, `composite`, `allocation`), `formal` and `technical` (`unchecked`, `passed`, `blocked`), and
 `human` (`undecided`, `adopted`, `rejected`). `sort` is `newest` or `name`; `limit` defaults to 30 and cannot exceed

@@ -3336,6 +3336,10 @@ export interface components {
             /** Formal Blockers */
             formal_blockers: string[];
             item: components["schemas"]["ComponentLibraryItem"];
+            /** Numerical Examples */
+            numerical_examples?: {
+                [key: string]: components["schemas"]["NumericalExampleResult"][];
+            };
             /** Technical Blockers */
             technical_blockers: string[];
         };
@@ -5028,6 +5032,27 @@ export interface components {
             /** Items */
             items: components["schemas"]["NextResearchDecisionRecord"][];
             page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * NumericalExampleResult
+         * @description One worked meaning example calculated from a named proposal variant.
+         */
+        NumericalExampleResult: {
+            /** Inputs */
+            inputs: {
+                [key: string]: string | null;
+            };
+            /** Name */
+            name: string;
+            /** Raw */
+            raw: string | null;
+            /** Score */
+            score: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
         };
         /**
          * ObservedAgentActivity

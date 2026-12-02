@@ -18,6 +18,8 @@ authoritative in this workbook and its owning records.
 
 ## How shared decisions apply to component authoring
 
+A worked numerical example can support a decision about meaning. It carries the exact definition and calculation choice through review. Engineering needs independent expected results and a separate human coding decision.
+
 For component authoring, the Supervisor selects fields supported by an exact passage. The host owns the binding and Methods owns the semantic proposal. Disputed source values remain available for human review.
 
 The component-authoring design review of 2026-11-17 adopts the

@@ -16,6 +16,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence }: 
   const item = detail.item;
   const isCurrent = sameReference(item.definition_ref, working?.definition_ref);
   const accepted = isCurrent && Boolean(working?.meaning_receipt_id);
+  const meaningReviewOnly = detail.definition.operation === "numerical_signal_v1";
   const authorized = isCurrent && Boolean(working?.authorization_receipt_id);
   const adopted = isCurrent && Boolean(working?.adoption_receipt_id);
   const attempt = isCurrent ? working?.latest_attempt : null;
@@ -57,7 +58,8 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence }: 
     {!working ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void open()}>Open for review</WorkbenchButton> : <>
       {!isCurrent && <p className={styles.stale}>You are viewing a historical version. Making it current will require fresh meaning acceptance and permission for further work.</p>}
       {!adopted && (!isCurrent || item.formal === "passed") && <WorkbenchField label="Decision note"><textarea rows={2} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></WorkbenchField>}
-      {isCurrent && accepted && !authorized && !adopted && <div className={styles.budget}>
+      {isCurrent && accepted && meaningReviewOnly && <p>Meaning accepted. Engineering needs independent implementation checks for this calculation before coding can be authorized.</p>}
+      {isCurrent && accepted && !meaningReviewOnly && !authorized && !adopted && <div className={styles.budget}>
         <WorkbenchField label="Maximum attempts"><input type="number" min={1} max={32} step={1} value={attempts} onChange={event => setAttempts(event.target.valueAsNumber)} /></WorkbenchField>
         <WorkbenchField label="Seconds per attempt"><input type="number" min={1} max={3600} step={1} value={seconds} onChange={event => setSeconds(event.target.valueAsNumber)} /></WorkbenchField>
       </div>}
@@ -65,7 +67,7 @@ export function ComponentReview({ detail, working, busy, run, edit, evidence }: 
         {!isCurrent ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("select_version")}>Make this version current</WorkbenchButton>
           : item.formal !== "passed" ? <WorkbenchButton variant="primary" disabled={busy} onClick={() => void run({ kind: "check", workingId: working.working_id, body: { definition_ref: item.definition_ref } })}>Check definition</WorkbenchButton>
           : !accepted ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("accept_meaning")}>Accept meaning</WorkbenchButton>
-          : !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={!canDecide || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>Authorize checks</WorkbenchButton>
+          : !meaningReviewOnly && !authorized && !adopted ? <WorkbenchButton variant="primary" disabled={!canDecide || !Number.isInteger(attempts) || attempts < 1 || attempts > 32 || !Number.isInteger(seconds) || seconds < 1 || seconds > 3600} onClick={() => decision("authorize_work")}>Authorize checks</WorkbenchButton>
           : !adopted && item.technical === "passed" && item.implementation_ref && item.technical_report_ref ? <WorkbenchButton variant="primary" disabled={!canDecide} onClick={() => decision("adopt")}>Adopt checked version</WorkbenchButton> : null}
         {isCurrent && !adopted && item.implementation_ref && item.technical_report_ref && <WorkbenchButton disabled={!canDecide} onClick={() => decision("reject")}>Reject implementation</WorkbenchButton>}
         {authorized && !adopted && <WorkbenchButton disabled={!canDecide} onClick={() => decision("revoke_authority")}>Revoke permission</WorkbenchButton>}

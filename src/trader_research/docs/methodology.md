@@ -73,6 +73,17 @@ versions, not names or a mutable latest pointer. Reads resolve each child under 
 its full payload digest and reject cycles, excessive graph size, incompatible horizons, clocks or universes.
 A predecessor may have unresolved meaning; its successor must satisfy its own obligations.
 
+A numerical signal proposal can describe a calculation over named observations before a dataset has been
+qualified. In `numerical_signal_v1`, each observation describes its units and timing. Each variant gives a
+raw expression and a score expression. A worked case supplies decimal inputs for a single instrument.
+Arithmetic and the sign function use exact rational values. A zero denominator or missing required operand
+makes its result unavailable. The case's raw value and score are rounded half-even to twelve decimal places
+for display. Selecting another variant preserves the observations so differences in the outputs are inspectable.
+
+The formal meaning check requires a selected variant, a complete timing contract, attributed fields and at
+least one available example. Its versioned case record identifies the values as illustrative. A researcher
+can accept the checked meaning. Engineering admission requires a separately supported implementation check.
+
 The initial supported operations are `ranked_session_return`, `weighted_score_sum` and `capped_positive`.
 Return leaves require lookback plus one completed total-return levels. Signed ranks are dimensionless, not expected
 returns. Composite weights are finite decimal strings, nonnegative and exactly sum to one. Allocators support
