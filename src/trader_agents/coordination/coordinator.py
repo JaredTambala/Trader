@@ -1537,6 +1537,8 @@ def _validate_coordinator_decision(
     completed_task_ids: Sequence[str],
 ) -> None:
     """Validate model-owned transition against verified public state."""
+    if decision.action is CoordinatorAction.REPLY:
+        raise ValueError("a conversational reply cannot advance a research agenda")
     expected_reviewed = {item.delegation_id for item in new_returns}
     if set(decision.reviewed_delegation_ids) != expected_reviewed:
         raise ValueError("coordinator must review every newly joined specialist return")
@@ -1984,7 +1986,7 @@ def _receipt_status(action: CoordinatorAction) -> AgentDecisionStatus:
         return AgentDecisionStatus.AWAITING_OPERATOR
     if action is CoordinatorAction.STOP_FAIL_CLOSED:
         return AgentDecisionStatus.BLOCKED
-    if action is CoordinatorAction.CONCLUDE:
+    if action in {CoordinatorAction.CONCLUDE, CoordinatorAction.REPLY}:
         return AgentDecisionStatus.TERMINAL
     return AgentDecisionStatus.ACCEPTED
 

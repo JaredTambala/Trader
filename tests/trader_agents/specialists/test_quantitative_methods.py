@@ -129,6 +129,37 @@ def test_actual_proposal_formal_cases_return_for_human_acceptance():
     }
 
 
+def test_numerical_provider_binding_retains_mutation_reason_and_returns_worked_cases():
+    """A compact provider call reaches MCP with its declared reason and yields meaning-only evidence."""
+    from trader_research.methodology.numerical_review import review_validator_digest
+
+    canonical, catalogue, session, original, transport = setup(working_selected=False)
+    request = MethodsRequest.model_validate({
+        **original.model_dump(),
+        "entry": {"public_event_id": "turn-numerical", "evidence_notes": ["Illustrative close observations."]},
+        "interface_contract": {"input_kind": "named_observations", "output_kind": "scalar_score",
+                               "numerical_profile": "rational_half_even_12", "validator_sha256": review_validator_digest()},
+    })
+    compact = {
+        "name": "Observed change", "purpose": "Review the change after the close.",
+        "history_sessions": 2, "horizon_sessions": 1,
+        "parameters": {"observations": {"today": "Current shares", "prior": "Prior shares"},
+                       "selected": "change", "variants": [{"key": "change", "label": "Change",
+                       "raw": "today / prior - 1", "score": "sign(raw)"}],
+                       "examples": [{"label": "Increase", "values": {"today": "3", "prior": "2"}}]},
+    }
+    actions = authoring(request)
+    actions[0] = call("research_define_component", compact)
+    outcome, script = anyio.run(run, (canonical, catalogue, session, request, transport), [*actions, result()])
+    assert outcome.status.value == "partial", outcome
+    tool = next(t["function"] for t in script.requests[0].tools if t["function"]["name"] == "research_define_component")
+    assert "_trader_mutation_reason" in tool["parameters"]["required"]
+    assert "definition" not in tool["parameters"]["properties"]
+    brief = transport.results[-1]["data"]["reference_cases"]
+    assert brief["implementation_check_available"] is False
+    assert brief["worked_examples"][0]["score"] == "1"
+
+
 def test_successful_read_exposes_full_definition_before_formal_validation():
     """The envelope's summary field contains complete meaning, not a recovery projection."""
     ctx = setup()

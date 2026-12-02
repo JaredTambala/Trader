@@ -400,6 +400,16 @@ source supply no binding. Formal validation rechecks the exact field and typed v
 and reports conflicting assertions as blockers. The generic hybrid retrieval service rejects an unsupported
 `method_id` filter before requesting an embedding.
 
+### Reading a textbook in a conversation
+
+An operator can select an existing indexed textbook for exploratory reading in one conversation. The grant
+identifies the owner, scope, conversation, file hash and active generation. The book retains its registered or
+approved library status. A search embeds the query once and combines keyword and vector rankings within the
+selected editions. An exact read checks the file, generation and passage hashes again and returns the PDF page.
+For example, a reference to trading volume can point to shares traded or turnover. The researcher can open the
+passage and decide which meaning belongs in the proposed signal. The passage cannot certify a formal component
+field. A changed edition or active generation requires a refreshed grant.
+
 ### Component field evidence port
 
 Methodology consumes `ComponentEvidenceService` and `KnowledgeStoreError` through the public Knowledge facade to verify a component field against an exact indexed source generation. This bounded port supplements approved-card reading; it does not expose arbitrary retrieval internals or permit a citation to approve a definition.

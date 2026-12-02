@@ -340,6 +340,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
                 passages.clear()
                 if command.tool_name == "research_get_component_evidence" and result.observation.ok:
                     passages.extend({"source_id": item["source_id"], "chunk_id": item["chunk_id"],
+                                     "source_title": item.get("source_title"), "page": item.get("locator", {}).get("page"),
                                      "excerpt": item["excerpt"]}
                                     for item in result.observation.summary.get("chunks", ()))
                 safe = checkpoint_safe_observation(result.observation)
@@ -414,6 +415,16 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             proposal = ProposalReview.from_checkpoint(role)
             _validate_decision(proposal.bind(final) if proposal else final, lifecycle(role), role)
 
+        def public_reply(text, role):
+            current = lifecycle(role)
+            if not _can_reply(current, role):
+                return None
+            answer = text.strip()
+            if not 0 < len(answer) <= 1500 or answer.startswith(("{", "[", "<", "```")):
+                return None
+            return AuthoringDecision(action=CoordinatorAction.REPLY, summary=answer,
+                                     criteria_applied=["Answered the researcher's current question"])
+
         def allowance(command, role):
             if command.tool_name == DEFINITION_REVIEW_TOOL:
                 return BudgetUsage(tool_calls=1, duration_ms=1_000)
@@ -428,7 +439,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
             await binding.guard()
 
         middleware = ResearchAgentMiddleware(pins=pins, profile=profile, program=program, budget=session.budget,
-            lifecycle=AgentLifecycle(prepare, seal, execute, validate_final, allowance, guard),
+            lifecycle=AgentLifecycle(prepare, seal, execute, validate_final, allowance, guard, public_reply=public_reply),
             capture_model_response=capture_model_response, correlation=correlation(state),
             model_support_duration_ms=tool_time,
             event_emitter=coordinator.event_emitter)
@@ -473,7 +484,7 @@ def build_authoring_graph(coordinator: ResearchCoordinator, *, session: Research
         receipt = await coordinator._record_decision(session=session, state=state, decision=decision,
             program_id=program.program_id, ledger=ledger, metadata={"authoring_invocation_id": invocation.invocation_id,
                 "conversation_id": invocation.conversation_id, "turn_id": invocation.turn_id})
-        status = {CoordinatorAction.CONCLUDE: "completed", CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
+        status = {CoordinatorAction.REPLY: "completed", CoordinatorAction.CONCLUDE: "completed", CoordinatorAction.ASK_OPERATOR: "awaiting_operator",
                   CoordinatorAction.STOP_FAIL_CLOSED: "blocked"}[decision.action]
         returns = [SpecialistReturn.model_validate(item) for item in state["specialist_returns"]]
         result = AgenticSliceResult(session_id=session.session_id, branch_id=state["branch_id"], status=status,
@@ -820,7 +831,28 @@ def _specialist_rejection(state: Mapping[str, Any], lifecycle: AuthoringCheckpoi
     return issue
 
 
+def _can_reply(current: AuthoringCheckpoint, state: dict) -> bool:
+    if (state["delegations"] or state["specialist_returns"] or current.verification_issue
+            or current.invocation.intent.value not in {"propose", "revise"}):
+        return False
+    if not current.observations:
+        return True
+    reading_tools = {"research_get_conversation", "research_get_conversation_history",
+                     "research_search_component_evidence", "research_get_component_evidence"}
+    if any(item.tool_name not in reading_tools for item in current.observations):
+        return False
+    return any(
+        chunk.get("exploratory_book") is True and chunk.get("hash_verified") is True
+        and chunk.get("locator", {}).get("page")
+        for item in current.observations if item.tool_name == "research_get_component_evidence" and item.ok
+        for chunk in item.summary.get("chunks", ())
+    )
+
+
 def _validate_decision(decision, lifecycle, state):
+    if decision.action is CoordinatorAction.REPLY and not _can_reply(lifecycle, state):
+        raise PolicyViolation("authoring_review_required",
+                              "Review the research work or explain its blocker before finishing this turn.")
     returns = [SpecialistReturn.model_validate(item) for item in state["specialist_returns"]]
     ids = {item.delegation_id for item in returns}
     if set(decision.reviewed_delegation_ids) != ids or not ids <= set(lifecycle.verified_delegation_ids):

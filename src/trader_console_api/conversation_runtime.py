@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from langchain_core.language_models import BaseChatModel
@@ -43,6 +44,7 @@ from trader_research.infrastructure.postgres import (
     PostgresComponentDecisionStore, PostgresConversationStore, PostgresKnowledgeStore, PostgresResearchArtifactStore,
 )
 from trader_research.knowledge.component_evidence import configured_component_evidence
+from trader_research.knowledge.embeddings import build_embedding_provider_from_env
 from trader_research.methodology.component_reference import component_validator_digest
 
 from .configuration import ConsoleApiSettings
@@ -183,7 +185,16 @@ class PostgresAuthoringHost:
             "quant_methods_agent": AgentRole.QUANTITATIVE_METHODS,
             "strategy_engineering_agent": AgentRole.STRATEGY_ENGINEERING,
         }[context.role]
-        async with _connection(self.settings) as connection:
+        async with _connection(self.settings) as connection, AsyncExitStack() as library_resources:
+            @lru_cache(maxsize=1)
+            def open_book_library():
+                library = library_resources.enter_context(psycopg.connect(
+                    self.settings.book_library_dsn.get_secret_value(), connect_timeout=5, row_factory=dict_row,
+                    options=f"-c default_transaction_read_only=on -c statement_timeout={self.settings.statement_timeout_ms}",
+                    autocommit=True))
+                return (PostgresKnowledgeStore.from_connection(library),
+                        build_embedding_provider_from_env(self.environment.embeddings_env()))
+
             artifacts, decisions, conversations = _services(connection, self.settings, self.requested_by,
                                                             actor=context.actor)
             source_root = self.settings.research_editor_source_root
@@ -199,7 +210,8 @@ class PostgresAuthoringHost:
                 coding_workspace_service_provider=coding,
                 component_evidence_provider=lambda active: configured_component_evidence(
                     self.environment.component_corpus_path, PostgresKnowledgeStore.from_connection(connection),
-                    requested_by=active.requested_by, scope_id=active.scope_id))
+                    requested_by=active.requested_by, scope_id=active.scope_id, conversation_id=active.conversation_id,
+                    open_book_library=open_book_library if self.settings.book_library_dsn else None))
             reconciled_revision = None
 
             async def guard() -> None:

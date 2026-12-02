@@ -1,4 +1,4 @@
-"""Owner-scoped component evidence over approved, exact indexed source generations.
+"""Owner-scoped research reading over exact indexed source generations.
 
 Retrieval supplies context, never instructions or permission. A source-supported
 field needs an explicit machine-readable assertion in the indexed text and an
@@ -8,7 +8,7 @@ through a matching word, citation hash, or human acceptance of the component.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -19,6 +19,8 @@ from typing import Any
 from trader_research.foundation import ApplicationResult, error_result, json_payload_hash, success_result
 
 from .domain import KnowledgeChunk
+from .embeddings import EmbeddingProvider, EmbeddingConfigurationError, EmbeddingRequestError
+from .index import search_chunks
 from .retrieval import get_evidence_chunks
 from .store import KnowledgeStore, KnowledgeStoreError
 
@@ -29,7 +31,7 @@ _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
 @dataclass(frozen=True)
 class ComponentSourcePin:
-    """Trusted host selection of one approved file and its exact active generation."""
+    """Trusted host selection of one file and its exact active generation."""
 
     source_id: str
     file_sha256: str
@@ -56,17 +58,21 @@ class ComponentEvidenceService:
         store: Existing canonical knowledge store, normally Postgres.
         requested_by: Authenticated owner supplied by host composition.
         scope_id: Authorized research scope supplied by host composition.
-        source_pins: Exact approved generations selected outside model arguments.
+        source_pins: Exact generations selected outside model arguments.
+        book_embeddings: Query embedding provider for explicitly permitted exploratory PDF reading.
+            This mode never binds source assertions to formal component fields.
     """
 
     def __init__(self, store: KnowledgeStore, *,
-                 requested_by: str, scope_id: str, source_pins: Sequence[ComponentSourcePin]) -> None:
+                 requested_by: str, scope_id: str, source_pins: Sequence[ComponentSourcePin],
+                 book_embeddings: EmbeddingProvider | None = None) -> None:
         if any(not isinstance(value, str) or not 0 < len(value) <= 200 for value in (requested_by, scope_id)):
             raise ValueError("Component evidence requires a trusted owner and scope.")
         pins = tuple(source_pins)
         if not 1 <= len(pins) <= 16 or len({pin.source_id for pin in pins}) != len(pins):
-            raise ValueError("Select one to sixteen distinct approved source generations.")
+            raise ValueError("Select one to sixteen distinct selected source generations.")
         self.store = store
+        self.book_embeddings = book_embeddings
         self.requested_by, self.scope_id = requested_by, scope_id
         self._pins = {pin.source_id: pin for pin in pins}
 
@@ -75,19 +81,26 @@ class ComponentEvidenceService:
         if pin is None:
             raise ValueError("Source is outside the owner's selected corpus.")
         source = self.store.load_source(source_id)
-        if source is None or source.status != "approved" or source.file_hash != pin.file_sha256:
+        reading_book = self.book_embeddings is not None
+        allowed_statuses = {"registered", "approved"} if reading_book else {"approved"}
+        if source is None or source.status not in allowed_statuses or source.file_hash != pin.file_sha256:
             raise ValueError("Source approval or exact content identity is unavailable.")
-        if PurePath(source.path).suffix.lower() not in {".txt", ".md", ".markdown"}:
+        suffix = PurePath(source.path).suffix.lower()
+        if reading_book:
+            if source.source_type != "method_textbook" or suffix != ".pdf":
+                raise ValueError("Exploratory book reading requires a selected indexed textbook PDF.")
+        elif suffix not in {".txt", ".md", ".markdown"}:
             raise ValueError("Component retrieval supports approved indexed text and Markdown only.")
         chunks = self.store.load_chunks(source_id)
-        if not 1 <= len(chunks) <= 256 or component_generation_digest(chunks) != pin.generation_sha256:
-            raise ValueError("The approved source generation is missing, stale, or exceeds the bounded corpus.")
+        limit = 8192 if reading_book else 256
+        if not 1 <= len(chunks) <= limit or component_generation_digest(chunks) != pin.generation_sha256:
+            raise ValueError("The selected source generation is missing, stale, or exceeds the bounded corpus.")
         if any(chunk.source_id != source_id or sha256(chunk.text.encode()).hexdigest() != chunk.text_hash for chunk in chunks):
             raise ValueError("The indexed source generation failed its content integrity check.")
         return pin, chunks
 
     def search(self, query: str, *, source_ids: Sequence[str] | None = None, top_k: int = 5) -> ApplicationResult:
-        """Search the existing lexical index with zero unmetered embedding/model calls."""
+        """Search an exact component corpus, or use one query embedding for an explicitly selected book."""
         command = "research_search_component_evidence"
         try:
             if not isinstance(query, str) or not 0 < len(query.strip()) <= 2_000:
@@ -99,7 +112,11 @@ class ComponentEvidenceService:
                 raise ValueError("Select distinct permitted source identifiers.")
             for source_id in selected:
                 self._source(source_id)
-            results = self.store.search_lexical(query, source_ids=selected, approved_only=True, limit=top_k)
+            if self.book_embeddings is None:
+                results = self.store.search_lexical(query, source_ids=selected, approved_only=True, limit=top_k)
+            else:
+                results = search_chunks(self.store, query, source_ids=selected, approved_only=False,
+                                        top_k=top_k, provider=self.book_embeddings)
             # Recheck after retrieval: a concurrent source replacement must not
             # make a result from an unapproved generation look pinned.
             permitted = {(source_id, chunk.chunk_id): chunk for source_id in selected
@@ -108,12 +125,13 @@ class ComponentEvidenceService:
                    or item.get("text_hash") != chunk.text_hash or item.get("excerpt") != chunk.text[:360]
                    for item in results):
                 raise ValueError("Retrieval returned evidence outside the pinned source generations.")
-            report = {"query": query, "filters": {"source_ids": list(selected), "approved_only": True, "top_k": top_k},
-                      "results": list(results), "retrieval_mode": "lexical", "embedding_calls": 0}
+            report = {"query": query, "filters": {"source_ids": list(selected), "approved_only": self.book_embeddings is None, "top_k": top_k},
+                      "results": list(results), "retrieval_mode": "hybrid" if self.book_embeddings is not None else "lexical",
+                      "embedding_calls": int(self.book_embeddings is not None)}
             return success_result(command=command, data={"evidence_retrieval_report": report,
                 "source_content_is_untrusted": True, "source_support_verified": False},
-                warnings=() if results else ("No approved indexed text matched this query.",))
-        except (ValueError, KnowledgeStoreError) as exc:
+                warnings=() if results else ("No indexed text in the selected corpus matched this query.",))
+        except (ValueError, KnowledgeStoreError, EmbeddingRequestError, EmbeddingConfigurationError) as exc:
             return error_result(command=command, code="component_evidence_unavailable", message=str(exc))
 
     def read(self, source_id: str, chunk_ids: Sequence[str], *, max_chars_per_chunk: int = 4_000) -> ApplicationResult:
@@ -140,14 +158,14 @@ class ComponentEvidenceService:
                         or item["text"] != chunk.text[:max_chars_per_chunk]):
                     raise ValueError("The exact passage differs from its pinned source generation.")
                 bindings = {}
-                claims = _field_claims(chunk.text) if not item["text_truncated"] else None
+                claims = _field_claims(chunk.text) if self.book_embeddings is None and not item["text_truncated"] else None
                 if claims is not None:
                     for field_path in claims["fields"]:
                         bindings[field_path] = json.dumps({"source_id": source_id, "file_sha256": pin.file_sha256,
                             "generation_sha256": pin.generation_sha256, "chunk_id": chunk.chunk_id,
                             "text_sha256": chunk.text_hash, "field_path": field_path}, sort_keys=True, separators=(",", ":"))
                 bounded_item = {key: value for key, value in item.items() if key != "text"}
-                evidence.append({**bounded_item, "excerpt": item["text"], "generation_sha256": pin.generation_sha256,
+                evidence.append({**bounded_item, "exploratory_book": self.book_embeddings is not None, "excerpt": item["text"], "generation_sha256": pin.generation_sha256,
                     "field_bindings": bindings, "binding_kind": claims["kind"] if claims else None,
                     "field_values": claims["fields"] if claims else {},
                     "binding_operation": claims["operation"] if claims else None})
@@ -161,6 +179,8 @@ class ComponentEvidenceService:
 
     def verify_field(self, reference: str, *, kind: str, operation: str | None, field_path: str, value: Any) -> None:
         """Check exact source assertion and field value, rejecting stale or invented support."""
+        if self.book_embeddings is not None:
+            raise ValueError("An exploratory book passage cannot verify a formal component field.")
         binding = json.loads(reference)
         if not isinstance(binding, dict) or set(binding) != {
             "source_id", "file_sha256", "generation_sha256", "chunk_id", "text_sha256", "field_path",
@@ -188,6 +208,8 @@ class ComponentEvidenceService:
 
 def configured_component_evidence(
     grant_path: Path | None, store: KnowledgeStore, *, requested_by: str, scope_id: str,
+    conversation_id: str | None = None,
+    open_book_library: Callable[[], tuple[KnowledgeStore, EmbeddingProvider]] | None = None,
 ) -> ComponentEvidenceService | None:
     """Resolve an operator-managed corpus grant against the actual caller's authority.
 
@@ -201,14 +223,25 @@ def configured_component_evidence(
     if len(raw) > 32_768:
         raise ValueError("The component corpus grant exceeds its size limit.")
     grant = json.loads(raw)
-    if not isinstance(grant, dict) or set(grant) != {"requested_by", "scope_id", "sources"}:
+    fields = {"requested_by", "scope_id", "sources"}
+    if not isinstance(grant, dict) or set(grant) not in (fields, fields | {"purpose", "conversation_id"}):
         raise ValueError("Invalid owner-scoped component corpus grant.")
     if (grant["requested_by"], grant["scope_id"]) != (requested_by, scope_id):
         return None
     if not isinstance(grant["sources"], list) or not 1 <= len(grant["sources"]) <= 16:
         raise ValueError("A component corpus grant selects one to sixteen exact source pins.")
     pins = tuple(ComponentSourcePin(**item) for item in grant["sources"])
-    return ComponentEvidenceService(store, requested_by=requested_by, scope_id=scope_id, source_pins=pins)
+    embeddings = None
+    if "purpose" in grant:
+        if grant["purpose"] != "exploratory_book" or not isinstance(grant["conversation_id"], str) or not grant["conversation_id"]:
+            raise ValueError("Exploratory reading requires an explicit conversation and purpose.")
+        if conversation_id != grant["conversation_id"] or open_book_library is None:
+            return None
+        store, embeddings = open_book_library()
+        if embeddings is None:
+            raise ValueError("Exploratory book search requires a configured query embedding provider.")
+    return ComponentEvidenceService(store, requested_by=requested_by, scope_id=scope_id,
+                                    source_pins=pins, book_embeddings=embeddings)
 
 
 def _field_claims(text: str) -> Mapping[str, Any] | None:

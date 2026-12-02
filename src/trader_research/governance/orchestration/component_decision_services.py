@@ -98,7 +98,8 @@ class ComponentDecisionService:
             else:
                 if command.definition_ref != state.definition_ref:
                     raise ComponentDecisionConflict("decision targets a different working definition")
-                pins = self._current_meaning(state) if command.action in {"authorize_work", "adopt"} else None
+                pins = (self._current_meaning(state, for_coding=command.action == "authorize_work")
+                        if command.action in {"authorize_work", "adopt"} else None)
                 meaning_id = state.meaning_receipt_id
             if command.action == "accept_meaning":
                 assert command.formal_report_ref is not None
@@ -297,13 +298,16 @@ class ComponentDecisionService:
     def _meaning(self, definition_ref: ArtifactReference, formal_report_ref: ArtifactReference) -> ComponentPins:
         return self.evidence.get_brief(definition_ref, formal_report_ref).pins
 
-    def _current_meaning(self, state: ComponentWorkingState) -> ComponentPins:
+    def _current_meaning(self, state: ComponentWorkingState, *, for_coding: bool = False) -> ComponentPins:
         if not state.meaning_receipt_id:
             raise ComponentDecisionDenied("the current definition has no human meaning acceptance")
         receipt = _receipt(state, state.meaning_receipt_id)
         if receipt.command.action != "accept_meaning" or receipt.pins is None or receipt.pins.definition_ref != state.definition_ref:
             raise ComponentDecisionDenied("meaning acceptance belongs to a different exact definition")
-        if self._meaning(receipt.pins.definition_ref, receipt.pins.formal_report_ref) != receipt.pins:
+        brief = self.evidence.get_brief(receipt.pins.definition_ref, receipt.pins.formal_report_ref)
+        if for_coding and brief.reference_cases.get("implementation_check_available") is False:
+            raise ComponentDecisionDenied("This definition has worked examples for meaning review. Independent implementation checks are still required.")
+        if brief.pins != receipt.pins:
             raise ComponentDecisionDenied("accepted formal checks or independent cases have changed")
         return receipt.pins
 

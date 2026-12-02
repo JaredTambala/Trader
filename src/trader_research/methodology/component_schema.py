@@ -27,6 +27,12 @@ class ComponentFieldOrigin(TypedDict, closed=True):
 
 
 _OPERATION_MEANINGS: dict[str, dict[str, str]] = {
+    "numerical_signal_v1": {
+        "calculation": "Calculate the selected raw expression over named observations, then its score expression, which can use raw.",
+        "tie_handling": "sign(0) is zero. The selected expression determines the score.",
+        "missing_inputs": "Missing required operands or division by zero make the numerical result unavailable.",
+        "numeric_policy": "Use exact rational arithmetic and round outputs half-even to 12 decimal places.",
+    },
     "ranked_session_return": {
         "calculation": (
             "For each instrument, divide the latest completed-session total-return index by the index "
@@ -81,8 +87,8 @@ _OPERATION_MEANINGS: dict[str, dict[str, str]] = {
 
 
 _FIELD_DESCRIPTIONS: dict[str, str] = {
-    "operation": "Supported formal operations: ranked_session_return (signal), weighted_score_sum (composite), capped_positive (allocation). Missing or unsupported operations may be retained as incomplete proposals but cannot pass formal validation. Choose only an operation matching the intended meaning.",
-    "parameters": "Formal operation parameters have exactly these keys. ranked_session_return: lookback_sessions (integer 1..4095) and negate (boolean). weighted_score_sum: weights (ordered array of 2..32 nonnegative decimal strings summing exactly to one, one per pinned child). capped_positive: sizing (equal or proportional), max_positions (integer 1..256), cap (decimal string >0 and <=1, exactly representable at 12 places), redistribute (false). No floats; no silently chosen parameters.",
+    "operation": "Supported formal operations: ranked_session_return (signal), weighted_score_sum (composite), capped_positive (allocation), numerical_signal_v1 (new signal meaning review). Missing or unsupported operations may be retained as incomplete proposals but cannot pass formal validation. Choose only an operation matching the intended meaning.",
+    "parameters": "Formal operation parameters have exactly these keys. ranked_session_return: lookback_sessions (integer 1..4095) and negate (boolean). weighted_score_sum: weights (ordered array of 2..32 nonnegative decimal strings summing exactly to one, one per pinned child). capped_positive: sizing (equal or proportional), max_positions (integer 1..256), cap (decimal string >0 and <=1, exactly representable at 12 places), redistribute (false). For numerical_signal_v1 use observations (map of names to unit/timing descriptions), variants (array of {key,label,raw,score}), selected (variant key or null pending human choice), examples (array of {label,values} with a decimal string or null for each observation). Expressions allow named operands, integer constants, + - * / and sign(x); score can use raw. Input is {kind:named_observations, clock:completed_session_close, history_sessions, horizon_sessions}; output {kind:scalar_score,units:dimensionless}; use rational_half_even_12, required_input_unavailable and no children. Preserve the textbook locator and distinguish its claim from proposed choices in evidence_notes. No floats; no silently chosen parameters.",
     "input_contract": "Complete formal inputs require exactly kind, universe (unique instrument strings), horizon_sessions (integer 1..512), clock (completed_session_close), history_sessions (integer 0..4096). Return leaves use kind=session_total_return_index, at least two instruments and history_sessions=lookback_sessions+1. Composites and allocators use kind=signed_score_snapshot and history_sessions=0.",
     "output_contract": "Signal/composite output is exactly {kind: signed_score_snapshot, units: dimensionless}; allocation output is exactly {kind: target_weights, units: fraction}.",
     "numeric_policy": "The admitted decimal34_half_even_12 policy uses precision 34 and half-even rounding to 12 places. Return values are rounded before ranking and tie comparisons; signed scores are rounded too. Another policy remains a proposal without an admitted formal validator.",

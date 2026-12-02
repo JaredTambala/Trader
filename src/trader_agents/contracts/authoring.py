@@ -120,16 +120,19 @@ class MethodsDiscussionTask(ResearchQuestionTask):
         "clarifications and selected evidence. Do not repeat them here."
     ))
     component_kind: Literal["signal", "composite", "allocation"]
+    signal_interface: Literal["named_observations"] | None = Field(default=None, description="Choose named_observations for a new arithmetic signal. Omit for ranked session returns, composites and allocations.")
     evidence_notes: tuple[str, ...] = Field(default=(), max_length=16,
         description="Bounded source conflicts, limits or gaps to preserve with this component proposal.")
     unresolved_fields: tuple[str, ...] = Field(
         default=(), max_length=16,
-        description="Decisions still needed to define the component. Exclude values the researcher supplied and defaults they asked Methods to propose. Use evidence_notes for source gaps. Dot-separated paths rooted at: " + ", ".join(sorted(SEMANTIC_FIELDS)) + ".",
+        description="Decisions still needed to define the component. Exclude values the researcher supplied and defaults they asked Methods to propose. Use evidence_notes for source gaps. For example, use parameters.lookback_sessions or missing_policy, and use an empty list when no specific decision is missing. Dot-separated paths rooted at: " + ", ".join(sorted(SEMANTIC_FIELDS)) + ".",
     )
 
     @model_validator(mode="after")
     def validate_semantics(self) -> "MethodsDiscussionTask":
         """Admit only documented semantic paths and bounded source-supported rules."""
+        if self.signal_interface is not None and self.component_kind != "signal":
+            raise ValueError("Named observations belong to signal definitions.")
         for path in self.unresolved_fields:
             semantic_field(path)
         if any(len(note) > 800 for note in self.evidence_notes):
@@ -204,11 +207,16 @@ class SnapshotExplanation(StrictPublicModel):
 class AuthoringDecision(CoordinatorDecision):
     """Final public review of the exact admitted component-authoring turn."""
 
-    action: Literal[CoordinatorAction.CONCLUDE, CoordinatorAction.ASK_OPERATOR, CoordinatorAction.STOP_FAIL_CLOSED] = Field(
-        description="Use ask_operator to return a specialist question or present a formally validated proposal "
+    action: Literal[CoordinatorAction.REPLY, CoordinatorAction.CONCLUDE, CoordinatorAction.ASK_OPERATOR, CoordinatorAction.STOP_FAIL_CLOSED] = Field(
+        description="Use reply for an ordinary answer in summary without specialist work, citations or next actions. "
+        "Use ask_operator to return a specialist question or present a formally validated proposal "
         "awaiting human meaning acceptance. Use conclude only when all required specialist work is ready. "
         "Use stop_fail_closed when a blocker prevents further work or review.",
     )
+
+    operator_question: str | None = Field(default=None, max_length=800,
+        description="Set only for ask_operator when work is waiting on a human answer. For conclude, reply, "
+                    "or stop_fail_closed, omit this field or send JSON null. State any later adoption step in summary.")
 
 
 class DefinitionReviewPin(StrictPublicModel):

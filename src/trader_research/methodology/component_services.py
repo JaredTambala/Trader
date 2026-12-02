@@ -24,6 +24,7 @@ from trader_research.governance.artifacts import (
 from trader_research.knowledge import ComponentEvidenceService, KnowledgeStoreError
 
 from .component_reference import REFERENCE_VALIDATOR, build_component_reference_cases, component_validator_digest
+from . import numerical_review as numerical
 from .component_schema import component_operation_meaning
 from .components import ComponentDefinition, _pin, _text, component_formal_blockers
 
@@ -60,6 +61,8 @@ class ComponentServices:
             definition = ComponentDefinition.from_request(
                 payload, requested_by=self.requested_by, scope_id=self.scope_id
             )
+            if definition.operation == numerical.OPERATION:
+                numerical.numerical_review(definition)
             self._lineage(definition)
             record = self._save(COMPONENT_DEFINITION, definition.definition_id,
                                 definition.to_dict(), operation, "proposed")
@@ -90,12 +93,16 @@ class ComponentServices:
         try:
             definition = self._definition(reference)
             descendants = self._lineage(definition)
-            blockers = list(component_formal_blockers(definition))
+            review = numerical.numerical_review(definition) if definition.operation == numerical.OPERATION else None
+            validator, digest = ((numerical.VALIDATOR, numerical.review_validator_digest()) if review is not None
+                                 else (REFERENCE_VALIDATOR, component_validator_digest()))
+            blockers = numerical.numerical_blockers(definition, review) if review is not None else list(component_formal_blockers(definition))
             blockers.extend(self._semantic_dependencies(definition, descendants))
             case_ref = None
             if not blockers:
                 try:
-                    cases = build_component_reference_cases(definition, dependencies=descendants)
+                    cases = (numerical.meaning_cases(definition, review) if review is not None
+                             else build_component_reference_cases(definition, dependencies=descendants))
                 except ValueError as exc:
                     blockers.append(str(exc))
                 else:
@@ -106,8 +113,8 @@ class ComponentServices:
                     case_ref = self._reference(case_record).to_dict()
             report = {
                 "schema_version": "1", "definition": _pin(reference).to_dict(),
-                "validator": REFERENCE_VALIDATOR, "valid": not blockers,
-                "validator_sha256": component_validator_digest(),
+                "validator": validator, "valid": not blockers,
+                "validator_sha256": digest,
                 "blockers": blockers, "unresolved_fields": list(definition.unresolved_fields),
                 "reference_cases": case_ref,
                 "obligations": ["complete_output_conformance", "isolation_and_source_integrity",
@@ -142,8 +149,9 @@ class ComponentServices:
             report = report_record.payload
             if report.get("definition") != _pin(definition_ref).to_dict():
                 raise ValueError("formal report belongs to a different exact definition")
-            if (report.get("validator") != REFERENCE_VALIDATOR or report.get("valid") is not True
-                    or report.get("validator_sha256") != component_validator_digest()):
+            expected = ((numerical.VALIDATOR, numerical.review_validator_digest()) if definition.operation == numerical.OPERATION
+                        else (REFERENCE_VALIDATOR, component_validator_digest()))
+            if (report.get("validator"), report.get("validator_sha256")) != expected or report.get("valid") is not True:
                 raise ValueError("implementation brief requires passed current formal validation")
             case_ref = ArtifactReference(**report["reference_cases"])
             cases = self._resolve(case_ref, COMPONENT_REFERENCE_CASES).payload

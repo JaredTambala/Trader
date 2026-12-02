@@ -18,6 +18,8 @@ authoritative in this workbook and its owning records.
 
 ## How shared decisions apply to component authoring
 
+A worked numerical example can support a decision about meaning. It carries the exact definition and calculation choice through review. Engineering needs independent expected results and a separate human coding decision.
+
 For component authoring, the Supervisor selects fields supported by an exact passage. The host owns the binding and Methods owns the semantic proposal. Disputed source values remain available for human review.
 
 The component-authoring design review of 2026-11-17 adopts the
@@ -29,6 +31,10 @@ run remains part of the evidence and budget; it does not authorize another trial
 Implementation briefs must also make the programming deliverable concrete: identify the public interfaces to inspect,
 allow a suitable maintained-library adapter, and distinguish an empty file from substantive implementation. Source
 locations guide MCP reads; they neither prescribe new mathematical meaning nor confer independent admission.
+
+For an ordinary research question, the Coordinator can return a public conversational reply without invoking
+a specialist. A completed research conclusion has its own evidence requirement. The
+[conversation contract](agent_designs/research_coordinator.md#public-conversation-and-turn-contract) defines both outcomes.
 
 Usable tool menus must reflect required evidence, not merely role membership: a component specialist first verifies
 its accepted brief and current work record through MCP, then receives catalogue/build choices. Preserve actionable

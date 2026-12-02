@@ -20,6 +20,12 @@
 .result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; border-left: 3px solid var(--signal); padding-left: 12px; margin: 12px 0; }
 .result p { margin: 0; }
 .definition table { white-space: nowrap; }
+.definition .exampleTable { width: 100%; border-collapse: collapse; white-space: normal; margin-block: 12px 20px; }
+.exampleTable th, .exampleTable td { border-bottom: 1px solid var(--border); padding: 9px 6px; text-align: start; vertical-align: top; }
+.exampleTable td { font-variant-numeric: tabular-nums; }
+.exampleTable tbody th { font-weight: normal; }
+.exampleTable summary { cursor: pointer; }
+.exampleTable .rules { display: block; font-size: 0.85em; }
 .result[data-state="unavailable"], .result[data-state="invalid"], .result[data-state="infeasible"] { border-left-color: var(--warning); }
 .cash { font-size: 24px; font-variant-numeric: tabular-nums; }
 .paging { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 16px; }

@@ -110,8 +110,8 @@ model arguments nor diagnostic `_meta` grant owner, role or delegation authority
 
 | Tool | Steward | Side effect | Returned evidence and gate |
 | --- | --- | --- | --- |
-| `research_search_component_evidence` | Research Coordinator | `read_only` | Owner-scoped lexical search across explicitly granted, approved text/Markdown generations. Returns ranked chunk identities and search limits. |
-| `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages and typed field assertions, subject to approval, source and generation integrity. Truncation suppresses field assertions. |
+| `research_search_component_evidence` | Research Coordinator | `read_only` | Lexical search across approved text/Markdown, or hybrid search across a conversation’s explicitly pinned exploratory textbooks. Returns ranked passage identities, retrieval mode and embedding count. |
+| `research_get_component_evidence` | Research Coordinator | `read_only` | Bounded exact passages with checked identities. Exploratory PDF reads retain page locators. Only complete approved text assertions can bind fields. |
 | `research_define_component` | Quantitative Methods Agent | `local_mutating` | Immutable owner-scoped definition; root proposals idempotently open their working record, without selection of a successor or human acceptance. Exact content replay retains both identities. |
 | `research_validate_component` | Quantitative Methods Agent | `local_mutating` | Independent formal report and reference cases; no human acceptance. |
 | `research_get_component` | Quantitative Methods Agent | `read_only` | Exact scoped definition. Engineering may also read the direct inputs named by its authorized composite. |

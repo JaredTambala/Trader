@@ -122,6 +122,11 @@ Suppose a researcher wants to build a signal using a rule from their approved co
 
 The implemented read authority covers these two tools. The [Supervisor design](../../../plans/agent_designs/research_coordinator.md#knowledge-investigation-and-definition-review) also describes broader bounded knowledge investigation and optional deep research by a knowledge worker. Such a worker would return evidence for review. Neither a generic dossier publication nor that optional worker is a prerequisite for the two current reads. See the [specialist guide](specialists.md#quantitative-methods-agent) for how Methods checks mixed provenance.
 
+In a textbook discussion the Coordinator can search the investigation’s selected edition, open relevant
+passages and answer with their PDF pages. Its working context contains a bounded excerpt. The saved tool
+observation retains the passage identity and locator. The researcher can then compare the author’s finding
+with the proposed signal before asking Methods to formalize it.
+
 ### Scoped component MCP authority
 
 The component authoring MCP boundary checks actual Governance keys `research_coordinator`, `quant_methods_agent`
@@ -142,6 +147,11 @@ define the exact request, custody and recovery rules; no additional model profil
 
 ### Original-rule Methods authority
 
+For a numerical signal the Coordinator can delegate the named-observation interface to Methods. Methods supplies
+the calculation variants, units and worked inputs through the definition tool. Trader binds the interface,
+provenance and predecessor to the assignment. The resulting review can be accepted by the researcher. Its
+illustrative cases do not grant Engineering permission to write or test a candidate.
+
 The model-backed Governance identity is exactly `quant_methods_agent`. Both the actual MCP server and the Agent
 catalogue admit only `research_define_component`, `research_validate_component`, `research_get_component`,
 `research_get_component_brief`, `research_get_component_work` and `research_get_component_receipt` for this loop.
@@ -157,6 +167,12 @@ Its provider choices and runtime admission use the same purpose-specific respons
 formation exposes only Data and Engineering, while component turns expose only Methods and Engineering. The shared
 canonical task record is not a grant to dispatch every deployed role in every session. Shared programme identity is
 preserved; operation instructions are separately selected and included in that programme's digest.
+
+A researcher can ask how a signal differs from an allocation rule without commissioning research. The
+Coordinator answers in the conversation and records a `reply` receipt. A question about coding prerequisites
+can likewise be answered directly. When work is requested, Engineering still needs accepted meaning,
+independent reference cases and a current work grant. After a delegation the Coordinator must review
+what the specialist returned. A conversational reply cannot close that review.
 
 For strategy agendas, retaining canonical Data evidence is a separately visible local effect from acquiring bars.
 The narrowed catalogue supplies its availability and side-effect classification. A read-only delegation may inspect

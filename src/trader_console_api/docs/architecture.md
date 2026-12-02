@@ -1233,6 +1233,10 @@ manual-edit, retry and paged dialogue flows in
 fixture. Their authentication provider is an explicit test substitute; deployed identity uses the existing supported
 Console authentication composition.
 
+The conversation worker can open a separate read-only PostgreSQL connection to the preloaded book library.
+The MCP service opens it for an exact exploratory conversation grant. Search and passage reading use the
+library connection. Conversation turns, approvals and candidate evidence continue to use the review database.
+
 ### Conversation execution host
 
 The HTTP commit is the handoff: a separate `conversation_worker_entrypoint` discovers actual pending ledger rows

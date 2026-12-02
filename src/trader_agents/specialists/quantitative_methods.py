@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 import json
 from typing import Any
 
+from .numerical_proposal import NumericalProposal, bind_numerical_proposal
+
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
@@ -328,6 +330,13 @@ class _MethodsInvocation:
             for tool in tools.for_context(self._context(state, ledger, phase)):
                 if tool.name not in unavailable:
                     visible[tool.name] = tool
+        if self.request.interface_contract.input_kind == "named_observations" and _DEFINITION in visible:
+            visible[_DEFINITION] = visible[_DEFINITION].model_copy(update={
+                "args_schema": NumericalProposal.model_json_schema(), "description": (
+                    "Save the proposed name, purpose, observation descriptions, calculation variants and illustrative "
+                    "inputs. Return ratios as decimal strings in examples. Supply raw and score as arithmetic strings; "
+                    "use sign(raw) for direction. Use null for missing values. Trader binds scope, origin, contract and timing."
+                )})
         public_context = {
             "request_id": self.pins.invocation_id,
             "delegation_id": self.request.delegation.delegation_id,
@@ -349,7 +358,13 @@ class _MethodsInvocation:
         if len(json.dumps(public_context).encode()) > 88_000:
             raise PolicyViolation("methods_required_context_exceeded",
                                   "The exact request, definition and current evidence exceed model context capacity.")
-        return ModelTurn(public_context, tuple(visible.values()), self.program.instruction_for("methods_turn"),
+        instruction = self.program.instruction_for("methods_turn")
+        if self.request.interface_contract.input_kind == "named_observations":
+            instruction += (" For this numerical form, submit name, purpose, history_sessions, horizon_sessions, "
+                "parameters and _trader_mutation_reason directly. Trader attaches origins, the interface and predecessor. "
+                "Parameters contain observations (name to description), variants (key, label, raw, score), selected and "
+                "examples (label and values). Each example value is a decimal string or null; sign(0) is zero.")
+        return ModelTurn(public_context, tuple(visible.values()), instruction,
                          checkpoint_observation=_checkpoint_observation,
                          system_instruction=self.program.system_instruction_for("methods_turn"))
 
@@ -358,6 +373,8 @@ class _MethodsInvocation:
         if name == _DEFINITION and ledger.usage.revisions >= ledger.budget.max_revisions:
             raise PolicyViolation("session_budget_exceeded", "No delegated semantic revisions remain.")
         if name == _DEFINITION:
+            if self.request.interface_contract.input_kind == "named_observations":
+                arguments = bind_numerical_proposal(arguments, self.request)
             # Source attribution comes from the sealed assignment. Policy still checks each exact value.
             origins = dict(arguments["definition"].get("field_origins", {}))
             for rule in self.request.entry.known_rules:

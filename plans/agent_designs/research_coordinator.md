@@ -32,6 +32,10 @@ reused-task messages are fixed reviewed explanations; arbitrary exception text r
 
 ## Mission and exclusive decisions
 
+When the researcher asks about a selected textbook, the Coordinator can search the pinned edition and open
+an exact page before answering. It explains what the authors observed and which choices a proposed signal
+would add. The reading supplies discussion evidence. Meaning acceptance and coding authorization belong to the researcher.
+
 When the researcher has authorized a component build, the Supervisor sees the delegation tool and Engineering role alongside its own current reads. It can send the accepted work directly to Engineering, which receives its brief and check grant from Trader.
 
 When Methods returns a formally checked proposal after an earlier failure, the Supervisor explains both outcomes.
@@ -190,6 +194,11 @@ public turns. A turn binds an operation key, expected revision, public intent (`
 `execute`, `answer`, `revise`, `stop`), bounded text and exact artifact/question refs. Trusted HTTP supplies human
 identity. Agent replies name their actual role/delegation and evidence. Hidden reasoning, unrestricted provider
 transcripts and whole tool payloads are not product state.
+
+A greeting or conceptual question can finish with a public `reply`. The Coordinator supplies its own answer
+and records a decision receipt. A request to explain what Engineering needs can take this path before a grant.
+Once the Coordinator delegates work, or receives an execution turn with an active work grant, it must review
+the outcome or explain a blocker. A research conclusion still requires verified evidence.
 
 An exact command retry returns its receipt after a lost acknowledgement. Changed content under the same key or a stale
 expected revision conflicts. One writer owns an actionable attempt. Explanation while work runs uses a bounded,
@@ -501,6 +510,8 @@ through tool arguments. Middleware may narrow its available specialists, executi
 according to session state, permissions, and remaining budget.
 
 ## Control loop
+
+When a researcher asks to save a numerical rule from a passage already identified, the Coordinator gives Methods the passage locator, the researcher’s choice and the named observations. It returns the exact checked proposal for discussion or revision.
 
 ```text
 interpret or clarify brief

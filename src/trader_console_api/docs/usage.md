@@ -1267,6 +1267,10 @@ Library searches return versions to inspect. Editing a component, retaining a hu
 
 ### Reusable-component Library
 
+The detail response for a numerical signal includes `numerical_examples` keyed by calculation variant. Each row
+contains the named inputs, raw value, score and availability for that exact version. Comparing variants uses
+this read-only projection. A revision and a human meaning receipt still use the existing component command routes.
+
 Authenticated human reads enter through `/api/library/components`. `GET` accepts `search` (name or purpose),
 `kind` (`signal`, `composite`, `allocation`), `formal` and `technical` (`unchecked`, `passed`, `blocked`), and
 `human` (`undecided`, `adopted`, `rejected`). `sort` is `newest` or `name`; `limit` defaults to 30 and cannot exceed
@@ -1360,6 +1364,26 @@ adoption follows from reconnecting. See the [human authoring tutorial](tutorial.
 and [canonical decision/recovery contract](../../trader_research/docs/artifacts_and_persistence.md#component-decision-receipts-and-authoring-recovery).
 
 ### Serve research conversations
+
+The signed-in Console saves a human turn before a separate worker picks it up. **Saved · awaiting dispatch**
+means that the turn is waiting in its owner’s queue. Starting code-server or opening its tab does not consume it.
+Before serving the queue, run the conversation worker with `--show-pending` and the same `--policy` as the
+deployment. It prints the owner, scope, model profile, per-turn resource limits, and up to 100 eligible conversation
+IDs. This read makes no provider call. On a copied review database, use a repeated `--hold-conversation ID` for
+unrelated historical conversations in both the preview and the actual worker command. New conversations in the
+selected owner and scope are then eligible even when they have no editor. An editor binding only selects where
+to inspect files. For the Nemotron pilot, select `openrouter-nemotron3-ultra-free-medium-native-v3` in the
+worker policy and supply the OpenRouter credential to the worker as `TRADER_AGENTS_LLM_API_KEY`. The editor
+and test container continue to run locally. The queue preview reports configured limits without validating
+the provider credential or estimating charges.
+
+For a textbook discussion, set `TRADER_CONSOLE_BOOK_LIBRARY_DSN` on the worker to the preloaded knowledge
+database and configure the matching query embedding provider in its MCP environment file. Point
+`TRADER_MCP_COMPONENT_CORPUS_PATH` there at an operator-managed grant with `purpose` set to
+`exploratory_book`, the exact `conversation_id`, `requested_by`, `scope_id`, and `sources`.
+Each source entry carries `source_id`, `file_sha256` and `generation_sha256`. In that conversation, ask the
+Supervisor to locate a passage, read it and cite its PDF page. The researcher's subsequent meaning and coding
+decisions belong to the component workflow.
 
 `python -m trader_console_api.conversation_worker_entrypoint` is the separate host for saved research turns. It reads
 the existing conversation ledger, calls `ConversationAuthoringWorker.run_pending`, and publishes deliberate public

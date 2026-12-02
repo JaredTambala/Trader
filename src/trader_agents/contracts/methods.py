@@ -97,9 +97,9 @@ class ComponentResearchEntry(StrictPublicModel):
 class MethodsInterface(StrictPublicModel):
     """Trusted supported core type and numerical bounds, never an editable equation."""
 
-    input_kind: Literal["session_total_return_index", "signed_score_snapshot"]
-    output_kind: Literal["signed_score_snapshot", "target_weights"]
-    numerical_profile: Literal["decimal34_half_even_12"] = "decimal34_half_even_12"
+    input_kind: Literal["session_total_return_index", "signed_score_snapshot", "named_observations"]
+    output_kind: Literal["signed_score_snapshot", "target_weights", "scalar_score"]
+    numerical_profile: Literal["decimal34_half_even_12", "rational_half_even_12"] = "decimal34_half_even_12"
     contract_version: Literal["1"] = "1"
     validator_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
@@ -168,7 +168,12 @@ class MethodsRequest(StrictPublicModel):
             raise ValueError("Methods requires its own exact specialist delegation")
         expected = ("session_total_return_index", "signed_score_snapshot") if self.component_kind == "signal" else (
             "signed_score_snapshot", "target_weights" if self.component_kind == "allocation" else "signed_score_snapshot")
-        if (self.interface_contract.input_kind, self.interface_contract.output_kind) != expected:
+        numerical = self.component_kind == "signal" and self.interface_contract.input_kind == "named_observations"
+        if numerical:
+            expected = ("named_observations", "scalar_score")
+        required_profile = "rational_half_even_12" if numerical else "decimal34_half_even_12"
+        if ((self.interface_contract.input_kind, self.interface_contract.output_kind) != expected
+                or self.interface_contract.numerical_profile != required_profile):
             raise ValueError("pinned interface is incompatible with the requested component kind")
         if self.predecessor_ref is not None and self.predecessor_ref.artifact_type != "component_definition":
             raise ValueError("a semantic predecessor must be a component definition")
@@ -221,8 +226,8 @@ class MethodsFinal(StrictPublicModel):
     conclusion: SpecialistConclusion | None = Field(
         default=None,
         description="The exact observed conclusion when no question is supplied. Use status=partial for a complete, "
-        "validated proposal awaiting human meaning acceptance. Cite its definition, formal report and independent "
-        "reference cases. Use status=ready only with an actual current human meaning acceptance receipt verified "
+        "validated proposal awaiting human meaning acceptance. Cite its definition, formal report and case evidence. "
+        "Describe illustrative worked examples as meaning evidence. Use status=ready only with an actual current human meaning acceptance receipt verified "
         "for that exact brief, canonical evidence and zero blockers. Blocked or failed requires at least one "
         "blocker. Use each evidence URI only once.",
     )

@@ -381,6 +381,7 @@ class SpecialistConclusion(StrictPublicModel):
 class CoordinatorAction(str, Enum):
     """Evidence-review action available to the first-slice coordinator."""
 
+    REPLY = "reply"
     ADVANCE = "advance"
     REVISE = "revise"
     REVISIT = "revisit"
@@ -409,6 +410,11 @@ class CoordinatorDecision(StrictPublicModel):
     @model_validator(mode="after")
     def validate_action_fields(self) -> "CoordinatorDecision":
         """Require action-specific public evidence and escalation fields."""
+        if self.action is CoordinatorAction.REPLY and (
+            self.reviewed_delegation_ids or self.cited_evidence_refs or self.affected_task_ids
+            or self.expected_information_gain or self.blockers or self.permitted_next_actions
+        ):
+            raise ValueError("a conversational reply cannot review research work or grant a next action")
         if self.action is CoordinatorAction.ASK_OPERATOR and not self.operator_question:
             raise ValueError("ask_operator decision requires operator_question")
         if self.action is not CoordinatorAction.ASK_OPERATOR and self.operator_question:
@@ -456,7 +462,7 @@ class AgenticSliceResult(StrictPublicModel):
     def validate_terminal_result(self) -> "AgenticSliceResult":
         """Require status and coordinator action to agree."""
         expected_actions = {
-            "completed": {CoordinatorAction.CONCLUDE},
+            "completed": {CoordinatorAction.CONCLUDE, CoordinatorAction.REPLY},
             "awaiting_operator": {CoordinatorAction.ASK_OPERATOR},
             "blocked": {CoordinatorAction.STOP_FAIL_CLOSED},
             "cancelled": {CoordinatorAction.STOP_FAIL_CLOSED},
