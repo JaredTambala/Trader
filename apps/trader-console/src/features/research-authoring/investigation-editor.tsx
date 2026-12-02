@@ -39,6 +39,7 @@ export function InvestigationEditor({ conversation, children, review, numericalR
     <div className={styles.editorActions} role="group" aria-label="Investigation view">
       <WorkbenchButton aria-pressed={!opened} onClick={() => selectView(false)}>Research review</WorkbenchButton>
       <WorkbenchButton aria-pressed={opened} disabled={!localEditor} onClick={() => selectView(true)}>Code workspace</WorkbenchButton>
+      {opened && editor && <a className={styles.libraryLink} href={editor.href} target="_blank" rel="noreferrer">Open editor in its own tab</a>}
       {opened && <WorkbenchButton variant="subtle" onClick={() => setRevision(value => value + 1)}>Reload editor</WorkbenchButton>}
     </div>
     {!localEditor && <p className={styles.notice}>{port
@@ -49,6 +50,6 @@ export function InvestigationEditor({ conversation, children, review, numericalR
     {opened && numericalRevision && !engineeringAuthorized && <p role="status">Engineering is waiting for permission on this revision. Its source will appear here after you authorize and start it.</p>}
     {opened && numericalRevision && engineeringAuthorized && <section aria-label="Selected Engineering revision"><p>Engineering writes this revision under <code>authored/{numericalRevision}/</code>. Open the candidate folder to see implementation.py when Engineering saves it.</p><p>In the editor terminal, rerun its independent cases with <code>python /workspace/authored/{numericalRevision}/rerun.py</code>.</p>{resumeEngineering}</section>}
     {opened && editor && <iframe key={revision} title="Investigation code workspace" className={styles.editor}
-      src={editor.href} referrerPolicy="no-referrer" />}
+      src={editor.href} allow={`clipboard-read ${editor.origin}; clipboard-write ${editor.origin}`} referrerPolicy="no-referrer" />}
   </>;
 }

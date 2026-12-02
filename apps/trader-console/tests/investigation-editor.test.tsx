@@ -20,6 +20,8 @@ describe("investigation editor", () => {
     expect(window.location.search).toBe("?conversation_id=pilot&view=code");
     view.rerender(<InvestigationEditor conversation={bound}>Definition</InvestigationEditor>);
     const frame = screen.getByTitle("Investigation code workspace") as HTMLIFrameElement;
+    expect(frame.getAttribute("allow")).toBe(`clipboard-read ${new URL(frame.src).origin}; clipboard-write ${new URL(frame.src).origin}`);
+    expect(screen.getByRole("link", { name: "Open editor in its own tab" })).toHaveAttribute("href", frame.src);
     expect(frame.src).toBe(`http://${window.location.hostname}:18843/?folder=/workspace`);
     fireEvent.click(screen.getByRole("button", { name: "Research review" }));
     expect(window.location.search).toBe("?conversation_id=pilot");
