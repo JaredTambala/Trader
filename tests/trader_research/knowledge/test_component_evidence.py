@@ -19,10 +19,11 @@ import pytest
 from trader_research.foundation import ArtifactReference
 from trader_research.foundation.artifacts import InMemoryResearchArtifactStore
 from trader_research.knowledge.component_evidence import (
-    ComponentEvidenceService, ComponentSourcePin, component_generation_digest,
+    ComponentEvidenceService, ComponentSourcePin, component_generation_digest, configured_component_evidence,
 )
 from trader_research.knowledge.domain import KnowledgeChunk, KnowledgeSourceManifest
 from trader_research.knowledge.domain import KnowledgeEmbeddingManifest
+from trader_research.knowledge.embeddings import DeterministicEmbeddingProvider
 from trader_research.knowledge.retrieval import retrieve_evidence
 from trader_research.knowledge.store import JsonKnowledgeStore, StoredEmbedding
 from trader_research.methodology import ComponentServices
@@ -145,3 +146,40 @@ def test_conflicting_approved_assertions_block_formal_source_support(tmp_path):
     with pytest.raises(ValueError, match="conflict on parameters"):
         service.verify_field(item["field_bindings"]["parameters"], kind="signal", operation="ranked_session_return",
                             field_path="parameters", value=item["field_values"]["parameters"])
+
+
+def test_exploratory_book_is_scoped_and_cannot_prove_a_component_field(tmp_path):
+    """Only the selected conversation may search the registered edition and read its exact page."""
+    approved, source, chunk = corpus(tmp_path)
+    source = replace(source, path="volume.pdf", source_type="method_textbook", status="registered")
+    chunk = replace(chunk, locator={"page": 17})
+    store = approved.store
+    store.save_source(source)
+    store.replace_chunks(source.source_id, (chunk,))
+    embeddings = DeterministicEmbeddingProvider()
+    index = KnowledgeEmbeddingManifest("book-index", embeddings.provider, embeddings.model,
+                                      embeddings.version, embeddings.dimension, (chunk.chunk_id,))
+    store.index_embeddings(index, (chunk,), (StoredEmbedding(chunk.chunk_id, embeddings.embed(chunk.text)),))
+    grant = {"requested_by": "researcher", "scope_id": "workspace", "purpose": "exploratory_book",
+             "conversation_id": "volume", "sources": [{"source_id": source.source_id, "file_sha256": source.file_hash,
+                 "generation_sha256": component_generation_digest((chunk,))}]}
+    grant_path = tmp_path / "book.json"
+    grant_path.write_text(json.dumps(grant))
+
+    def scoped(conversation):
+        return configured_component_evidence(grant_path, store, requested_by="researcher", scope_id="workspace",
+            conversation_id=conversation, open_book_library=lambda: (store, embeddings))
+
+    assert scoped("other") is None
+    reader = scoped("volume")
+    report = reader.search("parameters", top_k=1).data["evidence_retrieval_report"]
+    assert report["retrieval_mode"] == "hybrid" and report["embedding_calls"] == 1
+    assert report["results"][0]["chunk_id"] == chunk.chunk_id
+    passage, = reader.read(source.source_id, [chunk.chunk_id]).data["chunks"]
+    assert passage["locator"]["page"] == 17 and passage["hash_verified"] and passage["exploratory_book"]
+    assert not passage["approved_source"] and not passage["field_bindings"]
+    with pytest.raises(ValueError, match="exploratory book"):
+        reader.verify_field("{}", kind="signal", operation=None, field_path="parameters", value={})
+    assert not reader.search("parameters", source_ids=["different"]).ok
+    store.replace_chunks(source.source_id, ())
+    assert not reader.read(source.source_id, [chunk.chunk_id]).ok

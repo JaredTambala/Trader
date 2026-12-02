@@ -1373,6 +1373,14 @@ worker policy and supply the OpenRouter credential to the worker as `TRADER_AGEN
 and test container continue to run locally. The queue preview reports configured limits without validating
 the provider credential or estimating charges.
 
+For a textbook discussion, set `TRADER_CONSOLE_BOOK_LIBRARY_DSN` on the worker to the preloaded knowledge
+database and configure the matching query embedding provider in its MCP environment file. Point
+`TRADER_MCP_COMPONENT_CORPUS_PATH` there at an operator-managed grant with `purpose` set to
+`exploratory_book`, the exact `conversation_id`, `requested_by`, `scope_id`, and `sources`.
+Each source entry carries `source_id`, `file_sha256` and `generation_sha256`. In that conversation, ask the
+Supervisor to locate a passage, read it and cite its PDF page. The researcher's subsequent meaning and coding
+decisions belong to the component workflow.
+
 `python -m trader_console_api.conversation_worker_entrypoint` is the separate host for saved research turns. It reads
 the existing conversation ledger, calls `ConversationAuthoringWorker.run_pending`, and publishes deliberate public
 replies. It does not create a second queue or run inside the HTTP request. Normal startup never installs schemas.

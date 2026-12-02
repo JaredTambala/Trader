@@ -52,6 +52,7 @@ class ConsoleApiSettings(BaseModel):
     research_code_identity: str | None = Field(default=None, min_length=1, max_length=500)
     research_environment_identity: str | None = Field(default=None, min_length=1, max_length=500)
     component_corpus_path: Path | None = None
+    book_library_dsn: SecretStr | None = None
     research_editor_ports: dict[str, Annotated[int, Field(strict=True, ge=1024, le=65535)]] = Field(default_factory=dict)
     research_editor_source_root: Path | None = None
     equity_calendar_path: str | None = Field(default=None, min_length=1, max_length=1000)
@@ -123,6 +124,7 @@ class ConsoleApiSettings(BaseModel):
             scope=scope,
             research_code_identity=values.get("TRADER_CONSOLE_RESEARCH_CODE_IDENTITY", "").strip() or None,
             research_environment_identity=values.get("TRADER_CONSOLE_RESEARCH_ENVIRONMENT_IDENTITY", "").strip() or None,
+            book_library_dsn=values.get("TRADER_CONSOLE_BOOK_LIBRARY_DSN") or None,
             component_corpus_path=values.get("TRADER_MCP_COMPONENT_CORPUS_PATH") or None,
             research_editor_ports=json.loads(values.get("TRADER_CONSOLE_RESEARCH_EDITOR_PORTS") or "{}"),
             research_editor_source_root=values.get("TRADER_CONSOLE_RESEARCH_EDITOR_SOURCE_ROOT") or None,
