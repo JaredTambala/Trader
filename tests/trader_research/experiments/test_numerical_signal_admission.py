@@ -7,8 +7,10 @@ Guarantees: a wrong volume substitution fails and cannot change the independent 
 Non-goals: model choice, historical data coverage, or a real researcher's approval.
 """
 
+from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -80,3 +82,31 @@ def test_managed_turnover_checks_expose_wrong_measure_and_immutable_replay(tmp_p
     cases = {row["name"]: row for row in report["fixture"]["case_results"]}
     assert cases["opposing_directions"]["status"] == ("blocked" if wrong else "passed")
     assert ctx["human"].read(ctx["working_id"]).adoption_receipt_id is None
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the investigation editor runs Linux")
+def test_editor_replay_runs_directly_after_publication_and_permission_repair(tmp_path):
+    """The editor owner can repeat the pinned check by path, including in an existing revision."""
+    ctx = qualified_context()
+    brief = ctx["human"].evidence.get_brief(ctx["definition"], ctx["formal"])
+    directory = editor_revision(tmp_path, brief)
+    candidate = directory / "coding_workspace_test" / "candidate" / "implementation.py"
+    candidate.parent.mkdir(parents=True)
+    candidate.write_text(SOURCE)
+    launcher = directory / "rerun.py"
+
+    def replay(command):
+        result = subprocess.run(
+            [*command, "--workspace", "coding_workspace_test"], cwd=tmp_path,
+            capture_output=True, text=True, check=True,
+        )
+        assert f"Source {candidate} | {sha256(candidate.read_bytes()).hexdigest()}" in result.stdout
+        assert result.stdout.rstrip().endswith("10 passed, 0 failed")
+        return result.stdout
+
+    expected = replay([sys.executable, launcher])
+    assert replay([launcher]) == expected
+    launcher.chmod(0o600)
+    assert editor_revision(tmp_path, brief) == directory
+    assert replay([launcher]) == expected
+    assert all((directory / name).stat().st_mode & 0o111 == 0 for name in ("review.json", "named_signal.py"))

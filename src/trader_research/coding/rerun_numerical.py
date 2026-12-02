@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Rerun a revision's independent signal cases inside its local investigation editor."""
 
 import argparse

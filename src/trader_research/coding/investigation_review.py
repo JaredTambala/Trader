@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+from stat import S_IXUSR
 import tempfile
 
 from trader_research.experiments.implementations.isolation import named_signal
@@ -28,13 +29,17 @@ def editor_revision(root: Path, brief: ComponentBrief) -> Path:
         target = directory / name
         if target.is_symlink():
             raise ValueError("The revision contains an unexpected linked file.")
+        launcher = name == "rerun.py"
         if target.exists() and target.read_bytes() == content:
-            continue
+            if not launcher or target.stat().st_mode & S_IXUSR:
+                continue
         with tempfile.NamedTemporaryFile(dir=directory, delete=False) as tmp:
             tmp.write(content)
         try:
             if name == "review.json" and target.exists() and target.read_bytes() != content:
                 raise ValueError("A different independent case set already exists for this workspace revision.")
+            if launcher:
+                Path(tmp.name).chmod(0o700)
             os.replace(tmp.name, target)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
